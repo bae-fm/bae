@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeUploadBar, BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
 use gpui::TestAppContext;
 
 use super::window_stage::{answered, id, rows, WindowStage};
@@ -284,11 +284,14 @@ async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppCo
     });
 
     let storage = stage.storage.clone();
-    let budget = WorkBudget::discrete("Select with the keyboard")
-        .allow_draws(3, "The press, the selection and its answer");
+    let line = stage.window.app.host.line.clone();
+    let budget = storage_manager_arrow("Select with the keyboard");
     stage.window.counted(budget, |input| {
         input.shortcut("down");
         input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
         storage.selection_read().owe(Ok(answered(&[4])));
     });
 

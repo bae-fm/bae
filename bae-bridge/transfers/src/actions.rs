@@ -1,6 +1,8 @@
 //! The calls the apps make on the transfer queues and on the releases' files.
 
-use crate::types::{BridgeStorageFilter, BridgeStorageSort, BridgeUploadReleasesOutcome};
+use crate::types::{
+    BridgeStorageFilter, BridgeStorageListRelease, BridgeStorageSort, BridgeUploadReleasesOutcome,
+};
 use crate::BridgeTransfers;
 use bae_bridge_shared::BridgeError;
 
@@ -68,6 +70,27 @@ forward! { BridgeTransfers: read this => {
     ) -> Vec<String> {
         this.services
             .storage_ids_between(&sort, filter, &search, &from, &to)
+            .await
+            .map_err(BridgeError::from)
+    }
+
+    /// The release an arrow key picks in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text, moving down the list, or up it
+    /// when `upward`: the next release past the last of `release_ids` going
+    /// down, or past the first of them going up, and that release itself when
+    /// the list shows none past it. When the list shows none of
+    /// `release_ids`, the first release at or past the position `top`; absent
+    /// when there is none.
+    fn storage_release_beside(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        release_ids: Vec<String>,
+        top: u64,
+        upward: bool,
+    ) -> Option<BridgeStorageListRelease> {
+        this.services
+            .storage_release_beside(&sort, filter, &search, &release_ids, top, upward)
             .await
             .map_err(BridgeError::from)
     }

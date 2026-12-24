@@ -132,6 +132,31 @@ impl ManagerTest {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 
+    /// The window's list, opened under *All*, after core answered about no selection.
+    fn listing(cx: &mut TestAppContext) -> Self {
+        let test = Self::new(cx);
+        test.open(cx, by_size(BridgeStorageFilter::All, ""));
+        test.answer(cx, &[], &[]);
+        test
+    }
+
+    /// The releases the arrow keys move from.
+    fn moves_from(&self, cx: &TestAppContext) -> Vec<String> {
+        self.manager.read_with(cx, |store, _| store.releases_to_move_from())
+    }
+
+    fn extend_to(&self, cx: &mut TestAppContext, release: &str) {
+        self.manager.update(cx, |store, cx| store.extend_to(release.into(), cx));
+        cx.run_until_parked();
+    }
+
+    /// Hand on each answer core owes a call.
+    fn hand_on(&self, cx: &TestAppContext) {
+        while self.line.hand_on_next() {
+            cx.run_until_parked();
+        }
+    }
+
     fn check(&self, interaction: &'static str) {
         WorkBudget::discrete(interaction)
             .allow_draws(0, "The model opens no window")
@@ -247,11 +272,15 @@ fn sole_release_is_cores_answer(cx: &mut TestAppContext) {
 #[gpui::test]
 fn run_and_select_all_ask_core(cx: &mut TestAppContext) {
     let test = ManagerTest::new(cx);
-    test.manager.update(cx, |store, cx| store.select_between("rel-1".into(), "rel-3".into(), cx));
+    test.manager.update(cx, |store, cx| store.extend_to("rel-3".into(), cx));
     assert!(test.calls("storage_ids_between").is_empty());
     test.open(cx, by_size(BridgeStorageFilter::Local, "tide"));
     test.answer(cx, &[], &[]);
-    test.manager.update(cx, |store, cx| store.select_between("rel-1".into(), "rel-3".into(), cx));
+    test.manager.update(cx, |store, cx| {
+        store.select(BTreeSet::from(["rel-1".into()]), cx);
+    });
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    test.manager.update(cx, |store, cx| store.extend_to("rel-3".into(), cx));
     cx.run_until_parked();
     assert!(test.line.hand_on_next());
     cx.run_until_parked();
@@ -276,6 +305,83 @@ fn run_and_select_all_ask_core(cx: &mut TestAppContext) {
     assert!(runs[0].contains("TotalSize"));
     assert!(runs[0].contains(r#""rel-1", "rel-3""#));
     test.check("Read a storage range and select across the list");
+}
+
+#[gpui::test]
+fn a_release_added_or_taken_out_is_the_release_picked_last(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-1"]);
+
+    test.manager.update(cx, |store, cx| store.set_release_selected("rel-2".into(), true, cx));
+    assert_eq!(test.moves_from(cx), ["rel-2"]);
+    test.manager.update(cx, |store, cx| store.set_release_selected("rel-1".into(), false, cx));
+    assert_eq!(test.moves_from(cx), ["rel-1"]);
+
+    // A Shift gesture starts at the release taken out last.
+    test.extend_to(cx, "rel-3");
+    let asked = test.calls("storage_ids_between").pop().expect("core was asked for the range");
+    assert!(asked.ends_with(r#""rel-1", "rel-3""#), "{asked}");
+}
+
+#[gpui::test]
+fn a_shift_gesture_with_none_picked_starts_at_its_own_release(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+
+    test.extend_to(cx, "rel-2");
+
+    assert_eq!(test.moves_from(cx), ["rel-2"]);
+    let asked = test.calls("storage_ids_between").pop().expect("core was asked for the range");
+    assert!(asked.ends_with(r#""rel-2", "rel-2""#), "{asked}");
+}
+
+#[gpui::test]
+fn a_selection_of_several_or_none_leaves_none_picked(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-3"]);
+
+    test.select(cx, &["rel-1", "rel-2"]);
+    assert_eq!(test.moves_from(cx), ["rel-1", "rel-2"]);
+    test.select(cx, &["rel-3"]);
+    test.select(cx, &[]);
+    assert!(test.moves_from(cx).is_empty());
+}
+
+#[gpui::test]
+fn select_all_leaves_none_picked_once_core_answers(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-2"]);
+
+    test.manager.update(cx, |store, cx| store.select_all(cx));
+    cx.run_until_parked();
+    assert_eq!(test.moves_from(cx), ["rel-2"]);
+    test.hand_on(cx);
+
+    assert_eq!(test.moves_from(cx), ["rel-1", "rel-2", "rel-3"]);
+}
+
+#[gpui::test]
+fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-2"]);
+
+    test.open(cx, by_size(BridgeStorageFilter::All, "tide"));
+
+    assert_eq!(test.moves_from(cx), ["rel-2"]);
+}
+
+#[gpui::test]
+fn a_click_on_the_selected_release_ends_the_range_on_its_way(cx: &mut TestAppContext) {
+    let test = ManagerTest::listing(cx);
+    test.select(cx, &["rel-1"]);
+    test.extend_to(cx, "rel-3");
+
+    test.select(cx, &["rel-1"]);
+    cx.run_until_parked();
+    test.hand_on(cx);
+
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into()]));
+    });
 }
 
 #[gpui::test]

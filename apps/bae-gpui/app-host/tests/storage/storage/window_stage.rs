@@ -168,8 +168,10 @@ impl WindowStage {
         });
         let storage = self.storage.clone();
         let line = self.window.app.host.line.clone();
-        let budget = WorkBudget::discrete("Act on a row as a release arrives on top")
-            .allow_draws(4, "The new rows, their count, the act and the selection's answer");
+        let budget = WorkBudget::discrete("Act on a row as a release arrives on top").allow_draws(
+            5,
+            "The new rows, their count, the act, the rows it shows and the selection's answer",
+        );
         self.window.counted(budget, |input| {
             storage.list_changed();
             input.visual.run_until_parked();

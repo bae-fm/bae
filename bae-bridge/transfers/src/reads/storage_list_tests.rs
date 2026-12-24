@@ -334,6 +334,19 @@ async fn every_storage_read_agrees_on_each_sort_s_order() {
                     .await
                     .unwrap();
                 assert_eq!(between, all[20..=40], "{what}");
+                let middle = std::slice::from_ref(&all[150]);
+                for (upward, next) in [(false, 151), (true, 149)] {
+                    let found =
+                        storage_release_beside(&db, &sort, filter, search, middle, 0, upward)
+                            .await
+                            .unwrap()
+                            .expect("the list shows a release past the middle one");
+                    assert_eq!(
+                        (&found.release_id, found.position),
+                        (&all[next], next as u64),
+                        "{what}"
+                    );
+                }
                 let last = storage_key_at(&db, &sort, filter, search, 10_000).await.unwrap();
                 assert_eq!(
                     last,

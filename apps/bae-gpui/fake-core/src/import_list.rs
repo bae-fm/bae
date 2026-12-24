@@ -21,6 +21,7 @@ use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 use bae_gpui_services::import_list_slot::candidate_key;
 
 use crate::{
+    beside::release_beside,
     list_reads::{live_list_reads, Changes},
     FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
@@ -325,20 +326,13 @@ impl FakeImportList {
                         Some(BridgeImportListRelease { candidate_key, position: at as u64 })
                     })
                     .collect();
-                let mut asked = releases
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, release)| keys.contains(&release.candidate_key))
-                    .map(|(index, _)| index);
-                let start = if upward { asked.next() } else { asked.next_back() };
-                let found = match start {
-                    Some(start) => {
-                        let next = if upward { start.checked_sub(1) } else { Some(start + 1) };
-                        next.and_then(|next| releases.get(next)).or_else(|| releases.get(start))
-                    }
-                    None => releases.iter().find(|release| release.position >= top),
-                };
-                found.cloned()
+                release_beside(
+                    &releases,
+                    |release| keys.contains(&release.candidate_key),
+                    |release| release.position,
+                    top,
+                    upward,
+                )
             });
             line.call("release_beside", &arguments, || answer).await
         })

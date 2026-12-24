@@ -6,7 +6,9 @@
 //! Each sort has its own compiled reads. A list no search narrows reads from
 //! the sort's index (`storage.sql`), so its window sorts nothing.
 
-use crate::types::{BridgeStorageFilter, BridgeStorageRow, BridgeStorageSort};
+use crate::types::{
+    BridgeStorageFilter, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSort,
+};
 use bae_store::list_windows::{ListWindow, OrderKey, WindowRead};
 use bae_store::{statement_rows, DbError, ReadContext, Store};
 use order::{StorageList, StorageScope};
@@ -162,6 +164,29 @@ pub(crate) async fn storage_ids_between(
     store.read(move |sql| storage_ids_between_on(&sql, &list, from, to)).await
 }
 
+/// The release an arrow key picks in the Storage Manager list under `sort`,
+/// `filter` and the `search` text, moving down the list, or up it when
+/// `upward`: the next release past the last of `release_ids` going down, or
+/// past the first of them going up, and that release itself when the list
+/// shows none past it. When the list shows none of `release_ids`, the first
+/// release at or past the position `top`; `None` when there is none.
+pub(crate) async fn storage_release_beside(
+    store: &Store,
+    sort: &BridgeStorageSort,
+    filter: BridgeStorageFilter,
+    search: &str,
+    release_ids: &[String],
+    top: u64,
+    upward: bool,
+) -> Result<Option<BridgeStorageListRelease>, DbError> {
+    let list = StorageList::new(sort, filter, search);
+    let release_ids = serde_json::to_string(release_ids)
+        .map_err(|error| DbError::encode("release ids to move from", error))?;
+    // A position past what SQLite counts to is past the list's end.
+    let top = i64::try_from(top).unwrap_or(i64::MAX);
+    store.read(move |sql| storage_release_beside_on(&sql, &list, release_ids, top, upward)).await
+}
+
 /// Every release the Storage Manager list under `filter` and the `search`
 /// text shows: what Select All selects.
 pub(crate) async fn storage_ids(
@@ -199,6 +224,24 @@ fn storage_ids_between_on(
     Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.release_id).collect())
 }
 
+/// The release an arrow key picks in `list` from the releases of the JSON
+/// array `release_ids`.
+fn storage_release_beside_on(
+    sql: &ReadContext<'_>,
+    list: &StorageList,
+    release_ids: String,
+    top: i64,
+    upward: bool,
+) -> Result<Option<BridgeStorageListRelease>, DbError> {
+    let (stored, search) = list.scope.bound();
+    let statement =
+        reads::StorageBesideParams { sort: list.lead, stored, search, release_ids, top, upward };
+    Ok(statement_rows(sql, &statement)?
+        .into_iter()
+        .next()
+        .map(|row| BridgeStorageListRelease { release_id: row.release_id, position: row.position }))
+}
+
 /// Every release the list of `scope` shows.
 fn storage_ids_on(sql: &ReadContext<'_>, scope: &StorageScope) -> Result<Vec<String>, DbError> {
     let (stored, search) = scope.bound();
@@ -211,6 +254,9 @@ fn storage_ids_on(sql: &ReadContext<'_>, scope: &StorageScope) -> Result<Vec<Str
 #[cfg(test)]
 #[path = "storage_list_cost_tests.rs"]
 mod cost_tests;
+#[cfg(test)]
+#[path = "storage_release_beside_tests.rs"]
+mod release_beside_tests;
 #[cfg(test)]
 #[path = "storage_list_sort_tests.rs"]
 mod sort_tests;

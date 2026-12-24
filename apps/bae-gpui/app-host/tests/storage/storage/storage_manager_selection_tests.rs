@@ -1,9 +1,8 @@
-use std::sync::Arc;
-
 use bae_gpui_bae_kit::BridgeStorageRow;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
 use gpui::{
-    InputEvent, Modifiers, MouseButton, MouseDownEvent, ScrollDelta, ScrollEvent, TestAppContext,
+    InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, ScrollDelta,
+    ScrollEvent, TestAppContext,
 };
 
 use super::window_stage::{answered, id, rows, WindowStage};
@@ -126,6 +125,109 @@ fn keys(stage: &mut WindowStage, keys: &str, selected: &[usize], answers: usize)
     });
 }
 
+/// Press the arrow `key`, handing on core's answer of where it goes and then the selection's
+/// answer of `selected`.
+fn arrow(stage: &mut WindowStage, key: &str, selected: &[usize]) {
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let inspecting = stage.inspecting;
+    let budget = storage_manager_arrow("Move the selection with an arrow key");
+    stage.window.counted(budget, |input| {
+        input.shortcut(key);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(answered(selected)));
+        // The inspector asks about a sole release once the selection's answer names it.
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        if let (true, [release]) = (inspecting, selected) {
+            WindowStage::owe_inspector(&storage, *release);
+        }
+    });
+}
+
+/// Core's answer to where an arrow key goes, which a test holds until it hands it on.
+const BESIDE: &str = "storage_release_beside";
+
+/// Core's answer to a Shift gesture's range, which a test holds until it hands it on.
+const RANGE: &str = "storage_ids_between";
+
+/// Press `keys` while core holds what they wait for, which changes no selection.
+fn press_while_held(stage: &mut WindowStage, keys: &str) {
+    let line = stage.window.app.host.line.clone();
+    let budget = storage_manager_arrow("Press an arrow key while core reads");
+    stage.window.counted(budget, |input| {
+        input.shortcut(keys);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
+/// Hand on the held answer to the oldest read of `command`, hold the read that follows it, and
+/// hand on the selection's answer of `selected`.
+fn answer_one(stage: &mut WindowStage, command: &str, selected: &[usize]) {
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = storage_manager_arrow("Move the selection as core answers");
+    stage.window.counted(budget, |input| {
+        line.release(command);
+        assert!(line.hand_on(command), "no read of {command} owes an answer");
+        line.hold(command);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(answered(selected)));
+    });
+}
+
+/// Hand on the answer of `command` that the test held, which nothing waits for any more.
+fn answer_late(stage: &mut WindowStage, command: &str) {
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Core answers a read the table dropped");
+    stage.window.counted(budget, |input| {
+        line.release(command);
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
+/// Scroll the rows five rows down.
+fn scroll_five_rows(stage: &mut WindowStage) {
+    let over = stage.point_of("Date added") + gpui::point(gpui::px(0.), gpui::px(100.));
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Scroll the Storage Manager's rows")
+        .allow_draws(3, "The scroll and the window core answers for it");
+    stage.window.counted(budget, |input| {
+        input.visual.simulate_event(ScrollEvent {
+            position: over,
+            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-140.))),
+            ..Default::default()
+        });
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
+/// A hundred releases, whose first is at `id(0)`.
+fn hundred() -> Vec<BridgeStorageRow> {
+    (0..100)
+        .map(|index| {
+            let mut row = rows()[index % 4].clone();
+            row.release.id = id(index);
+            row
+        })
+        .collect()
+}
+
 /// The releases core was last told are selected.
 fn selected(stage: &WindowStage) -> String {
     stage.calls("storage_selection.set_selected").pop().expect("core was told a selection")
@@ -136,54 +238,212 @@ async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
 
-    keys(&mut stage, "down", &[3], 1);
+    arrow(&mut stage, "down", &[3]);
     assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
-    keys(&mut stage, "up", &[2], 1);
+    arrow(&mut stage, "up", &[2]);
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
     assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
 }
 
 #[gpui::test]
-async fn an_arrow_picks_the_first_row_in_view_when_the_picked_one_is_not(_cx: &mut TestAppContext) {
-    let many = |_: &_| {
-        (0..100)
-            .map(|index| {
-                let mut row = rows()[index % 4].clone();
-                row.release.id = id(index);
-                row
-            })
-            .collect()
-    };
-    let mut stage = WindowStage::answering(Some(Arc::new(many))).await;
+async fn an_arrow_after_the_picked_row_scrolls_away_moves_from_that_row(_cx: &mut TestAppContext) {
+    let (mut stage, _listed) = WindowStage::listing(hundred()).await;
     // The list's first row, which the list also builds to measure its rows.
     click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
-    let over = stage.point_of("Date added") + gpui::point(gpui::px(0.), gpui::px(100.));
+    // Five rows exactly, so the sixth is the first in view.
+    scroll_five_rows(&mut stage);
 
+    arrow(&mut stage, "down", &[1]);
+
+    assert_eq!(selected(&stage), format!("[{:?}]", id(1)));
+    assert_eq!(stage.selected_rows(), [1]);
+    stage.finish();
+}
+
+/// The key comes before the window draws the release that arrived above the picked one.
+#[gpui::test]
+async fn an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it(
+    _cx: &mut TestAppContext,
+) {
+    let (mut stage, listed) = WindowStage::listing(rows()).await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    let mut arrived = rows();
+    arrived.insert(0, row_on_top());
+
+    let down = KeyDownEvent {
+        keystroke: Keystroke::parse("down").expect("Down is a keystroke"),
+        is_held: false,
+        prefer_character_input: false,
+    };
+    stage.send_before_drawing(&listed, arrived, down.to_platform_input(), &[3]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_after_select_all_moves_from_the_end_of_the_selection(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+
+    arrow(&mut stage, "down", &[4]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-4"]"#);
+    assert_eq!(stage.selected_rows(), [3]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_up_arrow_after_select_all_moves_from_the_start_of_the_selection(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 03", Modifiers::none(), &[3], 2);
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+
+    arrow(&mut stage, "up", &[1]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_after_inspect_moves_from_the_inspected_release(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    click(&mut stage, "Album 03", Modifiers { control: true, ..Modifiers::none() }, &[1, 3], 2);
+    let at = stage.point_of("Album 01");
+    stage.window.input("Open the selection's menu", |input| {
+        input.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    });
+    stage.inspecting = true;
+    click(&mut stage, "Inspect", Modifiers::none(), &[1], 5);
+
+    arrow(&mut stage, "down", &[2]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing(rows()).await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    listed.lock().unwrap().remove(1);
     let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
-    let budget = WorkBudget::discrete("Scroll the picked row away and press an arrow key")
-        .allow_draws(5, "The scroll, the press, its selection, the answer and the new window");
+    let budget = WorkBudget::discrete("The picked release leaves the list")
+        .allow_draws(3, "The new rows, their count and the top row kept in place");
     stage.window.counted(budget, |input| {
-        // Five rows exactly, so the sixth is the first in view.
-        input.visual.simulate_event(ScrollEvent {
-            position: over,
-            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-140.))),
-            ..Default::default()
-        });
-        input.visual.run_until_parked();
-        // Core hasn't answered the scrolled window yet, so the first row is still loaded, as
-        // it is while it is inside the margin core keeps around the rows on screen.
-        input.shortcut("down");
+        storage.list_changed();
         input.visual.run_until_parked();
         while line.hand_on_next() {
             input.visual.run_until_parked();
         }
-        storage.selection_read().owe(Ok(answered(&[5])));
     });
 
-    assert_eq!(selected(&stage), format!("[{:?}]", id(5)));
-    assert_eq!(stage.selected_rows(), [5]);
+    arrow(&mut stage, "down", &[1]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1"]"#);
+    stage.finish();
+}
+
+/// A held arrow key moves one release for each read core answers: the presses that arrive while
+/// a read runs wait as one.
+#[gpui::test]
+async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down down down");
+
+    answer_one(&mut stage, BESIDE, &[2]);
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    answer_one(&mut stage, BESIDE, &[3]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    assert_eq!(stage.calls(BESIDE).len(), 2);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_held_shift_arrow_extends_the_range_as_fast_as_core_reads_it(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    stage.window.app.host.line.hold(RANGE);
+    for _ in 0..3 {
+        press_while_held(&mut stage, "shift-down");
+    }
+
+    answer_one(&mut stage, RANGE, &[1, 2]);
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
+    answer_one(&mut stage, RANGE, &[1, 4]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-4"]"#);
+    let ranges = stage.calls(RANGE);
+    assert_eq!(ranges.len(), 2, "{ranges:?}");
+    assert!(ranges[0].ends_with(r#""rel-row-1", "rel-row-2""#), "{ranges:?}");
+    assert!(ranges[1].ends_with(r#""rel-row-1", "rel-row-4""#), "{ranges:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_press_of_a_row_drops_the_arrow_that_waits(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down down");
+
+    click(&mut stage, "Album 03", Modifiers::none(), &[3], 2);
+    answer_late(&mut stage, BESIDE);
+
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    assert_eq!(stage.calls(BESIDE).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn select_all_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down");
+
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+    answer_late(&mut stage, BESIDE);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3", "rel-row-4"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down");
+
+    scroll_five_rows(&mut stage);
+    answer_late(&mut stage, BESIDE);
+
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn another_sort_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    stage.window.app.host.line.hold(BESIDE);
+    press_while_held(&mut stage, "down");
+
+    click(&mut stage, "Date added", Modifiers::none(), &[2], 3);
+    answer_late(&mut stage, BESIDE);
+
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
     stage.finish();
 }
 
@@ -222,7 +482,7 @@ async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
 
-    keys(&mut stage, "shift-down", &[2, 3], 2);
+    arrow(&mut stage, "shift-down", &[2, 3]);
 
     let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
     assert!(asked.ends_with(r#""rel-row-2", "rel-row-3""#), "{asked}");

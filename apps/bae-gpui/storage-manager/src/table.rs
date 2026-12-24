@@ -12,12 +12,12 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
         ThemeSpace,
     },
-    BridgeError, BridgeStorageRow, BridgeStorageSort,
+    BridgeError, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSort,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor, StorageManagerStore};
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
-    PresentationId, Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, ArrowPress, KeyStep, MenuEntry, MenuKind, MenuPlacement,
+    MenuRequest, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::GpuiPlaceholderLine;
 use bae_gpui_storage_cells::{
@@ -28,8 +28,8 @@ use gpui::{
     div, point, prelude::FluentBuilder, px, size, uniform_list, AnyElement, AnyView, App,
     AppContext, Bounds, Context, Div, Empty, Entity, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
-    Point, Render, Role, ScrollStrategy, StatefulInteractiveElement, StyleRefinement, Styled,
-    Subscription, UniformListDecoration, UniformListScrollHandle, Window,
+    Point, Render, Role, ScrollEvent, ScrollStrategy, StatefulInteractiveElement, StyleRefinement,
+    Styled, Subscription, UniformListDecoration, UniformListScrollHandle, Window,
 };
 
 use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
@@ -92,16 +92,8 @@ struct EdgeDrag {
 
 /// A release's row as the table drew it, which a press of the row acts on.
 struct DrawnRelease {
-    position: usize,
     row: BridgeStorageRow,
     selected: bool,
-}
-
-/// The row the arrow keys move from.
-struct Cursor {
-    release: String,
-    /// Where the row is, while it is on screen.
-    drawn_at: Option<usize>,
 }
 
 /// The releases of the Storage Manager's list under their column headings. It reads the rows on
@@ -124,9 +116,9 @@ pub struct GpuiTable<H: ImageCore> {
     rows: std::collections::HashMap<String, RowCells<H>>,
     scroll: UniformListScrollHandle,
     seen: Option<Seen>,
-    /// The release a Shift gesture selects from.
-    anchor: Option<String>,
-    cursor: Option<Cursor>,
+    /// The arrow key's read on its way, one at a time: a held key moves as fast as core
+    /// answers.
+    stepping: Option<KeyStep<ArrowPress>>,
     /// How wide the release column's heading last showed.
     release_shown: Rc<std::cell::Cell<Pixels>>,
     /// The open menu that waits for core's answer about the selection, and the release of the
@@ -183,8 +175,7 @@ impl<H: ImageCore> GpuiTable<H> {
             rows: Default::default(),
             scroll: UniformListScrollHandle::new(),
             seen: None,
-            anchor: None,
-            cursor: None,
+            stepping: None,
             release_shown: Rc::default(),
             waiting_menu: None,
             focus: cx.focus_handle().tab_stop(true),
@@ -235,12 +226,6 @@ impl<H: ImageCore> GpuiTable<H> {
         let manager = self.manager.read(cx);
         let id_at = |position| manager.row(position, cx).map(|row| row.release.id.clone());
         let top = id_at(range.start);
-        // The list also builds its first row to measure it, so only the visible range says
-        // whether the picked row is on screen.
-        if let Some(cursor) = &mut self.cursor {
-            let picked = Some(&cursor.release);
-            cursor.drawn_at = range.clone().find(|&position| id_at(position).as_ref() == picked);
-        }
         // The list measures its first row whether or not that row is on screen.
         let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
         self.rows.retain(|id, _| kept.contains(id));
@@ -342,33 +327,21 @@ impl<H: ImageCore> GpuiTable<H> {
         self.save_layout(window, cx);
     }
 
-    fn select(&mut self, selected: BTreeSet<String>, cx: &mut Context<Self>) {
+    fn select(&mut self, release: String, cx: &mut Context<Self>) {
+        let selected = BTreeSet::from([release]);
         self.manager.update(cx, |manager, cx| manager.select(selected, cx));
-    }
-
-    /// The row at `position` as the table draws it, none while it is being read.
-    fn drawn(&self, position: usize, cx: &App) -> Option<DrawnRelease> {
-        let manager = self.manager.read(cx);
-        let row = manager.row(position, cx)?.clone();
-        let selected = manager.selected().contains(&row.release.id);
-        Some(DrawnRelease { position, row, selected })
     }
 
     /// Pick the release of the `drawn` row with `modifiers` held.
     fn pick(&mut self, drawn: &DrawnRelease, modifiers: Modifiers, cx: &mut Context<Self>) {
         let id = drawn.row.release.id.clone();
-        self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(drawn.position) });
         if modifiers.shift {
-            let from = self.anchor.get_or_insert_with(|| id.clone()).clone();
-            self.manager.update(cx, |manager, cx| manager.select_between(from, id, cx));
-            return;
-        }
-        self.anchor = Some(id.clone());
-        if modifiers.secondary(cx) {
+            self.manager.update(cx, |manager, cx| manager.extend_to(id, cx));
+        } else if modifiers.secondary(cx) {
             let selected = !drawn.selected;
             self.manager.update(cx, |manager, cx| manager.set_release_selected(id, selected, cx));
         } else {
-            self.select(BTreeSet::from([id]), cx);
+            self.select(id, cx);
         }
     }
 
@@ -380,6 +353,8 @@ impl<H: ImageCore> GpuiTable<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A late answer to an arrow key would take the selection from the pressed row.
+        self.stepping = None;
         window.focus(&self.focus, cx);
         match event.click_count {
             1 => self.pick(drawn, event.modifiers, cx),
@@ -398,45 +373,91 @@ impl<H: ImageCore> GpuiTable<H> {
         let plain = !modifiers.control && !modifiers.alt && !modifiers.platform;
         match key {
             "a" if modifiers.secondary(cx) && !modifiers.shift && !modifiers.alt => {
+                // A late answer to an arrow key would replace the whole selection with one
+                // release.
+                self.stepping = None;
                 self.manager.update(cx, |manager, cx| manager.select_all(cx));
             }
-            "up" | "down" if plain => self.step(key == "down", modifiers, cx),
-            "menu" if !modifiers.modified() => self.open_menu_at_cursor(window, cx),
-            "f10" if plain && modifiers.shift => self.open_menu_at_cursor(window, cx),
+            "up" | "down" if plain => {
+                let down = key == "down";
+                self.step(ArrowPress { down, extend: modifiers.shift }, window, cx);
+            }
+            "menu" if !modifiers.modified() => self.open_menu_at_picked(window, cx),
+            "f10" if plain && modifiers.shift => self.open_menu_at_picked(window, cx),
             _ => return,
         }
         cx.stop_propagation();
     }
 
-    /// Move the pick one row down or up, extending the selection while Shift is held.
-    fn step(&mut self, down: bool, modifiers: Modifiers, cx: &mut Context<Self>) {
-        let manager = self.manager.read(cx);
-        let Some(last) = manager.position_count(cx).checked_sub(1) else { return };
-        let cursor = self.cursor.as_ref().filter(|_| !manager.selected().is_empty());
-        let next = match cursor.map(|cursor| cursor.drawn_at) {
-            Some(Some(from)) if down => (from + 1).min(last),
-            Some(Some(from)) => from.saturating_sub(1),
-            // The picked row is off screen: the keys start at the first row on screen.
-            Some(None) => self.seen.as_ref().map_or(0, |seen| seen.range.start),
-            None => 0,
-        };
-        self.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
-        // A row still being read can't be picked.
-        if let Some(drawn) = self.drawn(next, cx) {
-            self.pick(&drawn, modifiers, cx);
+    /// Pick the release above or below the picked one, as `press` says, wherever the list is
+    /// scrolled. While the read of the press before still runs, `press` waits for it, in place
+    /// of any press that waited already.
+    fn step(&mut self, press: ArrowPress, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(step) = &mut self.stepping {
+            step.wait(press);
+            return;
         }
-        cx.notify();
+        let releases = self.manager.read(cx).releases_to_move_from();
+        let top = self.seen.as_ref().map_or(0, |seen| seen.range.start);
+        let manager = self.manager.clone();
+        let found = manager
+            .update(cx, |manager, cx| manager.release_beside(releases, top, !press.down, cx));
+        let Some(found) = found else { return };
+        let read = cx.spawn_in(window, async move |table, cx| {
+            let found = found.await;
+            drop(table.update_in(cx, |table, window, cx| {
+                table.finish_step(found, press.extend, window, cx)
+            }));
+        });
+        self.stepping = Some(KeyStep::new(read));
     }
 
-    fn open_menu_at_cursor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(position) = self.cursor.as_ref().and_then(|cursor| cursor.drawn_at) else {
-            return;
+    /// Take the answer to the step's read: pick its release and scroll to it, then step from
+    /// there for the press that waited. A read with no release drops that press.
+    fn finish_step(
+        &mut self,
+        found: Option<BridgeStorageListRelease>,
+        extend: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let waiting = self.stepping.take().and_then(KeyStep::into_waiting);
+        let Some(BridgeStorageListRelease { release_id, position }) = found else { return };
+        let position = usize::try_from(position).expect("a position of the list fits in memory");
+        self.scroll.scroll_to_item(position, ScrollStrategy::Nearest);
+        if extend {
+            self.manager.update(cx, |manager, cx| manager.extend_to(release_id, cx));
+        } else {
+            self.select(release_id, cx);
+        }
+        cx.notify();
+        if let Some(press) = waiting {
+            self.step(press, window, cx);
+        }
+    }
+
+    /// Open the menu of the picked release's row, while that row is on screen.
+    fn open_menu_at_picked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(seen) = &self.seen else { return };
+        let manager = self.manager.read(cx);
+        let Some(picked) = manager.picked_release() else { return };
+        let at_picked = |&position: &usize| {
+            manager.row(position, cx).is_some_and(|row| row.release.id == picked)
         };
+        let Some(position) = seen.range.clone().find(at_picked) else { return };
         let Some(drawn) = self.drawn(position, cx) else { return };
         let base = self.scroll.0.borrow().base_handle.clone();
         let below = ROW_HEIGHT * (position + 1) as f32 + base.offset().y;
         let at = base.bounds().origin + point(ThemeSpace::EDGE, below);
         self.open_menu(&drawn, at, true, window, cx);
+    }
+
+    /// The row at `position` as the table draws it, none while it is being read.
+    fn drawn(&self, position: usize, cx: &App) -> Option<DrawnRelease> {
+        let manager = self.manager.read(cx);
+        let row = manager.row(position, cx)?.clone();
+        let selected = manager.selected().contains(&row.release.id);
+        Some(DrawnRelease { row, selected })
     }
 
     /// The menu of the `drawn` row: on the selection when the row is in it, else on the row
@@ -465,9 +486,7 @@ impl<H: ImageCore> GpuiTable<H> {
                         title: row.album.title.clone(),
                     },
                 ));
-                self.anchor = Some(id.clone());
-                self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(drawn.position) });
-                self.select(BTreeSet::from([id]), cx);
+                self.select(id, cx);
                 offer
             }
         };
@@ -583,7 +602,7 @@ impl<H: ImageCore> GpuiTable<H> {
                 }))
                 .into_any_element();
         };
-        let drawn = Rc::new(DrawnRelease { position, row: row.clone(), selected });
+        let drawn = Rc::new(DrawnRelease { row: row.clone(), selected });
         let cells = self.cells_of(&drawn.row, places, cx);
         let pressed = drawn.clone();
         line.on_mouse_down(
@@ -597,6 +616,8 @@ impl<H: ImageCore> GpuiTable<H> {
             cx.listener(move |table, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 window.prevent_default();
+                // A late answer to an arrow key would take the selection from the pressed row.
+                table.stepping = None;
                 table.open_menu(&drawn, event.position, false, window, cx);
             }),
         )
@@ -689,6 +710,9 @@ impl<H: ImageCore> Render for GpuiTable<H> {
         let rows = uniform_list("storage-rows", count, cx.processor(Self::row_elements))
             .track_scroll(&self.scroll)
             .with_decoration(SeenRows(cx.entity()))
+            // A late answer to an arrow key would scroll the list back from where the person
+            // scrolled it.
+            .on_scroll(cx.listener(|table, _: &ScrollEvent, _, _| table.stepping = None))
             .flex_1()
             .min_h_0();
         div()

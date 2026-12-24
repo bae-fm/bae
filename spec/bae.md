@@ -9087,8 +9087,24 @@ selects the range between two releases in the list's order, including both
 ends. Select All, Command-A on macOS and Ctrl+A on Windows and Linux, selects
 the full list. Both include releases beyond the visible rows. Choosing another
 of *All*, *Local* and *Cloud* clears the selection, and the window opens with
-no release selected. On Windows and Linux an arrow key pressed while the picked
-row is scrolled out of view picks the first row in view. The app offers
+no release selected. On Windows and Linux an arrow key moves from the release
+the person picked last, wherever the list is scrolled, and the list scrolls to
+show the release the key picks. When the person picked none, as after Select
+All, the Down key moves from the last selected release in the list's order and
+the Up key from the first. With no release past the one it moves from, the key
+picks that one. When the list doesn't show the release the key would move
+from, or the person picked none and no release is selected, the key picks the
+first release in view. A held arrow key moves the selection as fast as the
+list answers: a press that arrives while the list still finds the release for
+the press before it waits, in place of any press that waited already. A click,
+Select All, a scroll by the person or another sort, search or filter drops the
+presses that have not moved the selection yet. On Windows and Linux a Shift
+gesture selects from the release the person picked last without Shift, or
+selects only its own release when they picked none. It moves the release
+picked last at once and selects its range once the list has read it. A Shift
+gesture made while the list still reads a range does not stop that read: the
+list selects that range, then reads the range to the release picked last.
+The app offers
 only the storage actions every selected release allows. A row's menu acts on
 the row the person clicked, or on the selection when that row is in it, and
 its *Inspect* selects the clicked release alone and opens the inspector. On

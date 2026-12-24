@@ -4,6 +4,7 @@
 mod album_browse;
 #[cfg(any(test, feature = "test-utils"))]
 mod albums;
+mod beside;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_album_commands;
 #[cfg(any(test, feature = "test-utils"))]

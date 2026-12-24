@@ -2,9 +2,9 @@ use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeImportFastValueChange, BridgeReleaseFilesRequest,
-    BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeStorageInspector, BridgeStorageRow,
-    BridgeStorageSelection, BridgeTransfersFastValueChange, BridgeTransfersListCountExtra,
-    BridgeUploadQueueRun,
+    BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeStorageInspector,
+    BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
+    BridgeTransfersFastValueChange, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
@@ -14,6 +14,7 @@ use bae_gpui_bae_kit_store::{FastStream, PulledValues};
 use bae_gpui_services::desktop_subscriptions::DesktopSources;
 
 use crate::{
+    beside::release_beside,
     list_reads::{fixed, live_list_reads, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
@@ -176,10 +177,19 @@ impl FakeStorage {
         reads.download_queue.clone().expect("The test opened the download queue")
     }
 
+    /// The releases the list under `request` shows, as they are when asked.
+    fn listed(&self, request: &StorageListRequest) -> Vec<BridgeStorageRow> {
+        match &self.answers {
+            Some(answers) => answers(request),
+            None => self.rows.clone(),
+        }
+    }
+
     pub fn manager_reads(&self) -> StorageManagerReads {
         let list = self.clone();
         let selection = self.clone();
         let ranges = self.clone();
+        let beside = self.clone();
         let ids = self.clone();
         let uploads = self.clone();
         let downloads = self.clone();
@@ -188,12 +198,7 @@ impl FakeStorage {
             list: Box::new(move |request| {
                 // Each answer takes the rows as they are then.
                 let (fake, asked) = (list.clone(), request.clone());
-                let rows = Arc::new(move || {
-                    Arc::<[BridgeStorageRow]>::from(match &fake.answers {
-                        Some(answers) => answers(&asked),
-                        None => fake.rows.clone(),
-                    })
-                });
+                let rows = Arc::new(move || Arc::<[BridgeStorageRow]>::from(fake.listed(&asked)));
                 let counted = rows.clone();
                 let (count, total_size) = (list.count, list.total_size);
                 let searching = !request.search.is_empty();
@@ -258,6 +263,29 @@ impl FakeStorage {
                             || Ok(vec![from.clone(), to.clone()]),
                         )
                         .await
+                })
+            }),
+            release_beside: Box::new(move |request, releases, top, upward| {
+                let fixture = beside.clone();
+                Box::pin(async move {
+                    let arguments = format!("{:?}", (&request, &releases, top, upward));
+                    let listed: Vec<_> = fixture
+                        .listed(&request)
+                        .into_iter()
+                        .zip(0..)
+                        .map(|(row, position)| BridgeStorageListRelease {
+                            release_id: row.release.id,
+                            position,
+                        })
+                        .collect();
+                    let found = release_beside(
+                        &listed,
+                        |release| releases.contains(&release.release_id),
+                        |release| release.position,
+                        top,
+                        upward,
+                    );
+                    fixture.line.call("storage_release_beside", &arguments, || Ok(found)).await
                 })
             }),
             ids: Box::new(move |filter, search| {

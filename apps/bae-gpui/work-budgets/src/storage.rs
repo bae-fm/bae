@@ -1,4 +1,4 @@
-//! Work limits for the Storage sheet.
+//! Work limits for the Storage sheet and the Storage Manager.
 
 use crate::WorkBudget;
 
@@ -11,4 +11,12 @@ pub fn storage_sheet_answer(interaction: &'static str) -> WorkBudget {
 pub fn storage_sheet_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the sheet it opens")
+}
+
+/// A key that moves the Storage Manager's selection, which GPUI draws as each answer arrives.
+pub fn storage_manager_arrow(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        5,
+        "The press, the release, the pick core answers, the rows scrolled to and the selection",
+    )
 }

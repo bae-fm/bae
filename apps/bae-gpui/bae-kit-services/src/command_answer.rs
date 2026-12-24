@@ -57,7 +57,7 @@ pub fn report_command<V: 'static>(
 }
 
 /// What a command's result answers; none once the closing library ended the command.
-fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
+pub(crate) fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
     match result {
         Ok(value) => Some(CommandAnswer::Returned(value)),
         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,

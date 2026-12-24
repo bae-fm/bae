@@ -1,24 +1,26 @@
 use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_bridge_transfers::{
-    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageRow, BridgeStorageSelection,
-    BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageListRelease, BridgeStorageRow,
+    BridgeStorageSelection, BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra,
+    BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort, BugReporter,
-    CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
+use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
 
 use crate::{
-    answer_command, list_answers, BridgeListQueries, CommandAnswer, LibraryListCount, ListAnchor,
-    ListReadFailed, PaginatedList,
+    answer_command, command_answer::answer_of, list_answers, BridgeListQueries, CommandAnswer,
+    LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
 type StorageListQueries = BridgeListQueries<BridgeStorageRow, BridgeTransfersListCountExtra>;
-type Ids = Pin<Box<dyn Future<Output = Result<Vec<String>, BridgeError>>>>;
+type Answer<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>>>>;
+type Ids = Answer<Vec<String>>;
+type Beside = Answer<Option<BridgeStorageListRelease>>;
 type OpenQueue<T> = Box<dyn Fn() -> Arc<PulledValues<Option<T>>>>;
 type SelectIds = Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>;
 type ValidatedAction = Box<dyn FnOnce(Vec<String>)>;
@@ -45,6 +47,9 @@ pub struct StorageManagerReads {
     pub list: Box<dyn Fn(StorageListRequest) -> StorageListQueries>,
     pub selection: Box<dyn Fn(BridgeStorageFilter, String) -> StorageSelectionQuery>,
     pub ids_between: Box<dyn Fn(StorageListRequest, String, String) -> Ids>,
+    /// The release an arrow key picks: the request, the releases to move from, the position of
+    /// the first row on screen and whether the key goes up.
+    pub release_beside: Box<dyn Fn(StorageListRequest, Vec<String>, u64, bool) -> Beside>,
     pub ids: Box<dyn Fn(BridgeStorageFilter, String) -> Ids>,
     pub upload_queue: OpenQueue<BridgeUploadQueueRun>,
     pub download_queue: OpenQueue<BridgeReleaseQueueRun>,
@@ -56,6 +61,7 @@ impl StorageManagerReads {
         let list = transfers.clone();
         let selection = transfers.clone();
         let between = transfers.clone();
+        let beside = transfers.clone();
         let ids = transfers.clone();
         let uploads = transfers.clone();
         let downloads = transfers.clone();
@@ -87,6 +93,16 @@ impl StorageManagerReads {
                     request.search,
                     from,
                     to,
+                ))
+            }),
+            release_beside: Box::new(move |request, releases, top, upward| {
+                Box::pin(beside.clone().storage_release_beside(
+                    request.sort,
+                    request.filter,
+                    request.search,
+                    releases,
+                    top,
+                    upward,
                 ))
             }),
             ids: Box::new(move |filter, search| Box::pin(ids.clone().storage_ids(filter, search))),
@@ -125,20 +141,48 @@ pub struct PendingStorageAction {
     targets: Vec<String>,
 }
 
+/// The releases the person picked last.
+struct Picked {
+    /// The release picked last, which the arrow keys act from.
+    cursor: String,
+    /// The release picked last without Shift, where a Shift gesture starts.
+    anchor: String,
+}
+
+impl Picked {
+    fn at(release: String) -> Self {
+        Self { cursor: release.clone(), anchor: release }
+    }
+}
+
+/// The read of the releases to select that runs, one at a time.
+enum IdsRead {
+    /// Select All's.
+    All { _read: Task<()> },
+    /// A Shift gesture's range.
+    Range {
+        _read: Task<()>,
+        /// The newest release a later Shift gesture reached while the read ran.
+        next: Option<String>,
+    },
+}
+
 pub struct StorageManagerStore {
     reads: StorageManagerReads,
     unanswered: UnansweredCount,
     on_error: Rc<dyn Fn(BridgeError)>,
-    request: Option<StorageListRequest>,
+    /// The request the list reads, which each change of it replaces.
+    request: Option<Rc<StorageListRequest>>,
     list: Option<Entity<StorageList>>,
     queues: Option<Entity<StorageQueues>>,
     queue_reads: [ScreenSubscription; 3],
     selected: BTreeSet<String>,
+    picked: Option<Picked>,
     selection_identity: Rc<()>,
     answer: Option<BridgeStorageSelection>,
     selection_read: ScreenSubscription,
     selection_query: Option<StorageSelectionQuery>,
-    range: CancellableTaskSlot,
+    ids_read: Option<IdsRead>,
     confirming: Option<(PendingStorageAction, ValidatedAction)>,
 }
 
@@ -157,11 +201,12 @@ impl StorageManagerStore {
             queues: None,
             queue_reads: Default::default(),
             selected: BTreeSet::new(),
+            picked: None,
             selection_identity: Rc::new(()),
             answer: None,
             selection_read: ScreenSubscription::default(),
             selection_query: None,
-            range: CancellableTaskSlot::default(),
+            ids_read: None,
             confirming: None,
         }
     }
@@ -192,7 +237,7 @@ impl StorageManagerStore {
             .detach();
             self.list = Some(list);
         }
-        self.request = Some(request.clone());
+        self.request = Some(Rc::new(request.clone()));
         self.open_selection(&request, cx);
         cx.notify();
     }
@@ -257,13 +302,14 @@ impl StorageManagerStore {
         &self.selected
     }
 
+    /// Select `selected` as one gesture of the person's: the one release of a selection of one
+    /// is the release picked last.
     pub fn select(&mut self, selected: BTreeSet<String>, cx: &mut Context<Self>) {
-        if selected != self.selected {
-            self.invalidate_selection();
-            self.selected = selected;
-            self.send_selection();
-            cx.notify();
-        }
+        let picked = match selected.first() {
+            Some(release) if selected.len() == 1 => Some(Picked::at(release.clone())),
+            Some(_) | None => None,
+        };
+        self.pick(picked, selected, cx);
     }
 
     /// Add `release` to the selection, or take it out.
@@ -275,23 +321,143 @@ impl StorageManagerStore {
     ) {
         let mut releases = self.selected.clone();
         if selected {
-            releases.insert(release);
+            releases.insert(release.clone());
         } else {
             releases.remove(&release);
         }
-        self.select(releases, cx);
+        self.pick(Some(Picked::at(release)), releases, cx);
     }
 
-    pub fn select_between(&mut self, from: String, to: String, cx: &Context<Self>) {
-        if let Some(request) = self.request.clone() {
-            self.select_ids((self.reads.ids_between)(request, from, to), cx);
+    /// A Shift gesture reached `release`: pick it, and select the releases from the anchor to it
+    /// once core lists them. While core still lists a range, the gesture's range waits for it.
+    pub fn extend_to(&mut self, release: String, cx: &mut Context<Self>) {
+        let anchor = match &self.picked {
+            Some(picked) => picked.anchor.clone(),
+            None => release.clone(),
+        };
+        self.picked = Some(Picked { cursor: release.clone(), anchor: anchor.clone() });
+        match &mut self.ids_read {
+            Some(IdsRead::Range { next, .. }) => *next = Some(release),
+            Some(IdsRead::All { .. }) | None => self.read_range(anchor, release, cx),
         }
     }
 
     pub fn select_all(&mut self, cx: &Context<Self>) {
-        if let Some(request) = &self.request {
-            self.select_ids((self.reads.ids)(request.filter, request.search.clone()), cx);
+        let Some(request) = &self.request else { return };
+        let ids = (self.reads.ids)(request.filter, request.search.clone());
+        let read = answer_command(&self.unanswered, ids, cx, |store, answer, cx| {
+            store.ids_read = None;
+            match answer {
+                CommandAnswer::Returned(ids) => store.pick(None, ids.into_iter().collect(), cx),
+                CommandAnswer::Failed(error) => (store.on_error)(error),
+            }
+        });
+        self.ids_read = Some(IdsRead::All { _read: read });
+    }
+
+    /// The releases the arrow keys move from: the one picked last, or the selected releases when
+    /// the person picked none.
+    pub fn releases_to_move_from(&self) -> Vec<String> {
+        match &self.picked {
+            Some(picked) => vec![picked.cursor.clone()],
+            None => self.selected.iter().cloned().collect(),
         }
+    }
+
+    /// The release picked last.
+    pub fn picked_release(&self) -> Option<&str> {
+        Some(self.picked.as_ref()?.cursor.as_str())
+    }
+
+    /// Read the release an arrow key picks: the one beside `releases` going down the list, or up
+    /// it when `upward`, and the first at or past the position `top` when the list shows none of
+    /// them. None while the list has not delivered the requested window. The read answers none
+    /// when there is no such release, the list's request changed, or the read failed, which the
+    /// store reports.
+    pub fn release_beside(
+        &self,
+        releases: Vec<String>,
+        top: usize,
+        upward: bool,
+        cx: &Context<Self>,
+    ) -> Option<Task<Option<BridgeStorageListRelease>>> {
+        let request = self.answered_request(cx)?;
+        let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
+        let read =
+            (self.reads.release_beside)(StorageListRequest::clone(&request), releases, top, upward);
+        Some(self.counted_read(request, read, cx))
+    }
+
+    /// The request the list reads, once it has delivered the requested window.
+    fn answered_request(&self, cx: &App) -> Option<Rc<StorageListRequest>> {
+        let delivered = self.list.as_ref()?.read(cx).has_requested_window();
+        self.request.clone().filter(|_| delivered)
+    }
+
+    /// Run `read` of the list under `request`, counted until it answers.
+    fn counted_read<V: 'static>(
+        &self,
+        request: Rc<StorageListRequest>,
+        read: Answer<Option<V>>,
+        cx: &Context<Self>,
+    ) -> Task<Option<V>> {
+        let mut sent = self.unanswered.command();
+        cx.spawn(async move |store, cx| match answer_of(sent.run(read).await)? {
+            CommandAnswer::Returned(found) => {
+                let current = store.read_with(cx, |store, _| {
+                    store.request.as_ref().is_some_and(|now| Rc::ptr_eq(now, &request))
+                });
+                found.filter(|_| matches!(current, Ok(true)))
+            }
+            CommandAnswer::Failed(error) => {
+                drop(store.update(cx, |store, _| (store.on_error)(error)));
+                None
+            }
+        })
+    }
+
+    fn pick(&mut self, picked: Option<Picked>, selected: BTreeSet<String>, cx: &mut Context<Self>) {
+        self.ids_read = None;
+        self.picked = picked;
+        self.set_selection(selected, cx);
+    }
+
+    fn set_selection(&mut self, selected: BTreeSet<String>, cx: &mut Context<Self>) {
+        if selected != self.selected {
+            self.invalidate_selection();
+            self.selected = selected;
+            self.send_selection();
+            cx.notify();
+        }
+    }
+
+    /// Select the range from `anchor` to `end` once core lists it, then read the range to the
+    /// release a later Shift gesture reached meanwhile.
+    fn read_range(&mut self, anchor: String, end: String, cx: &Context<Self>) {
+        let Some(request) = &self.request else {
+            self.ids_read = None;
+            return;
+        };
+        let request = StorageListRequest::clone(request);
+        let ids = (self.reads.ids_between)(request, anchor.clone(), end);
+        let read = answer_command(&self.unanswered, ids, cx, move |store, answer, cx| {
+            let next = match store.ids_read.take() {
+                Some(IdsRead::Range { next, .. }) => next,
+                Some(IdsRead::All { .. }) | None => {
+                    unreachable!("a range's read is dropped before another read takes its place")
+                }
+            };
+            match answer {
+                CommandAnswer::Returned(ids) => {
+                    store.set_selection(ids.into_iter().collect(), cx);
+                    if let Some(next) = next {
+                        store.read_range(anchor, next, cx);
+                    }
+                }
+                CommandAnswer::Failed(error) => (store.on_error)(error),
+            }
+        });
+        self.ids_read = Some(IdsRead::Range { _read: read, next: None });
     }
 
     /// Whether core has answered about the selection as it is now.
@@ -390,7 +556,7 @@ impl StorageManagerStore {
     }
 
     fn invalidate_selection(&mut self) {
-        self.range.cancel();
+        self.ids_read = None;
         self.confirming = None;
         self.answer = None;
         self.selection_identity = Rc::new(());
@@ -457,15 +623,6 @@ impl StorageManagerStore {
             }
         }
         Delivery::Changed
-    }
-
-    fn select_ids(&mut self, command: Ids, cx: &Context<Self>) {
-        self.range.replace(|| {
-            answer_command(&self.unanswered, command, cx, |store, answer, cx| match answer {
-                CommandAnswer::Returned(ids) => store.select(ids.into_iter().collect(), cx),
-                CommandAnswer::Failed(error) => (store.on_error)(error),
-            })
-        });
     }
 }
 

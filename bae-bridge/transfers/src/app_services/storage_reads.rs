@@ -248,6 +248,30 @@ impl TransfersServices {
         .await
     }
 
+    /// The release an arrow key picks in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text, from the releases
+    /// `release_ids`.
+    pub async fn storage_release_beside(
+        &self,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
+        search: &str,
+        release_ids: &[String],
+        top: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeStorageListRelease>, bae_store::DbError> {
+        crate::reads::storage_list::storage_release_beside(
+            self.library.store(),
+            sort,
+            filter,
+            search,
+            release_ids,
+            top,
+            upward,
+        )
+        .await
+    }
+
     /// Every release the Storage Manager list under `filter` and the `search`
     /// text shows.
     pub async fn storage_ids(

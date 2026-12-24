@@ -288,9 +288,9 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_transfers::BridgeDownloadKind;
 pub use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
-    BridgeStorageInspector, BridgeStorageRow, BridgeStorageSelection, BridgeStorageSoleRelease,
-    BridgeStorageSort, BridgeStorageSortField, BridgeTransfers, BridgeTransfersListCountExtra,
-    BridgeUploadQueueRun,
+    BridgeStorageInspector, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
+    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField, BridgeTransfers,
+    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 
 pub use bae_bridge_transfers::{

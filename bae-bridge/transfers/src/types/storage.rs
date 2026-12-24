@@ -22,6 +22,14 @@ pub struct BridgeStorageSort {
     pub direction: BridgeSortDirection,
 }
 
+/// A release of the Storage Manager list and where the list shows it, the
+/// first release at 0.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeStorageListRelease {
+    pub release_id: String,
+    pub position: u64,
+}
+
 /// Filter applied to the Storage Manager list: every release, the uploaded
 /// ones, or the local ones.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
