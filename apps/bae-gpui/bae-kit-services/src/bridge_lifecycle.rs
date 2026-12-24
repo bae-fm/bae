@@ -6,15 +6,14 @@ use bae_bridge::{
 use bae_gpui_bae_kit::{BridgeMembersView, MembersViewSubscription};
 use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
 use gpui::{block_on, AppContext, TestAppContext};
-use std::convert::Infallible;
 use std::future::{poll_fn, Future};
-use std::sync::{mpsc, Mutex};
+use std::sync::Mutex;
 use std::task::Poll;
 use std::time::Duration;
 
-/// How long one wait of the test lasts before the test fails. It is shorter
-/// than the 15 seconds after which GPUI's executor fails a parked test without
-/// saying what the test waited for.
+/// How long one wait of the test lasts before the test fails. bae's GPUI patch
+/// removes the executor's own limit on a parked test, so without this one a wait
+/// that never ends lasts until the test target's limit, which names no step.
 const WAIT_LIMIT: Duration = Duration::from_secs(10);
 
 /// Runs the dispatcher's tasks, the screen reads' pulls among them, until
@@ -23,25 +22,15 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
 #[track_caller]
 fn wait_for<F: Future>(cx: &TestAppContext, step: &str, future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
-    // The dispatcher's clock stands still while a test parks, so a thread keeps
-    // the deadline: it drops `expiry` when the wait ends or the limit passes.
-    let output = std::thread::scope(|scope| {
-        let (waiting, ended) = mpsc::channel::<Infallible>();
-        let (expiry, expired) = async_channel::bounded::<Infallible>(1);
-        scope.spawn(move || {
-            let _expiry = expiry;
-            ended.recv_timeout(WAIT_LIMIT)
-        });
-        let mut expired = std::pin::pin!(expired.recv());
-        let output = cx.foreground_executor().block_test(poll_fn(|context| {
-            if let Poll::Ready(output) = future.as_mut().poll(context) {
-                return Poll::Ready(Some(output));
-            }
-            expired.as_mut().poll(context).map(|_| None)
-        }));
-        drop(waiting);
-        output
-    });
+    // The dispatcher's clock advances with real time while a test parks, so a
+    // timer on it ends a wait that nothing else wakes.
+    let mut limit = std::pin::pin!(cx.executor().timer(WAIT_LIMIT));
+    let output = cx.foreground_executor().block_test(poll_fn(|context| {
+        if let Poll::Ready(output) = future.as_mut().poll(context) {
+            return Poll::Ready(Some(output));
+        }
+        limit.as_mut().poll(context).map(|()| None)
+    }));
     let Some(output) = output else { panic!("{step} did not come within {WAIT_LIMIT:?}") };
     output
 }
