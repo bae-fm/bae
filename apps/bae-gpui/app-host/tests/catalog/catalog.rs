@@ -221,12 +221,8 @@ impl Stage {
         calls.into_iter().filter(|call| call.name == SELECT).collect()
     }
 
-    fn words(&mut self) -> Vec<String> {
-        self.window.input.painted_words()
-    }
-
     fn times_painted(&mut self, words: &str) -> usize {
-        self.words().iter().filter(|painted| *painted == words).count()
+        self.window.times_painted(words)
     }
 
     fn retried_unread(&mut self) -> usize {
