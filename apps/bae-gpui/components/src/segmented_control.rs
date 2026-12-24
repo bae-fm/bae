@@ -6,7 +6,8 @@ use bae_gpui_bae_kit_views::{
     control::{over, symbol},
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, SharedString,
+    Styled, Window,
 };
 
 pub struct Segment {
@@ -44,7 +45,7 @@ impl GpuiSegmentedControl {
             .rounded_full()
             .bg(theme.surfaces().tile)
             .when(fills_width, |view| view.w_full());
-        group.element(
+        let control = group.element(
             track,
             segments.iter().map(|segment| segment.choice.clone()).collect(),
             |index, choice, selected| {
@@ -70,6 +71,12 @@ impl GpuiSegmentedControl {
             choose,
             window,
             cx,
-        )
+        );
+        if fills_width {
+            return control;
+        }
+        // A column stretches its children, so a control that keeps its own width sits in a
+        // row.
+        direction.row(div()).child(control).into_any_element()
     }
 }

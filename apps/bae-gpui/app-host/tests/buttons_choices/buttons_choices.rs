@@ -491,6 +491,51 @@ async fn open_choices(
     (counter, window, input)
 }
 
+/// Two choices in a column wider than they are.
+struct ColumnOfChoices;
+
+impl Render for ColumnOfChoices {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let segment = |id: &'static str, label: &'static str| Segment {
+            choice: Choice::new(id, label),
+            icon: None,
+        };
+        let choices = GpuiSegmentedControl {
+            group: ChoiceGroup {
+                id: "choices".into(),
+                label: "Options".into(),
+                selected: Some("one".into()),
+                enabled: true,
+                direction: TextDirection::LeftToRight,
+                theme,
+            },
+            segments: vec![segment("one", "One"), segment("two", "Two")],
+            fills_width: false,
+        }
+        .element(|_, _, _| {}, window, cx);
+        div().w(px(600.)).flex().flex_col().child(choices)
+    }
+}
+
+#[gpui::test]
+async fn choices_that_do_not_fill_keep_their_width_in_a_column(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let opening =
+        app.cx.update(|cx| cx.open_window(Default::default(), |_, cx| cx.new(|_| ColumnOfChoices)));
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+    let painted = input.painted_semantics();
+    let found = |native: &str| painted.iter().rev().find(|(said, _)| said.native == native);
+    let (_, track) = found("RadioGroup").expect("the choices are one group");
+    let (_, last) = found("RadioButton").expect("the group has choices");
+    // The track ends its own padding after its last choice.
+    assert_eq!(track.right() - last.right(), px(3.));
+}
+
 #[gpui::test]
 async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
