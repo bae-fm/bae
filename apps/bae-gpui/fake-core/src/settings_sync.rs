@@ -23,12 +23,16 @@ impl FakeAddDevice {
     }
 
     pub fn deliver(&self, status: BridgeAddDeviceStatus) {
-        self.statuses
-            .lock()
-            .unwrap()
-            .as_ref()
-            .expect("The sheet followed the pairing")
-            .owe(Ok(status));
+        self.answer(Ok(status));
+    }
+
+    /// Fails the read of the followed pairing's status with `error`.
+    pub fn fail_status(&self, error: BridgeError) {
+        self.answer(Err(error));
+    }
+
+    fn answer(&self, status: Result<BridgeAddDeviceStatus, BridgeError>) {
+        self.statuses.lock().unwrap().as_ref().expect("The sheet followed the pairing").owe(status);
     }
 }
 

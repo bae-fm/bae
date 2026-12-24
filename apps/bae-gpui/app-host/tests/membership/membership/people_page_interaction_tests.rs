@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
-use bae_gpui_fixtures::settings::devices::{library, library_with_removed_devices};
+use bae_gpui_fixtures::settings::devices::{library, library_with_removed_devices, people};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -77,6 +77,26 @@ async fn a_failed_read_shows_in_place_of_the_devices(_cx: &mut TestAppContext) {
     let texts = page.texts();
     assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
     assert!(!texts.contains(&"Add device…".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_leaves_once_the_people_are_read(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.open
+        .library
+        .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
+    page.settle();
+    let texts = page.texts();
+    assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
+
+    page.open.library.set_members(Ok(people(&[])));
+    page.settle();
+
+    let texts = page.texts();
+    assert!(!texts.contains(&"Retry".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Phone".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
 }

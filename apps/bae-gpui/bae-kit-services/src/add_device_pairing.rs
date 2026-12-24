@@ -99,6 +99,14 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
         }
     }
 
+    /// Why the status of this pairing couldn't be read, until its read answers again.
+    pub fn read_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
+        match self.phase {
+            AddDevicePhase::Started(_) => self.store.read(cx).add_device_error().read(cx).as_ref(),
+            _ => None,
+        }
+    }
+
     pub fn is_deciding(&self) -> bool {
         self.decision.is_some()
     }

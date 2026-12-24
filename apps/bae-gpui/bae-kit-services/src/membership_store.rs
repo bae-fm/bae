@@ -47,6 +47,9 @@ pub struct MembershipStore<R> {
     error: Entity<Option<BridgeError>>,
     /// Why the last answer of the people read was a failure, until that read answers again.
     people_error: Entity<Option<BridgeError>>,
+    /// Why the last answer of the followed pairing's status was a failure, until that read answers
+    /// again.
+    add_device_error: Entity<Option<BridgeError>>,
     add_device_status: Entity<Option<BridgeAddDeviceStatus>>,
     add_device_face: Entity<AddDeviceFace>,
     /// The reads of the membership and the people, from `start`.
@@ -86,6 +89,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             page_admin_changes: KeyedRead::new(cx),
             error: cx.new(|_| None),
             people_error: cx.new(|_| None),
+            add_device_error: cx.new(|_| None),
             add_device_status: cx.new(|_| None),
             add_device_face: cx.new(|_| AddDeviceFace::Code),
             members_reads: None,
@@ -147,6 +151,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     /// last answered beside it.
     pub fn people_error(&self) -> &Entity<Option<BridgeError>> {
         &self.people_error
+    }
+
+    /// Why the status of the pairing `follow_add_device` follows couldn't be read, until its read
+    /// answers again.
+    pub fn add_device_error(&self) -> &Entity<Option<BridgeError>> {
+        &self.add_device_error
     }
 
     /// Where the pairing `follow_add_device` follows is, none until it reports.
@@ -351,15 +361,19 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     /// `end_add_device` ends it.
     pub fn follow_add_device(&mut self, pairing: String, cx: &mut Context<Self>) {
         self.following = None;
+        write(&self.add_device_error, None, cx);
         self.add_device_changed(None, cx);
         let source = match self.reads.follow_add_device(pairing.clone()) {
             Ok(source) => source,
-            Err(error) => return self.fail(error, cx),
+            Err(error) => return self.show_failure(&self.add_device_error, error, cx),
         };
         let read = self.subscribe(
             source,
-            |store, status, cx| store.add_device_changed(Some(status), cx),
-            |store, error, cx| store.fail(error, cx),
+            |store, status, cx| {
+                write(&store.add_device_error, None, cx);
+                store.add_device_changed(Some(status), cx);
+            },
+            |store, error, cx| store.show_failure(&store.add_device_error, error, cx),
             cx,
         );
         self.following = Some((pairing, read));
@@ -517,10 +531,15 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     }
 
     fn fail(&self, error: BridgeError, cx: &mut App) {
+        self.show_failure(&self.error, error, cx);
+    }
+
+    /// Log a failed read, and show it in `shown`.
+    fn show_failure(&self, shown: &Entity<Option<BridgeError>>, error: BridgeError, cx: &mut App) {
         (self.log)(&error);
         // A cancelled read shows nothing.
         if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
-            write(&self.error, Some(error), cx);
+            write(shown, Some(error), cx);
         }
     }
 }

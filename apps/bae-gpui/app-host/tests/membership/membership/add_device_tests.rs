@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit::{BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus};
+use bae_gpui_bae_kit::{
+    BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
+};
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -27,6 +29,39 @@ async fn a_request_takes_the_place_of_the_code(_cx: &mut TestAppContext) {
     assert!(!texts.contains(&"Add a device".to_string()), "{texts:?}");
     page.read_aloud();
     assert_eq!(page.window.focused_aria()["label"], "Add");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn add_approves_the_device(_cx: &mut TestAppContext) {
+    let mut page = with_a_request().await;
+
+    let budget = WorkBudget::discrete("add_approves_the_device")
+        .allow_draws(4, "the press, the release, the answer and the approved status");
+    page.interaction(budget, |window| window.click("add-device-add"));
+
+    assert_eq!(page.calls("approve_add_device"), ["Tablet"]);
+    let texts = page.texts();
+    assert!(texts.contains(&"Adding Tablet…".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_pairing_takes_the_requests_place(_cx: &mut TestAppContext) {
+    let mut page = with_a_request().await;
+    let pairing = page.open.handle.settings().personal.pairing.clone();
+
+    pairing.fail_status(BridgeError::internal("The status could not be read"));
+    page.settle();
+
+    let texts = page.texts();
+    assert!(!texts.contains(&"Tablet wants to join".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Add a device".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
+    page.read_aloud();
+    assert_eq!(page.window.focused_aria()["label"], "Done");
     page.close_window();
     page.finish();
 }

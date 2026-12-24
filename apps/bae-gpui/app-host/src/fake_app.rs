@@ -421,8 +421,8 @@ impl FakeApp {
         )
     }
 
-    /// Draws Your devices of `library`, which `fixture`'s computer opens, in a Settings window
-    /// after `act` did what a person or core would on it.
+    /// Draws Your devices of `library` in a Settings window, after `act` did what a person or core
+    /// would on it.
     pub fn capture_devices(
         renderer: &ShotRenderer,
         name: &str,
@@ -456,7 +456,7 @@ impl FakeApp {
         )
     }
 
-    /// Draws the window that `open` makes beside the main one of `fixture`'s computer, after
+    /// Draws the window that `open` makes beside the main one of `host`'s computer, after
     /// `act`. `open` also counts what that window has asked and not been answered.
     fn capture_second_window<V, U>(
         renderer: &ShotRenderer,

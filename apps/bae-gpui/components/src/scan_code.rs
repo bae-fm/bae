@@ -13,7 +13,7 @@ use gpui::{
     Window,
 };
 
-type ShareCode = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+pub type ShareCode = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 /// A code another device scans: what to do, the QR code of `qr`, then Copy
 /// code and, where the system can share, Share. Both hand out `code` as text,

@@ -55,7 +55,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     ) -> Self {
         let (people, read_error) = {
             let membership = membership.read(cx);
-            (membership.people().clone(), membership.error().clone())
+            (membership.people().clone(), membership.people_error().clone())
         };
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
@@ -88,6 +88,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     pub(crate) fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>) {
         self.changing = false;
         self.failure = failure;
+        cx.notify();
+    }
+
+    fn set_removed_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.removed_open = open;
         cx.notify();
     }
 
@@ -250,10 +255,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
                 move || children,
                 move |open, _, cx| {
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| {
-                        page.removed_open = open;
-                        cx.notify();
-                    }));
+                    drop(page.update(cx, |page, cx| page.set_removed_open(open, cx)));
                 },
                 window,
                 cx,
@@ -262,15 +264,14 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         GpuiSection { eyebrow: None, title: None, content, footer: None }
     }
 
-    /// The notice of a failed read of the membership, such as the people's or that of a pairing's
-    /// status, with Retry.
+    /// The notice of a failed read of the people, with Retry, until that read answers again.
     fn read_failure(
         &self,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<GpuiSection> {
-        let error = self.membership.read(cx).error().read(cx).clone()?;
+        let error = self.membership.read(cx).people_error().read(cx).clone()?;
         let error = error.display_error(self.parts.strings.read(cx))?;
         let membership = self.membership.clone();
         let notice = FailedReadNotice {

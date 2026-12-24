@@ -27,7 +27,7 @@ use bae_gpui_settings_window::{
 };
 use gpui::{
     AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, SharedString,
-    Styled, Window,
+    StyleRefinement, Styled, Window,
 };
 
 /// What the window draws its page with.
@@ -156,7 +156,11 @@ impl Render for DevicesWindow {
         let heading = GpuiPageHeading { title, back };
         let navigation = self.navigation.clone();
         let sidebar = GpuiSettingsSidebar { navigation, statuses: Vec::new(), theme };
-        let pane = self.page.clone().map(IntoElement::into_any_element);
+        // The page renders only for its own changes, as it does under People and devices.
+        let pane = self
+            .page
+            .clone()
+            .map(|page| page.cached(StyleRefinement::default().size_full()).into_any_element());
         let sidebar = sidebar.element(&self.strings, window, cx);
         let strings = self.strings.read(cx);
         let body = GpuiSettingsLayout { sidebar, heading: Some(heading), pane }

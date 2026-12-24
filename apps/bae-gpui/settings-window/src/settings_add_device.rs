@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_views::{
     GpuiButton, GpuiSpinner, NoticeLook, PresentationId, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{
-    GpuiMatchCode, GpuiScanCode, GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout,
+    GpuiMatchCode, GpuiScanCode, GpuiSheet, GpuiSheetFooter, ShareCode, SheetHeading, SheetLayout,
 };
 use bae_gpui_services::ui_store::UiStore;
 use gpui::{
@@ -29,8 +29,6 @@ use gpui::{
 };
 
 use crate::settings_pane_parts::SettingsPaneParts;
-
-type ShareCode = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
 /// What the sheet shows, by where the pairing is.
 enum Shows {
@@ -49,7 +47,8 @@ enum Step {
         code: SharedString,
         qr: SharedString,
     },
-    /// Why the pairing did not start, none for a failure that has no words to show.
+    /// Why the pairing did not start or cannot be followed, none for a failure that has no words
+    /// to show.
     Failed(Option<DisplayError>),
     Adding(String),
     Added(String),
@@ -68,7 +67,7 @@ pub(crate) struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 
     decline: FocusHandle,
     add: FocusHandle,
     details: FocusHandle,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R> {
@@ -82,13 +81,19 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         cx: &mut App,
     ) {
         let unanswered = parts.unanswered().clone();
-        let face = membership.read(cx).add_device_face().clone();
+        let (face, read_error) = {
+            let membership = membership.read(cx);
+            (membership.add_device_face().clone(), membership.add_device_error().clone())
+        };
         let pairing = cx.new(|cx| AddDevicePairing::new(calls, membership, unanswered, cx));
         let presentations = parts.presentations.clone();
         let sheet = cx.new(|cx: &mut Context<Self>| {
             let subscriptions = [
                 cx.observe(&pairing, |_, _, cx| cx.notify()),
                 cx.observe_in(&face, window, |sheet, _, window, cx| sheet.face_changed(window, cx)),
+                cx.observe_in(&read_error, window, |sheet, _, window, cx| {
+                    sheet.face_changed(window, cx)
+                }),
             ];
             Self {
                 pairing: pairing.clone(),
@@ -122,11 +127,16 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
 
     /// A decline closes the sheet. Another step gives the keys to its main button.
     fn face_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        match self.pairing.read(cx).face(cx) {
-            AddDeviceFace::Ended(BridgeAddDeviceEnd::Declined) => return self.close(window, cx),
-            AddDeviceFace::Request { .. } if !self.covered.get() => window.focus(&self.add, cx),
-            _ if !self.covered.get() => window.focus(&self.done, cx),
-            _ => {}
+        let face = self.pairing.read(cx).face(cx);
+        if matches!(face, AddDeviceFace::Ended(BridgeAddDeviceEnd::Declined)) {
+            return self.close(window, cx);
+        }
+        if !self.covered.get() {
+            let main = match self.shows(cx) {
+                Shows::Request { .. } => &self.add,
+                Shows::Step(_) => &self.done,
+            };
+            window.focus(main, cx);
         }
         cx.notify();
     }
@@ -139,13 +149,17 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
 
     /// Escape, which answers no request: the person adds or declines that.
     fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !matches!(self.pairing.read(cx).face(cx), AddDeviceFace::Request { .. }) {
+        if !matches!(self.shows(cx), Shows::Request { .. }) {
             self.close(window, cx);
         }
     }
 
     fn shows(&self, cx: &App) -> Shows {
         let pairing = self.pairing.read(cx);
+        if let Some(error) = pairing.read_error(cx) {
+            let error = error.display_error(self.parts.strings.read(cx));
+            return Shows::Step(Step::Failed(error));
+        }
         let step = match pairing.face(cx) {
             AddDeviceFace::Request { device_name, confirmation } => {
                 return Shows::Request {
@@ -359,10 +373,11 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .child(shot_text(again, cx));
+                // The two lines stand apart as the sheet's own children do.
                 div()
                     .flex()
                     .flex_col()
-                    .gap(ThemeSpace::RELATED)
+                    .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
                     .child(body(ended, cx))
                     .child(again)
                     .into_any_element()

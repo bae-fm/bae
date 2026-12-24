@@ -133,7 +133,7 @@ pub use s3_key_fields::GpuiS3KeyFields;
 pub use save_as_sheet::{GpuiSaveAsSheet, SaveAsButton};
 pub use save_format_picker::{FormatsFailed, SaveFormatPicker, SaveFormatPickerParts};
 pub use save_panel_format::{GpuiSavePanelFormat, FORMAT_POP_UP_WIDTH};
-pub use scan_code::GpuiScanCode;
+pub use scan_code::{GpuiScanCode, ShareCode};
 pub use search_field::{GpuiSearchField, SearchEvent, SearchFieldKind};
 pub use search_section::GpuiSearchSection;
 pub use seek_bar::{GpuiSeekBar, SeekBarKind};
