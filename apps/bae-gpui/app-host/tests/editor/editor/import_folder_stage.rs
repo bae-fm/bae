@@ -6,13 +6,12 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCandidateCards, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateRuntimeSnapshot, BridgeCandidateTracks, BridgeCoverImageSource, BridgeError,
-    BridgeFileVersion, BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage,
-    BridgeMetadataPresentation, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
-    BridgeShownIdentifyState,
+    BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage, BridgeMetadataPresentation,
+    BridgeSearchCards, BridgeSearchHead, BridgeSearchSources, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{
     fake_config, fake_seed, FakeBridgeHost, FakeCandidateSearch, FakeImages,
@@ -33,13 +32,11 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{
-    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    Styled, Subscription, Task, Window,
-};
+use gpui::{px, size, AppContext, Entity, Task};
 
 use super::{
     host::people_services,
+    pane_host::{picture_of, PaneHost},
     release_editor_stage::album_services,
     release_table_fixtures::{one_side, track_row},
 };
@@ -56,27 +53,6 @@ pub(super) const FIRST: &[u8] = b"first";
 pub(super) const SECOND: &[u8] = b"second";
 
 pub(super) type Folder = GpuiImportFolder<FakeImporter, FakePreviewAudio, FakePeople, FakeImages>;
-
-pub(super) struct Host {
-    pub(super) folder: Entity<Folder>,
-    stack: Entity<Presentations>,
-    root: FocusHandle,
-    _following: [Subscription; 2],
-}
-
-impl Render for Host {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.folder.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
-
-/// The folder's one picture file.
-fn picture_of(key: &[u8]) -> BridgeFileVersion {
-    BridgeFileVersion { path: key.to_vec(), size: 1, modified_at_ns: 0 }
-}
 
 /// One folder as each of its reads answers it.
 pub(super) struct Reads {
@@ -133,7 +109,7 @@ fn owe_identify(identify: &FakeCandidateSearch) {
 }
 
 pub(super) struct FolderStage {
-    pub(super) window: ComponentWindow<Host>,
+    pub(super) window: ComponentWindow<PaneHost<Folder>>,
     pub(super) importer: Arc<FakeImporter>,
     pub(super) identify: Rc<FakeCandidateSearch>,
     pub(super) candidates: Arc<FakeImportCandidateQueries>,
@@ -304,7 +280,7 @@ impl FolderStage {
             );
             let folder = cx.new(|cx| GpuiImportFolder::new(parts, window, cx));
             *made.borrow_mut() = Some((pane, picks));
-            Host { folder, stack, root, _following: following }
+            PaneHost { pane: folder, stack, root, _following: following.into() }
         })
         .await;
         window.input.visual.simulate_resize(size(px(900.), px(1600.)));
@@ -419,17 +395,6 @@ impl FolderStage {
     pub(super) fn calls(&self, name: &str) -> Vec<RecordedCall> {
         let calls = self.window.app.host.line.calls();
         calls.into_iter().filter(|call| call.name == name).collect()
-    }
-
-    pub(super) fn has(&mut self, id: &'static str) -> bool {
-        self.window.input.visual.debug_bounds(id).is_some()
-    }
-
-    /// Whether `words` are painted anywhere in the window.
-    pub(super) fn paints(&mut self, words: &str) -> bool {
-        let painted = self.window.input.painted_words().into_iter();
-        // A block of text ties its last words together with a space that does not break.
-        painted.map(|painted| painted.replace('\u{a0}', " ")).any(|painted| painted == words)
     }
 
     /// Leave the folder, which ends its reads, and close the window.

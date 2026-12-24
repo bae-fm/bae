@@ -20,6 +20,7 @@ mod inline_field_focus_tests;
 mod inline_field_height_tests;
 mod inline_field_width_tests;
 mod inline_field_writes_tests;
+mod pane_host;
 mod people_fixtures;
 mod release_editor_interaction_tests;
 mod release_editor_interaction_tests_cue;

@@ -97,6 +97,13 @@ impl<View: Render> ComponentWindow<View> {
         self.input.visual.debug_bounds(id).is_some()
     }
 
+    /// Whether `words` are painted anywhere in the window.
+    pub fn paints(&mut self, words: &str) -> bool {
+        let painted = self.input.painted_words().into_iter();
+        // A block of text ties its last words together with a space that does not break.
+        painted.map(|painted| painted.replace('\u{a0}', " ")).any(|painted| painted == words)
+    }
+
     /// The arguments of each call `name` that the view's core received.
     pub fn calls(&self, name: &str) -> Vec<String> {
         let calls = self.app.host.line.calls();

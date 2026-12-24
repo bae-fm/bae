@@ -4,13 +4,13 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCandidateImages, BridgeFileAudition, BridgeFileVersion, BridgeInvalidCandidate,
-    BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeMappingFile, BridgeMappingImage,
-    BridgeMappingRole, BridgePreviewTarget,
+    BridgeCandidateImages, BridgeFileAudition, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
+    BridgeInvalidReason, BridgeMappingFile, BridgeMappingImage, BridgeMappingRole,
+    BridgePreviewTarget,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakeImportCandidateQueries, FakeImporter,
     FakeInvalidCandidateQueries, FakePreviewAudio,
@@ -23,12 +23,13 @@ use bae_gpui_services::{
     desktop_subscriptions::{ImportSelectionObservation, InvalidCandidateSelectionObservation},
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{
-    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    Styled, TestAppContext, Window,
-};
+use gpui::{px, size, AppContext, Entity, TestAppContext};
 
-use super::release_table_fixtures::{assert_focus_order, named, owned};
+use super::{
+    import_folder_stage::{FIRST, SECOND},
+    pane_host::{picture_of, PaneHost},
+    release_table_fixtures::{assert_focus_order, named, owned},
+};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     pictures,
@@ -36,29 +37,7 @@ use crate::{
     FakeApp,
 };
 
-const FIRST: &[u8] = b"first";
-const SECOND: &[u8] = b"second";
-
 type Pane = GpuiImportFolderSkipped<FakeImporter, FakePreviewAudio, FakeImages>;
-
-struct Host {
-    pane: Entity<Pane>,
-    stack: Entity<Presentations>,
-    root: FocusHandle,
-}
-
-impl Render for Host {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.pane.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
-
-fn picture_of(key: &[u8]) -> BridgeFileVersion {
-    BridgeFileVersion { path: key.to_vec(), size: 1, modified_at_ns: 0 }
-}
 
 fn folder(key: &[u8], name: &str) -> BridgeInvalidCandidate {
     BridgeInvalidCandidate {
@@ -96,7 +75,7 @@ fn files() -> BridgeInvalidCandidateFiles {
 type Opened = Rc<RefCell<Vec<(Vec<u8>, String)>>>;
 
 struct Stage {
-    window: ComponentWindow<Host>,
+    window: ComponentWindow<PaneHost<Pane>>,
     reads: Arc<FakeInvalidCandidateQueries>,
     observation: Entity<InvalidCandidateSelectionObservation>,
     opened: Opened,
@@ -185,7 +164,7 @@ impl Stage {
             );
             let pane = cx.new(|cx| GpuiImportFolderSkipped::new(parts, cx));
             *made.borrow_mut() = Some(observation);
-            Host { pane, stack, root }
+            PaneHost { pane, stack, root, _following: Vec::new() }
         })
         .await;
         window.input.visual.simulate_resize(size(px(900.), px(1200.)));
@@ -222,15 +201,6 @@ impl Stage {
         stage.select(Some(FIRST));
         stage.answer(FIRST, "Loose Takes");
         stage
-    }
-
-    fn has(&mut self, id: &'static str) -> bool {
-        self.window.input.visual.debug_bounds(id).is_some()
-    }
-
-    fn paints(&mut self, words: &str) -> bool {
-        let painted = self.window.input.painted_words().into_iter();
-        painted.map(|painted| painted.replace('\u{a0}', " ")).any(|painted| painted == words)
     }
 
     /// Leave the folder, which ends its reads, and close the window.
@@ -271,8 +241,8 @@ async fn the_earlier_folder_stays_until_the_next_one_answers_whole(_cx: &mut Tes
     });
     stage.reads.head.answer(SECOND.to_vec(), Some(folder(SECOND, "Spare Reels")));
     stage.window.app.settle().unwrap();
-    assert!(stage.paints("Loose Takes"));
-    assert!(!stage.paints("Spare Reels"));
+    assert!(stage.window.paints("Loose Takes"));
+    assert!(!stage.window.paints("Spare Reels"));
 
     stage.reads.images.answer(SECOND.to_vec(), None);
     stage.window.app.settle().unwrap();
@@ -280,23 +250,23 @@ async fn the_earlier_folder_stays_until_the_next_one_answers_whole(_cx: &mut Tes
     stage.window.app.counted(WorkBudget::discrete("The last read answers"), |_| {
         reads.files.answer(SECOND.to_vec(), Some(files()));
     });
-    assert!(stage.paints("Spare Reels"));
-    assert!(!stage.paints("Loose Takes"));
+    assert!(stage.window.paints("Spare Reels"));
+    assert!(!stage.window.paints("Loose Takes"));
     stage.finish();
 }
 
 #[gpui::test]
 async fn a_folder_that_leaves_the_list_clears_the_pane(_cx: &mut TestAppContext) {
     let mut stage = Stage::showing_a_folder().await;
-    assert!(stage.has("release-file-notes.log"));
+    assert!(stage.window.shows("release-file-notes.log"));
 
     let reads = stage.reads.clone();
     stage.window.counted(WorkBudget::discrete("The folder leaves"), |_| {
         reads.head.answer(FIRST.to_vec(), None);
     });
 
-    assert!(!stage.has("release-file-notes.log"));
-    assert!(!stage.paints("Loose Takes"));
+    assert!(!stage.window.shows("release-file-notes.log"));
+    assert!(!stage.window.paints("Loose Takes"));
     stage.finish();
 }
 

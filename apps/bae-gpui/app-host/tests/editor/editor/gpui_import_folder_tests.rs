@@ -65,7 +65,7 @@ async fn a_failed_pick_leaves_the_pane_as_it_was(_cx: &mut TestAppContext) {
         let summary = shown.summary.read(cx).clone().expect("the draft has a summary");
         assert_eq!(summary.metadata_draft.album_title, "Northern Sound");
     });
-    assert!(stage.has(PRESSING));
+    assert!(stage.window.shows(PRESSING));
     stage.finish();
 }
 
@@ -82,15 +82,15 @@ async fn unseeded_candidate_keeps_mapping_visible(_cx: &mut TestAppContext) {
     assert!(stage.fills("Track Title 1"));
     assert!(stage.fills("Track Title 2"));
     // A blank draft has nothing to import.
-    assert!(!stage.has("release-editor-identify-import"));
+    assert!(!stage.window.shows("release-editor-identify-import"));
     stage.finish();
 }
 
 #[gpui::test]
 async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
-    assert!(stage.has(PRESSING));
-    assert!(!stage.has("release-editor-identify-search"));
+    assert!(stage.window.shows(PRESSING));
+    assert!(!stage.window.shows("release-editor-identify-search"));
 
     // A stored pick settles the identity: core opens the pane on the draft.
     let reads = Reads::draft(FIRST, "Low Tide Hours", BridgeMetadataPresentation::Draft);
@@ -98,7 +98,7 @@ async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppConte
         stage.candidates.head.answer(FIRST.to_vec(), Some(reads.head));
     });
 
-    assert!(!stage.has(PRESSING));
+    assert!(!stage.window.shows(PRESSING));
     assert!(stage.fills("Northern Sound"));
     stage.finish();
 }
@@ -171,7 +171,7 @@ async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
     assert!(!stage.fills("Track Title 2"));
     answer_tracks(&mut stage, sheet_sides());
     assert!(stage.fills("Track Title 2"));
-    assert!(stage.has("sheet-audio-disc.cue"));
+    assert!(stage.window.shows("sheet-audio-disc.cue"));
     stage.finish();
 }
 
@@ -287,7 +287,7 @@ async fn ignoring_a_cue(_cx: &mut TestAppContext) {
     assert_eq!(calls[0].arguments, format!("{FIRST:?}, \"disc.cue\", {place:?}"));
     // Its container is loose audio again.
     answer_tracks(&mut stage, one_side(vec![track_row(1)]));
-    assert!(!stage.has("sheet-place-disc.cue"));
+    assert!(!stage.window.shows("sheet-place-disc.cue"));
     assert!(!stage.fills("Track Title 2"));
     stage.finish();
 }
@@ -313,15 +313,15 @@ async fn applying_metadata_sources_writes_both_sources(_cx: &mut TestAppContext)
 #[gpui::test]
 async fn the_commit_bar_offers_import_or_retry(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1)])).await;
-    assert!(stage.paints("Import"));
-    assert!(!stage.paints("Retry import"));
+    assert!(stage.window.paints("Import"));
+    assert!(!stage.window.paints("Retry import"));
 
     let mut head = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft).head;
     head.import_status = Some(BridgeCandidateImportStatus::Error { error: unreadable() });
     stage.window.app.counted(WorkBudget::discrete("The import fails"), |_| {
         stage.candidates.head.answer(FIRST.to_vec(), Some(head));
     });
-    assert!(stage.paints("Retry import"));
+    assert!(stage.window.paints("Retry import"));
 
     stage.window.input("Retry", |input| input.click("release-editor-identify-import"));
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
@@ -431,11 +431,11 @@ async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppConte
     });
 
     assert_eq!(times_stated(&mut stage), 1);
-    assert!(stage.has("import-pane-error-details"));
+    assert!(stage.window.shows("import-pane-error-details"));
     let opening = WorkBudget::discrete("Details")
         .allow_draws(3, "GPUI draws the press, the release and the alert");
     stage.window.counted(opening, |input| input.click("import-pane-error-details"));
-    assert!(stage.paints("the disc would not read"));
+    assert!(stage.window.paints("the disc would not read"));
     stage.finish();
 }
 
@@ -449,7 +449,7 @@ async fn a_failed_command_is_stated_once_on_find_online(_cx: &mut TestAppContext
     });
 
     assert_eq!(times_stated(&mut stage), 1);
-    assert!(!stage.has("import-pane-error"));
+    assert!(!stage.window.shows("import-pane-error"));
     stage.finish();
 }
 
@@ -618,7 +618,7 @@ async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAp
         stage.cover_reads.galleries.answer(request, Some(gallery));
     });
 
-    assert!(stage.paints("Change cover"));
+    assert!(stage.window.paints("Change cover"));
     stage.finish();
 }
 
