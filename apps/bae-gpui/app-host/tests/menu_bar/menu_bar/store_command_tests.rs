@@ -3,7 +3,8 @@
 use bae_gpui::MenuCommand;
 use bae_gpui_bae_kit::{
     capture_warn_logs, restore_preference::GpuiRestorePreference, BridgeError, BridgeErrorCategory,
-    BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeRepeatMode,
+    BridgeLoadingTrack, BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackValueState,
+    BridgeRepeatMode,
 };
 use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
@@ -78,6 +79,24 @@ async fn play_pause_in_the_menu_pauses_a_playing_track(_cx: &mut TestAppContext)
     let mut library = library();
     library.playback = BridgePlaybackValueState::Playing { track: fake_current_track("track-1") };
     choosing_calls(library, "menu-title-4", "play", RecordedCall::new("pause", "")).await;
+}
+
+#[gpui::test]
+async fn play_pause_in_the_menu_pauses_a_loading_track(_cx: &mut TestAppContext) {
+    let mut library = library();
+    let track = BridgeLoadingTrack::Prepared { track: fake_current_track("track-1") };
+    library.playback = BridgePlaybackValueState::Loading { track, waits_on_storage: false };
+    choosing_calls(library, "menu-title-4", "play", RecordedCall::new("pause", "")).await;
+}
+
+#[gpui::test]
+async fn play_pause_in_the_menu_does_nothing_when_stopped(_cx: &mut TestAppContext) {
+    let mut library = library();
+    library.playback = BridgePlaybackValueState::Stopped;
+    let mut chosen = Chosen::over(library).await;
+    chosen.choose("menu-title-4", "play");
+    assert!(chosen.calls().is_empty());
+    chosen.app.finish();
 }
 
 #[gpui::test]
