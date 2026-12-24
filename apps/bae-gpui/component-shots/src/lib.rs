@@ -306,9 +306,7 @@ mod scenes {
     use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
     use bae_gpui_bae_kit_views::shot_elements::shot_text;
     use bae_gpui_shot_staging::ShotStaging;
-    use bae_gpui_shots_harness::{
-        component_settle, BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer,
-    };
+    use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
     use gpui::{
         div, AnyElement, App, FocusHandle, IntoElement, Keystroke, ParentElement, Styled, Window,
     };
@@ -563,8 +561,6 @@ mod scenes {
             super::gpui_seek_bar::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
-        } else if scene.name.starts_with("gpui.component.storage-") {
-            super::storage_preview::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")
             || scene.name.starts_with("gpui.component.picture-viewer.")
         {
@@ -576,7 +572,7 @@ mod scenes {
         } else if scene.name.starts_with("gpui.component.album-picker.open-") {
             super::gpui_album_picker::settle_open
         } else {
-            component_settle
+            super::storage_preview::settle_with_transfers
         };
         renderer.capture(
             scene.name,

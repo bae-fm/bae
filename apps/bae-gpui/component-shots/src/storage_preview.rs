@@ -14,8 +14,8 @@ use bae_gpui_shots_harness::{component_settle, BaeShotLook};
 use bae_gpui_storage_cells::StorageChipParts;
 use gpui::{AnyWindowHandle, App, AppContext, Global, HeadlessAppContext, Window};
 
-/// The line the previews' transfers answer on, and the feeds that fill the stores until the
-/// capture ends.
+/// The line a preview's transfers answer on, and the feeds that fill its stores until the
+/// capture ends. A capture draws one scene in its own app, so this global is that scene's.
 struct Transfers {
     line: OwedAnswers,
     _feeds: (
@@ -113,12 +113,18 @@ pub(super) fn chip_parts(
     parts.read(cx).clone()
 }
 
-/// Deliver the transfers the stores hold, then settle as any component.
-pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
+/// Settle a component, first delivering the transfers its preview stated if it built chip
+/// parts.
+pub(super) fn settle_with_transfers(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+) -> gpui::Result<()> {
     cx.run_until_parked();
-    let line = cx.update(|cx| cx.global::<Transfers>().line.clone());
-    while line.settle_step(false, 0).map_err(io::Error::other)? == SettleStep::Delivered {
-        cx.run_until_parked();
+    let line = cx.update(|cx| cx.try_global::<Transfers>().map(|transfers| transfers.line.clone()));
+    if let Some(line) = line {
+        while line.settle_step(false, 0).map_err(io::Error::other)? == SettleStep::Delivered {
+            cx.run_until_parked();
+        }
     }
     component_settle(cx, window)
 }
