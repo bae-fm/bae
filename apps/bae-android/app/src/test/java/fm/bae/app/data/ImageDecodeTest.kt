@@ -48,6 +48,15 @@ class ImageDecodeTest {
     }
 
     @Test
+    fun aCroppedPictureKeepsItsShorterSideAtOrAboveTheSlot() {
+        val cropped = DecodeSize.Slot(700, BridgePictureFit.COVER)
+        val whole = DecodeSize.Slot(700, BridgePictureFit.CONTAIN)
+
+        assertEquals(1, sampleSize(width = 1536, height = 1024, size = cropped))
+        assertEquals(2, sampleSize(width = 1536, height = 1024, size = whole))
+    }
+
+    @Test
     fun readsTheWholeSourceWhenNoSizeIsAsked() {
         assertEquals(1, sampleSize(width = 4000, height = 4000, size = DecodeSize.Native))
         // A slot measured before layout gave it bounds asks for nothing; reading

@@ -98,20 +98,23 @@ sealed interface ImageContent {
  * How much of the source a decode reads.
  *
  * [Slot] takes the downsampled path, decoding the smallest power-of-two
- * reduction whose longer edge still covers the slot. [Native] decodes at the
+ * reduction that still covers the slot: by the source's shorter edge for a slot
+ * that crops it, by its longer edge for one that shows it whole. [Native] decodes at the
  * source's own resolution: the viewer's tiles, which core cuts at most 512
  * pixels on a side, decode this way, and a library image is read in its largest
  * copy.
  */
 sealed interface DecodeSize {
-    /** A slot [pixels] wide that shows a picture as [fit] says: cropped to fill it, or whole. */
+    /** A slot that draws a picture, as [slot] states it to core. */
     data class Slot(
-        val pixels: Int,
-        val fit: BridgePictureFit,
+        val slot: BridgePictureSlot,
     ) : DecodeSize {
+        /** A slot [pixels] wide that shows a picture as [fit] says: cropped to fill it, or whole. */
+        constructor(pixels: Int, fit: BridgePictureFit) : this(BridgePictureSlot(pixels.toUInt(), fit))
+
         /** The part of a cache key that says for which slot the entry was
          *  decoded, so one slot's decode never serves another's. */
-        val keySuffix: String get() = "$pixels-${fit.name}"
+        val keySuffix: String get() = "${slot.pixels}-${slot.fit.name}"
     }
 
     data object Native : DecodeSize
@@ -235,8 +238,7 @@ class ImageStore(
         key: String,
         control: LoadControl,
     ): Bitmap? {
-        val slot = BridgePictureSlot(size.pixels.toUInt(), size.fit)
-        val bytes = withContext(dispatcher) { fetchBytes(content, slot) } ?: return null
+        val bytes = withContext(dispatcher) { fetchBytes(content, size.slot) } ?: return null
         val bitmap =
             decodes.run(control::turn) {
                 control.beginDecoding()
@@ -554,21 +556,27 @@ private fun decodeOptions(
 
 /**
  * The power-of-two downsample factor for decoding a [width] × [height] source at
- * [size]: the largest factor that keeps the decoded longer edge at or above the
- * target, so the decode is the cheapest one that still fills the slot. Native
- * decodes, and slots whose target is non-positive (measured before layout gave
- * them bounds), read the source at full resolution.
+ * [size]: the largest factor that keeps the edge the slot bounds, the shorter
+ * one for a cropping slot and the longer one for a slot that shows the whole
+ * picture, at or above the slot's pixels, so the decode is the cheapest one that
+ * still fills the slot. Native decodes, and slots of no pixels (measured before
+ * layout gave them bounds), read the source at full resolution.
  */
 fun sampleSize(
     width: Int,
     height: Int,
     size: DecodeSize,
 ): Int {
-    val target = (size as? DecodeSize.Slot)?.pixels
-    if (target == null || target <= 0) return 1
-    val longerEdge = maxOf(width, height)
+    val slot = (size as? DecodeSize.Slot)?.slot
+    if (slot == null || slot.pixels == 0u) return 1
+    val target = slot.pixels.toInt()
+    val boundedEdge =
+        when (slot.fit) {
+            BridgePictureFit.COVER -> minOf(width, height)
+            BridgePictureFit.CONTAIN -> maxOf(width, height)
+        }
     var sample = 1
-    while (longerEdge / (sample * 2) >= target) {
+    while (boundedEdge / (sample * 2) >= target) {
         sample *= 2
     }
     return sample

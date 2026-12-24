@@ -137,7 +137,7 @@ suspend fun ImageStore.loadedState(
     content: ImageContent,
     size: DecodeSize.Slot,
 ): SlotState {
-    if (size.pixels <= 0) {
+    if (size.slot.pixels == 0u) {
         // Unbounded slots decode the source whole; the layout needs fixing.
         logger.warning("image slot for ${content.description} has unbounded constraints")
     }
