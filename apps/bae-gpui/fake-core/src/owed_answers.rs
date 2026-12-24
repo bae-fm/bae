@@ -88,6 +88,8 @@ struct State {
     reads: BTreeMap<usize, Read>,
     calls: BTreeMap<usize, Call>,
     held: BTreeSet<String>,
+    /// The failure that the next write of each of these names answers.
+    refused: BTreeMap<String, BridgeError>,
     sessions: BTreeSet<usize>,
     closed: bool,
     failure: Option<String>,
@@ -210,6 +212,11 @@ impl OwedAnswers {
             Some(message) => Err(message.clone()),
             None => Ok(()),
         }
+    }
+
+    /// Has the next write named `name` fail with `error` and change nothing.
+    pub fn refuse_next_write(&self, name: &str, error: BridgeError) {
+        self.state.lock().unwrap().refused.insert(name.into(), error);
     }
 
     pub fn hold(&self, name: &str) {
@@ -345,7 +352,11 @@ impl OwedAnswers {
         change: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
         let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
-        let result = change();
+        let refused = self.state.lock().unwrap().refused.remove(name);
+        let result = match refused {
+            Some(error) => Err(error),
+            None => change(),
+        };
         let mut queued = false;
         await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();

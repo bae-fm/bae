@@ -1,5 +1,7 @@
 use bae_gpui_app_host::component_window::takes_clicks;
-use bae_gpui_bae_kit::{BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
+};
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_fixtures::settings::save_as::every_format;
 use bae_gpui_services::settings_navigation::SettingsPage;
@@ -273,6 +275,31 @@ async fn leaving_the_name_field_writes_the_name(_cx: &mut TestAppContext) {
 
     let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
     assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_failed_rename_shows_the_stored_name_and_can_be_sent_again(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+    let line = &settings.app.host.line;
+    line.refuse_next_write("replace_save_preset", BridgeError::config("The disk is full"));
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the failed write returns");
+
+    assert!(settings.window.alert_message().is_some());
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC");
+    assert_eq!(settings.writes("replace_save_preset").len(), 1);
+
+    settings.window.shortcut("escape");
+    settings.app.settle().expect("the alert closes");
+    type_name(&mut settings, "Car FLAC");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the second write returns");
+
+    assert_eq!(settings.writes("replace_save_preset").len(), 2);
+    assert!(settings.texts().contains(&"Car FLAC".to_string()));
     settings.finish();
 }
 

@@ -183,13 +183,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         match answer {
             Ok(Some(preset)) => {
                 if self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name) {
-                    let (name, field) = (preset.name.clone(), self.name.clone());
-                    let window = self.window;
-                    cx.defer(move |cx| {
-                        drop(window.update(cx, |_, window, cx| {
-                            field.update(cx, |field, cx| field.set_text(name, window, cx))
-                        }));
-                    });
+                    self.show_name(preset.name.clone(), cx);
                 }
                 self.preset = Some(preset);
             }
@@ -209,6 +203,16 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             }
         }
         Delivery::Changed
+    }
+
+    /// Puts the stored name in the name field.
+    fn show_name(&self, name: String, cx: &mut Context<Self>) {
+        let (field, window) = (self.name.clone(), self.window);
+        cx.defer(move |cx| {
+            drop(window.update(cx, |_, window, cx| {
+                field.update(cx, |field, cx| field.set_text(name, window, cx))
+            }));
+        });
     }
 
     /// Writes the typed name, unless core has it, has been sent it or has refused it, or it is
@@ -245,7 +249,12 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                         });
                     }
                 }
-                Err(error) => cx.update(|cx| report("Rename a save format", &error, cx)),
+                Err(error) => {
+                    // The field shows the stored name before the alert takes the focus from
+                    // it, which would send a name still in the field once more.
+                    drop(editor.update(cx, |editor, cx| editor.name_failed(&name, count, cx)));
+                    cx.update(|cx| report("Rename a save format", &error, cx));
+                }
             }
             drop(sent);
         })
@@ -277,6 +286,20 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             cx.notify();
         }
         true
+    }
+
+    /// Takes the failure of the write of the name numbered `count`, which core never stored.
+    fn name_failed(&mut self, name: &str, count: u64, cx: &mut Context<Self>) {
+        // A newer name has the field.
+        if count != self.names.count {
+            return;
+        }
+        self.names.sent = None;
+        let typed = self.name.read(cx).text() == name;
+        if let Some(preset) = self.preset.as_ref().filter(|_| typed) {
+            self.show_name(preset.name.clone(), cx);
+        }
+        cx.notify();
     }
 
     fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
