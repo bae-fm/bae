@@ -463,19 +463,10 @@ extension PreviewData {
 
     // MARK: - Typed-search runs
 
-    /// The lines of a search's two sources, in core's order; a source given
-    /// no state has none.
-    static func searchSources(
-        musicbrainz: BridgeSourceSearch? = nil,
-        discogs: BridgeSourceSearch? = nil
-    ) -> [BridgeSourceSearchEntry] {
-        [(BridgeLookupCatalog.musicBrainz, musicbrainz), (.discogs, discogs)]
-            .compactMap { source, state in
-                state.map {
-                    BridgeSourceSearchEntry(source: source, state: $0)
-                }
-            }
-    }
+    /// The one line of a search that still waits on Discogs.
+    static let searchSources = [
+        BridgeSourceSearchEntry(source: .discogs, state: .searching)
+    ]
 
     /// A settled search over both providers, with results.
     public static let manualSearchRun = TypedSearch(
@@ -495,7 +486,7 @@ extension PreviewData {
             unusableBarcode: nil,
             status: .searching
         ),
-        sources: searchSources(discogs: .searching),
+        sources: searchSources,
         groups: searchGroupsManualBridge
     )
 

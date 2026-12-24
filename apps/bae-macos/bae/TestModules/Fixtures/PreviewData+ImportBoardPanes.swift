@@ -881,7 +881,7 @@ extension PreviewData {
                 unusableBarcode: nil,
                 status: .searching
             ),
-            sources: searchSources(discogs: .searching),
+            sources: searchSources,
             groups: [try copperSkyGroup()]
         )
     }
