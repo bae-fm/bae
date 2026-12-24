@@ -32,7 +32,7 @@ use gpui::{px, size, AppContext, Entity, Task};
 
 use super::{host::people_services, release_editor_stage::album_services};
 use crate::{
-    component_window::{dark_theme, ComponentWindow, PaneHost},
+    component_window::{self, dark_theme, ComponentWindow, PaneHost},
     pictures,
     test_strings::strings_in,
     FakeApp,
@@ -286,10 +286,7 @@ impl FolderStage {
 
     /// The text of each field the window shows, as a screen reader reads it.
     pub(super) fn values(&mut self) -> Vec<String> {
-        self.window.input.activate_accessibility();
-        self.window.app.settle().unwrap();
-        let nodes = self.window.input.read_in_order().into_iter();
-        nodes.filter_map(|node| node["aria"]["value"].as_str().map(str::to_owned)).collect()
+        component_window::field_values(&mut self.window.app, &mut self.window.input)
     }
 
     /// Whether a field shows `text`.

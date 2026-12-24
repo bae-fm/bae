@@ -18,7 +18,7 @@ use gpui::{
 };
 
 use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
-use crate::component_window::ComponentWindow;
+use crate::component_window::{self, ComponentWindow};
 
 type Fields = ComponentWindow<EditorHost<GpuiReleaseFields>>;
 
@@ -112,10 +112,7 @@ fn words(fields: &mut Fields) -> Vec<String> {
 
 /// What each field with a value holds, as a screen reader reads them.
 pub(super) fn field_values<View: Render>(fields: &mut ComponentWindow<View>) -> Vec<String> {
-    fields.input.activate_accessibility();
-    fields.app.settle().unwrap();
-    let nodes = fields.input.read_in_order();
-    nodes.iter().filter_map(|node| node["aria"]["value"].as_str().map(str::to_owned)).collect()
+    component_window::field_values(&mut fields.app, &mut fields.input)
 }
 
 /// Presses the control `id`, which sends one change.

@@ -1,0 +1,73 @@
+//! While the document viewer or the folder's lightbox is open, Tab reaches only what it has.
+
+use bae_gpui_app_host::{folder_fixtures::FIRST, stage, test_strings::english, FakeApp};
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::theme::GpuiWindowTheme;
+use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
+use bae_gpui_document_viewer::GpuiDocumentViewer;
+use bae_gpui_fake_core::FakeBridgeHost;
+use gpui::{div, AppContext, IntoElement, ParentElement, TestAppContext};
+
+use super::section_stage::SectionStage;
+
+/// Tabs round the layer, and checks that each control the keys reach is named `inside`.
+fn assert_tab_stays_inside(window: &mut HarnessWindow, inside: &str) {
+    for _ in 0..4 {
+        window.shortcut("tab");
+        let tree = window.tree();
+        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
+        assert_eq!(tree["nodes"][focus]["aria"]["label"].as_str(), Some(inside));
+    }
+}
+
+#[gpui::test]
+async fn document(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let handles = app
+        .cx
+        .clone()
+        .update(|cx| [cx.focus_handle().tab_stop(true), cx.focus_handle().tab_stop(true)]);
+    let (mut window, stack) = stage::stacked(&app, move |_, _, cx| {
+        let theme = stage::theme();
+        let buttons = [("under-one", "Under one"), ("under-two", "Under two")];
+        let buttons = buttons.into_iter().zip(&handles).map(|((id, label), handle)| {
+            let control = Control::new(id, label, handle);
+            GpuiButton::default().element(control, theme, ButtonAction::Press, |_, _| {}, cx)
+        });
+        div().children(buttons).into_any_element()
+    })
+    .await;
+    window.visual.update(|window, cx| {
+        let strings = cx.new(|_| english());
+        let theme = GpuiWindowTheme::fixed(stage::theme(), cx);
+        let done = std::rc::Rc::new(|_: &mut gpui::Window, _: &mut gpui::App| {});
+        GpuiDocumentViewer::present(
+            &stack,
+            "rip.log".into(),
+            "Log".into(),
+            done,
+            strings,
+            theme,
+            window,
+            cx,
+        );
+    });
+    window.activate_accessibility();
+    app.cx.run_until_parked();
+
+    assert_tab_stays_inside(&mut window, "Done");
+    window.visual.update(|window, _| window.remove_window());
+}
+
+#[gpui::test]
+async fn folder_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    stage.window.click("import-image-button-cover.jpg");
+    stage.settle();
+    stage.show_folder_images(FIRST);
+    stage.window.activate_accessibility();
+    stage.settle();
+
+    assert_tab_stays_inside(&mut stage.window, "Close");
+    stage.finish();
+}

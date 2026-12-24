@@ -24,6 +24,14 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
     )
 }
 
+/// What each field with a value shows, as a screen reader reads them.
+pub fn field_values(app: &mut FakeApp, window: &mut HarnessWindow) -> Vec<String> {
+    window.activate_accessibility();
+    app.settle().unwrap();
+    let nodes = window.read_in_order();
+    nodes.iter().filter_map(|node| node["aria"]["value"].as_str().map(str::to_owned)).collect()
+}
+
 /// A disabled control's node takes no click.
 pub fn takes_clicks(node: &serde_json::Value) -> bool {
     node["aria"]["on_action"]

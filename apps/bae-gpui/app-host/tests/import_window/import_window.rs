@@ -2,6 +2,9 @@ mod gpui_import_bulk_resize_tests;
 mod gpui_import_bulk_tests;
 mod gpui_import_window_tests;
 mod gpui_preview_overlay_tests;
+mod import_pane_lookup_tests;
+mod import_pane_lookup_tests_cover;
+mod modal_focus_tests;
 mod section_stage;
 
 use std::{cell::RefCell, rc::Rc, time::Duration};

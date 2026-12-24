@@ -149,3 +149,49 @@ pub fn import_split_drag() -> WorkBudget {
 pub fn import_split_resize() -> WorkBudget {
     WorkBudget::discrete("import_split_resize").allow_draws(1, "GPUI draws the new size")
 }
+
+/// *Automatic* in a folder's pane, which opens Find online and reads what identification found.
+pub fn import_pane_identify() -> WorkBudget {
+    WorkBudget::discrete("identify automatically")
+        .allow_draws(7, "GPUI draws the press, the release and each of core's five answers")
+}
+
+/// Return in the typed search, which the catalogs' answer and its releases follow.
+pub fn import_pane_search() -> WorkBudget {
+    WorkBudget::discrete("search the catalogs").allow_draws(
+        5,
+        "GPUI draws the key, the release, what was asked, the sources and the releases",
+    )
+}
+
+/// A press on a pressing Find online lists, whose pane then returns to the draft.
+pub fn import_pane_pick() -> WorkBudget {
+    WorkBudget::discrete("pick a pressing").allow_draws(
+        5,
+        "GPUI draws the press, the release, the row's spinner, core's answer to the pick and the \
+         draft the answer leaves",
+    )
+}
+
+/// Return in a field of a folder's draft, which core then stores.
+pub fn import_pane_commit_field() -> WorkBudget {
+    WorkBudget::discrete("commit a field")
+        .allow_draws(3, "GPUI draws the key, the release and the draft core stored")
+}
+
+/// *Import* in a folder's pane, which then shows the import's progress.
+pub fn import_pane_start_import() -> WorkBudget {
+    WorkBudget::discrete("start an import").allow_draws(
+        4,
+        "GPUI draws the press, the release, the import's progress and its card once measured",
+    )
+}
+
+/// *Use as cover* in the *Change cover* sheet of a folder.
+pub fn import_pane_use_cover() -> WorkBudget {
+    WorkBudget::discrete("use as cover").allow_draws(
+        5,
+        "GPUI draws the press, the release, the sheet's leaving, the draft core stored and its \
+         cover's picture",
+    )
+}

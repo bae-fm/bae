@@ -3,6 +3,7 @@
 use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{
+    component_window,
     editor_fixtures::{album_services, opening, people_services, saved_release_parts},
     folder_fixtures::{owe_identify, picture_of, Reads, FIRST, SECOND},
     import_fixtures::request,
@@ -14,7 +15,8 @@ use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource, BridgeError,
     BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
     BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportQueueSummary,
-    BridgeMappingImage, BridgePictureFit, BridgeReleaseEditHead, BridgeSelectionOffer,
+    BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit, BridgeReleaseEditHead,
+    BridgeSelectionOffer,
     BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
@@ -156,14 +158,14 @@ impl SectionStage {
             ..
         } = parts;
         let line = app.host.line.clone();
-        // The sides the pane's tiles, the lightbox and its strip ask for in this window at
-        // scale 1.
+        // The sides the pane's tiles and cover, the lightbox and its strip ask for in this window
+        // at scale 1.
         let thumbnail = ImageStore::<FakeImages>::pixel_width(128., 1.);
         let sides = release_gallery::PIXELS.map(|side| side as u32);
         for key in [FIRST, SECOND] {
             let source = BridgeCoverImageSource::Local { file: picture_of(key) };
             let content = ImageContent::from(source);
-            for side in sides.into_iter().chain([128, thumbnail, 1556]) {
+            for side in sides.into_iter().chain([128, 132, thumbnail, 1556]) {
                 for fit in [BridgePictureFit::Cover, BridgePictureFit::Contain] {
                     pictured.answer_image(&content, side, fit, Ok(Some(pictures::png())));
                 }
@@ -411,6 +413,20 @@ impl SectionStage {
             owe_identify(&self.identify);
             self.app.settle().unwrap();
         }
+    }
+
+    /// Whether a field shows `text`, as a screen reader reads it.
+    pub(super) fn fills(&mut self, text: &str) -> bool {
+        let values = component_window::field_values(&mut self.app, &mut self.window);
+        values.iter().any(|value| value == text)
+    }
+
+    /// The section showing the draft of the folder at [`FIRST`], titled `title`.
+    pub(super) async fn showing_a_draft(title: &str) -> Self {
+        let mut stage = Self::open().await;
+        stage.select(&[FIRST]);
+        stage.answer(Reads::draft(FIRST, title, BridgeMetadataPresentation::Draft));
+        stage
     }
 
     pub(super) fn paints(&mut self, words: &str) -> bool {

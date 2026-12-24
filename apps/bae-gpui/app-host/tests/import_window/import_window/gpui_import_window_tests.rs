@@ -238,3 +238,47 @@ async fn asks_before_an_action_replaces_metadata(_cx: &mut TestAppContext) {
     assert_eq!(stage.calls("run_selection_action").len(), 1);
     stage.finish();
 }
+
+/// Asserts that `reached` has each of `expected`, in that order.
+fn assert_in_order(reached: &[(String, String)], expected: &[(&str, &str)]) {
+    let mut rest = reached.iter();
+    for (role, name) in expected {
+        let found = rest.any(|(found_role, found_name)| found_role == role && found_name == name);
+        assert!(found, "no {role} {name} in its place: {reached:?}");
+    }
+}
+
+fn role_and_name(aria: &serde_json::Value) -> Option<(String, String)> {
+    Some((aria["role"].as_str()?.to_owned(), aria["label"].as_str()?.to_owned()))
+}
+
+#[gpui::test]
+async fn reads_and_tabs_through_the_list_and_then_the_pane(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    stage.window.activate_accessibility();
+    stage.settle();
+    let controls = [
+        ("Button", "Sorting, filtering and watched folders"),
+        ("Button", "Show in file manager"),
+        ("Button", "Automatic"),
+        ("Button", "Search"),
+        ("Button", "Metadata"),
+        ("Button", "Import"),
+        ("Button", "Change cover"),
+        ("TextInput", "Album title"),
+    ];
+    let nodes = stage.window.read_in_order();
+    let read: Vec<_> = nodes.iter().filter_map(|node| role_and_name(&node["aria"])).collect();
+    assert_in_order(&read, &controls);
+
+    let mut tabbed = Vec::new();
+    for _ in 0..read.len() {
+        stage.window.visual.update(|window, cx| window.focus_next(cx));
+        stage.settle();
+        let tree = stage.window.tree();
+        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
+        tabbed.extend(role_and_name(&tree["nodes"][focused]["aria"]));
+    }
+    assert_in_order(&tabbed, &controls);
+    stage.finish();
+}
