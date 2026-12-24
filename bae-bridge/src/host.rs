@@ -12,6 +12,15 @@ use std::sync::{Arc, Mutex};
 
 const HOST_LOCK: &str = "host registrations lock";
 
+/// What a library's playback plays on.
+enum Speaker {
+    /// The system's output device, shared as the platform's audio focus says.
+    System(bae_playback::AudioFocus),
+    /// No device, for a test on a computer that may have none.
+    #[cfg(all(feature = "test-utils", desktop))]
+    Silent,
+}
+
 #[derive(uniffi::Object)]
 pub struct BridgeHost {
     /// Where the host reports bugs and a failed open: the sink the app built
@@ -37,8 +46,8 @@ pub struct BridgeHost {
     oauth_clients: Mutex<coven::OAuthClients>,
     #[cfg(not(desktop))]
     presenter: Mutex<Option<Arc<dyn coven::OAuthPresenter>>>,
-    /// How this platform shares the speaker, for every library's playback.
-    audio_focus: bae_playback::AudioFocus,
+    /// What every library's playback plays on.
+    speaker: Speaker,
     receiver_discovery: ReceiverDiscovery,
     /// The libraries this host has open and the stores still closing, so a
     /// call that names a store reaches its open library, or waits for its
@@ -121,7 +130,7 @@ impl BridgeHost {
             self.app_dir.clone(),
             bae_playback::POSITION_REPORT_INTERVAL_MS,
             restore_playback,
-            bae_app_base::PlaybackOutput::System(self.audio_focus()),
+            self.playback_output(),
             self.receiver_discovery,
             &self.coven,
             self.diagnostics.clone(),
@@ -143,10 +152,17 @@ impl BridgeHost {
             .event(TelemetryEvent::AppStartFailed { kind: app_start_failure_kind(error) });
     }
 
-    /// How this platform shares the speaker, which an opened library's
-    /// playback asks before every start.
-    pub(crate) fn audio_focus(&self) -> bae_playback::AudioFocus {
-        self.audio_focus.clone()
+    /// The output of an opening library's playback.
+    fn playback_output(&self) -> bae_app_base::PlaybackOutput {
+        match &self.speaker {
+            Speaker::System(audio_focus) => {
+                bae_app_base::PlaybackOutput::System(audio_focus.clone())
+            }
+            #[cfg(all(feature = "test-utils", desktop))]
+            Speaker::Silent => {
+                bae_app_base::PlaybackOutput::Device(Box::new(bae_playback::SilentAudioDevice))
+            }
+        }
     }
 
     /// Close `handle`, a store an [`crate::OpenedLibrary`] held and was
@@ -296,7 +312,7 @@ impl BridgeHost {
         clock: coven::ClockRef,
         ids: coven::IdSourceRef,
         #[cfg(feature = "memory-storage")] memory_storage: Arc<MemoryStorage>,
-        audio_focus: bae_playback::AudioFocus,
+        speaker: Speaker,
         receiver_discovery: ReceiverDiscovery,
     ) -> Result<Arc<Self>, BridgeError> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -321,7 +337,7 @@ impl BridgeHost {
             oauth_clients: Mutex::new(coven::OAuthClients::new(None, None)),
             #[cfg(not(desktop))]
             presenter: Mutex::new(None),
-            audio_focus,
+            speaker,
             receiver_discovery,
             library_sessions: LibrarySessions::new(),
         }))
@@ -345,7 +361,27 @@ impl BridgeHost {
         Self::start_with_test_keyring(
             diagnostics,
             app_dir,
-            bae_playback::AudioFocus::Unshared,
+            Speaker::System(bae_playback::AudioFocus::Unshared),
+            #[cfg(feature = "memory-storage")]
+            memory_storage,
+        )
+    }
+}
+
+#[cfg(all(any(test, feature = "test-keyring"), feature = "test-utils", desktop))]
+impl BridgeHost {
+    /// [`Self::with_test_keyring`]'s host, whose libraries play to no device: the GPUI
+    /// app's tests run on a computer with no sound device.
+    pub fn with_test_keyring_and_no_speaker(
+        diagnostics: Arc<BridgeDiagnostics>,
+        app_dir: Arc<BridgeAppDir>,
+    ) -> Result<Arc<Self>, BridgeError> {
+        #[cfg(feature = "memory-storage")]
+        let memory_storage = Arc::new(MemoryStorage::of_build(diagnostics.memory_locations()));
+        Self::start_with_test_keyring(
+            diagnostics,
+            app_dir,
+            Speaker::Silent,
             #[cfg(feature = "memory-storage")]
             memory_storage,
         )
@@ -371,7 +407,7 @@ impl BridgeHost {
         Self::start_with_test_keyring(
             diagnostics,
             app_dir,
-            bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
+            Speaker::System(bae_playback::AudioFocus::Shared(Arc::new(audio_focus))),
             #[cfg(feature = "memory-storage")]
             memory_storage,
         )
@@ -381,11 +417,11 @@ impl BridgeHost {
 #[cfg(any(test, feature = "test-keyring"))]
 impl BridgeHost {
     /// Start a host over `app_dir` whose keys stay in an in-memory keychain,
-    /// sharing the speaker as `audio_focus` says.
+    /// playing on `speaker`.
     fn start_with_test_keyring(
         diagnostics: Arc<BridgeDiagnostics>,
         app_dir: Arc<BridgeAppDir>,
-        audio_focus: bae_playback::AudioFocus,
+        speaker: Speaker,
         #[cfg(feature = "memory-storage")] memory_storage: Arc<MemoryStorage>,
     ) -> Result<Arc<Self>, BridgeError> {
         let (clock, ids) = diagnostics.sources();
@@ -409,7 +445,7 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
-            audio_focus,
+            speaker,
             receiver_discovery,
         )
     }
@@ -439,7 +475,7 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
-            bae_playback::AudioFocus::Unshared,
+            Speaker::System(bae_playback::AudioFocus::Unshared),
             ReceiverDiscovery::App,
         )
     }
@@ -473,7 +509,7 @@ impl BridgeHost {
             ids,
             #[cfg(feature = "memory-storage")]
             memory_storage,
-            bae_playback::AudioFocus::Shared(Arc::new(audio_focus)),
+            Speaker::System(bae_playback::AudioFocus::Shared(Arc::new(audio_focus))),
             ReceiverDiscovery::App,
         )
     }

@@ -1,7 +1,8 @@
 //! The device that plays to no speaker: it pulls at real time and discards the
 //! samples. The playback CPU probe measures through it, and the phones' build
-//! on a desktop host (`bae_phone`), which the Android app's tests load, plays
-//! on it, since a build machine may have no sound device.
+//! on a desktop host (`bae_phone`), which the Android app's tests load, and the
+//! GPUI app's real-library tests play on it, since a build machine may have no
+//! sound device.
 //!
 //! In the phones' build it pulls no more of a track once the track has played
 //! [`PHONE_HOST_STOPS_AT`], so no track ends on its own and what an app test

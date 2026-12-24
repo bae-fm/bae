@@ -11231,6 +11231,8 @@ under a typed name, waits until the new library's reads have answered, and
 checks that the person's button shows that name's initials. A third opens a
 fixture library of six albums, clicks Play on an album's page, and checks that
 the now playing bar names the album's track. That test counts no work.
+Its library plays to no sound device, so the test runs on a computer that has
+none.
 The album grid has its own real-library smoke test. The test opens a library of
 six albums that have no covers, with an in-memory keyring and motion off, waits
 until no read is unanswered, and checks that no cover is loading and that the

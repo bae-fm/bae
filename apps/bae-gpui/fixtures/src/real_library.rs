@@ -59,14 +59,17 @@ impl RealLibraryFixture {
         let fixture = directory.path().join("library.json");
         fs::write(
             &fixture,
-            format!(r#"{{"albums":[{albums}],"watched_folders":[],"playlists":[],"works":[]}}"#),
+            format!(
+                r#"{{"albums":[{albums}],"watched_folders":[],"playlists":[],"works":[],"track_seconds":60}}"#
+            ),
         )?;
         let log = File::create(directory.path().join("bridge.log"))?;
         let diagnostics = configure_rust_diagnostics(
             BridgeDiagnosticsConfig::Disabled,
             Arc::new(LaunchLog(Mutex::new(log))),
         );
-        let host = BridgeHost::with_test_keyring(diagnostics, BridgeAppDir::temporary()?)?;
+        let host =
+            BridgeHost::with_test_keyring_and_no_speaker(diagnostics, BridgeAppDir::temporary()?)?;
         let result: gpui::Result<String> = async {
             let prepared = host
                 .clone()
