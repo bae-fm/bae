@@ -193,8 +193,15 @@ enum AlbumGridPlace {
         layout: AlbumGridLayout,
         at offset: CGFloat
     ) -> AlbumGridAnchor? {
-        guard var index = rows.rowIndex(at: offset - albumGridRingReach)
-        else { return nil }
+        // The first row that ends below the offset: in the gap under a row,
+        // the row after it.
+        let scrolled = offset - albumGridRingReach
+        var index = (0..<rows.rowCount)
+            .partitionPoint {
+                let row = rows.row(at: $0)
+                return row.top + row.height <= scrolled
+            }
+        guard index < rows.rowCount else { return nil }
         let top = rows.rows[index]
         let past = offset - albumGridRingReach - top.top
         if past > top.height / 2, index + 1 < rows.rows.count,

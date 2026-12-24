@@ -407,6 +407,17 @@ struct AlbumGridAnchorTests {
         #expect(viewport.anchor?.delta == 300)
     }
 
+    @Test("the scroll in the gap under an open detail has the next row on top")
+    func gapUnderDetailGivesTheNextRow() {
+        let viewport = viewport(open: 2 * columns)
+        let detailBottom =
+            albumGridRingReach + 2 * pitch + metrics.cardWidth + 60
+            + ThemeSpace.edge + 400
+        viewport.scrolled(to: detailBottom + 16)
+        #expect(viewport.anchor?.slot == .position(3 * columns))
+        #expect(viewport.anchor?.delta == 16 - AlbumGridMetrics.spacing)
+    }
+
     @Test("a click anchors the card clicked where it stands on screen")
     func clickAnchorsCard() {
         let viewport = viewport(offset: albumGridRingReach + pitch * 3 + 10)
