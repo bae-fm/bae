@@ -319,6 +319,24 @@ async fn library_session_quits_after_a_switch_finds_an_unfinished_restore(
 }
 
 #[gpui::test]
+async fn library_session_stays_open_when_an_unfinished_restore_is_cancelled_during_a_quit(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = quitting_app(stopped_replacement(BridgeReplacedBy::Restore)).await;
+    app.host
+        .bootstrap
+        .answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
+    close_during_a_switch(&mut app, 9, |app| {
+        app.window.click("welcome-code-cancel");
+        app.cx.run_until_parked();
+    });
+
+    assert_eq!(app.cx.windows().len(), 1, "cancelling the restore cancelled the quit");
+    assert_shows(&mut app, "current-profile");
+    app.finish();
+}
+
+#[gpui::test]
 async fn library_session_stays_open_when_the_save_fails_after_a_switch(_cx: &mut TestAppContext) {
     let mut kept = FakeLibrary::new("kept");
     kept.save_playback =

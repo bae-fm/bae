@@ -91,6 +91,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             WelcomeEvent::FinishReplacement(id, by) => self.finish_replacement(id.clone(), *by, cx),
             WelcomeEvent::Left => {
                 self.lifecycle.load_error = None;
+                self.stop_closing_window(cx);
                 self.show_home(cx);
             }
             WelcomeEvent::Retry(load) => match &load.step {
