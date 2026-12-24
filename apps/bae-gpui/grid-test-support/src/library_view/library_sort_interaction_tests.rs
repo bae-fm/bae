@@ -1,6 +1,7 @@
 //! The sort row over the albums and the artists.
 
 use bae_gpui_app_host::people_window::artists;
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{
     BridgeArtistSummary, BridgeComposerSortField, BridgeSortDirection, BridgeSortField,
 };
@@ -92,21 +93,9 @@ async fn a_second_removal_during_a_save_keeps_the_first(cx: &mut TestAppContext)
 
     stage.within(library_press("Remove two sort criteria", 11), |stage| {
         // The artist's pill and the title's, both pressed before the first save returns.
-        let painted = stage.window.painted_elements();
-        let removals: Vec<_> = painted
-            .iter()
-            .filter(|(_, name, _)| name == "Remove sort criterion")
-            .map(|(_, _, bounds)| bounds.center())
-            .collect();
         stage.window.visual.update(|window, cx| {
-            for &position in &removals[..2] {
-                let button = gpui::MouseButton::Left;
-                let down =
-                    gpui::MouseDownEvent { button, position, click_count: 1, ..Default::default() };
-                let up =
-                    gpui::MouseUpEvent { button, position, click_count: 1, ..Default::default() };
-                window.dispatch_event(gpui::PlatformInput::MouseDown(down), cx);
-                window.dispatch_event(gpui::PlatformInput::MouseUp(up), cx);
+            for nth in 0..2 {
+                WindowStep::ClickNth("Remove sort criterion", nth).perform(window, cx);
             }
         });
         stage.settle();
