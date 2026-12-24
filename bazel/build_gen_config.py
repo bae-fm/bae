@@ -8,7 +8,7 @@ workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
 `dev_windows_baeium` the native tests, `windows` and `windows_baeium`
 the two editions of the native program,
 `app_lint` its libraries and binaries as the apps' releases build them, and each bridge configuration is the
-`cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
+`cargo rustc -p bae-bridge` selection of one app's bridge (bazel/bridge sets
 //bazel/config:bridge to it).
 
 Third-party crates come from two crate_universe repositories, each reading a
@@ -81,13 +81,15 @@ def _baeium_dev_feature(name, feature):
 _SHIPPING = {"universe": "crates_bridge", "universe_folder": "bazel/bridge-crates"}
 
 
-def _bridge(name, triples, features, script, profile="debug", **more):
-    """The configuration of one bridge script's cargo command."""
+def _bridge(name, triples, features, source, profile="debug", **more):
+    """The configuration of one app's bridge. `source` names it in the generated
+    files: the script that runs its cargo command, or the app that Bazel alone
+    builds it for."""
     return Config(  # noqa: F821
         name,
         triples,
         ["-p", "bae-bridge", "--features", features],
-        what=f"bae-bridge/{script}, {profile}",
+        what=f"{source}, {profile}",
         **more,
     )
 
@@ -214,13 +216,13 @@ CONFIGS = [
     # them (`--release`), without the in-memory keychain that only a debug
     # build adds. The Mac debug bridge uses the development dependency set
     # for coven's in-memory keychain.
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "build-macos.sh"),  # noqa: F821
-    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "bae-bridge/build-macos.sh"),  # noqa: F821
+    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "bae-bridge/build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     # The Mac app as the release ships it, one bridge for each edition
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
     *[
-        _bridge(name, _MACS, features, "build-macos.sh", "release", **_SHIPPING)  # noqa: F821
+        _bridge(name, _MACS, features, "bae-bridge/build-macos.sh", "release", **_SHIPPING)  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     # The same features in an unoptimized build, whose exports and strings
@@ -228,40 +230,40 @@ CONFIGS = [
     # They depend on bae's features and on no third-party crate's, so these take
     # their crates from `crates`, as `macos` does, and compile none of their own.
     *[
-        _bridge(f"{name}_exports", [HOST], features, "build-macos.sh", "the release's exports")  # noqa: F821
+        _bridge(f"{name}_exports", [HOST], features, "bae-bridge/build-macos.sh", "the release's exports")  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     _bridge(
         "ios",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
         "oauth-providers,cloudkit,cast,test-keyring,test-hooks",
-        "build-ios.sh",
+        "the iPhone app's bridge",
         **_SHIPPING,
     ),
     _bridge(
         "ios_opt",
         ["aarch64-apple-ios", "aarch64-apple-ios-sim"],
         "oauth-providers,cloudkit,cast",
-        "build-ios.sh",
+        "the iPhone app's bridge",
         "release",
         **_SHIPPING,
     ),
-    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast,test-hooks", "build-android.sh", **_SHIPPING),
-    _bridge("android_opt", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "build-android.sh", "release", **_SHIPPING),
+    _bridge("android", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast,test-hooks", "bae-bridge/build-android.sh", **_SHIPPING),
+    _bridge("android_opt", ["aarch64-linux-android", "x86_64-linux-android"], "oauth-providers,cast", "bae-bridge/build-android.sh", "release", **_SHIPPING),
     # baeium's APK, whose bridge has no OAuth sign-in.
-    _bridge("android_baeium_opt", ["aarch64-linux-android", "x86_64-linux-android"], "cast", "build-android.sh", "release", **_SHIPPING),
+    _bridge("android_baeium_opt", ["aarch64-linux-android", "x86_64-linux-android"], "cast", "bae-bridge/build-android.sh", "release", **_SHIPPING),
     # The Android app's host tests load this one and no app ships it, so it
     # takes its third-party crates from `crates`, where coven has `test-utils`:
     # its libraries keep their storage in memory. The shipping bridges' crates
     # stay without that feature.
-    _bridge("phone_host", [HOST], "oauth-providers,cast,memory-storage,test-hooks", "build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
+    _bridge("phone_host", [HOST], "oauth-providers,cast,memory-storage,test-hooks", "bae-bridge/build-android-host.sh", cfgs=["bae_phone"]),  # noqa: F821
     # `phone_host` for Linux, where the box runs the Android app's host tests
     # under --config=box: its third-party crates for Linux, as `dev_linux`'s.
     _bridge(
         "phone_host_linux",
         ["x86_64-unknown-linux-gnu"],
         "oauth-providers,cast,memory-storage,test-hooks",
-        "build-android-host.sh",
+        "bae-bridge/build-android-host.sh",
         cfgs=["bae_phone"],
     ),
     # Every member's libraries and binaries with the bridge features an app

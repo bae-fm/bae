@@ -72,7 +72,7 @@ public enum AppRuntime {
     /// bae-app-base's `LibraryFixture` reads. A relative path names a file
     /// in the app's bundle, which a sandboxed app can read: the smoke
     /// tests' bundle, which the app's bundle holds, carries its own fixture
-    /// (apps/bae-ios/bae/project.yml).
+    /// (apps/bae-ios/bae/BUILD.bazel).
     static func libraryFixtureForUITesting(
         environment: [String: String]
     ) -> String? {

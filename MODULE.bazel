@@ -637,10 +637,10 @@ crate.annotation(
 use_repo(crate, "crates_bridge__coven-foundation-0.1.0")
 
 # bindgen (libsqlite3-sys's session bindings, ffmpeg-sys-next) loads Xcode's
-# libclang and parses against each platform's SDK or sysroot, with the clang
-# arguments bae-bridge/build-ios.sh and apps/bae-android/toolchain.sh pass. Xcode's
-# paths are not hermetic: they are those of the Xcode at the default
-# location, the same on every Mac.
+# libclang and parses against each platform's SDK or sysroot, with each target's
+# clang arguments, which for Android are those apps/bae-android/toolchain.sh
+# passes. Xcode's paths are not hermetic: they are those of the Xcode at the
+# default location, the same on every Mac.
 LIBCLANG_PATH = "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib"
 
 # The same on Linux: the LLVM distribution of the Linux C toolchain, which has

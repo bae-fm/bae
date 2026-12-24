@@ -16,8 +16,7 @@ load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 
-# The iPhone app, the shots host and the bundles of tests, as
-# apps/bae-ios/bae/project.yml defines them for Xcode.
+# The iPhone app, the shots host and the bundles of tests.
 #
 # Gazelle writes the BUILD file of each folder of Swift files in Modules and
 # TestModules (`builds bazel run //:swift_gazelle`): one module for each
@@ -77,18 +76,16 @@ SIGNING = {
 
 SIGNING_BUNDLES_ON = {"_xplat_tool_group": ["@platforms//os:macos"]}
 
-# The device types the app runs on: xcodegen's default for an iOS app, which
-# project.yml keeps.
+# The device types the app runs on.
 FAMILIES = [
     "iphone",
     "ipad",
 ]
 
-# bae/Info.plist with the values of project.yml's settings, which Xcode
-# substitutes and rules_apple does not: the Release configuration's log levels
-# under `-c opt`, the Debug one's otherwise. The release workflow's settings
-# (Datadog, Sentry, the environment and the commit) are empty, as in a build on
-# this Mac.
+# bae/Info.plist with the values of its build settings, which rules_apple does
+# not substitute: the release's log levels under `-c opt`, a debug build's
+# otherwise. The release workflow's settings (Datadog, Sentry, the environment
+# and the commit) are empty, as in a build on this Mac.
 INFO_PLIST = ("sed" +
               " -e 's/$$(MARKETING_VERSION)/0.1.0/'" +
               " -e 's/$$(CURRENT_PROJECT_VERSION)/1/'" +

@@ -74,8 +74,8 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(self.found("android", {"Row.count"}, lists(android=["Row.count"])), [])
 
     def test_a_phone_fails_an_unread_field_it_reads(self) -> None:
-        found = self.found("ios", {"Row.count"}, lists(unread=["Row.count"]))
-        self.assertIn("the iOS app reads it", found[0])
+        found = self.found("android", {"Row.count"}, lists(unread=["Row.count"]))
+        self.assertIn("the Android app reads it", found[0])
 
     def test_a_phone_judges_no_field_its_list_leaves_out(self) -> None:
         self.assertEqual(self.found("android", set(), lists(ios=["Row.count"])), [])

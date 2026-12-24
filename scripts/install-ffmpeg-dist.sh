@@ -4,10 +4,10 @@
 # Usage: scripts/install-ffmpeg-dist.sh ARCHIVE DIST KIND
 #
 # ARCHIVE is the release's file, such as ffmpeg-linux-x86_64.tar.gz. KIND says
-# how to check the download: macos, linux or android dists hold shared
-# libraries, which scripts/check-bundled-libraries.py checks for libraries
-# outside the dist or the OS; ios dists hold static archives, which load
-# nothing. The release is the one scripts/bae-ffmpeg-release pins.
+# the dist's platform, macos, linux or android, for which
+# scripts/check-bundled-libraries.py checks the download's shared libraries for
+# libraries outside the dist or the OS. The release is the one
+# scripts/bae-ffmpeg-release pins.
 #
 # The download is unpacked beside DIST, checked, stamped with its release in
 # VERSION and renamed into place, so no build ever reads a partly written
@@ -37,7 +37,6 @@ fi
 case "$kind" in
     macos) check=(python3 "$script_dir/check-bundled-libraries.py") ;;
     linux | android) check=(python3 "$script_dir/check-bundled-libraries.py" --platform "$kind") ;;
-    ios) check=() ;;
     *) echo "$0: unknown kind $kind" >&2; exit 2 ;;
 esac
 
@@ -53,9 +52,7 @@ if ! compgen -G "$staging/lib/libavcodec.*" >/dev/null; then
     echo "$archive holds no lib/libavcodec" >&2
     exit 1
 fi
-if [[ ${#check[@]} -gt 0 ]]; then
-    "${check[@]}" "$staging"
-fi
+"${check[@]}" "$staging"
 printf '%s\n' "$version" > "$staging/VERSION"
 chmod 755 "$staging"
 

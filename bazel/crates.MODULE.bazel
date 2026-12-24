@@ -39,8 +39,8 @@ use_repo(crate, "crates")
 # and of bae-bridge/build-macos.sh, release;
 # and of bae-bridge/build-macos.sh, release;
 # and of bae-bridge/build-macos.sh, release;
-# and of bae-bridge/build-ios.sh, debug;
-# and of bae-bridge/build-ios.sh, release;
+# and of the iPhone app's bridge, debug;
+# and of the iPhone app's bridge, release;
 # and of bae-bridge/build-android.sh, debug;
 # and of bae-bridge/build-android.sh, release;
 # and of bae-bridge/build-android.sh, release.

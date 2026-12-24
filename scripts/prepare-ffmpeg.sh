@@ -4,9 +4,8 @@
 # this machine's desktop dist there when it is missing. Run it once in a
 # checkout before cargo builds with FFmpeg. Each release has its own folder in
 # the store, so checkouts on different pins never read or replace each other's
-# dists. The Android and iOS bridge builds install their dists into the same
-# folder through the link (scripts/build-ffmpeg-android.sh,
-# scripts/build-ffmpeg-ios.sh).
+# dists. The Android bridge build installs its dists into the same folder
+# through the link (scripts/build-ffmpeg-android.sh).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

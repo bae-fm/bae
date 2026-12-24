@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Checks that every field a screen read answers is read by some app.
 
-Each app's build runs this over its own code, with the fields of its own bridge
-(bae-uniffi-bindgen's `screen-fields`):
+The Mac and Android builds run this over their own code, with the fields of
+their own bridge (bae-uniffi-bindgen's `screen-fields`):
 
     check-screen-fields.py mac --fields <json> --index-stores <folder>...
-        --bindings-module BaeBridge --sources <folder>...
-    check-screen-fields.py ios --fields <json> --tree <Xcode build tree>
         --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
@@ -16,20 +14,20 @@ and the commit hook runs
 
 screen-fields.toml lists the fields the Mac does not read. The Mac's bridge has
 every field a phone's has, so the Mac's build fails on a field that the Mac does
-not read and no list names. The `android` and `ios` lists name fields only that app
-reads, and that app's build fails on one it does not read. The `unread` list
-names fields that no app reads yet, and every build fails on one its app reads.
-So a field that no app reads fails a build unless `unread` names it, and
-`kept` refuses an `unread` name that the last commit lacks.
+not read and no list names. The `android` and `ios` lists name fields only that
+app reads, and the Android build fails on a field of its list that it does not
+read. The `unread` list names fields that no app reads yet, and the Mac and
+Android builds each fail on one their app reads. So a field that no app reads
+fails a build unless `unread` names it, and `kept` refuses an `unread` name that
+the last commit lacks.
 
 A Swift read is a reference to the field's property in its type that the
 compiler records, other than one the source only assigns to, such as a read, a
 key path or a protocol conformance the field answers; or, for an enum case's
 value, a pattern that binds it. The Mac's compile records each reference in the
-index store of its modules, and the iPhone's Xcode build in the dependency file
-of each source. A Kotlin read is a call of the field's getter
-or of its destructuring function in the app's compiled classes. Reads in the
-generated bindings, tests and shots do not count.
+index store of its modules. A Kotlin read is a call of the field's getter or of
+its destructuring function in the app's compiled classes. Reads in the generated
+bindings, tests and shots do not count.
 """
 
 from __future__ import annotations
@@ -50,7 +48,7 @@ from source_tokens import bracket_pairs, tokenize  # noqa: E402
 
 REPO = Path(__file__).absolute().parent.parent
 LISTS = REPO / "screen-fields.toml"
-APPS = {"mac": "the Mac app", "ios": "the iOS app", "android": "the Android app"}
+APPS = {"mac": "the Mac app", "android": "the Android app"}
 
 
 def read_lists(path: Path) -> dict[str, set[str]]:
@@ -142,32 +140,6 @@ def check_kept() -> None:
 # Swift
 
 
-def xcode_uses(tree: Path, sources: list[Path]) -> dict[Path, set]:
-    """The members each Swift source under `sources` that an Xcode build into
-    `tree` compiled looks up, from the dependency file the build wrote for it.
-    A type is named as the demangler shows it, such as `BaeBridge.BridgeAlbum`."""
-    import swift_deps
-    from swift_index import Use
-
-    roots = [os.path.realpath(folder) + os.sep for folder in sources]
-    dependencies = {
-        source: deps
-        for source, deps in xcode_dependency_files(tree).items()
-        if str(source).startswith(tuple(roots))
-    }
-    found = {}
-    for source, deps in dependencies.items():
-        if not deps.is_file():
-            raise SystemExit(f"{deps}: missing, the dependency file of {source}. Build the app first.")
-        found[source] = swift_deps.uses(deps)
-    contexts = {use.context.partition("@")[0] for uses in found.values() for use in uses}
-    types = swift_deps.demangled(contexts)
-    return {
-        source: {Use(types[use.context.partition("@")[0]], use.name) for use in uses}
-        for source, uses in found.items()
-    }
-
-
 def index_uses(stores: list[Path], sources: list[Path]) -> dict[Path, set]:
     """The members each Swift source under `sources` refers to, from the index
     `stores` of the modules that compiled them. A compile records a source by
@@ -186,17 +158,6 @@ def index_uses(stores: list[Path], sources: list[Path]) -> dict[Path, set]:
                     raise SystemExit(f"{source}: the index names it, and it is not here.")
                 found.setdefault(source, set()).update(uses)
                 break
-    return found
-
-
-def xcode_dependency_files(tree: Path) -> dict[Path, Path]:
-    """Each Swift source an Xcode build into `tree` compiled, and the
-    dependency file it wrote for it, from each target's output file map."""
-    found = {}
-    for output_map in sorted((tree / "Build" / "Intermediates.noindex").rglob("*-OutputFileMap.json")):
-        for source, outputs in json.loads(output_map.read_text()).items():
-            if source and "swift-dependencies" in outputs:
-                found[Path(os.path.realpath(source))] = Path(outputs["swift-dependencies"])
     return found
 
 
@@ -475,7 +436,6 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("app", choices=sorted(APPS))
     parser.add_argument("--fields", type=Path, required=True)
-    parser.add_argument("--tree", type=Path)
     parser.add_argument("--index-stores", type=Path, nargs="+")
     parser.add_argument("--bindings-module")
     parser.add_argument("--sources", type=Path, nargs="+")
@@ -492,14 +452,9 @@ def main() -> None:
     else:
         if not (arguments.bindings_module and arguments.sources):
             parser.error(f"{arguments.app} takes --bindings-module and --sources")
-        if arguments.app == "mac":
-            if not arguments.index_stores:
-                parser.error("mac takes --index-stores")
-            uses = index_uses(arguments.index_stores, arguments.sources)
-        else:
-            if not arguments.tree:
-                parser.error("ios takes --tree")
-            uses = xcode_uses(arguments.tree, arguments.sources)
+        if not arguments.index_stores:
+            parser.error("mac takes --index-stores")
+        uses = index_uses(arguments.index_stores, arguments.sources)
         read = swift_reads(fields, uses, arguments.bindings_module, arguments.sources)
 
     found = problems(arguments.app, fields, read, read_lists(LISTS))

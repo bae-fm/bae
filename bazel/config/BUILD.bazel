@@ -148,13 +148,13 @@ config_setting(
     flag_values = {":bridge": "macos_baeium_release_exports"},
 )
 
-# bae-bridge/build-ios.sh, debug
+# the iPhone app's bridge, debug
 config_setting(
     name = "ios",
     flag_values = {":bridge": "ios"},
 )
 
-# bae-bridge/build-ios.sh, release
+# the iPhone app's bridge, release
 config_setting(
     name = "ios_opt",
     flag_values = {":bridge": "ios_opt"},

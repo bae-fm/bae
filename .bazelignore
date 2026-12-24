@@ -1,6 +1,5 @@
 target
 target-macos
-target-ios
 target-android
 target-android-host
 shots
@@ -12,7 +11,6 @@ bae-ffmpeg
 bae-libvips
 apps/BaeKit/.build
 apps/bae-macos/bae/.build
-apps/bae-ios/bae/.build
 apps/bae-android/.gradle
 apps/bae-android/app/build
 apps/bae-android/bridge/build

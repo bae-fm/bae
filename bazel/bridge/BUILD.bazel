@@ -79,10 +79,9 @@ mac_bridge_library(
     library = APPLE_LIBRARY,
 )
 
-# The iOS app's bridge, device and simulator (build-ios.sh, debug, or --release
-# under `-c opt`).
+# The iOS app's bridge, device and simulator (debug, or release under `-c opt`).
 # The app links FFmpeg's static libraries beside each (@ffmpeg_ios//:all and
-# @ffmpeg_ios_sim//:all), which build-ios.sh merges into one archive.
+# @ffmpeg_ios_sim//:all).
 bridge_library(
     name = "ios_library",
     apple_arch = "arm64",
@@ -260,7 +259,7 @@ generated_files(
     tools = GENERATE_TOOLS,
 )
 
-# The iOS app's Swift bindings (build-ios.sh). Both slices compile the same
+# The iOS app's Swift bindings. Both slices compile the same
 # Rust, so either library gives the same bindings. The generator reads the
 # library that the build links (//bazel/ios:BaeBridgeFFI), so a build for the
 # simulator or for a device compiles the Rust of that one platform. The two
@@ -450,8 +449,8 @@ test_suite(
     tests = ["phone_host_%s_exports_test" % component for component in COMPONENTS],
 )
 
-# The fields that screen reads answer, which scripts/check-screen-fields.sh
-# reads, from the library each platform's bindings come from.
+# The fields that screen reads answer (scripts/check-screen-fields.py), from the
+# library each platform's bindings come from.
 [
     generated_files(
         name = name,

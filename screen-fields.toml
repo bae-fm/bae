@@ -1,6 +1,6 @@
-# The fields of screen reads that the Mac app does not read. Each app's build
-# checks them (scripts/check-screen-fields.py), named as the bridge declares
-# them: `Record.field` or `Enum::Variant.field`.
+# The fields of screen reads that the Mac app does not read. The Mac and Android
+# builds check them (scripts/check-screen-fields.py), named as the bridge
+# declares them: `Record.field` or `Enum::Variant.field`.
 #
 # `unread`: no app reads the field. The list only shrinks.
 # `android`, `ios`: only that app reads the field.

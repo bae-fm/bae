@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The Info.plist that Xcode generates for the shots host app (project.yml's
-     baeShotsHost settings): a launch screen, so the app fills the screen and
-     gets its safe areas, and a scene manifest, which the harness's host needs. -->
+<!-- The shots host app's Info.plist: a launch screen, so the app fills the
+     screen and gets its safe areas, and a scene manifest, which the harness's
+     host needs. -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>

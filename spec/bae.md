@@ -111,7 +111,7 @@ releases. A phone browses, downloads and plays them.
 | Browse, search, play | yes | yes |
 | Pin a release for offline play | yes | yes |
 | Play on AirPlay and Chromecast receivers | yes | yes |
-| Play on UPnP receivers | yes | Android; iOS only with the multicast setting (§ Play on other devices) |
+| Play on UPnP receivers | yes | Android; iOS once Apple grants bae the multicast entitlement (§ Play on other devices) |
 | Subsonic and MCP servers | yes | no |
 | Export and save files | yes | no |
 
@@ -8498,8 +8498,8 @@ them closes or Play on other devices is turned off. Desktops and Android browse 
 themselves. The iPhone finds Chromecast and AirPlay receivers through the
 system's Bonjour service, which needs no special permission from Apple, and
 finds no UPnP receivers; once Apple grants bae the multicast networking
-entitlement, one build setting switches the iPhone to browsing the network
-itself, which finds UPnP receivers too. The Chromecast and AirPlay
+entitlement, the iPhone can browse the network itself, which finds UPnP
+receivers too. The Chromecast and AirPlay
 receivers found, and what the picker and the settings show of them, are the
 same either way. On macOS and iOS the first search makes the system ask the person to let bae
 use the local network, under the line "bae searches your local network for

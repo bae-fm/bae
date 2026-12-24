@@ -7,10 +7,9 @@
 #
 # uniffi-bindgen refuses a name the generated interface lacks, so each name
 # sits in the group of the cfg that compiles its callable, spelled as the Rust
-# spells it. build-macos.sh and build-ios.sh write the names of the groups
-# their build compiles for each component into the generator's config
-# (swift-cancellable.py). A callable whose cfg changes moves to its group in
-# the same commit.
+# spells it. Each build writes the names of the groups it compiles for each
+# component into the generator's config (swift-cancellable.py). A callable
+# whose cfg changes moves to its group in the same commit.
 
 [crates.bae_bridge]
 every_build = [

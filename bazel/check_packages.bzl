@@ -93,7 +93,7 @@ PACKAGES = {
     "apps/bae-gpui/work-budget-table": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/work-budgets": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-ios": ["any", "bazel", "py", "swift_format"],
-    "apps/bae-ios/bae": ["any", "bazel", "json", "swift", "xcstrings", "yml"],
+    "apps/bae-ios/bae": ["any", "bazel", "json", "swift", "xcstrings"],
     "apps/bae-ios/bae/Modules/IosApp": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/Modules/IosComponents": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/Modules/IosLibrary": ["any", "bazel", "swift"],

@@ -8,8 +8,7 @@
          drops the CloudKit/iCloud-container entitlements the full build carries.
          Those require a paid developer account with the iCloud capability and a
          container owned by that account, so a self-build with free provisioning
-         can't sign with them. build-ios.sh points CODE_SIGN_ENTITLEMENTS here
-         whenever it compiles the bridge without the cloudkit feature.
+         can't sign with them.
 
          The keychain group is fm.bae.desktop.baeium — the SAME group the macOS
          baeium build uses (the full build shares fm.bae.desktop across macOS and

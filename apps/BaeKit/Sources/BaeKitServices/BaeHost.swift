@@ -55,8 +55,8 @@ public enum BaeHost {
         /// The host a UI test's launch builds over `appDir`, whose keys stay
         /// in an in-memory keychain, so a test never reads or writes the
         /// simulator's keychain, holding the audio session as `make` does.
-        /// Every debug iOS bridge has the in-memory keychain (`build-ios.sh`
-        /// adds `test-keyring`). It throws as `start` does.
+        /// Every debug iOS bridge has the in-memory keychain (its Bazel
+        /// configuration turns on `test-keyring`). It throws as `start` does.
         public static func startWithTestKeyring(
             diagnostics: BridgeDiagnostics,
             appDir: BridgeAppDir

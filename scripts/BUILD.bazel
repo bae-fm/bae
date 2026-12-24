@@ -62,7 +62,6 @@ py_library(
     srcs = [
         "rust_modules.py",
         "source_tokens.py",
-        "swift_deps.py",
         "swift_index.py",
     ],
     imports = ["."],
@@ -561,12 +560,6 @@ package_check(
     kinds = ["swift"],
     main = "check-counted-animations.py",
     packages = app_packages(),
-)
-
-package_check(
-    name = "xcode_trees",
-    kinds = ["any"],
-    main = "check-xcode-trees.py",
 )
 
 # The Mac app's catalog keys that each package's Swift names.

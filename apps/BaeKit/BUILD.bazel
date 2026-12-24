@@ -41,8 +41,8 @@ edition_independent_swift_package(
 )
 
 # The system libraries and frameworks that the bridge's static library calls on
-# iOS (apps/bae-ios/bae/project.yml's OTHER_LDFLAGS). No -lsqlite3: the bridge
-# bundles the SQLite coven checks it was built with.
+# iOS. No -lsqlite3: the bridge bundles the SQLite coven checks it was built
+# with.
 cc_library(
     name = "BaeBridgeSystemLibrariesIOS",
     linkopts = [

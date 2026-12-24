@@ -40,8 +40,8 @@ tracing = { workspace = true }
 # iOS it is the in-core decode path (Android additionally has an offload
 # fast-path that skips it for hardware-supported codecs). Linked for the cross
 # targets via ffmpeg-sys-next's FFMPEG_DIR path — see
-# scripts/build-ffmpeg-{android,ios}.sh and the FFMPEG_DIR/BINDGEN_EXTRA_CLANG_ARGS
-# exports in bae-bridge/build-{android,ios}.sh.
+# scripts/build-ffmpeg-android.sh and the FFMPEG_DIR/BINDGEN_EXTRA_CLANG_ARGS
+# exports in bae-bridge/build-android.sh for Android, and MODULE.bazel for iOS.
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows", target_os = "android", target_os = "ios"))'.dependencies]
 ffmpeg-next = { workspace = true, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next = { workspace = true, features = ["avcodec", "avformat", "swresample"] }
