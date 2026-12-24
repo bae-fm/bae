@@ -57,7 +57,7 @@ async fn a_failed_delete_shows_what_the_reads_answered_meanwhile(_cx: &mut TestA
     let mut stage = asking_to_delete().await;
     let line = stage.window.app.host.line.clone();
     let reads = stage.reads.clone();
-    line.refuse_next_write("delete", busy());
+    line.refuse_next("delete", busy());
     stage.window.counted(playlist_command("Delete that fails"), |window| {
         window.click("alert-answer-0");
         window.visual.run_until_parked();
@@ -126,7 +126,7 @@ async fn an_edit_that_fails_after_its_playlist_is_gone_shows_an_alert(_cx: &mut 
     let mut stage = editing().await;
     let line = stage.window.app.host.line.clone();
     line.hold("edit");
-    line.refuse_next_write("edit", busy());
+    line.refuse_next("edit", busy());
     stage.confirm(playlist_command("Save"));
     stage.reads.answer_head("playlist-1", None);
     stage.settle();

@@ -69,7 +69,7 @@ async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
     press(&mut app, back);
 
     let line = app.host.line.clone();
-    line.refuse_next_write("change_cover", BridgeError::config("Test refusal"));
+    line.refuse_next("change_cover", BridgeError::config("Test refusal"));
     line.hold("change_cover");
     // The app does not settle while its save is unanswered, so the test runs it until it waits
     // and hands on each answer itself.

@@ -357,7 +357,7 @@ fn a_retry_that_cannot_start_an_invites_read_shows_why(cx: &mut TestAppContext) 
     test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
     let failure = BridgeError::internal("The invite cannot be read");
 
-    test.members.refuse_next_invite(failure.clone());
+    test.line.refuse_next("subscribe_invite", failure.clone());
     test.update(cx, |store, cx| store.retry(cx));
 
     test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure)));

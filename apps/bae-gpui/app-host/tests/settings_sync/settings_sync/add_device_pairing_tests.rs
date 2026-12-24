@@ -98,7 +98,7 @@ fn code_once_started(cx: &mut TestAppContext) {
 fn a_read_that_cannot_start_shows_why(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     let failure = BridgeError::internal("The status cannot be followed");
-    test.calls.refuse_next_follow(failure.clone());
+    test.line.refuse_next("follow_add_device", failure.clone());
     test.open(cx);
     test.wait(cx);
     test.model.read_with(cx, |model, cx| assert_eq!(model.read_error(cx), Some(&failure)));

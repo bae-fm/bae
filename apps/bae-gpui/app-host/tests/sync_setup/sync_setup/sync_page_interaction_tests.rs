@@ -449,7 +449,7 @@ async fn a_replaced_retry_shows_no_failure(_cx: &mut TestAppContext) {
     page.app.host.line.hold("retry_now");
     page.click("sync-fix");
     page.click("sync-fix");
-    page.app.host.line.refuse_next_write("retry_now", BridgeError::internal("no route"));
+    page.app.host.line.refuse_next("retry_now", BridgeError::internal("no route"));
     page.app.host.line.release("retry_now");
 
     assert!(page.app.host.line.hand_on("retry_now"), "the first press's call answers");

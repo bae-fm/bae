@@ -101,7 +101,7 @@ struct State {
     reads: BTreeMap<usize, Read>,
     calls: BTreeMap<usize, Call>,
     held: BTreeSet<String>,
-    /// The failure that the next write of each of these names answers.
+    /// The failure that the next call of each of these names answers.
     refused: BTreeMap<String, BridgeError>,
     /// What the next write of each of these names changes when it succeeds.
     changes: BTreeMap<String, Change>,
@@ -234,9 +234,14 @@ impl OwedAnswers {
         }
     }
 
-    /// Has the next write named `name` fail with `error` and change nothing.
-    pub fn refuse_next_write(&self, name: &str, error: BridgeError) {
+    /// Has the next write or refusable read named `name` fail with `error` and change nothing.
+    pub fn refuse_next(&self, name: &str, error: BridgeError) {
         self.state.lock().unwrap().refused.insert(name.into(), error);
+    }
+
+    /// The failure that a read named `name` answers at once, for one that cannot start.
+    pub(super) fn take_refusal(&self, name: &str) -> Option<BridgeError> {
+        self.state.lock().unwrap().refused.remove(name)
     }
 
     /// Has the next write named `name` run `change` as it makes its change,

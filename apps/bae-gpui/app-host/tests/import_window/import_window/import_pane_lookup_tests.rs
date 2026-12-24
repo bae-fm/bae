@@ -224,7 +224,7 @@ async fn import_waits_for_a_removal(_cx: &mut TestAppContext) {
 async fn import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
     let mut stage = removes_a_label_and_imports().await;
     let refusal = BridgeError::config("The disk is full");
-    stage.app.host.line.refuse_next_write("set_candidate_labels", refusal);
+    stage.app.host.line.refuse_next("set_candidate_labels", refusal);
 
     stage.app.host.line.release("set_candidate_labels");
     stage.settle();

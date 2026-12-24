@@ -165,7 +165,7 @@ async fn a_write_that_fails_during_the_close_shows_in_settings(_cx: &mut TestApp
     settings.click("settings-pane-4");
     app.settle().unwrap();
     let refusal = BridgeError::config("Test refusal");
-    app.host.line.refuse_next_write("clear_cache", refusal);
+    app.host.line.refuse_next("clear_cache", refusal);
     app.host.line.hold("clear_cache");
     settings.click("settings-clear-cache");
     app.cx.run_until_parked();

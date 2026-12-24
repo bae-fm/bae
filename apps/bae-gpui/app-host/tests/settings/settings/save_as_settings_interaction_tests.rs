@@ -285,7 +285,7 @@ async fn a_failed_rename_keeps_the_typed_name_and_can_be_sent_again(_cx: &mut Te
     settings.read_aloud();
     type_name(&mut settings, "Car FLAC");
     let line = &settings.app.host.line;
-    line.refuse_next_write("replace_save_preset", BridgeError::config("The disk is full"));
+    line.refuse_next("replace_save_preset", BridgeError::config("The disk is full"));
 
     let budget = WorkBudget::discrete("a_failed_rename_keeps_the_typed_name_and_can_be_sent_again")
         .allow_draws(4, "the key, core's failure, the alert and the field's leaving");
