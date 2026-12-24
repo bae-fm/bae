@@ -102,6 +102,73 @@ async fn an_arrow_with_the_picked_release_gone_picks_the_first_in_view(_cx: &mut
     stage.finish();
 }
 
+/// Core's answer to each arrow key's read, which the fake holds until the test hands it on.
+const BESIDE: &str = "release_beside";
+
+/// The list of 200 releases with the first one picked, and core's answer to where an arrow key
+/// goes held.
+async fn holding_the_arrow() -> SidebarStage {
+    let mut fixtures = two_hundred();
+    for index in [1, 2, 3, 5] {
+        selects(&mut fixtures, vec![release_key(index)], Vec::new());
+    }
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    stage.app.host.line.hold(BESIDE);
+    stage
+}
+
+/// A held arrow key moves one release for each read core answers: the presses that arrive while
+/// a read runs wait as one.
+#[gpui::test]
+async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
+    let mut stage = holding_the_arrow().await;
+    stage.keys("down down down");
+    stage.counted(import_list_selection("move for the first press"), |stage| {
+        stage.app.host.line.release(BESIDE);
+        assert!(stage.app.host.line.hand_on(BESIDE), "the first press's read owes no answer");
+        stage.app.host.line.hold(BESIDE);
+        stage.app.settle().unwrap();
+    });
+    assert_eq!(stage.highlighted(), ["Release 2"]);
+    stage.counted(import_list_selection("move for the press that waited"), |stage| {
+        stage.app.host.line.release(BESIDE);
+        stage.app.settle().unwrap();
+    });
+    assert_eq!(stage.highlighted(), ["Release 3"]);
+    let from = |index| format!("{:?}", (request(), vec![release_key(index)], 0_u64, false));
+    assert_eq!(stage.calls(BESIDE), [from(1), from(2)]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_press_of_a_row_drops_the_arrow_that_waits(_cx: &mut TestAppContext) {
+    let mut stage = holding_the_arrow().await;
+    stage.keys("down down");
+    stage.counted(import_list_selection("select a row while a read runs"), |stage| {
+        stage.click("Release 5");
+    });
+    stage.app.host.line.release(BESIDE);
+    stage.app.settle().unwrap();
+    assert_eq!(stage.highlighted(), ["Release 5"]);
+    assert_eq!(stage.calls(BESIDE).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn select_all_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
+    let mut stage = holding_the_arrow().await;
+    stage.keys("down down");
+    stage.counted(import_list_selection("select all while a read runs"), |stage| {
+        stage.keys("ctrl-a");
+    });
+    stage.app.host.line.release(BESIDE);
+    stage.app.settle().unwrap();
+    assert_eq!(stage.selected().len(), 200);
+    assert_eq!(stage.calls(BESIDE).len(), 1);
+    stage.finish();
+}
+
 /// The three releases, all selected by Select All after a press on the first.
 async fn all_selected() -> SidebarStage {
     let mut fixtures = found_releases();

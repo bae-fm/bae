@@ -61,6 +61,22 @@ struct DrawnRelease {
     imported: Option<BridgeImportedRelease>,
 }
 
+/// A press of the Up or Down arrow key.
+#[derive(Clone, Copy)]
+struct ArrowPress {
+    down: bool,
+    /// Whether Shift extends the selection to the release it picks.
+    extend: bool,
+}
+
+/// The arrow key's step whose read has no answer yet.
+struct Step {
+    /// The read of where the step goes.
+    _read: Task<()>,
+    /// The newest press that arrived while the read ran, which steps next.
+    waiting: Option<ArrowPress>,
+}
+
 /// What the person picks in the table.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImportListGesture {
@@ -91,8 +107,8 @@ pub struct ImportCandidateTable<H> {
     /// The read of where the release of the person's place sits, after rows moved under it.
     /// Until it answers, the table reports that place and not the row now on top.
     keeping: Option<Task<()>>,
-    /// The read of where the arrow key pressed last goes.
-    stepping: Option<Task<()>>,
+    /// The arrow key's step on its way, one at a time: a held key moves as fast as core answers.
+    stepping: Option<Step>,
     /// What has the keys while no row on screen does.
     focus: FocusHandle,
 }
@@ -333,6 +349,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A late answer to an arrow key would take the selection from the pressed row.
+        self.stepping = None;
         match event.click_count {
             1 => {
                 let gesture = SelectionGesture::from_press(event.modifiers, drawn.selected);
@@ -353,32 +371,66 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let plain = !modifiers.control && !modifiers.alt && !modifiers.platform;
         match event.keystroke.key.as_str() {
             "a" if modifiers.secondary(cx) && !modifiers.shift && !modifiers.alt => {
-                cx.emit(ImportListGesture::SelectAll);
+                self.select_all(cx);
             }
-            "up" if plain => self.step(false, modifiers.shift, window, cx),
-            "down" if plain => self.step(true, modifiers.shift, window, cx),
+            "up" | "down" if plain => {
+                let down = event.keystroke.key == "down";
+                self.step(ArrowPress { down, extend: modifiers.shift }, window, cx);
+            }
             _ => return,
         }
         cx.stop_propagation();
     }
 
-    /// Pick the release above or below the picked one, past any header, extending the selection
-    /// with `extend`. With no picked release in the list, pick the first release in view.
-    fn step(&mut self, down: bool, extend: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn select_all(&mut self, cx: &mut Context<Self>) {
+        // A late answer to an arrow key would replace the whole selection with one release.
+        self.stepping = None;
+        cx.emit(ImportListGesture::SelectAll);
+    }
+
+    /// Pick the release above or below the picked one, past any header, as `press` says. With no
+    /// picked release in the list, pick the first release in view. While the step before still
+    /// reads, `press` waits for it, in place of any press that waited already.
+    fn step(&mut self, press: ArrowPress, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(step) = &mut self.stepping {
+            step.waiting = Some(press);
+            return;
+        }
         let top = self.list.logical_scroll_top().item_ix;
-        let Some(found) = self.slot.update(cx, |slot, cx| slot.release_beside(top, !down, cx))
+        let Some(found) =
+            self.slot.update(cx, |slot, cx| slot.release_beside(top, !press.down, cx))
         else {
             return;
         };
         self.slot.update(cx, ImportListSlot::cancel_reveal);
-        let gesture = if extend { SelectionGesture::Extend } else { SelectionGesture::Replace };
-        self.stepping = Some(cx.spawn_in(window, async move |table, cx| {
-            let Some(release) = found.await else { return };
-            drop(
-                table
-                    .update_in(cx, |table, window, cx| table.step_to(release, gesture, window, cx)),
-            );
-        }));
+        let gesture =
+            if press.extend { SelectionGesture::Extend } else { SelectionGesture::Replace };
+        let read =
+            cx.spawn_in(window, async move |table, cx| {
+                let found = found.await;
+                drop(table.update_in(cx, |table, window, cx| {
+                    table.finish_step(found, gesture, window, cx)
+                }));
+            });
+        self.stepping = Some(Step { _read: read, waiting: None });
+    }
+
+    /// Take the answer to the step's read: pick its release, then step from there for the press
+    /// that waited. A read with no release drops that press.
+    fn finish_step(
+        &mut self,
+        found: Option<ImportListRelease>,
+        gesture: SelectionGesture,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let waiting = self.stepping.take().and_then(|step| step.waiting);
+        let Some(release) = found else { return };
+        self.step_to(release, gesture, window, cx);
+        if let Some(press) = waiting {
+            // The pick reaches the selection after this update, and the next step moves from it.
+            cx.defer_in(window, move |table, window, cx| table.step(press, window, cx));
+        }
     }
 
     /// Pick `release` and give its row the keys.
@@ -620,8 +672,8 @@ impl<H: ImageCore> Render for ImportCandidateTable<H> {
             .capture_action(cx.listener(|table, _: &FocusPrevious, window, cx| {
                 table.leave_row(window, cx);
             }))
-            .on_action(cx.listener(|_, _: &edit_actions::SelectAll, _, cx| {
-                cx.emit(ImportListGesture::SelectAll);
+            .on_action(cx.listener(|table, _: &edit_actions::SelectAll, _, cx| {
+                table.select_all(cx);
             }))
             .tab_group()
             .relative()

@@ -2688,7 +2688,11 @@ Down key moves from the last selected release in the list's order and the Up
 key from the first. With no release past the one it moves from, the key picks
 that one. When the list doesn't show the release the key would move from, or
 the person picked none and no release is selected, the key picks the first
-release in view. On Windows and Linux Tab reaches the list's releases as one
+release in view. On Windows and Linux a held arrow key moves the selection as
+fast as the list answers: a press that arrives while the list still finds the
+release for the press before it waits, in place of any press that waited
+already. A click, Select All or a scroll by the person drops the presses that
+have not moved the selection yet. On Windows and Linux Tab reaches the list's releases as one
 stop, ahead of the group headers' buttons: the release the person picked last
 while its row is on screen, and otherwise the list as a whole. Tab and
 Shift-Tab move on from any release as they do from that stop.
