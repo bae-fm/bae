@@ -128,10 +128,14 @@ impl BridgeAlbumGridAnchor {
 
     /// This anchor for `rows` that don't have its detail: an anchor on a detail
     /// moves to that detail's card, which stays where it is on screen. None
-    /// when the rows no longer hold the card.
+    /// when the rows no longer hold the card, which is logged.
     pub fn off_detail(self, rows: &BridgeAlbumGridRows) -> Option<Self> {
         let BridgeAlbumGridSlot::Detail(position) = self.slot else { return Some(self) };
-        row_of(rows, position).map(|row| Self {
+        let Some(row) = row_of(rows, position) else {
+            warn!("the album grid's rows have no card for the detail on top, {:?}", self.slot);
+            return None;
+        };
+        Some(Self {
             slot: BridgeAlbumGridSlot::Card(position),
             delta: self.delta + row.height + SIDE_INSET,
         })
