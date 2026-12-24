@@ -41,12 +41,15 @@ pub(super) enum Remote {
 #[derive(Clone, Copy)]
 pub(super) struct Sample {
     pub kept: usize,
+    /// The place (from 1) of the kept picture that is the main one.
+    pub main: usize,
     pub remote: Remote,
     /// The source picture the library keeps a copy of.
     pub copied: Option<(usize, usize)>,
 }
 
-pub(super) const SAMPLE: Sample = Sample { kept: 2, remote: Remote::Answered, copied: None };
+pub(super) const SAMPLE: Sample =
+    Sample { kept: 2, main: 1, remote: Remote::Answered, copied: None };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.picture-sections.fetching", |w, cx| {
@@ -129,14 +132,14 @@ pub(super) fn services(
         let content =
             ImageContent::Picture(BridgeCoverImageSource::Library { image: image.clone() });
         let bytes = portrait(0, place);
-        // The tile's size and the viewer's.
-        for side in [112., 300.] {
+        // The sizes of the editor's tile, the sheet's tile and the viewer.
+        for side in [72., 112., 300.] {
             images.answer_image(&content, pixels(side), Ok(Some(bytes.clone())));
         }
         let picture = BridgePersonPicture {
             picture_id: format!("kept-{place}"),
             image: Some(image),
-            is_main: place == 1,
+            is_main: place == sample.main,
             origin_url: None,
         };
         let answer = vec![Ok(Some(picture.clone()))];

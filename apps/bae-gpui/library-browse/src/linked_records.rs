@@ -109,6 +109,7 @@ impl RenderOnce for GpuiLinkedRecords {
             .flex()
             .flex_col()
             .gap(ThemeSpace::RELATED)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(row)
             .child(div().text_color(quiet).child(shot_text(note, cx)))
     }

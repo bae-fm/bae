@@ -103,7 +103,7 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
         .element(move |_| face, strings, cx);
         let label: SharedString =
             text!(strings, Localizable, "Kept in your library").into_owned().into();
-        let mut semantics = Semantics::new(ShotRole::Other, "image");
+        let mut semantics = Semantics::new(ShotRole::Image, "image");
         semantics.label = Some(label.to_string());
         semantics.selected = Some(picture.is_main);
         let control =

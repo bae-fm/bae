@@ -41,6 +41,8 @@ mod gpui_cast_popover;
 #[cfg(target_os = "linux")]
 mod gpui_cast_row;
 #[cfg(target_os = "linux")]
+mod gpui_catalog_matches;
+#[cfg(target_os = "linux")]
 mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
@@ -60,6 +62,10 @@ mod gpui_cover_tile;
 mod gpui_disclosure;
 #[cfg(target_os = "linux")]
 mod gpui_divider;
+#[cfg(target_os = "linux")]
+mod gpui_edit_form;
+#[cfg(target_os = "linux")]
+mod gpui_edit_section;
 #[cfg(target_os = "linux")]
 mod gpui_error_details;
 #[cfg(target_os = "linux")]
@@ -117,6 +123,8 @@ mod gpui_invalid_candidate_card;
 #[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
+mod gpui_kept_pictures;
+#[cfg(target_os = "linux")]
 mod gpui_library_heading;
 #[cfg(target_os = "linux")]
 mod gpui_library_page;
@@ -126,6 +134,8 @@ mod gpui_library_row;
 mod gpui_lightbox;
 #[cfg(target_os = "linux")]
 mod gpui_lightbox_caption;
+#[cfg(target_os = "linux")]
+mod gpui_linked_records;
 #[cfg(target_os = "linux")]
 mod gpui_list_heading;
 #[cfg(target_os = "linux")]
@@ -151,6 +161,8 @@ mod gpui_note;
 mod gpui_notice;
 #[cfg(target_os = "linux")]
 mod gpui_now_playing_bar;
+#[cfg(target_os = "linux")]
+mod gpui_other_names;
 #[cfg(target_os = "linux")]
 mod gpui_page_heading;
 #[cfg(target_os = "linux")]
@@ -259,6 +271,8 @@ mod gpui_site_mark;
 mod gpui_sort_criteria;
 #[cfg(target_os = "linux")]
 mod gpui_sort_pill;
+#[cfg(target_os = "linux")]
+mod gpui_source_field;
 #[cfg(target_os = "linux")]
 mod gpui_sourced_value;
 #[cfg(target_os = "linux")]
@@ -397,6 +411,13 @@ mod scenes {
             &super::gpui_list_heading::SCENES,
             &super::gpui_person_page::SCENES,
             &super::gpui_merge_preview::SCENES,
+            &super::gpui_catalog_matches::SCENES,
+            &super::gpui_edit_form::SCENES,
+            &super::gpui_edit_section::SCENES,
+            &super::gpui_kept_pictures::SCENES,
+            &super::gpui_linked_records::SCENES,
+            &super::gpui_other_names::SCENES,
+            &super::gpui_source_field::SCENES,
             &super::gpui_artist_album_grid::SCENES,
             &super::gpui_artist_album_tile::SCENES,
             &super::gpui_button::SCENES,
@@ -676,6 +697,7 @@ mod scenes {
             || (scene.name.starts_with("gpui.component.side-pane.")
                 && !scene.name.contains(".history")
                 && !scene.name.contains(".playlist"))
+            || scene.name.starts_with("gpui.component.kept-pictures.")
         {
             super::gpui_picture_sections::settle
         } else if scene.name.starts_with("gpui.component.invalid-candidate-card.") {

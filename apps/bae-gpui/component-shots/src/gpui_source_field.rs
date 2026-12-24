@@ -1,0 +1,125 @@
+//! A field of the person editor, and the menu of its sources drawn open under it.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{text_direction::TextDirection, BridgePersonSource};
+use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
+use bae_gpui_bae_kit_views::{control::Control, MenuKind, PopUpButtonFace};
+use bae_gpui_library_browse::{source_menu_lines, GpuiSourceField, PersonField};
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window};
+
+use crate::{
+    gpui_menu,
+    scenes::{component, preview, ComponentDraw},
+};
+
+const BIO: &str = "Juno Vale is a singer and pianist who writes slow, close songs for voice and \
+    piano.";
+
+/// What the open menu under the bio's field has heard from the sources.
+#[derive(Clone, Copy)]
+enum Menu {
+    Closed,
+    Asking,
+    Answered,
+    Offline,
+}
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+    component("gpui.component.source-field.name", |window, cx| {
+        let pop_up = pop_up("Discogs", false, window, cx);
+        preview(field("Name", "Juno Vale", pop_up))
+    }),
+    component("gpui.component.source-field.bio", |w, cx| bio(Menu::Closed, px(0.), w, cx)),
+    component("gpui.component.source-field.asking-each-source", |w, cx| {
+        bio(Menu::Asking, px(220.), w, cx)
+    }),
+    component("gpui.component.source-field.each-source-answered", |w, cx| {
+        bio(Menu::Answered, px(280.), w, cx)
+    }),
+    component("gpui.component.source-field.offline", |w, cx| bio(Menu::Offline, px(150.), w, cx)),
+];
+
+fn pop_up(value: &'static str, open: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+    let focus = window.use_keyed_state("source-pop-up", cx, |_, cx| cx.focus_handle());
+    let focus = focus.read(cx).clone();
+    PopUpButtonFace {
+        control: Control::new("source", "Source", &focus),
+        value: value.into(),
+        native: false,
+        width: None,
+        expanded: open,
+        direction: TextDirection::LeftToRight,
+        theme: BaeShotLook::COMPONENT.theme(),
+    }
+    .element(|_, _| {}, cx)
+}
+
+fn field(label: &'static str, value: &'static str, pop_up: AnyElement) -> gpui::Div {
+    let field = GpuiSourceField {
+        id: "field".into(),
+        label: label.into(),
+        value: value.into(),
+        pop_up,
+        theme: BaeShotLook::COMPONENT.theme(),
+    };
+    div().w(px(620.)).child(field)
+}
+
+/// The bio's field in a row `height` tall, with its menu as `menu` has it.
+fn bio(menu: Menu, height: Pixels, window: &mut Window, cx: &mut App) -> AnyElement {
+    let open = !matches!(menu, Menu::Closed);
+    let pop_up = pop_up("Wikipedia", open, window, cx);
+    let frame = field("Bio", BIO, pop_up);
+    let Some(model) = model(menu) else { return preview(frame) };
+    let strings = BaeShotLook::COMPONENT.strings();
+    let entries = source_menu_lines(
+        PersonField::Bio,
+        Some(model),
+        matches!(menu, Menu::Answered).then_some(BridgePersonSource::Wikipedia),
+        String::clone,
+        Rc::new(|_, _: &String, _, _| {}),
+        &strings,
+    );
+    let face = gpui_menu::face(entries, None, MenuKind::PopUp, cx);
+    let menu = div().w_full().flex().justify_end().child(face);
+    preview(frame.h(height).flex().flex_col().gap(px(4.)).child(menu))
+}
+
+fn model(menu: Menu) -> Option<SourceMenuModel<String>> {
+    let sources = [
+        BridgePersonSource::Wikipedia,
+        BridgePersonSource::Discogs,
+        BridgePersonSource::MusicBrainz,
+    ];
+    let rows = |lines: [SourceMenuLine<String>; 3]| {
+        sources
+            .into_iter()
+            .zip(lines)
+            .map(|(source, line)| SourceMenuRow { source, line })
+            .collect()
+    };
+    match menu {
+        Menu::Closed => None,
+        Menu::Asking => Some(SourceMenuModel {
+            rows: rows([SourceMenuLine::Asking, SourceMenuLine::Asking, SourceMenuLine::Asking]),
+            unreachable: None,
+        }),
+        Menu::Answered => Some(SourceMenuModel {
+            rows: rows([
+                SourceMenuLine::Gives(
+                    "Juno Vale is a singer and pianist from Bergen who writes slow, close songs \
+                     for voice and piano."
+                        .into(),
+                ),
+                SourceMenuLine::Gives("Singer and pianist from Bergen.".into()),
+                SourceMenuLine::Nothing,
+            ]),
+            unreachable: None,
+        }),
+        Menu::Offline => {
+            Some(SourceMenuModel { rows: Vec::new(), unreachable: Some(sources.into()) })
+        }
+    }
+}

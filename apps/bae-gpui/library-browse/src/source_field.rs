@@ -158,10 +158,12 @@ impl RenderOnce for GpuiSourceField {
                 single_line: false,
                 theme,
             });
-        div()
+        GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
             .flex()
             .flex_col()
             .gap(ThemeSpace::INLINE)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
