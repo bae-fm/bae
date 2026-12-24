@@ -22,7 +22,8 @@ use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
 // caller's `items`: one row for each cover it shows, with its section's rank
 // (1 a catalog's, 2 an image file, 3 an embedded picture), its place in the
 // section, its key's kind and value, whether it is the candidate's own cover,
-// and the cover as an [`ItemJson`]. The one row holds what the picker draws:
+// and the cover as an [`ItemJson`]. The one row holds what the picker draws,
+// each cover as a [`PictureJson`]:
 // `remote`, each catalog's `count` and covers in order, the catalogs in the
 // order they first appear; `files` and `embedded`, each section's covers in
 // order, none when it has none, with `file_count` and `embedded_count`;
@@ -42,10 +43,15 @@ coven::fragment!(
         chosen: Option<String>
     },
     r#"
-    WITH catalogs AS (
+    WITH pictures AS (
+        SELECT i.rank, i.pos,
+               json_set(i.item, '$.is_cover',
+                        json(CASE WHEN i.preferred THEN 'true' ELSE 'false' END)) AS item
+        FROM items AS i),
+    catalogs AS (
         SELECT json_extract(i.item, '$.cover.source') AS catalog, MIN(i.pos) AS first,
                COUNT(*) AS n, json_group_array(json(i.item) ORDER BY i.pos) AS covers
-        FROM items AS i
+        FROM pictures AS i
         WHERE i.rank = 1
         GROUP BY json_extract(i.item, '$.cover.source'))
     SELECT (SELECT json_group_array(json_object('catalog', catalogs.catalog, 'count', catalogs.n,
@@ -53,10 +59,10 @@ coven::fragment!(
                                     ORDER BY catalogs.first)
             FROM catalogs) AS remote,
            (SELECT NULLIF(json_group_array(json(i.item) ORDER BY i.pos), '[]')
-            FROM items AS i WHERE i.rank = 2) AS files,
+            FROM pictures AS i WHERE i.rank = 2) AS files,
            (SELECT COUNT(*) FROM items AS i WHERE i.rank = 2) AS file_count,
            (SELECT NULLIF(json_group_array(json(i.item) ORDER BY i.pos), '[]')
-            FROM items AS i WHERE i.rank = 3) AS embedded,
+            FROM pictures AS i WHERE i.rank = 3) AS embedded,
            (SELECT COUNT(*) FROM items AS i WHERE i.rank = 3) AS embedded_count,
            (SELECT COUNT(*) FROM items) AS total,
            (SELECT MAX(CASE WHEN i.preferred THEN json_object('kind', i.kind, 'key', i.key) END)
@@ -141,6 +147,15 @@ enum ItemJson {
     },
 }
 
+/// One cover of a picker's sections, and whether it is the cover the
+/// candidate's draft chose.
+#[derive(serde::Deserialize)]
+struct PictureJson {
+    is_cover: bool,
+    #[serde(flatten)]
+    item: ItemJson,
+}
+
 /// The key of a cover as a picker's statement returns it.
 #[derive(serde::Deserialize)]
 struct KeyJson {
@@ -158,16 +173,12 @@ fn cover_key(key: KeyJson) -> Result<BridgeCoverKey, DbError> {
     }
 }
 
-impl ItemJson {
-    /// The cover this item is in the picker of the candidate at `candidate`,
-    /// whose draft chose the cover `chosen` names.
-    fn cover(
-        self,
-        candidate: &[u8],
-        chosen: Option<&BridgeCoverKey>,
-    ) -> Result<BridgeGalleryCover, DbError> {
-        let (key, image, label) = match self {
-            Self::Remote { cover } => (
+impl PictureJson {
+    /// The cover this is in the picker of the candidate at `candidate`.
+    fn cover(self, candidate: &[u8]) -> Result<BridgeGalleryCover, DbError> {
+        let Self { is_cover, item } = self;
+        let (key, image, label) = match item {
+            ItemJson::Remote { cover } => (
                 BridgeCoverKey::Remote { url: cover.image.url.clone() },
                 CoverImageSource::Remote { image: cover.image.clone() },
                 BridgeCoverItemLabel::Remote {
@@ -179,7 +190,7 @@ impl ItemJson {
                     )),
                 },
             ),
-            Self::CandidateEmbedded { hash, picture_type, file_count } => {
+            ItemJson::CandidateEmbedded { hash, picture_type, file_count } => {
                 let picture_type = CoverImageType::from_key(&picture_type).ok_or_else(|| {
                     DbError::unreadable("an embedded picture's type", picture_type)
                 })?;
@@ -196,7 +207,7 @@ impl ItemJson {
                     },
                 )
             }
-            Self::FolderFile { id, path, size, modified_at_ns } => (
+            ItemJson::FolderFile { id, path, size, modified_at_ns } => (
                 BridgeCoverKey::File { file_id: id.clone() },
                 CoverImageSource::Import(ImportPicture::Folder {
                     file: FileVersion { path, size, modified_at_ns },
@@ -207,20 +218,17 @@ impl ItemJson {
                 },
             ),
         };
-        let is_cover = chosen == Some(&key);
         let image = BridgeCoverImageSource::from_core(image);
         Ok(BridgeGalleryCover { key, image, label, is_cover })
     }
 }
 
-/// The covers of `items`, in the picker of the candidate at `candidate`,
-/// whose draft chose the cover `chosen` names.
+/// The covers of `pictures`, in the picker of the candidate at `candidate`.
 fn covers(
-    items: Vec<ItemJson>,
+    pictures: Vec<PictureJson>,
     candidate: &[u8],
-    chosen: Option<&BridgeCoverKey>,
 ) -> Result<Vec<BridgeGalleryCover>, DbError> {
-    items.into_iter().map(|item| item.cover(candidate, chosen)).collect()
+    pictures.into_iter().map(|picture| picture.cover(candidate)).collect()
 }
 
 /// The JSON column `json` of the statement, which `what` names.
@@ -233,7 +241,7 @@ fn parsed<T: serde::de::DeserializeOwned>(what: &str, json: &str) -> Result<T, D
 struct CatalogJson {
     catalog: Catalog,
     count: u32,
-    covers: Vec<ItemJson>,
+    covers: Vec<PictureJson>,
 }
 
 /// The gallery the statement's row says, for the picker of the candidate at
@@ -256,7 +264,7 @@ fn gallery_of(
             },
             count: group.count,
             waiting: false,
-            pictures: covers(group.covers, candidate, chosen.as_ref())?,
+            pictures: covers(group.covers, candidate)?,
         });
     }
     for (kind, json, counted) in [
@@ -272,7 +280,7 @@ fn gallery_of(
                 kind,
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
                 waiting: false,
-                pictures: covers(parsed("a picker's covers", &json)?, candidate, chosen.as_ref())?,
+                pictures: covers(parsed("a picker's covers", &json)?, candidate)?,
             });
         }
     }
