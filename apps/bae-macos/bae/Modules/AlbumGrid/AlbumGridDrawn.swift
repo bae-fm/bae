@@ -117,11 +117,14 @@ struct AlbumGridPlacedCell {
     let id: AlbumGridCell.Identity
 }
 
-/// The rows of one layout pass, with the names at their places.
+/// One layout pass of the grid, with the names at the places of its rows.
 struct AlbumGridDrawn {
     let metrics: BridgeAlbumGridMetrics
-    let laid: BridgeAlbumGridLaid
+    let pass: BridgeAlbumGridPass
     let names: AlbumGridNames
+
+    /// The rows the pass laid out.
+    var laid: BridgeAlbumGridLaid { pass.laid }
 
     /// Whether both lay the same rows out; two passes with no rows do.
     static func sameRows(_ first: AlbumGridDrawn?, _ second: AlbumGridDrawn?)

@@ -65,10 +65,9 @@ struct PlacedTrackRow: Equatable {
 @MainActor
 final class AlbumGridViewport {
     private(set) var state = AlbumGridScrollState()
-    /// The rows the grid last laid out, with the names at their places.
+    /// The grid's last layout pass, with the names at the places of its rows;
+    /// nil while the grid lays out none.
     private(set) var drawn: AlbumGridDrawn?
-    /// The pass that laid them out.
-    private(set) var pass: BridgeAlbumGridPass?
     /// The grid's area, with the heading at its top, as the last layout pass
     /// had it.
     var area: BridgeAlbumGridArea?
@@ -185,7 +184,7 @@ final class AlbumGridViewport {
     /// The height of the document the laid-out rows stand in, with the room
     /// above them for a card's ring.
     var contentHeight: CGFloat? {
-        pass.map { $0.contentHeight + albumGridRingReach }
+        drawn.map { $0.pass.contentHeight + albumGridRingReach }
     }
 
     // MARK: Rows
@@ -234,17 +233,15 @@ final class AlbumGridViewport {
             )
             let drawn = AlbumGridDrawn(
                 metrics: metrics,
-                laid: pass.laid,
+                pass: pass,
                 names: names
             )
-            self.pass = pass
             self.drawn = drawn
             if takeRowStart(pass, in: drawn) {
                 changed = true
             }
         }
         else {
-            pass = nil
             drawn = nil
         }
         if changed || !AlbumGridDrawn.sameRows(drawn, laid) {
@@ -606,7 +603,7 @@ extension AlbumGridViewport {
         document: NSView,
         metrics: BridgeAlbumGridMetrics,
         placeHeading: (BridgeAlbumGridStand?) -> AlbumGridHeadingPlace,
-        placeSlots: (BridgeAlbumGridPass?) -> Void
+        placeSlots: (AlbumGridDrawn?) -> Void
     ) {
         let clip = scrollView.contentView
         self.metrics = metrics
@@ -614,7 +611,7 @@ extension AlbumGridViewport {
         // How far the scroll view lets the person scroll before the heading
         // moves it.
         let reach = max(0, document.frame.height - clip.bounds.height)
-        guard let pass else {
+        guard let drawn else {
             passWithNoRows(
                 clip: clip,
                 document: document,
@@ -623,6 +620,7 @@ extension AlbumGridViewport {
             )
             return
         }
+        let pass = drawn.pass
         let rest = rest(pass)
         builtSpan = pass.built
         drawnHeading = placeHeading(rest)
@@ -637,9 +635,9 @@ extension AlbumGridViewport {
             target = rest.offset
         }
         document.setFrameSize(NSSize(width: size.width, height: height))
-        placeSlots(pass)
+        placeSlots(drawn)
         if let target {
-            applyPending = drawn.map(awaitsAnchoredAlbum(in:)) ?? false
+            applyPending = awaitsAnchoredAlbum(in: drawn)
             state.offset = target
             anchorAtStop()
         }
@@ -674,7 +672,7 @@ extension AlbumGridViewport {
         clip: NSClipView,
         document: NSView,
         placeHeading: (BridgeAlbumGridStand?) -> AlbumGridHeadingPlace,
-        placeSlots: (BridgeAlbumGridPass?) -> Void
+        placeSlots: (AlbumGridDrawn?) -> Void
     ) {
         drawnHeading = placeHeading(nil)
         let size = clip.bounds.size

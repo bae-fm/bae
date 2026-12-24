@@ -105,7 +105,7 @@ struct AlbumGridLongListTests {
 
         viewport.lay(names, at: metrics, albumPlace: nil)
         let drawn = try #require(viewport.drawn)
-        let slots = drawn.named(try #require(viewport.pass).cells)
+        let slots = drawn.named(drawn.pass.cells)
 
         #expect(slots.contains { $0.id == .detail("a\(open)") })
         #expect(

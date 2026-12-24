@@ -341,14 +341,13 @@ extension AlbumGridDocumentView {
                 placeHeading(place, stand.map { CGFloat($0.headingHeight) })
                 return place
             },
-            placeSlots: { pass in
-                let drawn = viewport.drawn
-                if let pass, let drawn, let old = start?.old {
-                    start?.scrolled = pass.anchored.offset - old.offset
-                    start?.ends = ends(of: drawn, near: pass.built)
+            placeSlots: { drawn in
+                if let drawn, let old = start?.old {
+                    start?.scrolled = drawn.pass.anchored.offset - old.offset
+                    start?.ends = ends(of: drawn, near: drawn.pass.built)
                 }
                 place(
-                    drawn.map { $0.named(pass?.cells ?? []) } ?? [],
+                    drawn.map { $0.named($0.pass.cells) } ?? [],
                     metrics: metrics,
                     input: input
                 )
