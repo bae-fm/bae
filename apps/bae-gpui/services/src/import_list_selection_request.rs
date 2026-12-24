@@ -95,7 +95,7 @@ impl ImportListSelectionRequest<'_> {
         } else {
             contiguous_edge(end, self.proposed.range(..=end).rev().copied())
         };
-        let from = key(start).or_else(|| anchor.clone()).or_else(|| {
+        let from = anchor.clone().or_else(|| key(start)).or_else(|| {
             if start <= end {
                 (start..=end).find_map(&key)
             } else {

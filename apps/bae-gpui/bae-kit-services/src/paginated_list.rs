@@ -446,6 +446,13 @@ where
         self.window.as_ref().map_or(&[], |window| &window.rows)
     }
 
+    /// Each row the latest window delivered, with its position.
+    pub fn loaded(&self) -> impl DoubleEndedIterator<Item = (usize, &Row)> {
+        self.window.iter().flat_map(|window| {
+            window.rows.iter().enumerate().map(|(index, row)| (window.start + index, row))
+        })
+    }
+
     /// Have the window's read mark the rows of `marks`, in this view of the
     /// list and in the ones that replace it. While the read marks each of
     /// them already, it keeps what it marks, so that dropping a mark reads

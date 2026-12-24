@@ -10,19 +10,19 @@ use bae_gpui_import_window::{
     ImportListControlsActions, ImportListControlsState,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, AppContext, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, AppContext, Entity, ParentElement, Styled, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
 /// What a row of the preview turns on.
 #[derive(Clone, Copy, Default)]
-struct Row {
-    text: &'static str,
-    narrowed: Option<BridgeNarrowedCount>,
-    identifying: bool,
-    importing: bool,
-    scanning: bool,
-    filtered: bool,
+pub(super) struct Row {
+    pub(super) text: &'static str,
+    pub(super) narrowed: Option<BridgeNarrowedCount>,
+    pub(super) identifying: bool,
+    pub(super) importing: bool,
+    pub(super) scanning: bool,
+    pub(super) filtered: bool,
 }
 
 const NARROWED: Option<BridgeNarrowedCount> = Some(BridgeNarrowedCount { shown: 2, total: 14 });
@@ -58,6 +58,15 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 ];
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
+    preview(div().w(px(420.)).child(filter_row(row, window, cx)))
+}
+
+/// The filter row with what `row` turns on.
+pub(super) fn filter_row(
+    row: Row,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<GpuiImportFilterRow> {
     let look = BaeShotLook::COMPONENT;
     let theme = GpuiWindowTheme::fixed(look.theme(), cx);
     let strings = cx.new(|_| look.strings());
@@ -83,7 +92,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let controls = cx.new(|cx| {
         ImportListControls::new(state, actions(), theme.clone(), strings.clone(), stack, cx)
     });
-    let filter_row = cx.new(|cx| {
+    cx.new(|cx| {
         GpuiImportFilterRow::new(
             row.text.to_owned(),
             row.narrowed,
@@ -94,8 +103,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             window,
             cx,
         )
-    });
-    preview(div().w(px(420.)).child(filter_row))
+    })
 }
 
 fn menu(filtered: bool) -> CandidateListMenuState {

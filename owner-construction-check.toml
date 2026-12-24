@@ -1204,6 +1204,11 @@ task_types = [
     # The import list's table is built over the list's slot and rows for as long as the screen
     # shows it, and keeps the view of each row it has drawn while the list's window holds it.
     "bae_gpui_import_window::import_candidate_table::ImportCandidateTable",
+    # The import list's column is built over the open library's list, selection and commands for
+    # as long as the screen shows it, from the stores and actions the screen hands it.
+    "bae_gpui_import_window::gpui_import_sidebar::GpuiImportSidebar",
+    "bae_gpui_import_window::gpui_import_sidebar::ImportSidebarStores",
+    "bae_gpui_import_window::gpui_import_sidebar::ImportSidebarActions",
     # The now playing bar's seek bar and volume slider are built over the open library's
     # playback stores and calls, and keep their reads while the bar shows them.
     "bae_gpui_now_playing::playback_progress::GpuiPlaybackProgress",

@@ -2642,6 +2642,9 @@ Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.
 These gestures, Shift-click and Shift with an arrow key change selection
 among the rows the list shows and keep selected rows that left the list.
 A plain click, an arrow key and Select All replace the selection.
+An arrow key picks the next row from the selected one and passes over a group's
+header. On Windows and Linux an arrow key pressed while the selected row is
+scrolled out of view picks the first row in view.
 
 With more than one row selected on macOS, Windows or Linux, the pane shows one
 card in its middle, which scrolls when the pane is shorter than the card. The

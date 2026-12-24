@@ -5,25 +5,34 @@
 //! A release's row is a view of its own, so a delivery renders the rows it changed. The list
 //! measures rows past its edges, so each row is drawn only once the list lays it out on screen:
 //! measuring a position takes its height alone.
+//!
+//! The table says what the person picks with a press, an arrow key or Select All, and whoever
+//! shows it edits the selection.
 
 use std::{collections::HashMap, ops::Range};
 
 use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
-use bae_gpui_bae_kit_views::{resize_run, view_work_counter::ViewWorkCounter, VisiblePositions};
-use bae_gpui_services::import_list_slot::{
-    ImportListPlace, ImportListScroll, ImportListSlot, ImportRows,
+use bae_gpui_bae_kit_views::{
+    focus::kept_focus, resize_run, view_work_counter::ViewWorkCounter, VisiblePositions,
+};
+use bae_gpui_form_fields::edit_actions;
+use bae_gpui_services::{
+    import_list_selection_request::SelectionGesture,
+    import_list_slot::{ImportListPlace, ImportListScroll, ImportListSlot, ImportRows},
 };
 use gpui::{
     canvas, div, list, point, px, size, AnyElement, AnyView, App, AppContext, AvailableSpace,
-    Bounds, ContentMask, Context, ElementId, Entity, InteractiveElement, IntoElement,
-    ListAlignment, ListOffset, ListState, ParentElement, Pixels, Render, Role,
-    StatefulInteractiveElement, StyleRefinement, Styled, Task, Window,
+    Bounds, ContentMask, Context, ElementId, Entity, EventEmitter, FocusHandle, InteractiveElement,
+    IntoElement, KeyDownEvent, ListAlignment, ListOffset, ListState, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, Render, Role, StatefulInteractiveElement, StyleRefinement, Styled, Task,
+    Window,
 };
 
 use crate::{
-    GpuiImportGroupHeader, GpuiImportRow, ImportCandidateTableLayout, ImportListEntryActions,
-    ImportListPinnedHeader, ImportListRowEnvironment, InvalidCandidateRow,
+    import_list_pick::selection_key, imported_release, GpuiImportGroupHeader, GpuiImportRow,
+    ImportCandidateTableLayout, ImportListEntryActions, ImportListPinnedHeader,
+    ImportListRowEnvironment, InvalidCandidateRow,
 };
 
 /// How far past its edges the list measures rows, which is what a scroll upward can move
@@ -37,6 +46,24 @@ struct Report {
     request: Option<BridgeImportListRequest>,
     rows: Range<usize>,
     place: ImportListPlace,
+}
+
+/// What the person picks in the table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImportListGesture {
+    /// The row at `position`, by a press or an arrow key.
+    Pick { position: usize, gesture: SelectionGesture },
+    /// Every release the list shows.
+    SelectAll,
+}
+
+/// The row the person is on, which the arrow keys move from.
+struct Cursor {
+    key: Vec<u8>,
+    /// Its row's focus, once the row has been drawn since the person got there.
+    focus: Option<FocusHandle>,
+    /// An arrow key got here, so the keys go to the row as it is drawn.
+    takes_keys: bool,
 }
 
 pub struct ImportCandidateTable<H> {
@@ -57,7 +84,12 @@ pub struct ImportCandidateTable<H> {
     /// The read of where the release of the person's place sits, after rows moved under it.
     /// Until it answers, the table reports that place and not the row now on top.
     keeping: Option<Task<()>>,
+    cursor: Option<Cursor>,
+    /// What has the keys while no row on screen does.
+    focus: FocusHandle,
 }
+
+impl<H: ImageCore> EventEmitter<ImportListGesture> for ImportCandidateTable<H> {}
 
 impl<H: ImageCore> ImportCandidateTable<H> {
     /// The table of the list that `slot` reads into `rows`, at the place the person left it.
@@ -80,8 +112,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let list = ListState::new(rows.read(cx).position_count(), ListAlignment::Top, OVERDRAW);
         // The list calls its handler for the person's scrolls alone.
         let scrolled = cx.weak_entity();
-        list.set_scroll_handler(move |_, _, cx| {
-            drop(scrolled.update(cx, |table, cx| table.scrolled(cx)));
+        list.set_scroll_handler(move |_, window, cx| {
+            drop(scrolled.update(cx, |table, cx| table.scrolled(window, cx)));
         });
         let place = slot.read(cx).place().clone();
         let mut table = Self {
@@ -95,6 +127,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             reported: None,
             scrolled: false,
             keeping: None,
+            cursor: None,
+            focus: cx.focus_handle(),
         };
         // Rows that came or went above the top one while no table showed moved it.
         table.open_at(&place, cx);
@@ -189,7 +223,11 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     }
 
     /// The person scrolled: the list stays where they put it, and no reveal moves it.
-    fn scrolled(&mut self, cx: &mut Context<Self>) {
+    fn scrolled(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The row that has the keys can leave the screen, and the keys would leave with it.
+        if self.focus.contains_focused(window, cx) {
+            window.focus(&self.focus, cx);
+        }
         self.scrolled = true;
         self.keeping = None;
         self.slot.update(cx, ImportListSlot::cancel_reveal);
@@ -224,6 +262,150 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             view.update(cx, |view, cx| view.show(row, grouped, selected, cx));
             self.views.insert(key, view);
         }
+    }
+
+    /// Take a press of the row at `position`. A second press of an imported release's row opens
+    /// its album.
+    fn press(
+        &mut self,
+        position: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event.click_count {
+            1 => self.pick(position, event.modifiers.into(), false, cx),
+            2 => {
+                let Some(BridgeImportListItem::Candidate { row, .. }) =
+                    self.rows.read(cx).row(position)
+                else {
+                    return;
+                };
+                if let Some(release) = imported_release(row) {
+                    let (release, show) = (release.clone(), self.actions.show_in_library.clone());
+                    window.defer(cx, move |window, cx| show(&release, window, cx));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn pick(
+        &mut self,
+        position: usize,
+        gesture: SelectionGesture,
+        takes_keys: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(key) = self.rows.read(cx).row(position).and_then(selection_key) else { return };
+        self.cursor = Some(Cursor { key: key.to_vec(), focus: None, takes_keys });
+        cx.emit(ImportListGesture::Pick { position, gesture });
+    }
+
+    fn key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let modifiers = event.keystroke.modifiers;
+        let plain = !modifiers.control && !modifiers.alt && !modifiers.platform;
+        match event.keystroke.key.as_str() {
+            "a" if modifiers.secondary(cx) && !modifiers.shift && !modifiers.alt => {
+                cx.emit(ImportListGesture::SelectAll);
+            }
+            "up" if plain => self.step(false, modifiers.shift, cx),
+            "down" if plain => self.step(true, modifiers.shift, cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    /// Pick the release above or below the picked one, past any header, extending the selection
+    /// with `extend`. With the picked row out of view, pick the first release in view.
+    fn step(&mut self, down: bool, extend: bool, cx: &mut Context<Self>) {
+        let top = self.list.logical_scroll_top().item_ix;
+        let end = self.reported.as_ref().map_or(top, |report| report.rows.end);
+        let rows = self.rows.read(cx);
+        let release = |position: &usize| rows.row(*position).and_then(selection_key).is_some();
+        let picked = {
+            let cursor = self.cursor.as_ref().map(|cursor| cursor.key.as_slice());
+            let selected = |key: &[u8]| self.selected.iter().any(|selected| selected == key);
+            let mut seen = rows.loaded().filter_map(|(position, row)| {
+                let key = selection_key(row)?;
+                ((top..end).contains(&position) && selected(key)).then_some((position, key))
+            });
+            let first = seen.next();
+            first.into_iter().chain(seen).find(|(_, key)| Some(*key) == cursor).or(first)
+        };
+        let next = match picked {
+            Some((from, _)) => {
+                // A header is passed over. A row that has not arrived stops the step.
+                let mut next = from;
+                loop {
+                    let beyond = if down { next.checked_add(1) } else { next.checked_sub(1) };
+                    let Some(beyond) = beyond else { return };
+                    next = beyond;
+                    match rows.row(next) {
+                        Some(BridgeImportListItem::GroupHeader { .. }) => {}
+                        Some(_) => break next,
+                        None => return,
+                    }
+                }
+            }
+            None => {
+                let Some(first) = (top..end).find(release) else { return };
+                first
+            }
+        };
+        self.list.scroll_to_reveal_item(next);
+        let gesture = if extend { SelectionGesture::Extend } else { SelectionGesture::Replace };
+        self.pick(next, gesture, true, cx);
+        cx.notify();
+    }
+
+    /// Give the row the person is on the keys, when an arrow got there, and keep its focus.
+    fn follow_cursor(
+        &mut self,
+        key: &[u8],
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some(cursor) = self.cursor.as_mut().filter(|cursor| cursor.key == key) else { return };
+        if std::mem::take(&mut cursor.takes_keys) {
+            window.focus(focus, cx);
+        }
+        cursor.focus = Some(focus.clone());
+    }
+
+    /// Take the keys back from the row the person is on once the list no longer has it.
+    fn keep_keys(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(cursor) = &self.cursor else { return };
+        let gone = cursor.focus.as_ref().is_some_and(|focus| focus.is_focused(window))
+            && !self
+                .rows
+                .read(cx)
+                .delivered()
+                .iter()
+                .any(|row| selection_key(row) == Some(cursor.key.as_slice()));
+        if gone {
+            window.focus(&self.focus, cx);
+        }
+    }
+
+    /// The row at `position` as `content` draws it, taking the person's presses.
+    fn pressable(
+        &self,
+        position: usize,
+        content: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        div()
+            .size_full()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |table, event: &MouseDownEvent, window, cx| {
+                    table.press(position, event, window, cx)
+                }),
+            )
+            .child(content)
+            .into_any_element()
     }
 
     /// Tell the slot the rows on screen and the place, when either changed.
@@ -284,24 +466,29 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             BridgeImportListItem::Candidate { stable_key, row, group } => {
                 let selected = self.selected.contains(&row.candidate_key);
                 let (environment, actions) = (&self.environment, &self.actions);
+                let key = row.candidate_key.clone();
                 let view = self.views.entry(stable_key).or_insert_with(|| {
                     let (environment, actions) = (environment.clone(), actions.clone());
                     cx.new(|cx| {
                         GpuiImportRow::new(environment, actions, row, group.is_some(), selected, cx)
                     })
                 });
-                AnyView::from(view.clone())
+                let (view, focus) = (view.clone(), view.read(cx).focus_handle().clone());
+                self.follow_cursor(&key, &focus, window, cx);
+                let content = AnyView::from(view)
                     .cached(StyleRefinement::default().size_full())
-                    .into_any_element()
+                    .into_any_element();
+                self.pressable(position, content, cx)
             }
             BridgeImportListItem::Invalid { stable_key, invalid_candidate } => {
                 let selected = self.selected.contains(&invalid_candidate.candidate_key);
-                InvalidCandidateRow {
-                    id: ElementId::Name(stable_key.into()),
-                    invalid: invalid_candidate,
-                    selected,
-                }
-                .element(&self.environment, &self.actions, window, cx)
+                let key = invalid_candidate.candidate_key.clone();
+                let id = ElementId::Name(stable_key.into());
+                let focus = kept_focus(id.clone(), window, cx);
+                self.follow_cursor(&key, &focus, window, cx);
+                let content = InvalidCandidateRow { id, invalid: invalid_candidate, selected }
+                    .element(&self.environment, &self.actions, window, cx);
+                self.pressable(position, content, cx)
             }
         }
     }
@@ -361,6 +548,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
 impl<H: ImageCore> Render for ImportCandidateTable<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        self.keep_keys(window, cx);
         let surface = self.environment.theme.read(cx).theme().surfaces().surface;
         let table = cx.entity();
         let reported = table.clone();
@@ -409,6 +597,11 @@ impl<H: ImageCore> Render for ImportCandidateTable<H> {
         div()
             .id("import-list")
             .role(Role::List)
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key))
+            .on_action(cx.listener(|_, _: &edit_actions::SelectAll, _, cx| {
+                cx.emit(ImportListGesture::SelectAll);
+            }))
             .tab_group()
             .relative()
             .size_full()

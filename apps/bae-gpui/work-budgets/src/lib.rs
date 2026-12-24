@@ -870,6 +870,44 @@ pub fn import_list_delivery() -> WorkBudget {
     )
 }
 
+/// A press or a key that picks rows of the import list.
+#[cfg(debug_assertions)]
+pub fn import_list_selection(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the rows picked")
+}
+
+/// A press on a tab of the import list.
+#[cfg(debug_assertions)]
+pub fn import_list_tab(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        5,
+        "GPUI draws the press, the release, the list starting to read the tab, the tab's rows and \
+         the rows read for the rows then in view",
+    )
+}
+
+/// A press that asks for another view of the import list: a line of its menu, which picks an
+/// order or an entry of Found's filter or folds every group, or a group's header.
+#[cfg(debug_assertions)]
+pub fn import_list_view_change(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        7,
+        "GPUI draws the press, the release, the choice, the list starting to read the view, the \
+         view's rows, their count and place, and the rows read for the rows then in view",
+    )
+}
+
+/// A character typed into the import list's filter.
+#[cfg(debug_assertions)]
+pub fn import_list_typing(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        6,
+        "GPUI draws the key, the character in the field, the list starting to read the text, the \
+         text's rows, their count and place, and the rows read for the rows then in view",
+    )
+}
+
 /// A turn of the wheel over the import list that leaves the same rows in view.
 #[cfg(debug_assertions)]
 pub fn import_list_scroll() -> WorkBudget {

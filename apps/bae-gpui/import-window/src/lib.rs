@@ -9,6 +9,7 @@ mod gpui_import_filter_row;
 mod gpui_import_group_header;
 mod gpui_import_list_failed;
 mod gpui_import_row;
+mod gpui_import_sidebar;
 mod gpui_import_tabs;
 mod identification_ring;
 mod import_bulk;
@@ -18,6 +19,7 @@ mod import_candidate_table;
 mod import_candidate_table_layout;
 mod import_list_controls;
 mod import_list_entry_actions;
+mod import_list_pick;
 mod import_list_pinned_header;
 mod import_list_row_environment;
 mod import_list_row_layout;
@@ -33,11 +35,15 @@ pub use gpui_import_empty_state::GpuiImportEmptyState;
 pub use gpui_import_filter_row::GpuiImportFilterRow;
 pub use gpui_import_group_header::GpuiImportGroupHeader;
 pub use gpui_import_row::GpuiImportRow;
+pub use gpui_import_sidebar::{
+    import_sidebar_column, GpuiImportSidebar, ImportFilePanels, ImportSidebarActions,
+    ImportSidebarStores,
+};
 pub use gpui_import_tabs::{tab_name, GpuiImportTabs};
 pub use import_bulk::GpuiImportBulk;
 pub use import_candidate_commands::{ImportCandidateCommands, RevealFolder};
 pub use import_candidate_list_switch::{ImportCandidateListSwitch, ImportListContent};
-pub use import_candidate_table::ImportCandidateTable;
+pub use import_candidate_table::{ImportCandidateTable, ImportListGesture};
 pub use import_candidate_table_layout::ImportCandidateTableLayout;
 pub use import_list_controls::{
     ImportListControls, ImportListControlsActions, ImportListControlsState, ReportBug,

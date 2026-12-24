@@ -98,6 +98,7 @@ pub struct FakeImportList {
     line: OwedAnswers,
     fixtures: FakeImportListFixtures,
     progress: RefCell<Weak<FakeStream<BridgeImportFastValueChange>>>,
+    selection: RefCell<Weak<PullQueue<BridgeSelectionSummary>>>,
     /// What each request answers from since [`Self::deliver`] or [`Self::fail`], by the
     /// request's words.
     delivered: Arc<Mutex<HashMap<String, Result<Window, BridgeError>>>>,
@@ -135,6 +136,7 @@ impl FakeImportList {
             line,
             fixtures,
             progress: RefCell::default(),
+            selection: RefCell::default(),
             delivered: Arc::default(),
             changes: Changes::default(),
         })
@@ -143,6 +145,12 @@ impl FakeImportList {
     /// The list under `request` is `page` now, which its open reads answer again with.
     pub fn deliver(&self, request: &BridgeImportListRequest, page: FakeImportListPage) {
         self.answer_from(request, Ok(window(page)));
+    }
+
+    /// The open selection read answers `summary` now.
+    pub fn deliver_selection(&self, summary: BridgeSelectionSummary) {
+        let source = self.selection.borrow().upgrade().expect("the selection is being read");
+        source.owe(Ok(summary));
     }
 
     /// The list under `request` fails to read now, as its open reads answer.
@@ -257,6 +265,7 @@ impl FakeImportList {
 
     fn selection(self: &Rc<Self>) -> ImportSelectionQuery {
         let source = PullQueue::new(&self.line, "subscribe_selection");
+        self.selection.replace(Arc::downgrade(&source));
         let answer = source.clone();
         let fake = self.clone();
         ImportSelectionQuery {

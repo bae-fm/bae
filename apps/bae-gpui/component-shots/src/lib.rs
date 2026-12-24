@@ -115,6 +115,7 @@ mod gpui_import_release_summary;
 mod gpui_import_row;
 #[cfg(target_os = "linux")]
 mod gpui_import_sheet_caption;
+mod gpui_import_sidebar;
 #[cfg(target_os = "linux")]
 mod gpui_import_tabs;
 mod gpui_import_track_row;
@@ -484,6 +485,7 @@ mod scenes {
             &super::gpui_invalid_candidate_card::SCENES,
             &super::gpui_import_tabs::SCENES,
             &super::gpui_import_filter_row::SCENES,
+            &super::gpui_import_sidebar::SCENES,
             &super::gpui_import_empty_state::SCENES,
             &super::gpui_info_tip::SCENES,
             &super::gpui_note::SCENES,

@@ -6,4 +6,4 @@ See `MacImportSidebar` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `GpuiImportSidebar` (`apps/bae-gpui/import-window/src/gpui_import_sidebar.rs`).

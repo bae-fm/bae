@@ -111,6 +111,11 @@ impl<H: ImageCore> GpuiImportRow<H> {
         cx.notify();
     }
 
+    /// What has the keys while the person is on this row.
+    pub(crate) fn focus_handle(&self) -> &FocusHandle {
+        &self.focus
+    }
+
     /// The row's height, which the table gives its place.
     pub fn height(&self) -> Pixels {
         ImportCandidateTableLayout::height_for_row(&self.row)

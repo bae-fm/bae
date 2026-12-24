@@ -10,8 +10,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    path_from_bytes, strings::Strings, BridgeCandidateAction, BridgeError,
-    BridgeFolderReleaseDecisionKey,
+    bridge_words::LocalizedFailure, path_from_bytes, strings::Strings, text, BridgeCandidateAction,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeWatchedFolder,
 };
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use bae_gpui_services::{
@@ -20,7 +20,7 @@ use bae_gpui_services::{
     import_candidate_combine_action::ImportCandidateCombineAction,
     import_selection::ImportSelection,
     importer::Importer,
-    ui_store::{run_command, show_error, UiStore},
+    ui_store::{run_command, show_error, show_reworded_error, UiStore},
 };
 use gpui::{App, Entity, Task, Window};
 
@@ -38,6 +38,13 @@ enum ImportTaskKey {
     CombineFolder(BridgeFolderReleaseDecisionKey),
     /// Revealing the selection's folders.
     RevealSelection,
+    /// Reading the watched folder at coven's bytes for its path again.
+    RefreshFolder(Vec<u8>),
+    /// Stopping the watch of the folder at coven's bytes for its path, which leaves a read of it
+    /// to end and turn its menu line back on.
+    RemoveFolder(Vec<u8>),
+    /// Taking every candidate off the identification queue.
+    CancelIdentification,
 }
 
 /// The candidate commands of one import screen. A repeated command cancels the one it replaces,
@@ -211,6 +218,73 @@ impl<I: Importer> ImportCandidateCommands<I> {
         });
     }
 
+    /// Reads the watched folder again. Its menu line is off until the read ends, and a failure
+    /// names the folder.
+    pub fn refresh_watched_folder(
+        &mut self,
+        folder: BridgeWatchedFolder,
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let BridgeWatchedFolder { path, path_text, name } = folder;
+        let (ui, strings) = (self.ui.clone(), self.strings.clone());
+        ui.update(cx, |ui, cx| ui.set_watched_folder_refreshing(path.clone(), true, cx));
+        let refresh = self.importer.clone().refresh_watched_folder(path.clone());
+        let task = ImportTaskKey::RefreshFolder(path.clone());
+        let id = window.window_handle().window_id();
+        let answered = async move { Ok(refresh.await) };
+        self.start(task, window, cx, answered, move |answer, cx| {
+            ui.update(cx, |ui, cx| ui.set_watched_folder_refreshing(path, false, cx));
+            let Err(error) = answer else { return };
+            let shown = {
+                let strings = strings.read(cx);
+                let context = format!("{name} ({path_text})");
+                error.display_error(strings).map(|error| error.adding_context(&context, strings))
+            };
+            if let Some(shown) = shown {
+                ui.update(cx, |ui, cx| ui.show_error(id, shown, None, cx));
+            }
+        });
+    }
+
+    /// Stops watching the folder at `path`.
+    pub fn remove_watched_folder(&mut self, path: Vec<u8>, window: &Window, cx: &mut App) {
+        let (ui, strings) = (self.ui.clone(), self.strings.clone());
+        let remove = self.importer.clone().remove_watched_folder(path.clone());
+        let id = window.window_handle().window_id();
+        let answered = async move { Ok(remove.await) };
+        let task = ImportTaskKey::RemoveFolder(path);
+        self.start(task, window, cx, answered, move |answer, cx| {
+            let Err(error) = answer else { return };
+            let removing = |strings: &Strings, line: &str| {
+                text!(strings, Localizable, "Could not remove folder: %@", line).into_owned()
+            };
+            show_reworded_error(&ui, &strings, id, &error, None, removing, cx);
+        });
+    }
+
+    /// Shows the watched folder or the group's folder at coven's bytes for its path.
+    pub fn show_folder(&self, path: &[u8], window: &Window, cx: &mut App) {
+        match path_from_bytes(path.to_vec()) {
+            Ok(folder) => (self.reveal)(&folder, cx),
+            Err(error) => {
+                let window = window.window_handle().window_id();
+                show_error(&self.ui, &self.strings, window, &error, None, cx);
+            }
+        }
+    }
+
+    /// Takes every candidate off the identification queue.
+    pub fn cancel_all_identification(&mut self, window: &Window, cx: &mut App) {
+        let cancel = self.importer.clone().cancel_all_identification();
+        self.start(ImportTaskKey::CancelIdentification, window, cx, cancel, |(), _| {});
+    }
+
+    /// Cancels every import that has not begun writing its release.
+    pub fn cancel_all_imports(&self) {
+        self.importer.cancel_all_imports();
+    }
+
     /// Imports the candidate at `key`; core holds everything it imports. The pane states why an
     /// import did not start, from what core stored.
     pub fn start_import(&mut self, key: Vec<u8>, window: &mut Window, cx: &mut App) {
@@ -245,7 +319,11 @@ impl<I: Importer> Drop for ImportCandidateCommands<I> {
     fn drop(&mut self) {
         for (task, running) in self.tasks.drain() {
             match task {
-                ImportTaskKey::Candidate(_) | ImportTaskKey::CombineFolder(_) => running.detach(),
+                ImportTaskKey::Candidate(_)
+                | ImportTaskKey::CombineFolder(_)
+                | ImportTaskKey::RefreshFolder(_)
+                | ImportTaskKey::RemoveFolder(_)
+                | ImportTaskKey::CancelIdentification => running.detach(),
                 ImportTaskKey::RevealSources(_) | ImportTaskKey::RevealSelection => {}
             }
         }
