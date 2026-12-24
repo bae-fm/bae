@@ -19,9 +19,6 @@
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
         private let unmeteredReads = CallLog<FakeUnmeteredOnly>()
-        /// Core's decision that this device's copy is behind, which a test
-        /// yields.
-        public let copyResets = AsyncStream<BridgeCopyReset>.makeStream()
 
         /// Whether pins wait for Wi-Fi, which a read of it owes first.
         public var unmeteredOnly: Bool {
@@ -36,6 +33,7 @@
             uploadingLine = FakeUploadingLine(line: line)
             pinningLine = FakePinningLine(line: line)
             syncing = FakeSyncing(line: line)
+            line.hold(call: "copyReset")
             super.init(noHandle: BridgeSync.NoHandle())
         }
 
@@ -48,14 +46,12 @@
             try await line.read("getUploadsPaused") { false }
         }
 
-        /// Core decides a copy is behind at most once: the call waits until
-        /// the test yields that decision on `copyResets`, or until the app
-        /// cancels it.
+        /// Core decides a copy is behind at most once: the line holds the call
+        /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
-            line.record("copyReset")
-            for await reset in copyResets.stream { return reset }
-            // Nothing finishes the stream, so only a cancel ends it.
-            throw CancellationError()
+            try await line.cancellableCall("copyReset") {
+                BridgeCopyReset(notice: nil)
+            }
         }
 
         public override func subscribeSyncStatus() -> SyncStatusSubscription {

@@ -623,9 +623,8 @@ extension WelcomeInteractionTests {
                 try await welcome.settle { welcome.app.libraryIsOpen }
                 // Core decides the open copy is behind, which resets it at
                 // once, and the failure lands on the welcome.
-                try #require(welcome.host.openedHandle.value)
-                    .fakeSync.copyResets.continuation
-                    .yield(BridgeCopyReset(notice: nil))
+                try await welcome.held("copyReset")
+                try #require(welcome.host.line.handOnHeld(call: "copyReset"))
                 try await welcome.settle {
                     try welcome.control("Sign in again…") != nil
                 }
