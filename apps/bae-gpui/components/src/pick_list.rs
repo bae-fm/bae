@@ -139,6 +139,8 @@ impl GpuiPickList {
 
     fn found_rows(&self, mut row: FoundRow, report: RowsInView) -> impl IntoElement {
         let state = self.found.clone();
+        // The dropdown's width less its padding.
+        let row_width = Self::WIDTH - ThemeSpace::RELATED * 2.;
         let reported = self.found_in_view.clone();
         // Drawn after the list, so it reads where this layout put the rows.
         let in_view = canvas(
@@ -158,9 +160,10 @@ impl GpuiPickList {
             .w_full()
             .relative()
             .child(
-                // The list lays each row out at its content's width unless the row fills it.
+                // The list measures each row with no width to fit, so each row takes the
+                // list's: a wrapping row would else count as one line, and be cut off.
                 list(self.found.clone(), move |index, window, cx| {
-                    div().w_full().child(row(index, window, cx)).into_any_element()
+                    div().w(row_width).child(row(index, window, cx)).into_any_element()
                 })
                 .with_sizing_behavior(ListSizingBehavior::Infer)
                 .w_full()
