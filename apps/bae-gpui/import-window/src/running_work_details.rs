@@ -82,7 +82,7 @@ impl RunningWorkDetails {
     }
 
     /// Show how many folders each scan has stored, each in a label that keeps its width while
-    /// the count ticks.
+    /// the count keeps its number of digits.
     fn count_found(&mut self, counts: ScanCounts, cx: &mut Context<Self>) {
         if self.work != Work::Scans {
             return;
@@ -92,9 +92,16 @@ impl RunningWorkDetails {
         let found_words = |found: u64| {
             SharedString::from(text!(words, Core, "ui.import.scan.found", found).into_owned())
         };
-        let shown: Vec<_> =
-            scans.iter().map(|scan| (scan.folder.path.clone(), found_words(scan.found))).collect();
-        let widest = found_words(99_999);
+        // The font's digits are as wide as each other, so the words for a count's digits all
+        // nines are as wide as the words for that count.
+        let shown: Vec<_> = scans
+            .iter()
+            .map(|scan| {
+                let digits = scan.found.max(1).ilog10() + 1;
+                let widest = found_words(10_u64.saturating_pow(digits) - 1);
+                (scan.folder.path.clone(), found_words(scan.found), widest)
+            })
+            .collect();
         let style = GpuiThemeTextStyle::BODY;
         let font = style.tabular_font_for(words.locales().translation());
         let align = if TextDirection::translated(words).is_rtl() {
@@ -104,7 +111,7 @@ impl RunningWorkDetails {
         };
         let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
         self.found.retain(|path, _| scans.iter().any(|scan| scan.folder.path == *path));
-        for (path, found) in shown {
+        for (path, found, widest) in shown {
             let label = self.found.entry(path).or_insert_with(|| {
                 let report_bug = report_bug.clone();
                 let (widest, font) = (widest.clone(), font.clone());
@@ -120,7 +127,10 @@ impl RunningWorkDetails {
                     )
                 })
             });
-            label.update(cx, |label, cx| label.show(found, cx));
+            label.update(cx, |label, cx| {
+                label.measure(widest, Some(font.clone()), cx);
+                label.show(found, cx);
+            });
         }
     }
 

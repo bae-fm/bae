@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::BridgeFolderScans;
 use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{Pixels, TestAppContext};
 
 use super::stage::{
     complete, controls, counts, entries, folder_scans, menu_state, scanning, Stage,
@@ -27,6 +27,13 @@ fn show(
     state: ImportListControlsState,
 ) {
     stage.change(label, |controls, window, cx| controls.show(state, window, cx));
+}
+
+/// The width of the box `words` are painted in.
+fn width_of(stage: &mut Stage<ImportListControls>, words: &str) -> Pixels {
+    let painted = stage.layers.component.input.painted_texts();
+    let named = painted.iter().find(|(shown, _)| shown == words);
+    named.unwrap_or_else(|| panic!("{words} is not painted: {painted:?}")).1.size.width
 }
 
 /// Whether a button named `label` is drawn.
@@ -92,6 +99,22 @@ async fn the_scan_popover_lists_each_folder_with_its_count(_cx: &mut TestAppCont
 
     show(&mut stage, "a scan stores a folder", folders(4));
     assert_eq!(stage.words(), ["Music", "4 found"]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn the_scan_popover_widens_a_count_that_gains_a_digit(_cx: &mut TestAppContext) {
+    let folders = |found| ImportListControlsState {
+        folder_scans: scan_running(),
+        scanning_folders: vec![scanning("Music", found)],
+        ..Default::default()
+    };
+    let mut stage = controls(folders(99_999)).await;
+    stage.press(WorkBudget::discrete("open the scan's popover"), "import-scanning");
+    let five_digits = width_of(&mut stage, "99,999 found");
+
+    show(&mut stage, "a scan stores its hundred thousandth folder", folders(100_000));
+    assert!(width_of(&mut stage, "100,000 found") > five_digits);
     stage.close();
 }
 
