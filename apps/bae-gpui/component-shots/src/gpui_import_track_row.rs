@@ -145,7 +145,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         let setup = TrackTableSetup::new(
             ReleaseFieldWriter::new(|_, _, _| Task::ready(())),
             EditingCommitCommands::new(cx),
-            actions,
+            Rc::new(actions),
             services(None, &[], window, cx),
             stack,
         );

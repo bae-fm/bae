@@ -7,9 +7,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeArtistField, BridgeDraftAlbum, BridgeImageRef, BridgeMappingFileRow,
-    BridgePressingOffers, BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary,
-    BridgeTrackTableSide,
+    BridgeArtistField, BridgeCoverImageSource, BridgeDraftAlbum, BridgeMappingFileRow,
+    BridgePressingOffers, BridgeRawReleaseEdit, BridgeSourceAudioSummary, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -19,8 +18,8 @@ use gpui::{
 
 use crate::{
     AlbumSearchServices, GpuiImportImages, GpuiImportTable, GpuiReleaseFiles, ImportImageList,
-    PeoplePickerServices, ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent,
-    ReleaseFieldsSetup, ReleaseFileList, TrackTableSetup,
+    LinkedRecords, PeoplePickerServices, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseFieldsSetup, ReleaseFileList, TrackTableSetup,
 };
 
 mod release_editor_card;
@@ -147,15 +146,12 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
     /// Takes the release's cover, the summary of its audio and its catalog records.
     pub fn set_head(
         &mut self,
-        cover: Option<BridgeImageRef>,
+        cover: Option<BridgeCoverImageSource>,
         source_audio: Option<BridgeSourceAudioSummary>,
-        records: Option<Vec<BridgeReleaseRecord>>,
-        pressing_unknown: bool,
+        records: Option<LinkedRecords>,
         cx: &mut Context<Self>,
     ) {
-        self.card.update(cx, |card, cx| {
-            card.set_head(cover, source_audio, records, pressing_unknown, cx)
-        });
+        self.card.update(cx, |card, cx| card.set_head(cover, source_audio, records, cx));
     }
 
     pub fn set_album(&mut self, album: Option<BridgeDraftAlbum>, cx: &mut Context<Self>) {

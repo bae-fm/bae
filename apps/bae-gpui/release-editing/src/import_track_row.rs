@@ -70,11 +70,11 @@ impl<S, H> TrackTableSetup<S, H> {
     pub fn new(
         writer: ReleaseFieldWriter,
         commands: EditingCommitCommands,
-        actions: impl Into<Rc<ReleaseTrackTableActions>>,
+        actions: Rc<ReleaseTrackTableActions>,
         people: PeoplePickerServices<S, H>,
         stack: Entity<Presentations>,
     ) -> Self {
-        Self { writer, commands, actions: actions.into(), people, stack }
+        Self { writer, commands, actions, people, stack }
     }
 
     pub(crate) fn actions(&self) -> &Rc<ReleaseTrackTableActions> {
@@ -240,7 +240,7 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
         };
         let preview = match &row.audition {
             BridgeTrackAudition::Preview { audition } => {
-                Some((actions.audition.preview.clone(), audition.target.clone()))
+                enabled.then(|| (actions.audition.preview.clone(), audition.target.clone()))
             }
             BridgeTrackAudition::LibraryTrack | BridgeTrackAudition::Unsaved => None,
         };

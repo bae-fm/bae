@@ -9,7 +9,10 @@ use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_form_fields::FieldChrome;
 use bae_gpui_release_editing::TrackColumns;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext};
+use gpui::{
+    point, px, size, Bounds, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
+    TestAppContext,
+};
 
 use super::{
     release_editor_interaction_tests_pressing::field_values,
@@ -104,6 +107,44 @@ async fn preview_state_keeps_row_geometry_stable(_cx: &mut TestAppContext) {
     click_at(&mut window, stopped[0].center());
     assert_eq!(played(&mut window), ["preview track-1.flac", "stop"]);
     window.finish();
+}
+
+/// A double click on a row's file plays it, and does nothing while the table takes no change.
+#[gpui::test]
+async fn a_table_that_takes_no_change_plays_no_double_click(_cx: &mut TestAppContext) {
+    let mut window =
+        open_table(one_side(vec![track_row(1)]), WIDE, FakePeopleFixtures::default()).await;
+    let button = bounds(&mut window, "track-audition-track-1");
+    let file = point(button.right() + px(20.), button.center().y);
+    double_click(&mut window, file);
+    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+
+    window.update("Turn the table off", |host, window, cx| {
+        host.part.update(cx, |stage, cx| {
+            stage.table.update(cx, |table, cx| table.set_enabled(false, window, cx))
+        })
+    });
+    double_click(&mut window, file);
+    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+    window.finish();
+}
+
+fn double_click(window: &mut TableWindow, position: gpui::Point<Pixels>) {
+    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+    window.input.visual.simulate_event(MouseDownEvent {
+        position,
+        button,
+        modifiers,
+        click_count: 2,
+        first_mouse: false,
+    });
+    window.input.visual.simulate_event(MouseUpEvent {
+        position,
+        button,
+        modifiers,
+        click_count: 2,
+    });
+    window.app.settle().unwrap();
 }
 
 /// A preview's start or stop reaches the table as an answer for the tracks, which renders the

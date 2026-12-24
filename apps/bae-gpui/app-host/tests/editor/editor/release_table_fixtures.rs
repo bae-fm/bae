@@ -192,7 +192,7 @@ pub(super) async fn open_table(
         let table_setup = TrackTableSetup::new(
             setup.writer.clone(),
             setup.commands.clone(),
-            actions,
+            Rc::new(actions),
             people,
             setup.stack.clone(),
         );

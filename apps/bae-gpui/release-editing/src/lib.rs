@@ -143,11 +143,11 @@ pub use pressing_row::GpuiPressingRow;
 pub use pressing_table::GpuiPressingTable;
 pub use release_card::GpuiReleaseCard;
 pub use release_cover_well::{
-    CoverWellActions, DropPicture, ReleaseCoverWell, ReleaseMetadataLayout,
+    CoverWellActions, CoverWellCommands, DropPicture, ReleaseCoverWell, ReleaseMetadataLayout,
 };
 pub use release_editor_content::{
-    ImportCommitControls, ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent,
-    ReleaseSaveRow,
+    ImportCommitControls, ImportDestinationChoice, LinkedRecords, ReleaseEditorActionRow,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand, ReleaseSaveRow,
 };
 pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_file_row::{GpuiReleaseFileRow, ReleaseFileAction};

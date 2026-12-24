@@ -5,11 +5,11 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{BridgeListRows, BridgeTrackTableSide, RecordingBugReporter};
 use bae_gpui_bae_kit_services::album_search_rows;
 use bae_gpui_bae_kit_store::PulledValues;
-use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
+use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures, PullQueue};
 use bae_gpui_release_editing::{
     AlbumSearchServices, AuditionActions, GpuiReleaseEditor, ReleaseEditorActionRow,
     ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
-    ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
+    ReleaseFormCommand, ReleaseSave, ReleaseSaveRow, ReleaseTrackTableActions, SheetCaptionActions,
 };
 use gpui::{Context, Window};
 
@@ -27,8 +27,7 @@ fn commands() -> ReleaseEditorCommands {
         unlink: Rc::new(|_, _| {}),
         pick_album: Rc::new(|_, _, _| {}),
         open_record: Rc::new(|_, _, _| {}),
-        edit_cover: None,
-        drop_cover: None,
+        cover: None,
         tracks: Rc::new(ReleaseTrackTableActions {
             sheet_caption: SheetCaptionActions {
                 open: Rc::new(|_, _, _, _| {}),
@@ -52,10 +51,12 @@ pub(super) async fn open(sides: Vec<BridgeTrackTableSide>) -> EditorWindow {
         let people = setup.people_services(FakePeopleFixtures::default(), cx);
         let PartSetup { values, offers, writer, commands: fields, theme, stack, strings, .. } =
             setup;
-        let search = Rc::new(|_| {
-            let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
-            let page = PulledValues::new(rows, || async { Ok(()) });
-            album_search_rows(page, Arc::new(RecordingBugReporter::default()))
+        let line = setup.line.clone();
+        let search = Rc::new(move |_| {
+            let pages = PullQueue::new(&line, "subscribe_list_page");
+            pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
+            let pages = PulledValues::map(pages, std::convert::identity);
+            album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
         });
         let albums = AlbumSearchServices::new(
             search,
@@ -73,19 +74,18 @@ pub(super) async fn open(sides: Vec<BridgeTrackTableSide>) -> EditorWindow {
             cover: None,
             source_audio: None,
             records: None,
-            pressing_unknown: false,
             album: None,
             images: None,
             tracks: Some(sides),
             files: None,
             actions: ReleaseEditorActionRow::Saving(ReleaseSaveRow {
-                changed: false,
-                busy: false,
-                reading: None,
-                applying: None,
+                save: ReleaseSave {
+                    changed: false,
+                    cancel: Rc::new(|_, _| {}),
+                    save: Rc::new(|_, _| {}),
+                },
+                command: ReleaseFormCommand::Idle,
                 notice: None,
-                cancel: Rc::new(|_, _| {}),
-                save: Rc::new(|_, _| {}),
             }),
         };
         GpuiReleaseEditor::new(editor, commands(), content, window, cx)

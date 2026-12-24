@@ -12,18 +12,17 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
         ThemeSpace,
     },
-    BridgeArtistField, BridgeCoverImageSource, BridgeDraftAlbum, BridgeImageRef,
-    BridgePressingOffers, BridgeRawReleaseEdit, BridgeReleaseRecord, BridgeSourceAudioSummary,
+    BridgeArtistField, BridgeCoverImageSource, BridgeDraftAlbum, BridgePressingOffers,
+    BridgeRawReleaseEdit, BridgeSourceAudioSummary,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
-    error_details_opener,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AlertButtonRole, AlertRequest, GpuiDivider, GpuiNotice, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, NoticeAction,
+    NoticeHeading, NoticeLook, NoticeRow,
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
 use gpui::{
@@ -36,19 +35,45 @@ use super::ReleaseEditorSetup;
 use crate::{
     CoverWellActions, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
     GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
-    MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseIdentitySlots, ReleaseMetadataCommand, ReleaseMetadataLayout,
-    ReleaseSave, ReleaseSaveRow, SourceAudioLine,
+    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand,
+    ReleaseMetadataLayout, SourceAudioLine,
 };
 
 /// What the header's slots read, apart from the form's values.
 struct Slots<H> {
-    cover: Option<BridgeImageRef>,
+    cover: Option<BridgeCoverImageSource>,
     source_audio: Option<BridgeSourceAudioSummary>,
     picker: Option<Entity<GpuiAlbumPicker>>,
     editable: bool,
     images: ImageStore<H>,
     commands: Rc<ReleaseEditorCommands>,
+}
+
+impl<H: ImageCore> Slots<H> {
+    /// Takes the album the release files under, keeping its picker while it names one.
+    fn set_album<S: PersonSources>(
+        &mut self,
+        album: Option<BridgeDraftAlbum>,
+        setup: &ReleaseEditorSetup<S, H>,
+        cx: &mut Context<Self>,
+    ) {
+        match (&self.picker, album) {
+            (Some(picker), Some(album)) => {
+                picker.update(cx, |picker, cx| picker.set_album(album, cx));
+                return;
+            }
+            (None, None) => return,
+            (Some(_), None) => self.picker = None,
+            (None, Some(album)) => {
+                let picker = album_picker(setup, &self.commands, album, cx);
+                let editable = self.editable;
+                picker.update(cx, |picker, cx| picker.set_enabled(editable, cx));
+                self.picker = Some(picker);
+            }
+        }
+        cx.notify();
+    }
 }
 
 pub(crate) struct ReleaseEditorCard<S, H> {
@@ -58,8 +83,7 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     strings: Entity<Strings>,
     slots: Entity<Slots<H>>,
     header: Entity<GpuiReleaseMetadataHeader<S, H>>,
-    records: Option<Vec<BridgeReleaseRecord>>,
-    pressing_unknown: bool,
+    records: Option<LinkedRecords>,
     actions: ReleaseEditorActionRow,
     /// The step of the catalog apply that runs.
     applying: Entity<GpuiProgressContainer>,
@@ -93,7 +117,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         });
         let header = {
             let (fields, people) = (setup.fields.clone(), setup.people.clone());
-            let slots = header_slots(&slots, fields.strings.clone(), theme.clone());
+            let slots = header_slots(&slots, strings.clone(), theme.clone());
             let (values, offers, artists) = (content.values, content.offers, content.album_artists);
             cx.new(|cx| {
                 GpuiReleaseMetadataHeader::new(
@@ -114,7 +138,6 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             slots,
             header,
             records: content.records,
-            pressing_unknown: content.pressing_unknown,
             actions: content.actions,
             applying,
             editable: true,
@@ -141,10 +164,9 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
 
     pub(crate) fn set_head(
         &mut self,
-        cover: Option<BridgeImageRef>,
+        cover: Option<BridgeCoverImageSource>,
         source_audio: Option<BridgeSourceAudioSummary>,
-        records: Option<Vec<BridgeReleaseRecord>>,
-        pressing_unknown: bool,
+        records: Option<LinkedRecords>,
         cx: &mut Context<Self>,
     ) {
         self.slots.update(cx, |slots, cx| {
@@ -153,31 +175,12 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             cx.notify();
         });
         self.records = records;
-        self.pressing_unknown = pressing_unknown;
         cx.notify();
     }
 
     pub(crate) fn set_album(&mut self, album: Option<BridgeDraftAlbum>, cx: &mut Context<Self>) {
-        let shown = self.slots.read(cx).picker.clone();
-        let picker = match (shown, album) {
-            (Some(picker), Some(album)) => {
-                picker.update(cx, |picker, cx| picker.set_album(album, cx));
-                return;
-            }
-            (None, None) => return,
-            (Some(_), None) => None,
-            (None, Some(album)) => {
-                let picker = album_picker(&self.setup, &self.commands, album, cx);
-                let editable = self.editable;
-                picker.update(cx, |picker, cx| picker.set_enabled(editable, cx));
-                Some(picker)
-            }
-        };
-        self.slots.update(cx, |slots, cx| {
-            slots.picker = picker;
-            cx.notify();
-        });
-        cx.notify();
+        let setup = self.setup.clone();
+        self.slots.update(cx, |slots, cx| slots.set_album(album, &setup, cx));
     }
 
     pub(crate) fn set_actions(&mut self, actions: ReleaseEditorActionRow, cx: &mut Context<Self>) {
@@ -209,7 +212,10 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
 
     fn show_step(&mut self, arrival: FastValueArrival, cx: &mut Context<Self>) {
         let step = match &self.actions {
-            ReleaseEditorActionRow::Saving(row) => row.applying.map(ProgressStep::catalog),
+            ReleaseEditorActionRow::Saving(row) => match row.command {
+                ReleaseFormCommand::Applying(step) => Some(ProgressStep::catalog(step)),
+                ReleaseFormCommand::Idle | ReleaseFormCommand::Running { .. } => None,
+            },
             ReleaseEditorActionRow::Importing(_) => None,
         };
         self.applying.update(cx, |applying, cx| applying.show(step, arrival, cx));
@@ -228,7 +234,12 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 (None, IdentifyBarEnd::Import(commit))
             }
             ReleaseEditorActionRow::Saving(row) => {
-                (row.reading.clone(), IdentifyBarEnd::Save(save(row)))
+                let (reading, busy) = match &row.command {
+                    ReleaseFormCommand::Idle => (None, false),
+                    ReleaseFormCommand::Running { reading } => (reading.clone(), true),
+                    ReleaseFormCommand::Applying(_) => (None, true),
+                };
+                (reading, IdentifyBarEnd::Save { save: row.save.clone(), busy })
             }
         };
         let importing = self.actions.importing();
@@ -251,21 +262,20 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             end,
             theme,
         };
-        let strings = self.setup.fields.strings.clone();
-        bar.element(&strings, window, cx)
+        self.strings.update(cx, |strings, cx| bar.element(strings, window, cx))
     }
 
     fn commit(&self, commit: &ImportCommitControls, strings: &Strings) -> ImportCommit {
-        let destination = commit.destination.map(|destination| GpuiImportDestination {
+        let destination = commit.destination.as_ref().map(|choice| GpuiImportDestination {
             control: GpuiImportDestination::control(
                 "release-editor-destination",
                 &self.destination_focus,
                 strings,
             )
             .enabled(self.editable),
-            destination,
+            destination: choice.destination,
             stack: self.setup.fields.stack.clone(),
-            select: commit.select_destination.clone(),
+            select: choice.select.clone(),
         });
         let retry = matches!(
             commit.import_status,
@@ -274,22 +284,25 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         ImportCommit {
             untitled_tracks: commit.untitled_tracks,
             destination,
-            action: Some(ImportAction { retry, import: commit.import.clone() }),
+            action: Some(ImportAction {
+                retry,
+                enabled: self.editable,
+                import: commit.import.clone(),
+            }),
         }
     }
 
     /// What stops or qualifies the last command or the import, under the action row.
     fn notices(&self, cx: &App) -> Vec<AnyElement> {
         let theme = self.theme.read(cx).theme();
-        let strings = self.strings.read(cx);
         match &self.actions {
             ReleaseEditorActionRow::Importing(commit) => {
                 commit.iter().flat_map(|commit| self.import_notices(commit, theme, cx)).collect()
             }
             ReleaseEditorActionRow::Saving(row) => {
-                let applying = row.applying.map(|_| self.applying.clone().into_any_element());
-                let notice =
-                    row.notice.as_ref().map(|failure| self.failure(failure, theme, strings, cx));
+                let applying = matches!(row.command, ReleaseFormCommand::Applying(_))
+                    .then(|| self.applying.clone().into_any_element());
+                let notice = row.notice.as_ref().map(|failure| self.failure(failure, theme, cx));
                 applying.into_iter().chain(notice).collect()
             }
         }
@@ -345,40 +358,24 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         check.into_iter().chain(left_out).collect()
     }
 
-    fn failure(
-        &self,
-        failure: &DisplayError,
-        theme: GpuiTheme,
-        strings: &Strings,
-        cx: &App,
-    ) -> AnyElement {
-        let line: SharedString = failure.line.clone().into();
-        let mut notice = GpuiNotice::new(
-            "release-editor-failure",
-            NoticeHeading::Line(line.clone()),
-            StatusTone::Danger,
-            NoticeLook::Quiet(NoticeRow::default()),
-        );
-        let stack: &Entity<Presentations> = &self.setup.fields.stack;
-        if let Some(open) =
-            error_details_opener(failure, line, None, stack.downgrade(), &self.strings)
-        {
-            notice.details = Some(NoticeDetails {
-                opening: NoticeOpening::Button,
-                focus: self.details_focus.clone(),
-                tab_stop: true,
-                open,
-            });
+    fn failure(&self, failure: &DisplayError, theme: GpuiTheme, cx: &App) -> AnyElement {
+        FailureNotice {
+            id: "release-editor-failure",
+            title: None,
+            error: failure,
+            look: NoticeLook::Filled(NoticeRow::default()),
+            retry: None,
+            details_focus: self.details_focus.clone(),
         }
-        notice.element(theme, strings, cx)
+        .element(self.setup.fields.stack.downgrade(), &self.strings, theme, cx)
     }
 
     fn records_line(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let records = self.records.clone()?;
+        let LinkedRecords { records, pressing_unknown } = self.records.clone()?;
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let direction = TextDirection::translated(strings);
-        let unknown = self.pressing_unknown.then(|| {
+        let unknown = pressing_unknown.then(|| {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .flex_none()
@@ -455,7 +452,7 @@ fn album_picker<S: PersonSources, H: ImageCore>(
     setup: &ReleaseEditorSetup<S, H>,
     commands: &ReleaseEditorCommands,
     album: BridgeDraftAlbum,
-    cx: &mut Context<ReleaseEditorCard<S, H>>,
+    cx: &mut App,
 ) -> Entity<GpuiAlbumPicker> {
     let (services, stack) = (setup.albums.clone(), setup.fields.stack.clone());
     let pick = commands.pick_album.clone();
@@ -464,7 +461,7 @@ fn album_picker<S: PersonSources, H: ImageCore>(
 
 fn header_slots<H: ImageCore>(
     slots: &Entity<Slots<H>>,
-    strings: Rc<Strings>,
+    strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
 ) -> ReleaseIdentitySlots {
     let cover = {
@@ -472,22 +469,19 @@ fn header_slots<H: ImageCore>(
         Rc::new(move |window: &mut Window, cx: &mut App| {
             let theme = theme.read(cx).theme();
             let slots = slots.read(cx);
-            let actions = slots.commands.edit_cover.clone().map(|open| CoverWellActions {
-                open,
-                drop_picture: slots.commands.drop_cover.clone(),
-                enabled: slots.editable,
-            });
+            let actions = slots
+                .commands
+                .cover
+                .clone()
+                .map(|commands| CoverWellActions { commands, enabled: slots.editable });
             let well = ReleaseCoverWell {
                 id: "release-editor-cover".into(),
-                cover: slots
-                    .cover
-                    .clone()
-                    .map(|image| ImageContent::from(BridgeCoverImageSource::Library { image })),
+                cover: slots.cover.clone().map(ImageContent::from),
                 actions,
                 theme,
             };
             let images = slots.images.clone();
-            well.element(&images, &strings, window, cx)
+            strings.update(cx, |strings, cx| well.element(&images, strings, window, cx))
         })
     };
     let audio_facts = {
@@ -496,7 +490,7 @@ fn header_slots<H: ImageCore>(
             let source_audio = slots.read(cx).source_audio.clone()?;
             let theme = theme.read(cx).theme();
             let line = SourceAudioLine { id: "release-editor-audio".into(), source_audio, theme };
-            Some(line.element(&strings, cx))
+            Some(strings.update(cx, |strings, cx| line.element(strings, cx)))
         })
     };
     let album_row = {
@@ -506,16 +500,6 @@ fn header_slots<H: ImageCore>(
         })
     };
     ReleaseIdentitySlots { cover, audio_facts, album_row }
-}
-
-/// *Cancel* and *Save* at the identify bar's end.
-fn save(row: &ReleaseSaveRow) -> ReleaseSave {
-    ReleaseSave {
-        changed: row.changed,
-        busy: row.busy,
-        cancel: row.cancel.clone(),
-        save: row.save.clone(),
-    }
 }
 
 /// The question a Metadata command asks before it replaces values the person has. An import's

@@ -56,6 +56,8 @@ pub struct ImportCommit {
 pub struct ImportAction {
     /// The last attempt failed, so the button says *Retry import*.
     pub retry: bool,
+    /// Off while the release takes no change.
+    pub enabled: bool,
     pub import: WindowAction,
 }
 
@@ -63,11 +65,10 @@ pub struct ImportAction {
 pub type MetadataAction = Rc<dyn Fn(ReleaseMetadataCommand, &mut Window, &mut App)>;
 
 /// What a saved release's end of the bar offers.
+#[derive(Clone)]
 pub struct ReleaseSave {
     /// Whether the form differs from the saved release. Cancel is off until it does.
     pub changed: bool,
-    /// Whether a command on the form is running, which turns both buttons off.
-    pub busy: bool,
     pub cancel: WindowAction,
     pub save: WindowAction,
 }
@@ -75,7 +76,11 @@ pub struct ReleaseSave {
 /// The group at the bar's end.
 pub enum IdentifyBarEnd {
     Import(ImportCommit),
-    Save(ReleaseSave),
+    /// `busy` while a command on the form runs, which turns both buttons off.
+    Save {
+        save: ReleaseSave,
+        busy: bool,
+    },
 }
 
 /// The *Identify* label, Automatic and Search, the Metadata menu, and at the end what commits the
@@ -200,7 +205,7 @@ impl GpuiIdentifyBar {
                             name: "import",
                             label: label.into_owned(),
                             kind: ButtonKind::Primary,
-                            enabled: idle,
+                            enabled: idle && action.enabled,
                             press: action.import,
                         },
                         window,
@@ -209,14 +214,14 @@ impl GpuiIdentifyBar {
                 });
                 trailing.children(untitled).children(destination).children(spinner).children(action)
             }
-            IdentifyBarEnd::Save(save) => trailing
+            IdentifyBarEnd::Save { save, busy } => trailing
                 .children(spinner)
                 .child(button.element(
                     Push {
                         name: "cancel",
                         label: text!(strings, Localizable, "Cancel").into_owned(),
                         kind: ButtonKind::Secondary,
-                        enabled: save.changed && idle && !save.busy,
+                        enabled: save.changed && idle && !busy,
                         press: save.cancel,
                     },
                     window,
@@ -227,7 +232,7 @@ impl GpuiIdentifyBar {
                         name: "save",
                         label: text!(strings, Localizable, "Save").into_owned(),
                         kind: ButtonKind::Primary,
-                        enabled: idle && !save.busy,
+                        enabled: idle && !busy,
                         press: save.save,
                     },
                     window,

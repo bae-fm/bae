@@ -21,10 +21,11 @@ use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_release_editing::{
-    AlbumSearchServices, AuditionActions, GpuiReleaseEditor, ImportCommitControls, ImportImageList,
+    AlbumSearchServices, AuditionActions, CoverWellCommands, GpuiReleaseEditor,
+    ImportCommitControls, ImportDestinationChoice, ImportImageList, LinkedRecords,
     ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
-    ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseSaveRow, ReleaseTrackTableActions,
-    SheetCaptionActions,
+    ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
+    ReleaseTrackTableActions, SheetCaptionActions,
 };
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use bae_gpui_test_support::Settling;
@@ -310,13 +311,16 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
             text!(strings, Core, "ui.release_edit.reading_files", names).into_owned().into()
         });
         return ReleaseEditorActionRow::Saving(ReleaseSaveRow {
-            changed: row.changed,
-            busy: row.reading,
-            reading,
-            applying: None,
+            save: ReleaseSave {
+                changed: row.changed,
+                cancel: Rc::new(|_, _| {}),
+                save: Rc::new(|_, _| {}),
+            },
+            command: match reading {
+                None => ReleaseFormCommand::Idle,
+                reading => ReleaseFormCommand::Running { reading },
+            },
             notice: None,
-            cancel: Rc::new(|_, _| {}),
-            save: Rc::new(|_, _| {}),
         });
     }
     ReleaseEditorActionRow::Importing((!row.blank).then(|| ImportCommitControls {
@@ -329,8 +333,10 @@ fn actions(row: Row) -> ReleaseEditorActionRow {
         import_status: row.retry.then(|| bae_gpui_bae_kit::BridgeCandidateImportStatus::Error {
             error: bae_gpui_bae_kit::BridgeError::internal("The import failed".to_string()),
         }),
-        destination: row.cloud.then_some(BridgeImportDestination::Cloud),
-        select_destination: Rc::new(|_, _, _| {}),
+        destination: row.cloud.then(|| ImportDestinationChoice {
+            destination: BridgeImportDestination::Cloud,
+            select: Rc::new(|_, _, _| {}),
+        }),
         import: Rc::new(|_, _| {}),
     }))
 }
@@ -362,15 +368,15 @@ fn content(row: Row) -> ReleaseEditorContent {
         values: values(row),
         offers: BridgePressingOffers { media: Vec::new(), discogs_details: Vec::new() },
         album_artists,
-        cover: (!row.unread).then(cover_image),
+        cover: (!row.unread).then(|| BridgeCoverImageSource::Library { image: cover_image() }),
         source_audio,
-        records: (!row.blank).then(|| {
-            vec![BridgeReleaseRecord {
+        records: (!row.blank).then(|| LinkedRecords {
+            records: vec![BridgeReleaseRecord {
                 catalog: BridgeCatalog::MusicBrainz,
                 url: url::Url::parse("https://example.com/release").expect("a valid address"),
-            }]
+            }],
+            pressing_unknown: false,
         }),
-        pressing_unknown: false,
         album: (!row.blank).then(album),
         images,
         tracks: (!row.unread).then(|| tracks(row)),
@@ -392,8 +398,10 @@ fn commands(unread: bool) -> ReleaseEditorCommands {
         unlink: Rc::new(|_, _| {}),
         pick_album: Rc::new(|_, _, _| {}),
         open_record: Rc::new(|_, _, _| {}),
-        edit_cover: (!unread).then(|| Rc::new(|_: &mut Window, _: &mut App| {}) as _),
-        drop_cover: None,
+        cover: (!unread).then(|| CoverWellCommands {
+            open: Rc::new(|_: &mut Window, _: &mut App| {}),
+            drop_picture: None,
+        }),
         tracks: Rc::new(ReleaseTrackTableActions {
             sheet_caption,
             audition: AuditionActions {

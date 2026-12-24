@@ -29,12 +29,18 @@ impl ReleaseMetadataLayout {
 }
 
 /// What a click on a card's cover, and a picture dropped on it, do.
-pub struct CoverWellActions {
+#[derive(Clone)]
+pub struct CoverWellCommands {
     /// Opens the change of the cover.
     pub open: WindowAction,
     /// Makes a dropped picture, named by its file id, the cover; `None` where the well takes no
     /// drop.
     pub drop_picture: Option<DropPicture>,
+}
+
+/// A card's cover commands, and whether they take input.
+pub struct CoverWellActions {
+    pub commands: CoverWellCommands,
     /// Off while the release takes no change.
     pub enabled: bool,
 }
@@ -76,15 +82,16 @@ impl ReleaseCoverWell {
             ),
         };
         // A well that takes no action says nothing about a cover that is not there.
-        let Some(CoverWellActions { open, drop_picture, enabled }) = self.actions else {
+        let Some(CoverWellActions { commands, enabled }) = self.actions else {
             return face;
         };
+        let CoverWellCommands { open, drop_picture } = commands;
         let name = text!(strings, Localizable, "Change cover").into_owned();
         let focus = kept_focus(self.id.clone(), window, cx);
         let control = Control::new(self.id, name, &focus).enabled(enabled);
         let view = control.element(div().child(face), Role::Button, self.theme);
         let button = control.pressed_button(view, false, move |window, cx| open(window, cx), cx);
-        let Some(drop_picture) = drop_picture else {
+        let Some(drop_picture) = drop_picture.filter(|_| enabled) else {
             return button.into_any_element();
         };
         let ring = self.theme.accent();

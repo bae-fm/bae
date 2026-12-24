@@ -58,17 +58,13 @@ fn import(
             stack: stack(window, cx),
             select: Rc::new(|_, _, _| {}),
         }),
-        action: Some(ImportAction { retry, import: Rc::new(|_, _| {}) }),
+        action: Some(ImportAction { retry, enabled: true, import: Rc::new(|_, _| {}) }),
     })
 }
 
 fn save(changed: bool) -> IdentifyBarEnd {
-    IdentifyBarEnd::Save(ReleaseSave {
-        changed,
-        busy: false,
-        cancel: Rc::new(|_, _| {}),
-        save: Rc::new(|_, _| {}),
-    })
+    let save = ReleaseSave { changed, cancel: Rc::new(|_, _| {}), save: Rc::new(|_, _| {}) };
+    IdentifyBarEnd::Save { save, busy: false }
 }
 
 /// The bar in the board's 640 px box. A file being read turns the identify controls off.
