@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, PopUpChoose, Presentations, WindowAction,
 };
-use bae_gpui_components::{EditingCommitCommands, OpenRecord};
+use bae_gpui_components::{EditingCommitCommands, OpenRecord, WriteQueue};
 use bae_gpui_import_confirmation::{
     CoverServices, CoverSheetParts, GpuiAlbumChangeCover, ImportBannersFocus,
     ImportConfirmationBanners, ViewInLibrary,
@@ -127,8 +127,6 @@ struct Shown<I: Importer, S, H: ImageCore> {
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     /// The import that waits for the focused field's write. Dropping it imports nothing.
     import: Option<Task<()>>,
-    /// The write of the picture dropped on the cover.
-    cover_drop: Option<Task<Option<()>>>,
     _reads: [Subscription; 9],
 }
 
@@ -144,6 +142,10 @@ pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: I
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
     shown: Option<Shown<I, S, H>>,
+    /// The writes of the pictures dropped on the cover, one at a time. core runs a cover write
+    /// to its end, so nothing cancels one, and the person is told of a refused one whatever the
+    /// pane shows by then.
+    cover_writes: WriteQueue,
     _subscriptions: [Subscription; 6],
 }
 
@@ -167,7 +169,13 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             details: cx.focus_handle(),
             error_details: cx.focus_handle(),
         };
-        let mut folder = Self { parts, banners, shown: None, _subscriptions: subscriptions };
+        let mut folder = Self {
+            parts,
+            banners,
+            shown: None,
+            cover_writes: WriteQueue::default(),
+            _subscriptions: subscriptions,
+        };
         folder.follow(window, cx);
         folder
     }
@@ -243,7 +251,6 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             editor: previous,
             browser,
             import: None,
-            cover_drop: None,
             _reads: subscriptions,
         };
         self.shown = Some(shown);
@@ -485,20 +492,23 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         };
         let pane = cx.weak_entity();
         let from = PictureOrigin::Folder(key);
-        let set = Rc::new(move |file_id, _: &mut Window, cx: &mut App| {
-            if let Err(gone) = pane.update(cx, |pane, cx| pane.drop_cover(file_id, cx)) {
+        let set = Rc::new(move |file_id, window: &mut Window, cx: &mut App| {
+            if let Err(gone) = pane.update(cx, |pane, cx| pane.drop_cover(file_id, window, cx)) {
                 tracing::debug!("No pane to drop the cover in: {gone}");
             }
         });
         Some(CoverWellCommands { open, drop_picture: Some(DropPicture { from, set }) })
     }
 
-    /// Makes the dropped picture the cover. Another drop replaces the write of the one before.
-    fn drop_cover(&mut self, file_id: String, cx: &mut Context<Self>) {
-        let shown = self.shown.as_mut().expect("a cover takes drops for a shown candidate");
-        let key = shown.reads.key.clone();
-        shown.cover_drop =
-            Some(ImportMappingFlow::drop_cover(key, file_id, &self.parts.mapping, cx));
+    /// Makes the dropped picture the cover, once core has answered the drops before it: core
+    /// refuses a cover write that another one overtook.
+    fn drop_cover(&self, file_id: String, window: &Window, cx: &App) {
+        let shown = self.shown.as_ref().expect("a cover takes drops for a shown candidate");
+        let (key, services) = (shown.reads.key.clone(), self.parts.mapping.clone());
+        let write = move |_: &mut Window, cx: &mut App| {
+            ImportMappingFlow::drop_cover(key, file_id, &services, cx)
+        };
+        drop(self.cover_writes.push(write, window, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

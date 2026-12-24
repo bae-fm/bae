@@ -208,18 +208,18 @@ impl ImportMappingFlow {
         Self::change(services, key, ReleaseFormChange::Unlinked, committed, cx).detach();
     }
 
-    /// Makes the candidate's picture, named by its file id, its cover, while the caller keeps
-    /// the task.
+    /// Makes the candidate's picture, named by its file id, its cover.
     pub(crate) fn drop_cover<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         file_id: String,
         services: &ImportMappingServices<I, P>,
         cx: &mut App,
-    ) -> Task<Option<()>> {
+    ) -> Task<Stored> {
         let importer = services.importer.clone();
         let cover = BridgeCoverSelection::ReleaseImage { file_id };
         let command = async move { importer.set_candidate_cover(key, cover).await };
-        Self::send(services, command, could_not_change_cover, cx)
+        let sent = Self::send(services, command, could_not_change_cover, cx);
+        cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
     }
 
     /// What the Change cover sheet of the candidate at `key` asks of core: to look its covers up,

@@ -553,7 +553,7 @@ async fn a_picture_dragged_onto_the_cover_becomes_it(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_second_drop_on_the_cover_replaces_the_one_core_owes(_cx: &mut TestAppContext) {
+async fn a_second_drop_on_the_cover_waits_for_the_one_core_owes(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
@@ -565,8 +565,6 @@ async fn a_second_drop_on_the_cover_replaces_the_one_core_owes(_cx: &mut TestApp
     };
     images.push(back);
     stage.answer(reads);
-    // The first drop's write would fail, which the person hears unless the second replaces it.
-    stage.importer.failures.lock().unwrap().push_back(unreadable());
     let line = stage.window.app.host.line.clone();
     line.hold("set_candidate_cover");
 
@@ -574,6 +572,7 @@ async fn a_second_drop_on_the_cover_replaces_the_one_core_owes(_cx: &mut TestApp
     drop_on_the_cover(&mut stage);
     take_the_tile(&mut stage, "import-image-button-back.jpg");
     drop_on_the_cover(&mut stage);
+    assert_eq!(stage.calls("set_candidate_cover").len(), 1);
     stage.window.app.counted(WorkBudget::discrete("Core stores the cover"), |_| {
         line.release("set_candidate_cover");
     });
@@ -581,7 +580,25 @@ async fn a_second_drop_on_the_cover_replaces_the_one_core_owes(_cx: &mut TestApp
     let calls = stage.calls("set_candidate_cover");
     assert_eq!(calls.len(), 2);
     assert!(calls[1].arguments.contains("back.jpg"), "{}", calls[1].arguments);
-    assert!(stage.errors.borrow().is_empty(), "{:?}", stage.errors.borrow());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_cover_is_told_after_the_person_leaves_the_folder(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.importer.failures.lock().unwrap().push_back(unreadable());
+    let line = stage.window.app.host.line.clone();
+    line.hold("set_candidate_cover");
+
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    stage.window.app.counted(WorkBudget::discrete("Core refuses the cover"), |_| {
+        line.release("set_candidate_cover");
+    });
+
+    assert_eq!(stage.errors.borrow().len(), 1);
     stage.finish();
 }
 
