@@ -87,15 +87,7 @@ impl Render for Transport {
             waits_on_storage,
             shuffled,
             repeat_mode,
-            on_set_playing: Rc::new(
-                move |playing, _, _| {
-                    if playing {
-                        playback.resume()
-                    } else {
-                        playback.pause()
-                    }
-                },
-            ),
+            on_set_playing: Rc::new(move |playing, _, _| playback.set_playing(playing)),
             on_next: Rc::new(move |_, _| next.next_track()),
             on_previous: Rc::new(move |_, _| previous.previous_track()),
             on_set_shuffle: Rc::new(move |on, _, cx| sent(queue.clone().set_shuffle(on), cx)),

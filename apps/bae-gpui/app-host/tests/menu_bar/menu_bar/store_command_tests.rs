@@ -71,6 +71,13 @@ async fn play_pause_in_the_menu_resumes_a_paused_track(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn play_pause_in_the_menu_pauses_a_playing_track(_cx: &mut TestAppContext) {
+    let mut library = library();
+    library.playback = BridgePlaybackValueState::Playing { track: fake_current_track("track-1") };
+    choosing_calls(library, "menu-title-4", "play", RecordedCall::new("pause", "")).await;
+}
+
+#[gpui::test]
 async fn next_track_in_the_menu_skips_ahead(_cx: &mut TestAppContext) {
     let call = RecordedCall::new("next_track", "");
     choosing_calls(library(), "menu-title-4", "next", call).await;

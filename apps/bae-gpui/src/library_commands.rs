@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeRepeatMode,
 };
 use bae_gpui_bae_kit_services::{
-    Library, LibraryCalls, LibrarySessionHandle, Playback, PlaybackReadings, PlaybackSettings,
-    SyncNudges,
+    Library, LibraryCalls, LibrarySessionHandle, NowPlaying, Playback, PlaybackReadings,
+    PlaybackSettings, SyncNudges,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Pasteboard;
@@ -78,7 +78,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
     pub(crate) fn run(&self, command: &MenuCommand, window: &Window, cx: &mut App) {
         match command {
             MenuCommand::PlayPause => {
-                self.library.playback().play_pause(self.playback.now_playing(cx));
+                let now_playing = self.playback.now_playing(cx);
+                self.library.playback().set_playing(now_playing, !now_playing.is_playing());
             }
             MenuCommand::NextTrack => self.library.playback().next_track(),
             MenuCommand::PreviousTrack => self.library.playback().previous_track(),

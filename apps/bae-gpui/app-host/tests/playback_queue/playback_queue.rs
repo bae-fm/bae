@@ -5,7 +5,6 @@ mod history_store_tests;
 mod locale_number_format_tests;
 mod playback_line_tests;
 mod playback_motion_tests;
-mod playback_play_pause_tests;
 mod playback_session_tests;
 mod playback_side_pause_answer_tests;
 mod playback_store_tests;

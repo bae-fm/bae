@@ -1,6 +1,6 @@
 use std::{future::Future, sync::Arc};
 
-use bae_bridge_playback::{BridgePlayback, BridgePlaybackValueState, BridgeRepeatMode};
+use bae_bridge_playback::{BridgePlayback, BridgeRepeatMode};
 use bae_bridge_shared::{BridgePlayOutcome, BridgeTrackList};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeLoudness, BridgePlaylists, BridgeSettings, BridgeSidePauseCountdown,
@@ -83,15 +83,13 @@ pub trait Playback: Send + Sync + 'static {
         self: Arc<Self>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
 
-    /// Send the absolute transport command for a play/pause press: pause while playing or
-    /// loading, resume while paused, nothing while stopped.
-    fn play_pause(&self, now_playing: &BridgePlaybackValueState) {
-        match now_playing {
-            BridgePlaybackValueState::Loading { .. } | BridgePlaybackValueState::Playing { .. } => {
-                self.pause()
-            }
-            BridgePlaybackValueState::Paused { .. } => self.resume(),
-            BridgePlaybackValueState::Stopped => {}
+    /// Send the transport command that brings playback to the wanted state: resume to play,
+    /// else pause.
+    fn set_playing(&self, playing: bool) {
+        if playing {
+            self.resume();
+        } else {
+            self.pause();
         }
     }
 
