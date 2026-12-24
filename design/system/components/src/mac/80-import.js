@@ -90,7 +90,7 @@
     function ImportFolderName(props) {
       var stack = useStackFit();
       return h('span', { ref: stack.ref, 'data-stack': true, className: 'bae-m-import-folder-name' },
-        middleName(stack, props.name, props.mono && 'bae-mono'));
+        middleName(stack, props.name, props.mono && 'bae-mono', P.middleCutStart));
     }
     // A group of folders, a button that folds the group: chevron and the folder's name.
     function ImportGroupHeader(props) {
@@ -265,8 +265,8 @@
     if (!props.cut) return props.text;
     return h('span', { 'aria-label': props.text }, props.cut);
   }
-  function middleName(stack, text, className) {
+  function middleName(stack, text, className, start) {
     var fit = stack.fit('name');
-    return h('span', { className: cx('bae-m-middle-name', className), 'data-cut': 'middle', 'data-key': 'name', style: fit ? { width: fit.width } : null },
+    return h('span', { className: cx('bae-m-middle-name', className), 'data-cut': 'middle', 'data-cut-start': start, 'data-key': 'name', style: fit ? { width: fit.width } : null },
       h(CutWords, { text: text, cut: fit && fit.cut }));
   }
