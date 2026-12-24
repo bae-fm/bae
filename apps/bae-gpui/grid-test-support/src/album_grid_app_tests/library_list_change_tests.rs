@@ -180,13 +180,10 @@ async fn sorting_at_the_top_with_a_detail_open(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
     let first = "album-card-album-1-";
     fixture.click(first);
-    let top = fixture.top_of(first);
-    let under = fixture.top_of("test-detail-album-1") - top;
+    let under = fixture.top_of("test-detail-album-1") - fixture.top_of(first);
     assert_eq!(fixture.scroll_place().0, 0.);
-    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
-    // The grid stays at its top and shows the new order from its first album.
+    resorts_at_the_top(&mut fixture);
     assert_eq!(fixture.scroll_place().0, 0.);
-    assert_eq!(fixture.top_of("album-card-album-30-"), top);
     assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
     // The open album, now the last, keeps its detail under its card.
     fixture.scroll(10_000.);
