@@ -31,6 +31,9 @@ type OpenPage<H, C, E, I> = (String, Entity<GpuiPlaylistsPlaylist<H, C, E, I>>);
 
 /// Every playlist the library shows on this device, by name, or the open
 /// playlist's page.
+///
+/// Its parent embeds it uncached, and it embeds the page uncached, because inside
+/// a cached view a change of one row renders each row on screen.
 pub struct GpuiPlaylistsList<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore> {
     parts: PlaylistParts<H, C, E, I>,
     list: ListState,

@@ -44,6 +44,9 @@ const OVERDRAW: gpui::Pixels = px(200.);
 
 /// The open playlist: its picture beside its name, owner and facts over Play
 /// and its menu, then its entries in order.
+///
+/// Its parent embeds it uncached, because inside a cached parent a change of one
+/// row renders each row on screen.
 pub(crate) struct GpuiPlaylistsPlaylist<
     H: LibrarySessionHandle,
     C: OutputCalls,

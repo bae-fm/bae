@@ -50,6 +50,9 @@ pub(crate) type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>
 /// the heading of the next play's day under it where that play starts one, after
 /// a first item of the newest play's day. So an item's row is at its top, and a
 /// new play on the newest day changes no item that is on screen below it.
+///
+/// Its parent embeds it uncached, because inside a cached parent a change of one
+/// row renders each row on screen.
 pub struct GpuiHistoryPage<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore> {
     /// The request for one person's plays, or everyone's.
     history: Entity<HistoryStore>,
