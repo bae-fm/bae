@@ -85,7 +85,6 @@ impl FindOnlineSectionGlyph {
             Self::Working => {
                 Some(GpuiSpinner::unnamed(strings, theme).sized(px(11.)).into_any_element())
             }
-            // The count is no element of its own, as the board draws it.
             Self::Empty => Some(
                 StatusChip {
                     label: strings.ungrouped_integer(0).into(),
@@ -160,12 +159,23 @@ impl FindOnlineSectionHeader<'_> {
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .px(ThemeSpace::GROUP)
-            .child(div().size(GpuiThemeIcon::BADGE.size).flex().items_center().child(symbol(
-                chevron,
-                GpuiThemeIcon::BADGE.symbol_size(),
-                theme.color(GpuiThemeColor::TEXT_TERTIARY),
-            )))
+            .child(div().size(GpuiThemeIcon::BADGE.symbol_size()).flex().items_center().child(
+                symbol(
+                    chevron,
+                    GpuiThemeIcon::BADGE.symbol_size(),
+                    theme.color(GpuiThemeColor::TEXT_TERTIARY),
+                ),
+            ))
             .child(GpuiEyebrow(control.label.clone()).element(theme, cx));
+        // The count of no matches is part of the heading's button. A status glyph lies over the
+        // heading's end as an element of its own, since a button hides what is inside it from
+        // a screen reader, which reads the glyph's name.
+        let (row, over) = match glyph {
+            FindOnlineSectionGlyph::Empty => {
+                (row.child(div().flex_1()).child(glyph.element(theme, strings, cx)), None)
+            }
+            _ => (row, Some(glyph.element(theme, strings, cx))),
+        };
         let view = control
             .element(row, Role::Button, theme)
             .aria_selected(open)
@@ -182,14 +192,12 @@ impl FindOnlineSectionHeader<'_> {
             cx,
         );
         let button = if open { shot_selected(button, cx) } else { button };
-        // The glyph lies over the heading's end as an element of its own, since a button hides
-        // what is inside it from a screen reader.
         div()
             .relative()
             .w_full()
             .when(!open && glyph.is_vacant(), |view| view.opacity(0.55))
             .child(button)
-            .child(
+            .children(over.map(|over| {
                 direction
                     .row(div())
                     .absolute()
@@ -197,8 +205,8 @@ impl FindOnlineSectionHeader<'_> {
                     .justify_end()
                     .items_center()
                     .px(ThemeSpace::GROUP)
-                    .child(glyph.element(theme, strings, cx)),
-            )
+                    .child(over)
+            }))
             .into_any_element()
     }
 }

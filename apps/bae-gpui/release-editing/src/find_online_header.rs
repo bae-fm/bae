@@ -57,6 +57,15 @@ impl FindOnlineHeader {
             .w_full()
             .h(px(42.))
             .child(
+                direction
+                    .row(div())
+                    .relative()
+                    .h_full()
+                    .items_center()
+                    .px(ThemeSpace::GROUP)
+                    .children(back),
+            )
+            .child(
                 GpuiThemeTextStyle::STRONG
                     .styled_div(true)
                     .absolute()
@@ -66,15 +75,6 @@ impl FindOnlineHeader {
                     .justify_center()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .child(shot_text(title.into_owned(), cx)),
-            )
-            .child(
-                direction
-                    .row(div())
-                    .relative()
-                    .h_full()
-                    .items_center()
-                    .px(ThemeSpace::GROUP)
-                    .children(back),
             )
             .into_any_element()
     }

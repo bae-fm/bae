@@ -641,6 +641,7 @@ mod scenes {
             super::gpui_cover_gallery::settle
         } else if scene.name.starts_with("gpui.component.cover-tile.")
             || scene.name.starts_with("gpui.component.cover-preview.")
+            || scene.name.starts_with("gpui.component.find-online.")
         {
             super::gpui_cover_tile::settle
         } else if scene.name.starts_with("gpui.component.now-playing-bar.") {
