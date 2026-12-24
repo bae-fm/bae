@@ -705,7 +705,7 @@ extension ShotScene {
             // The app's menu opens the sheet over a head already read, so
             // the sheet's field is there to take the keyboard as it opens.
             withObservationTracking {
-                _ = headReader.answer
+                _ = headReader.value
             } onChange: {
                 Task { @MainActor in
                     uiStore.presentSheet { _ in

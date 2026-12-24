@@ -79,19 +79,17 @@ struct MacLibraryPersonMerge: View {
 
     // MARK: - Finding the other person
 
-    /// The finder over the person's live head, which gives the title's name;
-    /// it draws once the head has answered.
+    /// The finder over the person's live head, which gives the title's name.
+    /// The sheet opens only over a head that has answered.
     @ViewBuilder
     private var finder: some View {
-        if let answer = headReader.answer {
-            if let head = answer {
-                finderSheet(head.name)
-            }
-            else {
-                // The library no longer has the person, so there is nothing
-                // to merge: the sheet closes.
-                Color.clear.onAppear { onClose() }
-            }
+        if let head = headReader.value {
+            finderSheet(head.name)
+        }
+        else {
+            // The library no longer has the person, so there is nothing to
+            // merge: the sheet closes.
+            Color.clear.onAppear { onClose() }
         }
     }
 
