@@ -96,25 +96,3 @@ final class AlbumGridModels {
         return model
     }
 }
-
-extension [BridgeLibraryBrowseSection] {
-    /// The index of the section whose cards include list position `position`,
-    /// among sections in the list's order; nil when none of them does.
-    func group(ofPosition position: Int) -> Int? {
-        var lower = 0
-        var upper = count
-        while lower < upper {
-            let middle = (lower + upper) / 2
-            if Int(self[middle].firstPosition) <= position {
-                lower = middle + 1
-            }
-            else {
-                upper = middle
-            }
-        }
-        guard lower > 0 else { return nil }
-        let section = self[lower - 1]
-        return position < Int(section.firstPosition + section.albumCount)
-            ? lower - 1 : nil
-    }
-}

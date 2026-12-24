@@ -255,12 +255,24 @@ struct AlbumGridDetails {
     /// they have; none in the flat grid.
     private func sectionId(ofPosition position: Int) -> String? {
         guard case .byArtist(let sections) = source.grouping else { return nil }
-        guard let group = sections.group(ofPosition: position) else {
+        // The grid places the detail before it has measured its columns, so
+        // core finds the section from the groups, with no list of rows.
+        guard
+            let group = bridgeAlbumGridSectionOf(
+                position: UInt64(position),
+                groups: sections.map {
+                    BridgeAlbumGridGroupPositions(
+                        firstPosition: $0.firstPosition,
+                        albumCount: $0.albumCount
+                    )
+                }
+            )
+        else {
             preconditionFailure(
                 "no artist's group has position \(position), which is before the last group's end"
             )
         }
-        return sections[group].id
+        return sections[Int(group)].id
     }
 }
 

@@ -13,25 +13,39 @@ struct AlbumGridNames {
 
     /// The id of the section of the card at `position`; nil in the flat grid.
     func sectionId(at position: Int) -> String? {
-        let sections = model.sections
-        return sections.group(ofPosition: position).map { sections[$0].id }
+        model.list.sectionOf(position: UInt64(position))
+            .map { model.sections[Int($0)].id }
+    }
+
+    /// What shows in the card's place at `position`, in the group of the
+    /// artist `sectionId`.
+    private func card(at position: Int, sectionId: String?) -> AlbumGridCell {
+        idAt(position)
+            .map {
+                .album(position: position, albumId: $0, sectionId: sectionId)
+            }
+            ?? .placeholder(position: position, sectionId: sectionId)
+    }
+
+    /// What shows in a place the pass built, whose section core gives.
+    func cell(showingIn placed: BridgeAlbumGridPlacedCell) -> AlbumGridCell {
+        guard case .card(let position) = placed.cell else {
+            return cell(placed.cell)
+        }
+        return card(
+            at: Int(position),
+            sectionId: placed.section.map { model.sections[Int($0)].id }
+        )
     }
 
     /// What shows in the place `cell` of the rows.
     func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
         switch cell {
         case .card(let position):
-            let position = Int(position)
-            let sectionId = sectionId(at: position)
-            return idAt(position)
-                .map {
-                    .album(
-                        position: position,
-                        albumId: $0,
-                        sectionId: sectionId
-                    )
-                }
-                ?? .placeholder(position: position, sectionId: sectionId)
+            return card(
+                at: Int(position),
+                sectionId: sectionId(at: Int(position))
+            )
         case .heading(let section):
             return .heading(model.sections[Int(section)])
         case .detail:
@@ -135,7 +149,7 @@ struct AlbumGridDrawn {
     /// `cells`, each with what shows there.
     func named(_ cells: [BridgeAlbumGridPlacedCell]) -> [AlbumGridPlacedCell] {
         cells.map { placed in
-            let cell = names.cell(placed.cell)
+            let cell = names.cell(showingIn: placed)
             return AlbumGridPlacedCell(
                 cell: cell,
                 frame: placed.frame.rect,

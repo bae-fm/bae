@@ -1,8 +1,10 @@
 use crate::{
+    bridge_album_grid_section_of,
     layout_tests::{HEIGHTS, PITCH},
-    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCell, BridgeAlbumGridRect,
-    BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup, BridgeAlbumGridMeasures, BridgeAlbumGridMetrics,
-    BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridReach,
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCell, BridgeAlbumGridGroupPositions,
+    BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup,
+    BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
+    BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridReach, BridgeAlbumGridRect,
     BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState, BridgeAlbumGridStateAnchor,
 };
 
@@ -197,6 +199,33 @@ fn the_pinned_heading_is_the_last_above_the_offset() {
         pass.laid.pinned(second + 1.),
         Some(BridgeAlbumGridPinned { section: 1, next_top: None })
     );
+}
+
+#[test]
+fn a_cell_names_the_section_it_stands_in() {
+    let metrics = BridgeAlbumGridMetrics::new(1000., false);
+    let groups = vec![group(0, vec![true; 2]), group(2, vec![true; 1])];
+    let list = BridgeAlbumGridList::new(BridgeAlbumGridListed::Grouped { groups }, metrics);
+    assert_eq!(list.section_of(2), Some(1));
+    assert_eq!(list.section_of(3), None);
+    let pass = list.pass(measures(Some((1, 300.)), AREA), at_rest(0.));
+    let sections: Vec<_> = pass.cells.iter().map(|placed| placed.section).collect();
+    // The first artist's heading, two cards and the open detail, then the
+    // second artist's heading and card.
+    assert_eq!(sections, [Some(0), Some(0), Some(0), Some(0), Some(1), Some(1)]);
+}
+
+#[test]
+fn a_position_is_in_the_section_whose_group_has_it() {
+    let groups = || {
+        vec![
+            BridgeAlbumGridGroupPositions { first_position: 0, album_count: 2 },
+            BridgeAlbumGridGroupPositions { first_position: 2, album_count: 3 },
+        ]
+    };
+    assert_eq!(bridge_album_grid_section_of(1, groups()), Some(0));
+    assert_eq!(bridge_album_grid_section_of(2, groups()), Some(1));
+    assert_eq!(bridge_album_grid_section_of(5, groups()), None);
 }
 
 #[test]

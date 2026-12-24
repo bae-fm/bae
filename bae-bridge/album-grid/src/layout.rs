@@ -171,6 +171,38 @@ impl PartialEq for GridOrder {
     }
 }
 
+/// The positions of an artist's group.
+#[derive(Clone, Copy, Debug, uniffi::Record)]
+pub struct BridgeAlbumGridGroupPositions {
+    pub first_position: u64,
+    pub album_count: u64,
+}
+
+/// The section of the card at `position` among `groups`, which are in the
+/// list's order; none when none of them has the position.
+#[uniffi::export]
+pub fn bridge_album_grid_section_of(
+    position: u64,
+    groups: Vec<BridgeAlbumGridGroupPositions>,
+) -> Option<u32> {
+    let positions = |group: &BridgeAlbumGridGroupPositions| {
+        let first = group.first_position as usize;
+        first..first + group.album_count as usize
+    };
+    index_with_position(&groups, positions, position as usize).map(|index| index as u32)
+}
+
+/// The index of the group or section that has `position`, among `groups` in the
+/// list's order, each with the positions `positions` gives.
+fn index_with_position<T>(
+    groups: &[T],
+    positions: impl Fn(&T) -> Range<usize>,
+    position: usize,
+) -> Option<usize> {
+    let index = groups.partition_point(|group| positions(group).end <= position);
+    positions(groups.get(index)?).contains(&position).then_some(index)
+}
+
 #[derive(PartialEq)]
 struct SectionRows {
     positions: Range<usize>,
@@ -253,11 +285,19 @@ impl BridgeAlbumGridList {
                 (position < *positions).then_some(position / self.columns)
             }
             GridOrder::Grouped(sections) => {
-                let index = sections.partition_point(|section| section.positions.end <= position);
-                let section = sections.get(index)?;
-                section.positions.contains(&position).then(|| {
-                    section.first_row + 1 + (position - section.positions.start) / self.columns
-                })
+                let section = &sections[self.section_with(position)?];
+                Some(section.first_row + 1 + (position - section.positions.start) / self.columns)
+            }
+        }
+    }
+
+    /// The section that has `position`, none in the flat grid and past the
+    /// last artist's cards.
+    fn section_with(&self, position: usize) -> Option<usize> {
+        match &self.order {
+            GridOrder::Flat { .. } => None,
+            GridOrder::Grouped(sections) => {
+                index_with_position(sections, |section| section.positions.clone(), position)
             }
         }
     }
@@ -276,6 +316,12 @@ impl BridgeAlbumGridList {
                 Self::grouped(columns, groups.iter().map(BridgeAlbumGridListedGroup::group))
             }
         })
+    }
+
+    /// The section of the card at `position`, none in the flat grid and past
+    /// the last artist's cards.
+    pub fn section_of(&self, position: u64) -> Option<u32> {
+        self.section_with(position as usize).map(|section| section as u32)
     }
 
     /// Whether the cards at the two positions stand in one row.
@@ -457,6 +503,11 @@ impl BridgeAlbumGridRows {
     pub fn row_for_position(&self, position: usize) -> Option<usize> {
         let index = self.base.list.row_for_position(position)?;
         Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
+    }
+
+    /// The section of the card at `position`, as the list's `section_of`.
+    pub(crate) fn section_of(&self, position: usize) -> Option<u32> {
+        self.base.list.section_of(position as u64)
     }
 
     /// How many list positions the rows have a card at.

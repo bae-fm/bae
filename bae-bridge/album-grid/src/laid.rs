@@ -22,6 +22,8 @@ pub enum BridgeAlbumGridCell {
 pub struct BridgeAlbumGridPlacedCell {
     pub cell: BridgeAlbumGridCell,
     pub frame: BridgeAlbumGridRect,
+    /// The artist's section the cell stands in, none in the flat grid.
+    pub section: Option<u32>,
 }
 
 /// What a scroll the person made changes.
@@ -62,14 +64,18 @@ impl BridgeAlbumGridLaid {
     fn row_cells(&self, index: usize) -> impl Iterator<Item = BridgeAlbumGridPlacedCell> {
         let metrics = self.rows.metrics();
         let row = self.rows.row(index).expect("a row of the rows");
-        let (spanning, positions) = match row.kind {
+        let (spanning, positions, section) = match row.kind {
             BridgeAlbumGridRow::Heading { section } => {
-                (Some(BridgeAlbumGridCell::Heading { section: section as u32 }), 0..0)
+                let cell = BridgeAlbumGridCell::Heading { section: section as u32 };
+                (Some(cell), 0..0, Some(section as u32))
             }
             BridgeAlbumGridRow::Detail { position } => {
-                (Some(BridgeAlbumGridCell::Detail { position: position as u64 }), 0..0)
+                let cell = BridgeAlbumGridCell::Detail { position: position as u64 };
+                (Some(cell), 0..0, self.rows.section_of(position))
             }
-            BridgeAlbumGridRow::Cards { positions, .. } => (None, positions),
+            BridgeAlbumGridRow::Cards { positions, section, .. } => {
+                (None, positions, section.map(|section| section as u32))
+            }
         };
         let (top, height, first) = (row.top, row.height, positions.start);
         let spanning = spanning.map(|cell| BridgeAlbumGridPlacedCell {
@@ -80,6 +86,7 @@ impl BridgeAlbumGridLaid {
                 width: metrics.row_width,
                 height,
             },
+            section,
         });
         spanning.into_iter().chain(positions.map(move |position| BridgeAlbumGridPlacedCell {
             cell: BridgeAlbumGridCell::Card { position: position as u64 },
@@ -89,6 +96,7 @@ impl BridgeAlbumGridLaid {
                 width: metrics.card_width,
                 height,
             },
+            section,
         }))
     }
 }
