@@ -39,7 +39,8 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{
-    BuildStamp, GpuiSettingsWindow, ImportPaneCalls, LibrarySettingsStores, ServerPaneStores,
+    BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibrarySettingsStores,
+    ServerPaneStores,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
@@ -480,7 +481,9 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             cx.notify();
         });
     }
+}
 
+impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     /// The content of this library's Settings window in `window`, whose theme
     /// `theme` is.
     pub(super) fn settings_window(
@@ -492,6 +495,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         bundled_fonts: bool,
         build: BuildStamp,
         network_names: ReadNetworkNames,
+        choose_picture: ChoosePicture,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -517,6 +521,8 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 self.device_storage.clone(),
                 self.import_calls.clone(),
                 outputs,
+                self.images.clone(),
+                choose_picture,
                 self.library.clone(),
                 strings,
                 theme,
@@ -534,9 +540,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             )
         })
     }
-}
 
-impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     /// Show this library in the Storage Manager's `view`, which `window` shows. `open_settings`
     /// shows Settings and `choose_folder` a folder panel.
     pub(super) fn open_in_storage_window(

@@ -93,6 +93,11 @@ impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
         Ok(())
     }
 
+    /// The key asked for and not stopped since.
+    pub(crate) fn key(&self) -> Option<&K> {
+        self.key.as_ref()
+    }
+
     /// The key asked for and not stopped since, forgotten so that the next `show` of it reads
     /// again.
     pub fn take_key(&mut self) -> Option<K> {

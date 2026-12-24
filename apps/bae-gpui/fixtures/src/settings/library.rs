@@ -22,7 +22,7 @@ fn home_music() -> FakeLibrary {
 }
 
 /// "Home music" synced to S3 in `status`, drawn in `tone`.
-fn synced(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> FakeLibrary {
+pub(super) fn synced(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> FakeLibrary {
     let mut library = home_music();
     library.seed = Ok(with_storage(BridgeRecordedStorage {
         location: Some(BridgeStorageLocation::S3 {

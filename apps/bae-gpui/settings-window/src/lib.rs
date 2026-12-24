@@ -18,9 +18,12 @@ mod info_tip;
 mod library_rename;
 mod linked_paragraph;
 mod name_pieces;
+mod name_sheet;
+mod page_change;
 mod page_heading;
 mod pane_column;
 mod paused_transfers;
+mod picture_row;
 mod rating_systems_section;
 mod row_pop_up;
 mod save_preset_editor;
@@ -34,6 +37,8 @@ mod settings_devices;
 mod settings_import;
 mod settings_library;
 mod settings_pane_parts;
+mod settings_people;
+mod settings_person;
 mod settings_playback;
 mod settings_save_as;
 mod settings_sidebar;
@@ -42,6 +47,7 @@ mod settings_storage;
 mod settings_subsonic;
 mod settings_transfers;
 mod settings_window;
+mod settings_your_name;
 mod start_failed_notice;
 
 pub use admin_changes_section::AdminChangesSection;
@@ -57,15 +63,17 @@ pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning,
 pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
+pub use picture_row::{ChoosePicture, PictureAnswer};
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_about::BuildStamp;
 pub use settings_devices::GpuiSettingsDevices;
 pub use settings_import::{GpuiSettingsImport, ImportPaneCalls};
 pub use settings_library::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
-    MakeLibraryPage, OpenFolder,
+    MakeLibraryPage, MakePeoplePage, OpenFolder,
 };
 pub use settings_pane_parts::SettingsPaneParts;
+pub use settings_people::{GpuiSettingsPeople, LibraryBack, PeoplePageStores};
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};
 pub use settings_window::{
     GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure, ServerPaneStores,

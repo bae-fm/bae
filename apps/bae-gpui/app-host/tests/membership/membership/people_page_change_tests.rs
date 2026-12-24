@@ -1,9 +1,28 @@
 use bae_gpui_bae_kit::{BridgeDeviceCutOff, BridgeDeviceRemoval};
-use bae_gpui_fixtures::settings::devices::library_with_removed_devices;
+use bae_gpui_fixtures::settings::{devices::library_with_removed_devices, people};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::{leaving_a_step, Page};
+use super::{leaving_a_step, settings_people::SettingsPeople, Page};
+
+#[gpui::test]
+async fn save_renames_the_person(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    settings.window.click("you-rename");
+    settings.settle();
+    settings.window.type_text("Ana Lee");
+    settings.settle();
+
+    let budget = WorkBudget::discrete("save_renames_the_person")
+        .allow_draws(5, "the press, the release, the sheet closing, the name and the main window");
+    settings.interaction(budget, |window| window.click("your-name-save"));
+
+    assert_eq!(settings.calls("rename_profile"), ["Ana Lee"]);
+    let texts = settings.texts();
+    assert!(texts.contains(&"Ana Lee".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Save".to_string()), "{texts:?}");
+    settings.finish();
+}
 
 #[gpui::test]
 async fn remove_device_asks_first(_cx: &mut TestAppContext) {

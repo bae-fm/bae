@@ -1,4 +1,5 @@
-//! Your devices: the devices of this person that can open the library, and the ones removed.
+//! The devices of one person that can open the library, and the ones removed: the page Your
+//! devices, and the lists on another person's page.
 
 use std::rc::Rc;
 
@@ -25,11 +26,23 @@ use gpui::{
 };
 
 use crate::{
-    device_change::DeviceChange, pane_column::pane_column,
-    settings_add_device::GpuiSettingsAddDevice, settings_pane_parts::SettingsPaneParts,
+    device_change::DeviceChange,
+    page_change::{PageChange, ShowsChanges},
+    pane_column::pane_column,
+    settings_add_device::GpuiSettingsAddDevice,
+    settings_pane_parts::SettingsPaneParts,
 };
 
+/// Whose devices a list shows.
+pub(crate) enum DevicesOf {
+    /// This computer's person, on Your devices.
+    Own,
+    /// The person whose page is open, by their member id.
+    Person(String),
+}
+
 pub struct GpuiSettingsDevices<H: LibrarySessionHandle> {
+    of: DevicesOf,
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     membership: Entity<MembershipStore<H::MembershipReads>>,
@@ -47,23 +60,39 @@ pub struct GpuiSettingsDevices<H: LibrarySessionHandle> {
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
+    /// Your devices: this person's own.
     pub fn new(
         parts: SettingsPaneParts,
         membership: Entity<MembershipStore<H::MembershipReads>>,
         library: Rc<Library<H>>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let (people, read_error) = {
+        Self::of(DevicesOf::Own, parts, membership, library, cx)
+    }
+
+    pub(crate) fn of(
+        of: DevicesOf,
+        parts: SettingsPaneParts,
+        membership: Entity<MembershipStore<H::MembershipReads>>,
+        library: Rc<Library<H>>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let (people, person, read_error) = {
             let membership = membership.read(cx);
-            (membership.people().clone(), membership.people_error().clone())
+            let (people, person) = (membership.people().clone(), membership.person().clone());
+            (people, person, membership.people_error().clone())
         };
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
-            cx.observe(&people, |_, _, cx| cx.notify()),
+            match of {
+                DevicesOf::Own => cx.observe(&people, |_, _, cx| cx.notify()),
+                DevicesOf::Person(_) => cx.observe(&person, |_, _, cx| cx.notify()),
+            },
             cx.observe(&read_error, |_, _, cx| cx.notify()),
         ];
         Self {
+            of,
             parts,
             library,
             membership,
@@ -76,19 +105,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             details: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
-    }
-
-    /// A removal or a confirmation that this page asked for has started.
-    pub(crate) fn change_started(&mut self, cx: &mut Context<Self>) {
-        self.changing = true;
-        self.failure = None;
-        cx.notify();
-    }
-
-    pub(crate) fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>) {
-        self.changing = false;
-        self.failure = failure;
-        cx.notify();
     }
 
     fn set_removed_open(&mut self, open: bool, cx: &mut Context<Self>) {
@@ -108,7 +124,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let message =
             text!(strings, Localizable, "The device loses access to the library.").into_owned();
         let remove = text!(strings, Localizable, "Remove").into_owned().into();
-        let change = DeviceChange::new(cx.weak_entity(), self.library.clone(), &self.parts);
+        let id = window.window_handle().window_id();
+        let change = PageChange::new(cx.weak_entity(), &self.parts, id);
+        let change = DeviceChange::new(change, self.library.clone());
         let request = AlertRequest::confirmation(
             title,
             Some(message.into()),
@@ -133,18 +151,31 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         );
     }
 
-    /// The devices that can open the library, this one first, with Add device… under them.
+    /// The devices that can open the library, this one first. This person's own have
+    /// Add device… under them, and another's are a section of their page.
     fn devices_section(
         &self,
-        devices: &[BridgeActiveDevice],
+        member: &BridgeMember,
         theme: GpuiTheme,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> GpuiSection {
-        let rows: Vec<BoxRow> = devices
+        let rows: Vec<BoxRow> = member
+            .active_devices
             .iter()
             .map(|device| BoxRow::Row(Box::new(self.device_row(device, theme, window, cx))))
             .collect();
+        let strings = self.parts.strings.read(cx);
+        let title =
+            (!member.is_self).then(|| text!(strings, Localizable, "Devices").into_owned().into());
+        let footer = member.is_self.then(|| self.add_button(theme, cx));
+        let content = GpuiBox { rows, empty: None }
+            .element(theme, self.parts.strings.read(cx), window, cx)
+            .into_any_element();
+        GpuiSection { eyebrow: None, title, content, footer }
+    }
+
+    fn add_button(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let label = text!(self.parts.strings.read(cx), Localizable, "Add device…").into_owned();
         let page = cx.weak_entity();
         let add = GpuiButton::default().element(
@@ -157,12 +188,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             },
             cx,
         );
-        let footer =
-            GpuiSheetFooter { leading: Vec::new(), trailing: vec![add.into_any_element()] };
-        let content = GpuiBox { rows, empty: None }
-            .element(theme, self.parts.strings.read(cx), window, cx)
-            .into_any_element();
-        GpuiSection { eyebrow: None, title: None, content, footer: Some(footer.into_any_element()) }
+        GpuiSheetFooter { leading: Vec::new(), trailing: vec![add.into_any_element()] }
+            .into_any_element()
     }
 
     fn device_row(
@@ -317,10 +344,61 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         GpuiSection { eyebrow: None, title: None, content, footer: None }
     }
 
-    /// This person's membership, none before the people are read.
-    fn own(&self, cx: &App) -> Option<BridgeMember> {
-        let people = self.membership.read(cx).people().read(cx).as_ref()?;
-        people.own.as_ref().map(|own| own.membership.clone())
+    /// The membership of the person whose devices show, none before it is read.
+    fn member(&self, cx: &App) -> Option<BridgeMember> {
+        let membership = self.membership.read(cx);
+        match &self.of {
+            DevicesOf::Own => {
+                let people = membership.people().read(cx).as_ref()?;
+                people.own.as_ref().map(|own| own.membership.clone())
+            }
+            DevicesOf::Person(id) => {
+                let shown = membership.person().read(cx).as_ref().filter(|shown| shown.key == *id);
+                shown.and_then(|shown| shown.value.as_ref()).map(|person| person.membership.clone())
+            }
+        }
+    }
+
+    /// The sections of the list: a failed read of this person's devices, why the last change
+    /// failed, the devices, and the removed ones.
+    pub(crate) fn sections(
+        &mut self,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<GpuiSection> {
+        // Another person's page states its failed reads itself.
+        let read_failure = match self.of {
+            DevicesOf::Own => self.read_failure(theme, window, cx),
+            DevicesOf::Person(_) => None,
+        };
+        let change_failure = self.change_failure(theme, window, cx);
+        let member = self.member(cx);
+        let devices = member.as_ref().map(|member| self.devices_section(member, theme, window, cx));
+        let removed = member.filter(|member| member.former_device_count > 0).map(|member| {
+            self.removed_section(
+                &member.former_devices,
+                member.former_device_count,
+                theme,
+                window,
+                cx,
+            )
+        });
+        [read_failure, change_failure, devices, removed].into_iter().flatten().collect()
+    }
+}
+
+impl<H: LibrarySessionHandle> ShowsChanges for GpuiSettingsDevices<H> {
+    fn change_started(&mut self, cx: &mut Context<Self>) {
+        self.changing = true;
+        self.failure = None;
+        cx.notify();
+    }
+
+    fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>) {
+        self.changing = false;
+        self.failure = failure;
+        cx.notify();
     }
 }
 
@@ -347,15 +425,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsDevices<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
-        let read_failure = self.read_failure(theme, window, cx);
-        let change_failure = self.change_failure(theme, window, cx);
-        let own = self.own(cx);
-        let devices =
-            own.as_ref().map(|own| self.devices_section(&own.active_devices, theme, window, cx));
-        let removed = own.filter(|own| own.former_device_count > 0).map(|own| {
-            self.removed_section(&own.former_devices, own.former_device_count, theme, window, cx)
-        });
-        let sections = [read_failure, change_failure, devices, removed];
-        pane_column("settings-devices", sections.into_iter().flatten().collect(), theme, cx)
+        let sections = self.sections(theme, window, cx);
+        pane_column("settings-devices", sections, theme, cx)
     }
 }

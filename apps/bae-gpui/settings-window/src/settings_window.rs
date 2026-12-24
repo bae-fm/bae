@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AppService, ConfigStore, DeviceStorageStore, Library, LibraryCalls,
+    AppService, ConfigStore, DeviceStorageStore, ImageCore, ImageStore, Library, LibraryCalls,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
@@ -43,7 +43,7 @@ use crate::{
     settings_import::{GpuiSettingsImport, ImportPaneCalls},
     settings_library::{
         FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores,
-        LibrarySettingsStores, MakeLibraryPage,
+        LibrarySettingsStores, MakeLibraryPage, MakePeoplePage,
     },
     settings_pane_parts::SettingsPaneParts,
     settings_playback::{GpuiSettingsPlayback, PlaybackPaneStores},
@@ -53,7 +53,7 @@ use crate::{
     settings_storage::GpuiSettingsStorage,
     settings_subsonic::GpuiSettingsSubsonic,
     settings_transfers::GpuiSettingsTransfers,
-    GpuiPageHeading, GpuiSettingsSidebar,
+    ChoosePicture, GpuiPageHeading, GpuiSettingsPeople, GpuiSettingsSidebar, PeoplePageStores,
 };
 
 /// What the panes of bae's two servers call and read.
@@ -99,10 +99,11 @@ type MakePane = Box<dyn Fn(SettingsPage, &mut Window, &mut App) -> Option<Pane>>
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.
 #[expect(clippy::too_many_arguments, reason = "each is one thing a pane reads")]
-fn pane_maker<H: DesktopServices + LibraryCalls>(
+fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     library_stores: LibraryPaneStores<H>,
+    people_stores: PeoplePageStores<H>,
     playback_stores: PlaybackPaneStores,
     folders: Entity<FolderOpener>,
     outbox: Entity<OutboxStore>,
@@ -116,11 +117,17 @@ fn pane_maker<H: DesktopServices + LibraryCalls>(
 ) -> MakePane {
     // A page of the Library pane that is not built shows its heading alone.
     let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
+    let (people_parts, people_library) = (parts.clone(), library.clone());
+    let people_page: MakePeoplePage = Rc::new(move |back, window, cx| {
+        let (parts, library) = (people_parts.clone(), people_library.clone());
+        let stores = people_stores.clone();
+        cx.new(|cx| GpuiSettingsPeople::new(parts, stores, library, back, window, cx)).into()
+    });
     let caller = LibraryPaneCaller {
         sync_page: unbuilt.clone(),
         // The cloud home's setup sheet is not built.
         set_up_cloud_home: Rc::new(|_, _| ()),
-        people_page: unbuilt,
+        people_page,
         folders,
     };
     Box::new(move |page, window, cx| match page {
@@ -273,12 +280,14 @@ impl GpuiSettingsWindow {
     /// desktop app adds to them. `theme` is this window's, `ui` shows its errors and
     /// `report` logs a failed call and shows it.
     #[expect(clippy::too_many_arguments, reason = "each is one dependency of the window")]
-    pub fn new<H: DesktopServices + LibraryCalls>(
+    pub fn new<H: DesktopServices + LibraryCalls + ImageCore>(
         stores: &AppService<H>,
         library_stores: LibrarySettingsStores<H>,
         device_storage: Entity<DeviceStorageStore>,
         import: ImportPaneCalls<H>,
         outputs: Entity<Outputs<H::Outputs>>,
+        images: ImageStore<H>,
+        choose_picture: ChoosePicture,
         library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -332,6 +341,13 @@ impl GpuiSettingsWindow {
             stores.sync_status_store().clone(),
             stores.config_store().clone(),
         );
+        let people_stores = PeoplePageStores {
+            membership: stores.membership_store().clone(),
+            sync_status: stores.sync_status_store().clone(),
+            config: stores.config_store().clone(),
+            images,
+            choose_picture,
+        };
         let playback_stores = PlaybackPaneStores::new(
             restore,
             stores.cast_store().clone(),
@@ -342,6 +358,7 @@ impl GpuiSettingsWindow {
             parts,
             library,
             library_stores,
+            people_stores,
             playback_stores,
             folders,
             stores.outbox_store().clone(),

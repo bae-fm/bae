@@ -321,6 +321,7 @@ pub struct Library<H: LibrarySessionHandle> {
     playlist_reads: Arc<H::PlaylistReads>,
     track_list_reads: Arc<H::TrackListReads>,
     album_head_writes: Arc<tokio::sync::Mutex<()>>,
+    picture_writes: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
@@ -340,6 +341,7 @@ impl<H: LibrarySessionHandle> Library<H> {
             playlist_reads: handle.playlist_reads(),
             track_list_reads: handle.track_list_reads(),
             album_head_writes: Arc::default(),
+            picture_writes: Arc::default(),
             handle,
         }
     }
@@ -491,6 +493,21 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         enabled: bool,
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H> {
         self.handle.set_library_full_width(enabled)
+    }
+
+    /// Set this person's picture, or clear it with none. Core does not keep the order of two
+    /// picture writes, so they go one at a time, in the order asked for.
+    pub fn set_avatar(
+        &self,
+        bytes: Option<Vec<u8>>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H> {
+        let line = self.picture_writes.clone();
+        let sync = self.sync.clone();
+        async move {
+            // The turn comes once core answers the write before this one.
+            let _turn = await_answer(line.lock()).await;
+            crate::Sync::set_avatar(sync, bytes).await
+        }
     }
 
     /// Detail writes run in the order they were asked for.

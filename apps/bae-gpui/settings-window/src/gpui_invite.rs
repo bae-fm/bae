@@ -30,6 +30,12 @@ pub(crate) struct SheetButton {
 
 pub(crate) const INVITE_WIDTH: Pixels = px(440.);
 
+/// Whether sync can't share the library with the invited address while this computer can't
+/// reach its storage, and nothing else holds the invite's work.
+pub(crate) fn waits_for_sharing(invite: &BridgeInvite, offline: bool) -> bool {
+    matches!(invite.shown, BridgeInviteShown::Granting) && offline && invite.held.is_none()
+}
+
 /// Below the title, while this computer can't reach its storage and sync hasn't shared the
 /// library with the invited address: the sheet says this in place of a bar.
 pub(crate) fn code_waits_message(
@@ -38,9 +44,7 @@ pub(crate) fn code_waits_message(
     provider_name: &str,
     strings: &Strings,
 ) -> Option<SharedString> {
-    let waits =
-        matches!(invite.shown, BridgeInviteShown::Granting) && offline && invite.held.is_none();
-    waits.then(|| {
+    waits_for_sharing(invite, offline).then(|| {
         let message = text!(
             strings,
             Core,

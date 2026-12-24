@@ -1,0 +1,109 @@
+//! A change that a page asks for, which goes on after the page closes: the app's alert then says
+//! why it failed.
+
+use std::future::Future;
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::error_failed_call,
+    strings::Strings,
+    BridgeError,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_services::ui_store::{self, UiStore};
+use gpui::{App, Context, Entity, WeakEntity, WindowId};
+
+use crate::settings_pane_parts::SettingsPaneParts;
+
+/// A page that shows that a change it asked for runs, and why it failed.
+pub(crate) trait ShowsChanges: Sized + 'static {
+    fn change_started(&mut self, cx: &mut Context<Self>);
+    fn change_ended(&mut self, failure: Option<DisplayError>, cx: &mut Context<Self>);
+}
+
+/// What the changes of one page are started with, in the window `window`.
+pub(crate) struct PageChange<P> {
+    page: WeakEntity<P>,
+    pub(crate) ui: Entity<UiStore>,
+    pub(crate) strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+    pub(crate) window: WindowId,
+}
+
+impl<P> Clone for PageChange<P> {
+    fn clone(&self) -> Self {
+        Self {
+            page: self.page.clone(),
+            ui: self.ui.clone(),
+            strings: self.strings.clone(),
+            unanswered: self.unanswered.clone(),
+            window: self.window,
+        }
+    }
+}
+
+impl<P: ShowsChanges> PageChange<P> {
+    pub(crate) fn new(page: WeakEntity<P>, parts: &SettingsPaneParts, window: WindowId) -> Self {
+        Self {
+            page,
+            ui: parts.ui.clone(),
+            strings: parts.strings.clone(),
+            unanswered: parts.unanswered().clone(),
+            window,
+        }
+    }
+
+    /// Shows why a change could not start, on the page or once it has closed in the app's
+    /// alert under `title`.
+    pub(crate) fn failed(
+        &self,
+        failure: DisplayError,
+        title: fn(&Strings) -> String,
+        cx: &mut App,
+    ) {
+        let shown = self.page.update(cx, |page, cx| page.change_ended(Some(failure.clone()), cx));
+        if shown.is_err() {
+            let title = Some(title(self.strings.read(cx)));
+            self.ui.update(cx, |ui, cx| ui.show_error(self.window, failure, title, cx));
+        }
+    }
+
+    /// Runs `call`, and hands what it answers to `done`. A failure shows on the page, or once
+    /// the page has closed in the app's alert under `title`. `operation` names the change in the
+    /// log.
+    pub(crate) fn run<T: 'static>(
+        &self,
+        operation: &'static str,
+        title: fn(&Strings) -> String,
+        call: impl Future<Output = Result<T, BridgeError>> + 'static,
+        done: impl FnOnce(T, &mut App) + 'static,
+        cx: &mut App,
+    ) {
+        // A page that has closed shows neither that the change runs nor how it failed.
+        drop(self.page.update(cx, |page, cx| page.change_started(cx)));
+        let change = self.clone();
+        let mut command = self.unanswered.command();
+        cx.spawn(async move |cx| {
+            let answer = command.run(call).await;
+            cx.update(|cx| match answer {
+                Ok(answer) => {
+                    drop(change.page.update(cx, |page, cx| page.change_ended(None, cx)));
+                    done(answer, cx);
+                }
+                Err(error) => {
+                    error_failed_call(operation, &error);
+                    let failure = error.display_error(change.strings.read(cx));
+                    let shown =
+                        change.page.update(cx, |page, cx| page.change_ended(failure, cx)).is_ok();
+                    if !shown {
+                        let title = Some(title(change.strings.read(cx)));
+                        let (ui, strings) = (&change.ui, &change.strings);
+                        ui_store::show_error(ui, strings, change.window, &error, title, cx);
+                    }
+                }
+            });
+            drop(command);
+        })
+        .detach();
+    }
+}

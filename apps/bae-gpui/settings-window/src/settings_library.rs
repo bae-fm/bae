@@ -39,11 +39,15 @@ use crate::{
     pane_column::pane_column,
     rating_systems_section::{follow_rating_systems, rating_systems_section},
     settings_pane_parts::SettingsPaneParts,
-    GpuiPageHeading, PageBack,
+    GpuiPageHeading, LibraryBack, PageBack,
 };
 
 /// Makes the view of a page inside the Library pane.
 pub type MakeLibraryPage = Rc<dyn Fn(&mut Window, &mut App) -> AnyView>;
+
+/// Makes the view of People and devices, which draws its own heading over its pages, with the
+/// way back to the pane.
+pub type MakePeoplePage = Rc<dyn Fn(LibraryBack, &mut Window, &mut App) -> AnyView>;
 
 /// What opens a folder: `open_in_file_manager`, outside tests.
 pub type OpenFolder =
@@ -91,7 +95,7 @@ pub struct LibraryPaneCaller {
     /// Opens the sheet of *Set up a cloud home…*.
     pub set_up_cloud_home: WindowAction,
     /// The page behind *People and devices*.
-    pub people_page: MakeLibraryPage,
+    pub people_page: MakePeoplePage,
     pub folders: Entity<FolderOpener>,
 }
 
@@ -222,6 +226,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             membership.self_is_admin().clone(),
             membership.self_is_admin_error().clone(),
         );
+        // The people and the invites are read while this pane shows, which includes the pages
+        // it opens.
+        stores.membership.update(cx, |membership, cx| membership.show(cx));
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
@@ -242,6 +249,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
                 pane.stores.desktop.name.update(cx, |name, cx| drop(name.suspend(follower, cx)));
             }
             pane.stores.desktop.ratings.update(cx, |ratings, cx| drop(ratings.suspend(cx)));
+            pane.stores.membership.update(cx, |membership, cx| membership.hide(cx));
         })
         .detach();
         Self {
@@ -266,11 +274,16 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     }
 
     fn open_page(&mut self, page: LibraryPage, window: &mut Window, cx: &mut Context<Self>) {
-        let make = match page {
-            LibraryPage::Sync => &self.caller.sync_page,
-            LibraryPage::People => &self.caller.people_page,
+        let view = match page {
+            LibraryPage::Sync => (self.caller.sync_page)(window, cx),
+            LibraryPage::People => {
+                let back = LibraryBack {
+                    focus: self.focuses.back.clone(),
+                    back: Rc::new(self.action(Self::close_page, cx)),
+                };
+                (self.caller.people_page)(back, window, cx)
+            }
         };
-        let view = make(window, cx);
         self.open = Some((page, view));
         window.focus(&self.focuses.back, cx);
         cx.notify();
@@ -291,11 +304,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let rename = LibraryRename::new(
             self.stores.desktop.name.clone(),
             self.library.clone(),
-            self.parts.presentations.clone(),
-            self.parts.strings.clone(),
-            self.parts.theme.clone(),
-            self.parts.ui.clone(),
-            self.parts.unanswered().clone(),
+            self.parts.clone(),
         );
         self.opening_rename = rename.open(window, cx);
     }
@@ -567,22 +576,21 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         GpuiSection { eyebrow: None, title: None, content, footer: None }
     }
 
-    /// The pane's heading: its own name, or the open page's name with the way back.
-    fn heading(&self, strings: &Strings, cx: &Context<Self>) -> GpuiPageHeading {
+    /// The pane's heading: its own name, or the open page's name with the way back. None over
+    /// People and devices, which draws its own.
+    fn heading(&self, strings: &Strings, cx: &Context<Self>) -> Option<GpuiPageHeading> {
         let library: SharedString = text!(strings, Localizable, "Library").into_owned().into();
-        let Some((page, _)) = &self.open else {
-            return GpuiPageHeading { title: library, back: None };
-        };
-        let title = match page {
-            LibraryPage::Sync => text!(strings, Localizable, "Sync"),
-            LibraryPage::People => text!(strings, Localizable, "People and devices"),
+        let title = match &self.open {
+            None => return Some(GpuiPageHeading { title: library, back: None }),
+            Some((LibraryPage::Sync, _)) => text!(strings, Localizable, "Sync"),
+            Some((LibraryPage::People, _)) => return None,
         };
         let back = PageBack {
             destination: library,
             focus: self.focuses.back.clone(),
             back: Rc::new(self.action(Self::close_page, cx)),
         };
-        GpuiPageHeading { title: title.into_owned().into(), back: Some(back) }
+        Some(GpuiPageHeading { title: title.into_owned().into(), back: Some(back) })
     }
 }
 
@@ -613,13 +621,13 @@ impl<H: DesktopServices + LibraryCalls> Render for GpuiSettingsLibrary<H> {
             }
         };
         let strings = self.parts.strings.read(cx);
-        let heading = self.heading(strings, cx).element(theme, strings, cx);
+        let heading = self.heading(strings, cx).map(|heading| heading.element(theme, strings, cx));
         div()
             .id("settings-library")
             .size_full()
             .flex()
             .flex_col()
-            .child(heading)
+            .children(heading)
             .child(div().flex_1().min_h_0().child(body))
     }
 }

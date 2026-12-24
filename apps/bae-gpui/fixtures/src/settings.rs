@@ -6,6 +6,7 @@ pub mod automation;
 pub mod devices;
 pub mod import;
 pub mod library;
+pub mod people;
 pub mod playback;
 pub mod save_as;
 pub mod storage;

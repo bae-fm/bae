@@ -5946,13 +5946,16 @@ editable by every member.
 
 **People and devices.** Settings keeps the library's people on a page of their
 own, with two sections. *You* shows the person's picture first, or their
-initials while they have none. On a Mac, *Choose…* opens the system's image
-picker and *Remove* clears a picture. On Android and iOS, tapping *Picture* opens the
+initials while they have none. On a Mac, Windows and Linux, *Choose…* opens the
+system's image picker and *Remove* clears a picture, and a picked file that the
+app cannot read shows *Save failed* with why. On Android and iOS, tapping
+*Picture* opens the
 system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot
 read a picked image, it shows "Could not read that picture." in a snackbar on
-Android and in an alert with OK on iOS. On the Mac and iOS, leaving the page
-leaves a change of the picture running. A newer pick does not cancel an earlier
+Android and in an alert with OK on iOS. On the Mac, Windows, Linux and iOS,
+leaving the page leaves a change of the picture running. A newer pick does not
+cancel an earlier
 picture's write: the app writes the person's picture changes one at a time, in
 the order they made them.
 Next, *Change…* lets the person
@@ -5960,8 +5963,9 @@ rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed and offers *Details*
 for the cause. On macOS, Windows and Linux, the notice says *Save failed*
 and “Try saving again.” On Android and iOS, it says “Could not save the name.”
-The person can try again with *Save*. On the Mac, Cancel is off while the name
-saves, and a rename that fails after the sheet closed shows in an alert titled
+The person can try again with *Save*. On the Mac, Windows and Linux, Cancel is
+off while the name saves, and a rename that fails after the sheet closed shows
+in an alert titled
 *Save failed*. On iOS, closing the sheet leaves a
 submitted rename of the person or library running. If the write fails as the sheet closes or after
 it closes, iOS shows an alert that says “Could not save your name” or “Could not rename the
@@ -5970,7 +5974,9 @@ which only an admin can change from another person's page. The listening
 history setting offers
 *Off*, *Only me* or *Everyone* (§5.3). On a Mac the note says "Who sees what
 you play, or Off to keep no record. Applies to new plays; earlier plays keep
-who could see them." On Android the dialog and on iOS the screen say "A change
+who could see them." On Windows and Linux the note says "Choose who sees new
+plays or turn recording off without changing who sees earlier plays." On
+Android the dialog and on iOS the screen say "A change
 applies to plays from now on; …". *Devices* opens *Your devices*. The list identifies the
 current device as *This device*, on Windows and Linux *This computer*, and lists
 it first. Every other device offers *Remove…* in
@@ -5978,7 +5984,8 @@ its menu. The current device has no menu because removing its library
 takes it out of the library. Your devices offers *Add device…* on
 a Mac, Windows and Linux and offers *Add…* last on Android and *Add device* last on iOS. *People* shows each other person's
 picture or initials, role and device count, then the open invites. An admin
-can choose *Invite…* on a Mac or *Invite* on Android and iOS, where it comes last.
+can choose *Invite…* on a Mac, Windows and Linux or *Invite* on Android and
+iOS, where it comes last.
 Choosing a person opens their page for an admin. The page shows their role
 and devices, offers *Make admin* or *Make member* and *Remove from library…*,
 and offers *Remove…* in each device's menu. If the viewer loses their admin
@@ -6001,7 +6008,8 @@ off while the name is blank, bae trims the name, and a rename that fails while
 the sheet is open keeps the typed name and shows why in the sheet. The sheet closes as soon as its library starts to close, or
 another library opens in its place. On the Mac, the Settings and Storage Manager
 windows show that no library is open as soon as a library starts to close, so a
-change that fails during the close shows in the app's alert. On the Mac, a change
+change that fails during the close shows in the app's alert. On the Mac,
+Windows and Linux, a change
 on the *People and devices* page that fails after the person left the page shows
 in an alert titled for the change: *Role change failed*, *Removal failed* (a
 person, a device or a refused invite), *Confirmation failed* (that a removed

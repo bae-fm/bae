@@ -122,3 +122,5 @@ mod people_page_change_tests;
 mod people_page_interaction_tests;
 
 mod people_page_leaving_tests_changes;
+
+mod settings_people;

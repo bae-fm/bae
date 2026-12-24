@@ -3,12 +3,12 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeScreen, BugReporter};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_services::desktop_services::DesktopServices;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
-use bae_gpui_settings_window::GpuiSettingsWindow;
+use bae_gpui_services::{desktop_services::DesktopServices, file_panels::FilePanel};
+use bae_gpui_settings_window::{ChoosePicture, GpuiSettingsWindow};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
-use gpui::{App, AppContext, Context, Entity, Window};
+use gpui::{AppContext, Context, Entity, Window};
 
 use crate::RootView;
 
@@ -16,7 +16,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Shows `page` in the open library's Settings window, as another window
     /// does, which a test stands in for.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn select_settings_page(&self, page: SettingsPage, cx: &mut App) {
+    pub fn select_settings_page(&self, page: SettingsPage, cx: &mut gpui::App) {
         let service = self.lifecycle.service.as_ref().expect("a library is open");
         service.select_settings_page(page, cx);
     }
@@ -27,11 +27,25 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         &self,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
-        cx: &mut App,
+        cx: &mut Context<Self>,
     ) -> Option<Entity<GpuiSettingsWindow>>
     where
-        H::Handle: LibraryCalls,
+        H::Handle: LibraryCalls + ImageCore,
     {
+        let root = cx.weak_entity();
+        // The picker is the app window's, which keeps it across library changes.
+        let choose_picture: ChoosePicture = Rc::new(move |answer, cx| {
+            let picker = FilePanel::image(None);
+            let asked =
+                root.update(cx, |root, cx| root.open_library_file_panel(picker, answer, cx));
+            match asked {
+                Ok(asked) => asked,
+                Err(error) => {
+                    tracing::debug!(%error, "A picture was asked for after the app's view closed");
+                    None
+                }
+            }
+        });
         let services = self.lifecycle.services.as_ref()?;
         let service = self.lifecycle.service.as_ref()?;
         let settings = service.settings_window(
@@ -42,6 +56,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.bundled_fonts,
             services.build,
             services.computer.network_names.clone(),
+            choose_picture,
             window,
             cx,
         );

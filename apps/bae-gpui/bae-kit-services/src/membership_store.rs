@@ -247,6 +247,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             |store| &mut store.person,
             member_id,
             move |id| reads.member(id.clone()),
+            Self::fail_read,
             cx,
         );
     }
@@ -263,6 +264,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             |store| &mut store.waiting_request,
             closed,
             move |closed| reads.waiting_join_request(closed.iter().cloned().collect()),
+            Self::fail_read,
             cx,
         );
     }
@@ -311,15 +313,27 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.admin_changes_answers(place).1
     }
 
-    /// Read the admin changes that show in `place` while its page shows them.
+    /// Read the admin changes that show in `place` while its page shows them. A failed read
+    /// shows only there, in `admin_changes_error`.
     pub fn show_admin_changes(&mut self, place: BridgeAdminChangePlace, cx: &mut Context<Self>) {
         let reads = self.reads.clone();
         let slot = Self::admin_changes_slot(&place);
-        self.show_keyed(slot, place, move |place| reads.admin_changes(place.clone()), cx);
+        self.show_keyed(
+            slot,
+            place,
+            move |place| reads.admin_changes(place.clone()),
+            |store, error, _| (store.log)(&error),
+            cx,
+        );
     }
 
+    /// End the read of the admin changes that show in `place`. The read of another page of People
+    /// and devices, which took its place, goes on.
     pub fn hide_admin_changes(&mut self, place: &BridgeAdminChangePlace, cx: &mut Context<Self>) {
-        drop(Self::admin_changes_slot(place)(self).hide(cx));
+        let read = Self::admin_changes_slot(place)(self);
+        if read.key() == Some(place) {
+            drop(read.hide(cx));
+        }
     }
 
     /// The answers of the read of the admin changes that show in `place`.
@@ -349,6 +363,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             |store| &mut store.invite,
             invite_id,
             move |id| reads.invite(id.clone()),
+            Self::fail_read,
             cx,
         );
     }
@@ -500,30 +515,28 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         read
     }
 
-    /// Start the read of `key` in `slot`, showing a read that fails or could not start as the
-    /// store's error.
+    fn fail_read(&mut self, error: BridgeError, cx: &mut Context<Self>) {
+        self.fail(error, cx);
+    }
+
+    /// Start the read of `key` in `slot`. A read that fails or could not start shows in the slot,
+    /// and `failed` hears why.
     fn show_keyed<K: Clone + PartialEq + 'static, V: PartialEq + 'static>(
         &mut self,
         slot: impl Fn(&mut Self) -> &mut KeyedRead<K, V> + Copy + 'static,
         key: K,
         open: impl FnOnce(&K) -> Result<Arc<PulledValues<V>>, BridgeError>,
+        failed: fn(&mut Self, BridgeError, &mut Context<Self>),
         cx: &mut Context<Self>,
     ) {
         let unanswered = self.unanswered.clone();
         let log = self.log.clone();
         let asked = key.clone();
-        let started = slot(self).show(
-            key,
-            open,
-            &unanswered,
-            cx,
-            slot,
-            |store, error, cx| store.fail(error, cx),
-            move |error| log(&error),
-        );
+        let started =
+            slot(self).show(key, open, &unanswered, cx, slot, failed, move |error| log(&error));
         if let Err(error) = started {
             slot(self).fail(asked, error.clone(), cx);
-            self.fail(error, cx);
+            failed(self, error, cx);
         }
     }
 

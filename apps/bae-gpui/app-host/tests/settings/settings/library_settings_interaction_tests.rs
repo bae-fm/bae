@@ -317,16 +317,8 @@ async fn a_member_sees_plain_values(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn the_sync_page_goes_back_to_its_row(_cx: &mut TestAppContext) {
-    page_goes_back_to_its_row(library(), "library-sync", "Sync").await;
-}
-
-#[gpui::test]
-async fn the_people_page_goes_back_to_its_row(_cx: &mut TestAppContext) {
-    page_goes_back_to_its_row(synced_library(), "library-people", "People and devices").await;
-}
-
-async fn page_goes_back_to_its_row(library: FakeLibrary, row: &'static str, title: &str) {
-    let mut settings = open_pane(library).await;
+    let (row, title) = ("library-sync", "Sync");
+    let mut settings = open_pane(library()).await;
 
     let budget = WorkBudget::discrete("a_row_opens_its_page");
     settings.interaction(budget, |window| window.click(row));
@@ -434,10 +426,14 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
         paths.borrow_mut().push(format!("open {}", path.display()));
         open_folder(path, window, cx)
     });
+    let people = record("people page");
     LibraryPaneCaller {
         sync_page: page(Box::new(record("sync page"))),
         set_up_cloud_home: Rc::new(move |_, _| set_up()),
-        people_page: page(Box::new(record("people page"))),
+        people_page: Rc::new(move |_, _, cx: &mut App| {
+            people();
+            cx.new(|_| Empty).into()
+        }),
         folders: cx.new(|_| FolderOpener::new(recorded)),
     }
 }
