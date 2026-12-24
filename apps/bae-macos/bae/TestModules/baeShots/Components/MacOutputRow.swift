@@ -7,8 +7,8 @@ import SwiftUI
 @testable import StorageManager
 
 extension ShotScene {
-    /// `MacOutputRow`: an export that waits, one that runs, and one that
-    /// failed.
+    /// `MacOutputRow`: an export that waits, one that runs, one that failed,
+    /// and a save that waits.
     public static let macOutputRowScenes: [ShotScene] = [
         outputRow(
             "mac.component.output-row.queued",
@@ -25,11 +25,18 @@ extension ShotScene {
             state: .failed(error: "The destination folder is not writable."),
             height: 150
         ),
+        outputRow(
+            "mac.component.output-row.save",
+            state: .queued,
+            kind: .save(presetName: "FLAC"),
+            height: 90
+        ),
     ]
 
     private static func outputRow(
         _ id: String,
         state: BridgeOutputState,
+        kind: BridgeOutputKind = .export,
         height: CGFloat
     ) -> ShotScene {
         component(
@@ -46,7 +53,7 @@ extension ShotScene {
                     release: BridgeQueuedRelease(title: "Glass Harbor"),
                     createdAt: 0,
                     state: state,
-                    kind: .export
+                    kind: kind
                 ),
                 now: Date(timeIntervalSince1970: 60),
                 percent: LatestStream<UInt8>

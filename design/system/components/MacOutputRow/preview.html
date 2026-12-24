@@ -10,7 +10,8 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Queued', h(B.MacOutputRow, { state: 'queued', title: 'Glass Harbor', detail: '9 files · 356 MB' })),
     W('Exporting', h(B.MacOutputRow, { state: 'active', title: 'Glass Harbor', detail: '9 files · 356 MB', percent: '62%' })),
-    W('Failed', h(B.MacOutputRow, { state: 'failed', title: 'Glass Harbor', detail: '9 files · 356 MB' }))));
+    W('Failed', h(B.MacOutputRow, { state: 'failed', title: 'Glass Harbor', detail: '9 files · 356 MB' })),
+    W('Save', h(B.MacOutputRow, { state: 'queued', save: true, title: 'Glass Harbor', detail: '9 files · 356 MB · FLAC' }))));
 </script>
 </body>
 </html>
