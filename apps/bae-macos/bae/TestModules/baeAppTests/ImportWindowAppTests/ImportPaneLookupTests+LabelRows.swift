@@ -27,7 +27,7 @@ extension ImportPaneLookupTests {
         let labels = [
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
         ]
-        try await Self.withRefusedLabelName(labels) { run in
+        try await Self.withRefusedLabelName(labels) { run, _ in
             try await Self.type(
                 "CAT-NEW",
                 over: "CAT-1",
@@ -62,7 +62,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
-        try await Self.withRefusedLabelName(labels) { run in
+        try await Self.withRefusedLabelName(labels) { run, _ in
             let remove = try run.control("Remove Label One")
             let over = try await run.overBudget(
                 .importPane(.removeLabelWithRefusedText),
@@ -85,39 +85,85 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A label whose removal core refused keeps its own text")
+    func aRefusedRemovalLeavesEachRowItsText() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        try await Self.withRefusedLabelName(labels, refusals: 2) { run, fake in
+            let remove = try run.control("Remove Label One")
+            let over = try await run.overBudget(
+                .importPane(.removeRefusedLabel),
+                settling: "the refusal to show",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try HostedInput.click(remove, in: run.window)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await Self.dismissAlert(in: run)
+            // Another device removes the second label.
+            var candidate = try #require(
+                fake.candidates.candidates.value[ImportPaneFixture.key]
+            )
+            candidate.summary?.metadataDraft.pressing.labels =
+                BridgeLabelRow.rows([labels[0]])
+            fake.candidates.deliver(candidate, for: ImportPaneFixture.key)
+            try await run.settled("the second label to leave") {
+                try !Self.field("Catalog number", shows: "CAT-2", in: run)
+            }
+            #expect(try Self.field("Label", shows: "Label New", in: run))
+            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+        }
+    }
+
+    /// Core's answer to each write of the labels: it stores the list.
+    private static func storeLabels(
+        _ labels: [BridgeRawLabelEdit],
+        on fake: FakeImport,
+        refusing refusals: Int = 0
+    ) {
+        fake.candidates.candidates.change {
+            $0[ImportPaneFixture.key]?.summary?.metadataDraft.pressing
+                .labels = BridgeLabelRow.rows(labels)
+        }
+        let refused = Recorded(0)
+        fake.candidates.write.change {
+            $0 = { command, candidate in
+                var after = candidate
+                switch command {
+                case .setLabels(let next):
+                    guard refused.value == refusals else {
+                        refused.change { $0 += 1 }
+                        throw labelRefusal
+                    }
+                    after.summary?.metadataDraft.pressing.labels =
+                        BridgeLabelRow.rows(next)
+                case .startImport:
+                    break
+                default:
+                    throw unexpected(command)
+                }
+                return after
+            }
+        }
+    }
+
     /// Opens the pane on a draft with `labels`, types "Label New" over the
     /// first label's name, leaves the field, and dismisses the alert that
-    /// says core refused it, then runs `body`. Core stores each later list.
+    /// says core refused it, then runs `body`. Core refuses the first
+    /// `refusals` lists and stores each later one.
     private static func withRefusedLabelName(
         _ labels: [BridgeRawLabelEdit],
-        _ body: (HarnessWindow) async throws -> Void
+        refusals: Int = 1,
+        _ body: (HarnessWindow, FakeImport) async throws -> Void
     ) async throws {
+        var opened: FakeImport?
         try await openInMainWindow { fake in
-            fake.candidates.candidates.change {
-                $0[ImportPaneFixture.key]?.summary?.metadataDraft.pressing
-                    .labels = BridgeLabelRow.rows(labels)
-            }
-            let refused = Recorded(false)
-            fake.candidates.write.change {
-                $0 = { command, candidate in
-                    var after = candidate
-                    switch command {
-                    case .setLabels(let next):
-                        guard refused.value else {
-                            refused.change { $0 = true }
-                            throw labelRefusal
-                        }
-                        after.summary?.metadataDraft.pressing.labels =
-                            BridgeLabelRow.rows(next)
-                    case .startImport:
-                        break
-                    default:
-                        throw unexpected(command)
-                    }
-                    return after
-                }
-            }
+            opened = fake
+            storeLabels(labels, on: fake, refusing: refusals)
         } _: { run in
+            let fake = try #require(opened)
             try await run.withKeyFocus {
                 try await type(
                     "Label New",
@@ -133,13 +179,17 @@ extension ImportPaneLookupTests {
                 try await run.settled("the refusal to show") {
                     run.window.attachedSheet != nil
                 }
-                let alert = try #require(run.window.attachedSheet)
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
-                try await body(run)
+                try await dismissAlert(in: run)
+                try await body(run, fake)
             }
+        }
+    }
+
+    private static func dismissAlert(in run: HarnessWindow) async throws {
+        let alert = try #require(run.window.attachedSheet)
+        HostedInput.press(try run.button("OK", of: alert))
+        try await run.settled("the alert to close") {
+            run.window.attachedSheet == nil
         }
     }
 

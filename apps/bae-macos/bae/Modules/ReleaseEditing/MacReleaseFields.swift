@@ -234,9 +234,12 @@ extension MacReleaseFields {
                     MacIconButton.remove(row.removalName) {
                         var next = shown()
                         next.remove(at: index)
-                        labelFields.remove(kept.id)
+                        labelFields.removing(kept.id)
                         UnansweredCommand.task(counting: commandCount) {
-                            await writer.setLabels(next)
+                            labelFields.answeredRemoval(
+                                of: kept.id,
+                                await writer.setLabels(next)
+                            )
                         }
                     }
                 }
@@ -305,9 +308,12 @@ extension MacReleaseFields {
                     MacIconButton.remove(row.barcode) {
                         var next = shown()
                         next.remove(at: index)
-                        barcodeFields.remove(kept.id)
+                        barcodeFields.removing(kept.id)
                         UnansweredCommand.task(counting: commandCount) {
-                            await writer.setBarcodes(next)
+                            barcodeFields.answeredRemoval(
+                                of: kept.id,
+                                await writer.setBarcodes(next)
+                            )
                         }
                     }
                 }

@@ -42,6 +42,8 @@ enum ImportPaneInteraction: Hashable {
     case importOverTypedLabel
     /// Remove on a label row whose name core refused.
     case removeLabelWithRefusedText
+    /// Remove on a label row, which core refuses.
+    case removeRefusedLabel
 }
 
 extension WorkBudgets {
@@ -66,6 +68,7 @@ extension WorkBudgets {
         importOverTypedTitleExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
+        removeRefusedLabelExceptions,
     ]
 }
 
@@ -280,6 +283,16 @@ extension WorkBudgets {
         [
             (
                 "The removed row's Remove button leaves from under the pointer, and the next row's takes its place and the hover.",
+                ["IconHoverButtonStyle.Hovering": [.body: 2]]
+            )
+        ]
+    )
+
+    static let removeRefusedLabelExceptions = exceptions(
+        of: .importPane(.removeRefusedLabel),
+        [
+            (
+                "The click puts the pointer over the Remove button, which takes the hover, and the refusal's alert takes it away.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
             )
         ]
