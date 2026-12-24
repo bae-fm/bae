@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
-    counted_find, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed,
-    PaginatedList,
+    answer_while_current, counted_find, ImportAnswer, ImportErrorReporter, ImportKeys,
+    ImportListHandle, ListReadFailed, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Pixels, Task};
@@ -378,11 +378,7 @@ impl ImportListSlot {
     ) -> Task<Option<Shown>> {
         let began = self.moved_from(cx);
         let found = self.counted_read(read, convert, cx);
-        cx.spawn(async move |slot, cx| {
-            let found = found.await?;
-            let current = slot.read_with(cx, |slot, cx| slot.moved_from(cx) == began);
-            matches!(current, Ok(true)).then_some(found)
-        })
+        answer_while_current(found, cx, move |slot, cx| slot.moved_from(cx) == began)
     }
 
     pub fn report_viewport(

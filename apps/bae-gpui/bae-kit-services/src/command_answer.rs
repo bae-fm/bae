@@ -100,6 +100,20 @@ pub fn counted_find<T: 'static, V: 'static>(
     })
 }
 
+/// Answer what `found`, such as a [`counted_find`]'s task, answers, if `still_current` holds of the
+/// owner then. The task answers none when `still_current` does not hold, or the owner is gone.
+pub fn answer_while_current<T: 'static, V: 'static>(
+    found: Task<Option<V>>,
+    cx: &Context<T>,
+    still_current: impl FnOnce(&T, &App) -> bool + 'static,
+) -> Task<Option<V>> {
+    cx.spawn(async move |owner, cx| {
+        let found = found.await?;
+        let current = owner.read_with(cx, still_current);
+        matches!(current, Ok(true)).then_some(found)
+    })
+}
+
 /// What a command's result answers; none once the closing library ended the command.
 fn answer_of<V>(result: Result<V, BridgeError>) -> Option<CommandAnswer<V>> {
     match result {

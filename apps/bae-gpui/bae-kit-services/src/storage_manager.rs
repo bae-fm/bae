@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, Unanswe
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
 
 use crate::{
-    answer_command, counted_find, list_answers, BridgeListQueries, CommandAnswer, LibraryListCount,
-    ListAnchor, ListReadFailed, PaginatedList,
+    answer_command, answer_while_current, counted_find, list_answers, BridgeListQueries,
+    CommandAnswer, LibraryListCount, ListAnchor, ListReadFailed, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
@@ -501,12 +501,8 @@ impl StorageManagerStore {
     ) -> Task<Option<Found>> {
         let found =
             counted_find(&self.unanswered, read, cx, |store, error, _| (store.on_error)(error));
-        cx.spawn(async move |store, cx| {
-            let found = found.await?;
-            let current = store.read_with(cx, |store, _| {
-                store.request.as_ref().is_some_and(|now| Rc::ptr_eq(now, &request))
-            });
-            matches!(current, Ok(true)).then_some(found)
+        answer_while_current(found, cx, move |store, _| {
+            store.request.as_ref().is_some_and(|now| Rc::ptr_eq(now, &request))
         })
     }
 
