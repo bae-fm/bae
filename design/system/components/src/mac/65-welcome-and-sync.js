@@ -165,7 +165,12 @@
           h('div', { className: 'bae-m-folderpicker-trail' }, 'OneDrive › ', h('span', { className: 'bae-m-folderpicker-here' }, 'Music')),
           h(P.Button, { kind: 'borderless', neutral: true, off: naming }, 'Up')),
         h(P.Box, { empty: dropbox ? 'No shared folders yet' : 'No folders here yet' },
-          folders.map(function (name) { return h(P.Row, { key: name, label: name, selected: name === picked, chevron: dropbox ? false : 'open-folder' }); }),
+          folders.map(function (name) {
+            var row = { key: name, label: name, selected: name === picked, button: P.pickerFoldersAreButtons };
+            if (dropbox) return h(P.Row, row);
+            if (!P.pickerFoldersAreButtons) return h(P.Row, Object.assign(row, { chevron: 'open-folder' }));
+            return h(P.Row, row, h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', button: 'Open folder' }));
+          }),
           naming ? h(P.FieldRow, { alignText: true }, h(P.TextField, { label: 'Folder name', labelHidden: true, value: taken ? 'Music' : 'bae', state: taken ? 'focused' : 'selected' }), h(P.Button, { size: 'field' }, 'Create')) : null),
         taken ? h(P.Notice, { quiet: true, tone: 'danger', title: 'That name is taken', subtitle: 'Choose another name.' }) : null,
         state === 'notEmpty' ? setupNotice(state) : null);

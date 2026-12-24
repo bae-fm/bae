@@ -8,6 +8,8 @@
     cameraUnavailable: 'No camera available.',
     cameraStartingSpinner: true,
     selectedPaneChip: 'solid',
+    // A folder in the folder picker is a button, and on OneDrive its chevron is a second one, since GPUI gives a button no further actions.
+    pickerFoldersAreButtons: true,
     syncSetupNotices: {
       key: { title: 'Key rejected', subtitle: 'Check the access key ID and secret access key.' },
       denied: { title: 'Access denied', subtitle: 'Give this key read and write access to this S3 storage, or use another key.' },
