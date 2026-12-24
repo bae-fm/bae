@@ -375,42 +375,81 @@ fn a_blocked_slot_shows_as_syncs_failure() {
     });
 }
 
-/// Each failure coven retries by itself is retried by a pass at once, which
-/// syncs: storage unreachable, a server error, throttling without a cooldown, a
-/// conflict, an expired upload session, full storage. A missing object fails no
-/// pass here: the pass reads it as absent.
-#[tokio::test]
-async fn each_retried_failure_is_cleared_by_a_pass_that_syncs() {
-    use coven::StorageFailure as F;
-    // One library for every failure: a pass that syncs clears each one.
+/// A failure coven retries by itself is retried by a pass at once, which
+/// syncs. A missing object fails no pass, so it is none of these: the pass
+/// reads it as absent.
+async fn a_retried_failure_is_cleared_by_a_pass_that_syncs(
+    failure: coven::StorageFailure,
+    response: Option<u16>,
+) {
     let (manager, _temp_dir, _clock) = library_on_a_stopped_clock().await;
-    for (failure, response) in [
-        (F::Network, None),
-        (F::Network, Some(500)),
-        (F::Network, Some(503)),
-        (F::RateLimited, Some(429)),
-        (F::Conflict, Some(409)),
-        (F::SessionExpired, Some(404)),
-        (F::QuotaExceeded, Some(507)),
-    ] {
-        let failed = fail_a_pass(&manager, next_request_fails(failure, response), |_| true).await;
-        assert_eq!(failed.retry_effect, coven::RetryEffect::Pass);
-        let requests = manager.storage.request_trace().len();
-        let answer = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
-            manager.library.manager().retry_now().await.unwrap().await
-        })
-        .await
-        .expect("the retry's pass ends");
-        assert!(
-            matches!(answer, bae_sync_status::SyncRetryOutcome::Synced),
-            "{failure:?} {response:?}: {answer:?}"
-        );
-        assert!(
-            manager.storage.request_trace().len() > requests,
-            "{failure:?} {response:?}: the retry ran a pass"
-        );
-    }
+    let failed = fail_a_pass(&manager, next_request_fails(failure, response), |_| true).await;
+    assert_eq!(failed.retry_effect, coven::RetryEffect::Pass);
+    let requests = manager.storage.request_trace().len();
+    let answer = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+        manager.library.manager().retry_now().await.unwrap().await
+    })
+    .await
+    .expect("the retry's pass ends");
+    assert!(
+        matches!(answer, bae_sync_status::SyncRetryOutcome::Synced),
+        "{failure:?} {response:?}: {answer:?}"
+    );
+    assert!(
+        manager.storage.request_trace().len() > requests,
+        "{failure:?} {response:?}: the retry ran a pass"
+    );
     manager.library.manager().close().await.unwrap();
+}
+
+#[tokio::test]
+async fn an_unreachable_storage_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(coven::StorageFailure::Network, None).await;
+}
+
+#[tokio::test]
+async fn a_server_error_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(coven::StorageFailure::Network, Some(500))
+        .await;
+}
+
+#[tokio::test]
+async fn an_unavailable_service_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(coven::StorageFailure::Network, Some(503))
+        .await;
+}
+
+#[tokio::test]
+async fn throttling_without_a_cooldown_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(
+        coven::StorageFailure::RateLimited,
+        Some(429),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_conflict_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(coven::StorageFailure::Conflict, Some(409))
+        .await;
+}
+
+#[tokio::test]
+async fn an_expired_upload_session_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(
+        coven::StorageFailure::SessionExpired,
+        Some(404),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn full_storage_is_cleared_by_a_pass_that_syncs() {
+    a_retried_failure_is_cleared_by_a_pass_that_syncs(
+        coven::StorageFailure::QuotaExceeded,
+        Some(507),
+    )
+    .await;
 }
 
 /// A failure only the person can clear, or that never retries, holds every
