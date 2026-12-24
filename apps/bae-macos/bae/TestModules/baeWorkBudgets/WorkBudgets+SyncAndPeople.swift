@@ -8,6 +8,9 @@ enum SyncPageInteraction: Hashable, Sendable {
     case showRestoreCode
     /// Retry now under a waiting status asks core to sync again.
     case retrySyncNow
+    /// Reset from cloud… on the Sync page opens the reset screen in the
+    /// library's window.
+    case openResetScreen
     /// Replace key… opens the S3 key sheet.
     case openS3KeySheet
     /// Library in the page's heading goes back to the Library pane.

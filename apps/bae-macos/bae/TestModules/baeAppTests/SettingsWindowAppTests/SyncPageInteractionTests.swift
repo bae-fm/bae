@@ -100,12 +100,20 @@ struct SyncPageInteractionTests {
                 "Reset from cloud…",
                 role: kAXButtonRole
             )
-            try settings.click(reset)
-            try await settings.settled("the reset screen to open") {
-                try settings.nodes(in: main)
-                    .contains { $0.textWords == "This device cannot sync." }
+            // The reset screen replaces the library, whose view stops the
+            // preview as it leaves.
+            try await settings.interact(
+                .syncPage(.openResetScreen),
+                calls: [RecordedCall("previewStop")]
+            ) {
+                try settings.click(reset)
+                try await settings.settled("the reset screen to open") {
+                    try settings.nodes(in: main)
+                        .contains { $0.textWords == "This device cannot sync." }
+                }
+            } check: {
+                try settings.expectText(line, in: main)
             }
-            try settings.expectText(line, in: main)
         }
     }
 
