@@ -8570,6 +8570,14 @@
    "x": 2520,
    "y": 6960
   },
+  "gpui.welcome.reset.sign-in-refused.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reset refused the sign-in",
+   "w": 690,
+   "x": 5600,
+   "y": 6960
+  },
   "gpui.welcome.reset.unfinished.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -14215,6 +14223,7 @@
   "gpui.welcome.reset.confirm.dc.html",
   "gpui.welcome.opening.resetting.dc.html",
   "gpui.welcome.reset.failed.dc.html",
+  "gpui.welcome.reset.sign-in-refused.dc.html",
   "gpui.welcome.reset.unfinished.dc.html",
   "gpui.welcome.reset.unfinished-failed.dc.html",
   "gpui.welcome.reset.unfinished-sign-in-refused.dc.html",

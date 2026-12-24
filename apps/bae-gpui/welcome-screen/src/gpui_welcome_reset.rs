@@ -126,10 +126,16 @@ impl GpuiWelcomeReset {
             )),
             _ => None,
         };
+        // A refused sign-in says that the person is signed out, which is why the button asks them
+        // to sign in again.
+        let under = match failure.action {
+            Some(LoadAction::SignIn(_)) => UnderTitle::ErrorLine,
+            _ => UnderTitle::Nothing,
+        };
         FailureNotice {
             id: "device-reset",
             title: Some(title.into()),
-            under: UnderTitle::Nothing,
+            under,
             error: &failure.error,
             button,
             look,

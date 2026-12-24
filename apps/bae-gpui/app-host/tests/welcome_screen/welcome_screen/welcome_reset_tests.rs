@@ -138,6 +138,7 @@ async fn a_confirmed_reset_refused_its_sign_in_signs_in_and_resets(_cx: &mut Tes
     })));
     press(&mut app, "alert-answer-0");
     assert!(shows(&mut app, "Could not reset from cloud"));
+    assert!(shows(&mut app, "Signed out of Dropbox"));
     assert!(!has(&mut app, "reset-retry"));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "reset-sign-in");

@@ -36,9 +36,10 @@ pub(super) const SCENES: [Scene<Draw>; 33] = [
     shot("gpui.welcome.reset.offered", reset_offered),
     shot("gpui.welcome.reset.confirm", reset_confirm),
     shot("gpui.welcome.reset.failed", reset_failed),
+    shot("gpui.welcome.reset.sign-in-refused", reset_sign_in_refused),
     shot("gpui.welcome.reset.unfinished", reset_unfinished),
     shot("gpui.welcome.reset.unfinished-failed", reset_unfinished_failed),
-    shot("gpui.welcome.reset.unfinished-sign-in-refused", reset_sign_in_refused),
+    shot("gpui.welcome.reset.unfinished-sign-in-refused", reset_unfinished_sign_in_refused),
     shot("gpui.welcome.opening.resetting", resetting),
     shot("gpui.welcome.opening.failed", open_failed),
 ];
@@ -254,6 +255,19 @@ fn reset_failed(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<
     })
 }
 
+fn reset_sign_in_refused(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let host = fixture::resettable();
+    host.bootstrap.answer(Err(fixture::signed_out()));
+    after(r, name, board, host, |hands| {
+        ask_to_reset(hands)?;
+        hands.press("Reset")
+    })
+}
+
 /// The screen that finishes a reset, after the launch's try ended with `answer`.
 fn unfinished(
     r: &ShotRenderer,
@@ -276,7 +290,7 @@ fn reset_unfinished_failed(
     unfinished(r, name, board, fixture::unreachable())
 }
 
-fn reset_sign_in_refused(
+fn reset_unfinished_sign_in_refused(
     r: &ShotRenderer,
     name: &str,
     board: BoardSize,
