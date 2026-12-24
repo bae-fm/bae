@@ -196,8 +196,9 @@ extension WorkBudgets {
         // MacWelcomeLibraries lays out its logo and welcome actions when it
         // returns.
         .welcomeCode(.cancelScanner): 176,
-        // The restore lays out its progress and Cancel.
-        .welcomeCode(.scanRestoreCode): 68,
+        // The restore lays out, and then core's connecting step adds its
+        // progress and Cancel.
+        .welcomeCode(.scanRestoreCode): 71,
         // Eight repeats of the case give this count each time.
         .welcomeCode(.leaveS3Key): 108,
         .cloudHomeSetup(.chooseProvider): 0,

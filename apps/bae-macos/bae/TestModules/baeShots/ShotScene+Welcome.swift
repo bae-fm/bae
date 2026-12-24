@@ -535,6 +535,7 @@ extension ShotScene {
                     MacWelcomeAddThisDeviceWaiting(
                         status: .waitingForApproval(confirmation: "412 778"),
                         steps: nil,
+                        cancellable: false,
                         onCancel: {}
                     )
                 }
@@ -639,6 +640,7 @@ extension ShotScene {
                             )
                             .only,
                         status: .loading,
+                        cancellable: true,
                         onCancel: {}
                     )
                 }

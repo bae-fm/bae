@@ -21,6 +21,13 @@ extension WorkBudgets {
             "the chooser lays out under the sheet, and the scanner lays out first while starting and again when it reports no camera"
     )
 
+    static let scanRestoreCodeTurns = TurnException(
+        interaction: .welcomeCode(.scanRestoreCode),
+        turns: 3,
+        reason:
+            "the sheet closes, the running restore takes the window, and the step core reports lays out"
+    )
+
     static let welcomeCodeExceptions: [[Exception]] = [
         exceptions(
             of: .welcomeCode(.openScanner),
@@ -65,10 +72,11 @@ extension WorkBudgets {
             of: .welcomeCode(.scanRestoreCode),
             [
                 (
-                    "the scanner closes and the restore shows Cancel, then adds its connecting progress",
+                    "the scanner closes and the restore takes the window, then core's connecting step adds Cancel and the two progress containers",
                     [
-                        "MacWelcomeAddCode": [.body: 2],
-                        "MacWelcomeAddCodeAdding": [.body: 2],
+                        "MacProgressContainer": [.body: 4],
+                        "MacWelcomeAddCode": [.body: 3],
+                        "MacWelcomeAddCodeAdding": [.body: 3],
                     ]
                 )
             ]

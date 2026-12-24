@@ -24,6 +24,7 @@ extension WorkBudgets {
         readPairingCodeTurns,
         restoreFromCodeTurns,
         restoreSavedCodeTurns,
+        scanRestoreCodeTurns,
         signInAgainOnResetScreenTurns,
         signInAgainOnWelcomeTurns,
     ]

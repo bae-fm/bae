@@ -8,9 +8,11 @@ import SwiftUI
 /// code, and the S3 key a restore needs, are sheets over the first screen
 /// (`background`); an invite's code goes on to the step that asks the
 /// person's name, in the window; a running restore takes the whole window,
-/// with Cancel, and a running join takes it with its wait for approval, as a
-/// running pairing does with the number to check. A join or pairing that ends
-/// without letting this device in takes it with one step that says so. A restore or join that stops, or a code that doesn't read, brings the sheet back with why.
+/// with Cancel while it can be cancelled, and a running join takes it with its
+/// wait for approval, as a running pairing does with the number to check. A
+/// join or pairing that ends without letting this device in takes it with one
+/// step that says so. A restore or join that stops, or a code that doesn't
+/// read, brings the sheet back with why.
 /// Cancel on the sheet, or leaving the scanner, closes the screen.
 struct MacWelcomeAddCode<Background: View>: View {
     @CountsBody(MacWelcomeAddCode.self)
@@ -115,6 +117,7 @@ struct MacWelcomeAddCode<Background: View>: View {
             MacWelcomeAddThisDeviceWaiting(
                 status: form.status,
                 steps: form.steps,
+                cancellable: form.cancellable,
                 onCancel: form.cancel
             )
             .onAppear { form.setWaitingScreenShown(true) }
@@ -125,6 +128,7 @@ struct MacWelcomeAddCode<Background: View>: View {
                 openSteps: form.openSteps,
                 steps: form.steps,
                 status: form.status,
+                cancellable: form.cancellable,
                 onCancel: form.cancel
             )
         }

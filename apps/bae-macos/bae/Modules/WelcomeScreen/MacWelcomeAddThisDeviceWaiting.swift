@@ -6,14 +6,16 @@ import SwiftUI
 
 /// This device waiting to be added from another of the person's devices: the
 /// number to check against the one that device shows, and the line it waits
-/// on. No Cancel, since the request may be sent. Until the request is sent,
-/// the progress of connecting.
+/// on, with no Cancel, since the request may be sent. Until the request is
+/// sent, the progress of connecting, with Cancel while the pairing can be
+/// cancelled.
 struct MacWelcomeAddThisDeviceWaiting: View {
     @CountsBody(MacWelcomeAddThisDeviceWaiting.self)
     private var countsBody
 
     let status: BridgeBootstrapStatus?
     let steps: LatestSource<BridgeBootstrapStep>?
+    let cancellable: Bool
     let onCancel: () -> Void
 
     var body: some View {
@@ -39,6 +41,7 @@ struct MacWelcomeAddThisDeviceWaiting: View {
                     openSteps: nil,
                     steps: steps,
                     status: status,
+                    cancellable: cancellable,
                     onCancel: onCancel
                 )
             }

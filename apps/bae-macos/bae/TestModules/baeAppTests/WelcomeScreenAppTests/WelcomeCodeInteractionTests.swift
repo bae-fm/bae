@@ -20,9 +20,16 @@ import Testing
 struct WelcomeCodeInteractionTests {
     private typealias Codes = WelcomeFlowFixture
 
+    /// A restore that core can cancel.
+    private static let connectingRestore = BridgeBootstrapState(
+        status: .connecting,
+        cancellable: true
+    )
+
     @Test("Continue on a restore code restores the library and opens it")
     func continueOnARestoreCodeRestoresTheLibrary() async throws {
-        try await Self.open(opens: true) { welcome in
+        try await Self.open(opens: true, states: [Self.connectingRestore]) {
+            welcome in
             welcome.host.line.hold(call: "restoreFromCode")
             try await welcome.withKeyFocus {
                 try await Self.enter(Codes.restoreCode, into: welcome)
@@ -160,7 +167,8 @@ struct WelcomeCodeInteractionTests {
 
     @Test("Cancel on a running restore stops it and shows Enter code again")
     func cancelStopsARunningRestore() async throws {
-        try await Self.open(opens: true) { welcome in
+        try await Self.open(opens: true, states: [Self.connectingRestore]) {
+            welcome in
             welcome.host.line.hold(call: "restoreFromCode")
             try await welcome.withKeyFocus {
                 try await Self.enter(Codes.restoreCode, into: welcome)
@@ -298,6 +306,29 @@ extension WelcomeCodeInteractionTests {
         }
     }
 
+    @Test("A pairing that core can't cancel yet shows no Cancel")
+    func pairingThatCannotBeCancelledShowsNoCancel() async throws {
+        let opening = BridgeBootstrapState(
+            status: .connecting,
+            cancellable: false
+        )
+        try await Self.open(states: [opening]) { welcome in
+            welcome.host.line.hold(call: "joinWithPairing")
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.pairingCode, into: welcome)
+                try welcome.press("Continue")
+                try await welcome.settle {
+                    try welcome.window.attachedSheet == nil
+                        && welcome.words().contains("Connecting…")
+                }
+                #expect(try welcome.control("Cancel") == nil)
+            }
+            #expect(
+                welcome.calls("joinWithPairing") == [Codes.pairingCode]
+            )
+        }
+    }
+
     @Test("Escape in an S3 key field goes back to the code")
     func escapeOnTheS3KeyGoesBackToTheCode() async throws {
         try await Self.open { welcome in
@@ -375,8 +406,11 @@ extension WelcomeCodeInteractionTests {
     @Test("A scanned code restores the library without Continue")
     func scannedCodeStartsRestore() async throws {
         let camera = FakeScannerCamera(showing: .requesting)
-        try await Self.open(opens: true, scannerCamera: camera.source) {
-            welcome in
+        try await Self.open(
+            opens: true,
+            states: [Self.connectingRestore],
+            scannerCamera: camera.source
+        ) { welcome in
             welcome.host.line.hold(call: "restoreFromCode")
             try await welcome.withKeyFocus {
                 let receive = try await Self.openScanner(camera, in: welcome)

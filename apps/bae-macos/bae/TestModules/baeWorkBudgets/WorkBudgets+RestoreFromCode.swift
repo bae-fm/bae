@@ -12,10 +12,11 @@ extension WorkBudgets {
         of: .restoreFromCode,
         [
             (
-                "The code's screen runs again as the code is read, then as the restore starts and takes the window.",
+                "The code's screen runs again as the code is read, as the restore starts and takes the window, and as core's connecting step adds Cancel and the two progress containers.",
                 [
-                    "MacWelcomeAddCode": [.body: 2],
-                    "MacWelcomeAddCodeAdding": [.body: 2],
+                    "MacProgressContainer": [.body: 4],
+                    "MacWelcomeAddCode": [.body: 3],
+                    "MacWelcomeAddCodeAdding": [.body: 3],
                 ]
             )
         ]
