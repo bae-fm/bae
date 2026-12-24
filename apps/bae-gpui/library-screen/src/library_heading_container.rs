@@ -86,7 +86,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
         pictures: &PictureServices<P, I>,
         albums: Entity<GpuiLibraryAlbums<H, I>>,
         back: Entity<GpuiLibraryBack>,
-        over: HeadingOver,
         cx: &mut Context<Self>,
     ) -> Self {
         let LibraryHeadingStores { session, config, stack, scrolls, page_collapse, side_pane } =
@@ -124,7 +123,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             side_pane,
             albums,
             back,
-            over,
+            over: HeadingOver::View(LibraryBrowserMode::Albums),
             title_focus: cx.focus_handle(),
             group_focus: cx.focus_handle(),
         }

@@ -261,8 +261,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 side_pane,
             );
             let albums = albums.clone();
-            let over = HeadingOver::View(LibraryBrowserMode::Albums);
-            cx.new(|cx| GpuiLibraryHeadingContainer::new(stores, &pictures, albums, back, over, cx))
+            cx.new(|cx| GpuiLibraryHeadingContainer::new(stores, &pictures, albums, back, cx))
         };
         let services = LibraryPageServices::new(
             pictures.clone(),
