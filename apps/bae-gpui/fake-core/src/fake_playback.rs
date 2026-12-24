@@ -1,8 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
+    BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackValueState,
+    BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
@@ -40,11 +40,7 @@ pub(super) fn opening_sources(
             "subscribe_media_control",
             BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Stopped },
         ),
-        timeline: initial_read(
-            line,
-            "subscribe_playback_timeline",
-            BridgePlaybackTimeline { library: None, preview: None },
-        ),
+        timeline: receivers.timeline.subscribe(line, "subscribe_playback_timeline"),
         receivers: receivers.listed.subscribe(line, "subscribe_cast_receivers"),
         picker_empty: receivers
             .lists_nothing

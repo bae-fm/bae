@@ -36,6 +36,14 @@ fn playlist(id: &str, name: &str) -> BridgePlaylistCard {
 
 /// The app with its main window showing a library that `script` has filled.
 pub(super) async fn open(script: impl FnOnce(&mut FakeLibrary)) -> FakeApp {
+    open_beside(Vec::new(), script).await
+}
+
+/// [`open`] on a computer that also has `others`, which the person can switch to.
+pub(super) async fn open_beside(
+    others: Vec<FakeLibrary>,
+    script: impl FnOnce(&mut FakeLibrary),
+) -> FakeApp {
     let mut host = FakeBridgeHost::empty_device();
     let mut library = FakeLibrary::new("library-1");
     let (rows, sections) = Albums::flat(40).listed();
@@ -57,6 +65,7 @@ pub(super) async fn open(script: impl FnOnce(&mut FakeLibrary)) -> FakeApp {
     }));
     script(&mut library);
     host.libraries = vec![Arc::new(library)];
+    host.libraries.extend(others.into_iter().map(Arc::new));
     let mut app = FakeApp::open(host).await;
     app.window.resize(WINDOW_SIZE);
     app.window.visual.update(|window, _| window.activate_window());

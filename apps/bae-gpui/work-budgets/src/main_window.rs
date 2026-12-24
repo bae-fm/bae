@@ -123,3 +123,28 @@ pub fn folder_drop_on_import() -> WorkBudget {
     WorkBudget::discrete("drop a folder on the Import section")
         .allow_draws(3, "GPUI draws the drag's entry, the drop and core's answer to the add")
 }
+
+/// Core saying that playback failed while a sheet is open, which opens the alert over it.
+pub fn playback_failure_over_a_sheet() -> WorkBudget {
+    WorkBudget::discrete("playback_failure_over_a_sheet").allow_draws(1, "One draw shows the alert")
+}
+
+/// Another library chosen, which closes this one and shows the next one's main window.
+pub fn switch_from_main_window() -> WorkBudget {
+    WorkBudget::discrete("switch_from_main_window").allow_draws(
+        10,
+        "The app draws the next library's opening, its main window, and each of that window's \
+         first answers from the next library",
+    )
+}
+
+/// Another library chosen that does not open, which the Activity button then says.
+pub fn failed_switch_from_main_window() -> WorkBudget {
+    WorkBudget::discrete("failed_switch_from_main_window")
+        .allow_draws(3, "The app draws the opening, its failure and the Activity button")
+}
+
+/// Core saying that the playing track stands elsewhere, which the playback bar shows.
+pub fn playback_position_changes() -> WorkBudget {
+    WorkBudget::discrete("playback_position_changes")
+}

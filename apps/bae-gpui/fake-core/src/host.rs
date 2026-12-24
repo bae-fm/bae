@@ -467,6 +467,11 @@ impl FakeLibrary {
         self.receivers.lock().unwrap().set_preview(state);
     }
 
+    /// Has core say the lines of what plays and previews are `timeline`.
+    pub fn publish_timeline(&self, timeline: BridgePlaybackTimeline) {
+        self.receivers.lock().unwrap().set_timeline(timeline);
+    }
+
     /// Has core say playback failed for `failure`.
     pub fn publish_playback_failure(&self, failure: Option<BridgePlaybackErrorReason>) {
         self.receivers.lock().unwrap().set_failure(failure);
