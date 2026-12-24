@@ -124,6 +124,8 @@ struct ShownRelease {
     download_readout: Option<(StorageTransferKind, Entity<GpuiTransferReadout>)>,
     upload_readout: Option<Entity<GpuiTransferReadout>>,
     export_percent: Option<Entity<ExportPercentLabel>>,
+    /// The file whose details are open under the list.
+    detailed: Option<String>,
     sheet: Option<Entity<RestoreFileSheet>>,
     scroll: UniformListScrollHandle,
 }
@@ -136,6 +138,7 @@ impl ShownRelease {
             download_readout: None,
             upload_readout: None,
             export_percent: None,
+            detailed: None,
             sheet: None,
             scroll: UniformListScrollHandle::new(),
         }
@@ -197,6 +200,18 @@ impl GpuiStorageInspector {
         let Some(release) = inspector.release() else { return };
         let selected = inspector.file_id().map(str::to_owned);
         let waiting = inspector.waiting_file().is_some();
+        // The details open under the list and shrink it, which can leave the selected row, and
+        // the keys it has, out of view.
+        let detailed = inspector.file().map(|file| file.id.clone());
+        if detailed != shown.detailed {
+            let index = detailed
+                .as_ref()
+                .and_then(|id| release.files.iter().position(|file| &file.id == id));
+            if let Some(index) = index {
+                shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+            }
+            shown.detailed = detailed;
+        }
         let mut files: HashMap<_, _> = release
             .files
             .iter()

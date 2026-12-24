@@ -8787,8 +8787,8 @@ Mac on Windows and Linux. For a failed pin, the inspector says the pin failed
 and offers *Details* (§9.6), retry (§4.3) and cancellation.
 
 A click or an up or down arrow key selects a file, and selecting it shows its
-details. A button closes the details, as does clearing the selection. The
-inspector shows the file's name and folder within the release's folder, what
+details under the file list, which keeps the selected file's row in view. A
+button closes the details, as does clearing the selection. The inspector shows the file's name and folder within the release's folder, what
 kind of file it is, its audio format, and its size. A file's kind
 comes from the role and document kind its import stored (§2.2): a CUE sheet,
 parsed or not, a rip log, an AccurateRip report, a playlist, text, or a

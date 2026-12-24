@@ -73,34 +73,40 @@ async fn a_pushed_share_renders_that_ring_alone(_cx: &mut TestAppContext) {
     test.finish();
 }
 
+/// Do `act`, which selects the file `id`, and hand on that file's details.
+fn select(
+    test: &mut InspectorTest,
+    label: &'static str,
+    act: impl FnOnce(&mut HarnessWindow),
+    id: &str,
+) {
+    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
+    let answer = Ok(KeyedDetailDelivery { id: Some(id.into()), value: Some(details(id)) });
+    let budget = WorkBudget::discrete(label)
+        .allow_draws(4, "GPUI draws the selection and then the file's details");
+    test.view.counted(budget, |input| {
+        act(input);
+        storage.file_read().owe(answer);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
 #[gpui::test]
 async fn an_arrow_selects_the_next_file(_cx: &mut TestAppContext) {
     let mut test = InspectorTest::open(inspector(Vec::new(), vec![file("one"), file("two")])).await;
-    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
     let selected = test.inspector.clone();
-    let answer =
-        |id: &str| Ok(KeyedDetailDelivery { id: Some(id.into()), value: Some(details(id)) });
-    let select = |test: &mut InspectorTest, label, act: &dyn Fn(&mut HarnessWindow), id: &str| {
-        let budget = WorkBudget::discrete(label)
-            .allow_draws(4, "GPUI draws the selection and then the file's details");
-        test.view.counted(budget, |input| {
-            act(input);
-            storage.file_read().owe(answer(id));
-            input.visual.run_until_parked();
-            while line.hand_on_next() {
-                input.visual.run_until_parked();
-            }
-        });
-    };
     let shown = |test: &InspectorTest| {
         selected.read_with(&test.view.app.cx, |inspector, _| {
             inspector.file().map(|file| file.id.clone())
         })
     };
-    select(&mut test, "Click the first file", &|input| input.click("file:one"), "one");
-    select(&mut test, "Press the down arrow", &|input| input.shortcut("down"), "two");
+    select(&mut test, "Click the first file", |input| input.click("file:one"), "one");
+    select(&mut test, "Press the down arrow", |input| input.shortcut("down"), "two");
     assert_eq!(shown(&test).as_deref(), Some("two"));
-    select(&mut test, "Press the up arrow", &|input| input.shortcut("up"), "one");
+    select(&mut test, "Press the up arrow", |input| input.shortcut("up"), "one");
     assert_eq!(shown(&test).as_deref(), Some("one"));
 
     test.view.input.activate_accessibility();
@@ -175,17 +181,38 @@ async fn arrows_at_the_ends_and_past_the_shown_rows_keep_the_keys(_cx: &mut Test
     let shown = |test: &InspectorTest| {
         selected.read_with(&test.view.app.cx, |inspector, _| inspector.file_id().map(str::to_owned))
     };
-    test.view.input.click("file:f15");
-    for _ in 0..10 {
-        test.view.input.shortcut("down");
+    select(&mut test, "Click a file", |input| input.click("file:f15"), "f15");
+    let down = |test: &mut InspectorTest, index: usize| {
+        let id = format!("f{index:02}");
+        select(test, "Press the down arrow", |input| input.shortcut("down"), &id);
+    };
+    let row_shows =
+        |test: &mut InspectorTest, row| test.view.input.visual.debug_bounds(row).is_some();
+    for index in 16..=25 {
+        down(&mut test, index);
     }
-    assert_eq!(shown(&test).as_deref(), Some("f25"), "the keys follow the list as it scrolls");
-    test.view.input.shortcut("up");
+    assert_eq!(shown(&test).as_deref(), Some("f25"));
+    assert!(row_shows(&mut test, "file:f25"), "the list follows the keys as it scrolls");
+    select(&mut test, "Press the up arrow", |input| input.shortcut("up"), "f24");
     assert_eq!(shown(&test).as_deref(), Some("f24"));
-    for _ in 0..20 {
-        test.view.input.shortcut("down");
+    assert!(row_shows(&mut test, "file:f24"));
+    for index in 25..=39 {
+        down(&mut test, index);
     }
+    test.view.input("Press the down arrow on the last file", |window| window.shortcut("down"));
     assert_eq!(shown(&test).as_deref(), Some("f39"), "the last file is the end");
+    assert!(row_shows(&mut test, "file:f39"));
+    assert!(!row_shows(&mut test, "file:f00"), "the list scrolled away from its start");
+
+    test.view.input.activate_accessibility();
+    let tree = test.view.input.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+    let selected_rows: Vec<_> = nodes
+        .values()
+        .filter(|node| node["aria"]["role"] == "Button" && node["aria"]["selected"] == true)
+        .map(|node| node["aria"]["label"].clone())
+        .collect();
+    assert_eq!(selected_rows, ["f39.flac, 34.1 MB"], "{tree}");
     drop(selected);
     test.finish();
 }
