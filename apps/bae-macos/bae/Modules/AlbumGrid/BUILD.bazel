@@ -35,6 +35,7 @@ bae_swift_library(
         "AlbumGridView.swift",
         "AlbumGridViewport.swift",
         "BridgeAlbumGridMetrics+Mac.swift",
+        "BridgeLibraryBrowseSection+Grid.swift",
         "LibraryContentContainer.swift",
         "LibraryModeTitleView.swift",
         "MacAlbumGrid.swift",

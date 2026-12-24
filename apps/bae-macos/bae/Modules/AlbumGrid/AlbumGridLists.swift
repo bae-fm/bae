@@ -97,12 +97,7 @@ extension AlbumGridSource {
         return
             bridgeAlbumGridSectionOf(
                 position: UInt64(position),
-                groups: sections.map {
-                    BridgeAlbumGridGroupPositions(
-                        firstPosition: $0.firstPosition,
-                        albumCount: $0.albumCount
-                    )
-                }
+                groups: sections.map(\.gridPositions)
             )
             .map {
                 BridgeAlbumPlace(

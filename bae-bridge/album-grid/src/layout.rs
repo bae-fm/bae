@@ -86,8 +86,7 @@ impl BridgeAlbumGridPlacedRow {
 /// An artist's group of the grid grouped by artist.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BridgeAlbumGridGroup<'a> {
-    pub first_position: u64,
-    pub album_count: u64,
+    pub positions: BridgeAlbumGridGroupPositions,
     /// Whether each of the group's cards shows an artist line, in their order.
     pub artist_lines: &'a [bool],
 }
@@ -96,8 +95,7 @@ pub struct BridgeAlbumGridGroup<'a> {
 /// its artist lines.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridListedGroup {
-    pub first_position: u64,
-    pub album_count: u64,
+    pub positions: BridgeAlbumGridGroupPositions,
     /// Whether each of the group's cards shows an artist line, in their order.
     pub artist_lines: Vec<bool>,
 }
@@ -105,8 +103,7 @@ pub struct BridgeAlbumGridListedGroup {
 impl BridgeAlbumGridListedGroup {
     fn group(&self) -> BridgeAlbumGridGroup<'_> {
         BridgeAlbumGridGroup {
-            first_position: self.first_position,
-            album_count: self.album_count,
+            positions: self.positions,
             artist_lines: &self.artist_lines,
         }
     }
@@ -172,10 +169,18 @@ impl PartialEq for GridOrder {
 }
 
 /// The positions of an artist's group.
-#[derive(Clone, Copy, Debug, uniffi::Record)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridGroupPositions {
     pub first_position: u64,
     pub album_count: u64,
+}
+
+impl BridgeAlbumGridGroupPositions {
+    /// The group's list positions.
+    pub fn range(&self) -> Range<usize> {
+        let first = self.first_position as usize;
+        first..first + self.album_count as usize
+    }
 }
 
 /// The section of the card at `position` among `groups`, which are in the
@@ -185,11 +190,8 @@ pub fn bridge_album_grid_section_of(
     position: u64,
     groups: Vec<BridgeAlbumGridGroupPositions>,
 ) -> Option<u32> {
-    let positions = |group: &BridgeAlbumGridGroupPositions| {
-        let first = group.first_position as usize;
-        first..first + group.album_count as usize
-    };
-    index_with_position(&groups, positions, position as usize).map(|index| index as u32)
+    index_with_position(&groups, BridgeAlbumGridGroupPositions::range, position as usize)
+        .map(|index| index as u32)
 }
 
 /// The index of the group or section that has `position`, among `groups` in the
@@ -241,8 +243,8 @@ impl BridgeAlbumGridList {
         let sections = groups
             .into_iter()
             .map(|group| {
-                let first = group.first_position as usize;
-                let album_count = group.album_count as usize;
+                let positions = group.positions.range();
+                let album_count = positions.len();
                 let card_rows = album_count.div_ceil(columns);
                 let rows_with_artist_line: Vec<_> = group
                     .artist_lines
@@ -251,7 +253,7 @@ impl BridgeAlbumGridList {
                     .filter_map(|(row, lines)| lines.contains(&true).then_some(row))
                     .collect();
                 let occupied = SectionRows {
-                    positions: first..first + album_count,
+                    positions,
                     first_row: count,
                     card_rows_before,
                     tall_rows_before,

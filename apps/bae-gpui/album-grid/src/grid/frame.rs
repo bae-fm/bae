@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
     BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
-    BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
+    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
     BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
@@ -144,11 +144,18 @@ fn rows(
     }
 }
 
+/// The list positions of an artist's group.
+fn group_positions(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroupPositions {
+    BridgeAlbumGridGroupPositions {
+        first_position: section.first_position,
+        album_count: section.album_count,
+    }
+}
+
 /// What the rows take of an artist's group.
 fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup<'_> {
     BridgeAlbumGridGroup {
-        first_position: section.first_position,
-        album_count: section.album_count,
+        positions: group_positions(section),
         artist_lines: &section.artist_lines,
     }
 }

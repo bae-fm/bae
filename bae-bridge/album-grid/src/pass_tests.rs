@@ -42,7 +42,8 @@ fn measures(detail: Option<(u64, f64)>, area: BridgeAlbumGridArea) -> BridgeAlbu
 
 fn group(first_position: u64, artist_lines: Vec<bool>) -> BridgeAlbumGridListedGroup {
     let album_count = artist_lines.len() as u64;
-    BridgeAlbumGridListedGroup { first_position, album_count, artist_lines }
+    let positions = BridgeAlbumGridGroupPositions { first_position, album_count };
+    BridgeAlbumGridListedGroup { positions, artist_lines }
 }
 
 fn at_rest(offset: f64) -> BridgeAlbumGridState {

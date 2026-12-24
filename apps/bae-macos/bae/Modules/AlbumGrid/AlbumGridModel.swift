@@ -47,8 +47,7 @@ struct AlbumGridModel {
             listed = .grouped(
                 groups: sections.map {
                     BridgeAlbumGridListedGroup(
-                        firstPosition: $0.firstPosition,
-                        albumCount: $0.albumCount,
+                        positions: $0.gridPositions,
                         artistLines: $0.artistLines
                     )
                 }

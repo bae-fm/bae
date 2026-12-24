@@ -1,6 +1,6 @@
 use crate::{
-    BridgeAlbumGridGroup, BridgeAlbumGridMetrics, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
-    BridgeAlbumGridRows,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridMetrics,
+    BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows,
 };
 
 pub(crate) const HEIGHTS: BridgeAlbumGridRowHeights =
@@ -8,7 +8,8 @@ pub(crate) const HEIGHTS: BridgeAlbumGridRowHeights =
 
 pub(crate) fn group(first_position: u64, artist_lines: &[bool]) -> BridgeAlbumGridGroup<'_> {
     let album_count = artist_lines.len() as u64;
-    BridgeAlbumGridGroup { first_position, album_count, artist_lines }
+    let positions = BridgeAlbumGridGroupPositions { first_position, album_count };
+    BridgeAlbumGridGroup { positions, artist_lines }
 }
 
 pub(crate) fn flat(count: usize) -> BridgeAlbumGridRows {
