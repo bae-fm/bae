@@ -348,33 +348,53 @@ fn sync_failed_says_why_and_offers_retry_now() {
     );
 }
 
-/// What coven refuses as damaged reads the same on every retry, so the device
-/// needs a reset: where the pass stopped at it, where a record names it, and
-/// where it is what a cleanup waits on.
+/// Asserts that `state`, which names what coven refuses as damaged, shows that
+/// the device needs a reset: the same bytes are refused on every retry.
+fn assert_needs_reset_for_damage(state: coven::SyncState) {
+    let shown = shown_on(coven::CloudProvider::Dropbox, state);
+    assert_eq!(
+        (shown.status, shown.tone, shown.cause, shown.fix),
+        (
+            SyncStatusWord::DeviceNeedsReset,
+            SyncTone::Danger,
+            Some(SyncCauseLine::DataDamaged),
+            Some(SyncFix::ResetDevice(SyncResetCause::DataDamaged)),
+        )
+    );
+}
+
+fn damaged() -> coven::PendingReason {
+    coven::PendingReason::Refused(coven::Refusal::ContentHash)
+}
+
+/// A record of this device's upload that `reason` holds.
+fn upload_held_by(reason: coven::PendingReason) -> coven::PendingRecord {
+    coven::PendingRecord::new(
+        coven::PendingSubject::Upload {
+            device: coven::DeviceId(1),
+            object: coven::ObjectId(uuid::Uuid::from_u128(5)),
+        },
+        reason,
+    )
+}
+
 #[test]
-fn a_damaged_change_needs_a_reset() {
-    let refused = || coven::PendingReason::Refused(coven::Refusal::ContentHash);
-    let slot = coven::PendingSubject::Slot(coven::Slot::new(3).unwrap());
+fn a_pass_stopped_at_damaged_data_needs_a_reset() {
+    assert_needs_reset_for_damage(blocked(damaged(), None, coven::SyncState::Failed));
+}
+
+#[test]
+fn an_upload_refused_as_damaged_needs_a_reset() {
+    assert_needs_reset_for_damage(named_by(upload_held_by(damaged()), coven::SyncState::Failed));
+}
+
+#[test]
+fn a_cleanup_waiting_on_damaged_data_needs_a_reset() {
     let cleanup = coven::PendingReason::Cleanup {
         operation: Box::new(coven::PendingReason::Failed(coven::LocalFailure::DiskOther)),
-        cleanup: Box::new(refused()),
+        cleanup: Box::new(damaged()),
     };
-    for state in [
-        blocked(refused(), None, coven::SyncState::Failed),
-        named_by(coven::PendingRecord::new(slot.clone(), refused()), coven::SyncState::Failed),
-        named_by(coven::PendingRecord::new(slot, cleanup), coven::SyncState::Failed),
-    ] {
-        let shown = shown_on(coven::CloudProvider::Dropbox, state);
-        assert_eq!(
-            (shown.status, shown.tone, shown.cause, shown.fix),
-            (
-                SyncStatusWord::DeviceNeedsReset,
-                SyncTone::Danger,
-                Some(SyncCauseLine::ChangeDamaged),
-                Some(SyncFix::ResetDevice(SyncResetCause::ChangeDamaged)),
-            )
-        );
-    }
+    assert_needs_reset_for_damage(named_by(upload_held_by(cleanup), coven::SyncState::Failed));
 }
 
 /// When sync last finished shows under a problem state, amber or red, and

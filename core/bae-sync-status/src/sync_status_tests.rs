@@ -310,34 +310,46 @@ fn a_retry_held_by_a_slot_blocked_before_opening_names_its_reason() {
     );
 }
 
-/// A retry held by a change coven refuses as damaged, or by coven's own work
-/// meeting one, says the device needs a reset, as the status line does.
+/// What coven refuses as damaged.
+fn damaged() -> coven::PendingReason {
+    coven::PendingReason::Refused(coven::Refusal::ContentHash)
+}
+
+/// Asserts that the retry coven answers with `failure` says the device needs
+/// a reset, as the status line does.
+fn assert_retry_says_reset(failure: coven::PassFailure) {
+    let answer = SyncRetryOutcome::from(coven::RetryOutcome::Failed(failure));
+    assert!(
+        matches!(
+            answer,
+            SyncRetryOutcome::Failed(UiError::Diagnostic {
+                category: bae_diagnostics::UiErrorCategory::DeviceResetRequired,
+                ..
+            })
+        ),
+        "{answer:?}"
+    );
+}
+
 #[test]
-fn a_retry_held_by_a_damaged_change_says_the_device_needs_a_reset() {
-    let refused = || coven::PendingReason::Refused(coven::Refusal::ContentHash);
-    for failure in [
-        coven::PassFailure::Blocked {
-            slot: coven::Slot::new(7).unwrap(),
-            reason: refused(),
-            error: None,
-        },
-        coven::PassFailure::Failed {
-            error: coven::SyncFailure::Operation(Box::new(record(refused()))),
-        },
-    ] {
-        let answer = SyncRetryOutcome::from(coven::RetryOutcome::Failed(failure));
-        assert!(
-            matches!(
-                answer,
-                SyncRetryOutcome::Failed(UiError::Diagnostic {
-                    category: bae_diagnostics::UiErrorCategory::DeviceResetRequired,
-                    ..
-                })
-            ),
-            "{answer:?}"
-        );
-    }
-    let operation = coven::StatusFailure::Operation(record(refused()));
+fn a_retry_held_by_a_damaged_slot_says_the_device_needs_a_reset() {
+    assert_retry_says_reset(coven::PassFailure::Blocked {
+        slot: coven::Slot::new(7).unwrap(),
+        reason: damaged(),
+        error: None,
+    });
+}
+
+#[test]
+fn a_retry_held_by_coven_work_on_damaged_data_says_the_device_needs_a_reset() {
+    assert_retry_says_reset(coven::PassFailure::Failed {
+        error: coven::SyncFailure::Operation(Box::new(record(damaged()))),
+    });
+}
+
+#[test]
+fn a_failed_operation_on_damaged_data_shows_as_needing_a_reset() {
+    let operation = coven::StatusFailure::Operation(record(damaged()));
     let listed = alone(failed_status(operation, coven::SyncState::Failed));
     assert_eq!(category(&listed), bae_diagnostics::UiErrorCategory::DeviceResetRequired);
 }

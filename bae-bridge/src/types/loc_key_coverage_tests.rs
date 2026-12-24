@@ -761,7 +761,7 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
             provider: coven::CloudProvider::Dropbox,
             detail: "Internal server error".to_string(),
         },
-        C::ChangeDamaged,
+        C::DataDamaged,
     ]
     .into_iter()
     .flat_map(|cause| {

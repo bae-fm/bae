@@ -96,7 +96,7 @@ pub enum SyncCauseLine {
         provider: CloudProvider,
         detail: String,
     },
-    ChangeDamaged,
+    DataDamaged,
     /// Any other pending condition, in the words of its pending record.
     Pending(PendingReason),
     /// A failure told as its category line: why the last start failed, or
@@ -110,7 +110,7 @@ pub enum SyncResetCause {
     /// Another installation replaced this one, or uses its device id.
     Replaced,
     /// coven refuses data as damaged.
-    ChangeDamaged,
+    DataDamaged,
 }
 
 /// What the person can do about the state.
@@ -251,10 +251,10 @@ impl SyncStatusSnapshot {
             // A retry reads the same damaged bytes, so only a reset gets
             // past them.
             SyncState::Failed(cause) => match self.failure_cause(cause) {
-                damaged @ SyncCauseLine::ChangeDamaged => {
+                damaged @ SyncCauseLine::DataDamaged => {
                     SyncShown::new(W::DeviceNeedsReset, T::Danger)
                         .because(damaged)
-                        .fixed_by(SyncFix::ResetDevice(SyncResetCause::ChangeDamaged))
+                        .fixed_by(SyncFix::ResetDevice(SyncResetCause::DataDamaged))
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)
@@ -369,7 +369,7 @@ impl SyncStatusSnapshot {
             // coven's own copy of a file bae made failed its check; the person
             // has no file to put back, and coven retries it by itself.
             PendingReason::FileUnavailable(M::Source(_)) => SyncCauseLine::BaeProblemOnDevice,
-            PendingReason::Refused(_) => SyncCauseLine::ChangeDamaged,
+            PendingReason::Refused(_) => SyncCauseLine::DataDamaged,
             PendingReason::Failed(LocalFailure::DiskFull) => SyncCauseLine::DeviceDiskFull,
             PendingReason::Failed(LocalFailure::DiskDenied) => SyncCauseLine::DeviceDiskDenied,
             PendingReason::Failed(LocalFailure::DiskOther) => SyncCauseLine::BaeProblemOnDevice,

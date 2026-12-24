@@ -174,9 +174,9 @@ pub fn replaced() -> FakeBridgeHost {
     stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
 }
 
-/// A library that a damaged change from another device stopped.
-pub fn damaged_change() -> FakeBridgeHost {
-    let cause = BridgeSyncResetCause::ChangeDamaged;
+/// A library that damaged data in the cloud stopped.
+pub fn damaged_data() -> FakeBridgeHost {
+    let cause = BridgeSyncResetCause::DataDamaged;
     stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
 }
 

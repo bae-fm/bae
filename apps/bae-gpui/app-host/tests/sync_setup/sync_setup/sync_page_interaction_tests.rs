@@ -250,12 +250,15 @@ async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppC
 }
 
 #[gpui::test]
-async fn reset_from_cloud_after_a_damaged_change_says_the_change_is_damaged(
-    _cx: &mut TestAppContext,
-) {
-    let mut page = Page::open(fixture::damaged_change()).await;
-    page.click("sync-fix");
-    assert!(page.main_says("A change from another device is damaged and cannot be applied."));
+async fn reset_from_cloud_after_damaged_data_says_the_data_is_damaged(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::damaged_data()).await;
+
+    let calls = page.press(budgets::sync_page_reset_screen(), "sync-fix");
+
+    assert_eq!(calls, []);
+    assert!(
+        page.main_says("Some of the library’s data in the cloud is damaged and cannot be used.")
+    );
     assert!(!page.main_says("Another copy of bae replaced this computer in the library."));
     page.finish();
 }

@@ -35,7 +35,7 @@ pub enum ResetCause {
     /// Another copy of bae replaced this computer in the library.
     Replaced,
     /// A change from another device is damaged, so sync cannot apply it.
-    ChangeDamaged,
+    DataDamaged,
 }
 
 /// What the person chose on the reset screen.
@@ -108,9 +108,9 @@ impl GpuiWelcomeReset {
                 text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
                 text!(strings, Core, "ui.gpui.sync.replaced_computer").into_owned(),
             ),
-            ResetCause::ChangeDamaged => (
+            ResetCause::DataDamaged => (
                 text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
-                text!(strings, Core, "core.sync.cause.change_damaged").into_owned(),
+                text!(strings, Core, "core.sync.cause.data_damaged").into_owned(),
             ),
         };
         let label = text!(strings, Localizable, "Reset from cloud…").into_owned();

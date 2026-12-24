@@ -49,7 +49,7 @@ pub enum BridgeSyncResetCause {
     /// Another installation replaced this one, or uses its device id.
     Replaced,
     /// coven refuses data as damaged.
-    ChangeDamaged,
+    DataDamaged,
 }
 
 /// What the person can do about a sync state. The button's words are the
@@ -173,7 +173,7 @@ impl BridgeSyncCause {
                     BridgeMessageArg::new("detail", detail),
                 ],
             },
-            C::ChangeDamaged => plain("core.sync.cause.change_damaged"),
+            C::DataDamaged => plain("core.sync.cause.data_damaged"),
             C::Pending(reason) => plain(&BridgePendingReason::from_core(reason, None).key),
             C::Failure(error) => match crate::BridgeError::from_core(error) {
                 BridgeError::Diagnostic { category, .. } => {
@@ -204,7 +204,7 @@ impl BridgeSyncFix {
                 use bae_sync_status::SyncResetCause as R;
                 let cause = match cause {
                     R::Replaced => BridgeSyncResetCause::Replaced,
-                    R::ChangeDamaged => BridgeSyncResetCause::ChangeDamaged,
+                    R::DataDamaged => BridgeSyncResetCause::DataDamaged,
                 };
                 Self::ResetDevice { cause }
             }

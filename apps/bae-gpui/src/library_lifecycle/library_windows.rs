@@ -119,7 +119,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     root.lifecycle.load_error = None;
                     let cause = match cause {
                         BridgeSyncResetCause::Replaced => ResetCause::Replaced,
-                        BridgeSyncResetCause::ChangeDamaged => ResetCause::ChangeDamaged,
+                        BridgeSyncResetCause::DataDamaged => ResetCause::DataDamaged,
                     };
                     root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
                 })

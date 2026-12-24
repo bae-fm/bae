@@ -25,6 +25,16 @@ pub fn sync_page_key_refused() -> WorkBudget {
     WorkBudget::discrete("Core refuses the S3 key").allow_draws(1, "GPUI draws the fields once")
 }
 
+/// *Reset from cloud…* on the Sync page, which brings the main window forward on the reset
+/// screen.
+pub fn sync_page_reset_screen() -> WorkBudget {
+    WorkBudget::discrete("Reset from cloud on the Sync page opens the reset screen").allow_draws(
+        4,
+        "GPUI draws Settings for the press and the release, and the main window for coming \
+         forward and for the reset screen",
+    )
+}
+
 /// *Reset* in the alert, which closes the library, resets its copy and opens what the reset made.
 pub fn sync_page_reset() -> WorkBudget {
     WorkBudget::discrete("Reset from cloud closes, resets and reopens the library").allow_draws(

@@ -7206,13 +7206,15 @@ storage* where the line names the place the library is kept.
     person: *An admin removed you from the library, so this Mac no longer
     syncs.* / *To reconnect, ask an admin to re-add you.* Both have *Remove
     from this Mac…* (on Android and iOS, *Remove from this device*).
-  - Device needs reset, when a change from another device is damaged, or
-    coven refuses an upload or other work of this device as damaged: *A change
-    from another device is damaged and cannot be applied.*, with *Reset from
-    cloud…*. A retry reads the same bytes, so the page offers none. The reset
-    loads the newest snapshot, which gets past a damaged change that the
-    snapshot covers. Until a snapshot covers it, the reset device stops at the
-    same change. It shows where Sync failed would in the order above.
+  - Device needs reset, when data in cloud storage is damaged, so that coven
+    refuses a change from another device, or an upload or other work of this
+    device: *Some of the library’s data in the cloud is damaged and cannot be
+    used.*, with *Reset from cloud…*. A retry reads the same bytes, so the page
+    offers none. The reset discards this device’s unsent work, a refused upload
+    among it, and loads the newest snapshot, which gets past a damaged change
+    that the snapshot covers. Until a snapshot covers it, the reset device
+    stops at the same change. It shows where Sync failed would in the order
+    above.
   - No access to the cloud: *This Mac can no longer reach the library in
     Dropbox.* / *Ask the person who shared it to give you access again.*, with
     *Reconnect*.
@@ -7461,8 +7463,8 @@ doesn't match the app's (the failure's Details name the object that differs),
 and sync can find that another installation replaced
 this one
 ([coven §19.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#193-another-copy-of-the-same-device)),
-which coven reports as the last pass's failure, or that a change from another
-device arrived damaged. There, and only there (a copy
+which coven reports as the last pass's failure, or that data in cloud storage
+is damaged. There, and only there (a copy
 behind another installation resets at once, below), bae
 offers Reset from cloud: load the library from storage again under a fresh
 device id. A failed open offers Reset from cloud only when the library has
@@ -7474,8 +7476,8 @@ the person before they chose, so bae shows nothing after; bae doesn't
 present coven's reset notice. When sync
 finds either, the screen says why and offers *Reset from cloud…*
 (on Windows and Linux it is titled "Device needs reset" and says "Another copy
-of bae replaced this computer in the library.", or for a damaged change "A
-change from another device is damaged and cannot be applied."). Either way, *Reset from cloud…* opens an
+of bae replaced this computer in the library.", or for damaged data "Some
+of the library’s data in the cloud is damaged and cannot be used."). Either way, *Reset from cloud…* opens an
 alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
 warning, with *Reset* and *Cancel*. Leaving the
 screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe
