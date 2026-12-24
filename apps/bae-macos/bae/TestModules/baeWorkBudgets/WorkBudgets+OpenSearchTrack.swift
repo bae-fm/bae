@@ -16,7 +16,13 @@ extension WorkBudgets {
                     "MacSearchField": [.body: 2],
                     "MacTitleBar": [.body: 5],
                 ]
-            )
+            ),
+            (
+                "the grid runs its body again when the album's page reaches the detail's slot",
+                [
+                    "MacAlbumGrid": [.body: 2]
+                ]
+            ),
         ]
     )
 }
