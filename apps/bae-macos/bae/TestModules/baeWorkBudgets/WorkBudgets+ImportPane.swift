@@ -55,6 +55,9 @@ enum ImportPaneInteraction: Hashable {
     case removeDuringRefusedRemoval
     /// Remove on both label rows, then Import, before core's answers.
     case importDuringRemovals
+    /// Remove on a label row, which core refuses, then Import before core's
+    /// answer.
+    case importDuringRefusedRemoval
     /// Add label twice, before core's answers.
     case addLabelTwice
     /// Add label twice before core's answers, while another write to the
@@ -89,6 +92,7 @@ extension WorkBudgets {
         typeDuringRefusedRemovalExceptions,
         removeDuringRefusedRemovalExceptions,
         importDuringRemovalsExceptions,
+        importDuringRefusedRemovalExceptions,
         addLabelsOverAnotherRemovalExceptions,
     ]
 }
@@ -393,6 +397,16 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
+        ]
+    )
+
+    static let importDuringRefusedRemovalExceptions = exceptions(
+        of: .importPane(.importDuringRefusedRemoval),
+        [
+            (
+                "The pointer moves from the Remove button to Import.",
+                ["IconHoverButtonStyle.Hovering": [.body: 2]]
+            )
         ]
     )
 

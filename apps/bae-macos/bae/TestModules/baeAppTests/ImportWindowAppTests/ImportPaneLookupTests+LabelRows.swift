@@ -282,6 +282,41 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("Import does not run after core refuses a removal it waited for")
+    func anImportStopsAtARefusedRemoval() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
+        ]
+        try await Self.openWithKeyFocus(labels, refusing: 1) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let over = try await run.overBudget(
+                .importPane(.importDuringRefusedRemoval),
+                settling: "the refusal to show",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try HostedInput.click(
+                    try run.control("Remove Label One"),
+                    in: run.window
+                )
+                try await run.settled("the removal to be asked for") {
+                    run.calls("import.setCandidateLabels").count == 1
+                }
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                )
+            }
+            try await Self.dismissAlert(in: run)
+            #expect(run.calls("import.startImport").isEmpty)
+            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("A second Add label before core answers adds a second row")
     func aSecondAddKeepsTheFirstAddedRow() async throws {
         let labels = [

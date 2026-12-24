@@ -44,6 +44,8 @@ final class PressingListRows<Entry, Fields, Sent> {
     /// How many lists core has yet to answer, the ones that wait their turn
     /// included.
     private var unanswered = 0
+    /// How many lists core has refused.
+    private var refused = 0
     /// The row whose removal core has yet to answer.
     private var leaving: Int?
     /// The ids of the added entries that have no row yet, in the order of the
@@ -116,6 +118,7 @@ final class PressingListRows<Entry, Fields, Sent> {
                 rows.removeAll { $0.id == removed }
             }
             else {
+                refused += 1
                 arriving.removeAll { $0 == added }
             }
             if unanswered == 0 {
@@ -132,11 +135,14 @@ final class PressingListRows<Entry, Fields, Sent> {
     }
 
     /// Ends once core has answered each list sent so far; `nil` while none
-    /// waits for an answer. Its answer is `stored`: a list that core refused
-    /// has said why.
+    /// waits for an answer. It answers `notStored` when core refused one of
+    /// them, so that what waits to save or import does not go on.
     func unansweredLists() -> Task<CommitAnswer, Never>? {
         guard unanswered > 0 else { return nil }
-        return lists.enqueue(counting: nil) { .stored }
+        let refusedBefore = refused
+        return lists.enqueue(counting: nil) { [self] in
+            refused == refusedBefore ? .stored : .notStored
+        }
     }
 
     /// The entries core has for a list whose rows read `read` when it was
