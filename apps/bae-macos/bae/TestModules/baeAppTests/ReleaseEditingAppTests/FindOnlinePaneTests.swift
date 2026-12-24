@@ -45,19 +45,25 @@ struct FindOnlinePaneTests {
 
     /// A failed read of the folder's text ends the run as bae's own error,
     /// whose words stay behind the notice's Details.
-    @Test("a failed text read shows no error words in either section")
-    func aFailedTextReadShowsNoErrorWords() async throws {
+    @Test(
+        "a failed text read shows no error words",
+        arguments: [
+            (FindOnlineSection.automatic, "Could not identify this folder."),
+            (FindOnlineSection.search, String(localized: "Search")),
+        ]
+    )
+    func aFailedTextReadShowsNoErrorWords(
+        section: FindOnlineSection,
+        shown: String
+    ) async throws {
         let failure = BridgeInternalFailure(
             detail: "reading the folder: the disk did not answer"
         )
 
-        let automatic = try await words(of: .automatic, failure: failure)
-        #expect(automatic.contains("Could not identify this folder."))
-        #expect(!automatic.contains(failure.detail))
+        let words = try await words(of: section, failure: failure)
 
-        let search = try await words(of: .search, failure: failure)
-        #expect(search.contains(String(localized: "Search")))
-        #expect(!search.contains(failure.detail))
+        #expect(words.contains(shown))
+        #expect(!words.contains(failure.detail))
     }
 
     /// What the pane reads out with `section` open, when reading the folder's
