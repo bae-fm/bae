@@ -212,6 +212,27 @@ async fn a_failed_move_shows_with_its_changed_file_until_cancelled() {
     assert_eq!(cancelled.files.iter().map(|file| file.problem).collect::<Vec<_>>(), vec![None]);
 }
 
+/// An upload waits for a file whose original is gone, and the inspector names
+/// that file.
+#[tokio::test]
+async fn an_upload_waiting_for_a_missing_original_names_the_file() {
+    let (library, _storage, folder) = cloud_library().await;
+    let release = insert_release_with_queued_uploads(
+        &library,
+        &folder,
+        "waiting",
+        "Album Title",
+        &[("a.flac", &vec![b'a'; 1000])],
+    )
+    .await;
+    folder.remove("waiting/a.flac");
+    library.transfers().drain_uploads_expecting_work().await.unwrap();
+
+    let inspector = shown(library.store(), &release.id).await;
+
+    assert_eq!(inspector.waiting_file.as_deref(), Some("a.flac"));
+}
+
 fn original_record(failure: coven::FileSourceFailure) -> coven::PendingRecord {
     coven::PendingRecord::new(
         coven::PendingSubject::Connection,

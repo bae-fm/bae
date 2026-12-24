@@ -361,7 +361,7 @@ fn inspector(
     transfers: Vec<BridgeStorageInspectorTransfer>,
     files: Vec<BridgeStorageInspectorFile>,
 ) -> BridgeStorageInspector {
-    BridgeStorageInspector { transfers, has_files: true, files }
+    BridgeStorageInspector { transfers, waiting_file: None, has_files: true, files }
 }
 
 fn counts(counts: &[(&str, u64, BridgeTransferStage)]) -> Vec<BridgeTransferCount> {
@@ -607,13 +607,15 @@ impl StorageBoard {
     pub fn upload_waiting() -> Self {
         let board = Self::with("Glass Harbor", At::UploadBlocked);
         let release = board.listed("Glass Harbor");
-        let step = BridgeUploadStep::WaitingForFile { file_name: GLASS_HARBOR[0].0.into() };
+        let missing = GLASS_HARBOR[0].0;
+        let step = BridgeUploadStep::WaitingForFile { file_name: missing.into() };
         let transfers = vec![upload(&release, step, Vec::new())];
         let files = files(&GLASS_HARBOR, |place| match place {
             0 => FileAt::Missing,
             _ => FileAt::Rest,
         });
-        board.inspecting(inspector(transfers, files))
+        let waiting_file = Some(missing.into());
+        board.inspecting(BridgeStorageInspector { waiting_file, ..inspector(transfers, files) })
     }
 
     /// The move of `title` to the cloud failed: its first file changed since import.

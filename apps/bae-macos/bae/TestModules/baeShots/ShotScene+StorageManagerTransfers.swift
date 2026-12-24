@@ -179,6 +179,7 @@ extension ShotScene {
         releaseId: String = "rel-row-5",
         rows: [BridgeStorageRow],
         transfers: [BridgeStorageInspectorTransfer],
+        waitingFile: String? = nil,
         files: [BridgeStorageInspectorFile],
         streams: BoardTransferStreams? = nil,
         pinning: String = "rel-row-6"
@@ -192,6 +193,7 @@ extension ShotScene {
             inspectors: [
                 releaseId: BridgeStorageInspector(
                     transfers: transfers,
+                    waitingFile: waitingFile,
                     hasFiles: true,
                     files: files
                 )
@@ -437,6 +439,7 @@ extension ShotScene {
             transfers: [
                 .upload(release: inspectedGlassHarbor, upload: upload)
             ],
+            waitingFile: missing,
             files: glassHarborFiles.map {
                 inspectorFile(
                     $0.0,

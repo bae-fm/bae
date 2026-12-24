@@ -7,6 +7,8 @@ pub struct BridgeStorageInspector {
     /// then exports, then uploads; while coven fetches the copies its pins
     /// wait for, that fetch after its download.
     pub transfers: Vec<BridgeStorageInspectorTransfer>,
+    /// The file the release's upload waits for, whose original is gone.
+    pub waiting_file: Option<String>,
     /// Whether the release has a file.
     pub has_files: bool,
     pub files: Vec<BridgeStorageInspectorFile>,

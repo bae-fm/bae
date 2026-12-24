@@ -4,7 +4,7 @@ use bae_bridge_albums::BridgeAlbums;
 use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
-    BridgeStorageInspector, BridgeStorageInspectorTransfer, BridgeUploadStep,
+    BridgeStorageInspector,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use gpui::{Context, Entity, Subscription};
@@ -143,13 +143,7 @@ impl StorageInspector {
 
     /// The file the release's upload waits for, whose original is gone.
     pub fn waiting_file(&self) -> Option<&str> {
-        self.release.as_ref()?.transfers.iter().find_map(|transfer| match transfer {
-            BridgeStorageInspectorTransfer::Upload { upload, .. } => match &upload.step {
-                BridgeUploadStep::WaitingForFile { file_name } => Some(file_name.as_str()),
-                BridgeUploadStep::Sending | BridgeUploadStep::Queued => None,
-            },
-            _ => None,
-        })
+        self.release.as_ref()?.waiting_file.as_deref()
     }
 
     /// Selects the file listed after the selected one, or before it, stopping at the ends of the

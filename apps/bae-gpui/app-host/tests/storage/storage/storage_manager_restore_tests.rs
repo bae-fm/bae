@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorC
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::inspector_window::{file, inspector, upload, InspectorTest};
+use super::inspector_window::{file, inspector, waiting_for, InspectorTest};
 use crate::test_strings::english;
 
 /// Closing a sheet does not stop a write the person started there, and a failure that arrives
@@ -14,7 +14,7 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
         category: BridgeErrorCategory::Config,
         detail: "Test refusal".into(),
     };
-    let waiting = inspector(vec![upload(Some("Track.flac"))], vec![file("track")]);
+    let waiting = waiting_for("Track.flac", vec![file("track")]);
     let mut test = InspectorTest::open(waiting).await;
     test.handle.sync().replies.lock().unwrap().outbox = Err(refusal.clone());
 
@@ -48,14 +48,11 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
 /// while another is still gone.
 #[gpui::test]
 async fn the_sheet_names_the_file_that_waits_now(_cx: &mut TestAppContext) {
-    let waiting = inspector(vec![upload(Some("Track.flac"))], vec![file("track")]);
+    let waiting = waiting_for("Track.flac", vec![file("track")]);
     let mut test = InspectorTest::open(waiting).await;
     test.view
         .input("Open the restore sheet", |window| window.click("storage-waiting-upload-action"));
-    test.counted_delivery(
-        "Another file waits",
-        inspector(vec![upload(Some("Other.flac"))], vec![file("track")]),
-    );
+    test.counted_delivery("Another file waits", waiting_for("Other.flac", vec![file("track")]));
     test.view.input.activate_accessibility();
     let tree = test.view.input.tree().to_string();
     assert!(tree.contains("Other.flac is no longer where you imported it from."), "{tree}");

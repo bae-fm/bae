@@ -133,6 +133,7 @@ enum StorageManagerFixture {
     {
         BridgeStorageInspector(
             transfers: [],
+            waitingFile: nil,
             hasFiles: true,
             files: [
                 BridgeStorageInspectorFile(

@@ -697,28 +697,7 @@ extension PreviewData {
         }
         var transfers: [BridgeStorageInspectorTransfer] = []
         if let download {
-            // Core leaves out a zero count; the fixture's release has
-            // one image kept and one audio file downloading or waiting.
-            transfers.append(
-                .download(
-                    operation: download,
-                    summary: pinning
-                        ? [
-                            downloading
-                                ? transferCount(
-                                    "core.queue.pinning",
-                                    1,
-                                    .moving
-                                )
-                                : transferCount(
-                                    "core.queue.queued_to_pin",
-                                    1,
-                                    .waiting
-                                ),
-                            transferCount("core.queue.pinned", 1, .done),
-                        ] : nil
-                )
-            )
+            transfers.append(inspectorDownload(download))
         }
         if let output {
             transfers.append(.output(operation: output))
@@ -738,9 +717,33 @@ extension PreviewData {
         }
         return BridgeStorageInspector(
             transfers: transfers,
+            waitingFile: nil,
             hasFiles: row.release.fileCount > 0,
             files: files.map {
                 inspectorFile($0, upload: upload, download: pin($0))
+            }
+        )
+    }
+
+    /// The inspector's entry for `download`. While it waits or runs, its
+    /// summary counts the release's one image as kept and its one audio file
+    /// as downloading or waiting; core leaves out a zero count.
+    private static func inspectorDownload(_ download: BridgeDownloadOp)
+        -> BridgeStorageInspectorTransfer
+    {
+        let audio: (key: String, stage: BridgeTransferStage)? =
+            switch download.state {
+            case .active: ("core.queue.pinning", .moving)
+            case .queued: ("core.queue.queued_to_pin", .waiting)
+            case .failed: nil
+            }
+        return .download(
+            operation: download,
+            summary: audio.map {
+                [
+                    transferCount($0.key, 1, $0.stage),
+                    transferCount("core.queue.pinned", 1, .done),
+                ]
             }
         )
     }

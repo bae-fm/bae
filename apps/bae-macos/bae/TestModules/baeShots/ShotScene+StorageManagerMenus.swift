@@ -94,6 +94,7 @@ extension ShotScene {
             inspectors: [
                 "rel-row-1": BridgeStorageInspector(
                     transfers: [],
+                    waitingFile: nil,
                     hasFiles: true,
                     files: [
                         inspectorFile("01 Blue Room.flac", 34_100_000),
@@ -139,6 +140,7 @@ extension ShotScene {
                     detail: nil
                 )
             ],
+            waitingFile: nil,
             hasFiles: true,
             files: [
                 inspectorFile(changed, 38_200_000, problem: .originalChanged),

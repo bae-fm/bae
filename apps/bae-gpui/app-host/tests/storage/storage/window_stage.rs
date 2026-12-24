@@ -418,8 +418,12 @@ impl WindowStage {
 
     /// Owe the inspector's read of release `index`, which has no files.
     pub(super) fn owe_inspector(storage: &FakeStorage, index: usize) {
-        let value =
-            BridgeStorageInspector { transfers: Vec::new(), has_files: false, files: Vec::new() };
+        let value = BridgeStorageInspector {
+            transfers: Vec::new(),
+            waiting_file: None,
+            has_files: false,
+            files: Vec::new(),
+        };
         let answer = KeyedDetailDelivery { id: Some(id(index)), value: Some(value) };
         storage.inspector_read().owe(Ok(answer));
     }

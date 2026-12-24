@@ -8,7 +8,7 @@ use crate::types::{
     BridgePendingWait, BridgeStorageInspector, BridgeStorageInspectorTransfer,
     BridgeUploadFileState,
 };
-use bae_bridge_shared::{BridgeReleaseUpload, BridgeTransferCount};
+use bae_bridge_shared::{BridgeReleaseUpload, BridgeTransferCount, BridgeUploadStep};
 use bae_records::release_storage::ReleaseStorage;
 use bae_store::{at_most_one, DbError, Store};
 use bae_transfers::file_downloads::FileDownloadStage;
@@ -173,9 +173,11 @@ pub(crate) fn problem(record: Option<coven::PendingRecord>) -> Option<BridgeFile
 
 /// What the inspector shows of the release beside its files: its entry in each
 /// queue that holds one, downloads first, then exports, then its files waiting
-/// to upload, then its failed move; and whether it has a file.
+/// to upload, then its failed move; the file its upload waits for; and whether
+/// it has a file.
 struct InspectedTransfers {
     transfers: Vec<BridgeStorageInspectorTransfer>,
+    waiting_file: Option<String>,
     has_files: bool,
 }
 
@@ -199,13 +201,15 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
     if let Some(output) = output {
         transfers.push(BridgeStorageInspectorTransfer::Output { operation: output.record()? });
     }
+    let mut waiting_file = None;
     if let Some(upload) = storage.upload()? {
-        transfers.push(BridgeStorageInspectorTransfer::Upload {
-            release: release.clone(),
-            upload: BridgeReleaseUpload::from_core(
-                bae_views::album_detail::ReleaseUpload::from_raw(upload),
-            ),
-        });
+        let upload = BridgeReleaseUpload::from_core(
+            bae_views::album_detail::ReleaseUpload::from_raw(upload),
+        );
+        if let BridgeUploadStep::WaitingForFile { file_name } = &upload.step {
+            waiting_file = Some(file_name.clone());
+        }
+        transfers.push(BridgeStorageInspectorTransfer::Upload { release: release.clone(), upload });
     }
     if let Some((changed, detail)) = storage.failed_move() {
         transfers.push(BridgeStorageInspectorTransfer::MoveFailed {
@@ -214,7 +218,7 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
             detail: detail.map(str::to_string),
         });
     }
-    Ok(InspectedTransfers { transfers, has_files })
+    Ok(InspectedTransfers { transfers, waiting_file, has_files })
 }
 
 fn file_count(storage: &ReleaseStorage) -> Result<u64, DbError> {
@@ -275,9 +279,10 @@ fn inspector_of(
     let Some(row) = at_most_one::<InspectedReleaseParams, _>(release)? else {
         return Ok(None);
     };
-    let InspectedTransfers { transfers, has_files } = transfers_of(release_id, row)?;
+    let InspectedTransfers { transfers, waiting_file, has_files } = transfers_of(release_id, row)?;
     Ok(Some(BridgeStorageInspector {
         transfers,
+        waiting_file,
         has_files,
         files: InspectedFilesRow::records(files)?,
     }))

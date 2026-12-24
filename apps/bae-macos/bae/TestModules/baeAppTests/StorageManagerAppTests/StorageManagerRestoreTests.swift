@@ -127,6 +127,7 @@ struct StorageManagerRestoreTests {
         }
         return BridgeStorageInspector(
             transfers: upload.map { [$0] } ?? [],
+            waitingFile: missing,
             hasFiles: true,
             files: []
         )

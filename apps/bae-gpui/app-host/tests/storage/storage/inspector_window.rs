@@ -211,7 +211,16 @@ pub(super) fn inspector(
     transfers: Vec<BridgeStorageInspectorTransfer>,
     files: Vec<BridgeStorageInspectorFile>,
 ) -> BridgeStorageInspector {
-    BridgeStorageInspector { transfers, has_files: true, files }
+    BridgeStorageInspector { transfers, waiting_file: None, has_files: true, files }
+}
+
+/// The release while its upload waits for the file `missing`.
+pub(super) fn waiting_for(
+    missing: &str,
+    files: Vec<BridgeStorageInspectorFile>,
+) -> BridgeStorageInspector {
+    let transfers = vec![upload(Some(missing))];
+    BridgeStorageInspector { waiting_file: Some(missing.into()), ..inspector(transfers, files) }
 }
 
 /// The release's pin in `state`, with its counts while it waits or runs.
