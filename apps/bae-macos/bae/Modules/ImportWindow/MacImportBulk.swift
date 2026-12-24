@@ -117,13 +117,15 @@ struct MacImportSeveral: View {
     }
 
     private var groupedList: some View {
-        let groups = drawnGroups
+        let previousGroups = [nil] + offers.map(\.group)
         return VStack(spacing: 0) {
-            ForEach(groups, id: \.self) { group in
-                if group != groups.first {
+            ForEach(zip(offers, previousGroups).map(FollowingOffer.init)) {
+                following in
+                let offer = following.offer
+                if following.startsGroup && following.previousGroup != nil {
                     MacDivider()
                 }
-                if let title = group.title {
+                if following.startsGroup, let title = offer.group.title {
                     MacEyebrow(title)
                         .padding(.top, ThemeSpace.related)
                         .padding(
@@ -133,18 +135,16 @@ struct MacImportSeveral: View {
                         .padding(.bottom, ThemeSpace.line)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                ForEach(rows(in: group)) { offer in
-                    MacBulkActionRow(
-                        offer: offer,
-                        importDestination: offer.action == .import
-                            && showsStorageChoices ? importDestination : nil,
-                        onSelectDestination: onSelectDestination
-                    ) { onPerform(offer) }
-                    // A running action leaves the rows as they are, and takes
-                    // no second one.
-                    .allowsHitTesting(!isRunning)
-                    .disabled(!offer.enabled)
-                }
+                MacBulkActionRow(
+                    offer: offer,
+                    importDestination: offer.action == .import
+                        && showsStorageChoices ? importDestination : nil,
+                    onSelectDestination: onSelectDestination
+                ) { onPerform(offer) }
+                // A running action leaves the rows as they are, and takes no
+                // second one.
+                .allowsHitTesting(!isRunning)
+                .disabled(!offer.enabled)
             }
         }
         .background(Theme.hover)
@@ -154,19 +154,20 @@ struct MacImportSeveral: View {
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         }
     }
+}
 
-    /// The groups of the offers, in the order core sends the offers.
-    var drawnGroups: [BridgeCandidateActionGroup] {
-        offers.reduce(into: []) { groups, offer in
-            if groups.last != offer.group { groups.append(offer.group) }
-        }
-    }
+/// An offer as the card's walk reaches it, after the offer before it.
+private struct FollowingOffer: Identifiable {
+    let offer: ImportCandidateActionOffer
+    /// The group of the offer before this one; `nil` for the first offer.
+    let previousGroup: BridgeCandidateActionGroup?
 
-    /// The group's rows, in the order the selection offers them.
-    func rows(in group: BridgeCandidateActionGroup)
-        -> [ImportCandidateActionOffer]
-    {
-        offers.filter { $0.group == group }
+    var startsGroup: Bool { offer.group != previousGroup }
+
+    /// A group's first row goes by its group, so the title above it stays when
+    /// another action comes first in the group.
+    var id: AnyHashable {
+        startsGroup ? AnyHashable(offer.group) : AnyHashable(offer.action)
     }
 }
 
