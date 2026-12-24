@@ -1,5 +1,6 @@
 #![cfg(all(debug_assertions, target_os = "linux"))]
 
+mod add_library_tests;
 mod app_delegate_tests;
 mod app_menu_tests;
 mod app_shell;

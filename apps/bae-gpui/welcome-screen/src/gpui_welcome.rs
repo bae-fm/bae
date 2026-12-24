@@ -50,11 +50,22 @@ pub struct GpuiWelcomeContext {
     pub load_error: Option<LoadError>,
     /// The restore the screen asks for over its list, which the app chose.
     pub restore: Option<LibraryRestore>,
+    /// The library open under the screen's sheet, which the screen offers no removal of.
+    pub open_library: Option<String>,
     /// Where a setup step's progress that can't be read is logged.
     pub feed_failed: fn(BridgeError),
     pub theme: Entity<GpuiWindowTheme>,
     pub strings: Entity<Strings>,
     pub stack: Entity<Presentations>,
+}
+
+/// What a command of the app's menu shows on the welcome screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AddLibrary {
+    /// The libraries, with each way to add one.
+    Choices,
+    ScanCode,
+    EnterCode,
 }
 
 /// What the welcome screen asks the app to do.
@@ -68,7 +79,7 @@ pub enum WelcomeEvent<P> {
     ResetFromCloud(String),
     /// Finish the reset or restore of the library's copy that stopped partway.
     FinishReplacement(String, BridgeReplacedBy),
-    /// The restore the app asked for was left.
+    /// The restore the app asked for, or the sheet the screen is in, was left.
     Left,
 }
 
@@ -162,6 +173,26 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         };
         view.removals_changed(cx);
         view
+    }
+
+    /// Whether the screen shows its libraries and choices, and no step that adds a library.
+    pub fn offers_choices(&self) -> bool {
+        self.flow.is_none()
+    }
+
+    /// Show what a command of the app's menu asks for.
+    pub fn show_adding(&mut self, adding: AddLibrary, window: &mut Window, cx: &mut Context<Self>) {
+        match adding {
+            AddLibrary::Choices => {}
+            AddLibrary::ScanCode => self.show_code(AddCodeStart::Scan, window, cx),
+            AddLibrary::EnterCode => self.show_code(AddCodeStart::Enter, window, cx),
+        }
+        cx.notify();
+    }
+
+    /// Leave the sheet the screen is in.
+    pub fn leave(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(WelcomeEvent::Left);
     }
 
     fn removals_changed(&mut self, cx: &mut Context<Self>) {
@@ -489,6 +520,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             unfinished,
             running: self.running.as_ref().map(|run| (run.library_id.clone(), run.view.clone())),
             busy: removals.progress().is_some(),
+            open_library: context.open_library.clone(),
             choose,
             stack: context.stack.clone(),
             theme,

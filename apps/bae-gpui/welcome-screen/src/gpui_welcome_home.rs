@@ -55,6 +55,8 @@ pub struct GpuiWelcomeHome {
     pub running: Option<(String, Entity<GpuiProgressContainer>)>,
     /// Whether a removal runs, which turns the screen's controls off.
     pub busy: bool,
+    /// The library open under the screen's sheet, which the list offers no removal of.
+    pub open_library: Option<String>,
     pub choose: WelcomeChoose,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
@@ -143,6 +145,7 @@ impl RenderOnce for GpuiWelcomeHome {
                 if has_libraries || self.unreadable_installation.is_some() {
                     column.push(
                         GpuiWelcomeLibraryList {
+                            open_library: self.open_library.clone(),
                             libraries,
                             open_failure: self.load_error.filter(|_| in_list),
                             unreadable_installation: self.unreadable_installation,

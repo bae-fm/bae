@@ -60,6 +60,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     pub(super) fn make_welcome(
         &self,
         restore: Option<LibraryRestore>,
+        open_library: Option<String>,
         cx: &mut Context<Self>,
     ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
         let services = self.lifecycle.services.as_ref()?;
@@ -69,6 +70,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             computer: services.computer.clone(),
             load_error: self.lifecycle.load_error.read(cx).clone(),
             restore,
+            open_library,
             feed_failed: log_feed_failure,
             theme: self.theme.clone(),
             strings: self.strings.clone(),
@@ -80,7 +82,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         Some((welcome, events))
     }
 
-    fn welcome_asked(&mut self, event: &WelcomeEvent<H::Prepared>, cx: &mut Context<Self>) {
+    pub(super) fn welcome_asked(
+        &mut self,
+        event: &WelcomeEvent<H::Prepared>,
+        cx: &mut Context<Self>,
+    ) {
         match event {
             WelcomeEvent::Open(id) => self.request(LibraryRequest::Open(id.clone()), cx),
             WelcomeEvent::Created(prepared, warning) => self

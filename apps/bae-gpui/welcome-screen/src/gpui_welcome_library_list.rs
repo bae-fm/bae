@@ -43,6 +43,8 @@ pub struct GpuiWelcomeLibraryList {
     pub running: Option<(String, Entity<GpuiProgressContainer>)>,
     /// Whether a removal runs, which turns the other rows off.
     pub disabled: bool,
+    /// The library that is open, whose row offers no removal.
+    pub open_library: Option<String>,
     pub choose: WelcomeChoose,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
@@ -147,20 +149,21 @@ impl GpuiWelcomeLibraryList {
             .read(cx)
             .clone();
         let entries = self.menu_entries(library, &more_anchor);
+        let is_open = self.is_open(library);
         let control = if running.is_some() {
             let spinner = GpuiSpinner::unnamed(self.strings.read(cx), self.theme);
-            div()
+            let spinner = div()
                 .size(ThemeSize::HIT_TARGET)
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(spinner)
-                .into_any_element()
+                .child(spinner);
+            Some(spinner.into_any_element())
         } else if matches!(library.state, BridgeLibraryState::NameUnreadable) {
-            self.remove_button(library, window, cx)
+            (!is_open).then(|| self.remove_button(library, window, cx))
         } else {
             let more = self.more_menu(more_id, more_focus, entries.clone(), enabled, cx);
-            div().relative().child(more).child(more_anchor.record()).into_any_element()
+            Some(div().relative().child(more).child(more_anchor.record()).into_any_element())
         };
         let note = running.is_none().then_some(line.clone()).flatten();
         let row = GpuiRow {
@@ -172,7 +175,7 @@ impl GpuiWelcomeLibraryList {
             strong: true,
             enabled,
             press,
-            controls: vec![control],
+            controls: control.into_iter().collect(),
             ..GpuiRow::new(title)
         };
         let view = div()
@@ -187,9 +190,15 @@ impl GpuiWelcomeLibraryList {
         menu.attach(view).into_any_element()
     }
 
+    /// Whether `library` is the one that is open.
+    fn is_open(&self, library: &BridgeLibrary) -> bool {
+        self.open_library.as_deref() == Some(library.id.as_str())
+    }
+
     /// The row's menu: what finishes a removal that stopped partway, Details for a library that
-    /// opens, then its removal.
+    /// opens, then its removal, which the open library has none of.
     fn menu_entries(&self, library: &BridgeLibrary, anchor: &AnchorBounds) -> MenuLines {
+        let is_open = self.is_open(library);
         let (library, anchor) = (library.clone(), anchor.clone());
         let (choose, strings) = (self.choose.clone(), self.strings.clone());
         Rc::new(move |cx| {
@@ -238,9 +247,11 @@ impl GpuiWelcomeLibraryList {
                 }
                 BridgeLibraryState::Unreadable { .. } | BridgeLibraryState::NameUnreadable => {}
             }
-            let title = RemovalEnding::of(&library).menu_item(strings);
-            let library = library.clone();
-            entries.push(item(title, Rc::new(move || WelcomeChoice::Remove(library.clone()))));
+            if !is_open {
+                let title = RemovalEnding::of(&library).menu_item(strings);
+                let library = library.clone();
+                entries.push(item(title, Rc::new(move || WelcomeChoice::Remove(library.clone()))));
+            }
             entries
         })
     }

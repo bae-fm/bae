@@ -307,3 +307,31 @@ pub fn open_listed_library_from_welcome() -> WorkBudget {
          answers",
     )
 }
+
+/// A command that opens the sheet that adds a library over the open one.
+pub fn add_library_sheet_opens() -> WorkBudget {
+    WorkBudget::discrete("add_library_sheet_opens").allow_draws(
+        5,
+        "GPUI draws the sheet, then the welcome's answers to its reads of the libraries and of \
+         what is under way",
+    )
+}
+
+/// Escape on the sheet that adds a library.
+pub fn add_library_sheet_closes() -> WorkBudget {
+    WorkBudget::discrete("add_library_sheet_closes")
+}
+
+/// A command that the welcome runs, with no library open.
+pub fn add_library_from_welcome() -> WorkBudget {
+    WorkBudget::discrete("add_library_from_welcome")
+        .allow_draws(4, "The step's first frame and its reads' answers")
+}
+
+/// *Create* in the sheet's name step, which makes the library and opens it.
+pub fn create_library_from_sheet() -> WorkBudget {
+    WorkBudget::discrete("create_library_from_sheet").allow_draws(
+        17,
+        "The create and the open show their steps, then each of the library's first answers",
+    )
+}

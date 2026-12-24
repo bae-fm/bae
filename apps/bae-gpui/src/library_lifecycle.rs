@@ -48,6 +48,7 @@ use crate::{
     RootView,
 };
 
+mod add_library;
 mod closing;
 use closing::WindowClose;
 #[cfg(all(feature = "dev-reset", unix))]
@@ -60,6 +61,8 @@ mod panel_openers;
 mod setup_screens;
 mod window_limits;
 mod window_menu_bar;
+
+pub(crate) use add_library::AddLibrarySheet;
 
 #[derive(Debug, thiserror::Error)]
 #[error("The library host has not started")]
@@ -533,16 +536,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
         // A welcome screen lasts as long as the screen that shows it.
         self.welcome = match (&screen, &self.lifecycle.service) {
-            (AppScreen::Home, None) => self.make_welcome(None, cx),
+            (AppScreen::Home, None) => self.make_welcome(None, None, cx),
             (AppScreen::RestoreRequired { library_id }, _) => {
-                self.make_welcome(Some(LibraryRestore::Over(library_id.clone())), cx)
+                self.make_welcome(Some(LibraryRestore::Over(library_id.clone())), None, cx)
             }
             (AppScreen::RestoreUnfinished { library_id }, _) => {
-                self.make_welcome(Some(LibraryRestore::Finish(library_id.clone())), cx)
+                self.make_welcome(Some(LibraryRestore::Finish(library_id.clone())), None, cx)
             }
             _ => None,
         };
         self.screen = screen;
+        if !matches!(self.screen, AppScreen::Home) {
+            self.close_add_library(cx);
+        }
         cx.notify();
         self.deliver_opens(cx);
         // The screen changes without its window at hand.

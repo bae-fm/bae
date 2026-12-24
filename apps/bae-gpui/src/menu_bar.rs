@@ -209,7 +209,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 
     /// Whether `command` can be used now.
     fn enabled(&self, command: &MenuCommand, window: &Window, cx: &App) -> bool {
-        let handled = || self.parts.handlers.of(command).is_some();
+        let handled = || self.parts.handlers.of(command, cx).is_some();
         let library = || self.parts.library.as_ref();
         let opens = || self.parts.handlers.opens_libraries().is_some();
         match command {
@@ -313,7 +313,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             | MenuCommand::OpenLibraryFolder
             | MenuCommand::RenameLibrary
             | MenuCommand::GoToNowPlaying => {
-                let handler = self.parts.handlers.of(&command).expect("the command is on").clone();
+                let handler = self.parts.handlers.of(&command, cx).expect("the command is on");
+                let handler = handler.clone();
                 handler(window, cx);
             }
             command => {

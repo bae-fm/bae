@@ -23,7 +23,7 @@ mod library_removal_alerts;
 mod welcome_choice;
 
 pub use gpui_welcome::{
-    welcome_element, GpuiWelcome, GpuiWelcomeContext, LibraryRestore, WelcomeEvent,
+    welcome_element, AddLibrary, GpuiWelcome, GpuiWelcomeContext, LibraryRestore, WelcomeEvent,
 };
 pub use gpui_welcome_actions::GpuiWelcomeActions;
 pub use gpui_welcome_bootstrap_status::reset_progress;

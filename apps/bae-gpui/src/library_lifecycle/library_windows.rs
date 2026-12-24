@@ -42,6 +42,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// name, and the companion windows' pages.
     pub(super) fn library_changed(&mut self, cx: &mut Context<Self>) {
         self.rename_read = Task::ready(());
+        // The sheets close with the library, and the welcome of one of them with it.
+        self.add_library = None;
         cx.emit(LibraryChanged);
         let (window, presentations) = (self.window, self.presentations.clone());
         cx.defer(move |cx| {

@@ -91,6 +91,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             .then(|| DAMAGED_JOIN.to_owned()),
         running: removing.then(|| (first, leaving(window, cx))),
         disabled: removing,
+        open_library: None,
         libraries: listed,
         choose: choose(),
         stack,

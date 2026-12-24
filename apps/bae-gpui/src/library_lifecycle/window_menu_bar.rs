@@ -7,6 +7,7 @@ use bae_gpui_bae_kit_views::Presentations;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_services::desktop_services::DesktopServices;
+use bae_gpui_welcome_screen::AddLibrary;
 use gpui::{App, Context, Entity, WeakEntity, Window};
 
 use super::HostServices;
@@ -31,8 +32,25 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Adds to `handlers` the commands that the app carries out whether or not a library is open.
     pub(super) fn app_menu_handlers(handlers: MenuHandlers, cx: &Context<Self>) -> MenuHandlers {
         let root = cx.weak_entity();
-        let handlers =
+        let mut handlers =
             on_root(handlers, &root, MenuCommand::Settings, |root, _, cx| root.show_settings(cx));
+        for (command, adding) in [
+            (MenuCommand::NewLibrary, AddLibrary::Choices),
+            (MenuCommand::ScanCode, AddLibrary::ScanCode),
+            (MenuCommand::EnterCode, AddLibrary::EnterCode),
+        ] {
+            let (asked, run) = (root.clone(), root.clone());
+            handlers = handlers.on_while(
+                command,
+                move |cx| {
+                    asked.upgrade().is_some_and(|root| root.read(cx).can_add_library(adding, cx))
+                },
+                move |window, cx| {
+                    // A released view has no window to add a library in.
+                    drop(run.update(cx, |root, cx| root.add_library(adding, window, cx)));
+                },
+            );
+        }
         handlers.open_library(move |id, _, cx| {
             // A released view has no library to switch from.
             drop(root.update(cx, |root, cx| {

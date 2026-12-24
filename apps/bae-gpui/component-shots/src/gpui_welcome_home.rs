@@ -70,6 +70,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         setup_error: None,
         unfinished: None,
         busy: removing,
+        open_library: None,
         choose: choose(),
         stack,
         theme,

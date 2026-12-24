@@ -124,6 +124,8 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     welcome: Option<(Entity<GpuiWelcome<H>>, Subscription)>,
     /// The menu bar of the screens that show no library, once the library host has started.
     setup_bar: Option<Entity<menu_bar::GpuiMenuBarContainer<H::Handle>>>,
+    /// The sheet over the open library's window that adds a library.
+    add_library: Option<library_lifecycle::AddLibrarySheet<H>>,
     lifecycle: LibraryLifecycle<H>,
     retry_focus: FocusHandle,
     _theme_observer: Subscription,
@@ -565,6 +567,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 screen: opening,
                 welcome: None,
                 setup_bar: None,
+                add_library: None,
                 lifecycle: LibraryLifecycle::new(cx),
                 retry_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
