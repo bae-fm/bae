@@ -62,6 +62,7 @@ async fn open_app(
             BuildStamp { version: "0.0-dev", revision: None },
             FirstRequest::Discover,
             None,
+            Default::default(),
         )
     })
     .await

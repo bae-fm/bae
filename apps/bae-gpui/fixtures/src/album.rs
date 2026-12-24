@@ -4,12 +4,16 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumHead, BridgeAlbumRating, BridgeCurrentTrackState, BridgeDurationClock,
-    BridgePersonLink, BridgeReleaseName, BridgeTrack, BridgeTrackGroup, BridgeTrackRating,
+    BridgePersonLink, BridgeReleaseName, BridgeStars, BridgeTrack, BridgeTrackGroup,
+    BridgeTrackRating,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_album_page, FakeBridgeHost};
 
-use crate::main_window::{self, ALBUM, ALBUM_ID, PLAYING_TRACK_ID, RELEASE_ID};
+use crate::{
+    main_window::{self, ALBUM, ALBUM_ID, PLAYING_TRACK_ID, RELEASE_ID},
+    playlists,
+};
 
 /// The titles and lengths in seconds of [`ALBUM`]'s tracks.
 const TRACKS: [(&str, u64); 10] = [
@@ -28,17 +32,35 @@ const TRACKS: [(&str, u64); 10] = [
 /// The main window's library with the page of its open album.
 pub fn library() -> FakeBridgeHost {
     let mut library = main_window::library();
-    library.albums.page = Some(Arc::new(page()));
+    library.albums.page = Some(Arc::new(page(|_| BridgeTrackRating::Hidden)));
     FakeBridgeHost::with_library(library)
 }
 
-fn page() -> AlbumDetail {
+/// The main window's library with the person's playlists and the page of its open album, whose
+/// tracks the person rates by stars.
+pub fn rated_library() -> FakeBridgeHost {
+    let mut library = main_window::library();
+    playlists::give(&mut library);
+    library.albums.page = Some(Arc::new(page(|number| {
+        let mine = match number {
+            1 => Some(BridgeStars::Five),
+            4 => Some(BridgeStars::Four),
+            7 => Some(BridgeStars::Three),
+            _ => None,
+        };
+        BridgeTrackRating::Stars { mine }
+    })));
+    FakeBridgeHost::with_library(library)
+}
+
+/// The album's page, each track rated as `rating` says of its number.
+fn page(rating: impl Fn(u32) -> BridgeTrackRating) -> AlbumDetail {
     let mut album = main_window::grid_album(ALBUM);
     let artist = &mut album.artist_line.names[0];
     artist.link = Some(BridgePersonLink::Artist { id: "artist-mara-quill".into() });
     let cover = album.cover.clone();
     let name = BridgeReleaseName::Named { name: "CD".into() };
-    let tracks = TRACKS.iter().zip(1..).map(|(&(title, seconds), number)| {
+    let tracks = TRACKS.iter().zip(1u32..).map(|(&(title, seconds), number)| {
         let id = format!("track-{number}");
         let current = (id == PLAYING_TRACK_ID).then_some(BridgeCurrentTrackState::Playing);
         BridgeTrack {
@@ -47,7 +69,7 @@ fn page() -> AlbumDetail {
             duration_clock: BridgeDurationClock::of_length(seconds * 1000),
             display_artist: None,
             position_text: number.to_string(),
-            rating: BridgeTrackRating::Hidden,
+            rating: rating(number),
             current,
         }
     });

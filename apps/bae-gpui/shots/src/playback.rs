@@ -62,7 +62,7 @@ fn side_ended_no_pause(
 
 fn track_menu(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     grid(renderer, name, board, fixture::library(), |hands| {
-        hands.press_secondary_at(point(px(90.), px(720.)))?;
+        hands.press_secondary_at(point(px(90.), px(714.5)))?;
         hands.hover("Go to album")
     })
 }

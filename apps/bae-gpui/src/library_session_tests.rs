@@ -221,7 +221,19 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     root.update(cx, |root, cx| {
         let report_screen = Rc::new(|_| {});
         let first = FirstRequest::Discover;
-        root.load_host(host.clone(), sorts, restore, report_screen, computer, TEST_BUILD, first, cx)
+        let problems = Default::default();
+        let host = host.clone();
+        root.load_host(
+            host,
+            sorts,
+            restore,
+            report_screen,
+            computer,
+            TEST_BUILD,
+            first,
+            problems,
+            cx,
+        )
     });
     let (first_id, first_window) = library_window(&root, None, cx).await;
     expect_name(&root, "First fixture", cx).await;

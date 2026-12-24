@@ -77,7 +77,7 @@ pub(crate) fn give(library: &mut FakeLibrary) {
     };
     let page = FakePlaylistPage {
         head: BridgePlaylistHead { summary, empty: false },
-        entries: ENTRIES.iter().enumerate().map(entry).collect(),
+        entries: (0..ENTRIES.len()).map(entry).collect(),
     };
     library.playlists.pages = Arc::new(HashMap::from([(LATE_NIGHT.to_owned(), page)]));
 }
@@ -98,9 +98,9 @@ fn card((id, name, tracks, sharing, albums): Listed) -> BridgePlaylistCard {
     }
 }
 
-fn entry(
-    (index, &(title, artist, album, minutes, seconds)): (usize, &Entry),
-) -> BridgePlaylistEntryRow {
+/// Late night's track `index` as a list shows it, which the history boards show too.
+pub(crate) fn listed_track(index: usize) -> BridgeListedTrack {
+    let (title, artist, album, minutes, seconds) = ENTRIES[index];
     let display = BridgeTrackDisplay {
         title: title.into(),
         artist_line: credit(artist),
@@ -109,18 +109,20 @@ fn entry(
         album_title: album.into(),
         cover_image: Some(cover(album)),
     };
-    let duration_clock = BridgeDurationClock { negative: false, hours: None, minutes, seconds };
-    let track = BridgeListedTrack {
+    BridgeListedTrack {
         track_id: format!("entry-track-{index}"),
         display,
-        duration_clock,
+        duration_clock: BridgeDurationClock { negative: false, hours: None, minutes, seconds },
         duration_ms: u64::from(minutes * 60 + seconds) * 1_000,
         // The boards rate the first track five stars.
         rating: BridgeTrackRating::Stars { mine: (index == 0).then_some(BridgeStars::Five) },
-    };
+    }
+}
+
+fn entry(index: usize) -> BridgePlaylistEntryRow {
     BridgePlaylistEntryRow {
         position_id: format!("position-{index}"),
-        track_row: BridgeTrackRow { track, current: None },
+        track_row: BridgeTrackRow { track: listed_track(index), current: None },
         number: index as u64 + 1,
         can_move_up: index > 0,
         can_move_down: index < ENTRIES.len() - 1,

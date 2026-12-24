@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     album_search_rows, AlbumSearchOpener, CandidateIdentifyReads, DeviceTimeZone, ImageCore,
     ImportAnswer, ImportCandidateQueries, ImportListHandle, ImportPictureReads,
-    InvalidCandidateQueries, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
+    InvalidCandidateQueries, LaunchProblems, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
     PlaybackSources, PreparedLibrary, StorageManagerReads, StorageReads, SyncSources,
     TransferSources,
 };
@@ -37,6 +37,8 @@ pub struct FakeBridgeHost {
     pub finish_removal: Result<(), BridgeError>,
     pub removals: crate::FakeLibraryRemovals,
     pub bootstrap: crate::FakeBootstrap,
+    /// What the app's launch found wrong.
+    pub launch_problems: LaunchProblems,
     pub(super) creations: crate::library_setup::FakeLibraryCreations,
     lost_discovery: OnceLock<BridgeError>,
 }
@@ -51,6 +53,7 @@ impl FakeBridgeHost {
             finish_removal: Ok(()),
             removals: crate::FakeLibraryRemovals::default(),
             bootstrap: crate::FakeBootstrap::default(),
+            launch_problems: LaunchProblems::default(),
             creations: Default::default(),
             lost_discovery: Default::default(),
         }

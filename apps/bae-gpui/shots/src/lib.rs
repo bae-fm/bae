@@ -1,9 +1,12 @@
 //! The runner that writes GPUI shots for the selected shard.
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod activity;
 mod album;
+mod history;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod playback;
+mod playlists;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
@@ -64,8 +67,11 @@ pub fn take() -> gpui::Result<()> {
             welcome_opening::SCENES
                 .into_iter()
                 .chain(welcome_screen::SCENES)
+                .chain(activity::SCENES)
                 .chain(album::SCENES)
+                .chain(history::SCENES)
                 .chain(playback::SCENES)
+                .chain(playlists::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
                 .chain(storage::SCENES)
                 .chain(updates::SCENES)

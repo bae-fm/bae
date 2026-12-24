@@ -174,6 +174,15 @@ impl SceneHands<'_> {
         self.settle_with(None)
     }
 
+    /// Asks the window for the library `id`, as choosing it does, and waits for the app to
+    /// settle.
+    pub fn switch_library(&mut self, id: &str) -> gpui::Result<()> {
+        self.window
+            .update(self.cx, |root, _, cx| root.switch_library(id.into(), cx))?
+            .map_err(std::io::Error::other)?;
+        self.settle()
+    }
+
     /// Makes the window the one the person works in, which its title bar shows, and waits
     /// for the app to settle.
     pub fn activate_window(&mut self) -> gpui::Result<()> {
@@ -345,6 +354,7 @@ impl FakeApp {
             let settling = Settling::install(cx, host.line.clone());
             let updates = updates(cx);
             let theme = GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light);
+            let launch_problems = host.launch_problems.clone();
             let opening = open_window_with_host(
                 cx,
                 theme,
@@ -360,6 +370,7 @@ impl FakeApp {
                 build,
                 first,
                 updates,
+                launch_problems,
             );
             (counter, settling, opening)
         });
@@ -420,6 +431,7 @@ impl FakeApp {
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
         let sorts = BrowseSortPreferences::new(settings.path());
+        let launch_problems = fixture.launch_problems.clone();
         let host = Arc::new(fixture);
         let app_host = host.clone();
         let restore = GpuiRestorePreference::open(settings.path());
@@ -438,6 +450,7 @@ impl FakeApp {
                 DEVELOPMENT_BUILD,
                 FirstRequest::Discover,
                 None,
+                launch_problems,
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -642,6 +655,7 @@ impl FakeApp {
     {
         let mut cx = renderer.context();
         let line = host.line.clone();
+        let launch_problems = host.launch_problems.clone();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let look = BaeShotLook::SCREEN;
         let settings = crate::settings_directory();
@@ -664,6 +678,7 @@ impl FakeApp {
                 DEVELOPMENT_BUILD,
                 FirstRequest::Discover,
                 None,
+                launch_problems,
             )
         });
         let main = cx.open_window(board.viewport(), root)?;

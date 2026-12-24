@@ -80,7 +80,9 @@ pub fn side_ended(counts_down: bool) -> FakeLibrary {
 /// The library while it plays on the Living Room receiver, which takes a volume from bae
 /// where `takes_volume`, with the two other receivers found.
 pub fn casting(takes_volume: bool) -> FakeLibrary {
-    let library = library();
+    let mut library = library();
+    // The receiver fetches the track, so the bar shows no download of it.
+    library.buffered = Vec::new();
     let receivers = [
         ("Living Room", BridgeRendererKind::Cast, "192.0.2.10", true),
         ("Den receiver", BridgeRendererKind::Dlna, "192.0.2.11", false),

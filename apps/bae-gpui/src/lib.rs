@@ -83,6 +83,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeHost, CauseChain,
 };
+#[cfg(any(test, feature = "test-utils"))]
+use bae_gpui_bae_kit_services::LaunchProblems;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow, ToggleWindowMaximized},
@@ -356,6 +358,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     build: BuildStamp,
     first: FirstRequest,
     updates: Updates,
+    problems: LaunchProblems,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(
         cx,
@@ -370,6 +373,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         build,
         first,
         updates,
+        problems,
     );
     main_window::open(cx, root)
 }
@@ -404,6 +408,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     build: BuildStamp,
     first: FirstRequest,
     updates: Updates,
+    problems: LaunchProblems,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -416,7 +421,17 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         updates,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         move |root, _, cx| {
-            root.load_host(host, sorts, restore, report_screen, computer, build, first, cx)
+            root.load_host(
+                host,
+                sorts,
+                restore,
+                report_screen,
+                computer,
+                build,
+                first,
+                problems,
+                cx,
+            )
         },
     )
 }

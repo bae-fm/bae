@@ -462,10 +462,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         computer: ThisComputer,
         build: BuildStamp,
         first: FirstRequest,
+        problems: LaunchProblems,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
-        let problems = LaunchProblems::default();
         let services = HostServices::new(
             host,
             reporter,

@@ -109,6 +109,7 @@ fn native_app_child() {
                 build,
                 FirstRequest::Discover,
                 None,
+                Default::default(),
             );
 
             if wayland {
