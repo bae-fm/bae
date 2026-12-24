@@ -9498,6 +9498,14 @@
    "x": 0,
    "y": 480
   },
+  "gpui.settings.appearance.unread.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Appearance, saved choices not read",
+   "w": 690,
+   "x": 3080,
+   "y": 480
+  },
   "gpui.settings.window.library-offline.dc.html": {
    "h": 600,
    "page": "gpui-settings",
@@ -14339,6 +14347,7 @@
   "gpui.album.save-as.edit-formats-added.dc.html",
   "gpui.album.save-as.new-format-chosen.dc.html",
   "gpui.settings.appearance.dc.html",
+  "gpui.settings.appearance.unread.dc.html",
   "gpui.settings.window.library-offline.dc.html",
   "gpui.settings.window.sync-problem.dc.html",
   "gpui.settings.about.dc.html",
