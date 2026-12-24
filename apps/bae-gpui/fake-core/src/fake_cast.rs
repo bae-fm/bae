@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::Cast;
 
-use crate::{host::FakeSettings, OwedAnswers};
+use crate::{FakeSettings, OwedAnswers};
 
 /// A code the receiver asks for.
 pub struct FakeCode {

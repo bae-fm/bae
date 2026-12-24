@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::importer::Importer;
 
-use crate::{host::FakeSettings, FakeAnswers, FakeLibrary, OwedAnswers, PullQueue};
+use crate::{FakeAnswers, FakeLibrary, FakeSettings, OwedAnswers, PullQueue};
 
 /// The import flow's calls. Each call is recorded on the line under its bridge call's name, and
 /// answers once the test hands it on: it succeeds unless the test gave another answer. The import

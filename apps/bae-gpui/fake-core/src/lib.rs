@@ -19,6 +19,8 @@ mod fake_preview_audio;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_queue;
 #[cfg(any(test, feature = "test-utils"))]
+mod fake_settings;
+#[cfg(any(test, feature = "test-utils"))]
 mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 mod history;
@@ -84,6 +86,7 @@ pub use {
     fake_playlists::{FakePlaylistPage, FakePlaylists},
     fake_preview_audio::FakePreviewAudio,
     fake_queue::FakeQueue,
+    fake_settings::FakeSettings,
     fixtures::*,
     history::FakeHistory,
     host::*,
