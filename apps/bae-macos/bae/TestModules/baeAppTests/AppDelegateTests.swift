@@ -1,8 +1,10 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// Covers the `AppDelegate` transitions that don't require a live library.
@@ -93,6 +95,46 @@ struct AppDelegateTests {
     @Test("the installed application adopts the regular activation policy")
     func applicationAdoptsRegularPolicy() {
         #expect(AppRuntime.application.activationPolicy == .regular)
+    }
+
+    /// The process ends once `applicationWillTerminate` returns, so the
+    /// telemetry still buffered goes out there.
+    @Test("a quit sends the buffered telemetry")
+    func quitSendsBufferedTelemetry() {
+        let host = FakeBridgeHost()
+        defer { host.line.close() }
+        let delegate = delegate(over: host)
+
+        delegate.applicationWillTerminate(
+            Notification(name: NSApplication.willTerminateNotification)
+        )
+
+        #expect(host.line.calls.all.map(\.name) == ["flushTelemetry"])
+    }
+
+    /// An offline Mac still quits: the failed send is logged, and the method
+    /// returns.
+    @Test("a quit goes on when the telemetry does not go out")
+    func quitGoesOnWhenTelemetryStaysUnsent() throws {
+        let host = FakeBridgeHost()
+        defer { host.line.close() }
+        let delegate = delegate(over: host)
+        let diagnostics = try #require(
+            delegate.requiredApplicationServices.diagnostics
+                as? FakeBridgeDiagnostics
+        )
+        diagnostics.flushError.change {
+            $0 = .Diagnostic(
+                category: .internal,
+                detail: "diagnostics events left unsent: 3"
+            )
+        }
+
+        delegate.applicationWillTerminate(
+            Notification(name: NSApplication.willTerminateNotification)
+        )
+
+        #expect(host.line.calls.all.map(\.name) == ["flushTelemetry"])
     }
 
     /// An open that stopped on a reset or restore left partway lands on the
@@ -250,6 +292,18 @@ struct AppDelegateTests {
 
         #expect(!settings.isEnabled)
         #expect(delegate.settingsWindow == nil)
+    }
+
+    /// The installed app's delegate over `host`, before it shows anything.
+    private func delegate(over host: FakeBridgeHost) -> AppDelegate {
+        let wiring = host.wiring()
+        return AppDelegate.overFake(
+            host,
+            wiring: wiring,
+            restoresPlaybackOnLaunch: false,
+            scannerCamera: { _ in .unavailable },
+            openLocalHandle: wiring.openHandle
+        )
     }
 }
 

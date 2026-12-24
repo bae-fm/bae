@@ -129,15 +129,11 @@ extension AppDelegate {
         return false
     }
 
-    /// AppKit's deferred-terminate flow, replacing the old fire-and-forget
-    /// `applicationWillTerminate`: that method fired a detached `Task` and
-    /// returned immediately, so the process could exit before the shutdown
-    /// task's `persist_playback_state` write landed — losing the resume
-    /// position on every quit that raced it. Returning `.terminateLater` here
-    /// and replying only after closing the library ends makes Quit wait for
-    /// the save and for the store to close. A failed close still closed the
-    /// library, but cancels termination so the welcome screen can show that
-    /// something went wrong; with no library open, the next Quit quits.
+    /// Quit waits for the open library's close, which saves the playback
+    /// state and closes the store: the reply is `.terminateLater` until the
+    /// close ends. A failed close still closed the library, but cancels
+    /// termination so the welcome screen can show that something went wrong;
+    /// with no library open, the next Quit quits.
     func applicationShouldTerminate(_ sender: NSApplication)
         -> NSApplication.TerminateReply
     {
@@ -154,6 +150,22 @@ extension AppDelegate {
             sender.reply(toApplicationShouldTerminate: failure == nil)
         }
         return .terminateLater
+    }
+
+    /// AppKit calls this once the quit is certain: after `.terminateNow`,
+    /// and after the reply that the close succeeded. So the telemetry goes
+    /// out here, with the close's events. The process ends when this returns,
+    /// so the send blocks the main thread, no longer than core's limit.
+    func applicationWillTerminate(_: Notification) {
+        guard runtime.startsApplicationServices else { return }
+        do {
+            try requiredApplicationServices.diagnostics.flushTelemetry()
+        }
+        catch {
+            baeAppLogger.error(
+                "Sending the buffered telemetry failed: \(String(reflecting: error))"
+            )
+        }
     }
 
     func applicationDidBecomeActive(_: Notification) {

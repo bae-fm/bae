@@ -1,12 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
+use bae_bridge_shared::BridgeError;
 /// The reporter an app's tests read bugs back from.
 #[cfg(feature = "recording-bug-reporter")]
 pub use bae_diagnostics::RecordingBugReporter;
 pub use bae_diagnostics::{format_report_stack, BugReporter, PanicDetails};
 use bae_diagnostics::{
-    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
-    Screen, TelemetryEvent,
+    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig,
+    DiagnosticsError, PanicReports, Screen, TelemetryEvent,
 };
 pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
@@ -114,12 +115,6 @@ impl BridgeDiagnostics {
         self.panic_reports.as_ref().map_or(Ok(()), |reports| reports.flush(timeout))
     }
 
-    /// Send the telemetry still buffered before the process exits, blocking no longer than
-    /// `timeout`.
-    pub fn flush_telemetry(&self, timeout: Duration) -> std::io::Result<()> {
-        self.inner.flush_blocking(timeout)
-    }
-
     /// Core's sink, which this object carries across to the app: the host the
     /// app builds on it reports through it.
     pub(crate) fn core(&self) -> &Diagnostics {
@@ -173,6 +168,22 @@ impl BridgeDiagnostics {
     pub fn event(&self, event: BridgeTelemetryEvent) {
         self.inner.event(event.into_core());
     }
+}
+
+#[cfg(desktop)]
+#[uniffi::export]
+impl BridgeDiagnostics {
+    /// Send the telemetry still buffered, as the app quits. Blocks the caller
+    /// no longer than [`bae_diagnostics::QUIT_FLUSH_LIMIT`].
+    pub fn flush_telemetry(&self) -> Result<(), BridgeError> {
+        self.inner
+            .flush_blocking(bae_diagnostics::QUIT_FLUSH_LIMIT)
+            .map_err(diagnostics_error_to_bridge)
+    }
+}
+
+pub(crate) fn diagnostics_error_to_bridge(error: DiagnosticsError) -> BridgeError {
+    BridgeError::internal(format!("diagnostics failed: {error}"))
 }
 
 /// Start a native Rust app worker. The process panic hook reports a panic,

@@ -246,6 +246,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeAppHandle+History.swift",
         "UITestSupport/FakeCore/FakeAppHandle.swift",
         "UITestSupport/FakeCore/FakeBridgeHost+States.swift",
+        "UITestSupport/FakeCore/FakeBridgeDiagnostics.swift",
         "UITestSupport/FakeCore/FakeBridgeHost.swift",
         "UITestSupport/FakeCore/FakeCastPlayback.swift",
         "UITestSupport/FakeCore/FakeConfigSettings.swift",

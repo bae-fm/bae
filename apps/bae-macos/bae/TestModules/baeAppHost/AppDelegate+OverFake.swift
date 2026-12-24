@@ -25,9 +25,7 @@ extension AppDelegate {
                 ApplicationServices(
                     host: host,
                     wiring: wiring,
-                    diagnostics: BaeDiagnostics.disabled(
-                        bugReporter: bugReports
-                    ),
+                    diagnostics: FakeBridgeDiagnostics(line: host.line),
                     deviceName: "Test Mac",
                     librarySetup: host.librarySetup(
                         deviceName: "Test Mac",

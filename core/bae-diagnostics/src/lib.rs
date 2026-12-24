@@ -73,6 +73,9 @@ use bae_util::retry::retry_with_backoff_if;
 const BATCH_SIZE: usize = 50;
 const MAX_BUFFERED_EVENTS: usize = 1_000;
 const FLUSH_INTERVAL: Duration = Duration::from_secs(2);
+/// How long an app that is quitting waits for its buffered events to go out.
+/// An offline device must still quit.
+pub const QUIT_FLUSH_LIMIT: Duration = Duration::from_secs(1);
 /// Three tries, a quarter second apart: diagnostics are dropped rather than
 /// queued, so there is no busy server here worth waiting out.
 const RETRY: bae_util::retry::RetryPolicy =
@@ -443,22 +446,20 @@ impl Diagnostics {
         clippy::map_err_ignore,
         reason = "a closed worker channel says only that the worker stopped"
     )]
-    pub fn flush_blocking(&self, timeout: Duration) -> std::io::Result<()> {
+    pub fn flush_blocking(&self, timeout: Duration) -> Result<(), DiagnosticsError> {
         let DiagnosticsInner::Worker { tx, unsent, .. } = self.inner.as_ref() else {
             return Ok(());
         };
         let (reply_tx, reply_rx) = std::sync::mpsc::sync_channel(1);
         let reply = Box::new(move |result| reply_tx.send(result).is_ok());
-        tx.send(WorkerMessage::Flush(reply))
-            .map_err(|_| std::io::Error::other(DiagnosticsError::WorkerStopped))?;
-        let result = match reply_rx.recv_timeout(timeout) {
+        tx.send(WorkerMessage::Flush(reply)).map_err(|_| DiagnosticsError::WorkerStopped)?;
+        match reply_rx.recv_timeout(timeout) {
             Ok(result) => result,
             Err(RecvTimeoutError::Timeout) => {
                 Err(DiagnosticsError::unsent(unsent, DiagnosticsError::FlushTimedOut))
             }
             Err(RecvTimeoutError::Disconnected) => Err(DiagnosticsError::WorkerStopped),
-        };
-        result.map_err(std::io::Error::other)
+        }
     }
 }
 

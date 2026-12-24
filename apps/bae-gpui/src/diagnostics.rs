@@ -155,7 +155,7 @@ impl ProcessDiagnostics {
 
 impl Drop for ProcessDiagnostics {
     fn drop(&mut self) {
-        if let Err(error) = self.bridge.flush_telemetry(Duration::from_secs(1)) {
+        if let Err(error) = self.bridge.flush_telemetry() {
             log_failure("Send pending telemetry", &error);
         }
         if self.capturing {

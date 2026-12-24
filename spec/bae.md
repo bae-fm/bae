@@ -9968,7 +9968,9 @@ awaited between two pulls of one task waits for itself.
   leak. Events from one installation share an id bae makes once and keeps in
   `~/.bae/install-id`, never coven's device id, and each launch adds an id of
   its own. The baeium edition sends none. Development builds of the Windows
-  and Linux app keep diagnostics on the device.
+  and Linux app keep diagnostics on the device. As the Mac app or the Windows
+  and Linux app quits, bae sends the events it has not sent yet. bae waits at
+  most one second for the send and then quits, even when the send fails.
 - **Errors keep their cause.** A failure reaches the person who can act on it
   with its reason, and bae never puts a default in place of an error. A logged
   error keeps its whole chain of causes and its stack.

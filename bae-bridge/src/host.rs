@@ -1,5 +1,6 @@
 //! Process registrations and the runtime used before a library is open.
 use crate::handle::{root, AppHandle};
+use crate::init::diagnostics_error_to_bridge;
 use crate::{BridgeAppDir, BridgeDiagnostics};
 #[cfg(feature = "memory-storage")]
 use bae_app_base::MemoryStorage;
@@ -7,7 +8,7 @@ use bae_app_base::{
     BootstrapError, LibrarySource, OpenFailure, ReceiverDiscovery, RegisteredLibrary,
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
-use bae_diagnostics::{AppStartFailureKind, Diagnostics, DiagnosticsError, TelemetryEvent};
+use bae_diagnostics::{AppStartFailureKind, Diagnostics, TelemetryEvent};
 use std::sync::{Arc, Mutex};
 
 const HOST_LOCK: &str = "host registrations lock";
@@ -815,10 +816,6 @@ fn app_start_failure_kind(error: &BootstrapError) -> AppStartFailureKind {
         BootstrapError::ReplacementUnfinished(_) => AppStartFailureKind::ReplacementUnfinished,
         BootstrapError::DeletionUnfinished => AppStartFailureKind::DeletionUnfinished,
     }
-}
-
-fn diagnostics_error_to_bridge(e: DiagnosticsError) -> BridgeError {
-    BridgeError::internal(format!("diagnostics failed: {e}"))
 }
 
 /// A bootstrap failure in the class core gave it, with its text as the
