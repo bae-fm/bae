@@ -9169,7 +9169,7 @@ composition root work.
 | bae-gpui-fixtures | app (test support) | Fixture data for tests and screenshots. |
 | bae-gpui-test-support | app (test support) | The tests’ waits and readers. |
 | bae-gpui-app-test-support | app (test support) | Windows that tests open. |
-| bae-gpui-app-host | app (test support) | The started app and its service over the fake core. |
+| bae-gpui-app-host | app (test support) | The started app and its service over the fake core, what the app's tests share, and those tests, one target for each area. |
 | bae-gpui-grid-test-support | app (test support) | The grid helpers and motion checks. |
 | bae-gpui-shot-staging | app (test support) | Windows, boxes and screens for screenshot scenes. |
 | bae-gpui-component-shots | app (test support) | The design system component screenshot scenes. |
@@ -10422,6 +10422,10 @@ The program and its libraries depend on product crates. The program's launch
 integration test also uses Fixtures, which prepares libraries through the
 bridge. Fixtures needs no started app. The other test crates use the product
 and test crates their windows or cases exercise.
+
+The app tests of the GPUI app are the test targets of `bae-gpui-app-host`, one
+for each area, as a folder of `baeAppTests` is one module. An edit of one
+area's tests compiles that area's target alone.
 
 GPUI's hosted interaction tests open the app over a fake library and use the
 app's services for that library. They fix the dispatcher seed, locale,

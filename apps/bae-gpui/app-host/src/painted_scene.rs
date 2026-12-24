@@ -126,7 +126,7 @@ impl Painter {
     }
 
     /// What a window of `window_size` paints once `change` has run and it has settled again.
-    pub(crate) fn paint_after<V: Render>(
+    pub fn paint_after<V: Render>(
         &mut self,
         window_size: Size<Pixels>,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,

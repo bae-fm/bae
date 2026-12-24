@@ -26,10 +26,10 @@ use gpui::{App, AppContext, Entity, Window};
 
 use crate::test_strings::english;
 
-pub(crate) type Actions = ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
+pub type Actions = ListedTrackActions<FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
 
 /// The actions and what they act on.
-pub(crate) struct TrackActionsFixture {
+pub struct TrackActionsFixture {
     pub actions: Actions,
     pub ui: Entity<UiStore>,
     pub alert: Entity<AppErrorAlert>,
@@ -44,7 +44,7 @@ pub(crate) struct TrackActionsFixture {
 impl TrackActionsFixture {
     /// The actions of `window`, whose menus and sheets show in `stack` and draw
     /// in `theme`, over the library `handle`.
-    pub(crate) fn new(
+    pub fn new(
         handle: Arc<FakeAppHandle>,
         host: Arc<FakeBridgeHost>,
         preset: BridgeSavePreset,
@@ -110,7 +110,7 @@ impl TrackActionsFixture {
 }
 
 /// The Credits of the track `number`, on which `person` plays the piano.
-pub(crate) fn credits(number: usize, person: &str) -> BridgeTrackCredits {
+pub fn credits(number: usize, person: &str) -> BridgeTrackCredits {
     BridgeTrackCredits {
         track_id: format!("track-{number}"),
         title: format!("Track Title {number}"),
@@ -134,7 +134,7 @@ pub(crate) fn credits(number: usize, person: &str) -> BridgeTrackCredits {
 }
 
 /// One playlist the person owns, to which a menu can add.
-pub(crate) fn playlists(library: &mut FakeLibrary) {
+pub fn playlists(library: &mut FakeLibrary) {
     library.playlists.add_targets = vec![BridgePlaylistCard {
         id: "playlist-2".into(),
         name: "Playlist Name".into(),

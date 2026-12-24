@@ -1,0 +1,7 @@
+#![cfg(all(debug_assertions, target_os = "linux"))]
+
+mod text_fields;
+mod theme_text;
+mod wrapped_text;
+
+use bae_gpui_app_host::{component_window, painted_scene, settings_directory};

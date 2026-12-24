@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[lib]
+test = false
+
 [features]
 test-utils = []
 

@@ -34,8 +34,7 @@ pub struct FakeApp {
     pub root: WindowHandle<RootView<FakeBridgeHost>>,
     pub host: Arc<FakeBridgeHost>,
     /// The screens the app reported to telemetry, in order.
-    #[cfg(test)]
-    pub(crate) screens: Rc<RefCell<Vec<BridgeScreen>>>,
+    pub screens: Rc<RefCell<Vec<BridgeScreen>>>,
     /// The camera the app scans codes with.
     pub camera: FakeScannerCamera,
     settling: Settling,
@@ -91,7 +90,6 @@ impl FakeApp {
             window,
             root,
             host,
-            #[cfg(test)]
             screens,
             camera,
             settling,

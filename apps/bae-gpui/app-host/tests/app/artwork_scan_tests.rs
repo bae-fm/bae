@@ -26,8 +26,10 @@ async fn registers_once_per_library(_cx: &mut TestAppContext) {
                     barrier.wait();
                     analyzer
                         .analyze(
-                            include_bytes!("../../services/artwork/fixtures/duplicate-codes.png")
-                                .to_vec(),
+                            include_bytes!(
+                                "../../../services/artwork/fixtures/duplicate-codes.png"
+                            )
+                            .to_vec(),
                         )
                         .unwrap()
                 });
@@ -35,7 +37,7 @@ async fn registers_once_per_library(_cx: &mut TestAppContext) {
                     barrier.wait();
                     analyzer
                         .analyze(
-                            include_bytes!("../../services/artwork/fixtures/oriented-code.jpg")
+                            include_bytes!("../../../services/artwork/fixtures/oriented-code.jpg")
                                 .to_vec(),
                         )
                         .unwrap()
