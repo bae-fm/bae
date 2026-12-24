@@ -1,21 +1,18 @@
 //! The line under a picked row that names the step core's read of the release is at.
 
-use std::sync::Arc;
-
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeCatalogApplyStep};
+use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressStep};
-use gpui::{div, App, Context, ElementId, Entity, IntoElement, Render, SharedString, Window};
+use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
+use gpui::{div, AppContext, Context, Entity, IntoElement, Render, Window};
 
 use crate::pressing_row::under_line;
 
-type ReadStep = dyn Fn(&App) -> Option<BridgeCatalogApplyStep>;
-
-/// Reads the step where it draws it, so a new step renders none of the rows' data again.
+/// Shows the step as it changes, so a new step renders none of the rows' data again.
 pub struct GpuiPickStep {
-    step: Box<ReadStep>,
-    theme: Entity<GpuiWindowTheme>,
-    strings: Entity<Strings>,
+    progress: Entity<GpuiProgressContainer>,
+    /// Whether a step runs, which the line under the row takes room for.
+    shown: bool,
 }
 
 impl GpuiPickStep {
@@ -27,31 +24,34 @@ impl GpuiPickStep {
         strings: Entity<Strings>,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(source, |_, _, cx| cx.notify()).detach();
-        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-        let source = source.clone();
-        Self { step: Box::new(move |cx| step(source.read(cx))), theme, strings }
+        let progress = cx.new(|cx| {
+            let idle = |_: &Strings, _: &gpui::App| div().into_any_element();
+            GpuiProgressContainer::new(strings, theme, ProgressLook::Line, idle, cx)
+        });
+        let mut view = Self { progress, shown: false };
+        view.show(step(source.read(cx)), cx);
+        cx.observe(source, move |view, source, cx| view.show(step(source.read(cx)), cx)).detach();
+        view
+    }
+
+    fn show(&mut self, step: Option<BridgeCatalogApplyStep>, cx: &mut Context<Self>) {
+        let shown = step.is_some();
+        self.progress.update(cx, |progress, cx| {
+            progress.show(step.map(ProgressStep::catalog), FastValueArrival::Current, cx)
+        });
+        if shown != self.shown {
+            self.shown = shown;
+            cx.notify();
+        }
     }
 }
 
 impl Render for GpuiPickStep {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let Some(step) = (self.step)(cx) else { return div() };
-        let step = ProgressStep::catalog(step);
-        let theme = self.theme.read(cx).theme();
-        let label: SharedString = step.label.text(self.strings.read(cx)).into();
-        let key = ElementId::NamedChild(Arc::new("pick-step".into()), label.clone());
-        let track = GpuiProgressTrack::kept(
-            key,
-            "pressing-step-track",
-            &label,
-            step.fill,
-            theme,
-            window,
-            cx,
-        );
-        under_line(GpuiProgress::labelled(label, track, theme, cx).into_any_element())
+        if !self.shown {
+            return div();
+        }
+        under_line(self.progress.clone().into_any_element())
     }
 }
