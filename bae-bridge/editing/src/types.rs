@@ -10,7 +10,7 @@ uniffi::use_remote_type!(bae_bridge_shared::BridgeImageRef);
 
 /// One image bae can show among a library release's files. Mirror of
 /// `bae_import::ReleaseImage`.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseImage {
     /// The id the library reads the file by.
     pub file_id: String,
@@ -36,7 +36,7 @@ pub struct BridgeReleaseEditSaved {
 /// it is now, the summary of its audio as the form lays it out and the
 /// catalogs that describe the release the form holds. Mirrors
 /// `bae_import::ReleaseEditHead`.
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseEditHead {
     pub cover: Option<BridgeImageRef>,
     pub source_audio: Option<BridgeSourceAudioSummary>,

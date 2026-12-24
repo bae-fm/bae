@@ -7,6 +7,7 @@ mod candidate_runtime_reader;
 mod clipped_rows;
 mod credits_edit;
 mod discogs_details_editor;
+mod drop_tracks_confirmation;
 mod fact_button;
 mod field_writer;
 mod find_online_automatic_section;
@@ -19,11 +20,13 @@ mod find_online_result_area;
 mod find_online_search_results;
 mod find_online_section_header;
 mod form_heading;
+mod gpui_album_edit;
 mod gpui_answer_action;
 mod gpui_find_online;
 mod gpui_import_folder;
 mod gpui_import_folder_skipped;
 mod gpui_release_editor;
+mod gpui_release_editor_view;
 mod gpui_search_source_line;
 mod identifier_band;
 mod identifier_chip;
@@ -61,12 +64,14 @@ mod pressing_words;
 mod release_area_picker;
 mod release_card;
 mod release_cover_well;
+mod release_editor_catalog_search;
 mod release_editor_content;
 mod release_fields;
 mod release_file_row;
 mod release_files;
 mod release_group;
 mod release_identity;
+mod release_metadata_edit_session;
 mod release_metadata_header;
 mod remove_entry_button;
 mod search_manually_button;
@@ -91,6 +96,7 @@ pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
 pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
 pub use form_heading::GpuiFormHeading;
+pub use gpui_album_edit::GpuiAlbumEdit;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
     FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer, ShownFindOnline,
@@ -98,6 +104,9 @@ pub use gpui_find_online::{
 pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderParts};
 pub use gpui_import_folder_skipped::{GpuiImportFolderSkipped, ImportFolderSkippedParts};
 pub use gpui_release_editor::{GpuiReleaseEditor, ReleaseEditorSetup};
+pub use gpui_release_editor_view::{
+    GpuiReleaseEditorView, ReleaseGalleryOpen, SavedReleaseEditorEvent, SavedReleaseEditorParts,
+};
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{
     CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,
@@ -153,6 +162,7 @@ pub use release_card::GpuiReleaseCard;
 pub use release_cover_well::{
     CoverWellActions, CoverWellCommands, DropPicture, ReleaseCoverWell, ReleaseMetadataLayout,
 };
+pub use release_editor_catalog_search::CatalogSearchParts;
 pub use release_editor_content::{
     ImportCommitControls, ImportDestinationChoice, LinkedRecords, ReleaseEditorActionRow,
     ReleaseEditorCommands, ReleaseEditorContent, ReleaseFormCommand, ReleaseSaveRow,
@@ -164,6 +174,8 @@ pub use release_group::GpuiReleaseGroup;
 pub use release_identity::{
     GpuiReleaseIdentity, OptionalReleaseSlot, ReleaseIdentitySlots, ReleaseSlot,
 };
+pub use release_metadata_edit_session::ReleaseEditServices;
+pub(crate) use release_metadata_edit_session::{ReleaseMetadataEditSession, ReleaseSessionChange};
 pub use release_metadata_header::GpuiReleaseMetadataHeader;
 pub use search_manually_button::SearchManuallyButton;
 pub use source_audition_button::{AuditionActions, SourceAudition, SourceAuditionButton};

@@ -35,6 +35,17 @@ impl ReleaseFieldWriter {
         self.send_then(change, |_| {}, window, cx)
     }
 
+    /// Runs a command on the form once the changes sent before it have answered, and sends the
+    /// ones after it once it has.
+    pub(crate) fn run(
+        &self,
+        step: impl FnOnce(&mut Window, &mut App) -> Task<()> + 'static,
+        window: &Window,
+        cx: &App,
+    ) -> Shared<Task<()>> {
+        self.writes.push(step, window, cx)
+    }
+
     /// Sends a change as `send` does, and calls `answered` once the form has answered it and
     /// before the next change's turn comes.
     pub(crate) fn send_then(

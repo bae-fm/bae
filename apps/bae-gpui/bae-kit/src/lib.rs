@@ -125,6 +125,7 @@ pub use bae_bridge_shared::{
     bridge_discogs_detail_label, bridge_media_terms, bridge_packagings, bridge_pressing_details,
     bridge_regions, bridge_release_statuses, BridgeDiscogsDetail, BridgeRegion,
 };
+pub use bae_bridge_shared::{bridge_validation_reason_key, BridgeValidationReason};
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,
@@ -156,6 +157,7 @@ pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
     BridgeReleaseImage,
 };
+pub use bae_bridge_import::bridge_reidentify_key;
 pub use bae_bridge_import::{
     BridgeAgreements, BridgeAlbumHeading, BridgeBarcodeStep, BridgeCatalogCandidate,
     BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeDiscIdRow,
@@ -213,7 +215,7 @@ pub use bae_bridge_shared::{
     BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
     BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawLabelEdit,
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace, BridgeTrackPersonAssignments,
-    BridgeTrackTableSide, BridgeValidationReason,
+    BridgeTrackTableSide,
 };
 pub use bae_bridge_shared::{
     BridgeArtistCredit, BridgeOtherName, BridgePeopleStanding, BridgePersonAssignment,

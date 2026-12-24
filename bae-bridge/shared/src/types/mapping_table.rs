@@ -82,7 +82,7 @@ pub struct BridgeMappingContainer {
 /// A track sheet, as the caption over the rows it carves, or as a line of
 /// the Files list when it carves none. Mirror of bae-import's `SheetGroup`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeSheetGroup {
     /// The sheet's file id: the id the commands that bind its lines and
     /// place it take.
@@ -108,7 +108,7 @@ pub struct BridgeSheetGroup {
 /// play none, by how a caption's pop-up offers them. Mirror of bae-import's
 /// `SheetLines`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSheetLines {
     /// No line, so the caption has no pop-up for them.
     None,
@@ -124,7 +124,7 @@ pub enum BridgeSheetLines {
 ///
 /// Core's sheet binding enriched with the container facts its header renders.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSheetBound {
     /// The sheet describes this audio.
     Describes {
@@ -173,7 +173,7 @@ pub struct BridgeMappingImage {
 /// release's editor's tracks hand the app. Mirror of bae-import's
 /// `TrackTableSide`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackTableSide {
     pub side: BridgeTrackSide,
     pub runs: Vec<BridgeTrackTableRun>,
@@ -182,7 +182,7 @@ pub struct BridgeTrackTableSide {
 /// Consecutive rows of one side that the table draws together. Mirror of
 /// bae-import's `TrackTableRun`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeTrackTableRun {
     /// A track that plays a whole file, which its row names.
     Track { row: BridgeTrackTableRow },
@@ -252,7 +252,7 @@ pub enum BridgeTrackAudition {
 
 /// One row in the files section. Mirror of bae-import's `MappingFileRow`.
 #[cfg(desktop)]
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeMappingFileRow {
     File {
         file: BridgeMappingFile,
