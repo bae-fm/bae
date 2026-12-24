@@ -30,6 +30,14 @@ fn press_counted(
     );
 }
 
+/// The paused state of a track titled `title`.
+fn paused(title: &str) -> BridgePlaybackValueState {
+    let BridgePlaybackValueState::Playing { track } = playing(title) else {
+        unreachable!("a playing state")
+    };
+    BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
+}
+
 #[gpui::test]
 async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
@@ -47,14 +55,22 @@ async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
 async fn the_cards_pause_pauses_and_goes_nowhere(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
     queue.plays("Current song");
-    let BridgePlaybackValueState::Playing { track } = playing("Current song") else {
-        unreachable!("a playing state")
-    };
-    let paused =
-        BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual };
-    press_counted(&mut queue, "Pause", "pause_from_queue_card", Some(paused));
+    press_counted(&mut queue, "Pause", "pause_from_queue_card", Some(paused("Current song")));
     assert_eq!(queue.window.calls("pause").len(), 1);
     assert!(queue.button("Play").is_some());
+    assert_eq!(queue.went.get(), 0);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn the_cards_play_resumes_and_goes_nowhere(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(Vec::new(), None).await;
+    queue.reports(paused("Current song"));
+    press_counted(&mut queue, "Play", "resume_from_queue_card", Some(playing("Current song")));
+    assert_eq!(queue.window.calls("resume").len(), 1);
+    assert!(queue.button("Pause").is_some());
+    let words = queue.words();
+    assert!(words.contains(&"Current song".into()), "{words:?}");
     assert_eq!(queue.went.get(), 0);
     queue.finish();
 }

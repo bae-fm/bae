@@ -266,7 +266,11 @@ impl QueueWindow {
 
     /// Core says the track titled `title` plays.
     pub(super) fn plays(&mut self, title: &str) {
-        let state = playing(title);
+        self.reports(playing(title));
+    }
+
+    /// Core says playback is in `state`.
+    pub(super) fn reports(&mut self, state: BridgePlaybackValueState) {
         let store = self.store.clone();
         self.window.app.cx.update(|cx| store.update(cx, |store, cx| store.apply(state, cx)));
         self.settle();
