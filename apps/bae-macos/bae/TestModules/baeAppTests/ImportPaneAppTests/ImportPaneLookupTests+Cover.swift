@@ -8,6 +8,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -251,7 +252,7 @@ extension ImportPaneLookupTests {
         fake.candidates.write.change {
             $0 = { command, candidate in
                 guard case .setCover(back.selection) = command
-                else { throw unexpected(command) }
+                else { throw ImportPaneFixture.unexpected(command) }
                 var after = candidate
                 after.summary?.cover = back.picture.image
                 return after

@@ -9,6 +9,7 @@ import Testing
 @testable import MacServices
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeWorkBudgets
 
 /// The bulk pane's actions on both of the Found tab's rows.

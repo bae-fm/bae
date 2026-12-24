@@ -9,20 +9,13 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// *Import* pressed while the field with the focus has text that core has yet
 /// to store. Spec §3.6.
 extension ImportPaneLookupTests {
-    private nonisolated static let importStep = BridgeImportStep.preparing(
-        step: .validatingSourceFiles
-    )
-    nonisolated static let titleRefusal = BridgeError.Diagnostic(
-        category: .databaseBusy,
-        detail: "The title cannot be stored."
-    )
-
     @Test("Import waits for the typed album title to be stored")
     func anImportWaitsForTheFieldToBeStored() async throws {
         try await Self.withTypedTitle { run in
@@ -44,7 +37,7 @@ extension ImportPaneLookupTests {
                 )
             }
             #expect(run.calls("import.setCandidateEditField").count == 1)
-            #expect(try run.lists(Self.importStep.localizedText))
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -69,7 +62,10 @@ extension ImportPaneLookupTests {
                 )
             }
             let alert = try #require(run.window.attachedSheet)
-            let line = try #require(DisplayError(Self.titleRefusal)).line
+            let line = try #require(
+                DisplayError(ImportPaneFixture.titleRefusal)
+            )
+            .line
             #expect(
                 try run.alertWords(in: alert)
                     .contains {
@@ -112,7 +108,7 @@ extension ImportPaneLookupTests {
                 )
             }
             #expect(run.calls("import.startImport").count == 1)
-            #expect(try run.lists(Self.importStep.localizedText))
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -124,10 +120,16 @@ extension ImportPaneLookupTests {
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await openInMainWindow { fake in
-            storeTitleAndImport(on: fake, refusingTitle: refusingTitle)
+            ImportPaneFixture.storeTitleAndImport(
+                on: fake,
+                refusingTitle: refusingTitle
+            )
         } _: { run in
             try await run.withKeyFocus {
-                try await typeAlbumTitle("Edited Album Title", in: run)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Edited Album Title",
+                    in: run
+                )
                 run.app.line.hold(call: "import.setCandidateEditField")
                 try await body(run)
             }
@@ -153,28 +155,6 @@ extension ImportPaneLookupTests {
             try await run.settled()
             try await ImportPaneFixture.selectFolder(in: run)
             try await body(run)
-        }
-    }
-
-    /// Core's answers to the album title's write and to the import.
-    static func storeTitleAndImport(
-        on fake: FakeImport,
-        refusingTitle: Bool = false
-    ) {
-        fake.candidates.write.change {
-            $0 = { command, candidate in
-                var after = candidate
-                switch command {
-                case .setEditField(.albumTitle, let value):
-                    if refusingTitle { throw titleRefusal }
-                    after.summary?.metadataDraft.albumTitle = value
-                case .startImport:
-                    after.head.importStatus = .importing(step: importStep)
-                default:
-                    throw unexpected(command)
-                }
-                return after
-            }
         }
     }
 }

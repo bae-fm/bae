@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -81,7 +82,7 @@ enum ImportPaneFixture {
 
     /// Selects the folder's row and returns once its pane shows the draft.
     static func selectFolder(in run: HarnessWindow) async throws {
-        let table = try ImportSelectionInteractionTests.table(in: run)
+        let table = try ImportListFixture.table(in: run)
         // The table takes a click as the key window's.
         try await run.withKeyFocus {
             try HostedInput.click(row: 0, in: table)
@@ -94,6 +95,77 @@ enum ImportPaneFixture {
         try #require(
             try run.element(named: "Automatic", as: .button) != nil,
             "the pane shows the draft: \(run.shownWords())"
+        )
+    }
+
+    /// Types `title` over the album title, whose field keeps the focus. The
+    /// window has the key focus.
+    static func typeAlbumTitle(
+        _ title: String,
+        in run: HarnessWindow
+    ) async throws {
+        try await type(
+            title,
+            into: try run.control("Album title", as: .textField),
+            named: "Album title",
+            in: run
+        )
+    }
+
+    /// Types `text` over all of `field`, named `name`, which keeps the focus.
+    /// The window has the key focus.
+    static func type(
+        _ text: String,
+        into field: AccessibilityTree.Node,
+        named name: String,
+        in run: HarnessWindow
+    ) async throws {
+        try HostedInput.click(field, in: run.window)
+        try await run.settled("the \(name) field to take the keys") {
+            run.isEditingText
+        }
+        let editor = try #require(run.window.firstResponder as? NSTextView)
+        editor.selectAll(nil)
+        try HostedInput.type(text, in: run.window)
+        try await run.settled()
+    }
+
+    nonisolated static let importStep = BridgeImportStep.preparing(
+        step: .validatingSourceFiles
+    )
+    nonisolated static let titleRefusal = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The title cannot be stored."
+    )
+
+    /// Core's answers to the album title's write and to the import.
+    static func storeTitleAndImport(
+        on fake: FakeImport,
+        refusingTitle: Bool = false
+    ) {
+        fake.candidates.write.change {
+            $0 = { command, candidate in
+                var after = candidate
+                switch command {
+                case .setEditField(.albumTitle, let value):
+                    if refusingTitle { throw titleRefusal }
+                    after.summary?.metadataDraft.albumTitle = value
+                case .startImport:
+                    after.head.importStatus = .importing(step: importStep)
+                default:
+                    throw unexpected(command)
+                }
+                return after
+            }
+        }
+    }
+
+    nonisolated static func unexpected(
+        _ command: FakeImportCandidates.Command
+    ) -> BridgeError {
+        .Diagnostic(
+            category: .internal,
+            detail: "Unexpected pane command: \(command)"
         )
     }
 

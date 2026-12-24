@@ -10,6 +10,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -80,7 +81,7 @@ struct ImportPaneLookupTests {
             fake.candidates.write.change {
                 $0 = { command, candidate in
                     guard case .selectRelease = command else {
-                        throw Self.unexpected(command)
+                        throw ImportPaneFixture.unexpected(command)
                     }
                     var after = candidate
                     after.summary?.metadataDraft.albumTitle = picked
@@ -126,7 +127,7 @@ struct ImportPaneLookupTests {
             fake.candidates.write.change {
                 $0 = { command, candidate in
                     guard case .setEditField(.albumTitle, let value) = command
-                    else { throw Self.unexpected(command) }
+                    else { throw ImportPaneFixture.unexpected(command) }
                     var after = candidate
                     after.summary?.metadataDraft.albumTitle = value
                     return after
@@ -134,7 +135,7 @@ struct ImportPaneLookupTests {
             }
         } _: { run in
             try await run.withKeyFocus {
-                try await Self.typeAlbumTitle(typed, in: run)
+                try await ImportPaneFixture.typeAlbumTitle(typed, in: run)
                 let over = try await run.overBudget(
                     .importPane(.editAlbumTitle),
                     settling: "the draft to take the title",
@@ -162,7 +163,7 @@ struct ImportPaneLookupTests {
             fake.candidates.write.change {
                 $0 = { command, candidate in
                     guard command == .startImport else {
-                        throw Self.unexpected(command)
+                        throw ImportPaneFixture.unexpected(command)
                     }
                     var after = candidate
                     after.head.importStatus = .importing(step: step)
@@ -269,49 +270,5 @@ struct ImportPaneLookupTests {
             },
             "the results list no catalog number 6006-2: \(nodes.flatMap(run.words))"
         )
-    }
-
-    nonisolated static func unexpected(
-        _ command: FakeImportCandidates.Command
-    ) -> BridgeError {
-        .Diagnostic(
-            category: .internal,
-            detail: "Unexpected pane command: \(command)"
-        )
-    }
-}
-
-/// Typing over the pane's fields.
-extension ImportPaneLookupTests {
-    /// Types `title` over the album title, whose field keeps the focus. The
-    /// window has the key focus.
-    static func typeAlbumTitle(
-        _ title: String,
-        in run: HarnessWindow
-    ) async throws {
-        try await type(
-            title,
-            into: try run.control("Album title", as: .textField),
-            named: "Album title",
-            in: run
-        )
-    }
-
-    /// Types `text` over all of `field`, named `name`, which keeps the focus.
-    /// The window has the key focus.
-    static func type(
-        _ text: String,
-        into field: AccessibilityTree.Node,
-        named name: String,
-        in run: HarnessWindow
-    ) async throws {
-        try HostedInput.click(field, in: run.window)
-        try await run.settled("the \(name) field to take the keys") {
-            run.isEditingText
-        }
-        let editor = try #require(run.window.firstResponder as? NSTextView)
-        editor.selectAll(nil)
-        try HostedInput.type(text, in: run.window)
-        try await run.settled()
     }
 }

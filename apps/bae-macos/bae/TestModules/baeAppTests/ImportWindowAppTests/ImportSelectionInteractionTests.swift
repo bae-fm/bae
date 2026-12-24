@@ -7,6 +7,7 @@ import Testing
 @testable import ImportWindow
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -41,7 +42,7 @@ struct ImportSelectionInteractionTests {
         }
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
-            let table = try Self.table(in: run)
+            let table = try ImportListFixture.table(in: run)
             let list = run.handle.fakeImport.list
             let request = try #require(list.countRequests.all.last)
             try await run.withKeyFocus {
@@ -60,13 +61,5 @@ struct ImportSelectionInteractionTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
-    }
-
-    static func table(in run: HarnessWindow) throws -> ImportCandidateTableView
-    {
-        let content = try #require(run.window.contentView)
-        return try #require(
-            content.firstDescendant(ofType: ImportCandidateTableView.self)
-        )
     }
 }

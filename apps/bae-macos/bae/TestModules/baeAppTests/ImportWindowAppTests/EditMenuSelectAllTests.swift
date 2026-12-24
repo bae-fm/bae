@@ -7,6 +7,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 
 /// Edit ▸ Select All and Command-A in the running app: in the import list they

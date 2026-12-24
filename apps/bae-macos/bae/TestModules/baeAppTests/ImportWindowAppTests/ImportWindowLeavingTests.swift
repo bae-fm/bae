@@ -10,6 +10,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -57,7 +58,7 @@ struct ImportWindowLeavingTests {
         try await GridWindow.openFake(
             .landscape,
             handle: ImportPaneFixture.handle { fake in
-                ImportPaneLookupTests.storeTitleAndImport(on: fake)
+                ImportPaneFixture.storeTitleAndImport(on: fake)
             },
             minimumCardRows: 0,
             // Never advanced, so the press asks for the write, not a pause.
@@ -67,7 +68,7 @@ struct ImportWindowLeavingTests {
             try await run.settled()
             try await ImportPaneFixture.selectFolder(in: run)
             try await run.withKeyFocus {
-                try await ImportPaneLookupTests.typeAlbumTitle(
+                try await ImportPaneFixture.typeAlbumTitle(
                     "Edited Album Title",
                     in: run
                 )
@@ -156,7 +157,7 @@ struct ImportWindowLeavingTests {
         ) { run in
             run.target.uiStore.navigateToImport()
             try await run.settled()
-            let table = try ImportSelectionInteractionTests.table(in: run)
+            let table = try ImportListFixture.table(in: run)
             // The table takes a click as the key window's, and the alert
             // takes the keys.
             try await run.withKeyFocus {

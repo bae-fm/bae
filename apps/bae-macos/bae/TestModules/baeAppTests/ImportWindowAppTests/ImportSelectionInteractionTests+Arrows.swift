@@ -10,6 +10,7 @@ import Testing
 @testable import MacServices
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -234,7 +235,7 @@ private struct ArrowList {
         }
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
-            let table = try ImportSelectionInteractionTests.table(in: run)
+            let table = try ImportListFixture.table(in: run)
             try await run.withKeyFocus {
                 try #require(HostedInput.focus(table, in: run.window))
                 try await body(run, table)

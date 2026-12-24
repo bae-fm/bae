@@ -4,6 +4,7 @@ import Testing
 
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeWorkBudgets
 
 extension ImportFoundFilterTests {

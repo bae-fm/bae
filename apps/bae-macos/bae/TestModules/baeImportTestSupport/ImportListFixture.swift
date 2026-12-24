@@ -156,6 +156,15 @@ enum ImportListFixture {
         Data("\(path)/\(title)".utf8)
     }
 
+    /// The list's table in `run`'s window.
+    static func table(in run: HarnessWindow) throws -> ImportCandidateTableView
+    {
+        let content = try #require(run.window.contentView)
+        return try #require(
+            content.firstDescendant(ofType: ImportCandidateTableView.self)
+        )
+    }
+
     static func invalidCandidate(
         _ name: String,
         tags: BridgeSkippedTags? = nil,

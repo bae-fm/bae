@@ -9,6 +9,7 @@ import Testing
 @testable import MacServices
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeWorkBudgets
 
 extension ImportSelectionInteractionTests {
@@ -135,7 +136,7 @@ extension ImportSelectionInteractionTests {
                 run.handle.fakeImport.list.countRequests.all.last?.view.tab
                     == .skipped
             }
-            let table = try Self.table(in: run)
+            let table = try ImportListFixture.table(in: run)
             // The table takes the keyboard, which needs the Mac's key focus.
             try await run.withKeyFocus {
                 try #require(HostedInput.focus(table, in: run.window))

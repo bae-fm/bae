@@ -10,6 +10,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeWorkBudgets
 
 @MainActor
@@ -77,7 +78,7 @@ struct ImportListActionTests {
     }
 
     func selectBothRows(in run: HarnessWindow) async throws {
-        let table = try ImportSelectionInteractionTests.table(in: run)
+        let table = try ImportListFixture.table(in: run)
         try await run.withKeyFocus {
             try #require(HostedInput.focus(table, in: run.window))
             try run.key(.a, modifiers: .command)
@@ -95,7 +96,7 @@ struct ImportListActionTests {
     )
         async throws
     {
-        let table = try ImportSelectionInteractionTests.table(in: run)
+        let table = try ImportListFixture.table(in: run)
         let bounds = table.rect(ofRow: 0)
         let point = table.convert(
             NSPoint(x: bounds.midX, y: bounds.midY),
