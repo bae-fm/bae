@@ -379,11 +379,6 @@
             for read in storageReads.all { read.changed(id: releaseId) }
         }
 
-        /// The rating a write gave the track `id`, if one did.
-        func writtenRating(ofTrack id: String) -> BridgeTrackRating? {
-            trackRatings.value[id]
-        }
-
         func changedTrackRating(id: String, rating: BridgeTrackRating) {
             guard
                 let page = pages.value.first(where: {
@@ -681,12 +676,16 @@
     }
 
     extension FakeAlbums {
-        func changedRating(target: BridgeRatingTarget) {
+        func changedRating(
+            target: BridgeRatingTarget,
+            playlists: FakePlaylistState?
+        ) {
             switch (target, change) {
             case (.album, .rating(let rating)):
                 changedRating(target: target, rating: rating)
             case (.track(let id), .trackRating(let rating)):
                 changedTrackRating(id: id, rating: rating)
+                playlists?.rated(trackId: id, rating)
             default:
                 preconditionFailure(
                     "the test gave no rating answer for \(target)"

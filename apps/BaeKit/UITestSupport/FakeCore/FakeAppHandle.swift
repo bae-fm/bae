@@ -436,12 +436,7 @@
                         "the test gave no albums for a rating write"
                     )
                 }
-                albums.changedRating(target: target)
-                if case .track(let id) = target,
-                    let rating = albums.writtenRating(ofTrack: id)
-                {
-                    playlists?.rated(trackId: id, rating)
-                }
+                albums.changedRating(target: target, playlists: playlists)
             }
         }
 
