@@ -99,7 +99,7 @@ struct ReleaseTrackTableActions {
     /// Make a change to the track of a row, given the track as the row showed
     /// it, and answer whether the change is stored.
     let editTrack:
-        @MainActor (BridgeRawTrackEdit, TrackChange) async -> CommitAnswer
+        @MainActor (BridgeRawTrackEdit, BridgeTrackChange) async -> CommitAnswer
 }
 
 /// What a row's Play button does, as its host runs it: a folder's row plays

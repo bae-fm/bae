@@ -42,16 +42,18 @@ extension ReleaseEditorInteractionTests {
             ) {
                 try run.press(add)
             }
-            var track = EditorFixture.tracks[0]
-            track.personAssignments = .explicit(assignments: [
-                EditorFixture.newArtist
-            ])
-            #expect(run.calls("releaseEdit.withTrack") == ["\(track)"])
+            let change = BridgeTrackChange.artists(
+                edit: .add(credit: EditorFixture.newArtist)
+            )
+            #expect(
+                run.calls("releaseEdit.withTrackChange")
+                    == ["\(EditorFixture.tracks[0].id), \(change)"]
+            )
             #expect(
                 try run.layerWords(in: field.window)
                     .contains { $0.contains(EditorFixture.addedArtist) }
             )
-            #expect(run.calls("releaseEdit.withAlbumPeople").isEmpty)
+            #expect(run.calls("releaseEdit.withAlbumPeopleEdit").isEmpty)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -517,7 +519,13 @@ extension ReleaseEditorInteractionTests {
                 try HostedInput.keyDown(.return, in: sheet)
             }
             track.title = EditorFixture.editedTrack
-            #expect(run.calls("releaseEdit.withTrack") == ["\(track)"])
+            let change = BridgeTrackChange.title(
+                title: EditorFixture.editedTrack
+            )
+            #expect(
+                run.calls("releaseEdit.withTrackChange")
+                    == ["\(track.id), \(change)"]
+            )
             _ = try textField(showing: track.title, in: sheet)
             #expect(try run.layerWords(in: sheet).contains("Track 1.flac"))
             #expect(run.calls("saveReleaseEdit").isEmpty)
@@ -538,8 +546,8 @@ extension ReleaseEditorInteractionTests {
         // time, so Save sends both and only the first is stored.
         let firstRefused = Recorded(false)
         let handle = EditorFixture.handle(change: { before, edit in
-            if case .track(let track) = edit {
-                if track.id == second.id { throw refusal }
+            if case .track(let id, _) = edit {
+                if id == second.id { throw refusal }
                 if !firstRefused.value {
                     firstRefused.change { $0 = true }
                     throw refusal
@@ -569,7 +577,7 @@ extension ReleaseEditorInteractionTests {
                 in: run
             )
             try await run.settled("core to refuse the first title") {
-                run.calls("releaseEdit.withTrack").count == 1
+                run.calls("releaseEdit.withTrackChange").count == 1
             }
             let save = try await run.layerControl(
                 named: "Save",
@@ -580,7 +588,7 @@ extension ReleaseEditorInteractionTests {
             ) {
                 try run.press(save)
             }
-            #expect(run.calls("releaseEdit.withTrack").count == 3)
+            #expect(run.calls("releaseEdit.withTrackChange").count == 3)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(run.window.attachedSheet === sheet)
             let line = try #require(DisplayError(refusal)).line

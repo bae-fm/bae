@@ -265,10 +265,10 @@ async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestApp
     let mut editor = SavedEditor::open_answering(
         saved(one_side(vec![track_row(1), track_row(2)])),
         |before, edit| match edit {
-            FakeReleaseEdit::Change(ReleaseFormChange::Track(track)) if track.id == "track-1" => {
+            FakeReleaseEdit::Change(ReleaseFormChange::Track { id, .. }) if id == "track-1" => {
                 Err(BridgeError::config("The title is refused".to_owned()))
             }
-            FakeReleaseEdit::Change(change @ ReleaseFormChange::Track(_)) => {
+            FakeReleaseEdit::Change(change @ ReleaseFormChange::Track { .. }) => {
                 let mut after = changed(before, edit)?;
                 change_track(&mut after, change);
                 Ok(after)

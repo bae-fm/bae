@@ -163,7 +163,7 @@ extension ReleaseEditorInteractionTests {
                 sheet.childWindows?.contains { $0 is NSPanel && $0.isVisible }
                     != true
             )
-            #expect(run.calls("releaseEdit.withTrack").isEmpty)
+            #expect(run.calls("releaseEdit.withTrackChange").isEmpty)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

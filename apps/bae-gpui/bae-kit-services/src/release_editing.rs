@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeArtistField, BridgeCandidateEditField, BridgeCatalogApply,
-    BridgeCatalogApplyStep, BridgeCredited, BridgeDraftAlbum, BridgeEditing, BridgeError,
-    BridgeMappingFileRow, BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers,
-    BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseEditForm,
-    BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace, BridgeTrackTableSide,
-    BridgeValidationReason,
+    BridgeAlbumPick, BridgeArtistField, BridgeAudioFile, BridgeCandidateEditField,
+    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCreditsEdit, BridgeDraftAlbum, BridgeEditing,
+    BridgeError, BridgeMappingFileRow, BridgePressingFactEdit, BridgePressingLink,
+    BridgePressingOffers, BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeReleaseEditForm,
+    BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace, BridgeTrackChange,
+    BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -15,15 +15,31 @@ use crate::ImportAnswer;
 /// One change the person makes to a release editor's form.
 #[derive(Clone, Debug)]
 pub enum ReleaseFormChange {
-    Field { field: BridgeCandidateEditField, value: String },
+    Field {
+        field: BridgeCandidateEditField,
+        value: String,
+    },
     Labels(Vec<BridgeRawLabelEdit>),
     Barcodes(Vec<String>),
     PressingFact(BridgePressingFactEdit),
-    AlbumPeople(Vec<BridgeCredited>),
-    Track(BridgeRawTrackEdit),
+    AlbumPeople(BridgeCreditsEdit),
+    /// A change to the track row `id`, which played `file` where the person
+    /// saw it.
+    Track {
+        id: String,
+        file: Option<BridgeAudioFile>,
+        change: BridgeTrackChange,
+    },
     Album(BridgeAlbumPick),
-    SheetPlace { sheet_file_id: String, place: BridgeSheetPlace },
-    SheetFile { sheet_file_id: String, file_reference: String, audio_file_id: Option<String> },
+    SheetPlace {
+        sheet_file_id: String,
+        place: BridgeSheetPlace,
+    },
+    SheetFile {
+        sheet_file_id: String,
+        file_reference: String,
+        audio_file_id: Option<String>,
+    },
     Unlinked,
 }
 
@@ -68,8 +84,10 @@ impl ReleaseEditForm for Arc<BridgeReleaseEditForm> {
             ReleaseFormChange::Labels(labels) => self.with_labels(labels),
             ReleaseFormChange::Barcodes(barcodes) => self.with_barcodes(barcodes),
             ReleaseFormChange::PressingFact(fact) => self.with_pressing_fact(fact),
-            ReleaseFormChange::AlbumPeople(people) => self.with_album_people(people),
-            ReleaseFormChange::Track(track) => self.with_track(track)?,
+            ReleaseFormChange::AlbumPeople(edit) => self.with_album_people_edit(edit),
+            ReleaseFormChange::Track { id, file: _, change } => {
+                self.with_track_change(id, change)?
+            }
             ReleaseFormChange::Album(pick) => self.with_album(pick),
             ReleaseFormChange::SheetPlace { sheet_file_id, place } => {
                 self.with_sheet_place(sheet_file_id, place)?

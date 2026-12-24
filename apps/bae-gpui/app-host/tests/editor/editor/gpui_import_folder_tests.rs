@@ -5,8 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeCandidateTracks, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
     BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeImportCandidateHead,
     BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand, BridgePaneFailure,
-    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackChange,
+    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
+    BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -185,11 +186,11 @@ async fn naming_an_unmatched_row_writes_the_row(_cx: &mut TestAppContext) {
     stage.type_text("Hidden Track");
     stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
 
-    let calls = stage.calls("set_candidate_track_edit");
+    let calls = stage.calls("change_candidate_track");
     assert_eq!(calls.len(), 1);
-    let mut named = unnamed.track.clone();
-    named.title = "Hidden Track".into();
-    assert_eq!(calls[0].arguments, format!("{FIRST:?}, {named:?}"));
+    let (id, file) = (&unnamed.track.id, &unnamed.track.file);
+    let change = BridgeTrackChange::Title { title: "Hidden Track".into() };
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, {id:?}, {file:?}, {change:?}"));
     stage.finish();
 }
 

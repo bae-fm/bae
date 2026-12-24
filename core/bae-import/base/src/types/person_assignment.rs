@@ -77,6 +77,62 @@ impl Credited {
     }
 }
 
+/// A credit the person acted on: its place among the credits they saw, and
+/// who it credits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreditPlace {
+    pub at: u32,
+    pub artist: PersonAssignment,
+}
+
+impl CreditPlace {
+    /// Where this credit is among `credits`: at its place, or, once an
+    /// earlier edit moved it, the first credit of the same artist. `None`
+    /// once an earlier edit took it out.
+    fn position(&self, credits: &[Credited]) -> Option<usize> {
+        let same = |credited: &Credited| credited.artist == self.artist;
+        (0..)
+            .zip(credits)
+            .position(|(at, credited)| at == self.at && same(credited))
+            .or_else(|| credits.iter().position(same))
+    }
+}
+
+/// What the person does to one artist field. It is applied to the credits
+/// stored when it is made, so an edit keeps the one made before it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CreditsEdit {
+    /// Credit someone after the field's credits.
+    Add(Credited),
+    /// Credit a library artist in place of one of the field's credits.
+    Replace { credit: CreditPlace, artist: ExistingPerson },
+    /// Take a credit out of the field.
+    Remove(CreditPlace),
+}
+
+impl CreditsEdit {
+    pub fn apply(self, credits: &mut Vec<Credited>) {
+        match self {
+            Self::Add(credited) => credits.push(credited),
+            Self::Replace { credit, artist } => {
+                let picked = PersonAssignment::Picked { artist, credit_name: None };
+                match credit.position(credits) {
+                    Some(at) => credits[at].artist = picked,
+                    // The replaced credit is gone, and the person still asked
+                    // to credit this artist.
+                    None => credits.push(Credited { artist: picked, join: None }),
+                }
+            }
+            // A credit that is gone already is what the person asked for.
+            Self::Remove(credit) => {
+                if let Some(at) = credit.position(credits) {
+                    credits.remove(at);
+                }
+            }
+        }
+    }
+}
+
 /// The line `credits` print (see [`bae_types::credits::CreditLine`]).
 pub fn credited_line(credits: &[Credited]) -> bae_types::credits::CreditLine {
     bae_types::credits::CreditLine::from_stored(
@@ -264,3 +320,7 @@ impl PersonAssignment {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "person_assignment_tests.rs"]
+mod tests;

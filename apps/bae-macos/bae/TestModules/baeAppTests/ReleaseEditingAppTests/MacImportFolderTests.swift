@@ -27,9 +27,15 @@ private final class Recorder {
         let audioFileId: String?
     }
 
+    struct TrackChangeCall {
+        let key: Data
+        let trackId: String
+        let change: BridgeTrackChange
+    }
+
     var bindCalls: [BindingCall] = []
     var placeCalls: [(sheetFileId: String, place: BridgeSheetPlace)] = []
-    var trackEdits: [(key: Data, track: BridgeRawTrackEdit)] = []
+    var trackChanges: [TrackChangeCall] = []
     var editFields: [(field: BridgeCandidateEditField, value: String)] = []
     var externalMetadata: [BridgePressingLink] = []
     var fileTagsApplications = 0
@@ -76,9 +82,15 @@ private final class Recorder {
                     editFields.append((field: field, value: value))
                 }
             },
-            setCandidateTrackEdit: { [self] key, track in
+            changeCandidateTrack: { [self] key, trackId, _, change in
                 await MainActor.run {
-                    trackEdits.append((key: key, track: track))
+                    trackChanges.append(
+                        TrackChangeCall(
+                            key: key,
+                            trackId: trackId,
+                            change: change
+                        )
+                    )
                 }
             }
         )
@@ -285,14 +297,18 @@ struct MacImportFolderTests {
         await ImportMappingFlow.editTrack(
             key: MappingFixtures.candidateKey,
             track: unnamed,
-            change: .title("Hidden Track"),
+            change: .title(title: "Hidden Track"),
             services: recorder.services(store)
         )
 
-        #expect(recorder.trackEdits.count == 1)
-        #expect(recorder.trackEdits.first?.key == MappingFixtures.candidateKey)
-        #expect(recorder.trackEdits.first?.track.title == "Hidden Track")
-        #expect(recorder.trackEdits.first?.track.id == unnamed.id)
+        #expect(recorder.trackChanges.count == 1)
+        #expect(
+            recorder.trackChanges.first?.key == MappingFixtures.candidateKey
+        )
+        #expect(
+            recorder.trackChanges.first?.change == .title(title: "Hidden Track")
+        )
+        #expect(recorder.trackChanges.first?.trackId == unnamed.id)
 
         // And the next read is what answers the bar.
         store.showCandidate(

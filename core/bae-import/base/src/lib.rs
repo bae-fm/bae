@@ -97,12 +97,13 @@ pub use types::ImportCommand;
 pub use types::ReleaseLink;
 pub use types::{
     credited_line, AlbumLine, AlbumPick, ArtistField, AudioFile, CandidateDraft,
-    CandidateEditField, CandidateTrack, Credited, DraftAlbum, DraftFieldEdit, DraftReleaseLines,
-    DraftTrack, EditValidationError, LibraryDraft, LibraryTrack, ListRow, MetadataProvenance,
-    PeopleStanding, PersonAssignment, PersonStanding, PressingFactEdit, PressingOffers,
-    RawLabelEdit, RawPressingEdit, RawReleaseEdit, RawTrackEdit, ReleaseDraft,
-    ReleaseEditLoadError, ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit,
-    StandingCredit, SuggestedPerson, TrackBinding, TrackPersonAssignments, TrackUserEdit,
+    CandidateEditField, CandidateTrack, CreditPlace, Credited, CreditsEdit, DraftAlbum,
+    DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LibraryDraft, LibraryTrack,
+    ListRow, MetadataProvenance, PeopleStanding, PersonAssignment, PersonStanding,
+    PressingFactEdit, PressingOffers, RawLabelEdit, RawPressingEdit, RawReleaseEdit, RawTrackEdit,
+    ReleaseDraft, ReleaseEditLoadError, ReleaseEditTrackContext, ReleaseMetadataEdit,
+    ReleaseUserEdit, StandingCredit, SuggestedPerson, TrackBinding, TrackChange,
+    TrackPersonAssignments, TrackUserEdit,
 };
 pub use types::{
     AppliedCatalog, CoverKey, ReleaseEditDisplayContext, ReleaseEditForm, ReleaseEditHead,

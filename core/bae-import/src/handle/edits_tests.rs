@@ -330,16 +330,21 @@ async fn assert_every_mutation_refused(
             .await
             .map(drop),
     );
+    let blocked = crate::Credited::plain(crate::PersonAssignment::named("Blocked artist"));
+    refused(
+        handle.edit_candidate_album_people(key, crate::CreditsEdit::Add(blocked)).await.map(drop),
+    );
     refused(
         handle
-            .set_candidate_album_people(
+            .change_candidate_track(
                 key,
-                vec![crate::Credited::plain(crate::PersonAssignment::named("Blocked artist"))],
+                track.id.clone(),
+                track.file.clone(),
+                crate::TrackChange::Title("Blocked title".to_string()),
             )
             .await
             .map(drop),
     );
-    refused(handle.set_candidate_track_edit(key, track.clone()).await.map(drop));
     refused(
         handle
             .set_candidate_track_people(
@@ -445,6 +450,66 @@ async fn album_artist_assignments_preserve_existing_and_new_artist_choices() {
     shut_down(handle).await;
 }
 
+/// Each edit is made to what is stored, so neither of two edits of one field
+/// or row made one after another undoes the other.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_later_edit_keeps_the_earlier_one() {
+    let (handle, _tmp, key, _hash) = pane_fixture().await;
+    let named = |name: &str| crate::Credited::plain(crate::PersonAssignment::named(name));
+    let place = |at: u32, name: &str| crate::CreditPlace {
+        at,
+        artist: crate::PersonAssignment::named(name),
+    };
+    handle
+        .set_candidate_album_people(&key, vec![named("First"), named("Second"), named("Third")])
+        .await
+        .unwrap();
+    let row = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping)[0].clone();
+
+    // Both removals name the places the person saw before either was stored.
+    for edit in [
+        crate::CreditsEdit::Remove(place(0, "First")),
+        crate::CreditsEdit::Remove(place(1, "Second")),
+    ] {
+        handle.edit_candidate_album_people(&key, edit).await.unwrap();
+    }
+    for change in [
+        crate::TrackChange::Title("Renamed".to_string()),
+        crate::TrackChange::Artists(crate::CreditsEdit::Add(named("Someone"))),
+    ] {
+        handle
+            .change_candidate_track(&key, row.id.clone(), row.file.clone(), change)
+            .await
+            .unwrap();
+    }
+
+    let draft = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
+    assert_eq!(draft.album_person_assignments, vec![named("Third")]);
+    let stored = &draft.tracks[0];
+    assert_eq!(stored.title, "Renamed");
+    assert_eq!(
+        stored.person_assignments,
+        crate::TrackPersonAssignments::Explicit(vec![named("Someone")])
+    );
+    shut_down(handle).await;
+}
+
+/// The last credit of a field can't be removed from an album.
+#[tokio::test(flavor = "multi_thread")]
+async fn removing_the_last_album_artist_is_refused() {
+    let (handle, _tmp, key, _hash) = pane_fixture().await;
+    let only = crate::PersonAssignment::named("Only");
+    handle
+        .set_candidate_album_people(&key, vec![crate::Credited::plain(only.clone())])
+        .await
+        .unwrap();
+
+    let remove = crate::CreditsEdit::Remove(crate::CreditPlace { at: 0, artist: only });
+    handle.edit_candidate_album_people(&key, remove).await.unwrap_err();
+
+    shut_down(handle).await;
+}
+
 /// A row's audio is the folder's to decide: an edit naming other audio is
 /// refused and the draft is left as it was.
 #[tokio::test(flavor = "multi_thread")]
@@ -457,13 +522,11 @@ async fn a_track_edit_cannot_change_the_audio_it_plays() {
         .unwrap();
 
     let error = handle
-        .set_candidate_track_edit(
+        .change_candidate_track(
             &key,
-            crate::RawTrackEdit {
-                title: "Renamed".to_string(),
-                file: before[1].file.clone(),
-                ..before[0].clone()
-            },
+            before[0].id.clone(),
+            before[1].file.clone(),
+            crate::TrackChange::Title("Renamed".to_string()),
         )
         .await
         .unwrap_err();

@@ -192,12 +192,7 @@ extension MacImportWindow {
             },
             editAlbumPeople: { edit in
                 _ = await saveCandidateEdit {
-                    let shown =
-                        importStore.candidate(forKey: key) ?? candidate
-                    try await importer.setCandidateAlbumPeople(
-                        key,
-                        edit.applied(to: shown.draft.albumArtists)
-                    )
+                    try await importer.editCandidateAlbumPeople(key, edit)
                 }
             }
         )

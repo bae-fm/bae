@@ -58,16 +58,14 @@ extension ReleaseEditorInteractionTests {
                 // A click in the found rows' scroll view lands after the
                 // window first looks settled.
                 try await Wait.until("the form to take the library's person") {
-                    !run.calls("releaseEdit.withAlbumPeople").isEmpty
+                    !run.calls("releaseEdit.withAlbumPeopleEdit").isEmpty
                 }
             }
-            let assignments =
-                EditorFixture.credits(
-                    EditorFixture.kept + [EditorFixture.removed]
-                )
-                .map(\.credited) + [.picked(Self.libraryPerson.artist)]
+            let edit = BridgeCreditsEdit.add(
+                credit: .picked(Self.libraryPerson.artist)
+            )
             #expect(
-                run.calls("releaseEdit.withAlbumPeople") == ["\(assignments)"]
+                run.calls("releaseEdit.withAlbumPeopleEdit") == ["\(edit)"]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

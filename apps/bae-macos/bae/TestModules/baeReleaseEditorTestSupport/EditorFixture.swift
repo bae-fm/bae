@@ -50,18 +50,6 @@ enum EditorFixture {
         }
     }
 
-    static func credits(_ names: [String]) -> [BridgeStandingCredit] {
-        names.map { name in
-            BridgeStandingCredit(
-                credited: PreviewData.pickedArtist(
-                    name,
-                    personId: "credit-\(name)"
-                ),
-                standing: .library(image: nil)
-            )
-        }
-    }
-
     @MainActor
     static func handle(
         opening: FakeReleaseEditSnapshot = EditorFixture.opening,
@@ -135,7 +123,7 @@ enum EditorFixture {
                 artistLine: .named(kept.joined(separator: ", "))
             )
         )
-        setPeople(credits(kept + [removed]), in: &snapshot)
+        setPeople(PreviewData.libraryCredits(kept + [removed]), in: &snapshot)
         return snapshot
     }()
 }
@@ -180,7 +168,11 @@ extension EditorFixture {
         var after = before
         after.changedParts = []
         switch edit {
-        case .albumPeople(let assignments):
+        case .albumPeople(let edit):
+            let assignments = bridgeCreditsAfter(
+                credits: after.albumArtists?.credits.map(\.credited) ?? [],
+                edit: edit
+            )
             changeAlbumPeople(assignments, in: &after)
             after.changedParts = [.albumArtists]
         case .field(.albumTitle, let value):
@@ -216,8 +208,8 @@ extension EditorFixture {
             after.values.albumTitle = fileTitle
         case .clear:
             clearMetadata(in: &after)
-        case .track(let track):
-            after.tracks = editedTracks(for: track)
+        case .track(let id, let change):
+            after.tracks = editedTracks(of: id, by: change)
             after.changedParts = [.tracks]
         case .sheetPlace, .sheetFile:
             throw ScriptError(
@@ -238,13 +230,13 @@ extension EditorFixture {
                 standing: .new(suggested: nil)
             )
             setPeople(
-                credits(kept + [removed]) + [new],
+                PreviewData.libraryCredits(kept + [removed]) + [new],
                 standing: .someNew(count: 1),
                 in: &answer
             )
         }
         else {
-            setPeople(credits(kept), in: &answer)
+            setPeople(PreviewData.libraryCredits(kept), in: &answer)
         }
     }
 
@@ -279,9 +271,28 @@ extension EditorFixture {
         answer.changedParts = [.albumArtists, .tracks]
     }
 
-    private static func editedTracks(for request: BridgeRawTrackEdit)
-        -> [BridgeTrackTableSide]
-    {
+    private static func editedTracks(
+        of id: String,
+        by change: BridgeTrackChange
+    ) -> [BridgeTrackTableSide] {
+        guard var request = tracks.first(where: { $0.id == id }) else {
+            preconditionFailure("The fixture has no track \(id).")
+        }
+        switch change {
+        case .title(let title):
+            request.title = title
+        case .artists(let edit):
+            let own: [BridgeCredited] =
+                if case .explicit(let assignments) =
+                    request.personAssignments
+                {
+                    assignments
+                }
+                else { [] }
+            request.personAssignments = .explicit(
+                assignments: bridgeCreditsAfter(credits: own, edit: edit)
+            )
+        }
         let artist: BridgeTrackArtistDisplay
         if case .explicit = request.personAssignments {
             artist = .own(
@@ -556,9 +567,8 @@ extension EditorFixture {
 
     @MainActor
     static func expectNewCreditCall(in run: HarnessWindow) {
-        let assignments =
-            credits(kept + [removed]).map(\.credited) + [newArtist]
-        #expect(run.calls("releaseEdit.withAlbumPeople") == ["\(assignments)"])
+        let edit = BridgeCreditsEdit.add(credit: newArtist)
+        #expect(run.calls("releaseEdit.withAlbumPeopleEdit") == ["\(edit)"])
     }
 
     @MainActor

@@ -92,6 +92,47 @@ mirror_struct! {
     fields: { name, sort_name, musicbrainz_artist_id, discogs_artist_id, credited_as },
 }
 
+/// A credit the person acted on: its place among the credits they saw, and
+/// who it credits. Mirror of `bae_import::CreditPlace`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeCreditPlace {
+    pub at: u32,
+    pub artist: BridgePersonAssignment,
+}
+
+/// What the person does to one artist field. Mirror of
+/// `bae_import::CreditsEdit`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCreditsEdit {
+    /// Credit someone after the field's credits.
+    Add { credit: BridgeCredited },
+    /// Credit a library artist in place of one of the field's credits.
+    Replace { credit: BridgeCreditPlace, artist: BridgeExistingPerson },
+    /// Take a credit out of the field.
+    Remove { credit: BridgeCreditPlace },
+}
+
+/// What the person does to one track's row. Mirror of
+/// `bae_import::TrackChange`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeTrackChange {
+    Title { title: String },
+    Artists { edit: BridgeCreditsEdit },
+}
+
+/// `credits` with `edit` made to them, as core makes it to the credits it
+/// stores. An app's fake of core answers an edit with this.
+#[cfg(desktop)]
+#[uniffi::export]
+pub fn bridge_credits_after(
+    credits: Vec<BridgeCredited>,
+    edit: BridgeCreditsEdit,
+) -> Vec<BridgeCredited> {
+    let mut credits: Vec<_> = credits.into_iter().map(BridgeCredited::into_core).collect();
+    edit.into_core().apply(&mut credits);
+    credits.into_iter().map(BridgeCredited::from_core).collect()
+}
+
 /// The line a credit list prints: each credit's printed name, with its join,
 /// the last credit's join never kept.
 #[cfg(desktop)]

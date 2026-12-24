@@ -653,9 +653,9 @@ async fn a_form_holds_each_change_until_its_save() {
     };
     let stored = library_titles(manager).await;
 
-    let mut row = form.edit.tracks[1].clone();
-    row.title = "Renamed Track".to_string();
-    assert!(form.edit.set_track(row.clone()));
+    let row_id = form.edit.tracks[1].id.clone();
+    let renamed = || bae_import::TrackChange::Title("Renamed Track".to_string());
+    assert!(form.edit.change_track(&row_id, renamed()));
     let draft = editor.release_edit_parts(&form).await;
     let titles: Vec<_> = draft
         .sides
@@ -697,8 +697,10 @@ async fn a_form_holds_each_change_until_its_save() {
         .unwrap();
     assert_eq!(library_titles(manager).await[1], "Renamed Track");
 
-    row.id = "no-such-row".to_string();
-    assert!(!form.edit.set_track(row), "a row the form does not hold is refused");
+    assert!(
+        !form.edit.change_track("no-such-row", renamed()),
+        "a row the form does not hold is refused"
+    );
 }
 
 #[tokio::test]

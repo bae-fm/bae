@@ -55,7 +55,7 @@ private final class MetadataSourceRecorder {
             identifyAutomatically: { [self] key in
                 await MainActor.run { automaticKeys.append(key) }
             },
-            setCandidateTrackEdit: { [self] _, _ in
+            changeCandidateTrack: { [self] _, _, _, _ in
                 let answer = await MainActor.run {
                     trackEditsAsked += 1
                     return trackEditAnswer.stream
@@ -139,7 +139,7 @@ extension ImportMetadataSourceTests {
         )
 
         let edit = Task {
-            await actions.editTrack(track, .title("Edited"))
+            await actions.editTrack(track, .title(title: "Edited"))
             return recorder.trackEditsStored
         }
         try await Wait.until { recorder.trackEditsAsked == 1 }

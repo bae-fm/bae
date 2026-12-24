@@ -2,7 +2,10 @@
 
 use std::time::Duration;
 
-use bae_gpui_bae_kit::{BridgeCandidateEditField, BridgeCredited, BridgeTrackArtistDisplay};
+use bae_gpui_bae_kit::{
+    BridgeCandidateEditField, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
+    BridgePersonAssignment, BridgeTrackArtistDisplay,
+};
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::{
@@ -90,8 +93,13 @@ fn calls(window: &ComponentWindow<EditorHost<Field>>, name: &str) -> Vec<String>
     calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
-fn sent(credits: Vec<BridgeCredited>) -> String {
-    format!("{:?}", ReleaseFormChange::AlbumPeople(credits))
+fn sent(edit: BridgeCreditsEdit) -> String {
+    format!("{:?}", ReleaseFormChange::AlbumPeople(edit))
+}
+
+/// The credit at `at` among `credits`, as an edit of it names it.
+fn place(credits: &[BridgeCredited], at: u32) -> BridgeCreditPlace {
+    BridgeCreditPlace { at, artist: credits[at as usize].artist.clone() }
 }
 
 #[gpui::test]
@@ -110,7 +118,8 @@ async fn removes_release_artist(_cx: &mut TestAppContext) {
         assert!(words.iter().any(|word| word == name), "{words:?}");
     }
     assert!(words.iter().any(|word| word == "Guest One and Guest Two"), "{words:?}");
-    assert_eq!(calls(&window, "release_edit.change"), [sent(KEPT.map(picked).into())]);
+    let removal = BridgeCreditsEdit::Remove { credit: place(&credits(), 2) };
+    assert_eq!(calls(&window, "release_edit.change"), [sent(removal)]);
     // The search field has the keys again.
     window.input.type_text("a");
     assert!(self::words(&mut window).iter().any(|word| word == "Add “a” as a new person"));
@@ -135,7 +144,7 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     let line = "Guest One, Guest Two, Guest Three, and Guest Four";
     assert!(words.iter().any(|word| word == line), "{words:?}");
     assert!(words.iter().any(|word| word == "1 new"), "{words:?}");
-    let added = credits().into_iter().chain([typed(ADDED)]).collect();
+    let added = BridgeCreditsEdit::Add { credit: typed(ADDED) };
     assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
     assert!(calls(&window, "save_release_edit").is_empty());
     window.finish();
@@ -157,8 +166,8 @@ fn assert_fourth_artist(window: &mut ComponentWindow<EditorHost<Field>>, added: 
     let words = words(window);
     let line = "Guest One, Guest Two, Guest Three, and Guest Four";
     assert!(words.iter().any(|word| word == line), "{words:?}");
-    let sent_credits = credits().into_iter().chain([added]).collect();
-    assert_eq!(calls(window, "release_edit.change"), [sent(sent_credits)]);
+    let added = BridgeCreditsEdit::Add { credit: added };
+    assert_eq!(calls(window, "release_edit.change"), [sent(added)]);
 }
 
 #[gpui::test]
@@ -208,7 +217,12 @@ async fn credits_a_suggested_person_in_place_of_a_new_one(_cx: &mut TestAppConte
     let words = words(&mut window);
     assert!(words.iter().any(|word| word == "Mara Quill"), "{words:?}");
     assert!(!words.iter().any(|word| word == "New"), "{words:?}");
-    assert_eq!(calls(&window, "release_edit.change"), [sent(vec![picked("Mara Quill")])]);
+    let BridgePersonAssignment::Picked { artist, .. } = picked("Mara Quill").artist else {
+        panic!("a picked credit is picked");
+    };
+    let credit = place(&[typed("Mara Quil")], 0);
+    let replacement = BridgeCreditsEdit::Replace { credit, artist };
+    assert_eq!(calls(&window, "release_edit.change"), [sent(replacement)]);
     window.finish();
 }
 
@@ -237,7 +251,7 @@ async fn a_long_picker_keeps_its_add_row(_cx: &mut TestAppContext) {
     window.input.click("pick-list-add");
     window.app.settle().unwrap();
 
-    let added = credits.into_iter().chain([typed(ADDED)]).collect();
+    let added = BridgeCreditsEdit::Add { credit: typed(ADDED) };
     assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
     window.finish();
 }

@@ -44,8 +44,8 @@
             case selectRelease(BridgePressingLink)
             case setEditField(BridgeCandidateEditField, String)
             case setLabels([BridgeRawLabelEdit])
-            case setAlbumPeople([BridgeCredited])
-            case setTrack(BridgeRawTrackEdit)
+            case editAlbumPeople(BridgeCreditsEdit)
+            case changeTrack(String, BridgeTrackChange)
             case setCover(BridgeCoverSelection)
             case startImport
         }

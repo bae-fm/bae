@@ -210,16 +210,17 @@ pub use bae_bridge_import::{
 pub use bae_bridge_search::BridgeAlbumSearchResult;
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
 pub use bae_bridge_shared::{
-    BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
-    BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-};
-pub use bae_bridge_shared::{
-    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverChoice,
-    BridgeCoverImageType, BridgeCoverKey, BridgeCoverSelection, BridgeCredited,
+    bridge_credits_after, BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField,
+    BridgeCatalogApply, BridgeCoverChoice, BridgeCoverImageType, BridgeCoverKey,
+    BridgeCoverSelection, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
     BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow,
     BridgeMappingImage, BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers,
     BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace,
-    BridgeTrackPersonAssignments, BridgeTrackTableSide,
+    BridgeTrackChange, BridgeTrackPersonAssignments, BridgeTrackTableSide,
+};
+pub use bae_bridge_shared::{
+    BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
+    BridgeSourceAudioLayout, BridgeSourceAudioSummary,
 };
 pub use bae_bridge_shared::{
     BridgeArtistCredit, BridgeOtherName, BridgePeopleStanding, BridgePersonAssignment,

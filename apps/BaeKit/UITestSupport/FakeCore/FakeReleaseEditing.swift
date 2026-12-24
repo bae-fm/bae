@@ -236,7 +236,7 @@
         @unchecked Sendable
     {
         public enum Edit: Sendable {
-            case albumPeople([BridgeCredited])
+            case albumPeople(BridgeCreditsEdit)
             case field(BridgeCandidateEditField, String)
             case pressing(BridgePressingFactEdit)
             case labels([BridgeRawLabelEdit])
@@ -246,7 +246,7 @@
             case catalog(BridgePressingLink)
             case fileTags
             case clear
-            case track(BridgeRawTrackEdit)
+            case track(String, BridgeTrackChange)
             case sheetPlace(BridgeSheetPlace)
             case sheetFile
         }
@@ -290,14 +290,10 @@
         }
         public override func edit() -> BridgeRawReleaseEdit { snapshot.values }
 
-        public override func withAlbumPeople(assignments: [BridgeCredited])
+        public override func withAlbumPeopleEdit(edit: BridgeCreditsEdit)
             -> BridgeReleaseEditForm
         {
-            replacing(
-                "withAlbumPeople",
-                "\(assignments)",
-                .albumPeople(assignments)
-            )
+            replacing("withAlbumPeopleEdit", "\(edit)", .albumPeople(edit))
         }
 
         public override func withField(
@@ -335,11 +331,16 @@
             replacing("unlinked", id, .unlink)
         }
 
-        public override func withTrack(track: BridgeRawTrackEdit) throws
-            -> BridgeReleaseEditForm
-        {
+        public override func withTrackChange(
+            trackId: String,
+            change: BridgeTrackChange
+        ) throws -> BridgeReleaseEditForm {
             // Core can refuse a track's row.
-            try refusable("withTrack", "\(track)", .track(track))
+            try refusable(
+                "withTrackChange",
+                "\(trackId), \(change)",
+                .track(trackId, change)
+            )
         }
 
         public override func withSheetPlace(

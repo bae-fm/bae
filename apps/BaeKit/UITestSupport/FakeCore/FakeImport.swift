@@ -350,27 +350,29 @@
                 )
             }
 
-            public override func setCandidateAlbumPeople(
+            public override func editCandidateAlbumPeople(
                 candidateKey: Data,
-                assignments: [BridgeCredited]
+                edit: BridgeCreditsEdit
             ) async throws {
                 try await candidates.run(
-                    .setAlbumPeople(assignments),
+                    .editAlbumPeople(edit),
                     on: candidateKey,
-                    calling: "import.setCandidateAlbumPeople",
-                    ", \(assignments)"
+                    calling: "import.editCandidateAlbumPeople",
+                    ", \(edit)"
                 )
             }
 
-            public override func setCandidateTrackEdit(
+            public override func changeCandidateTrack(
                 candidateKey: Data,
-                track: BridgeRawTrackEdit
+                trackId: String,
+                file: BridgeAudioFile?,
+                change: BridgeTrackChange
             ) async throws {
                 try await candidates.run(
-                    .setTrack(track),
+                    .changeTrack(trackId, change),
                     on: candidateKey,
-                    calling: "import.setCandidateTrackEdit",
-                    ", \(track)"
+                    calling: "import.changeCandidateTrack",
+                    ", \(trackId), \(change)"
                 )
             }
 

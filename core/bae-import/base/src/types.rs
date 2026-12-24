@@ -12,14 +12,14 @@ mod candidate_edit_field;
 pub use candidate_edit_field::{CandidateEditField, DraftFieldEdit, PressingFactEdit};
 mod person_assignment;
 pub use person_assignment::{
-    credited_line, ArtistField, Credited, PeopleStanding, PersonAssignment, PersonStanding,
-    StandingCredit, SuggestedPerson, TrackPersonAssignments,
+    credited_line, ArtistField, CreditPlace, Credited, CreditsEdit, PeopleStanding,
+    PersonAssignment, PersonStanding, StandingCredit, SuggestedPerson, TrackPersonAssignments,
 };
 mod raw_release_edit;
 mod release_edit_display;
 pub use raw_release_edit::{
     DraftReleaseLines, EditValidationError, ListRow, PressingOffers, RawLabelEdit, RawPressingEdit,
-    RawReleaseEdit, RawTrackEdit,
+    RawReleaseEdit, RawTrackEdit, TrackChange,
 };
 pub use release_edit_display::ReleaseEditDisplayContext;
 pub use release_edit_display::{

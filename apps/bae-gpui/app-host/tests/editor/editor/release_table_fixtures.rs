@@ -3,8 +3,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
-    BridgeTrackPersonAssignments, BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_credits_after, BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
+    BridgeTrackChange, BridgeTrackPersonAssignments, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -86,7 +86,7 @@ impl Render for TableStage {
 
 /// What a change to a track makes of the form, as core makes its row.
 pub(super) fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
-    let ReleaseFormChange::Track(track) = change else {
+    let ReleaseFormChange::Track { id, file: _, change } = change else {
         panic!("the table sends its tracks' changes, not {change:?}");
     };
     let sides = form.tracks.as_mut().expect("the form has tracks");
@@ -94,16 +94,24 @@ pub(super) fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseF
         BridgeTrackTableRun::Track { row } => std::slice::from_mut(row),
         BridgeTrackTableRun::Sheet { rows, .. } => rows,
     });
-    let row = rows.into_iter().find(|row| row.track.id == track.id).expect("the track is listed");
-    if let BridgeTrackPersonAssignments::Explicit { assignments } = &track.person_assignments {
-        row.artist = match field_of(assignments) {
-            Some(field) => BridgeTrackArtistDisplay::Own {
-                field: BridgeArtistField { standing: BridgePeopleStanding::New, ..field },
-            },
-            None => BridgeTrackArtistDisplay::AlbumArtist,
-        };
+    let row = rows.into_iter().find(|row| &row.track.id == id).expect("the track is listed");
+    match change {
+        BridgeTrackChange::Title { title } => row.track.title.clone_from(title),
+        BridgeTrackChange::Artists { edit } => {
+            let own = match &row.track.person_assignments {
+                BridgeTrackPersonAssignments::Explicit { assignments } => assignments.clone(),
+                BridgeTrackPersonAssignments::AlbumPeople => Vec::new(),
+            };
+            let assignments = bridge_credits_after(own, edit.clone());
+            row.artist = match field_of(&assignments) {
+                Some(field) => BridgeTrackArtistDisplay::Own {
+                    field: BridgeArtistField { standing: BridgePeopleStanding::New, ..field },
+                },
+                None => BridgeTrackArtistDisplay::AlbumArtist,
+            };
+            row.track.person_assignments = BridgeTrackPersonAssignments::Explicit { assignments };
+        }
     }
-    row.track = track.clone();
 }
 
 fn show_tracks(

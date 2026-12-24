@@ -115,62 +115,75 @@ impl ImportServiceHandle {
         Ok(())
     }
 
-    /// Replace the ordered album credits with existing library artists, new
-    /// artist seeds, or both. The stored assignments remain typed until import
-    /// resolves them, so matching names never imply identity.
-    pub async fn set_candidate_album_people(
+    /// Make `edit` to the album artists stored for the candidate: existing
+    /// library artists, new artist seeds, or both. The stored assignments
+    /// remain typed until import resolves them, so matching names never imply
+    /// identity.
+    pub async fn edit_candidate_album_people(
         &self,
         candidate_key: &crate::CandidateKey,
-        assignments: Vec<crate::Credited>,
-    ) -> Result<(), crate::ImportError> {
-        let this = self.clone();
-        let candidate_key = candidate_key.clone();
-        self.committed(async move {
-            this.set_candidate_album_people_write(&candidate_key, assignments).await
-        })
-        .await
-    }
-
-    async fn set_candidate_album_people_write(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        assignments: Vec<crate::Credited>,
-    ) -> Result<(), crate::ImportError> {
-        let assignments = crate::Credited::normalized_list(assignments);
-        let base = self.draft_edit_base(candidate_key).await?;
-        let _commit = self.services.folder_state_commit.lock("set album artists").await;
-        self.services
-            .tables
-            .set_album_people_prepared(&base.candidate_path, &base.candidate, &assignments)
-            .await?;
-        Ok(())
-    }
-
-    /// Record one mapping-table row's title and artists as the user left them.
-    pub async fn set_candidate_track_edit(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        track: crate::RawTrackEdit,
+        edit: crate::CreditsEdit,
     ) -> Result<(), crate::ImportError> {
         let this = self.clone();
         let candidate_key = candidate_key.clone();
         self.committed(
-            async move { this.set_candidate_track_edit_write(&candidate_key, track).await },
+            async move { this.edit_candidate_album_people_write(&candidate_key, edit).await },
         )
         .await
     }
 
-    async fn set_candidate_track_edit_write(
+    async fn edit_candidate_album_people_write(
         &self,
         candidate_key: &crate::CandidateKey,
-        mut track: crate::RawTrackEdit,
+        edit: crate::CreditsEdit,
     ) -> Result<(), crate::ImportError> {
-        track.person_assignments.normalize();
-        let base = self.draft_edit_base(candidate_key).await?;
+        let candidate = self.require_release_candidate(candidate_key).await?;
+        let hash = candidate.files.content_hash();
+        let _commit = self.services.folder_state_commit.lock("edit album artists").await;
+        self.services
+            .tables
+            .edit_album_people_prepared(&candidate.key(), &hash, candidate.file_edit_revision, edit)
+            .await?;
+        Ok(())
+    }
+
+    /// Make `change` to the stored mapping-table row `id`, which played `file`
+    /// where the person saw it.
+    pub async fn change_candidate_track(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        id: String,
+        file: Option<crate::AudioFile>,
+        change: crate::TrackChange,
+    ) -> Result<(), crate::ImportError> {
+        let this = self.clone();
+        let candidate_key = candidate_key.clone();
+        self.committed(async move {
+            this.change_candidate_track_write(&candidate_key, &id, file, change).await
+        })
+        .await
+    }
+
+    async fn change_candidate_track_write(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        id: &str,
+        file: Option<crate::AudioFile>,
+        change: crate::TrackChange,
+    ) -> Result<(), crate::ImportError> {
+        let candidate = self.require_release_candidate(candidate_key).await?;
+        let hash = candidate.files.content_hash();
         let _commit = self.services.folder_state_commit.lock("edit a track").await;
         self.services
             .tables
-            .set_track_edit_prepared(&base.candidate_path, &base.candidate, &track)
+            .change_track_prepared(
+                &candidate.key(),
+                &hash,
+                candidate.file_edit_revision,
+                id,
+                file.as_ref(),
+                change,
+            )
             .await?;
         Ok(())
     }
@@ -234,6 +247,52 @@ impl ImportServiceHandle {
                 metadata_revision: preparation.metadata_revision,
             },
         })
+    }
+}
+
+/// Writes of a whole value, as a test's setup states it.
+#[cfg(any(test, feature = "test-utils"))]
+impl ImportServiceHandle {
+    /// Store `assignments` as the candidate's album artists.
+    pub async fn set_candidate_album_people(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        assignments: Vec<crate::Credited>,
+    ) -> Result<(), crate::ImportError> {
+        let this = self.clone();
+        let candidate_key = candidate_key.clone();
+        self.committed(async move {
+            let assignments = crate::Credited::normalized_list(assignments);
+            let base = this.draft_edit_base(&candidate_key).await?;
+            let _commit = this.services.folder_state_commit.lock("set album artists").await;
+            this.services
+                .tables
+                .set_album_people_prepared(&base.candidate_path, &base.candidate, &assignments)
+                .await?;
+            Ok(())
+        })
+        .await
+    }
+
+    /// Store `track` as a mapping-table row.
+    pub async fn set_candidate_track_edit(
+        &self,
+        candidate_key: &crate::CandidateKey,
+        mut track: crate::RawTrackEdit,
+    ) -> Result<(), crate::ImportError> {
+        let this = self.clone();
+        let candidate_key = candidate_key.clone();
+        self.committed(async move {
+            track.person_assignments.normalize();
+            let base = this.draft_edit_base(&candidate_key).await?;
+            let _commit = this.services.folder_state_commit.lock("edit a track").await;
+            this.services
+                .tables
+                .set_track_edit_prepared(&base.candidate_path, &base.candidate, &track)
+                .await?;
+            Ok(())
+        })
+        .await
     }
 }
 

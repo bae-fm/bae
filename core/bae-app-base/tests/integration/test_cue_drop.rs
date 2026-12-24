@@ -315,7 +315,7 @@ async fn the_added_track_takes_the_title_the_person_types() {
 
     let mut ignored = form.with_sheet_file(sheet.sheet_id.clone(), line_of(&sheet), None);
     let draft = editor.release_edit_parts(&ignored).await;
-    let mut row = draft
+    let row_id = draft
         .sides
         .iter()
         .flatten()
@@ -323,9 +323,10 @@ async fn the_added_track_takes_the_title_the_person_types() {
         .next()
         .unwrap()
         .track
+        .id
         .clone();
-    row.title = "Whole Album".to_string();
-    ignored = ignored.with_track(row);
+    ignored = ignored
+        .with_track_change(row_id, bae_import::TrackChange::Title("Whole Album".to_string()));
     let draft = editor.release_edit_parts(&ignored).await;
     assert_eq!(table_rows(&draft).len(), 1);
 

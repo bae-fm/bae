@@ -79,10 +79,15 @@ struct ReleaseEditorInteractionTests {
                     #expect(words.contains { $0.contains(name) })
                 }
             }
-            let assignments = EditorFixture.credits(EditorFixture.kept)
-                .map(\.credited)
+            let removed = PreviewData.libraryCredits([EditorFixture.removed])[0]
+            let edit = BridgeCreditsEdit.remove(
+                credit: BridgeCreditPlace(
+                    at: UInt32(EditorFixture.kept.count),
+                    artist: removed.credited.artist
+                )
+            )
             #expect(
-                run.calls("releaseEdit.withAlbumPeople") == ["\(assignments)"]
+                run.calls("releaseEdit.withAlbumPeopleEdit") == ["\(edit)"]
             )
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -281,7 +286,7 @@ extension ReleaseEditorInteractionTests {
             try await run.settled(
                 "the edited release to receive the new credit"
             ) {
-                !run.calls("releaseEdit.withAlbumPeople").isEmpty
+                !run.calls("releaseEdit.withAlbumPeopleEdit").isEmpty
             }
             EditorFixture.expectNewCreditCall(in: run)
             let sheet = try #require(run.window.attachedSheet)

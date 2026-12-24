@@ -342,15 +342,22 @@ forward! {
                 .await?)
         }
 
-        /// Record one mapping-table row's title and artists as the user left
-        /// them.
-        fn set_candidate_track_edit(
+        /// Make `change` to one mapping-table row, which played `file` where
+        /// the person saw it.
+        fn change_candidate_track(
             candidate_key: Vec<u8>,
-            track: bae_bridge_shared::BridgeRawTrackEdit,
+            track_id: String,
+            file: Option<bae_bridge_shared::BridgeAudioFile>,
+            change: bae_bridge_shared::BridgeTrackChange,
         ) -> () {
             Ok(this.library
                 .import()
-                .set_candidate_track_edit(&candidate_key.into(), track.into_core())
+                .change_candidate_track(
+                    &candidate_key.into(),
+                    track_id,
+                    file.map(bae_bridge_shared::BridgeAudioFile::into_core),
+                    change.into_core(),
+                )
                 .await?)
         }
 
@@ -370,21 +377,16 @@ forward! {
                 .await?)
         }
 
-        /// Replace the candidate's ordered album-artist choices. Existing artists
-        /// are carried by library ID; new artists carry their explicit metadata.
-        fn set_candidate_album_people(
+        /// Make `edit` to the candidate's ordered album-artist choices.
+        /// Existing artists are carried by library ID; new artists carry their
+        /// explicit metadata.
+        fn edit_candidate_album_people(
             candidate_key: Vec<u8>,
-            assignments: Vec<bae_bridge_shared::BridgeCredited>,
+            edit: bae_bridge_shared::BridgeCreditsEdit,
         ) -> () {
             Ok(this.library
                 .import()
-                .set_candidate_album_people(
-                    &candidate_key.into(),
-                    assignments
-                        .into_iter()
-                        .map(bae_bridge_shared::BridgeCredited::into_core)
-                        .collect(),
-                )
+                .edit_candidate_album_people(&candidate_key.into(), edit.into_core())
                 .await?)
         }
 

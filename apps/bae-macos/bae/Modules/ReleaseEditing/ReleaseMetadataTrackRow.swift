@@ -30,7 +30,7 @@ struct ReleaseMetadataTrackRow: View {
     let artistSearch: ArtistSearchOpener
     /// Whether the artist field takes artists; it is off when not.
     let artistEditable: Bool
-    let onChange: @MainActor (TrackChange) async -> CommitAnswer
+    let onChange: @MainActor (BridgeTrackChange) async -> CommitAnswer
 
     @ViewBuilder
     var body: some View {
@@ -47,7 +47,7 @@ struct ReleaseMetadataTrackRow: View {
                 value: title,
                 name: localizedCoreString("ui.import.mapping.column.title"),
                 editingCommands: editingCommands,
-                onCommit: { await onChange(.title($0)) },
+                onCommit: { await onChange(.title(title: $0)) },
             )
             .frame(maxWidth: .infinity)
             artistField
@@ -68,7 +68,7 @@ struct ReleaseMetadataTrackRow: View {
             artistSearch: artistSearch,
             onChange: { edit in
                 UnansweredCommand.task(counting: commandCount) {
-                    await onChange(.artists(edit))
+                    await onChange(.artists(edit: edit))
                 }
             },
         )

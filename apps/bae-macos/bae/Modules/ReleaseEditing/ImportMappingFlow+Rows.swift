@@ -14,7 +14,7 @@ extension ImportMappingFlow {
     static func editTrack(
         key: Data,
         track: BridgeRawTrackEdit,
-        change: TrackChange,
+        change: BridgeTrackChange,
         services: ImportMappingServices
     ) async -> CommitAnswer {
         do {
@@ -22,10 +22,11 @@ extension ImportMappingFlow {
             try await importer.draftWrites.perform(
                 counting: importer.unanswered
             ) {
-                let shown = services.importStore.candidate(forKey: key)
-                try await importer.setCandidateTrackEdit(
+                try await importer.changeCandidateTrack(
                     key,
-                    change.applied(to: track, in: shown?.draft.tracks?.sides)
+                    track.id,
+                    track.file,
+                    change
                 )
             }
             return .stored

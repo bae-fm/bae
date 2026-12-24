@@ -63,6 +63,11 @@ enum ImportPaneInteraction: Hashable {
     /// Add label twice before core's answers, while another write to the
     /// draft removes a label.
     case addLabelsOverAnotherRemoval
+    /// Remove on two of the album's artists, the second before core stores
+    /// the first removal.
+    case removeTwoAlbumArtists
+    /// A name added to a track's artists before core stores its typed title.
+    case pickTrackArtistWhileTitleStored
 }
 
 extension WorkBudgets {
@@ -74,6 +79,8 @@ extension WorkBudgets {
         openImportCoverPickerTurns,
         changeImportCoverTurns,
         startImportTurns,
+        removeTwoAlbumArtistsTurns,
+        pickTrackArtistWhileTitleStoredTurns,
     ]
 
     static let importPaneExceptions: [[Exception]] = [
@@ -94,6 +101,8 @@ extension WorkBudgets {
         importDuringRemovalsExceptions,
         importDuringRefusedRemovalExceptions,
         addLabelsOverAnotherRemovalExceptions,
+        removeTwoAlbumArtistsExceptions,
+        pickTrackArtistWhileTitleStoredExceptions,
     ]
 }
 
@@ -274,6 +283,75 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let removeTwoAlbumArtistsTurns = TurnException(
+        interaction: .importPane(.removeTwoAlbumArtists),
+        turns: 4,
+        reason:
+            "Core stores two removals one after the other, and the draft's read answers after each."
+    )
+
+    static let removeTwoAlbumArtistsExceptions = exceptions(
+        of: .importPane(.removeTwoAlbumArtists),
+        [
+            (
+                "Core stores two removals one after the other, so the pane and the open dropdown redraw once for each.",
+                [
+                    "AlbumArtistLine": [.body: 2],
+                    "CardHeader": [.body: 2],
+                    "MacAlbumArtistField": [.body: 2],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacLibraryRow": [.body: 3],
+                    "MacPeoplePicker": [.body: 2],
+                    "MacPickList": [.body: 2],
+                    "MacPopoverFace": [.body: 2],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                    "StableOptionalText": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let pickTrackArtistWhileTitleStoredTurns = TurnException(
+        interaction: .importPane(.pickTrackArtistWhileTitleStored),
+        turns: 3,
+        reason:
+            "Core stores the title and then the picked name, and the draft's read answers after each."
+    )
+
+    static let pickTrackArtistWhileTitleStoredExceptions = exceptions(
+        of: .importPane(.pickTrackArtistWhileTitleStored),
+        [
+            (
+                "One interaction ends the title's edit, opens the track's artist picker, types a name in it and adds it, and core stores the title and then the name, so the pane and the row redraw once for each.",
+                [
+                    "BoxedField": [.body: 2],
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 3],
+                    "ContentSizedScrollView": [.body: 4],
+                    "MacAlbumArtistField": [.body: 4],
+                    "MacImportFolder": [.body: 2],
+                    "MacImportTable": [.body: 2],
+                    "MacImportTrackRow": [.body: 2],
+                    "MacInlineField": [.body: 2],
+                    "MacPeoplePicker": [.body: 3],
+                    "MacPickList": [.body: 3],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 2],
+                    "SplitPart": [.body: 2],
+                    "TrackTableSection": [.body: 2],
+                ]
+            )
+        ]
+    )
 
     static let importOverTypedTitleExceptions = [
         ImportPaneInteraction.importOverTypedTitle, .importTwiceOverTypedTitle,

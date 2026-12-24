@@ -24,11 +24,12 @@ struct ReleaseEditFormCommands: Sendable {
     let setBarcodes: @Sendable ([String]) async throws -> BridgeRawReleaseEdit
     let setPressingFact:
         @Sendable (BridgePressingFactEdit) async throws -> BridgeRawReleaseEdit
-    let setAlbumPeople:
-        @Sendable ([BridgeCredited]) async throws -> BridgeRawReleaseEdit
-    /// Change one track row's title and artists, by its id.
-    let setTrack:
-        @Sendable (BridgeRawTrackEdit) async throws -> BridgeRawReleaseEdit
+    let editAlbumPeople:
+        @Sendable (BridgeCreditsEdit) async throws -> BridgeRawReleaseEdit
+    /// Make a change to one track row, by its id.
+    let changeTrack:
+        @Sendable (String, BridgeTrackChange) async throws
+            -> BridgeRawReleaseEdit
     /// Apply a catalog release to the form, each network read it waits on
     /// written to the apply's stream; its every value replaces the form's,
     /// held until the save.
@@ -435,12 +436,7 @@ extension ReleaseMetadataEditSession {
                 _ = await self?.write { try await $0.setPressingFact(fact) }
             },
             editAlbumPeople: { [weak self] edit in
-                guard let self else { return }
-                _ = await write {
-                    try await $0.setAlbumPeople(
-                        edit.applied(to: self.albumArtists)
-                    )
-                }
+                _ = await self?.write { try await $0.editAlbumPeople(edit) }
             }
         )
     }
@@ -448,11 +444,9 @@ extension ReleaseMetadataEditSession {
     /// Make `change` to `track`, a row's track as the person saw it.
     func updateTrack(
         _ track: BridgeRawTrackEdit,
-        _ change: TrackChange
+        _ change: BridgeTrackChange
     ) async -> CommitAnswer {
-        await write {
-            try await $0.setTrack(change.applied(to: track, in: self.tracks))
-        }
+        await write { try await $0.changeTrack(track.id, change) }
     }
 }
 

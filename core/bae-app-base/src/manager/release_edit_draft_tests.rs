@@ -189,9 +189,9 @@ async fn an_artist_the_form_picked_shows_and_saves_as_a_new_credit_once_deleted(
         ))]
     };
     form.edit.set_album_people(picked());
-    let mut track = form.edit.tracks[0].clone();
-    track.person_assignments = bae_import::TrackPersonAssignments::Explicit(picked());
-    assert!(form.edit.set_track(track));
+    let track_id = form.edit.tracks[0].id.clone();
+    let credit = bae_import::CreditsEdit::Add(picked().remove(0));
+    assert!(form.edit.change_track(&track_id, bae_import::TrackChange::Artists(credit)));
     let artists = set_to(editor.subscribe_release_edit_album_artists(), &form);
     let tracks = set_to(editor.subscribe_release_edit_tracks(), &form);
     let stands = |wanted: bae_import::PersonStanding| {

@@ -5,7 +5,6 @@ mod album_picker;
 mod candidate_identify_follower;
 mod candidate_runtime_reader;
 mod clipped_rows;
-mod credits_edit;
 mod discogs_details_editor;
 mod drop_tracks_confirmation;
 mod fact_button;
@@ -92,7 +91,6 @@ pub use candidate_identify_follower::{CandidateIdentifyRead, CandidateSearchRead
 pub use candidate_runtime_reader::{
     CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,
 };
-pub use credits_edit::CreditsEdit;
 pub use field_writer::ReleaseFieldWriter;
 pub use find_online_discogs_bar::FindOnlineDiscogsBar;
 pub use find_online_header::{FindOnlineBack, FindOnlineHeader};

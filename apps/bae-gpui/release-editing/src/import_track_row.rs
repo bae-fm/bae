@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
         ThemeOpacity, ThemeSpace,
     },
-    BridgeDurationClock, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackPersonAssignments, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeCreditsEdit, BridgeDurationClock, BridgeTrackArtistDisplay, BridgeTrackAudition,
+    BridgeTrackChange, BridgeTrackSource, BridgeTrackTableRow,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{
@@ -28,12 +28,10 @@ use gpui::{
 };
 
 use crate::{
-    album_artist_field::{credited, own},
-    track_columns::TrackColumnsLine,
-    AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, AuditionActions,
-    CreditsEdit, CreditsEditAction, GpuiAlbumArtistField, GpuiInlineField, InlineFieldOptions,
-    PeoplePickerServices, ReleaseFieldWriter, SheetCaptionActions, SourceAudition,
-    SourceAuditionButton,
+    track_columns::TrackColumnsLine, AlbumArtistFieldLook, AlbumArtistFieldWidth,
+    AlbumArtistPlaceholder, AuditionActions, CreditsEditAction, GpuiAlbumArtistField,
+    GpuiInlineField, InlineFieldOptions, PeoplePickerServices, ReleaseFieldWriter,
+    SheetCaptionActions, SourceAudition, SourceAuditionButton,
 };
 
 /// The height of a track's row, the rule over it included.
@@ -326,13 +324,10 @@ fn title_field<S: PersonSources, H: ImageCore>(
     };
     let (writer, shown) = (setup.writer.clone(), shown.clone());
     let save = move |title: String, window: &mut Window, cx: &mut App| {
-        let shown = shown.clone();
-        let change = move |cx: &mut App| {
-            let mut track = shown.read(cx).track.clone();
-            track.title = title;
-            ReleaseFormChange::Track(track)
-        };
-        writer.send(change, window, cx)
+        let track = &shown.read(cx).track;
+        let (id, file) = (track.id.clone(), track.file.clone());
+        let change = BridgeTrackChange::Title { title };
+        writer.send(move |_| ReleaseFormChange::Track { id, file, change }, window, cx)
     };
     let theme = setup.people.theme().clone();
     cx.new(|cx| GpuiInlineField::new(options, value, theme, &setup.commands, save, window, cx))
@@ -346,20 +341,11 @@ fn artist_field<S: PersonSources, H: ImageCore>(
 ) -> Entity<GpuiAlbumArtistField<S, H>> {
     let editable = shown.read(cx).artist_editable;
     let (writer, shown) = (setup.writer.clone(), shown.clone());
-    let on_edit: CreditsEditAction = Rc::new(move |edit: CreditsEdit, window, cx| {
-        let shown = shown.clone();
-        let change = move |cx: &mut App| {
-            let row = shown.read(cx);
-            // An edit builds on the track's own credits. A track that takes the album's artists,
-            // or names none, has none yet.
-            let mut credits = credited(own(&row.artist));
-            edit.apply(&mut credits);
-            let mut track = row.track.clone();
-            track.person_assignments =
-                BridgeTrackPersonAssignments::Explicit { assignments: credits };
-            ReleaseFormChange::Track(track)
-        };
-        drop(writer.send(change, window, cx));
+    let on_edit: CreditsEditAction = Rc::new(move |edit: BridgeCreditsEdit, window, cx| {
+        let track = &shown.read(cx).track;
+        let (id, file) = (track.id.clone(), track.file.clone());
+        let change = BridgeTrackChange::Artists { edit };
+        drop(writer.send(move |_| ReleaseFormChange::Track { id, file, change }, window, cx));
     });
     let look = AlbumArtistFieldLook {
         placeholder: AlbumArtistPlaceholder::Artist,

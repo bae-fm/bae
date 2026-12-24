@@ -11,6 +11,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeImportTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// An edit of a track or of the album's artists that the person makes while
 /// core has yet to store the one before it. Spec §3.6.
@@ -29,7 +30,8 @@ extension ImportPaneLookupTests {
     @Test("A second credit removal keeps the first one")
     func aSecondRemovalKeepsTheFirst() async throws {
         try await Self.withDraft { run in
-            let call = "import.setCandidateAlbumPeople"
+            let call = "import.editCandidateAlbumPeople"
+            var over: [String] = []
             try await run.withKeyFocus {
                 let field = try #require(
                     try run.element(
@@ -47,30 +49,43 @@ extension ImportPaneLookupTests {
                     "the second credit's Remove button"
                 )
                 run.app.line.hold(call: call)
-                try run.press(first)
-                try await run.settled("the first removal to be sent") {
-                    run.calls(call).count == 1
+                over = try await run.overBudget(
+                    .importPane(.removeTwoAlbumArtists)
+                ) {
+                    try run.press(first)
+                    try await run.settled("the first removal to be sent") {
+                        run.calls(call).count == 1
+                    }
+                    try run.press(second)
+                    try await run.settled()
+                    try await Self.handOnBoth(call, in: run)
                 }
-                try run.press(second)
-                try await run.settled()
-                try await Self.handOnBoth(call, in: run)
             }
-            let kept = Self.credits([Self.artists[2]]).map(\.credited)
+            // The second removal names the credit where the field showed it.
+            let removal = BridgeCreditsEdit.remove(
+                credit: BridgeCreditPlace(
+                    at: 1,
+                    artist: PreviewData.libraryCredits(Self.artists)[1]
+                        .credited.artist
+                )
+            )
             #expect(
-                run.calls(call).last?.hasSuffix(", \(kept)") == true,
+                run.calls(call).last?.hasSuffix(", \(removal)") == true,
                 "\(run.calls(call))"
             )
             #expect(
                 try run.element(named: Self.artists[2], as: .button) != nil,
                 "the field names the artist left: \(run.shownWords())"
             )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("An artist picked for a track keeps the title typed before it")
     func anArtistPickKeepsTheTypedTitle() async throws {
         try await Self.withDraft { run in
-            let call = "import.setCandidateTrackEdit"
+            let call = "import.changeCandidateTrack"
+            var over: [String] = []
             try await run.withKeyFocus {
                 try await ImportPaneFixture.type(
                     Self.typedTitle,
@@ -79,38 +94,43 @@ extension ImportPaneLookupTests {
                     in: run
                 )
                 run.app.line.hold(call: call)
-                try HostedInput.keyDown(.return, in: run.window)
-                try await run.settled("the title to be sent") {
-                    run.calls(call).count == 1
+                over = try await run.overBudget(
+                    .importPane(.pickTrackArtistWhileTitleStored)
+                ) {
+                    try HostedInput.keyDown(.return, in: run.window)
+                    try await run.settled("the title to be sent") {
+                        run.calls(call).count == 1
+                    }
+                    // The track takes the album's artists, so its field
+                    // says so.
+                    try HostedInput.click(
+                        try run.control("Album artist"),
+                        in: run.window
+                    )
+                    let dropdown = try await run.layerElement("Person").window
+                    let search = try #require(
+                        dropdown.firstResponder as? NSTextView
+                    )
+                    search.insertText(
+                        Self.typedArtist,
+                        replacementRange: search.selectedRange()
+                    )
+                    let add = try await run.layerControl(
+                        containing: "as a new person",
+                        "the dropdown's Add row"
+                    )
+                    try run.press(add)
+                    try await run.settled()
+                    try await Self.handOnBoth(call, in: run)
                 }
-                // The track takes the album's artists, so its field says so.
-                try HostedInput.click(
-                    try run.control("Album artist"),
-                    in: run.window
-                )
-                let dropdown = try await run.layerElement("Person").window
-                let search = try #require(
-                    dropdown.firstResponder as? NSTextView
-                )
-                search.insertText(
-                    Self.typedArtist,
-                    replacementRange: search.selectedRange()
-                )
-                let add = try await run.layerControl(
-                    containing: "as a new person",
-                    "the dropdown's Add row"
-                )
-                try run.press(add)
-                try await run.settled()
-                try await Self.handOnBoth(call, in: run)
             }
-            var expected = Self.track
-            expected.title = Self.typedTitle
-            expected.personAssignments = .explicit(assignments: [
-                PreviewData.artistCredit(Self.typedArtist)
-            ])
+            let added = BridgeTrackChange.artists(
+                edit: .add(
+                    credit: PreviewData.artistCredit(Self.typedArtist)
+                )
+            )
             #expect(
-                run.calls(call).last?.hasSuffix(", \(expected)") == true,
+                run.calls(call).last?.hasSuffix(", \(added)") == true,
                 "\(run.calls(call))"
             )
             #expect(
@@ -121,6 +141,7 @@ extension ImportPaneLookupTests {
                 try run.element(named: Self.typedArtist, as: .button) != nil,
                 "the row names the picked artist: \(run.shownWords())"
             )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -164,7 +185,9 @@ extension ImportPaneLookupTests {
                 folderName: ImportPaneFixture.title
             )
         )
-        candidate.albumArtists = field(credits(artists))
+        candidate.albumArtists = field(
+            PreviewData.libraryCredits(artists)
+        )
         var people = FakePeopleState()
         people.artistMatches = ["": [], typedArtist: []]
         try await ImportPaneFixture.open(
@@ -184,14 +207,35 @@ extension ImportPaneLookupTests {
     ) throws -> FakeImportCandidates.Candidate {
         var after = candidate
         switch command {
-        case .setAlbumPeople(let assignments):
-            after.albumArtists = field(credits(of: assignments))
-        case .setTrack(let track):
+        case .editAlbumPeople(let edit):
+            after.albumArtists = field(
+                credits(
+                    of: bridgeCreditsAfter(
+                        credits: candidate.albumArtists?.credits
+                            .map(\.credited) ?? [],
+                        edit: edit
+                    )
+                )
+            )
+        case .changeTrack(_, let change):
             guard
                 case .track(var row) = candidate.tracks?.sides.first?.runs.first
             else { throw ImportPaneFixture.unexpected(command) }
-            row.track = track
-            if case .explicit(let assignments) = track.personAssignments {
+            switch change {
+            case .title(let title):
+                row.track.title = title
+            case .artists(let edit):
+                let own: [BridgeCredited] =
+                    if case .explicit(let assignments) =
+                        row.track.personAssignments
+                    {
+                        assignments
+                    }
+                    else { [] }
+                let assignments = bridgeCreditsAfter(credits: own, edit: edit)
+                row.track.personAssignments = .explicit(
+                    assignments: assignments
+                )
                 row.artist = .own(field: field(credits(of: assignments)))
             }
             after.tracks = BridgeCandidateTracks(sides: [
@@ -201,20 +245,6 @@ extension ImportPaneLookupTests {
             throw ImportPaneFixture.unexpected(command)
         }
         return after
-    }
-
-    private nonisolated static func credits(
-        _ names: [String]
-    ) -> [BridgeStandingCredit] {
-        names.map { name in
-            BridgeStandingCredit(
-                credited: PreviewData.pickedArtist(
-                    name,
-                    personId: "credit-\(name)"
-                ),
-                standing: .library(image: nil)
-            )
-        }
     }
 
     private nonisolated static func credits(

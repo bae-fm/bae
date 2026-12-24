@@ -347,14 +347,14 @@ impl ReleaseEditForm {
             || self.opened.display.files.iter().any(|file| file.file_id == id)
     }
 
-    /// The form with the track row `edited` as the person left it. A row
-    /// the form holds sets its title and artists. Any other row names the
-    /// audio file of a track that a save adds, and sets that track's title.
-    pub fn with_track(mut self, edited: crate::RawTrackEdit) -> Self {
-        if self.edit.tracks.iter().any(|track| track.id == edited.id) {
-            self.edit.set_track(edited);
-        } else {
-            self.added_titles.insert(edited.id, edited.title);
+    /// The form with `change` made to the row `id` names. A row the form
+    /// holds takes the change. Any other row names the audio file of a track
+    /// that a save adds, which takes only its title.
+    pub fn with_track_change(mut self, id: String, change: crate::TrackChange) -> Self {
+        if self.edit.tracks.iter().any(|track| track.id == id) {
+            self.edit.change_track(&id, change);
+        } else if let crate::TrackChange::Title(title) = change {
+            self.added_titles.insert(id, title);
         }
         self
     }

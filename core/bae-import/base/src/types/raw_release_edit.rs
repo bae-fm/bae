@@ -75,17 +75,13 @@ impl RawReleaseEdit {
         self.album_person_assignments = Credited::normalized_list(assignments);
     }
 
-    /// Put the title and artists of `edited` in the form's row with its id,
-    /// its credits normalized; the row keeps its audio. `false` when the form
-    /// has no row with that id.
-    pub fn set_track(&mut self, edited: RawTrackEdit) -> bool {
-        let Some(track) = self.tracks.iter_mut().find(|track| track.id == edited.id) else {
+    /// Make `change` to the form's row with `id`; the row keeps its audio.
+    /// `false` when the form has no row with that id.
+    pub fn change_track(&mut self, id: &str, change: TrackChange) -> bool {
+        let Some(track) = self.tracks.iter_mut().find(|track| track.id == id) else {
             return false;
         };
-        let RawTrackEdit { title, mut person_assignments, .. } = edited;
-        person_assignments.normalize();
-        track.title = title;
-        track.person_assignments = person_assignments;
+        change.apply(track);
         true
     }
 }
@@ -217,6 +213,32 @@ pub struct RawTrackEdit<Audio = Option<AudioFile>> {
     /// The audio bound to this row, carried through editing untouched, so the
     /// row the editor hands back names the audio it was drawn over.
     pub file: Audio,
+}
+
+/// What the person does to one track's row. A change of one value keeps the
+/// other as the row has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TrackChange {
+    Title(String),
+    Artists(CreditsEdit),
+}
+
+impl TrackChange {
+    pub fn apply<Audio>(self, track: &mut RawTrackEdit<Audio>) {
+        match self {
+            Self::Title(title) => track.title = title,
+            Self::Artists(edit) => {
+                // A track that takes the album's artists has none of its own.
+                let mut credits = match &mut track.person_assignments {
+                    TrackPersonAssignments::Explicit(credits) => std::mem::take(credits),
+                    TrackPersonAssignments::AlbumPeople => Vec::new(),
+                };
+                edit.apply(&mut credits);
+                track.person_assignments = TrackPersonAssignments::Explicit(credits);
+                track.person_assignments.normalize();
+            }
+        }
+    }
 }
 
 /// Typed text trimmed; empty after trimming is `None`.

@@ -23,13 +23,13 @@ extension ReleaseEditFormCommands {
             setPressingFact: { fact in
                 try await form.change { $0.withPressingFact(fact: fact) }
             },
-            setAlbumPeople: { assignments in
-                try await form.change {
-                    $0.withAlbumPeople(assignments: assignments)
-                }
+            editAlbumPeople: { edit in
+                try await form.change { $0.withAlbumPeopleEdit(edit: edit) }
             },
-            setTrack: { track in
-                try await form.change { try $0.withTrack(track: track) }
+            changeTrack: { trackId, change in
+                try await form.change {
+                    try $0.withTrackChange(trackId: trackId, change: change)
+                }
             },
             apply: { try await form.apply(link: $0, apply: $1) },
             applyFileTags: { try await form.applyFileTags() },

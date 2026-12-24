@@ -541,6 +541,8 @@ extension WorkBudgets {
         // questions.
         .importPane(.pickPressing): 1241,
         .importPane(.editAlbumTitle): 25,
+        .importPane(.removeTwoAlbumArtists): 300,
+        .importPane(.pickTrackArtistWhileTitleStored): 244,
         // As the picker closes, the window becomes key again and the sheet
         // ends, and SwiftUI updates the window for the two.
         .importPane(.changeCover): 608,

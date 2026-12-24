@@ -16,7 +16,7 @@ public struct ReleaseFieldWriter {
     let setBarcodes: @MainActor ([String]) async -> CommitAnswer
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
-    let editAlbumPeople: @MainActor (CreditsEdit) async -> Void
+    let editAlbumPeople: @MainActor (BridgeCreditsEdit) async -> Void
 
     public init(
         setField:
@@ -37,7 +37,7 @@ public struct ReleaseFieldWriter {
             ) async -> Void = { _ in },
         editAlbumPeople:
             @escaping @MainActor (
-                CreditsEdit
+                BridgeCreditsEdit
             ) async -> Void = { _ in }
     ) {
         self.setField = setField

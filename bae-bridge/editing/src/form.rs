@@ -99,29 +99,32 @@ impl BridgeReleaseEditForm {
         self.changing(|form| form.edit.set_field(edit))
     }
 
-    /// The form with `assignments` as its ordered album credits.
-    pub fn with_album_people(
+    /// The form with `edit` made to its ordered album credits.
+    pub fn with_album_people_edit(
         &self,
-        assignments: Vec<bae_bridge_shared::BridgeCredited>,
+        edit: bae_bridge_shared::BridgeCreditsEdit,
     ) -> std::sync::Arc<Self> {
-        let assignments: Vec<_> =
-            assignments.into_iter().map(bae_bridge_shared::BridgeCredited::into_core).collect();
-        self.changing(|form| form.edit.set_album_people(assignments))
+        let edit = edit.into_core();
+        self.changing(|form| {
+            let mut credits = std::mem::take(&mut form.edit.album_person_assignments);
+            edit.apply(&mut credits);
+            form.edit.set_album_people(credits);
+        })
     }
 
-    /// The form with one track row's title and artists as the person left
-    /// them, by the row's id: a row of the release's tracks, or the row of a
-    /// track a save adds, which takes only its title. Refused for a row the
-    /// form does not hold.
-    pub fn with_track(
+    /// The form with `change` made to one track row, by the row's id: a row
+    /// of the release's tracks, or the row of a track a save adds, which
+    /// takes only its title. Refused for a row the form does not hold.
+    pub fn with_track_change(
         &self,
-        track: bae_bridge_shared::BridgeRawTrackEdit,
+        track_id: String,
+        change: bae_bridge_shared::BridgeTrackChange,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
-        let track = track.into_core();
-        if !self.inner.holds_row(&track.id) {
-            return Err(bae_import::ReleaseEditError::RowMissing(track.id).into());
+        if !self.inner.holds_row(&track_id) {
+            return Err(bae_import::ReleaseEditError::RowMissing(track_id).into());
         }
-        Ok(self.changing(|form| *form = form.clone().with_track(track)))
+        let change = change.into_core();
+        Ok(self.changing(|form| *form = form.clone().with_track_change(track_id, change)))
     }
 
     /// Put a CUE sheet on a side or disc, or ignore it. Saving an ignored

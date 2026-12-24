@@ -6,7 +6,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     text,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeArtistField, BridgeCandidateEditField, BridgeRawReleaseEdit, BridgeTrackArtistDisplay,
+    BridgeArtistField, BridgeCandidateEditField, BridgeCreditsEdit, BridgeRawReleaseEdit,
+    BridgeTrackArtistDisplay,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseFormChange};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -17,9 +18,9 @@ use gpui::{
 };
 
 use crate::{
-    album_artist_field::credited, AlbumArtistFieldLook, AlbumArtistFieldWidth,
-    AlbumArtistPlaceholder, CreditsEdit, CreditsEditAction, GpuiAlbumArtistField, GpuiInlineField,
-    InlineFieldOptions, PeoplePickerServices, ReleaseFieldsSetup, ReleaseMetadataLayout,
+    AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, CreditsEditAction,
+    GpuiAlbumArtistField, GpuiInlineField, InlineFieldOptions, PeoplePickerServices,
+    ReleaseFieldsSetup, ReleaseMetadataLayout,
 };
 
 /// A part of the identity that its host shows.
@@ -44,9 +45,8 @@ pub struct GpuiReleaseIdentity<S, H> {
     setup: ReleaseFieldsSetup,
     slots: ReleaseIdentitySlots,
     title: Entity<GpuiInlineField>,
-    /// The album artists as core's read found them; `None` while the album names none. A change
-    /// to them is made from this when its turn to be sent comes.
-    album_people: Entity<Option<BridgeArtistField>>,
+    /// The album artists as core's read found them; `None` while the album names none.
+    album_people: Option<BridgeArtistField>,
     artists: Entity<GpuiAlbumArtistField<S, H>>,
     year: Entity<GpuiInlineField>,
 }
@@ -78,8 +78,7 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
             cx,
         );
         let shown = shown_artists(album_people.clone());
-        let album_people = cx.new(|_| album_people);
-        let artists = album_artists(&setup, people, &album_people, shown, cx);
+        let artists = album_artists(&setup, people, shown, cx);
         cx.observe(&setup.theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&setup.strings, |identity, _, cx| identity.rename(cx)).detach();
         Self { setup, slots, title, album_people, artists, year }
@@ -113,12 +112,12 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
         let (title, year) = (values.album_title.clone(), values.album_year.clone());
         self.title.update(cx, |field, cx| field.set_value(title, window, cx));
         self.year.update(cx, |field, cx| field.set_value(year, window, cx));
-        if *self.album_people.read(cx) == album_people {
+        if self.album_people == album_people {
             return;
         }
         let shown = shown_artists(album_people.clone());
         self.artists.update(cx, |field, cx| field.set_shown(shown, cx));
-        self.album_people.update(cx, |shown, _| *shown = album_people);
+        self.album_people = album_people;
     }
 }
 
@@ -168,19 +167,12 @@ fn album_field<S: PersonSources, H: ImageCore>(
 fn album_artists<S: PersonSources, H: ImageCore>(
     setup: &ReleaseFieldsSetup,
     people: PeoplePickerServices<S, H>,
-    album_people: &Entity<Option<BridgeArtistField>>,
     shown: BridgeTrackArtistDisplay,
     cx: &mut Context<GpuiReleaseIdentity<S, H>>,
 ) -> Entity<GpuiAlbumArtistField<S, H>> {
-    let (writer, album_people) = (setup.writer.clone(), album_people.clone());
-    let on_edit: CreditsEditAction = Rc::new(move |edit: CreditsEdit, window, cx| {
-        let album_people = album_people.clone();
-        let change = move |cx: &mut App| {
-            let mut credits = credited(album_people.read(cx).as_ref());
-            edit.apply(&mut credits);
-            ReleaseFormChange::AlbumPeople(credits)
-        };
-        drop(writer.send(change, window, cx));
+    let writer = setup.writer.clone();
+    let on_edit: CreditsEditAction = Rc::new(move |edit: BridgeCreditsEdit, window, cx| {
+        drop(writer.send(move |_| ReleaseFormChange::AlbumPeople(edit), window, cx));
     });
     let look = AlbumArtistFieldLook {
         placeholder: AlbumArtistPlaceholder::AlbumArtist,

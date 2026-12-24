@@ -4,6 +4,7 @@
 use std::{collections::VecDeque, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    bridge_credits_after,
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCredited, BridgePressingOffers, BridgeRawReleaseEdit,
@@ -31,9 +32,6 @@ use crate::{
 };
 pub(super) use bae_gpui_app_host::editor_fixtures::{opening, people_services};
 
-/// Reads the album's credits as the form has them.
-pub(super) type AlbumCredits = Rc<dyn Fn(&App) -> Vec<BridgeCredited>>;
-
 /// The album's credits, as `form`'s artist field lists them.
 pub(super) fn album_credits_of(form: &FakeReleaseEditForm) -> Vec<BridgeCredited> {
     let fields = form.snapshot().album_artists.iter();
@@ -53,7 +51,6 @@ pub(super) struct PartSetup {
     pub(super) stack: Entity<Presentations>,
     /// The window's strings, which a part follows to a new language.
     pub(super) strings: Entity<Strings>,
-    pub(super) credits: AlbumCredits,
     pub(super) line: OwedAnswers,
     /// The window's pictures, whose decodes a settle waits for.
     pub(super) images: ImageStore<FakeImages>,
@@ -62,26 +59,22 @@ pub(super) struct PartSetup {
     pub(super) unanswered: UnansweredCount,
 }
 
-/// The change that the album's people pickers send, which the form takes.
+/// The change that the album's people pickers send, which the form makes as core does.
 pub(super) fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
-    match change {
-        ReleaseFormChange::AlbumPeople(people) => form.album_artists = field_of(people),
-        other => panic!("the picker sends the album's people, not {other:?}"),
-    }
+    let ReleaseFormChange::AlbumPeople(edit) = change else {
+        panic!("the picker sends an edit of the album's people, not {change:?}");
+    };
+    let fields = form.album_artists.iter().flat_map(|field| &field.credits);
+    let people = fields.map(|credit| credit.credited.clone()).collect();
+    form.album_artists = field_of(&bridge_credits_after(people, edit.clone()));
 }
 
 impl PartSetup {
-    /// Sends each edit of the album's credits to the form, made of the credits it has then.
+    /// Sends each edit of the album's credits to the form.
     pub(super) fn album_credits_edit(&self) -> CreditsEditAction {
-        let (writer, latest) = (self.writer.clone(), self.credits.clone());
+        let writer = self.writer.clone();
         Rc::new(move |edit, window, cx| {
-            let latest = latest.clone();
-            let change = move |cx: &mut App| {
-                let mut people = latest(cx);
-                edit.apply(&mut people);
-                ReleaseFormChange::AlbumPeople(people)
-            };
-            drop(writer.send(change, window, cx));
+            drop(writer.send(move |_| ReleaseFormChange::AlbumPeople(edit), window, cx));
         })
     }
 
@@ -181,11 +174,6 @@ impl<Part: Render> EditorHost<Part> {
                     cx,
                 )
             });
-            let host = cx.weak_entity();
-            let credits = Rc::new(move |cx: &App| {
-                let host = host.upgrade().expect("the host's window is open");
-                album_credits_of(&host.read(cx).form)
-            });
             let setup = PartSetup {
                 values: form.edit(),
                 offers: form.pressing_offers(),
@@ -195,7 +183,6 @@ impl<Part: Render> EditorHost<Part> {
                 form: form.clone(),
                 stack: stack.clone(),
                 strings: strings.clone(),
-                credits,
                 line,
                 images,
                 fake_images,

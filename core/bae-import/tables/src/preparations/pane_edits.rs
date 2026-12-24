@@ -50,9 +50,62 @@ impl ImportTables {
         .await
     }
 
+    /// Make `edit` to the album artists stored for the candidate. An edit that
+    /// leaves none is refused because every savable album has an artist.
+    ///
+    /// Like a typed field, the edit is made to what is stored, so it pins the
+    /// file shape alone.
+    pub async fn edit_album_people_prepared(
+        &self,
+        candidate_path: &bae_import_base::CandidateKey,
+        content_hash: &str,
+        expected_file_edit_revision: u64,
+        edit: bae_import_base::CreditsEdit,
+    ) -> Result<u64, bae_import_base::ImportError> {
+        self.edit_candidate(
+            candidate_path,
+            content_hash,
+            expected_file_edit_revision,
+            None,
+            move |prep| {
+                let draft = &mut prep.metadata.draft;
+                let mut credits = std::mem::take(&mut draft.album_person_assignments);
+                edit.apply(&mut credits);
+                if credits.is_empty() {
+                    return Err(bae_import_base::EditValidationError::NoAlbumPerson.into());
+                }
+                draft.album_person_assignments =
+                    bae_import_base::Credited::normalized_list(credits);
+                Ok(())
+            },
+        )
+        .await
+    }
+
+    /// Make `change` to the stored mapping-table row `id`. Refused when the row
+    /// no longer plays `file`, the audio it played where the person saw it.
+    pub async fn change_track_prepared(
+        &self,
+        candidate_path: &bae_import_base::CandidateKey,
+        content_hash: &str,
+        expected_file_edit_revision: u64,
+        id: &str,
+        file: Option<&bae_import_base::AudioFile>,
+        change: bae_import_base::TrackChange,
+    ) -> Result<u64, bae_import_base::ImportError> {
+        self.edit_candidate(
+            candidate_path,
+            content_hash,
+            expected_file_edit_revision,
+            None,
+            move |prep| apply_track_change(&mut prep.metadata.draft, id, file, change),
+        )
+        .await
+    }
+
     /// Replace the candidate's ordered album-artist override. An empty list is
-    /// refused because every savable album has an artist; deleting the whole
-    /// candidate edit resets the override to its metadata draft.
+    /// refused.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn set_album_people_prepared(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
@@ -70,7 +123,8 @@ impl ImportTables {
         .await
     }
 
-    /// Record one mapping-table row the user changed.
+    /// Store a whole mapping-table row, as a test's setup states it.
+    #[cfg(any(test, feature = "test-utils"))]
     pub async fn set_track_edit_prepared(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
@@ -175,6 +229,25 @@ impl ImportTables {
 
 /// Replace one row's title and artists. Its audio is the folder's, so a row
 /// edit that changes it is refused; its place is not in the edit at all.
+fn apply_track_change(
+    draft: &mut CandidateDraft,
+    id: &str,
+    file: Option<&bae_import_base::AudioFile>,
+    change: bae_import_base::TrackChange,
+) -> Result<(), bae_import_base::ImportError> {
+    let track = draft
+        .tracks
+        .iter_mut()
+        .find(|track| track.edit.id == id)
+        .ok_or_else(|| TrackEditRefusal::NotARow(id.to_string()))?;
+    if file != Some(&track.edit.file) {
+        return Err(TrackEditRefusal::AudioChanged(id.to_string()).into());
+    }
+    change.apply(&mut track.edit);
+    Ok(())
+}
+
+#[cfg(any(test, feature = "test-utils"))]
 fn apply_track_edit(
     draft: &mut CandidateDraft,
     row: &bae_import_base::RawTrackEdit,

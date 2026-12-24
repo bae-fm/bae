@@ -355,11 +355,11 @@ impl ImportMappingFlow {
                 ReleaseFormChange::PressingFact(fact) => {
                     importer.set_candidate_pressing_fact(key, fact).await
                 }
-                ReleaseFormChange::AlbumPeople(people) => {
-                    importer.set_candidate_album_people(key, people).await
+                ReleaseFormChange::AlbumPeople(edit) => {
+                    importer.edit_candidate_album_people(key, edit).await
                 }
-                ReleaseFormChange::Track(track) => {
-                    importer.set_candidate_track_edit(key, track).await
+                ReleaseFormChange::Track { id, file, change } => {
+                    importer.change_candidate_track(key, id, file, change).await
                 }
                 ReleaseFormChange::Album(pick) => importer.set_candidate_album(key, pick).await,
                 ReleaseFormChange::SheetPlace { sheet_file_id, place } => {
@@ -421,7 +421,7 @@ fn failure_words(change: &ReleaseFormChange) -> Say {
         | ReleaseFormChange::PressingFact(_)
         | ReleaseFormChange::AlbumPeople(_)
         | ReleaseFormChange::Album(_) => Box::new(could_not_save),
-        ReleaseFormChange::Track(_) => Box::new(|strings: &Strings, line: &str| {
+        ReleaseFormChange::Track { .. } => Box::new(|strings: &Strings, line: &str| {
             text!(strings, Localizable, "Could not change that track: %@", line).into_owned()
         }),
         ReleaseFormChange::SheetPlace { sheet_file_id, .. } => {

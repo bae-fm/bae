@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogPeopleState,
-    BridgeCatalogPerson, BridgeCatalogSays, BridgeCredited, BridgeError, BridgeExistingPerson,
-    BridgePersonAssignment, BridgePersonStanding, ImageTurn,
+    BridgeCatalogPerson, BridgeCatalogSays, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
+    BridgeError, BridgeExistingPerson, BridgePersonAssignment, BridgePersonStanding, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
@@ -33,14 +33,12 @@ use gpui::{
     SharedString, Subscription, Task, WeakEntity, Window,
 };
 
-use crate::CreditsEdit;
-
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
 /// limits how often bae may ask.
 const CATALOG_PAUSE: Duration = Duration::from_millis(500);
 
 /// What runs the person's edit of a credit field's credits.
-pub type CreditsEditAction = Rc<dyn Fn(CreditsEdit, &mut Window, &mut App)>;
+pub type CreditsEditAction = Rc<dyn Fn(BridgeCreditsEdit, &mut Window, &mut App)>;
 
 /// What a people picker reads with.
 pub struct PeoplePickerServices<S, H> {
@@ -257,12 +255,13 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             credited_as: None,
         };
         let artist = BridgePersonAssignment::Credit { credit };
-        on_edit(CreditsEdit::Add(BridgeCredited { artist, join: None }), window, cx);
+        let credit = BridgeCredited { artist, join: None };
+        on_edit(BridgeCreditsEdit::Add { credit }, window, cx);
         on_close(window, cx);
     }
 
     /// A press that makes `edit` and closes the dropdown.
-    fn picks(&self, edit: CreditsEdit) -> WindowAction {
+    fn picks(&self, edit: BridgeCreditsEdit) -> WindowAction {
         let (on_edit, on_close) = (self.on_edit.clone(), self.on_close.clone());
         Rc::new(move |window, cx| {
             on_edit(edit.clone(), window, cx);
@@ -331,7 +330,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                     }
                 };
                 let remove = self.on_edit.clone();
-                let edit = CreditsEdit::Remove(credit.credited.clone());
+                let edit = BridgeCreditsEdit::Remove { credit: place(index, &credit.credited) };
                 let search = self.list.query.read(cx).focus_handle(cx);
                 self.person_row(
                     format!("people-credit-{index}").into(),
@@ -365,9 +364,9 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             let heading = GpuiSearchSection(heading.into()).element(self.theme(cx), cx);
             rows.push(heading.into_any_element());
             for person in people {
-                let edit = CreditsEdit::Replace {
-                    credit: credit.credited.clone(),
-                    person: person.artist.clone(),
+                let edit = BridgeCreditsEdit::Replace {
+                    credit: place(index, &credit.credited),
+                    artist: person.artist.clone(),
                 };
                 rows.push(self.person_row(
                     format!("people-suggested-{index}-{}", person.artist.person_id).into(),
@@ -470,7 +469,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         };
         let id = format!("people-found-{}", person.artist.person_id).into();
         let title = person.artist.name.clone().into();
-        let press = self.picks(CreditsEdit::Add(picked(person.artist)));
+        let press = self.picks(BridgeCreditsEdit::Add { credit: picked(person.artist) });
         self.person_row(
             id,
             LibraryRowPicture::Cover(person.image),
@@ -514,7 +513,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             None => LibraryRowPicture::Cover(None),
         };
         let artist = BridgePersonAssignment::Credit { credit: person.credit };
-        let press = self.picks(CreditsEdit::Add(BridgeCredited { artist, join: None }));
+        let press =
+            self.picks(BridgeCreditsEdit::Add { credit: BridgeCredited { artist, join: None } });
         self.person_row(
             id,
             picture,
@@ -586,4 +586,10 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
             self.list.element(content, strings, theme, cx).into_any_element()
         })
     }
+}
+
+/// The field's credit at `index`, as an edit of it names it.
+fn place(index: usize, credit: &BridgeCredited) -> BridgeCreditPlace {
+    let at = u32::try_from(index).expect("a field's credits are fewer than u32::MAX");
+    BridgeCreditPlace { at, artist: credit.artist.clone() }
 }

@@ -309,13 +309,8 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         RawLabelEdit { name: "Label Name".to_string(), ..Default::default() },
         RawLabelEdit { name: "Other Label".to_string(), ..Default::default() },
     ]));
-    let renamed = RawTrackEdit {
-        id: "track-0".to_string(),
-        title: "Renamed".to_string(),
-        person_assignments: TrackPersonAssignments::AlbumPeople,
-        file: None,
-    };
-    assert!(form.set_track(renamed.clone()));
+    let renamed = || TrackChange::Title("Renamed".to_string());
+    assert!(form.change_track("track-0", renamed()));
 
     assert_eq!(form.pressing.year, " 2001 ");
     assert_eq!(
@@ -333,7 +328,7 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         Some(AudioFile::Standalone { file_id: "01.flac".to_string() }),
         "a row keeps its audio"
     );
-    assert!(!form.set_track(RawTrackEdit { id: "no-such-row".to_string(), ..renamed }));
+    assert!(!form.change_track("no-such-row", renamed()));
 }
 
 #[test]

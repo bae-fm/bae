@@ -76,10 +76,11 @@ private struct ImportOperations: Sendable {
     let readCandidateDocument: @Sendable (Data, String) async throws -> String
     let setCandidatePressingFact:
         @Sendable (Data, BridgePressingFactEdit) async throws -> Void
-    let setCandidateAlbumPeople:
-        @Sendable (Data, [BridgeCredited]) async throws -> Void
-    let setCandidateTrackEdit:
-        @Sendable (Data, BridgeRawTrackEdit) async throws -> Void
+    let editCandidateAlbumPeople:
+        @Sendable (Data, BridgeCreditsEdit) async throws -> Void
+    let changeCandidateTrack:
+        @Sendable (Data, String, BridgeAudioFile?, BridgeTrackChange)
+            async throws -> Void
     let startImport: @Sendable (Data) async throws -> BridgePaneOutcome
     let setIdentifyAutomatically:
         @MainActor @Sendable (Bool) async throws -> Void
@@ -295,18 +296,17 @@ extension ImportOperations {
                         fact: $1
                     )
             },
-            setCandidateAlbumPeople: {
+            editCandidateAlbumPeople: {
                 try await handle.import()
-                    .setCandidateAlbumPeople(
-                        candidateKey: $0,
-                        assignments: $1
-                    )
+                    .editCandidateAlbumPeople(candidateKey: $0, edit: $1)
             },
-            setCandidateTrackEdit: {
+            changeCandidateTrack: {
                 try await handle.import()
-                    .setCandidateTrackEdit(
+                    .changeCandidateTrack(
                         candidateKey: $0,
-                        track: $1
+                        trackId: $1,
+                        file: $2,
+                        change: $3
                     )
             },
             startImport: {
@@ -341,7 +341,7 @@ public final class Importer: Sendable, Observable {
     /// The cover saves, one candidate's one at a time.
     private let coverWrites = KeyedSerialCommands<Data>()
     /// The writes of drafts that the pane's fields and rows ask for, one at a
-    /// time, so that each is made from the rows that show the one before it.
+    /// time, so that core takes them in the order the person made them.
     public let draftWrites = SerialCommands()
     /// The fake library's counter for the reads this importer opens.
     public let unanswered: UnansweredCount?
@@ -476,12 +476,13 @@ public final class Importer: Sendable, Observable {
         setCandidatePressingFact:
             @escaping @Sendable (Data, BridgePressingFactEdit) async throws
             -> Void = { _, _ in },
-        setCandidateAlbumPeople:
-            @escaping @Sendable (Data, [BridgeCredited]) async throws
+        editCandidateAlbumPeople:
+            @escaping @Sendable (Data, BridgeCreditsEdit) async throws
             -> Void = { _, _ in },
-        setCandidateTrackEdit:
-            @escaping @Sendable (Data, BridgeRawTrackEdit) async throws ->
-            Void = { _, _ in },
+        changeCandidateTrack:
+            @escaping @Sendable (
+                Data, String, BridgeAudioFile?, BridgeTrackChange
+            ) async throws -> Void = { _, _, _, _ in },
         startImport:
             @escaping @Sendable (Data) async throws -> BridgePaneOutcome = {
                 _ in .done
@@ -542,8 +543,8 @@ public final class Importer: Sendable, Observable {
             setCandidateAlbum: setCandidateAlbum,
             readCandidateDocument: readCandidateDocument,
             setCandidatePressingFact: setCandidatePressingFact,
-            setCandidateAlbumPeople: setCandidateAlbumPeople,
-            setCandidateTrackEdit: setCandidateTrackEdit,
+            editCandidateAlbumPeople: editCandidateAlbumPeople,
+            changeCandidateTrack: changeCandidateTrack,
             startImport: startImport,
             setIdentifyAutomatically: setIdentifyAutomatically,
             setMetadataSourceEnabled: setMetadataSourceEnabled,
@@ -829,20 +830,28 @@ extension Importer {
         try await operations.setCandidatePressingFact(candidateKey, fact)
     }
 
-    /// Replace the ordered album artists this candidate commits with.
-    public func setCandidateAlbumPeople(
+    /// Make `edit` to the ordered album artists this candidate commits with.
+    public func editCandidateAlbumPeople(
         _ candidateKey: Data,
-        _ assignments: [BridgeCredited]
+        _ edit: BridgeCreditsEdit
     ) async throws {
-        try await operations.setCandidateAlbumPeople(candidateKey, assignments)
+        try await operations.editCandidateAlbumPeople(candidateKey, edit)
     }
 
-    /// Record one mapping-table row as the user left it.
-    public func setCandidateTrackEdit(
+    /// Make `change` to the mapping-table row `trackId`, which played `file`
+    /// where the person saw it.
+    public func changeCandidateTrack(
         _ candidateKey: Data,
-        _ track: BridgeRawTrackEdit
+        _ trackId: String,
+        _ file: BridgeAudioFile?,
+        _ change: BridgeTrackChange
     ) async throws {
-        try await operations.setCandidateTrackEdit(candidateKey, track)
+        try await operations.changeCandidateTrack(
+            candidateKey,
+            trackId,
+            file,
+            change
+        )
     }
 
     /// Commit a candidate from what core stores for it, a pane command.

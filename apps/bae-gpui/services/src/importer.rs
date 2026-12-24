@@ -4,11 +4,12 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverSelection,
-    BridgeCredited, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImport,
-    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome,
-    BridgePressingFactEdit, BridgePressingLink, BridgeRawLabelEdit, BridgeRawTrackEdit,
-    BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackPersonAssignments,
+    BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField, BridgeCatalogApply,
+    BridgeCoverSelection, BridgeCreditsEdit, BridgeError, BridgeFolderReleaseDecisionKey,
+    BridgeImport, BridgeImportDestination, BridgeLookupCatalog, BridgeLookupChoiceEdit,
+    BridgePaneOutcome, BridgePressingFactEdit, BridgePressingLink, BridgeRawLabelEdit,
+    BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackChange,
+    BridgeTrackPersonAssignments,
 };
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::pulled;
@@ -119,10 +120,14 @@ importer! {
         import.set_candidate_pressing_fact;
     fn set_candidate_album(candidate_key: Vec<u8>, pick: BridgeAlbumPick) -> () =
         import.set_candidate_album;
-    fn set_candidate_album_people(candidate_key: Vec<u8>, people: Vec<BridgeCredited>) -> () =
-        import.set_candidate_album_people;
-    fn set_candidate_track_edit(candidate_key: Vec<u8>, track: BridgeRawTrackEdit) -> () =
-        import.set_candidate_track_edit;
+    fn edit_candidate_album_people(candidate_key: Vec<u8>, edit: BridgeCreditsEdit) -> () =
+        import.edit_candidate_album_people;
+    fn change_candidate_track(
+        candidate_key: Vec<u8>,
+        id: String,
+        file: Option<BridgeAudioFile>,
+        change: BridgeTrackChange
+    ) -> () = import.change_candidate_track;
     fn set_candidate_track_people(
         candidate_key: Vec<u8>,
         track_ids: Vec<String>,

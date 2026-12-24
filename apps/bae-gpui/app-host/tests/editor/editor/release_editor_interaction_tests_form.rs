@@ -4,8 +4,8 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeCandidateEditField, BridgeDraftAlbum, BridgeRawTrackEdit,
-    BridgeTrackAudition, BridgeTrackPersonAssignments,
+    BridgeAlbumPick, BridgeCandidateEditField, BridgeCreditsEdit, BridgeDraftAlbum,
+    BridgeTrackAudition, BridgeTrackChange,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -95,8 +95,9 @@ async fn commits_track_title(_cx: &mut TestAppContext) {
     let row = track_row(1);
     let mut window =
         open_table(one_side(vec![row.clone()]), px(560.), FakePeopleFixtures::default()).await;
-    let track = BridgeRawTrackEdit { title: "Harbor".into(), ..row.track };
-    let sent = format!("{:?}", ReleaseFormChange::Track(track));
+    let change = BridgeTrackChange::Title { title: "Harbor".into() };
+    let (id, file) = (row.track.id, row.track.file);
+    let sent = format!("{:?}", ReleaseFormChange::Track { id, file, change });
     types_and_commits(&mut window, "track-title-track-1", "Harbor", sent);
     window.finish();
 }
@@ -118,13 +119,10 @@ async fn credits_track_artist(_cx: &mut TestAppContext) {
 
     window.counted(credits_edit("Credit a track's artist"), |window| window.click("pick-list-add"));
 
-    let track = BridgeRawTrackEdit {
-        person_assignments: BridgeTrackPersonAssignments::Explicit {
-            assignments: vec![typed("Guest One")],
-        },
-        ..row.track
-    };
-    assert_eq!(changes(&window), [format!("{:?}", ReleaseFormChange::Track(track))]);
+    let edit = BridgeCreditsEdit::Add { credit: typed("Guest One") };
+    let change = BridgeTrackChange::Artists { edit };
+    let (id, file) = (row.track.id, row.track.file);
+    assert_eq!(changes(&window), [format!("{:?}", ReleaseFormChange::Track { id, file, change })]);
     assert!(window.input.painted_words().iter().any(|word| word == "Guest One"));
     window.finish();
 }

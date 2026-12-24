@@ -228,6 +228,18 @@ extension PreviewData {
         .typed(name)
     }
 
+    /// The rows of an artist field whose credits are the library people named.
+    public static func libraryCredits(
+        _ names: [String]
+    ) -> [BridgeStandingCredit] {
+        names.map { name in
+            BridgeStandingCredit(
+                credited: pickedArtist(name, personId: "credit-\(name)"),
+                standing: .library(image: nil)
+            )
+        }
+    }
+
     public static func pickedArtist(
         _ name: String,
         personId: String
@@ -419,6 +431,28 @@ public actor PreviewReleaseLibrary {
         release.values.pressing = pressing
     }
 
+    /// `track` with `change` made to it, as core changes a row.
+    private static func apply(
+        _ change: BridgeTrackChange,
+        to track: BridgeRawTrackEdit
+    ) -> BridgeRawTrackEdit {
+        var track = track
+        switch change {
+        case .title(let title):
+            track.title = title
+        case .artists(let edit):
+            let own: [BridgeCredited] =
+                if case .explicit(let assignments) = track.personAssignments {
+                    assignments
+                }
+                else { [] }
+            track.personAssignments = .explicit(
+                assignments: bridgeCreditsAfter(credits: own, edit: edit)
+            )
+        }
+        return track
+    }
+
     /// `release` linked to no record, as core's Unlink leaves a form.
     private static func unlink(_ release: inout PreviewReleaseEdit) {
         release.draft.head.records = nil
@@ -453,11 +487,11 @@ public actor PreviewReleaseLibrary {
             setPressingFact: { fact in
                 await session.change { Self.apply(fact, to: &$0) }
             },
-            setAlbumPeople: { _ in await session.change { _ in } },
-            setTrack: { track in
+            editAlbumPeople: { _ in await session.change { _ in } },
+            changeTrack: { id, change in
                 await session.change { release in
                     release.tracks = release.tracks.map {
-                        $0.id == track.id ? track : $0
+                        $0.id == id ? Self.apply(change, to: $0) : $0
                     }
                 }
             },
