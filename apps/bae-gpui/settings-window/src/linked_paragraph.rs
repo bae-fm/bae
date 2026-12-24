@@ -192,11 +192,12 @@ fn rows_of(layout: &TextLayout, text: &str, range: &Range<usize>) -> Vec<Bounds<
     let mut start = range.start;
     for (offset, letter) in text[range.clone()].char_indices() {
         let end = range.start + offset + letter.len_utf8();
-        let (from, to) = (place(start), place(end));
+        let (mut from, to) = (place(start), place(end));
         start = end;
-        // The pair that a row break splits covers no box.
+        // The place of the index where a row wraps is the end of the row before, so the letter
+        // that starts a row runs from the row's left edge.
         if from.y != to.y {
-            continue;
+            from = point(layout.bounds().left(), to.y);
         }
         let (left, right) = (from.x.min(to.x), from.x.max(to.x));
         match rows.last_mut().filter(|row| row.origin.y == from.y) {

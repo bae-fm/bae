@@ -10,7 +10,6 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::GpuiTheme,
     BridgeDiscogsSaveOutcome, BridgeDiscogsTokenStatus, BridgeError, BridgeLookupCatalog,
-    BridgeSourceAvailability,
 };
 use bae_gpui_bae_kit_services::LibrarySettings;
 use bae_gpui_bae_kit_views::{
@@ -24,7 +23,7 @@ use gpui::{
     Task, Window,
 };
 
-use crate::settings_pane_parts::SettingsPaneParts;
+use crate::{settings_import::is_searched, settings_pane_parts::SettingsPaneParts};
 
 pub(crate) struct DiscogsKey<S: LibrarySettings> {
     parts: SettingsPaneParts,
@@ -114,11 +113,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
 
     /// Whether Search Discogs is switched on, key or no key.
     fn is_on(&self, cx: &App) -> bool {
-        let catalogs = &self.parts.config.read(cx).lookup_catalogs;
-        catalogs.iter().any(|setting| {
-            setting.catalog == BridgeLookupCatalog::Discogs
-                && setting.availability != BridgeSourceAvailability::Off
-        })
+        is_searched(self.parts.config.read(cx), BridgeLookupCatalog::Discogs)
     }
 
     fn takes_key(&self, cx: &App) -> bool {
@@ -146,8 +141,8 @@ impl<S: LibrarySettings> DiscogsKey<S> {
             && self.read_error.is_none()
     }
 
-    /// Takes what the config says now. The rows that start to show read the stored key and check
-    /// it, and the field that starts to take keys takes the keyboard.
+    /// Takes what the config says now. The rows that start to show read the stored key, where one
+    /// is saved, and check it, and the field that starts to take keys takes the keyboard.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let on = self.is_on(cx);
         self.field.update(cx, |field, cx| field.set_enabled(on, window, cx));
@@ -157,12 +152,8 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         }
         self.takes_keys = takes_keys;
         let shows = !self.is_blank(cx);
-        if shows && !self.shows {
-            if self.status(cx) == BridgeDiscogsTokenStatus::NotConfigured {
-                self.recheck(cx);
-            } else {
-                self.read_key(true, window, cx);
-            }
+        if shows && !self.shows && self.status(cx) != BridgeDiscogsTokenStatus::NotConfigured {
+            self.read_key(true, window, cx);
         }
         self.shows = shows;
     }

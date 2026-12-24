@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
@@ -14,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     PopoverPlacement, PopoverRequest,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
-use bae_gpui_services::web_links::OpenPage;
+use bae_gpui_services::{ui_store::show_link_failure, web_links::OpenPage};
 use gpui::{
     div, px, AnyElement, App, AppContext, Bounds, Context, Div, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement,
@@ -126,11 +125,7 @@ impl InfoPopover {
             let window = window.window_handle().window_id();
             cx.spawn(async move |cx| {
                 let Err(failure) = opened.await else { return };
-                cx.update(|cx| {
-                    let line = failure.message(strings.read(cx)).into_owned();
-                    let error = DisplayError::new(line);
-                    ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
-                });
+                cx.update(|cx| show_link_failure(&ui, &strings, window, failure, cx));
             })
             .detach();
         })

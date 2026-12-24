@@ -60,6 +60,13 @@ impl<H: DesktopServices> Clone for ImportPaneCalls<H> {
     }
 }
 
+/// Whether the switch that searches `catalog` is on, key or no key.
+pub(crate) fn is_searched(config: &BridgeConfig, catalog: BridgeLookupCatalog) -> bool {
+    config.lookup_catalogs.iter().any(|setting| {
+        setting.catalog == catalog && setting.availability != BridgeSourceAvailability::Off
+    })
+}
+
 /// A setting that a switch turns.
 #[derive(Clone, Copy)]
 enum Setting {
@@ -72,9 +79,7 @@ impl Setting {
     fn stored(self, config: &BridgeConfig) -> bool {
         match self {
             Self::Identify => config.identify_automatically,
-            Self::Catalog(catalog) => config.lookup_catalogs.iter().any(|setting| {
-                setting.catalog == catalog && setting.availability != BridgeSourceAvailability::Off
-            }),
+            Self::Catalog(catalog) => is_searched(config, catalog),
             Self::ImportWhenIdentified => config.import_when_identified,
         }
     }
@@ -180,8 +185,19 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     }
 
     fn ask_to_turn_off_discogs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let strings = self.parts.strings.read(cx);
+        // The question stays when the window shows another pane, so its answer needs no pane.
         let pane = cx.weak_entity();
+        let (importer, parts) = (self.calls.importer.clone(), self.parts.clone());
+        let turn_off = Rc::new(move |_: &mut Window, cx: &mut App| {
+            let discogs = BridgeLookupCatalog::Discogs;
+            let chosen =
+                pane.update(cx, |pane, cx| pane.choose(Setting::Catalog(discogs), false, cx));
+            if chosen.is_err() {
+                let write = importer.clone().set_metadata_source_enabled(discogs, false);
+                parts.send("Save a catalog's switch", write, cx);
+            }
+        });
+        let strings = self.parts.strings.read(cx);
         let request = AlertRequest::confirmation(
             text!(strings, Localizable, "Turn off Discogs?").into_owned().into(),
             Some(
@@ -190,12 +206,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             text!(strings, Localizable, "Turn off").into_owned().into(),
             AlertButtonRole::Action,
             strings,
-            Rc::new(move |_, cx| {
-                // The alert of a closed pane has no switch left to turn.
-                drop(pane.update(cx, |pane, cx| {
-                    pane.choose(Setting::Catalog(BridgeLookupCatalog::Discogs), false, cx)
-                }));
-            }),
+            turn_off,
         );
         self.parts.presentations.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     }

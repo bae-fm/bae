@@ -3,7 +3,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::GpuiWindowTheme;
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ConfigStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -17,12 +17,12 @@ use bae_gpui_services::{
 use bae_gpui_settings_window::{GpuiSettingsImport, ImportPaneCalls, SettingsPaneParts};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Render,
-    Styled, Task, TestAppContext, Window,
+    div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    ParentElement, Pixels, Point, Render, Styled, Task, TestAppContext, Window,
 };
 
 use super::mac_settings_import_tests::open_import;
-use crate::{stage::theme, test_strings::english, FakeApp};
+use crate::{stage::theme, test_strings::strings_in, FakeApp};
 
 #[gpui::test]
 async fn pressing_the_musicbrainz_info_tip_shows_its_paragraphs(_cx: &mut TestAppContext) {
@@ -72,6 +72,7 @@ impl Render for PaneRoot {
 
 impl PaneRoot {
     fn new(
+        language: &str,
         handle: Arc<FakeAppHandle>,
         unanswered: UnansweredCount,
         open_page: OpenPage,
@@ -79,7 +80,7 @@ impl PaneRoot {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus = cx.focus_handle();
-        let strings = cx.new(|_| english());
+        let strings = cx.new(|_| strings_in(language));
         let theme = GpuiWindowTheme::fixed(theme(), cx);
         let presentations = cx.new(|cx| {
             Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)
@@ -110,6 +111,11 @@ impl PaneRoot {
 
 impl PaneWindow {
     async fn open() -> Self {
+        Self::open_in("en-US").await
+    }
+
+    /// [`Self::open`] with the pane in `language`.
+    async fn open_in(language: &'static str) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let library = Arc::new(fixture::synced_library());
         let handle = app.host.prepared(library).open(false).expect("the library opens");
@@ -125,7 +131,7 @@ impl PaneWindow {
         let session = handle.clone();
         let opening = app.cx.update(|cx| {
             cx.open_window(Default::default(), |window, cx| {
-                cx.new(|cx| PaneRoot::new(session, unanswered, open_page, window, cx))
+                cx.new(|cx| PaneRoot::new(language, session, unanswered, open_page, window, cx))
             })
         });
         app.cx.run_until_parked();
@@ -143,12 +149,15 @@ impl PaneWindow {
             .into_iter()
             .find(|(semantics, _)| semantics.label.as_deref() == Some(name))
             .unwrap_or_else(|| panic!("The window paints no link {name}"));
+        self.click_on_link("clicking_a_link_opens_its_page", bounds.center());
+    }
+
+    /// Clicks a link at `place`, as the interaction `name`.
+    fn click_on_link(&mut self, name: &'static str, place: Point<Pixels>) {
         let window = &mut self.window;
-        let budget = WorkBudget::discrete("clicking_a_link_opens_its_page")
+        let budget = WorkBudget::discrete(name)
             .allow_draws(3, "the press and release, then the link underlines under the pointer");
-        self.app.counted(budget, |_| {
-            window.visual.simulate_click(bounds.center(), Modifiers::default())
-        });
+        self.app.counted(budget, |_| window.visual.simulate_click(place, Modifiers::default()));
     }
 
     fn finish(mut self) {
@@ -166,6 +175,29 @@ async fn clicking_a_link_opens_its_page(_cx: &mut TestAppContext) {
     pane.app.settle().expect("the popover opens");
 
     pane.click_link("get your free API key");
+    assert_eq!(*pane.opened.borrow(), ["https://www.discogs.com/settings/developers"]);
+    pane.finish();
+}
+
+#[gpui::test]
+async fn clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page(_cx: &mut TestAppContext) {
+    // The French words of the link wrap onto the paragraph's second row.
+    let mut pane = PaneWindow::open_in("fr").await;
+    pane.window.click("settings-about-discogs");
+    pane.app.settle().expect("the popover opens");
+
+    let (_, paragraph) = pane
+        .window
+        .painted_texts()
+        .into_iter()
+        .find(|(words, _)| words.starts_with("Pour vous connecter"))
+        .expect("the popover paints the paragraph with the key's link");
+    let line = GpuiThemeTextStyle::BODY.line_height.expect("the body has a line height");
+    let first_letter = point(paragraph.left() + px(2.), paragraph.top() + line * 1.5);
+    pane.click_on_link(
+        "clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
+        first_letter,
+    );
     assert_eq!(*pane.opened.borrow(), ["https://www.discogs.com/settings/developers"]);
     pane.finish();
 }

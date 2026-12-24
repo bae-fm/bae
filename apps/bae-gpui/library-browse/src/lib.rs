@@ -1,6 +1,6 @@
 //! The artists and composers lists, the person and work pages, and the merge of two people.
 
-use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{diagnostics, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::{
     ImageCore, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
 };
@@ -8,7 +8,10 @@ use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::LibraryPageScrolls;
 use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
-use bae_gpui_services::web_links::{OpenPage, WebLinkError};
+use bae_gpui_services::{
+    ui_store::show_link_failure,
+    web_links::{OpenPage, WebLinkError},
+};
 use gpui::{App, Entity, Task, Window, WindowId};
 use url::Url;
 
@@ -133,10 +136,7 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
     /// What says in a window's alert that a link did not open.
     fn link_failure_alert(&self) -> impl Fn(WindowId, WebLinkError, &mut App) + 'static {
         let (ui, strings) = (self.pictures.ui().clone(), self.pictures.strings().clone());
-        move |window, failure, cx| {
-            let line = failure.message(strings.read(cx)).into_owned();
-            ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
-        }
+        move |window, failure, cx| show_link_failure(&ui, &strings, window, failure, cx)
     }
 }
 

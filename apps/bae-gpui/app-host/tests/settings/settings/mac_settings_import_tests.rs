@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_fixtures::settings::import as fixture;
+use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -198,6 +199,22 @@ async fn cancelling_turn_off_keeps_discogs_on(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
+/// The question stays while another window shows another pane, and its answer still turns
+/// Discogs off.
+#[gpui::test]
+async fn turning_off_after_another_window_selects_a_pane(_cx: &mut TestAppContext) {
+    let mut settings = open_import(fixture::saved_key(BridgeDiscogsTokenStatus::Valid)).await;
+    settings.window.click("settings-search-discogs");
+    settings.app.settle().expect("the alert opens");
+    settings.app.select_settings_page(SettingsPage::SaveAs);
+    settings.app.settle().expect("the other pane opens");
+
+    let budget = writes_once("turning_off_after_another_window_selects_a_pane");
+    settings.interaction(budget, |window| press_words(window, "Turn off"));
+    assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    settings.finish();
+}
+
 /// Tab and a screen reader meet the pane's controls from top to bottom.
 #[gpui::test]
 async fn the_pane_reads_its_controls_in_order(_cx: &mut TestAppContext) {
@@ -234,12 +251,11 @@ async fn confirming_discogs_off_clears_the_saved_key(_cx: &mut TestAppContext) {
 
     let checks = settings.writes("revalidate_discogs_token").len();
 
-    let budget = writes_once("confirming_discogs_off_clears_the_saved_key")
-        .allow_draws(4, "the press and release, then the write's and the check's answers");
+    let budget = writes_once("confirming_discogs_off_clears_the_saved_key");
     settings.interaction(budget, |window| press_words(window, "Turn off"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
-    // The rows that start to show check the key.
-    assert_eq!(settings.writes("revalidate_discogs_token").len(), checks + 1);
+    // The rows that start to show have no key to check.
+    assert_eq!(settings.writes("revalidate_discogs_token").len(), checks);
     assert!(!is_on(&mut settings, "Search Discogs"));
     assert!(!settings.texts().contains(&"Key saved".to_string()));
     settings.finish();
@@ -356,13 +372,20 @@ async fn check_now_while_the_key_is_read_ends_its_spinner(_cx: &mut TestAppConte
     settings.app.host.line.hold("revalidate_discogs_token");
     settings.window.click("settings-pane-5");
     settings.app.settle().expect("the Import pane opens");
-    settings.window.click("discogs-check-now");
-    settings.app.settle().expect("the check is sent");
 
-    settings.app.host.line.release("get_discogs_token");
-    settings.app.settle().expect("the key is read");
-    settings.app.host.line.release("revalidate_discogs_token");
-    settings.app.settle().expect("the check answers");
+    let checks = settings.writes("revalidate_discogs_token").len();
+    let interaction = "check_now_while_the_key_is_read_ends_its_spinner";
+    settings.interaction(writes_once(interaction), |window| window.click("discogs-check-now"));
+    assert_eq!(settings.writes("revalidate_discogs_token").len(), checks + 1);
+
+    settings
+        .app
+        .counted(core_answers(interaction), |app| app.host.line.release("get_discogs_token"));
+    // The read's check takes the place of the one Check now started.
+    assert_eq!(settings.writes("revalidate_discogs_token").len(), checks + 2);
+    settings.app.counted(core_answers(interaction), |app| {
+        app.host.line.release("revalidate_discogs_token")
+    });
 
     assert!(!settings.texts().contains(&"Checking the key with Discogs…".to_string()));
     assert!(enabled(&mut settings, "Check now"));

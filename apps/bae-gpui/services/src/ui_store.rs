@@ -18,6 +18,7 @@ use crate::{
     app_error_alert::{AlertPress, AppErrorAlert},
     held_requests::HeldRequests,
     picked_tracks::PickedTracks,
+    web_links::WebLinkError,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -564,6 +565,18 @@ pub fn show_error(
     cx: &mut App,
 ) {
     show_reworded_error(ui, strings, window, error, title, |_, line| line.to_owned(), cx);
+}
+
+/// Says in `window`'s alert that a web page did not open.
+pub fn show_link_failure(
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    failure: WebLinkError,
+    cx: &mut App,
+) {
+    let line = failure.message(strings.read(cx)).into_owned();
+    ui.update(cx, |ui, cx| ui.show_error(window, DisplayError::new(line), None, cx));
 }
 
 /// [show_error], with the error's line worded by `reword`.
