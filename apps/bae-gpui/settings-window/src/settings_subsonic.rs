@@ -202,13 +202,13 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         let password_hint = if password_saved {
             SharedString::from(SAVED_PASSWORD)
         } else {
-            password_label.clone()
+            SharedString::default()
         };
         let port = self.port.read(cx).editor().clone();
         port.update(cx, |editor, cx| editor.set_invalid(port_wrong, cx));
         let username = self.username.read(cx).editor().clone();
         username.update(cx, |editor, cx| {
-            show_field(editor, username_label.clone(), username_label, username_missing, cx)
+            show_field(editor, username_label, SharedString::default(), username_missing, cx)
         });
         let password = self.password.read(cx).editor().clone();
         password.update(cx, |editor, cx| {

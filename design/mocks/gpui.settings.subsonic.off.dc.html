@@ -31,12 +31,12 @@ body{margin:0;background:var(--background)}
     <x-import component-from-global-scope="Bae.GpuiBox">
       <x-import component-from-global-scope="Bae.GpuiRow" label="Username">
         <div style="width:180px">
-          <x-import component-from-global-scope="Bae.GpuiTextField" label="Username" label-hidden="{{yes}}" value=""></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTextField" label="Username" label-hidden="{{yes}}" value="" placeholder=""></x-import>
         </div>
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiRow" label="Password">
         <div style="width:180px">
-          <x-import component-from-global-scope="Bae.GpuiTextField" label="Password" label-hidden="{{yes}}" value="" secret="{{yes}}"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTextField" label="Password" label-hidden="{{yes}}" value="" placeholder="" secret="{{yes}}"></x-import>
         </div>
       </x-import>
     </x-import>

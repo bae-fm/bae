@@ -481,8 +481,8 @@ async fn submitting_password_shows_the_saved_marker(_cx: &mut TestAppContext) {
     // The dots stand for the saved password once the field is left.
     settings.window.shortcut("tab");
     settings.app.settle().expect("the focus moves");
-    // The port's field has none, and the empty username field shows its name.
-    assert_eq!(placeholders(&mut settings), ["", "Username", "••••••••"]);
+    // The port's and the username's fields have none.
+    assert_eq!(placeholders(&mut settings), ["", "", "••••••••"]);
     settings.finish();
 }
 
