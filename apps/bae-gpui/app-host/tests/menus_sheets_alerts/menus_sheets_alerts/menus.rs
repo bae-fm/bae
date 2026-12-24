@@ -561,19 +561,25 @@ async fn a_submenu_the_pointer_opens_highlights_no_line_until_a_key(_cx: &mut Te
     let answers = stage.answers.clone();
     stage.menu_under_opener(vec![submenu("More", vec![answering("Inside", &answers)])]);
     let more = stage.bounds("menu-line-0").center();
-    stage.layers.component.input.visual.simulate_mouse_move(more, None, Modifiers::none());
-    stage.layers.component.app.cx.background_executor.advance_clock(Duration::from_millis(180));
-    stage.settle();
+    let click = |window: &mut HarnessWindow| window.visual.simulate_click(more, Modifiers::none());
+    stage.input("Point at the submenu's line", |window| {
+        window.visual.simulate_mouse_move(more, None, Modifiers::none())
+    });
+    let budget = WorkBudget::discrete("Rest the pointer on the submenu's line")
+        .allow_draws(1, "the submenu opens");
+    stage.layers.component.app.counted(budget, |app| {
+        app.cx.background_executor.advance_clock(Duration::from_millis(180))
+    });
     assert!(!stage.highlighted("Inside"), "resting on the line highlights nothing under it");
-    stage.click_at(more);
+    stage.input("Click the submenu's line", click);
     assert!(!stage.highlighted("Inside"), "nor does a click on the line");
-    stage.keys("right");
+    stage.input("Move into the submenu with the Right arrow", |window| window.shortcut("right"));
     assert!(stage.highlighted("Inside"), "the Right arrow moves into the submenu");
-    stage.click_at(more);
-    stage.keys("enter");
+    stage.input("Click the line of the open submenu", click);
+    stage.input("Move into the submenu with Return", |window| window.shortcut("enter"));
     assert!(stage.highlighted("Inside"), "so does Return");
     assert!(stage.answers().is_empty());
-    stage.keys("enter");
+    stage.input("Choose the line in the submenu", |window| window.shortcut("enter"));
     assert_eq!(stage.answers(), ["Inside"]);
     stage.finish();
 }
