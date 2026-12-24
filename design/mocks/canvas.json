@@ -8438,7 +8438,7 @@
    "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: startup failure",
-   "w": 900,
+   "w": 690,
    "x": -980,
    "y": 5880
   },
@@ -8446,7 +8446,7 @@
    "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: startup failure details",
-   "w": 900,
+   "w": 690,
    "x": -980,
    "y": 6560
   },

@@ -15,11 +15,11 @@
 body{margin:0;background:var(--background)}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" width="900" height="600">
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
   <x-import component-from-global-scope="Bae.GpuiNotice" layout="centered" quiet="{{yes}}" tone="danger" title="bae could not start" subtitle="bae cannot set itself up on this device. Restart the device, then open bae again." secondary="Details"></x-import>
 </x-import>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
 class Component extends DCLogic {
   renderVals() { return { yes: true }; }
 }

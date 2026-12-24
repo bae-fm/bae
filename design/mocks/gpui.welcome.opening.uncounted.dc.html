@@ -15,7 +15,7 @@
 body{margin:0;background:var(--background)}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" width="900" height="600"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="width:360px"><x-import component-from-global-scope="Bae.GpuiProgress" label="Updating the library…"></x-import></div></div></x-import>
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" width="900" height="600" resizable="{{yes}}"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="width:360px"><x-import component-from-global-scope="Bae.GpuiProgress" label="Updating the library…"></x-import></div></div></x-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":600}}'>
 class Component extends DCLogic {
