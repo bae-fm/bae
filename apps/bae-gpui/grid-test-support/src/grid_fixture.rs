@@ -773,6 +773,9 @@ impl GridFixture {
     /// Run `input` and hold the work it took to `budget`.
     pub(crate) fn within(&mut self, budget: WorkBudget, input: impl FnOnce(&mut Self)) {
         self.counter.take();
+        let budget = Rc::new(budget);
+        let checked = budget.clone();
+        self.counter.check_each_draw(move |work| checked.check(work).unwrap());
         input(self);
         budget.check(&self.counter.take()).unwrap();
     }

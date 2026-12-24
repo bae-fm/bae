@@ -4,6 +4,7 @@ use std::{
     any::type_name,
     cell::RefCell,
     collections::{BTreeMap, HashMap},
+    mem,
     rc::Rc,
 };
 
@@ -23,14 +24,20 @@ pub struct WindowWork {
     pub repeated_renders: BTreeMap<&'static str, usize>,
 }
 
+/// What the windows drew since the last [`ViewWorkCounter::take`].
 #[derive(Default)]
-struct RecordedWindow {
-    work: WindowWork,
-    current_draw: BTreeMap<EntityId, usize>,
+struct Recorded {
+    windows: HashMap<WindowId, WindowWork>,
+    /// How often each view rendered in the draw a window is making.
+    current_draws: HashMap<WindowId, BTreeMap<EntityId, usize>>,
+    check: Option<DrawCheck>,
 }
 
+/// Reads the windows' work at the end of each draw.
+type DrawCheck = Box<dyn Fn(&HashMap<WindowId, WindowWork>)>;
+
 #[derive(Clone, Default)]
-pub struct ViewWorkCounter(Rc<RefCell<HashMap<WindowId, RecordedWindow>>>);
+pub struct ViewWorkCounter(Rc<RefCell<Recorded>>);
 
 impl Global for ViewWorkCounter {}
 
@@ -42,7 +49,15 @@ impl ViewWorkCounter {
     }
 
     pub fn take(&self) -> HashMap<WindowId, WindowWork> {
-        self.0.borrow_mut().drain().map(|(id, counts)| (id, counts.work)).collect()
+        mem::take(&mut *self.0.borrow_mut()).windows
+    }
+
+    /// Run `check` on the work counted so far at the end of each draw, until
+    /// the next [`Self::take`]. GPUI's test context draws until no window asks
+    /// for a draw, so a check that panics is what ends a test whose window
+    /// draws without end.
+    pub fn check_each_draw(&self, check: impl Fn(&HashMap<WindowId, WindowWork>) + 'static) {
+        self.0.borrow_mut().check = Some(Box::new(check));
     }
 
     /// The name a view of `V` is counted under, without its type arguments.
@@ -52,15 +67,18 @@ impl ViewWorkCounter {
 
     pub fn render<V: 'static>(window: &Window, cx: &Context<V>) {
         let Some(counter) = cx.try_global::<Self>() else { return };
-        let mut windows = counter.0.borrow_mut();
-        let counts = windows.entry(window.window_handle().window_id()).or_default();
+        let mut recorded = counter.0.borrow_mut();
+        let window = window.window_handle().window_id();
         let name = Self::view_name::<V>();
         let instance = cx.entity_id();
-        *counts.work.renders.entry(name).or_default().entry(instance).or_default() += 1;
-        let this_draw = counts.current_draw.entry(instance).or_default();
+        let draw = recorded.current_draws.entry(window).or_default();
+        let this_draw = draw.entry(instance).or_default();
         *this_draw += 1;
-        if *this_draw > 1 {
-            *counts.work.repeated_renders.entry(name).or_default() += 1;
+        let repeated = *this_draw > 1;
+        let work = recorded.windows.entry(window).or_default();
+        *work.renders.entry(name).or_default().entry(instance).or_default() += 1;
+        if repeated {
+            *work.repeated_renders.entry(name).or_default() += 1;
         }
     }
 
@@ -74,10 +92,13 @@ impl ViewWorkCounter {
             canvas(
                 |_, _, _| (),
                 move |_, (), window, _| {
-                    let mut windows = counter.0.borrow_mut();
-                    let counts = windows.entry(window.window_handle().window_id()).or_default();
-                    counts.work.draws += 1;
-                    counts.current_draw.clear();
+                    let mut recorded = counter.0.borrow_mut();
+                    let window = window.window_handle().window_id();
+                    recorded.windows.entry(window).or_default().draws += 1;
+                    recorded.current_draws.remove(&window);
+                    if let Some(check) = &recorded.check {
+                        check(&recorded.windows);
+                    }
                 },
             )
             .absolute()
@@ -88,9 +109,9 @@ impl ViewWorkCounter {
 
     pub fn element(window: &Window, cx: &App, name: &'static str, work: ElementWork) {
         if let Some(counter) = cx.try_global::<Self>() {
-            let mut windows = counter.0.borrow_mut();
-            let window = windows.entry(window.window_handle().window_id()).or_default();
-            *window.work.element_work.entry((name, work)).or_default() += 1;
+            let mut recorded = counter.0.borrow_mut();
+            let counted = recorded.windows.entry(window.window_handle().window_id()).or_default();
+            *counted.element_work.entry((name, work)).or_default() += 1;
         }
     }
 
@@ -100,9 +121,9 @@ impl ViewWorkCounter {
                 counter
                     .0
                     .borrow_mut()
+                    .windows
                     .entry(window.window_handle().window_id())
                     .or_default()
-                    .work
                     .callbacks += count;
             }
         }
