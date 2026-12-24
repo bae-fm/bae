@@ -319,6 +319,8 @@ async fn separates_nothing_once_another_folder_is_picked(_cx: &mut TestAppContex
         stage.window.click("import-combined-separate");
     });
     assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
+    assert!(stage.paints("Combined folders"));
+    assert!(!stage.shows("bulk-card"), "the press selects nothing");
     stage.finish();
 }
 
