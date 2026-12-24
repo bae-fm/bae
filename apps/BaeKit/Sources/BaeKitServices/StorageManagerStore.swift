@@ -3,6 +3,9 @@ import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let storageStoreLogger = Logger.bae("StorageManagerStore")
 
 @MainActor
 @Observable
@@ -66,8 +69,8 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private var outputQueueDeliveries:
         ScreenSubscription<PulledValues<BridgeReleaseQueueRun?>>?
-    /// The sort, filter and search text the list shows, which `idsBetween`
-    /// and `allIds` pass to core when they ask about the list's releases.
+    /// The sort, filter and search text the list shows, which each read about
+    /// the list's releases passes to core.
     @ObservationIgnored
     private var shown: ShownList?
     /// The releases selected in the list. The store asks the selection read
@@ -169,12 +172,10 @@ public final class StorageManagerStore {
 
     /// The releases the list, as core reads it now, shows from the release
     /// `from` to the release `to`, both included: what a Shift gesture
-    /// selects. `nil` before `update` shows the list, and when the read
-    /// fails, which goes to `onError`.
+    /// selects. `nil` as `askAboutShownList` says.
     public func idsBetween(from: String, to: String) async -> [String]? {
-        guard let shown else { return nil }
-        do {
-            return try await library.storageManagerReads.storageIdsBetween(
+        await askAboutShownList { shown in
+            try await library.storageManagerReads.storageIdsBetween(
                 shown.sort,
                 shown.filter,
                 shown.search,
@@ -182,25 +183,19 @@ public final class StorageManagerStore {
                 to
             )
         }
-        catch {
-            onError(error)
-            return nil
-        }
     }
 
     /// The release an arrow key picks in the list, as core reads it now,
     /// moving from `releaseIds` down the list, or up it when `upward`; when
     /// the list shows none of them, the first release at or past the position
-    /// `top`. `nil` when there is none, before `update` shows the list, and
-    /// when the read fails, which goes to `onError`.
+    /// `top`. `nil` when there is none, and as `askAboutShownList` says.
     public func releaseBeside(
         _ releaseIds: [String],
         top: Int,
         upward: Bool
     ) async -> BridgeStorageListRelease? {
-        guard let shown else { return nil }
-        do {
-            return try await library.storageManagerReads.storageReleaseBeside(
+        await askAboutShownList { shown in
+            try await library.storageManagerReads.storageReleaseBeside(
                 shown.sort,
                 shown.filter,
                 shown.search,
@@ -209,22 +204,37 @@ public final class StorageManagerStore {
                 upward
             )
         }
-        catch {
-            onError(error)
-            return nil
-        }
     }
 
     /// Every release the list, as core reads it now, shows: what Select All
-    /// selects. `nil` before `update` shows the list, and when the read
-    /// fails, which goes to `onError`.
+    /// selects. `nil` as `askAboutShownList` says.
     public func allIds() async -> [String]? {
-        guard let shown else { return nil }
-        do {
-            return try await library.storageManagerReads.storageIds(
+        await askAboutShownList { shown in
+            try await library.storageManagerReads.storageIds(
                 shown.filter,
                 shown.search
             )
+        }
+    }
+
+    /// Ask core about the list on screen with `read`. `nil` before `update`
+    /// shows a list; when another sort, filter or search replaces the list
+    /// before the answer comes, which answers for releases the person no
+    /// longer looks at; and when the read fails, which goes to `onError`.
+    private func askAboutShownList<Answer>(
+        _ read: (ShownList) async throws -> Answer?
+    ) async -> Answer? {
+        guard let shown else { return nil }
+        let asked = generation
+        do {
+            let answer = try await read(shown)
+            guard asked == generation else {
+                storageStoreLogger.debug(
+                    "Dropping an answer about a list another one replaced"
+                )
+                return nil
+            }
+            return answer
         }
         catch {
             onError(error)

@@ -6,6 +6,7 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import ShotsHarness
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -204,6 +205,41 @@ struct StorageManagerSelectionTests {
                 }
                 #expect(table.selectedRowIndexes == [2])
                 #expect(Self.lastSelection(run) == "[\"rel-row-5\"]")
+            }
+        }
+    }
+
+    @Test("An arrow key answered after another filter selects nothing")
+    func anArrowAnsweredAfterAnotherFilterSelectsNothing() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 1, in: table)
+                try await run.settled("the cloud release to be selected") {
+                    table.selectedRowIndexes == [1]
+                }
+                run.app.line.hold(call: "storageReleaseBeside")
+                try run.key(.downArrow)
+                try await run.settled()
+
+                // Core answers the key once the filter has cleared the
+                // selection, and before the new list's first rows arrive.
+                try run.press("Cloud", as: .tab)
+                try await Wait.untilIdle(
+                    before: ContinuousClock.now.advanced(by: .seconds(5)),
+                    file: #filePath,
+                    line: #line
+                ) {
+                    table.selectedRowIndexes.isEmpty
+                }
+                try #require(
+                    run.app.line.handOnHeld(call: "storageReleaseBeside")
+                )
+                try await run.settled("the list to show the cloud's releases") {
+                    table.numberOfRows == 2
+                }
+                #expect(table.selectedRowIndexes.isEmpty)
+                #expect(Self.lastSelection(run) == "[]")
             }
         }
     }
