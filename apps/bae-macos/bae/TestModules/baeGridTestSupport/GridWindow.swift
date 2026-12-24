@@ -77,6 +77,13 @@ private enum GridWindowSession {
         }
     }
 
+    /// The library, which reduces motion in a reduced-motion window.
+    ///
+    /// SwiftUI's `accessibilityReduceMotion` is read-only, and the system's
+    /// setting is for the whole Mac, so this writes the undocumented key
+    /// `_accessibilityReduceMotion` behind it, for this window alone. When
+    /// SwiftUI drops the key this stops compiling, and when the key stops
+    /// setting the value `LibraryReducedMotionTests` fails.
     private var libraryContent: some View {
         LibraryOnly()
             .transformEnvironment(\._accessibilityReduceMotion) { reduces in
