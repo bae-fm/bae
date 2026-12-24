@@ -136,9 +136,7 @@ where
             BridgeSyncFix::Reconnect => {
                 text!(strings, Core, "core.pending.action.reconnect").into_owned()
             }
-            BridgeSyncFix::CheckForUpdates => {
-                text!(strings, Core, "ui.gpui.sync.update").into_owned()
-            }
+            BridgeSyncFix::CheckForUpdates => text!(strings, Localizable, "Update…").into_owned(),
             BridgeSyncFix::OpenSystemSettings => return None,
             BridgeSyncFix::SignIn { provider } => {
                 let provider = provider.display_name(strings).into_owned();
