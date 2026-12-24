@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import Foundation
 
 @testable import MacServices
@@ -743,14 +744,24 @@ extension PreviewData {
         searchFailure: DisplayError? = nil,
     ) -> ImportSearchState {
         ImportSearchState(
-            identifyState: identifyState,
-            identifiedGroups: groups,
-            hasIdentifiedGroups: !groups.isEmpty,
+            identification: LibraryProjectionState(
+                value: identifyState.map {
+                    Identification(state: $0, hasGroups: !groups.isEmpty)
+                },
+                delivered: identifyState != nil,
+                error: runFailure
+            ),
+            matches: LibraryProjectionState(
+                value: groups,
+                delivered: true,
+                error: matchesFailure
+            ),
             error: error,
-            search: search,
-            runFailure: runFailure,
-            matchesFailure: matchesFailure,
-            searchFailure: searchFailure,
+            search: LibraryProjectionState(
+                value: search,
+                delivered: true,
+                error: searchFailure
+            ),
             loadingPick: loadingPick,
             isImporting: false,
             isActionable: true,

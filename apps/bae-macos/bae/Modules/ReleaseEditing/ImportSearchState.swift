@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import MacServices
 
 /// Everything `MacFindOnline` renders from — the identify verdict and its
@@ -7,26 +8,20 @@ import MacServices
 /// display state.
 public struct ImportSearchState: Sendable {
     /// What identification shows for the candidate, as core's runtime read
-    /// says; `nil` until that read answers, and while it fails.
-    let identifyState: IdentifyState?
+    /// says, with the failure over it while that read fails.
+    let identification: LibraryProjectionState<Identification>
     /// The album cards identification is offering, then the cards all of whose
-    /// rows agreement set aside, as the key's cards read says. A run still
-    /// going offers what has landed so far; a failed run still carries
-    /// whatever the surviving source found.
-    let identifiedGroups: [ReleaseGroup]
-    /// Whether the identify state has any card, as core says.
-    let hasIdentifiedGroups: Bool
+    /// rows agreement set aside, as the key's cards read says, with the failure
+    /// over them while that read fails. A run still going offers what has
+    /// landed so far; a failed run still carries whatever the surviving source
+    /// found.
+    let matches: LibraryProjectionState<[ReleaseGroup]>
     /// The pane's failed command, while it states one.
     let error: DisplayError?
-    /// The typed search submitted for this candidate, as its providers land.
-    /// `nil` before one is submitted and after it is cleared.
-    let search: TypedSearch?
-    /// Why the read of the run's state failed, while it does.
-    let runFailure: DisplayError?
-    /// Why the read of the matches failed, while it does.
-    let matchesFailure: DisplayError?
-    /// Why a read of the typed search failed, while one does.
-    let searchFailure: DisplayError?
+    /// The typed search submitted for this candidate, as its providers land,
+    /// with the failure over it while a read of it fails. No value before one
+    /// is submitted and after it is cleared.
+    let search: LibraryProjectionState<TypedSearch>
     /// The release the person picked, while core reads it in full from the
     /// network. Its row shows which lookup core is waiting on.
     let loadingPick: LoadingPick?
@@ -40,6 +35,25 @@ public struct ImportSearchState: Sendable {
     /// the sentence saying so. `nil` otherwise, and for a library release
     /// being identified again, which is not on Found.
     let needsYou: BridgeNeedsYouReason?
+
+    /// What identification shows; `nil` until its read answers, and while the
+    /// read fails.
+    private var shownIdentification: Identification? {
+        identification.error == nil ? identification.value : nil
+    }
+
+    var identifyState: IdentifyState? {
+        shownIdentification?.state
+    }
+
+    var identifiedGroups: [ReleaseGroup] {
+        matches.value ?? []
+    }
+
+    /// Whether the identify state has any card, as core says.
+    var hasIdentifiedGroups: Bool {
+        shownIdentification?.hasGroups ?? false
+    }
 
     /// The run as its ledger, while there is one to lay out.
     var run: BridgeIdentifyRun? {
@@ -74,4 +88,11 @@ public struct ImportSearchState: Sendable {
         else { return nil }
         return failureLines
     }
+}
+
+/// What core's runtime read says identification shows.
+struct Identification: Sendable {
+    let state: IdentifyState
+    /// Whether the identify state has any card, as core says.
+    let hasGroups: Bool
 }

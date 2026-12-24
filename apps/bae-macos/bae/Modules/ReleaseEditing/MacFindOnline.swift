@@ -235,13 +235,13 @@ struct MacFindOnline: View {
                 onSearch: onSearch,
             )
             .disabled(!state.isActionable)
-            if let failure = state.searchFailure {
+            if let failure = state.search.error {
                 MacNotice(error: failure)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, ThemeSpace.group)
                     .padding(.top, ThemeSpace.group)
             }
-            else if let search = state.search {
+            else if let search = state.search.value {
                 FindOnlineSearchResults(
                     search: search,
                     isImporting: state.isImporting,
@@ -258,7 +258,7 @@ struct MacFindOnline: View {
         // section body does.
         .padding(
             .bottom,
-            state.searchFailure == nil && state.search != nil
+            state.search.error == nil && state.search.value != nil
                 ? 0 : ThemeSpace.group
         )
     }

@@ -29,6 +29,18 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
         )
     }
 
+    /// The same state with its value as `transform` gives it, such as a
+    /// read's bridge rows in the app's own types.
+    public func map<Mapped: Sendable>(
+        _ transform: (Value) -> Mapped
+    ) -> LibraryProjectionState<Mapped> {
+        LibraryProjectionState<Mapped>(
+            value: value.map(transform),
+            delivered: delivered,
+            error: error
+        )
+    }
+
     /// The state of a page that joins several reads, from what they hold
     /// now: the page the reads answered together (`.some(nil)` for a page
     /// the library lacks), with the failure of a read that failed, or `nil`

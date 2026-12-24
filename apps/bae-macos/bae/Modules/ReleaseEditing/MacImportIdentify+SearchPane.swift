@@ -251,23 +251,20 @@ extension MacImportIdentify {
             // A library release has no folder to be kept from.
             case .releaseReIdentify: true
             }
-        // Core's runtime read says which identify state the pane shows;
-        // until the read answers, and while it fails, the pane shows none.
-        let runtime = input.read?.runtime
-        let shownRuntime = runtime?.error == nil ? runtime?.value : nil
-        let search = input.read?.typedSearch
+        // Before the reader has values, none of the five reads has answered.
+        let read = input.read ?? CandidateIdentifyRead()
         return ImportSearchState(
-            identifyState: shownRuntime.map {
-                IdentifyState(shown: $0.identifyState)
+            identification: read.runtime.map {
+                Identification(
+                    state: IdentifyState(shown: $0.identifyState),
+                    hasGroups: $0.hasGroups
+                )
             },
-            identifiedGroups: input.read?.cards.value?.groups
-                .map(ReleaseGroup.init(bridge:)) ?? [],
-            hasIdentifiedGroups: shownRuntime?.hasGroups ?? false,
+            matches: read.cards.map {
+                $0.groups.map(ReleaseGroup.init(bridge:))
+            },
             error: candidate.error,
-            search: search?.value,
-            runFailure: runtime?.error,
-            matchesFailure: input.read?.cards.error,
-            searchFailure: search?.error,
+            search: read.typedSearch,
             loadingPick: importStore.loadingPick(forKey: input.key),
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
@@ -277,7 +274,7 @@ extension MacImportIdentify {
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.
-            signals: input.read?.searchHead.value?.signals
+            signals: read.searchHead.value?.signals
                 .map(Signals.init(bridge:)),
             needsYou: candidate.live?.needsYou,
         )

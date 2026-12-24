@@ -193,21 +193,7 @@ extension ShotScene {
         findOnlineScene(
             "mac.component.find-online.unread",
             height: 108,
-            state: ImportSearchState(
-                identifyState: nil,
-                identifiedGroups: [],
-                hasIdentifiedGroups: false,
-                error: nil,
-                search: nil,
-                runFailure: nil,
-                matchesFailure: nil,
-                searchFailure: nil,
-                loadingPick: nil,
-                isImporting: false,
-                isActionable: true,
-                signals: nil,
-                needsYou: nil
-            )
+            state: PreviewData.searchState(identifyState: nil)
         ),
         findOnlineScene(
             "mac.component.find-online.collapsed-nothing-found",

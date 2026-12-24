@@ -86,12 +86,7 @@ public struct AlbumDetailView: View, Equatable {
 
     /// What the reads last returned for the album shown, or why one failed.
     private var albumRead: LibraryProjectionState<AlbumDetail> {
-        let state = pageReader.state
-        return LibraryProjectionState(
-            value: state.value.map(AlbumDetail.init(page:)),
-            delivered: state.delivered,
-            error: state.error
-        )
+        pageReader.state.map(AlbumDetail.init(page:))
     }
 
     public var body: some View {

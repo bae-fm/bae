@@ -60,7 +60,7 @@ struct FindOnlineAutomaticSection: View {
     private var configStore
 
     private var area: FindOnlineResultArea {
-        if let failure = state.runFailure {
+        if let failure = state.identification.error {
             return .readFailed(failure)
         }
         return FindOnlineResultArea(
@@ -276,7 +276,7 @@ struct FindOnlineAutomaticSection: View {
     private func identifiedList<Trailing: View>(
         @ViewBuilder trailing: @escaping () -> Trailing
     ) -> some View {
-        if let failure = state.matchesFailure {
+        if let failure = state.matches.error {
             readFailure(failure)
                 .padding(ThemeSpace.group)
         }
