@@ -101,13 +101,7 @@ struct MacImportSheetCaption: View {
         case .one(let reference):
             boundMenu { items(reference) }
         case .several(let references):
-            boundMenu {
-                for reference in references {
-                    MacMenuSubmenu(verbatim: referenceTitle(reference)) {
-                        items(reference)
-                    }
-                }
-            }
+            boundMenu { submenus(references) }
         }
         switch sheet.unboundReferences {
         case .none:
@@ -115,12 +109,18 @@ struct MacImportSheetCaption: View {
         case .one(let reference):
             ImportSheetUnboundMenu { items(reference) }
         case .several(let references):
-            ImportSheetUnboundMenu {
-                for reference in references {
-                    MacMenuSubmenu(verbatim: reference.fileReference) {
-                        items(reference)
-                    }
-                }
+            ImportSheetUnboundMenu { submenus(references) }
+        }
+    }
+
+    /// A submenu of its choices for each reference.
+    @MacMenuBuilder
+    private func submenus(
+        _ references: [BridgeSheetReferenceOptions]
+    ) -> [MacMenuEntry] {
+        for reference in references {
+            MacMenuSubmenu(verbatim: referenceTitle(reference)) {
+                items(reference)
             }
         }
     }
