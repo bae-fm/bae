@@ -1,7 +1,9 @@
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::FakeAnswers;
+use bae_gpui_services::app_error_alert::AppAlert;
 
 use super::*;
-use crate::track_actions::credits;
+use crate::track_actions::{credits, playlists};
 
 #[gpui::test]
 async fn credits_shows_the_tracks_credits(_cx: &mut TestAppContext) {
@@ -37,5 +39,32 @@ async fn save_as_opens_the_save_panel(_cx: &mut TestAppContext) {
     assert_eq!(stage.window.calls("save_track_suggested_name"), ["track-2"]);
     assert!(stage.window.shows("save-continue"));
     stage.window.input("Cancel the save", |window| window.shortcut("escape"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn add_to_playlist_details_shows_why_the_read_failed(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(one_side(4, BridgeTrackRating::Hidden), |library| {
+        playlists(library);
+        library.playlists.add_targets_failure = Some(BridgeError::Diagnostic {
+            category: BridgeErrorCategory::DatabaseBusy,
+            detail: "Test read failure".into(),
+        });
+    })
+    .await;
+    stage.open_menu(2);
+    // Play, Play next, Add to queue, then Add to playlist, whose submenu has a note that
+    // takes no choice and then Details….
+    stage.window.press_in_menu("down down down down right", 0);
+    let id = stage.window.window.window_id();
+    let (title, detail) = stage.window.app.cx.read(|cx| {
+        let alert = stage.alert.read(cx).shown(id).expect("Details… shows an alert");
+        let AppAlert::Error { error, title, .. } = &alert.alert else {
+            panic!("the alert asks a question")
+        };
+        (title.clone(), error.detail.clone())
+    });
+    assert_eq!(title.as_deref(), Some("Could not read your library"));
+    assert_eq!(detail.as_deref(), Some("Test read failure"));
     stage.finish();
 }

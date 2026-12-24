@@ -388,6 +388,7 @@ impl FakeLibrary {
                 line: OwedAnswers::default(),
                 rows: Vec::new(),
                 add_targets: Vec::new(),
+                add_targets_failure: None,
                 can_create: BridgeCanCreatePlaylist { can_create: false },
                 pages: Arc::default(),
             },

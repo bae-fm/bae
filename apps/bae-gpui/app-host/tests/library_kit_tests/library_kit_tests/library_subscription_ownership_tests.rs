@@ -165,6 +165,7 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
         line: page.line.clone(),
         rows: Vec::new(),
         add_targets: Vec::new(),
+        add_targets_failure: None,
         can_create: BridgeCanCreatePlaylist { can_create: true },
         pages: Arc::new(HashMap::new()),
     };

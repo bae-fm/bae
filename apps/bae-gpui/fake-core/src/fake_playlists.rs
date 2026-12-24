@@ -34,6 +34,8 @@ pub struct FakePlaylists {
     pub line: OwedAnswers,
     pub rows: Vec<BridgePlaylistListRow>,
     pub add_targets: Vec<BridgePlaylistCard>,
+    /// What the read of `add_targets` fails with in place of answering.
+    pub add_targets_failure: Option<BridgeError>,
     pub can_create: BridgeCanCreatePlaylist,
     pub pages: Arc<HashMap<String, FakePlaylistPage>>,
 }
@@ -46,6 +48,7 @@ impl FakePlaylists {
             line,
             rows: self.rows.clone(),
             add_targets: self.add_targets.clone(),
+            add_targets_failure: self.add_targets_failure.clone(),
             can_create: self.can_create.clone(),
             pages: self.pages.clone(),
         })
@@ -87,7 +90,9 @@ impl PlaylistReads for FakePlaylists {
     }
 
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>> {
-        self.read("subscribe_playlist_add_targets", self.add_targets.clone())
+        let answer =
+            self.add_targets_failure.clone().map_or_else(|| Ok(self.add_targets.clone()), Err);
+        self.answering("subscribe_playlist_add_targets", answer)
     }
 
     fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
@@ -128,8 +133,17 @@ impl PlaylistReads for FakePlaylists {
 
 impl FakePlaylists {
     fn read<V: Send + 'static>(&self, name: &str, value: V) -> Arc<PulledValues<V>> {
+        self.answering(name, Ok(value))
+    }
+
+    /// A read that owes `answer` first.
+    fn answering<V: Send + 'static>(
+        &self,
+        name: &str,
+        answer: Result<V, BridgeError>,
+    ) -> Arc<PulledValues<V>> {
         let read = PullQueue::new(&self.line, name);
-        read.owe(Ok(value));
+        read.owe(answer);
         PulledValues::map(read, std::convert::identity)
     }
 
