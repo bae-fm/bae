@@ -83,7 +83,7 @@ macro_rules! identify_reads {
 
             $(
                 pub fn $owe(&self, value: $value) {
-                    self.$field.borrow().upgrade().expect("the value is read").owe(Ok(value));
+                    answer_newest(&self.$field, Ok(value));
                 }
             )+
         }
@@ -108,16 +108,20 @@ identify_reads! {
 
 impl FakeCandidateSearch {
     pub fn fail_runtime(&self, error: BridgeError) {
-        self.runtime.borrow().upgrade().expect("the run's state is read").owe(Err(error));
+        answer_newest(&self.runtime, Err(error));
     }
 
     pub fn fail_cards(&self, error: BridgeError) {
-        self.cards.borrow().upgrade().expect("the cards are read").owe(Err(error));
+        answer_newest(&self.cards, Err(error));
     }
 
     pub fn fail_search_cards(&self, error: BridgeError) {
-        self.search_cards.borrow().upgrade().expect("the search cards are read").owe(Err(error));
+        answer_newest(&self.search_cards, Err(error));
     }
+}
+
+fn answer_newest<V: Send + 'static>(newest: &Newest<V>, answer: Result<V, BridgeError>) {
+    newest.borrow().upgrade().expect("the value is read").owe(answer);
 }
 
 fn follow<V: Send + 'static>(
