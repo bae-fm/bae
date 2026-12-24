@@ -29,7 +29,7 @@
       var pics = list(props.pictures || '1');
       var main = Number(props.main || 1);
       return h('div', { className: 'bae-m-keptpics' },
-        pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, main: i + 1 === main, selected: i + 1 === main }); }),
+        pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, name: P.keptPictureTileName, variant: v === '1' ? null : v, round: true, main: i + 1 === main, selected: i + 1 === main }); }),
         h(P.Button, null, 'Browse sources…'), h(P.Button, P.keptPictureAddLabel ? { label: 'Add picture' } : null, P.keptPictureAddLabel || 'Add picture…'));
     }
 
@@ -55,7 +55,7 @@
       return h('div', { className: 'bae-m-matches' }, String(props.matches || '').split(';').filter(Boolean).map(function (m, i) {
         var p = m.split('|');
         // Each row is a button, as the app's rows are, so VoiceOver reads a match as one control.
-        return h('button', { key: i, type: 'button', 'aria-label': p.join(' '), className: cx('bae-plainbtn', 'bae-m-match', i + 1 === sel && 'bae-m-match-on') }, h('div', null, h('b', null, p[0]), h('span', null, p[1])), h('i', null, p[2]));
+        return h('button', { key: i, type: 'button', 'aria-label': p.join(' '), 'aria-current': P.catalogMatchSelected && i + 1 === sel ? 'true' : null, className: cx('bae-plainbtn', 'bae-m-match', i + 1 === sel && 'bae-m-match-on') }, h('div', null, h('b', null, p[0]), h('span', null, p[1])), h('i', null, p[2]));
       }));
     }
     return { SourceField: SourceField, EditForm: EditForm, EditSection: EditSection, KeptPictures: KeptPictures, OtherNames: OtherNames, LinkedRecords: LinkedRecords, CatalogMatches: CatalogMatches };

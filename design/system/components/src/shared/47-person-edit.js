@@ -3,7 +3,7 @@
     var size = Number(props.size || 72);
     var chip = props.main ? 'Main' : props.chip;
     var artworkRadius = props.preview ? 'radius-cover' : 'radius-artwork';
-    return h(props.label ? 'button' : 'span', Object.assign({ className: cx('bae-picturetile', props.label && 'bae-picturetile-btn', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } }, props.label ? { type: 'button', 'aria-label': props.label, 'aria-current': props.selected ? 'true' : null } : null),
+    return h(props.label ? 'button' : 'span', Object.assign({ className: cx('bae-picturetile', props.label && 'bae-picturetile-btn', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } }, props.label ? { type: 'button', 'aria-label': props.label, 'aria-current': props.selected ? 'true' : null } : props.name ? { role: 'img', 'aria-label': props.name, 'aria-current': props.selected ? 'true' : null } : null),
       h(Artwork, { title: props.title, className: 'bae-picturetile-art', round: props.round, radius: props.square ? 0 : artworkRadius }),
       chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform && 'bae-picturetile-chip-' + props.platform) }, chip) : null);
   }

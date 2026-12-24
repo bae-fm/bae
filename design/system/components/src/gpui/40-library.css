@@ -25,3 +25,5 @@
 /* A seek bar's clocks are as wide as the widest each can read in Inter: `-999:59:59` before the line and `999:59:59` after it. */
 .bae-g.bae-m-seek .bae-seek-time:first-child { width: 58px; }
 .bae-g.bae-m-seek .bae-seek-time:last-child { width: 51px; }
+/* The menu of a source field is the app's own menu, which marks the source the value came from with its checkmark and fills no row until the pointer is over one. */
+.bae-g .bae-m-srcmenu-on { background: transparent; color: inherit; --text-secondary: inherit; }
