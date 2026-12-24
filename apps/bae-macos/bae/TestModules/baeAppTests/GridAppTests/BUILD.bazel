@@ -9,6 +9,7 @@ bae_swift_test_library(
         "LibraryFrameTimeTests.swift",
         "LibraryHeadingMotionTests.swift",
         "LibraryPanelMotionTests.swift",
+        "LibraryReducedMotionTests.swift",
         "LibrarySectionSwitchTests.swift",
     ],
     module_name = "GridAppTests",

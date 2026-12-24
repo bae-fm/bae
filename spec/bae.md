@@ -915,7 +915,8 @@ closed. The grid shows the new rows and scroll offset of a regroup, a resort,
 albums coming or going above the album on top, and a reveal's scroll in one
 frame. A card moves to another row only when the column count changes. A change
 that comes while a motion still runs starts from where the cards stand, with no
-card jumping.
+card jumping. When the system reduces motion, the grid shows each new place at
+once.
 
 On Windows and Linux a change of the column count moves every card, artist
 heading and the open album's detail on screen from where it stood to where the

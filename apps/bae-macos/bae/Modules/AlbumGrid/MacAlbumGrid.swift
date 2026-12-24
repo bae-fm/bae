@@ -23,6 +23,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// gives none.
     @Environment(\.sidePaneMotion)
     private var sidePane
+    @Environment(\.accessibilityReduceMotion)
+    private var reducesMotion
     /// The list the library shows, with the order it reads.
     let source: AlbumGridSource
     /// Span the window instead of the capped column; it feeds the column
@@ -822,6 +824,7 @@ extension MacAlbumGrid {
     /// Wires the viewport to this grid: what draws the grid again, and what
     /// follows the scroll.
     private func connectViewport() {
+        viewport.reducesMotion = reducesMotion
         viewport.onMove = { move in moved(move) }
         viewport.onAnchor = { followAnchor() }
         // The list sizes its window from the slots the grid fits before any

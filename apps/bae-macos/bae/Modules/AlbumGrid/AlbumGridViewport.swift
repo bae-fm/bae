@@ -115,6 +115,10 @@ final class AlbumGridViewport {
     /// theirs, and moves whatever this says (`widthMoves`).
     var animatesChanges = true
 
+    /// Whether the system reduces motion: no change of the grid then starts a
+    /// motion, the window's width and the side pane's included.
+    var reducesMotion = false
+
     /// A scroll view takes this viewport: the first layout pass of a scroll
     /// view that starts at the top sets its offset from the viewport's
     /// state, so that a grid built again stands where the last one stood.
@@ -502,7 +506,7 @@ extension AlbumGridViewport {
         armed: Bool = false,
         _ change: () -> Void
     ) {
-        guard animatesChanges else {
+        guard animatesChanges, !reducesMotion else {
             applied(change)
             return
         }
@@ -512,7 +516,7 @@ extension AlbumGridViewport {
 
     /// Keeps the top slot in place while the current pass opens a detail.
     func detailOpensDuringLayout() {
-        if animatesChanges {
+        if animatesChanges, !reducesMotion {
             startMotion(.own, armed: true) {}
         }
         else {
@@ -525,6 +529,10 @@ extension AlbumGridViewport {
     /// pane brings it, with no SwiftUI update whose transaction could turn
     /// animations off.
     func widthMoves(_ kind: AlbumGridMotion.Kind) {
+        guard !reducesMotion else {
+            applied {}
+            return
+        }
         startMotion(kind, armed: true) {}
         requestLayout()
     }

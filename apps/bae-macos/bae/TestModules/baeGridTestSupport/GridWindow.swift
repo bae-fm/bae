@@ -48,6 +48,8 @@ enum GridWindowContent {
     /// and the app's album detail, for a test that reads only the grid's own
     /// facts. It needs a fake core.
     case library
+    /// `library` while the system reduces motion.
+    case reducedMotionLibrary
 }
 
 /// The session whose content a grid test hosts.
@@ -69,8 +71,19 @@ private enum GridWindowSession {
         switch self {
         case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
             delegate
-        case .fake(_, .mainWindow), .fake(_, .library): nil
+        case .fake(_, .mainWindow), .fake(_, .library),
+            .fake(_, .reducedMotionLibrary):
+            nil
         }
+    }
+
+    private var libraryContent: some View {
+        LibraryOnly()
+            .transformEnvironment(\._accessibilityReduceMotion) { reduces in
+                if case .fake(_, .reducedMotionLibrary) = self {
+                    reduces = true
+                }
+            }
     }
 
     func controller(
@@ -86,10 +99,11 @@ private enum GridWindowSession {
                 filePanels: panels,
                 debounceClock: debounceClock
             )
-        case .fake(let app, .library):
+        case .fake(let app, .library),
+            .fake(let app, .reducedMotionLibrary):
             return HostingWindowController(
                 content: app.primaryContent(
-                    MainWindowChrome { LibraryOnly() },
+                    MainWindowChrome { libraryContent },
                     searchFocusRequests: PassthroughSubject(),
                     motionRecorder: recorder,
                     filePanels: panels,
