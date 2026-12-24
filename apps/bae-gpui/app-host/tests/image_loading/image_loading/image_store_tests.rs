@@ -535,3 +535,17 @@ fn scales_a_picture_down_in_place() {
         assert!((green - expected).abs() <= 1., "row {at}: {green}, expected {expected}");
     }
 }
+
+#[test]
+fn averages_each_block_of_a_picture_halved_or_more() {
+    // Black and white columns two pixels wide, and a fifth row and column left over.
+    let columns = image::RgbImage::from_fn(9, 9, |x, _| image::Rgb([(x / 2 % 2) as u8 * 255; 3]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    columns.write_to(&mut png, image::ImageFormat::Png).unwrap();
+
+    let image = ImageLoader::decode(&png.into_inner(), 4).unwrap();
+
+    // Each pixel takes its own two by two block, and nothing of its neighbours.
+    let reds: Vec<u8> = image.as_bytes(0).unwrap().chunks(4).map(|pixel| pixel[2]).collect();
+    assert_eq!(reds, [0, 255, 0, 255].repeat(4));
+}
