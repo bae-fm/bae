@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Observation
 import Testing
 
@@ -31,20 +32,17 @@ struct AlbumCardMarksTests {
     /// Whether an answer that names the card in `row` tells the view.
     private func tells(row: UInt64?) -> Bool {
         let marks = AlbumCardMarks()
-        let told = Told()
+        let told = Recorded(false)
         let first = withObservationTracking {
             marks.row(of: Self.card, drawnIn: 2)
         } onChange: {
-            MainActor.assumeIsolated { told.value = true }
+            told.change { $0 = true }
         }
         #expect(first == nil)
         marks.ask([Self.card])
-        marks.take([BridgeAlbumMarkedRow(card: Self.card, row: row, sectionId: nil)])
+        marks.take([
+            BridgeAlbumMarkedRow(card: Self.card, row: row, sectionId: nil)
+        ])
         return told.value
     }
-}
-
-@MainActor
-private final class Told {
-    var value = false
 }
