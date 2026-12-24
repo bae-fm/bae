@@ -174,7 +174,6 @@ impl WindowStage {
                     let choose_folder: ChooseFolder = Rc::new(|_, _, _, _| Some(Ok(())));
                     let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
                     let library = StorageWindowLibrary {
-                        manager: manager.clone(),
                         inspector_reads: Box::new(move || inspector_reads.reads()),
                         release_editor,
                         sync: LibrarySessionHandle::sync(handle.as_ref()),
@@ -182,20 +181,18 @@ impl WindowStage {
                         outputs: handle.outputs(host),
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
-                        images,
                         time_zone: Some(DesktopTimeZone::UTC),
                         outbox,
                         download_store: cx.new(|_| DownloadStore::default()),
                         output_store: cx.new(|_| OutputStore::default()),
                         ui: cx.new(|cx| UiStore::new(alerted, cx)),
-                        unanswered: count,
                         settings: cx.new(|_| SettingsNavigation::default()),
                         open_settings: Rc::new(|_, _| {}),
                         choose_folder,
                         preferences: folder,
                         clock: Rc::new(|| SystemTime::UNIX_EPOCH),
                     };
-                    view.open_library(library, window, cx);
+                    view.open_library(manager.clone(), images, count, library, window, cx);
                     manager
                 })
             })

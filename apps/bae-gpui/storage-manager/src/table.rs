@@ -32,30 +32,31 @@ use gpui::{
     Subscription, UniformListDecoration, UniformListScrollHandle, Window,
 };
 
-use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
+use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases, MenuSubject};
 pub use row_menu::RowActions;
-
-use crate::StorageActionTargets;
 
 const HEADING_HEIGHT: Pixels = px(28.);
 const ROW_HEIGHT: Pixels = px(28.);
+
+type SortHandler = Box<dyn Fn(BridgeStorageSort, &mut Window, &mut App)>;
+type ReleaseHandler = Box<dyn Fn(String, &mut Window, &mut App)>;
+type FailureHandler = Box<dyn Fn(BridgeError, &mut Window, &mut App)>;
 
 /// Where the table sends what it can't settle itself. Each runs once the table's own update is
 /// over, so that it may show the table what changed.
 pub struct TableHandlers {
     /// A press on a heading asks for this sort.
-    pub sort: Box<dyn Fn(BridgeStorageSort, &mut Window, &mut App)>,
+    pub sort: SortHandler,
     /// A double-click on this release opens the inspector or closes it.
-    pub double_click: Box<dyn Fn(String, &mut Window, &mut App)>,
+    pub double_click: ReleaseHandler,
     /// The menu's *Inspect* opens the inspector on this release.
-    pub inspect: Box<dyn Fn(String, &mut Window, &mut App)>,
+    pub inspect: ReleaseHandler,
     /// The column layout could not be read or saved.
-    pub layout_failed: Box<dyn Fn(BridgeError, &mut Window, &mut App)>,
+    pub layout_failed: FailureHandler,
 }
 
 /// What the table draws with and calls.
-pub struct TableParts<H: ImageCore> {
-    pub cells: StorageCellParts<H>,
+pub struct TableParts {
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
     /// The window's, which shows the menus.
@@ -111,13 +112,14 @@ pub struct GpuiTable<H: ImageCore> {
 impl<H: ImageCore> GpuiTable<H> {
     pub fn new(
         manager: Entity<StorageManagerStore>,
-        parts: TableParts<H>,
+        cells: StorageCellParts<H>,
+        parts: TableParts,
         handlers: TableHandlers,
         sort: BridgeStorageSort,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let TableParts { cells, strings, theme, stack, actions, layout_file } = parts;
+        let TableParts { strings, theme, stack, actions, layout_file } = parts;
         let handlers = Rc::new(handlers);
         let layout = match layout_file.read() {
             Ok(layout) => layout,
@@ -218,23 +220,24 @@ impl<H: ImageCore> GpuiTable<H> {
         self.manager.update(cx, |manager, cx| manager.set_visible(range, anchor, cx));
     }
 
-    /// The cells of `column` in the rows on screen.
-    fn cells_on_screen(
+    /// The width of the widest cell of `column` in the rows on screen, none while none shows.
+    fn widest_cell_on_screen(
         &self,
         column: StorageTableColumn,
         cx: &App,
-    ) -> Vec<Entity<GpuiStorageCell<H>>> {
-        let Some(seen) = &self.seen else { return Vec::new() };
+    ) -> Option<Pixels> {
+        let seen = self.seen.as_ref()?;
         let manager = self.manager.read(cx);
         seen.range
             .clone()
             .filter_map(|position| self.rows.get(&manager.row(position, cx)?.release.id))
             .filter_map(|cells| cells.iter().find(|(shown, _)| *shown == column))
-            .map(|(_, cell)| cell.clone())
-            .collect()
+            .map(|(_, cell)| cell.read(cx).content_width(window, cx))
+            .reduce(|widest, width| widest.max(width))
     }
 
     fn arrange(&mut self, layout: StorageTableLayout, cx: &mut Context<Self>) {
+        window: &Window,
         if self.layout != layout {
             self.layout = layout;
             self.unsaved = true;
@@ -366,7 +369,7 @@ impl<H: ImageCore> GpuiTable<H> {
                     release_ids: vec![id.clone()],
                     actions: row.release.storage_actions.clone(),
                     cancel_only: row.cancel_only,
-                    targets: StorageActionTargets::Release {
+                    subject: MenuSubject::Row {
                         release_id: id.clone(),
                         title: row.album.title.clone(),
                     },
@@ -401,7 +404,7 @@ impl<H: ImageCore> GpuiTable<H> {
             release_ids: held.release_ids.clone(),
             actions: held.actions.clone(),
             cancel_only: held.cancel_only,
-            targets: StorageActionTargets::Selection(self.manager.clone()),
+            subject: MenuSubject::Selection,
         })
     }
 
@@ -416,7 +419,8 @@ impl<H: ImageCore> GpuiTable<H> {
             let (handlers, clicked) = (handlers.clone(), clicked.clone());
             window.defer(cx, move |window, cx| (handlers.inspect)(clicked, window, cx));
         });
-        row_menu_lines(inspect, offer, self.actions.clone(), self.strings.read(cx))
+        let strings = self.strings.read(cx);
+        row_menu_lines(inspect, offer, &self.manager, self.actions.clone(), strings)
     }
 
     /// Draw the selection, and give an open menu that waits for core's answer its lines.

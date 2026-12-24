@@ -11,9 +11,10 @@ use bae_gpui_bae_kit::{
     BridgeStorageSortField, BridgeTransfersListCountExtra,
 };
 use bae_gpui_bae_kit_services::{
-    Downloads, ImageCore, ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
-    Sync,
+    Downloads, ImageCore, ImageStore, ReleaseEditor, StorageInspector, StorageListRequest,
+    StorageManagerStore, Sync,
 };
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails,
     NoticeHeading, NoticeLook, NoticeOpening, Presentations,
@@ -53,12 +54,14 @@ enum Listing {
     Failed(DisplayError),
 }
 
+type ReportError = Rc<dyn Fn(BridgeError, &mut App)>;
+type MarkSort = Box<dyn Fn(BridgeStorageSort, &mut App)>;
 type MakeInspector = Box<dyn Fn(&mut Window, &mut App) -> Entity<GpuiStorageInspector>>;
 
 pub(super) struct LibraryContent {
     manager: Entity<StorageManagerStore>,
     table: AnyView,
-    mark_sort: Box<dyn Fn(BridgeStorageSort, &mut App)>,
+    mark_sort: MarkSort,
     footer: Entity<GpuiStorageFooter>,
     make_inspector: MakeInspector,
     /// None while the inspector is closed.
@@ -76,7 +79,10 @@ pub(super) struct LibraryContent {
 
 impl LibraryContent {
     pub(super) fn new<E, S, D, C, H>(
-        library: StorageWindowLibrary<E, S, D, C, H>,
+        manager: Entity<StorageManagerStore>,
+        images: ImageStore<H>,
+        unanswered: UnansweredCount,
+        library: StorageWindowLibrary<E, S, D, C>,
         parts: WindowParts,
         window: &mut Window,
         cx: &mut Context<GpuiStorageWindow>,
@@ -89,7 +95,6 @@ impl LibraryContent {
         H: ImageCore,
     {
         let StorageWindowLibrary {
-            manager,
             inspector_reads,
             release_editor,
             sync,
@@ -97,13 +102,11 @@ impl LibraryContent {
             outputs: output_calls,
             config,
             last_save_preset,
-            images,
             time_zone,
             outbox,
             download_store,
             output_store,
             ui,
-            unanswered,
             settings,
             open_settings,
             choose_folder,
@@ -122,7 +125,7 @@ impl LibraryContent {
         manager.update(cx, |manager, cx| manager.update(request.clone(), cx));
 
         let window_id = window.window_handle().window_id();
-        let report: Rc<dyn Fn(BridgeError, &mut App)> = {
+        let report: ReportError = {
             let (ui, strings) = (ui.clone(), strings.clone());
             Rc::new(move |error, cx| show_error(&ui, &strings, window_id, &error, None, cx))
         };
@@ -150,8 +153,8 @@ impl LibraryContent {
             strings: strings.clone(),
             theme: theme.clone(),
         };
+        let cells = StorageCellParts::new(images, chips, time_zone.clone());
         let table_parts = TableParts {
-            cells: StorageCellParts::new(images, chips, time_zone.clone()),
             strings: strings.clone(),
             theme: theme.clone(),
             stack: presentations.clone(),
@@ -160,8 +163,9 @@ impl LibraryContent {
         };
         let handlers = table_handlers(report.clone(), cx);
         let sort = request.sort;
-        let table =
-            cx.new(|cx| GpuiTable::new(manager.clone(), table_parts, handlers, sort, window, cx));
+        let table = cx.new(|cx| {
+            GpuiTable::new(manager.clone(), cells, table_parts, handlers, sort, window, cx)
+        });
         let shown = table.clone();
         let mark_sort = Box::new(move |sort, cx: &mut App| {
             shown.update(cx, |table, cx| table.show_sort(sort, cx))
@@ -424,10 +428,7 @@ fn is_searching(extra: &BridgeTransfersListCountExtra) -> bool {
 }
 
 /// What the table asks of the window.
-fn table_handlers(
-    report: Rc<dyn Fn(BridgeError, &mut App)>,
-    cx: &mut Context<GpuiStorageWindow>,
-) -> TableHandlers {
+fn table_handlers(report: ReportError, cx: &mut Context<GpuiStorageWindow>) -> TableHandlers {
     let view = cx.weak_entity();
     let (sorts, double_clicks, inspects) = (view.clone(), view.clone(), view);
     TableHandlers {

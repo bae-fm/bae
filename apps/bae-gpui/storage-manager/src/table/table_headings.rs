@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
-    control::symbol, shot_elements::shot_text, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement,
-    MenuRequest,
+    control::symbol, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiMenuItem,
+    MenuEntry, MenuKind, MenuPlacement, MenuRequest,
 };
 use bae_gpui_components::line_width;
 use bae_gpui_storage_cells::{StorageColumnPlace, StorageTableColumn};
@@ -39,7 +39,8 @@ struct HeadingPreview {
 }
 
 impl Render for HeadingPreview {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .px(ThemeSpace::COMPACT)
@@ -183,8 +184,8 @@ impl<H: ImageCore> GpuiTable<H> {
         if self.sort.field == column.sort_field() {
             width += ThemeSpace::INLINE + GpuiThemeIcon::BADGE.symbol_size();
         }
-        for cell in self.cells_on_screen(column, cx) {
-            width = width.max(cell.read(cx).content_width(window, cx) + ThemeSpace::INLINE * 2.);
+        if let Some(widest) = self.widest_cell_on_screen(column, window, cx) {
+            width = width.max(widest + ThemeSpace::INLINE * 2.);
         }
         self.arrange(self.layout.resizing(column, f32::from(width)), cx);
         self.save_layout(window, cx);

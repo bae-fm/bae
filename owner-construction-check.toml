@@ -889,6 +889,12 @@ non_owner_types = [
     "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
     "bae_gpui_settings_window::library_rename::LibraryRename",
+    # What the Storage Manager window and its table are started with: the open library's
+    # stores and writes, which the window's content and the table keep.
+    "bae_gpui_storage_manager::storage_window::StorageWindowLibrary",
+    "bae_gpui_storage_manager::table::TableParts",
+    # What one storage action is asked of: one release, or the list's selection.
+    "bae_gpui_storage_manager::storage_action_targets::StorageActionTargets",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -1017,6 +1023,13 @@ task_types = [
     "bae_gpui_storage_manager::queue_pause_button::QueuePauseButton",
     "bae_gpui_storage_manager::storage_footer::GpuiStorageFooter",
     "bae_gpui_storage_manager::transfer_queue_rate::GpuiTransferQueueRate",
+    # The Storage Manager window shows the open library for as long as it is open, with its
+    # content and table.
+    "bae_gpui_storage_manager::storage_window::GpuiStorageWindow",
+    "bae_gpui_storage_manager::storage_window::library_content::LibraryContent",
+    "bae_gpui_storage_manager::table::GpuiTable",
+    # What tells the table which rows its list draws, built for each draw.
+    "bae_gpui_storage_manager::table::SeenRows",
     "bae_gpui_album_grid::place_reads::AlbumPlaceReads",
     "bae_gpui_album_grid::place_reads::PlaceRead",
     # A library view reads the open library's browse session and stores while it shows.
@@ -1776,6 +1789,8 @@ task_types = [
 "apps/bae-gpui/src/app_service.rs" = [
     "AppService::new",
     "AppService::open_media",
+    # The Storage Manager window's downloads and outputs, made as the window opens.
+    "AppService::open_in_storage_window",
     "AppService::shared",
     "AppService::shared_mut",
 ]

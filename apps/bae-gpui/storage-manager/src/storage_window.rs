@@ -50,9 +50,7 @@ pub struct StorageWindowApp {
 }
 
 /// What the window reads and calls of the open library.
-pub struct StorageWindowLibrary<E, S, D, C: OutputCalls, H: ImageCore> {
-    /// The window gives it the list's request, and ends its reads as it closes.
-    pub manager: Entity<StorageManagerStore>,
+pub struct StorageWindowLibrary<E, S, D, C: OutputCalls> {
     /// The reads of one showing of the inspector.
     pub inspector_reads: Box<dyn Fn() -> StorageReads>,
     pub release_editor: Arc<E>,
@@ -61,14 +59,12 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls, H: ImageCore> {
     pub outputs: Arc<C>,
     pub config: Entity<BridgeConfig>,
     pub last_save_preset: Entity<BridgeSavePreset>,
-    pub images: ImageStore<H>,
     /// The device's, in which dates and times are worded.
     pub time_zone: Option<DesktopTimeZone>,
     pub outbox: Entity<OutboxStore>,
     pub download_store: Entity<DownloadStore>,
     pub output_store: Entity<OutputStore>,
     pub ui: Entity<UiStore>,
-    pub unanswered: UnansweredCount,
     pub settings: Entity<SettingsNavigation>,
     /// Shows Settings.
     pub open_settings: WindowAction,
@@ -152,10 +148,15 @@ impl GpuiStorageWindow {
         }
     }
 
-    /// Show `library`: its whole list by album title, with the inspector closed.
+    /// Show the open library: its whole list by album title, with the inspector closed. The
+    /// window gives `manager` the list's request, and ends its reads as it closes. `images` reads
+    /// the library's pictures and `unanswered` counts the commands the window sends core.
     pub fn open_library<E, S, D, C, H>(
         &mut self,
-        library: StorageWindowLibrary<E, S, D, C, H>,
+        manager: Entity<StorageManagerStore>,
+        images: ImageStore<H>,
+        unanswered: UnansweredCount,
+        library: StorageWindowLibrary<E, S, D, C>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) where
@@ -171,7 +172,8 @@ impl GpuiStorageWindow {
             report_bug: self.report_bug.clone(),
             presentations: self.presentations.clone(),
         };
-        self.library = Some(LibraryContent::new(library, parts, window, cx));
+        self.library =
+            Some(LibraryContent::new(manager, images, unanswered, library, parts, window, cx));
         self.show_toolbar(window, cx);
         cx.notify();
     }

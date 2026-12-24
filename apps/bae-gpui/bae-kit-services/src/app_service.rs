@@ -68,10 +68,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
     /// Make the services and stores of the opened library over its `library`, tell core the
     /// device's time zone and start the reads that last as long as the library. A failure the
     /// person should see goes to `report`, one that only needs a log to `log`, and a bug to
-    /// `reporter` and `bugs`.
+    /// `reporter` and `bugs`. `images` reads the library's pictures, which the app also shows.
     pub fn new(
         session: LibrarySession<H>,
         library: Rc<Library<H>>,
+        images: ImageStore<H>,
         strings: Entity<Strings>,
         bugs: MessageBugs,
         reporter: Arc<dyn BugReporter>,
@@ -150,7 +151,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
             store.start(cx);
             store
         });
-        let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
         let projection_log = log.clone();
         let library_projection_store = cx.new(|cx| {
             let initial = Rc::new(Strings::new(strings.read(cx).locales().clone(), bugs.clone()));
@@ -207,10 +207,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
 
     pub fn playback_readings(&self) -> PlaybackReadings {
         PlaybackReadings { store: self.playback_store.clone() }
-    }
-
-    pub fn images(&self) -> &ImageStore<H> {
-        &self.images
     }
 
     /// None while the device's zone could not be read.

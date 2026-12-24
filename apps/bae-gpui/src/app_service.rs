@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, Library, LibraryBootstrapHost, LibraryCalls, LibrarySession, LibrarySettings,
-    StorageManagerStore,
+    ImageCore, ImageStore, Library, LibraryBootstrapHost, LibraryCalls, LibrarySession,
+    LibrarySettings, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::WindowAction;
@@ -47,6 +47,8 @@ pub(super) struct AppService<H: DesktopServices> {
     shared: bae_gpui_bae_kit_services::AppService<H>,
     library: Rc<Library<H>>,
     browse: Entity<LibraryBrowseSession>,
+    /// The library's pictures, which the shared services and the windows show.
+    images: ImageStore<H>,
     profile: Entity<CurrentProfile>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<super::media_session::DesktopSession>,
@@ -85,9 +87,11 @@ impl<H: DesktopServices> AppService<H> {
         let report = failure_report(&ui_store, &root.strings, root.window.window_id());
         let reporter = Arc::new(root.reporter.clone());
         let library = Rc::new(Library::new(session.handle.clone(), reporter.clone()));
+        let images = ImageStore::new(session.handle.clone(), cx.background_executor().clone());
         let shared = bae_gpui_bae_kit_services::AppService::new(
             session,
             library.clone(),
+            images.clone(),
             root.strings.clone(),
             root.reporter.message_bugs(),
             reporter,
@@ -196,6 +200,7 @@ impl<H: DesktopServices> AppService<H> {
             shared,
             library,
             browse,
+            images,
             profile,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
@@ -321,6 +326,7 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.browse);
         drop(self.library_name);
         drop(self.rating_systems);
+        drop(self.images);
         drop(self.library);
         let sort_write = self.sort_language.close();
         let desktop_ends = self.desktop_subscriptions.update(cx, DesktopSubscriptions::stop);
@@ -452,7 +458,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         let config_store = self.shared.config_store();
         let inspector = handle.clone();
         let library = StorageWindowLibrary {
-            manager: self.storage_manager.clone(),
             inspector_reads: Box::new(move || inspector.storage_reads()),
             release_editor: handle.release_editor(),
             sync: self.library.sync(),
@@ -460,20 +465,22 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             outputs: handle.outputs(host),
             config: config_store.config().clone(),
             last_save_preset: config_store.last_save_preset().clone(),
-            images: self.shared.images().clone(),
             time_zone: self.shared.device_time_zone(),
             outbox: self.shared.outbox_store().clone(),
             download_store: self.shared.download_store().clone(),
             output_store: self.desktop_subscriptions.read(cx).output_store().clone(),
             ui: self.ui_store.clone(),
-            unanswered: self.unanswered.clone(),
             settings: self.settings_navigation.clone(),
             open_settings,
             choose_folder,
             preferences: self.preferences.clone(),
             clock: Rc::new(SystemTime::now),
         };
-        view.update(cx, |view, cx| view.open_library(library, window, cx));
+        let (manager, images) = (self.storage_manager.clone(), self.images.clone());
+        let unanswered = self.unanswered.clone();
+        view.update(cx, |view, cx| {
+            view.open_library(manager, images, unanswered, library, window, cx)
+        });
     }
 }
 
