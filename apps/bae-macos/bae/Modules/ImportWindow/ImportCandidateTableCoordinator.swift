@@ -6,7 +6,10 @@ import BaeKitViews
 import Combine
 import MacComponents
 import MacServices
+import OSLog
 import SwiftUI
+
+private let logger = Logger.bae("ImportCandidateTable")
 
 /// The coordinator loads the import list table's rows, scrolls it, and holds
 /// the pages of the rows in view. Its selection handling is in
@@ -655,9 +658,17 @@ extension ImportCandidateTableCoordinator {
     /// Scroll as far as it takes to show the whole of `row` below the header
     /// pinned over the rows.
     func showBelowPinnedHeader(_ row: Int) {
-        guard let tableView, let clipView = scrollView?.contentView,
-            row >= 0, row < tableView.numberOfRows
-        else { return }
+        guard let tableView, let clipView = scrollView?.contentView else {
+            return
+        }
+        // Core reads the position from the list as it is, which can have
+        // grown past the rows the table has.
+        guard row >= 0, row < tableView.numberOfRows else {
+            logger.debug(
+                "No scroll to row \(row): the table has \(tableView.numberOfRows) rows"
+            )
+            return
+        }
         let rect = tableView.rect(ofRow: row)
         let top = rect.minY - ImportCandidateTableLayout.headerRowHeight
         if top < clipView.bounds.minY {
