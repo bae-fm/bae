@@ -78,6 +78,17 @@ struct Seen {
 /// The cells of one release's row, by column.
 type RowCells<H> = Vec<(StorageTableColumn, Entity<GpuiStorageCell<H>>)>;
 
+/// A drag of a column's edge.
+struct EdgeDrag {
+    column: StorageTableColumn,
+    /// Where the pointer pressed.
+    from: Pixels,
+    /// How wide the column and the release column showed at the press, unknown until the
+    /// pointer first moves.
+    width: Option<Pixels>,
+    release: Option<Pixels>,
+}
+
 /// The releases of the Storage Manager's list under their column headings. It reads the rows on
 /// screen from the store, which the window gives its list first.
 pub struct GpuiTable<H: ImageCore> {
@@ -92,6 +103,7 @@ pub struct GpuiTable<H: ImageCore> {
     layout_file: StorageTableLayoutFile,
     /// Whether the layout changed since it was saved, as it does while an edge is dragged.
     unsaved: bool,
+    edge_drag: Option<EdgeDrag>,
     sort: BridgeStorageSort,
     /// The rows that have come into view, by release id.
     rows: std::collections::HashMap<String, RowCells<H>>,
@@ -148,6 +160,7 @@ impl<H: ImageCore> GpuiTable<H> {
             layout,
             layout_file,
             unsaved: false,
+            edge_drag: None,
             sort,
             rows: Default::default(),
             scroll: UniformListScrollHandle::new(),
@@ -224,6 +237,7 @@ impl<H: ImageCore> GpuiTable<H> {
     fn widest_cell_on_screen(
         &self,
         column: StorageTableColumn,
+        window: &Window,
         cx: &App,
     ) -> Option<Pixels> {
         let seen = self.seen.as_ref()?;
@@ -237,7 +251,6 @@ impl<H: ImageCore> GpuiTable<H> {
     }
 
     fn arrange(&mut self, layout: StorageTableLayout, cx: &mut Context<Self>) {
-        window: &Window,
         if self.layout != layout {
             self.layout = layout;
             self.unsaved = true;
@@ -256,6 +269,30 @@ impl<H: ImageCore> GpuiTable<H> {
             let error = BridgeError::config(error.to_string());
             window.defer(cx, move |window, cx| (handlers.layout_failed)(error, window, cx));
         }
+    }
+
+    /// The width the release column keeps while an edge is dragged, so that the edge follows the
+    /// pointer: its own width when its edge is the one dragged, and else the width it showed
+    /// when the drag began.
+    fn held_release_width(&self) -> Option<Pixels> {
+        let drag = self.edge_drag.as_ref()?;
+        match drag.column {
+            StorageTableColumn::Release => {
+                drag.width?;
+                let places = self.layout.places();
+                let release = places.iter().find(|place| place.column == drag.column);
+                Some(px(release.expect("a layout has every column").width))
+            }
+            _ => drag.release,
+        }
+    }
+
+    /// The pointer let go of a dragged edge or another press: keep a changed layout.
+    fn end_edge_drag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edge_drag.take().is_some() {
+            cx.notify();
+        }
+        self.save_layout(window, cx);
     }
 
     fn select(&mut self, selected: BTreeSet<String>, cx: &mut Context<Self>) {
@@ -459,6 +496,7 @@ impl<H: ImageCore> GpuiTable<H> {
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let release = self.held_release_width();
         let manager = self.manager.read(cx);
         let row = manager.row(position, cx);
         let selected = row.is_some_and(|row| manager.selected().contains(&row.release.id));
@@ -475,9 +513,9 @@ impl<H: ImageCore> GpuiTable<H> {
         let Some(row) = row else {
             return line
                 .children(places.iter().map(|place| {
-                    let cell = column_cell(place).h_full().px(ThemeSpace::INLINE).flex();
-                    let release = place.column == StorageTableColumn::Release;
-                    cell.items_center().when(release, |cell| {
+                    let cell = column_cell(place, release).h_full().px(ThemeSpace::INLINE).flex();
+                    let named = place.column == StorageTableColumn::Release;
+                    cell.items_center().when(named, |cell| {
                         let bar = GpuiPlaceholderLine {
                             size: size(px(180.), px(14.)),
                             radius: ThemeRadius::BAR,
@@ -504,7 +542,7 @@ impl<H: ImageCore> GpuiTable<H> {
             }),
         )
         .children(places.iter().zip(cells).map(|(place, cell)| {
-            column_cell(place)
+            column_cell(place, release)
                 .h_full()
                 .px(ThemeSpace::INLINE)
                 .overflow_hidden()
@@ -543,13 +581,15 @@ impl<H: ImageCore> GpuiTable<H> {
 }
 
 /// The part of a row or of the headings that one column takes. The release column takes the
-/// width the others leave.
-fn column_cell(place: &StorageColumnPlace) -> Div {
+/// width the others leave, but the `held` width while an edge is dragged.
+fn column_cell(place: &StorageColumnPlace, held: Option<Pixels>) -> Div {
     let width = px(place.width);
-    let cell = div().min_w(width);
-    match place.column {
-        StorageTableColumn::Release => cell.flex_basis(width).flex_grow(1.).flex_shrink_0(),
-        _ => cell.w(width).flex_none(),
+    match (place.column, held) {
+        (StorageTableColumn::Release, Some(held)) => div().w(held).flex_none(),
+        (StorageTableColumn::Release, None) => {
+            div().min_w(width).flex_basis(width).flex_grow(1.).flex_shrink_0()
+        }
+        _ => div().min_w(width).w(width).flex_none(),
     }
 }
 
@@ -577,7 +617,14 @@ impl<H: ImageCore> Render for GpuiTable<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let places = self.shown_places();
-        let width = places.iter().map(|place| px(place.width)).fold(Pixels::ZERO, |a, b| a + b);
+        let release = self.held_release_width();
+        let width = places
+            .iter()
+            .map(|place| match (place.column, release) {
+                (StorageTableColumn::Release, Some(held)) => held,
+                _ => px(place.width),
+            })
+            .fold(Pixels::ZERO, |a, b| a + b);
         let count = self.manager.read(cx).position_count(cx);
         let headings = self.headings(&places, theme, cx);
         let rows = uniform_list("storage-rows", count, cx.processor(Self::row_elements))
@@ -592,11 +639,11 @@ impl<H: ImageCore> Render for GpuiTable<H> {
             .on_key_down(cx.listener(Self::key))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|table, _: &MouseUpEvent, window, cx| table.save_layout(window, cx)),
+                cx.listener(|table, _: &MouseUpEvent, window, cx| table.end_edge_drag(window, cx)),
             )
             .on_mouse_up_out(
                 MouseButton::Left,
-                cx.listener(|table, _: &MouseUpEvent, window, cx| table.save_layout(window, cx)),
+                cx.listener(|table, _: &MouseUpEvent, window, cx| table.end_edge_drag(window, cx)),
             )
             .size_full()
             .overflow_x_scroll()

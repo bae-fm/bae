@@ -15,6 +15,11 @@ fn edge_before(stage: &mut WindowStage, next: &str) -> Point<Pixels> {
     point(heading.left() - px(11.), heading.center().y)
 }
 
+/// How wide the column headed `title`, which `next` follows, shows.
+fn width(stage: &mut WindowStage, title: &str, next: &str) -> Pixels {
+    left(stage, next) - left(stage, title)
+}
+
 /// Drag from `from` to `to` with the left button.
 fn drag(stage: &mut WindowStage, label: &'static str, from: Point<Pixels>, to: Point<Pixels>) {
     let budget = WorkBudget::discrete(label)
@@ -45,26 +50,41 @@ async fn dragging_a_heading_moves_its_column(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn dragging_an_edge_resizes_its_column(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
-    let before = left(&mut stage, "Media");
+    let before = width(&mut stage, "Artist", "Media");
     let edge = edge_before(&mut stage, "Media");
+    let to = edge + point(px(40.), px(0.));
+    let media = left(&mut stage, "Media");
 
-    drag(&mut stage, "Drag a column's edge", edge, edge + point(px(40.), px(0.)));
+    let budget = WorkBudget::discrete("Drag a column's edge")
+        .allow_draws(4, "GPUI draws the press and each move");
+    stage.window.counted(budget, |input| {
+        input.visual.simulate_mouse_down(edge, MouseButton::Left, Modifiers::none());
+        for by in [8., 40.] {
+            let at = edge + point(px(by), px(0.));
+            input.visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
+        }
+    });
+    assert_eq!(left(&mut stage, "Media"), media + px(40.), "the edge follows the pointer");
+    stage.window.counted(WorkBudget::discrete("Let go of a column's edge"), |input| {
+        input.visual.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+    });
 
-    assert!(left(&mut stage, "Media") > before + px(20.));
+    assert_eq!(width(&mut stage, "Artist", "Media"), before + px(40.));
     stage.finish();
 }
 
 #[gpui::test]
 async fn double_clicking_an_edge_fits_its_column(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
-    let before = left(&mut stage, "Media");
+    let before = width(&mut stage, "Artist", "Media");
     let edge = edge_before(&mut stage, "Media");
 
     stage.window.counted(WorkBudget::discrete("Double-click a column's edge"), |input| {
         WindowStage::press(input, edge, Modifiers::none(), 2);
     });
 
-    assert!(left(&mut stage, "Media") < before, "the artists are narrower than their column");
+    let fitted = width(&mut stage, "Artist", "Media");
+    assert!(fitted < before, "the artists are narrower than their column");
     stage.finish();
 }
 

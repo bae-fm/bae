@@ -21,7 +21,7 @@ use gpui::{
     Render, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::{column_cell, GpuiTable, HEADING_HEIGHT};
+use super::{column_cell, EdgeDrag, GpuiTable, HEADING_HEIGHT};
 
 /// How wide the strip over a column's edge that resizes it is.
 const RESIZE_STRIP: Pixels = px(6.);
@@ -118,13 +118,21 @@ impl<H: ImageCore> GpuiTable<H> {
                 .map(|edge| if direction.is_rtl() { edge.left_0() } else { edge.right_0() })
                 .occlude()
                 .cursor_col_resize()
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |table, event: &MouseDownEvent, _, _| {
+                        let from = event.position.x;
+                        table.edge_drag =
+                            Some(EdgeDrag { column, from, width: None, release: None });
+                    }),
+                )
                 .on_drag(ResizedColumn(column), |_, _: Point<Pixels>, _, cx| cx.new(|_| Empty))
                 .on_click(cx.listener(move |table, event: &ClickEvent, window, cx| {
                     if event.click_count() == 2 {
                         table.fit(column, window, cx);
                     }
                 }));
-            column_cell(place)
+            column_cell(place, self.held_release_width())
                 .id(("storage-heading-place", column as usize))
                 .relative()
                 .h_full()
@@ -132,13 +140,20 @@ impl<H: ImageCore> GpuiTable<H> {
                 .child(edge)
                 .on_drag_move(cx.listener(
                     move |table, event: &DragMoveEvent<ResizedColumn>, _, cx| {
-                        if event.drag(cx).0 != column {
+                        let dragged = event.drag(cx).0;
+                        let Some(drag) = &mut table.edge_drag else { return };
+                        let shown = event.bounds.size.width;
+                        if column == StorageTableColumn::Release {
+                            drag.release.get_or_insert(shown);
+                        }
+                        if dragged != column {
                             return;
                         }
-                        let pointer = event.event.position.x;
+                        let start = *drag.width.get_or_insert(shown);
+                        let moved = event.event.position.x - drag.from;
                         let width = match direction.is_rtl() {
-                            true => event.bounds.right() - pointer,
-                            false => pointer - event.bounds.left(),
+                            true => start - moved,
+                            false => start + moved,
                         };
                         table.resize(column, f32::from(width), cx);
                     },
