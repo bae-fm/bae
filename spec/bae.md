@@ -2453,8 +2453,8 @@ the tab and filters for the session.
 On Found, the list shows a release nested below a folder in that folder's group,
 and it also shows there a release at that folder while another release sits
 below it: the group sorts by its newest member's date and its folder, its header
-leads its members, and folding the group shut keeps the header, still counting
-its members, and leaves the members out of the list. The screen keeps which
+leads its members, and folding the group shut keeps the header and leaves the
+members out of the list. The screen keeps which
 groups it folds, and each read of the list takes them: a group that leaves the
 list and comes back under the same folder comes back folded. Folding or opening
 every group is one change, and it holds for the groups Found gains later: once
