@@ -15,6 +15,7 @@ mod find_online_discogs_bar;
 mod find_online_empty_zone;
 mod find_online_error_notice;
 mod find_online_failure_lines;
+mod find_online_failure_notice;
 mod find_online_header;
 mod find_online_result_area;
 mod find_online_search_results;

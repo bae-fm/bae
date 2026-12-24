@@ -60,6 +60,14 @@ fn cover() -> BridgeRemoteCover {
     }
 }
 
+/// The library's refusal of a command or a read, with its cause.
+fn library_refusal() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Database,
+        detail: "the store is locked".into(),
+    }
+}
+
 fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board {
     let has_groups = !rows.is_empty();
     let groups = if has_groups {
@@ -102,12 +110,31 @@ impl Board {
 
     /// A change to what identification looks up that the library refused.
     fn command_failed(mut self) -> Self {
-        let error = BridgeError::Diagnostic {
-            category: BridgeErrorCategory::Database,
-            detail: "the lookups could not be saved".into(),
-        };
-        self.shown.pane_failure =
-            Some(BridgePaneFailure { command: BridgePaneCommand::ChangeLookups, error });
+        self.shown.pane_failure = Some(BridgePaneFailure {
+            command: BridgePaneCommand::ChangeLookups,
+            error: library_refusal(),
+        });
+        self
+    }
+
+    fn matches_failed(mut self) -> Self {
+        if let Some(read) = &mut self.shown.read {
+            read.cards = Err(library_refusal());
+        }
+        self
+    }
+
+    fn run_state_failed(mut self) -> Self {
+        if let Some(read) = &mut self.shown.read {
+            read.runtime = Err(library_refusal());
+        }
+        self
+    }
+
+    fn search_failed(mut self) -> Self {
+        if let Some(read) = &mut self.shown.read {
+            read.search.cards = Err(library_refusal());
+        }
         self
     }
 
@@ -256,7 +283,7 @@ fn artwork_read() -> Board {
     built
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 23] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 26] = [
     component("gpui.component.find-online.default", |window, cx| {
         draw(
             "find-online-default",
@@ -485,6 +512,30 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 23] = [
     }),
     component("gpui.component.find-online.search-reading-artwork", |window, cx| {
         draw("find-online-search-reading-artwork", artwork_read, window, cx)
+    }),
+    component("gpui.component.find-online.matches-failed", |window, cx| {
+        draw(
+            "find-online-matches-failed",
+            || board(Some(found(stated(), 0)), vec![first()]).matches_failed(),
+            window,
+            cx,
+        )
+    }),
+    component("gpui.component.find-online.run-state-failed", |window, cx| {
+        draw(
+            "find-online-run-state-failed",
+            || board(Some(nothing_found()), Vec::new()).run_state_failed(),
+            window,
+            cx,
+        )
+    }),
+    component("gpui.component.find-online.search-failed", |window, cx| {
+        draw(
+            "find-online-search-failed",
+            || board(Some(nothing_found()), Vec::new()).search_open().search_failed(),
+            window,
+            cx,
+        )
     }),
 ];
 

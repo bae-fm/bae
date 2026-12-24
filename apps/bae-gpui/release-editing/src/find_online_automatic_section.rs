@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, ButtonSize, GpuiButton, GpuiDivider, GpuiErrorLine, WindowAction,
+    ButtonKind, ButtonSize, GpuiButton, GpuiDivider, WindowAction,
 };
 use bae_gpui_search_signals::SignalBadgeStyle;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, identify_state::IdentifyFacts};
@@ -25,6 +25,7 @@ use gpui::{
 use crate::{
     find_online_empty_zone::FindOnlineEmptyZone, find_online_error_notice::FindOnlineErrorNotice,
     find_online_failure_lines::FindOnlineFailureLines,
+    find_online_failure_notice::FindOnlineFailureNotice,
     find_online_result_area::FindOnlineResultArea, CandidateActions, GpuiAnswerAction,
     GpuiIdentifierBand, GpuiNarrowedOut, GpuiPressingNote, GpuiPressingTable, GpuiReleaseCard,
     GpuiReleaseGroup, IdentifierBandActions, IdentifierBandWindow, PressingActions,
@@ -74,6 +75,8 @@ struct Focus {
     narrowed: FocusHandle,
     retry: FocusHandle,
     details: FocusHandle,
+    runtime_details: FocusHandle,
+    cards_details: FocusHandle,
 }
 
 pub(crate) struct FindOnlineAutomaticSection<H: ImageCore> {
@@ -110,6 +113,8 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             narrowed: cx.focus_handle(),
             retry: cx.focus_handle(),
             details: cx.focus_handle(),
+            runtime_details: cx.focus_handle(),
+            cards_details: cx.focus_handle(),
         };
         let mut section = Self {
             shown: ShownFindOnline::default(),
@@ -268,11 +273,14 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         let groups = match &self.shown.read.as_ref()?.cards {
             Ok(cards) => &cards.groups,
             Err(error) => {
-                let line = error.localized_line(strings)?;
-                return Some(
-                    GpuiErrorLine::element("find-online-cards-error", line, theme, cx)
-                        .into_any_element(),
-                );
+                let error = error.display_error(strings)?;
+                let notice = FindOnlineFailureNotice {
+                    id: "find-online-cards-error",
+                    error: &error,
+                    details_focus: &self.focus.cards_details,
+                    stack: &self.window.stack,
+                };
+                return Some(notice.element(strings, &self.window.strings, theme, cx));
             }
         };
         let kinds = self
@@ -530,13 +538,21 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         cx: &mut App,
     ) -> AnyElement {
         if let Some(Err(error)) = self.shown.read.as_ref().map(|read| &read.runtime) {
-            let line = error.localized_line(strings);
+            let notice = error.display_error(strings).map(|error| {
+                FindOnlineFailureNotice {
+                    id: "find-online-runtime-error",
+                    error: &error,
+                    details_focus: &self.focus.runtime_details,
+                    stack: &self.window.stack,
+                }
+                .element(strings, &self.window.strings, theme, cx)
+            });
             return div()
                 .size_full()
-                .p(ThemeSpace::GROUP)
-                .children(line.map(|line| {
-                    GpuiErrorLine::element("find-online-runtime-error", line, theme, cx)
-                }))
+                .px(ThemeSpace::GROUP)
+                .pt(ThemeSpace::INLINE)
+                .pb(ThemeSpace::GROUP)
+                .children(notice)
                 .into_any_element();
         }
         let area = self.shown.area();

@@ -3777,7 +3777,13 @@ Ana clicks Import. bae:
    *Details* too where it has causes. While Find online stands in the editor's
    place, Find online alone states it, with the same *Details*, in a notice
    above its two sections and below the Discogs notice. The pane states that
-   error until its next command starts, and offers no *Retry* for it.
+   error until its next command starts, and offers no *Retry* for it. On
+   Windows and Linux, a failed read of Find online says why in a notice where
+   what it reads would show, with *Details* where it has causes and no
+   *Retry*. The notice for the run's state replaces the Automatic section's
+   content, the notice for the matches shows under the run's identifiers, and
+   the notice for the typed search shows under its form. Each notice stays
+   until its read answers again.
 7. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
    this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,

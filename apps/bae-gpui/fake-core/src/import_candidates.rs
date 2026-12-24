@@ -107,8 +107,16 @@ identify_reads! {
 }
 
 impl FakeCandidateSearch {
+    pub fn fail_runtime(&self, error: BridgeError) {
+        self.runtime.borrow().upgrade().expect("the run's state is read").owe(Err(error));
+    }
+
     pub fn fail_cards(&self, error: BridgeError) {
         self.cards.borrow().upgrade().expect("the cards are read").owe(Err(error));
+    }
+
+    pub fn fail_search_cards(&self, error: BridgeError) {
+        self.search_cards.borrow().upgrade().expect("the search cards are read").owe(Err(error));
     }
 }
 

@@ -119,6 +119,31 @@ impl FailureNotice<'_> {
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
+        self.drawn(advice, strings.read(cx), presentations, strings, theme, cx)
+    }
+
+    /// [`Self::element`] for a caller that draws while it updates `strings`, which cannot be
+    /// read then, and hands on `words`, what it updates.
+    pub fn element_worded(
+        self,
+        words: &Strings,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> AnyElement {
+        self.drawn(None, words, presentations, strings, theme, cx)
+    }
+
+    fn drawn(
+        self,
+        advice: Option<SharedString>,
+        words: &Strings,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> AnyElement {
         let Self { id, title, error, look, retry, details_focus } = self;
         // The words the *Details* alert is headed by.
         let said = title.clone().unwrap_or_else(|| error.line.clone().into());
@@ -134,7 +159,7 @@ impl FailureNotice<'_> {
                 error,
                 (ElementId::from(id), "retry"),
                 focus,
-                strings.read(cx),
+                words,
                 move |window, cx| retry(window, cx),
             )
         });
@@ -147,6 +172,6 @@ impl FailureNotice<'_> {
                     open,
                 }
             });
-        notice.element(theme, strings.read(cx), cx)
+        notice.element(theme, words, cx)
     }
 }

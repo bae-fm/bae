@@ -11,8 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, FailureNotice, GpuiDivider, GpuiErrorLine, NoticeLook,
-    Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, GpuiDivider, Presentations, WindowAction,
 };
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
@@ -31,6 +30,7 @@ pub use gpui_find_online_container::GpuiFindOnlineContainer;
 
 use crate::{
     find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection},
+    find_online_failure_notice::FindOnlineFailureNotice,
     find_online_search_results::{FindOnlineSearchResults, ShownPick, ShownSearch},
     pressing_actions::{OpenLink, Pick},
     CandidateIdentifyRead, FindOnlineBack, FindOnlineDiscogsBar, FindOnlineHeader,
@@ -140,6 +140,7 @@ struct Focus {
     open_discogs: FocusHandle,
     dismiss_discogs: FocusHandle,
     failure_details: FocusHandle,
+    search_details: FocusHandle,
     automatic: FocusHandle,
     search: FocusHandle,
 }
@@ -208,6 +209,7 @@ impl<H: ImageCore> GpuiFindOnline<H> {
             open_discogs: cx.focus_handle(),
             dismiss_discogs: cx.focus_handle(),
             failure_details: cx.focus_handle(),
+            search_details: cx.focus_handle(),
             automatic: cx.focus_handle(),
             search: cx.focus_handle(),
         };
@@ -335,20 +337,13 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
             .as_ref()
             .and_then(|failure| failure.display_error(strings))
             .map(|error| {
-                let notice = FailureNotice {
+                FindOnlineFailureNotice {
                     id: "find-online-failure",
-                    title: None,
                     error: &error,
-                    look: NoticeLook::Filled(Default::default()),
-                    retry: None,
-                    details_focus: self.focus.failure_details.clone(),
-                };
-                div().debug_selector(|| "find-online-failure".into()).child(notice.element(
-                    self.window.stack.downgrade(),
-                    &self.window.strings,
-                    theme,
-                    cx,
-                ))
+                    details_focus: &self.focus.failure_details,
+                    stack: &self.window.stack,
+                }
+                .element(strings, &self.window.strings, theme, cx)
             });
         // The Discogs notice and the failed command are one block above both sections.
         let notices = (bar.is_some() || failure.is_some()).then(|| {
@@ -393,18 +388,28 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
             cx,
         ));
         if open == FindOnlineSection::Search {
-            let error = self.search_error().and_then(|error| error.localized_line(strings));
+            let error = self.search_error().and_then(|error| error.display_error(strings));
             let mut content = div()
                 .flex_1()
                 .min_h_0()
                 .flex()
                 .flex_col()
                 .child(div().flex_none().child(self.form.clone()));
-            if let Some(line) = error {
-                content =
-                    content.child(div().px(ThemeSpace::GROUP).py(ThemeSpace::COMPACT).child(
-                        GpuiErrorLine::element("find-online-search-error", line, theme, cx),
-                    ));
+            if let Some(error) = error {
+                let notice = FindOnlineFailureNotice {
+                    id: "find-online-search-error",
+                    error: &error,
+                    details_focus: &self.focus.search_details,
+                    stack: &self.window.stack,
+                };
+                content = content.child(
+                    div().px(ThemeSpace::GROUP).pt(ThemeSpace::GROUP).child(notice.element(
+                        strings,
+                        &self.window.strings,
+                        theme,
+                        cx,
+                    )),
+                );
             }
             content = match &self.results {
                 Some(results) => {

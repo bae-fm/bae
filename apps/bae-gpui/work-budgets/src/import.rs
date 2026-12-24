@@ -7,6 +7,17 @@ pub fn run_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the answer")
 }
 
+/// A read of Find online that fails, with no input.
+pub fn read_failure(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the failure")
+}
+
+/// A press on the *Details* of a failure's notice, which opens the alert of its causes.
+pub fn failure_details_open() -> WorkBudget {
+    WorkBudget::discrete("Details")
+        .allow_draws(3, "GPUI draws the press, the release and the alert")
+}
+
 /// A turn of the wheel over the results of a typed search.
 pub fn scroll_search_results(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the scrolled lines")

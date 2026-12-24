@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackSide,
     BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
-use bae_gpui_work_budgets::{pressing_answer, WorkBudget};
+use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::{
@@ -446,6 +446,12 @@ fn times_stated(stage: &mut FolderStage) -> usize {
     stage.window.times_painted(&line)
 }
 
+/// Presses the *Details* at `id`, whose alert states the cause of [`unreadable`].
+fn open_details(stage: &mut FolderStage, id: &'static str) {
+    stage.window.counted(failure_details_open(), |input| input.click(id));
+    assert!(stage.window.paints("the disc would not read"));
+}
+
 #[gpui::test]
 async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
@@ -457,10 +463,7 @@ async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppConte
 
     assert_eq!(times_stated(&mut stage), 1);
     assert!(stage.window.shows("import-pane-error-details"));
-    let opening = WorkBudget::discrete("Details")
-        .allow_draws(3, "GPUI draws the press, the release and the alert");
-    stage.window.counted(opening, |input| input.click("import-pane-error-details"));
-    assert!(stage.window.paints("the disc would not read"));
+    open_details(&mut stage, "import-pane-error-details");
     stage.finish();
 }
 
@@ -476,10 +479,50 @@ async fn a_failed_command_is_stated_once_on_find_online(_cx: &mut TestAppContext
     assert_eq!(times_stated(&mut stage), 1);
     assert!(!stage.window.shows("import-pane-error-details"));
     assert!(stage.window.shows("find-online-failure-details"));
-    let opening = WorkBudget::discrete("Details")
-        .allow_draws(3, "GPUI draws the press, the release and the alert");
-    stage.window.counted(opening, |input| input.click("find-online-failure-details"));
-    assert!(stage.window.paints("the disc would not read"));
+    open_details(&mut stage, "find-online-failure-details");
+    stage.finish();
+}
+
+/// Asserts that the pane states a failed read once, in the notice whose *Details* at
+/// `details` opens the cause.
+fn states_the_failed_read(stage: &mut FolderStage, details: &'static str) {
+    let line = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
+    assert_eq!(stage.window.times_painted(&line), 1);
+    assert!(stage.window.shows(details));
+    open_details(stage, details);
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_run_is_stated_with_its_details(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+
+    let failing = read_failure("The read of the run fails");
+    stage.window.app.counted(failing, |_| stage.identify.fail_runtime(unreadable()));
+
+    states_the_failed_read(&mut stage, "find-online-runtime-error-details");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_matches_is_stated_with_its_details(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+
+    let failing = read_failure("The read of the matches fails");
+    stage.window.app.counted(failing, |_| stage.identify.fail_cards(unreadable()));
+
+    states_the_failed_read(&mut stage, "find-online-cards-error-details");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_search_is_stated_with_its_details(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.window.input("Open Search", |input| input.click("find-online-search"));
+
+    let failing = read_failure("The read of the search fails");
+    stage.window.app.counted(failing, |_| stage.identify.fail_search_cards(unreadable()));
+
+    states_the_failed_read(&mut stage, "find-online-search-error-details");
     stage.finish();
 }
 
