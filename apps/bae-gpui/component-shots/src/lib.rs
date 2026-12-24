@@ -8,6 +8,7 @@ mod gpui_accent_picker;
 mod gpui_album_artist_field;
 #[cfg(target_os = "linux")]
 mod gpui_album_header;
+mod gpui_album_panel;
 #[cfg(target_os = "linux")]
 mod gpui_album_picker;
 #[cfg(target_os = "linux")]
@@ -585,6 +586,7 @@ mod scenes {
             &super::gpui_volume_slider::SCENES,
             &super::gpui_now_playing_bar::SCENES,
             &super::gpui_album_header::SCENES,
+            &super::gpui_album_panel::SCENES,
             &super::gpui_release_picker::SCENES,
             &super::gpui_release_details::SCENES,
         ];
@@ -687,6 +689,8 @@ mod scenes {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_album_header::UNPLAYABLE_HOVERED.name {
             super::gpui_album_header::settle_hovered
+        } else if scene.name == super::gpui_album_panel::UNPLAYABLE_HOVERED.name {
+            super::gpui_album_panel::settle_hovered
         } else if scene.name == super::gpui_release_details::LINK_HOVERED.name {
             super::gpui_release_details::settle_hovered
         } else if scene.name == super::gpui_copy_text::HOVERED.name {

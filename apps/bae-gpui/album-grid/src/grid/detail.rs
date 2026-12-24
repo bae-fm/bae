@@ -27,6 +27,26 @@ const SHADOW_BLUR: f64 = 28.;
 /// How far the panel's shadow reaches below the panel.
 pub(super) const SHADOW_REACH: f64 = SHADOW_OFFSET + SHADOW_BLUR;
 
+/// The fill and shadow of the panel a detail stands on, which draw under its view.
+pub fn detail_back(theme: GpuiTheme) -> Div {
+    let shadow = css_shadow(
+        theme.color(GpuiThemeColor::SHADOW),
+        px(SHADOW_OFFSET as f32),
+        px(SHADOW_BLUR as f32),
+        px(0.),
+    );
+    div().size_full().rounded(ThemeRadius::PANEL).bg(theme.surfaces().elevated).shadow(vec![shadow])
+}
+
+/// The hairline around a detail's panel, which draws over its view.
+pub fn detail_border(theme: GpuiTheme) -> Div {
+    div()
+        .size_full()
+        .rounded(ThemeRadius::PANEL)
+        .border_1()
+        .border_color(theme.color(GpuiThemeColor::HAIRLINE))
+}
+
 /// Builds the view of the detail of the album with the given ID.
 pub(super) type DetailBuilder = Rc<dyn Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView>;
 
@@ -104,32 +124,16 @@ impl MeasuredDetail {
         theme: GpuiTheme,
     ) -> Vec<Placed> {
         let full = Bounds::new(bounds.origin, size(width, px(self.height as f32)));
-        let shadow = css_shadow(
-            theme.color(GpuiThemeColor::SHADOW),
-            px(SHADOW_OFFSET as f32),
-            px(SHADOW_BLUR as f32),
-            px(0.),
-        );
         let name = if closing { "album-detail-closing" } else { "album-detail" };
-        let back = div()
+        let back = detail_back(theme)
             .id(name)
             .debug_selector(move || name.into())
-            .size_full()
             .opacity(opacity)
-            .rounded(ThemeRadius::PANEL)
-            .bg(theme.surfaces().elevated)
-            .shadow(vec![shadow])
             // The panel covers the pinned strip, which takes no press under it.
             .cursor_default()
             .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
             .into_any_element();
-        let border = div()
-            .size_full()
-            .opacity(opacity)
-            .rounded(ThemeRadius::PANEL)
-            .border_1()
-            .border_color(theme.color(GpuiThemeColor::HAIRLINE))
-            .into_any_element();
+        let border = detail_border(theme).opacity(opacity).into_any_element();
         let view = self.content.downcast_mut::<DetailContent>().expect("`measure` built it");
         view.child.style().opacity = Some(opacity);
         let part = |element, bounds, clip| Placed {

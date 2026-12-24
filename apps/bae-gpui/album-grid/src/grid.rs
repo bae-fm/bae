@@ -43,6 +43,7 @@ use crate::{
     place_reads::AlbumPlaceAnswered,
     AlbumOrder, AlbumPlaceReads,
 };
+pub use detail::{detail_back, detail_border};
 use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
 use kept::KeptSlot;

@@ -14,7 +14,7 @@ use bae_gpui_fake_core::fake_album_page;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
     div, point, px, AnyElement, AnyWindowHandle, App, AppContext, Entity, HeadlessAppContext,
-    ParentElement, Styled, Window,
+    ParentElement, Pixels, Point, Styled, Window,
 };
 
 use crate::{
@@ -61,9 +61,18 @@ pub(super) fn settle_hovered(
     cx: &mut HeadlessAppContext,
     window: AnyWindowHandle,
 ) -> gpui::Result<()> {
+    settle_pointed_at(cx, window, point(px(9.), px(99.)))
+}
+
+/// The pointer rests at `at` until the help tag there shows.
+pub(super) fn settle_pointed_at(
+    cx: &mut HeadlessAppContext,
+    window: AnyWindowHandle,
+    at: Point<Pixels>,
+) -> gpui::Result<()> {
     component_settle(cx, window)?;
     cx.update_window(window, |_, window, cx| {
-        window.simulate_mouse_move(point(px(9.), px(99.)), cx);
+        window.simulate_mouse_move(at, cx);
     })?;
     cx.advance_clock(Duration::from_secs(1));
     cx.run_until_parked();
@@ -71,23 +80,34 @@ pub(super) fn settle_hovered(
 }
 
 #[derive(Clone, Copy)]
-struct Row {
-    releases: &'static [&'static str],
-    unplayable: bool,
-    rating: Rating,
-    year: Option<i32>,
+pub(super) struct Row {
+    pub(super) releases: &'static [&'static str],
+    /// The release that holds the current track, which the release picker marks.
+    pub(super) current_release: Option<&'static str>,
+    pub(super) unplayable: bool,
+    pub(super) rating: Rating,
+    pub(super) year: Option<i32>,
 }
 
 impl Row {
-    const RESTING: Self =
-        Self { releases: &["CD"], unplayable: false, rating: Rating::Unrated, year: Some(1992) };
+    pub(super) const RESTING: Self = Self {
+        releases: &["CD"],
+        current_release: None,
+        unplayable: false,
+        rating: Rating::Unrated,
+        year: Some(1992),
+    };
 }
 
 #[derive(Clone, Copy)]
-enum Rating {
+pub(super) enum Rating {
     Unrated,
     Stars,
     Heart,
+    /// Four stars of the person's, with no one else's rating.
+    MyStars,
+    /// The person's heart, with no one else's.
+    MyHeart,
     Hidden,
 }
 
@@ -107,12 +127,16 @@ impl Rating {
                 hearted: true,
                 hearters: Some(vec![BridgeHearter::You, BridgeHearter::Member { name: ana }]),
             },
+            Self::MyStars => {
+                BridgeAlbumRating::Stars { mine: Some(BridgeStars::Four), raters: None }
+            }
+            Self::MyHeart => BridgeAlbumRating::Heart { hearted: true, hearters: None },
             Self::Hidden => BridgeAlbumRating::Hidden,
         }
     }
 }
 
-fn strings(window: &mut Window, cx: &mut App) -> Entity<Strings> {
+pub(super) fn strings(window: &mut Window, cx: &mut App) -> Entity<Strings> {
     window
         .use_keyed_state("strings", cx, |_, cx| cx.new(|_| BaeShotLook::COMPONENT.strings()))
         .read(cx)
@@ -129,7 +153,7 @@ fn artists() -> BridgeCreditLine {
     }
 }
 
-fn page_header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
+pub(super) fn page_header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let mut page = fake_album_page("album", "CD");
     page.choices.releases = row
         .releases
@@ -137,7 +161,7 @@ fn page_header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         .map(|&name| BridgeReleaseChoice {
             id: name.into(),
             name: BridgeReleaseName::Named { name: name.into() },
-            holds_current_track: false,
+            holds_current_track: row.current_release == Some(name),
         })
         .collect();
     page.choices.shows_release_choices = row.releases.len() > 1;

@@ -8,8 +8,9 @@ mod place_reads;
 
 pub use artist_group_heading::GpuiArtistGroupHeading;
 pub use grid::{
-    AlbumCardCommand, AlbumDrag, AlbumGridHost, AlbumGridList, AlbumGridListSlot, AlbumGridLook,
-    AlbumGridScrolled, AlbumGridStores, AlbumTargets, GpuiAlbumGrid,
+    detail_back, detail_border, AlbumCardCommand, AlbumDrag, AlbumGridHost, AlbumGridList,
+    AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled, AlbumGridStores, AlbumTargets,
+    GpuiAlbumGrid,
 };
 pub use library_heading::{GpuiLibraryHeading, GpuiLibraryViewTitle};
 pub use motion::spring_config;
