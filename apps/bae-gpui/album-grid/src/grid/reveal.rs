@@ -1,13 +1,16 @@
 //! A reveal from elsewhere in the app: the grid puts the album's card on top,
 //! and for a track puts its row in view and flashes it.
 
+use bae_gpui_bae_kit::{
+    BridgeAlbumGridAnchor, BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced, BridgeAlbumGridSlot,
+};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use bae_gpui_services::ui_store::AlbumReveal;
 use gpui::Context;
 use tracing::debug;
 
-use super::{frame::place_in_rows, GpuiAlbumGrid};
-use crate::{AlbumGridAnchor, AlbumGridDetailPlace, AlbumGridPlaced, AlbumGridSlot, AlbumOrder};
+use super::{frame::place_in_rows, kept::KeptSlot, GpuiAlbumGrid};
+use crate::AlbumOrder;
 
 /// The reveal the grid has yet to finish.
 pub(super) enum Reveal {
@@ -59,7 +62,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     pub(super) fn follow_reveal(
         &mut self,
         order: &AlbumOrder,
-        details: &[(AlbumCard, AlbumGridDetailPlace)],
+        details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         keeps_scroll: bool,
         cx: &Context<Self>,
     ) {
@@ -74,14 +77,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let card = self.open_card().expect("a reveal is of the open album");
         match place_in_rows(self.places.read(cx), order, details, &card) {
-            AlbumGridPlaced::At(place) => {
-                let position = place.position as usize;
-                self.anchor = Some(AlbumGridAnchor::on_card(card, position, 0., 0.));
+            BridgeAlbumGridPlaced::At(position) => {
+                let at = BridgeAlbumGridAnchor::on_card(position, 0., 0.);
+                self.anchor = Some(KeptSlot { at, card: Some(card) });
                 self.reveal = next;
             }
-            AlbumGridPlaced::Unanswered => {}
+            BridgeAlbumGridPlaced::Unanswered => {}
             // The grid shows why core can't say where an album is.
-            AlbumGridPlaced::Gone | AlbumGridPlaced::Unread => {
+            BridgeAlbumGridPlaced::Gone | BridgeAlbumGridPlaced::Unread => {
                 debug!(
                     "ending the reveal of album {}: it has left the list, or core's read of its \
                      place failed",
@@ -124,8 +127,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             cx.defer(move |cx| ui.update(cx, |ui, cx| ui.flash_track(track_id, cx)));
             return;
         }
-        let slot = AlbumGridSlot::Detail { card: shown.card().clone(), position: shown.position() };
-        self.anchor = Some(AlbumGridAnchor { slot, delta: middle - detail.top });
+        let slot = BridgeAlbumGridSlot::Detail(shown.position());
+        let at = BridgeAlbumGridAnchor { slot, delta: middle - detail.top };
+        self.anchor = Some(KeptSlot { at, card: Some(shown.card().clone()) });
         let grid = cx.entity_id();
         cx.defer(move |cx| cx.notify(grid));
     }

@@ -3,20 +3,22 @@
 
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{BridgeAlbumAppearance, BridgeAlbumPlace, BridgeLibraryBrowseSection};
-use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
+use bae_gpui_bae_kit::{
+    BridgeAlbumAppearance, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridKeptPlace,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridWindowMark,
+    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+};
+use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, WindowMark};
 use gpui::{Context, Pixels, Size, Window};
 
 use super::{
     cards,
     detail::{MeasuredDetail, ShownDetail},
+    kept::KeptSlot,
     GpuiAlbumGrid,
 };
-use crate::{
-    layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridDetailCard,
-    AlbumGridDetailPlace, AlbumGridLoaded, AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows,
-    AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest,
-};
+use crate::{AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest};
 
 /// The space below the last row.
 const BOTTOM_PADDING: f64 = 16.;
@@ -44,12 +46,12 @@ impl Listed {
                 == other.sections.as_ref().map(|sections| sections.0)
     }
 
-    /// How these rows differ from the `drawn` frame's.
-    fn change_from(&self, drawn: Option<&Frame>) -> AlbumGridChange {
+    /// How these rows differ from the `drawn` ones.
+    pub(super) fn change_from(&self, drawn: Option<&Self>) -> BridgeAlbumGridChange {
         match drawn {
-            Some(frame) if frame.listed.order != self.order => AlbumGridChange::Order,
-            Some(frame) if frame.listed.same_rows(self) => AlbumGridChange::Same,
-            _ => AlbumGridChange::Albums,
+            Some(drawn) if drawn.order != self.order => BridgeAlbumGridChange::Order,
+            Some(drawn) if drawn.same_rows(self) => BridgeAlbumGridChange::Same,
+            _ => BridgeAlbumGridChange::Albums,
         }
     }
 
@@ -73,7 +75,7 @@ impl Listed {
 
 pub(super) struct Frame {
     pub listed: Listed,
-    pub rows: AlbumGridRows,
+    pub rows: BridgeAlbumGridRows,
     /// The view's height.
     pub height: f64,
     /// Whether the side pane was open beside these rows.
@@ -123,7 +125,11 @@ impl Frame {
 
 /// The rows of `listed` at `metrics`, from `drawn`'s rows where they are the
 /// same ones, which needs no pass over the list.
-fn rows(listed: &Listed, metrics: AlbumGridMetrics, drawn: Option<&Frame>) -> AlbumGridRows {
+fn rows(
+    listed: &Listed,
+    metrics: BridgeAlbumGridMetrics,
+    drawn: Option<&Frame>,
+) -> BridgeAlbumGridRows {
     let kept = drawn
         .filter(|frame| frame.listed.same_rows(listed))
         .and_then(|frame| frame.rows.resized(metrics));
@@ -132,10 +138,25 @@ fn rows(listed: &Listed, metrics: AlbumGridMetrics, drawn: Option<&Frame>) -> Al
     }
     let heights = cards::row_heights();
     match &listed.sections {
-        Some((_, sections)) => AlbumGridRows::grouped(metrics, heights, sections),
-        None => {
-            AlbumGridRows::flat(metrics, heights, listed.count, listed.every_card_shows_artist_line)
+        Some((_, sections)) => {
+            let groups: Vec<_> = sections.iter().map(group).collect();
+            BridgeAlbumGridRows::grouped(metrics, heights, &groups)
         }
+        None => BridgeAlbumGridRows::flat(
+            metrics,
+            heights,
+            listed.count,
+            listed.every_card_shows_artist_line,
+        ),
+    }
+}
+
+/// What the rows take of an artist's group.
+fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup {
+    BridgeAlbumGridGroup {
+        first_position: section.first_position,
+        album_count: section.album_count,
+        artist_lines: section.artist_lines.clone(),
     }
 }
 
@@ -213,18 +234,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn detail_place(
         &self,
         order: &AlbumOrder,
-        rows: &AlbumGridRows,
-        change: AlbumGridChange,
+        rows: &BridgeAlbumGridRows,
+        change: BridgeAlbumGridChange,
         card: &AlbumCard,
         cx: &gpui::App,
-    ) -> AlbumGridDetailPlace {
+    ) -> BridgeAlbumGridDetailPlace {
         let list = self.stores.list.read(cx);
-        let known = AlbumGridDetailCard {
+        let known = BridgeAlbumGridDetailCard {
             place: placed(self.places.read(cx), order, card),
-            window: list.window_mark(card),
+            window: list.window_mark(card).map(window_mark),
             has_drawn_detail: self.shown.as_ref().is_some_and(|shown| shown.card() == card),
         };
-        AlbumGridDetailPlace::of(known, change, rows, list.read_error().is_some())
+        BridgeAlbumGridDetailPlace::of(known, change, rows, list.read_error().is_some())
     }
 
     /// Whether core's latest places change what the grid draws.
@@ -247,18 +268,22 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return true;
         }
         if self.shown.as_ref().is_some_and(|shown| {
-            let place =
-                self.detail_place(order, &frame.rows, AlbumGridChange::Same, shown.card(), cx);
-            place != AlbumGridDetailPlace::At(shown.position())
+            let place = self.detail_place(
+                order,
+                &frame.rows,
+                BridgeAlbumGridChange::Same,
+                shown.card(),
+                cx,
+            );
+            place != BridgeAlbumGridDetailPlace::At(shown.position())
         }) {
             return true;
         }
-        let Some(anchor) = &self.anchor else { return false };
-        let Some(card) = anchor.card() else { return false };
+        let Some(KeptSlot { at, card: Some(card) }) = &self.anchor else { return false };
         let request = Self::place_request(order, card.clone());
         matches!(
             self.places.read(cx).answer(&request),
-            Some(Ok(Some(place))) if place.position as usize != anchor.position()
+            Some(Ok(Some(place))) if place.position as usize != at.slot.position()
         )
     }
 
@@ -270,7 +295,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let anchored = self
             .anchor
             .as_ref()
-            .and_then(AlbumGridAnchor::card)
+            .and_then(|kept| kept.card.as_ref())
             .map(|card| Self::place_request(order, card.clone()));
         let drawn = self.frame.as_ref().map(|frame| &frame.listed.order);
         let wanted: Vec<_> = [
@@ -288,25 +313,32 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// Carry the anchor into the rows of `listed`, which have the detail cards
-    /// at `details`.
+    /// at `details`, and say whether the grid can draw them.
     fn carry_anchor(
         &mut self,
         listed: &Listed,
-        rows: &AlbumGridRows,
-        change: AlbumGridChange,
-        details: &[(AlbumCard, AlbumGridDetailPlace)],
+        rows: &BridgeAlbumGridRows,
+        change: BridgeAlbumGridChange,
+        details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         cx: &Context<Self>,
-    ) -> AlbumGridCarry {
+    ) -> BridgeAlbumGridCarry {
+        // A slot whose row had not loaded stays on its list position.
+        let Some(KeptSlot { at, card: Some(card) }) = &self.anchor else {
+            return BridgeAlbumGridCarry::Keep;
+        };
         let list = self.stores.list.read(cx);
-        let places = self.places.read(cx);
         let card_at = |position: usize| Some(listed.card(position, list.row(position)?));
-        let place_of = |card: &AlbumCard| place_in_rows(places, &listed.order, details, card);
-        AlbumGridAnchor::carry(
-            &mut self.anchor,
-            change,
-            rows,
-            &AlbumGridLoaded { card_at: &card_at, place_of: &place_of },
-        )
+        let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
+        let carried = at.carry(change, rows, kept_place(placed, card, &card_at));
+        match carried {
+            BridgeAlbumGridCarry::Move(at) => {
+                let moved = KeptSlot::reading(at, &card_at, Some(card));
+                self.anchor = Some(moved);
+            }
+            BridgeAlbumGridCarry::Release => self.anchor = None,
+            BridgeAlbumGridCarry::Keep | BridgeAlbumGridCarry::Wait { .. } => {}
+        }
+        carried
     }
 
     /// Lay the rows out in a view of `size`: draw the list's new rows once the
@@ -320,7 +352,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     ) -> Option<MeasuredDetail> {
         let width = f64::from(f32::from(size.width));
         let height = f64::from(f32::from(size.height));
-        let metrics = AlbumGridMetrics::new(width, self.full_width);
+        let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -351,7 +383,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let mut details = Vec::new();
         let mut awaits_detail = false;
         if let Some((listed, rows)) = next {
-            let change = listed.change_from(self.frame.as_ref());
+            let change = listed.change_from(self.frame.as_ref().map(|frame| &frame.listed));
             // The rows are drawn once the open album's card and the drawn
             // detail's have their places in them, so that no frame lacks
             // either or has a detail under another album. The anchor stays in
@@ -364,14 +396,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     (card, place)
                 })
                 .collect();
-            awaits_detail = details.iter().any(|(_, place)| *place == AlbumGridDetailPlace::Wait);
+            awaits_detail =
+                details.iter().any(|(_, place)| *place == BridgeAlbumGridDetailPlace::Wait);
             let carried = if awaits_detail {
-                AlbumGridCarry::Wait { position: None }
+                BridgeAlbumGridCarry::Wait { position: None }
             } else {
                 self.carry_anchor(&listed, &rows, change, &details, cx)
             };
             match carried {
-                AlbumGridCarry::Ready => {
+                BridgeAlbumGridCarry::Keep
+                | BridgeAlbumGridCarry::Move(_)
+                | BridgeAlbumGridCarry::Release => {
                     let cards = BTreeMap::new();
                     let side_pane_open = self.side_pane_open;
                     self.frame = Some(Frame {
@@ -383,7 +418,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         open_section: None,
                     });
                 }
-                AlbumGridCarry::Wait { position } => {
+                BridgeAlbumGridCarry::Wait { position } => {
                     self.waiting = true;
                     wanted_rows = position.and_then(|position| around(&rows, position, height));
                 }
@@ -391,7 +426,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         if self.frame.is_none() {
             // The list reads the rows that fit before it has answered at all.
-            let card = metrics.card_width + cards::row_heights().card_text + ROW_GAP;
+            let card = metrics.card_width + cards::row_heights().card_text + ALBUM_GRID_ROW_GAP;
             let fit = metrics.columns * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
             return None;
@@ -420,7 +455,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let visible = frame.rows.visible_positions(self.offset..self.offset + height);
             // The grid follows a detail on top by its card, whose row stays
             // loaded though it is above the view.
-            match self.anchor.as_ref().and_then(AlbumGridAnchor::detail_card_position) {
+            match self.anchor.as_ref().and_then(KeptSlot::detail_card_position) {
                 Some(card) => {
                     Some(visible.map_or(card..card + 1, |rows| card.min(rows.start)..rows.end))
                 }
@@ -453,11 +488,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .as_ref()
             .filter(|_| frame.rows.detail().is_some())
             .map(ShownDetail::album_id);
-        AlbumGridAnchor::leave_detail(&mut self.anchor, &frame.rows, stays);
+        self.anchor = self.anchor.take().and_then(|kept| {
+            if kept.card.as_ref().map(|card| card.album_id.as_str()) == stays {
+                return Some(kept);
+            }
+            let at = kept.at.off_detail(&frame.rows)?;
+            Some(KeptSlot { at, ..kept })
+        });
         let offset = self
             .anchor
             .as_ref()
-            .and_then(|anchor| anchor.offset(&frame.rows))
+            .and_then(|kept| kept.at.offset(&frame.rows))
             .unwrap_or(self.offset)
             .clamp(0., frame.max_offset());
         self.offset = offset;
@@ -469,33 +510,59 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 pub(super) fn place_in_rows(
     places: &AlbumPlaceReads,
     order: &AlbumOrder,
-    details: &[(AlbumCard, AlbumGridDetailPlace)],
+    details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
     card: &AlbumCard,
-) -> AlbumGridPlaced {
+) -> BridgeAlbumGridPlaced {
     match details.iter().find(|(detail, _)| detail == card) {
-        Some((_, AlbumGridDetailPlace::At(position))) => AlbumGridPlaced::At(BridgeAlbumPlace {
-            position: *position as u64,
-            section_id: card.section_id.clone(),
-        }),
-        Some((_, AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced)) | None => {
-            placed(places, order, card)
-        }
+        Some((_, BridgeAlbumGridDetailPlace::At(position))) => BridgeAlbumGridPlaced::At(*position),
+        Some((_, BridgeAlbumGridDetailPlace::Wait | BridgeAlbumGridDetailPlace::Unplaced))
+        | None => placed(places, order, card),
+    }
+}
+
+/// Where the anchor on `card` finds it: at core's place, `placed`, as far as
+/// the row loaded there, which `card_at` names, has it.
+fn kept_place(
+    placed: BridgeAlbumGridPlaced,
+    card: &AlbumCard,
+    card_at: &dyn Fn(usize) -> Option<AlbumCard>,
+) -> BridgeAlbumGridKeptPlace {
+    match placed {
+        BridgeAlbumGridPlaced::Unanswered => BridgeAlbumGridKeptPlace::Unanswered,
+        BridgeAlbumGridPlaced::Unread => BridgeAlbumGridKeptPlace::Unread,
+        BridgeAlbumGridPlaced::Gone => BridgeAlbumGridKeptPlace::Gone,
+        BridgeAlbumGridPlaced::At(position) => match card_at(position) {
+            None => BridgeAlbumGridKeptPlace::Unloaded(position),
+            Some(found) if found.album_id != card.album_id => {
+                BridgeAlbumGridKeptPlace::AnotherAlbum
+            }
+            Some(_) => BridgeAlbumGridKeptPlace::Loaded(position),
+        },
     }
 }
 
 /// What core's latest answer says of where `card` is in `order`.
-fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> AlbumGridPlaced {
+fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> BridgeAlbumGridPlaced {
     let request = AlbumPlaceRequest { order: order.clone(), card: card.clone() };
     match places.answer(&request) {
-        None => AlbumGridPlaced::Unanswered,
-        Some(Err(_)) => AlbumGridPlaced::Unread,
-        Some(Ok(None)) => AlbumGridPlaced::Gone,
-        Some(Ok(Some(place))) => AlbumGridPlaced::At(place.clone()),
+        None => BridgeAlbumGridPlaced::Unanswered,
+        Some(Err(_)) => BridgeAlbumGridPlaced::Unread,
+        Some(Ok(None)) => BridgeAlbumGridPlaced::Gone,
+        Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => {
+            BridgeAlbumGridPlaced::At(*position as usize)
+        }
+    }
+}
+
+fn window_mark(mark: WindowMark) -> BridgeAlbumGridWindowMark {
+    match mark {
+        WindowMark::At(position) => BridgeAlbumGridWindowMark::At(position),
+        WindowMark::Outside(window) => BridgeAlbumGridWindowMark::Outside(window),
     }
 }
 
 /// The positions of the rows a view of `height` shows around `position`.
-fn around(rows: &AlbumGridRows, position: usize, height: f64) -> Option<Range<usize>> {
+fn around(rows: &BridgeAlbumGridRows, position: usize, height: f64) -> Option<Range<usize>> {
     let row = rows.row(rows.row_for_position(position)?)?;
     rows.visible_positions((row.top - height).max(0.)..row.top + height)
 }

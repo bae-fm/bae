@@ -3,7 +3,10 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
+use bae_gpui_bae_kit::{
+    theme::{GpuiTheme, GpuiThemeColor, ThemeRadius},
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridRows,
+};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use bae_gpui_bae_kit_views::{css_shadow, focus, track_row_bounds::TrackRowBounds};
 use gpui::{
@@ -16,7 +19,7 @@ use super::{
     cards::{Layer, Placed},
     GpuiAlbumGrid,
 };
-use crate::{AlbumGridDetailPlace, AlbumGridRows, AlbumOrder};
+use crate::AlbumOrder;
 
 /// How far below the panel its shadow starts, and how far it blurs.
 const SHADOW_OFFSET: f64 = 18.;
@@ -270,8 +273,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     pub(super) fn lay_detail(
         &mut self,
         order: &AlbumOrder,
-        rows: &AlbumGridRows,
-        details: &[(AlbumCard, AlbumGridDetailPlace)],
+        rows: &BridgeAlbumGridRows,
+        details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<MeasuredDetail> {
@@ -309,7 +312,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn choose_detail(
         &mut self,
         order: &AlbumOrder,
-        details: &[(AlbumCard, AlbumGridDetailPlace)],
+        details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         open_shows: bool,
         cx: &Context<Self>,
     ) -> Option<ShownDetail> {
@@ -322,7 +325,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // Where the rows about to be drawn have a card.
         let position_of = |card: &AlbumCard| {
             details.iter().find_map(|(detail_card, place)| match place {
-                AlbumGridDetailPlace::At(position) if detail_card == card => Some(*position),
+                BridgeAlbumGridDetailPlace::At(position) if detail_card == card => Some(*position),
                 _ => None,
             })
         };

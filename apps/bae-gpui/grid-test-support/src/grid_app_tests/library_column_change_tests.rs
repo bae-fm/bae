@@ -1,7 +1,8 @@
 //! The window resizes across a column count, and the cards move on the spring
 //! from where they stand, in the Mac tests' two window sizes.
 
-use bae_gpui_album_grid::AlbumGridSpring;
+use bae_gpui_album_grid::spring_config;
+use bae_gpui_bae_kit::BridgeAlbumGridSpring;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, SpringState, TestAppContext};
 
@@ -62,7 +63,9 @@ async fn scrolled_to(size: (f32, f32), place: Place) -> GridFixture {
 /// frame being 0.
 fn progress(frame: usize) -> f32 {
     let start = SpringState { position: 1., velocity: 0. };
-    1. - AlbumGridSpring::Grid.config().step(start, 0., (frame + 1) as f32 / 60.).position
+    1. - spring_config(BridgeAlbumGridSpring::Grid)
+        .step(start, 0., (frame + 1) as f32 / 60.)
+        .position
 }
 
 /// Each card in view before and after the change stays between its two places

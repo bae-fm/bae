@@ -1,0 +1,12 @@
+[package]
+name = "bae-bridge-album-grid"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+tracing = { workspace = true }
+
+[lints]
+workspace = true

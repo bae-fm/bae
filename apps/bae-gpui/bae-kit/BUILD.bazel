@@ -399,6 +399,7 @@ rust_library(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -435,6 +436,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:dev_baeium": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -471,6 +473,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:dev_linux": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -505,6 +508,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:gpui_windows": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -540,6 +544,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:dev_windows": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -575,6 +580,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -610,6 +616,7 @@ rust_library(
             "@crates//:writeable-0.6.4",
         ],
         "//bazel/config:windows": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -645,6 +652,7 @@ rust_library(
             "@crates_bridge//:writeable-0.6.4",
         ],
         "//bazel/config:windows_baeium": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -680,6 +688,7 @@ rust_library(
             "@crates_bridge//:writeable-0.6.4",
         ],
         "//bazel/config:gpui_linux_release": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -714,6 +723,7 @@ rust_library(
             "@crates_bridge//:writeable-0.6.4",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -748,6 +758,7 @@ rust_library(
             "@crates_bridge//:writeable-0.6.4",
         ],
         "//bazel/config:gpui_motion_linux": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -782,6 +793,7 @@ rust_library(
             "@crates_motion//:writeable-0.6.4",
         ],
         "//bazel/config:gpui_motion_windows": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -817,6 +829,7 @@ rust_library(
             "@crates_motion//:writeable-0.6.4",
         ],
         "//bazel/config:app_lint": [
+            "//bae-bridge/album-grid:bae-bridge-album-grid",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge/editing:bae-bridge-editing",
             "//bae-bridge/import:bae-bridge-import",
@@ -954,6 +967,7 @@ rust_test(
     }),
     data = [
         "//:Cargo.toml",
+        "//bae-bridge/album-grid:files",
         "//bae-bridge/albums:files",
         "//bae-bridge/editing:files",
         "//bae-bridge/import:files",

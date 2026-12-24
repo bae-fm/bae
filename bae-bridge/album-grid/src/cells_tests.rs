@@ -1,44 +1,45 @@
 //! Which rows the grid lays its cards, headings and the open album's detail
 //! out in, at each column count.
 
-use bae_gpui_album_grid::{AlbumGridMetrics, AlbumGridRow, AlbumGridRows};
-
-use super::album_grid_rows_tests::{section, HEIGHTS};
+use crate::{
+    layout_tests::{group, HEIGHTS},
+    BridgeAlbumGridMetrics, BridgeAlbumGridRow, BridgeAlbumGridRows,
+};
 
 /// The metrics of a view just wide enough for `columns` cards, which is five
 /// at most.
-fn metrics(columns: usize) -> AlbumGridMetrics {
-    let metrics = AlbumGridMetrics::new(232. * columns as f64, false);
+fn metrics(columns: usize) -> BridgeAlbumGridMetrics {
+    let metrics = BridgeAlbumGridMetrics::new(232. * columns as f64, false);
     assert_eq!(metrics.columns, columns);
     metrics
 }
 
-fn kinds(rows: &AlbumGridRows) -> Vec<AlbumGridRow> {
+fn kinds(rows: &BridgeAlbumGridRows) -> Vec<BridgeAlbumGridRow> {
     (0..rows.len()).map(|index| rows.row(index).expect("a row of the rows").kind).collect()
 }
 
-fn heading(section: usize) -> AlbumGridRow {
-    AlbumGridRow::Heading { section }
+fn heading(section: usize) -> BridgeAlbumGridRow {
+    BridgeAlbumGridRow::Heading { section }
 }
 
-fn cards(positions: std::ops::Range<usize>, section: Option<usize>) -> AlbumGridRow {
-    AlbumGridRow::Cards { positions, section, shows_artist_line: true }
+fn cards(positions: std::ops::Range<usize>, section: Option<usize>) -> BridgeAlbumGridRow {
+    BridgeAlbumGridRow::Cards { positions, section, shows_artist_line: true }
 }
 
-fn detail(position: usize) -> AlbumGridRow {
-    AlbumGridRow::Detail { position }
+fn detail(position: usize) -> BridgeAlbumGridRow {
+    BridgeAlbumGridRow::Detail { position }
 }
 
 /// Two artists' groups of three and two cards, with the detail open under the
 /// first card of the second group.
-fn grouped(columns: usize) -> Vec<AlbumGridRow> {
-    let sections = [section("artist-a", 0, vec![true; 3]), section("artist-b", 3, vec![true; 2])];
-    let rows = AlbumGridRows::grouped(metrics(columns), HEIGHTS, &sections);
+fn grouped(columns: usize) -> Vec<BridgeAlbumGridRow> {
+    let sections = [group(0, vec![true; 3]), group(3, vec![true; 2])];
+    let rows = BridgeAlbumGridRows::grouped(metrics(columns), HEIGHTS, &sections);
     kinds(&rows.with_detail(Some((3, 300.))))
 }
 
 /// The rows of [`grouped`] where each group fits one row.
-fn one_row_a_group() -> Vec<AlbumGridRow> {
+fn one_row_a_group() -> Vec<BridgeAlbumGridRow> {
     vec![heading(0), cards(0..3, Some(0)), heading(1), cards(3..5, Some(1)), detail(3)]
 }
 
@@ -91,12 +92,8 @@ mod grouped_layout_rows {
 
 #[test]
 fn expansion_in_artist_section() {
-    let sections = [
-        section("artist-a", 0, vec![true; 5]),
-        section("artist-b", 5, vec![true; 4]),
-        section("artist-c", 9, vec![true; 3]),
-    ];
-    let rows = AlbumGridRows::grouped(metrics(3), HEIGHTS, &sections);
+    let sections = [group(0, vec![true; 5]), group(5, vec![true; 4]), group(9, vec![true; 3])];
+    let rows = BridgeAlbumGridRows::grouped(metrics(3), HEIGHTS, &sections);
     let expected = [
         heading(1),
         cards(5..8, Some(1)),
@@ -110,8 +107,8 @@ fn expansion_in_artist_section() {
 
 /// Flat rows of `count` cards in `columns`, with the detail of the card at
 /// `open`.
-fn flat(count: usize, columns: usize, open: usize) -> Vec<AlbumGridRow> {
-    let rows = AlbumGridRows::flat(metrics(columns), HEIGHTS, count, true);
+fn flat(count: usize, columns: usize, open: usize) -> Vec<BridgeAlbumGridRow> {
+    let rows = BridgeAlbumGridRows::flat(metrics(columns), HEIGHTS, count, true);
     kinds(&rows.with_detail(Some((open, 300.))))
 }
 

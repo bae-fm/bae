@@ -202,6 +202,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeWorkBudgets": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeWorkPageAppTests": ["any", "bazel", "swift"],
     "bae-bridge": ["any", "bazel", "cargo", "py", "rs", "sh", "toml"],
+    "bae-bridge/album-grid": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge/albums": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge/editing": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge/import": ["any", "bazel", "cargo", "rs", "toml"],

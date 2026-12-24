@@ -6,7 +6,8 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     text,
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
-    BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
+    BridgeAlbumAppearance, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
+    BridgeAlbumGridRows, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
     BridgeLibraryBrowseSection, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
@@ -33,8 +34,7 @@ use super::{
 };
 use crate::{
     motion::{Axes, MotionKey, SlotPlace, OPACITY},
-    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumOrder, GpuiAlbumTile,
-    GpuiArtistGroupHeading, TileLines,
+    AlbumOrder, GpuiAlbumTile, GpuiArtistGroupHeading, TileLines,
 };
 
 /// A card drag: the albums it carries, resolved in the grid's order where it
@@ -190,12 +190,12 @@ pub(super) struct Drawn {
 }
 
 /// The heights of the rows, which no width changes.
-pub(super) fn row_heights() -> AlbumGridRowHeights {
+pub(super) fn row_heights() -> BridgeAlbumGridRowHeights {
     let text = |artist| {
         let width = px(200.);
         f64::from(f32::from(GpuiAlbumTile::height(width, artist) - width))
     };
-    AlbumGridRowHeights {
+    BridgeAlbumGridRowHeights {
         card_text: text(true),
         card_text_without_artists: text(false),
         heading: f64::from(f32::from(GpuiArtistGroupHeading::height())) - HEADING_OVERLAP,
@@ -295,7 +295,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 below_open.get_or_insert(drawn.elements.len());
             }
             match &row.kind {
-                &AlbumGridRow::Heading { section: index } => {
+                &BridgeAlbumGridRow::Heading { section: index } => {
                     if let Some(section) = self.section(index) {
                         let place = SlotPlace::Heading(index);
                         let to = place.in_row(&row, metrics, self.offset);
@@ -310,7 +310,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         drawn.elements.push(Placed::new(bounds, element, true));
                     }
                 }
-                AlbumGridRow::Cards { positions, .. } => {
+                BridgeAlbumGridRow::Cards { positions, .. } => {
                     for position in positions.clone() {
                         let place = SlotPlace::Card(position);
                         let to = place.in_row(&row, metrics, self.offset);
@@ -334,7 +334,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 }
                 // The detail is placed below, as its shadow reaches further
                 // than a card's.
-                AlbumGridRow::Detail { .. } => {}
+                BridgeAlbumGridRow::Detail { .. } => {}
             }
         }
         if let Some(left) = left {
@@ -398,7 +398,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// its card. Drops the ones that have closed.
     fn place_closing(
         &mut self,
-        rows: &AlbumGridRows,
+        rows: &BridgeAlbumGridRows,
         height: f64,
         draw: &Draw<H>,
         window: &mut Window,
@@ -452,21 +452,23 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Keep the list's rows at the positions of the card `rows`.
     fn load_cards(
         &mut self,
-        rows: impl Iterator<Item = crate::PlacedAlbumGridRow>,
+        rows: impl Iterator<Item = BridgeAlbumGridPlacedRow>,
         cx: &Context<Self>,
     ) {
         let list = self.stores.list.read(cx);
         let Some(frame) = &mut self.frame else { return };
         frame.cards = rows
             .filter_map(|row| match row.kind {
-                AlbumGridRow::Cards { positions, .. } => Some(positions),
-                AlbumGridRow::Heading { .. } | AlbumGridRow::Detail { .. } => None,
+                BridgeAlbumGridRow::Cards { positions, .. } => Some(positions),
+                BridgeAlbumGridRow::Heading { .. } | BridgeAlbumGridRow::Detail { .. } => None,
             })
             .flatten()
             .filter_map(|position| Some((position, list.row(position)?.clone())))
             .collect();
-        if let Some(anchor) = &mut self.anchor {
-            anchor.take_loaded(&|position| frame.card_at(position));
+        // A slot whose row has loaded since the grid anchored on it, as after a
+        // jump to rows the list had yet to read, takes its album.
+        if let Some(kept) = self.anchor.as_mut().filter(|kept| kept.card.is_none()) {
+            kept.card = frame.card_at(kept.at.slot.position());
         }
     }
 
@@ -479,7 +481,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// heading show. The next heading pushes it off.
     fn pinned(
         &mut self,
-        rows: &AlbumGridRows,
+        rows: &BridgeAlbumGridRows,
         draw: &mut Draw<H>,
         window: &mut Window,
         cx: &mut Context<Self>,

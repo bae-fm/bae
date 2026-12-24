@@ -62,6 +62,7 @@ crate_order = [
     "bae-mcp",
     "bae-app-desktop",
     "bae-bridge-shared",
+    "bae-bridge-album-grid",
     "bae-bridge-albums",
     "bae-bridge-editing",
     "bae-bridge-import",

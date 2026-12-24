@@ -1,0 +1,34 @@
+//! The apps' interface to the album grid's layout and motion: plain functions
+//! of what an app measures and of what it knows of the list.
+//!
+//! The model names a card by its list position. The app keeps which album
+//! stands at a position, and the state that exists only on screen: the slot on
+//! top, the scroll offset and the running springs.
+
+mod anchor;
+mod detail_place;
+mod layout;
+mod spring;
+
+#[cfg(test)]
+mod anchor_tests;
+#[cfg(test)]
+mod cells_tests;
+#[cfg(test)]
+mod detail_place_tests;
+#[cfg(test)]
+mod layout_tests;
+
+pub use anchor::{
+    BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridKeptPlace,
+    BridgeAlbumGridSlot,
+};
+pub use detail_place::{
+    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced,
+    BridgeAlbumGridWindowMark,
+};
+pub use layout::{
+    BridgeAlbumGridGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
+    BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,
+};
+pub use spring::BridgeAlbumGridSpring;

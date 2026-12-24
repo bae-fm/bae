@@ -22,6 +22,13 @@ pub mod theme;
 
 pub mod bridge_words;
 
+pub use bae_bridge_album_grid::{
+    BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridKeptPlace,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
+    BridgeAlbumGridRowHeights, BridgeAlbumGridRows, BridgeAlbumGridSlot, BridgeAlbumGridSpring,
+    BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
+};
 pub use bae_bridge_playlists::BridgePlaylistCover;
 pub use bae_bridge_shared::{
     BridgeCatalog, BridgeCoverLabel, BridgeEntityKind, BridgeLinkSite, BridgeRemoteCoverSelection,

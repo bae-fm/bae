@@ -1,0 +1,193 @@
+//! Which slot the grid keeps on top, the scroll offset that keeps it there,
+//! and how the slot is carried into another order of the list.
+
+use tracing::warn;
+
+use crate::{
+    layout::SIDE_INSET, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
+};
+
+/// A slot the grid can keep on top, never a heading.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BridgeAlbumGridSlot {
+    /// The card at a list position, or the empty slot there while its row has
+    /// not loaded.
+    Card(usize),
+    /// The open album's detail, under its album's card at a list position. The
+    /// grid follows the detail to the position core gives that card.
+    Detail(usize),
+}
+
+impl BridgeAlbumGridSlot {
+    /// The list position of the slot's card.
+    pub fn position(self) -> usize {
+        match self {
+            Self::Card(position) | Self::Detail(position) => position,
+        }
+    }
+}
+
+/// The slot kept where it is on screen, `delta` points past its row's top.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BridgeAlbumGridAnchor {
+    pub slot: BridgeAlbumGridSlot,
+    pub delta: f64,
+}
+
+/// How the rows about to be drawn differ from the drawn ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BridgeAlbumGridChange {
+    /// The list's order, count and groups are the drawn ones.
+    Same,
+    /// The count or the groups differ, in the drawn order.
+    Albums,
+    /// The list is in another order.
+    Order,
+}
+
+/// Where the order about to be drawn has the card the anchor keeps, from core's
+/// answer and the row loaded at that place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BridgeAlbumGridKeptPlace {
+    /// Core has not answered.
+    Unanswered,
+    /// The read failed, and the app has shown the failure.
+    Unread,
+    /// The order holds no such card.
+    Gone,
+    /// Core's place is this position, whose row has not loaded.
+    Unloaded(usize),
+    /// The row loaded at core's place has another album.
+    AnotherAlbum,
+    /// The row loaded at this position, core's place, has the card.
+    Loaded(usize),
+}
+
+/// Whether the grid can draw the rows with the anchor where it was.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BridgeAlbumGridCarry {
+    /// Draw the rows with the anchor as it was.
+    Keep,
+    /// Draw the rows with this anchor. A card slot takes what the rows have at
+    /// its position, and a detail slot keeps its card.
+    Move(BridgeAlbumGridAnchor),
+    /// Draw the rows with no anchor.
+    Release,
+    /// Keep the rows drawn now, and load the rows around `position` when core
+    /// has placed the card there.
+    Wait { position: Option<usize> },
+}
+
+impl BridgeAlbumGridAnchor {
+    /// The slot on top at `offset`: the first card of the top row, or of the
+    /// row below when more than half of the top row is scrolled past, or the
+    /// open album's detail while any of it covers the top.
+    pub fn on_top(rows: &BridgeAlbumGridRows, offset: f64) -> Option<Self> {
+        let mut index = rows.visible_rows(offset..f64::INFINITY).start;
+        let mut passed_half = false;
+        loop {
+            let row = rows.row(index)?;
+            match row.kind {
+                BridgeAlbumGridRow::Cards { ref positions, .. } => {
+                    let more_than_half = offset - row.top > row.height / 2.;
+                    if more_than_half && !passed_half && rows.row(index + 1).is_some() {
+                        passed_half = true;
+                    } else {
+                        let slot = BridgeAlbumGridSlot::Card(positions.start);
+                        return Some(Self { slot, delta: offset - row.top });
+                    }
+                }
+                BridgeAlbumGridRow::Detail { position } => {
+                    let slot = BridgeAlbumGridSlot::Detail(position);
+                    return Some(Self { slot, delta: offset - row.top });
+                }
+                BridgeAlbumGridRow::Heading { .. } => {}
+            }
+            index += 1;
+        }
+    }
+
+    /// The anchor that keeps a drawn card where it is: the card at `position`,
+    /// in a row whose top is `row_top` in rows scrolled to `offset`.
+    pub fn on_card(position: usize, offset: f64, row_top: f64) -> Self {
+        Self { slot: BridgeAlbumGridSlot::Card(position), delta: offset - row_top }
+    }
+
+    /// The offset that puts the anchor where it was on screen, or none when
+    /// the rows hold no place for its slot, which is logged.
+    pub fn offset(&self, rows: &BridgeAlbumGridRows) -> Option<f64> {
+        let row = match self.slot {
+            BridgeAlbumGridSlot::Card(position) => row_of(rows, position),
+            BridgeAlbumGridSlot::Detail(_) => rows.detail(),
+        };
+        if row.is_none() {
+            warn!("the album grid's rows have no place for the slot on top, {:?}", self.slot);
+        }
+        Some(row?.top + self.delta)
+    }
+
+    /// This anchor for `rows` that don't have its detail: an anchor on a detail
+    /// moves to that detail's card, which stays where it is on screen. None
+    /// when the rows no longer hold the card.
+    pub fn off_detail(self, rows: &BridgeAlbumGridRows) -> Option<Self> {
+        let BridgeAlbumGridSlot::Detail(position) = self.slot else { return Some(self) };
+        row_of(rows, position).map(|row| Self {
+            slot: BridgeAlbumGridSlot::Card(position),
+            delta: self.delta + row.height + SIDE_INSET,
+        })
+    }
+
+    /// Carry the anchor, which is on a card or its detail, to the card's
+    /// position in the rows about to be drawn, which is where core places the
+    /// card. In another order the anchor takes the first slot of that place's
+    /// row. An anchor whose card the order no longer holds ends. When the place
+    /// read fails, the anchor stays on its list position. Until core answers,
+    /// the anchor stays on its list position when the list's order, count and
+    /// groups are the drawn ones, and the grid waits otherwise.
+    pub fn carry(
+        self,
+        change: BridgeAlbumGridChange,
+        rows: &BridgeAlbumGridRows,
+        place: BridgeAlbumGridKeptPlace,
+    ) -> BridgeAlbumGridCarry {
+        let on_detail = matches!(self.slot, BridgeAlbumGridSlot::Detail(_));
+        let moved = |slot| BridgeAlbumGridCarry::Move(Self { slot, delta: self.delta });
+        match place {
+            BridgeAlbumGridKeptPlace::Unanswered if change == BridgeAlbumGridChange::Same => {
+                BridgeAlbumGridCarry::Keep
+            }
+            BridgeAlbumGridKeptPlace::Unanswered | BridgeAlbumGridKeptPlace::AnotherAlbum => {
+                BridgeAlbumGridCarry::Wait { position: None }
+            }
+            // The detail leaves the rows, and the anchor moves to its card.
+            BridgeAlbumGridKeptPlace::Unread if on_detail => BridgeAlbumGridCarry::Keep,
+            BridgeAlbumGridKeptPlace::Unread => {
+                moved(BridgeAlbumGridSlot::Card(self.slot.position()))
+            }
+            BridgeAlbumGridKeptPlace::Gone => BridgeAlbumGridCarry::Release,
+            BridgeAlbumGridKeptPlace::Unloaded(position) => {
+                BridgeAlbumGridCarry::Wait { position: Some(position) }
+            }
+            BridgeAlbumGridKeptPlace::Loaded(position) if on_detail => {
+                moved(BridgeAlbumGridSlot::Detail(position))
+            }
+            BridgeAlbumGridKeptPlace::Loaded(position) => {
+                let first = (change == BridgeAlbumGridChange::Order)
+                    .then(|| row_of(rows, position))
+                    .flatten()
+                    .and_then(|row| match row.kind {
+                        BridgeAlbumGridRow::Cards { positions, .. } => Some(positions.start),
+                        BridgeAlbumGridRow::Heading { .. } | BridgeAlbumGridRow::Detail { .. } => {
+                            None
+                        }
+                    });
+                moved(BridgeAlbumGridSlot::Card(first.unwrap_or(position)))
+            }
+        }
+    }
+}
+
+/// The row of cards of `rows` that has the card at `position`.
+fn row_of(rows: &BridgeAlbumGridRows, position: usize) -> Option<BridgeAlbumGridPlacedRow> {
+    rows.row(rows.row_for_position(position)?)
+}

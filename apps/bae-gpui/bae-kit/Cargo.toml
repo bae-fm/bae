@@ -15,6 +15,7 @@ test-utils = [
 
 [dependencies]
 bae-bridge = { workspace = true }
+bae-bridge-album-grid = { workspace = true }
 bae-bridge-albums = { workspace = true }
 bae-bridge-editing = { workspace = true }
 bae-bridge-import = { workspace = true }

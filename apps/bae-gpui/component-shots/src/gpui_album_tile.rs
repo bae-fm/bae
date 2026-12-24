@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile};
-use bae_gpui_bae_kit::{text, theme::ThemeSpace};
+use bae_gpui_album_grid::GpuiAlbumTile;
+use bae_gpui_bae_kit::{text, theme::ThemeSpace, BridgeAlbumGridMetrics};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
@@ -44,7 +44,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = look.theme();
     let strings = look.strings();
-    let width = px(AlbumGridMetrics::new(842., true).card_width as f32);
+    let width = px(BridgeAlbumGridMetrics::new(842., true).card_width as f32);
     let tile = GpuiAlbumTile {
         title: "Low Tide Hours".into(),
         artist: (!matches!(row, Row::NoArtists)).then(|| "Mara Quill".into()),

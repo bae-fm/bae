@@ -4,19 +4,17 @@
 
 use std::mem;
 
+use bae_gpui_bae_kit::{BridgeAlbumGridChange, BridgeAlbumGridRows, BridgeAlbumGridSpring};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{px, Context, SpringState, Window};
 
 use super::{detail::ShownDetail, frame::Listed, AlbumGridScrolled, GpuiAlbumGrid};
-use crate::{
-    motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace},
-    AlbumGridRows, AlbumGridSpring,
-};
+use crate::motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace};
 
 /// What the draw before this one drew, which this draw's changes move from.
 pub(super) struct DrawnBefore {
-    pub(super) rows: AlbumGridRows,
+    pub(super) rows: BridgeAlbumGridRows,
     pub(super) offset: f64,
     pub(super) side_pane_open: bool,
     pub(super) listed: Listed,
@@ -51,29 +49,25 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.posed.clear();
     }
 
-    /// A change of the grid's columns or of the side pane beside it moves it on
-    /// a spring, and so does a detail that opens, closes, switches or takes
-    /// another height. Any other change shows at once.
+    /// Move the grid on the spring the change since `before` takes, when it
+    /// takes one.
     fn begin_motion(&mut self, before: DrawnBefore, cx: &Context<Self>) {
         let frame = self.frame.as_ref().expect("a grid that drew before has a frame");
         let (rows, metrics) = (&frame.rows, frame.rows.metrics());
-        let reordered = before.listed.order != frame.listed.order;
-        let same_rows = before.listed.same_rows(&frame.listed);
+        let change = frame.listed.change_from(Some(&before.listed));
+        let same_rows = change == BridgeAlbumGridChange::Same;
         let relaid = before.rows.metrics() != metrics;
-        let columns_or_pane = if reordered || !relaid {
-            None
-        } else if frame.side_pane_open != before.side_pane_open {
-            Some(AlbumGridSpring::Pane)
-        } else {
-            (before.rows.metrics().columns != metrics.columns).then_some(AlbumGridSpring::Grid)
-        };
         let switched = before.detail.as_ref().map(ShownDetail::album_id)
             != self.drawn_detail().map(ShownDetail::album_id);
-        let height = |rows: &AlbumGridRows| rows.detail().map(|row| row.height);
-        let grew = same_rows && !relaid && height(&before.rows) != height(rows);
-        let spring = columns_or_pane.or((switched || grew).then_some(AlbumGridSpring::Grid));
+        let spring = BridgeAlbumGridSpring::for_change(
+            &before.rows,
+            rows,
+            change,
+            frame.side_pane_open != before.side_pane_open,
+            switched,
+        );
         let Some(spring) = spring else {
-            if reordered {
+            if change == BridgeAlbumGridChange::Order {
                 self.motion = None;
             }
             return;

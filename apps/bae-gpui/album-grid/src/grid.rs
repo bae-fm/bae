@@ -5,6 +5,7 @@ mod cards;
 mod detail;
 mod element;
 mod frame;
+mod kept;
 mod menu;
 mod moving;
 mod reveal;
@@ -15,8 +16,8 @@ pub use menu::{AlbumCardCommand, AlbumTargets};
 use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeError,
-    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
+    strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumGridAnchor,
+    BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls,
@@ -40,10 +41,11 @@ use gpui::{
 use crate::{
     motion::{MotionKey, Posed},
     place_reads::AlbumPlaceAnswered,
-    AlbumGridAnchor, AlbumOrder, AlbumPlaceReads,
+    AlbumOrder, AlbumPlaceReads,
 };
 use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
+use kept::KeptSlot;
 use menu::CommandHandler;
 use reveal::Reveal;
 
@@ -167,7 +169,7 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     offset: f64,
     /// Where the heading over the grid was last told it is scrolled to.
     heading: f64,
-    anchor: Option<AlbumGridAnchor>,
+    anchor: Option<KeptSlot>,
     /// What the last draw drew, which stays until the next list can be drawn
     /// with the anchor where it was.
     frame: Option<Frame>,
@@ -371,12 +373,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.reveal = None;
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
             // The card stays where it is on screen.
-            self.anchor = Some(AlbumGridAnchor::on_card(
-                card.clone(),
-                drawn.position,
-                self.offset,
-                drawn.row_top,
-            ));
+            let at = BridgeAlbumGridAnchor::on_card(drawn.position, self.offset, drawn.row_top);
+            self.anchor = Some(KeptSlot { at, card: Some(card.clone()) });
             let open = !drawn.open;
             self.opened = open.then(|| card.clone());
             let album = open.then_some(card.album_id);
@@ -394,14 +392,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// The slot on top of the drawn rows at the grid's offset.
-    fn top_slot(&self) -> Option<AlbumGridAnchor> {
+    fn top_slot(&self) -> Option<KeptSlot> {
         let frame = self.frame.as_ref()?;
-        AlbumGridAnchor::on_top(
-            &frame.rows,
-            self.offset,
+        let at = BridgeAlbumGridAnchor::on_top(&frame.rows, self.offset)?;
+        Some(KeptSlot::reading(
+            at,
             &|position| frame.card_at(position),
             self.shown.as_ref().map(detail::ShownDetail::card),
-        )
+        ))
     }
 
     /// The person scrolls to `offset`: the slot then on top is the one the

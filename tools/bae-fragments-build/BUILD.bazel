@@ -653,6 +653,7 @@ rust_test(
         "//apps/bae-gpui/work-budget-table:files",
         "//apps/bae-gpui/work-budgets:files",
         "//apps/bae-gpui:files",
+        "//bae-bridge/album-grid:files",
         "//bae-bridge/albums:files",
         "//bae-bridge/editing:files",
         "//bae-bridge/import:files",

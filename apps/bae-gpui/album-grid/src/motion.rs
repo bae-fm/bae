@@ -3,30 +3,19 @@
 
 use std::{collections::HashMap, f32::consts::TAU, time::Instant};
 
+use bae_gpui_bae_kit::{
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
+    BridgeAlbumGridSpring,
+};
 use bae_gpui_bae_kit_services::AlbumCard;
 use gpui::{SpringConfig, SpringState};
 
-use crate::{AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow};
-
-/// The springs the grid moves on.
-#[derive(Clone, Copy, Debug)]
-pub enum AlbumGridSpring {
-    /// A change of the grid's own, such as other columns.
-    Grid,
-    /// The side pane opening or closing, which the pane moves on too.
-    Pane,
-}
-
-impl AlbumGridSpring {
-    pub fn config(self) -> SpringConfig {
-        let (response, damping_ratio) = match self {
-            Self::Grid => (0.30, 0.85),
-            Self::Pane => (0.24, 0.88),
-        };
-        // SwiftUI's spring of that response and damping ratio, for a mass of 1.
-        let frequency = TAU / response;
-        SpringConfig::new(frequency * frequency, 2. * damping_ratio * frequency, 1.)
-    }
+/// GPUI's spring of the response and damping ratio of `spring`.
+pub fn spring_config(spring: BridgeAlbumGridSpring) -> SpringConfig {
+    let (response, damping_ratio) = spring.response_and_damping_ratio();
+    // SwiftUI's spring of that response and damping ratio, for a mass of 1.
+    let frequency = TAU / response;
+    SpringConfig::new(frequency * frequency, 2. * damping_ratio * frequency, 1.)
 }
 
 /// A slot's left, top, width and height, in the grid's view, and its opacity.
@@ -58,7 +47,7 @@ pub(crate) enum SlotPlace {
 impl SlotPlace {
     /// The row of `rows` that has a card or a heading. A detail has none: it
     /// opens and closes under its card's row.
-    pub(crate) fn row(self, rows: &AlbumGridRows) -> Option<PlacedAlbumGridRow> {
+    pub(crate) fn row(self, rows: &BridgeAlbumGridRows) -> Option<BridgeAlbumGridPlacedRow> {
         match self {
             Self::Card(position) => rows.row(rows.row_for_position(position)?),
             Self::Heading(section) => rows.heading(section),
@@ -68,7 +57,7 @@ impl SlotPlace {
 
     /// Where `rows` at the scroll `offset` put the slot. A detail they don't
     /// have stands closed under its card's row.
-    pub(crate) fn destination(self, rows: &AlbumGridRows, offset: f64) -> Option<Axes> {
+    pub(crate) fn destination(self, rows: &BridgeAlbumGridRows, offset: f64) -> Option<Axes> {
         let Self::Detail(position) = self else {
             return Some(self.in_row(&self.row(rows)?, rows.metrics(), offset));
         };
@@ -82,12 +71,12 @@ impl SlotPlace {
     /// `offset`.
     pub(crate) fn in_row(
         self,
-        row: &PlacedAlbumGridRow,
-        metrics: AlbumGridMetrics,
+        row: &BridgeAlbumGridPlacedRow,
+        metrics: BridgeAlbumGridMetrics,
         offset: f64,
     ) -> Axes {
         let (left, width) = match (self, &row.kind) {
-            (Self::Card(position), AlbumGridRow::Cards { positions, .. }) => {
+            (Self::Card(position), BridgeAlbumGridRow::Cards { positions, .. }) => {
                 (metrics.card_left(position - positions.start), metrics.card_width)
             }
             _ => (metrics.row_left, metrics.row_width),
@@ -117,7 +106,7 @@ pub(crate) struct GridMotion {
     /// the views they move.
     began: Option<Instant>,
     /// The rows and the offset drawn before the change.
-    rows: AlbumGridRows,
+    rows: BridgeAlbumGridRows,
     offset: f64,
     /// Where the draw before the change put each slot.
     from: HashMap<MotionKey, Posed>,
@@ -140,14 +129,14 @@ impl GridMotion {
     /// A motion from `rows` at `offset`, where the draw before the change put
     /// the slots `from`, and the heading stood `heading` short of its collapse.
     pub(crate) fn new(
-        spring: AlbumGridSpring,
-        rows: AlbumGridRows,
+        spring: BridgeAlbumGridSpring,
+        rows: BridgeAlbumGridRows,
         offset: f64,
         from: HashMap<MotionKey, Posed>,
         heading: SpringState,
     ) -> Self {
         Self {
-            spring: spring.config(),
+            spring: spring_config(spring),
             began: None,
             rows,
             offset,

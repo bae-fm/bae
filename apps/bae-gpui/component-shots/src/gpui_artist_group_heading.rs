@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
-use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile, GpuiArtistGroupHeading};
-use bae_gpui_bae_kit::{text, theme::ThemeSpace};
+use bae_gpui_album_grid::{GpuiAlbumTile, GpuiArtistGroupHeading};
+use bae_gpui_bae_kit::{text, theme::ThemeSpace, BridgeAlbumGridMetrics};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
@@ -51,7 +51,7 @@ fn tile(title: &'static str, year: &'static str, window: &mut Window, cx: &mut A
     let theme = look.theme();
     let strings = look.strings();
     // The heading's preview has no body padding, which leaves its grid 874.
-    let width = px(AlbumGridMetrics::new(874., true).card_width as f32);
+    let width = px(BridgeAlbumGridMetrics::new(874., true).card_width as f32);
     let cover = board_picture(title, GpuiAlbumTile::cover_side(width), window, cx);
     let options = GpuiAlbumTile::options_button(
         Control::new(
