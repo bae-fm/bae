@@ -98,11 +98,17 @@ impl CoverGalleryState {
         self.refreshing.is_some()
     }
 
-    /// Show the picture `key` names.
+    /// Show the picture `key` names. A read that failed is made again, for the picture already
+    /// asked for too.
     pub fn focus(&mut self, key: BridgeCoverKey, cx: &mut Context<Self>) {
-        if self.focused.as_ref() != Some(&key) {
+        let failed = self.read_failure.is_some();
+        if failed || self.focused.as_ref() != Some(&key) {
             self.focused = Some(key);
-            self.show(cx);
+            if failed {
+                self.retry_read(cx);
+            } else {
+                self.show(cx);
+            }
         }
     }
 

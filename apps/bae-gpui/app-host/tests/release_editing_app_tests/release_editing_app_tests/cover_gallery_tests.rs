@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_work_budgets::{
     cover_browse, cover_press, cover_retry, cover_save, cover_scroll, cover_step, WorkBudget,
 };
-use gpui::{point, px, size, TestAppContext};
+use gpui::{point, px, size, Modifiers, MouseButton, TestAppContext};
 
 use super::cover_sheet::{discogs, file, gallery, request, CoverSheet};
 
@@ -62,6 +62,50 @@ async fn a_save_holds_the_sheet_until_it_ends(_cx: &mut TestAppContext) {
     sheet.save(cover_save("a_second_save_closes_the_sheet"), "enter");
     assert!(!sheet.shows("Change cover"));
     assert_eq!(sheet.saved.borrow().len(), 2);
+    sheet.finish();
+}
+
+/// A read that fails after a save failed says why beside the save's reason, with Retry, and
+/// the arrow that asked for the picture asks for it again.
+#[gpui::test]
+async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppContext) {
+    let samples = vec![file("front", true), file("back", false)];
+    let front = samples[0].picture.key.clone();
+    let back = samples[1].picture.key.clone();
+    let mut sheet = CoverSheet::open(samples).await;
+    sheet.press_tile(cover_browse("a_press_on_the_back_shows_it"), back.clone());
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
+    let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    sheet.answer_save(Err(offline.clone()));
+
+    let reads = sheet.reads.clone();
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("right_arrow_asks_for_the_front"), |app| {
+        window.shortcut("right");
+        reads.fail(offline);
+        app.settle().expect("the failure shows");
+    });
+    assert!(sheet.says("Could not change the cover"));
+    assert!(sheet.says("Could not reach the cloud"));
+    let retry = sheet.window.visual.debug_bounds("cover-read-retry").expect("Retry is drawn");
+
+    // A press that ends off Retry leaves the keyboard on it, and the notice goes with the
+    // read that the arrow makes again.
+    let window = &mut sheet.window;
+    sheet.app.counted(WorkBudget::discrete("a_press_off_retry_does_nothing"), |_| {
+        window.visual.simulate_mouse_down(retry.center(), MouseButton::Left, Modifiers::none());
+        window.visual.simulate_mouse_up(
+            point(px(0.), px(0.)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+    });
+    sheet.browse(cover_browse("right_arrow_asks_for_the_front_again"), "right", front);
+    assert!(sheet.shows("1 of 2"));
+    assert!(!sheet.says("Could not reach the cloud"));
+    sheet.browse(cover_browse("right_arrow_still_reaches_the_sheet"), "right", back);
+    assert!(sheet.shows("2 of 2"));
     sheet.finish();
 }
 

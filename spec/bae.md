@@ -3650,7 +3650,9 @@ the release editor's cover opens the *Change cover*
 sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 On Windows and Linux, a sheet whose first read of the gallery fails says why in
 the gallery's place, with *Details* and, where reading again can help, *Retry*.
-The sheet shows the preview or opens the requested lightbox once the gallery
+A later read that fails says why under the preview, with its own *Details* and
+*Retry*, beside the reason of a save that failed, and an arrow or a press on a
+tile reads again. The sheet shows the preview or opens the requested lightbox once the gallery
 arrives. An empty gallery shows *No cover art available*.
 
 On Windows and Linux, a square or round picture clips the image to its

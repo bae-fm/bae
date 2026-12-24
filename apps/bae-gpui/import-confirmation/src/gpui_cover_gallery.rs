@@ -123,7 +123,8 @@ pub struct GpuiCoverGallery<H> {
     retry_focus: FocusHandle,
     find_focus: FocusHandle,
     read_retry_focus: FocusHandle,
-    error_focus: FocusHandle,
+    save_details_focus: FocusHandle,
+    read_details_focus: FocusHandle,
     lookup_focus: FocusHandle,
     preview_focus: CoverPreviewFocus,
 }
@@ -161,7 +162,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             retry_focus: cx.focus_handle(),
             find_focus: cx.focus_handle(),
             read_retry_focus: cx.focus_handle(),
-            error_focus: cx.focus_handle(),
+            save_details_focus: cx.focus_handle(),
+            read_details_focus: cx.focus_handle(),
             lookup_focus: cx.focus_handle(),
             preview_focus: CoverPreviewFocus {
                 view: cx.focus_handle(),
@@ -229,6 +231,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let focus = self.tile_focus(&key, cx);
             window.focus(&focus, cx);
             self.reveal(&key);
+        } else if self.read_retry_focus.is_focused(window)
+            || self.read_details_focus.is_focused(window)
+        {
+            // The step made a failed read again, which takes its notice away.
+            window.focus(&self.focus, cx);
         }
     }
 
@@ -619,7 +626,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             NoticeLook::Centered(Default::default()),
         );
         notice.action = self.retry_read(error, cx);
-        notice.details = self.details(error, &self.error_focus);
+        notice.details = self.details(error, &self.read_details_focus);
         notice.element(self.theme(cx), self.services.strings.read(cx), cx)
     }
 
@@ -809,11 +816,15 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let label = text!(strings, Localizable, "Saving the cover…").into_owned();
             column.push(GpuiSpinner::new(label, theme).into_any_element());
         }
+        // A save and a read fail apart, and each says why.
         if let Some(failure) = self.picker.read(cx).error() {
-            column.push(self.notice("cover-failure", failure, None, &self.error_focus, cx));
-        } else if let Some(failure) = self.covers.read(cx).read_failure() {
+            let details = &self.save_details_focus;
+            column.push(self.notice("cover-failure", failure, None, details, cx));
+        }
+        if let Some(failure) = self.covers.read(cx).read_failure() {
             let retry = self.retry_read(failure, cx);
-            column.push(self.notice("cover-failure", failure, retry, &self.error_focus, cx));
+            let details = &self.read_details_focus;
+            column.push(self.notice("cover-read-failure", failure, retry, details, cx));
         }
         column
     }
