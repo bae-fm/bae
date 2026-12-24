@@ -289,7 +289,7 @@ extension ReleaseEditorPressingInteractionTests {
     }
 
     @Test(
-        "A double-click zooms the editor lightbox's picture to its own pixels about the point clicked, and another fits it again"
+        "A double-click zooms the editor lightbox's picture to its own pixels about the point clicked"
     )
     func doubleClickZoomsEditorLightbox() async throws {
         try await EditorFixture.open(
@@ -299,10 +299,7 @@ extension ReleaseEditorPressingInteractionTests {
                 in: run
             )
             let picture = zoom.picture
-            let clicked = CGPoint(
-                x: picture.bounds.width * 0.4,
-                y: picture.bounds.height * 0.4
-            )
+            let clicked = EditorMedia.pointToClick(on: picture)
             let pointer = picture.convert(clicked, to: nil)
             try await run.focus(viewer)
             let over = try await run.overBudget(
@@ -324,10 +321,41 @@ extension ReleaseEditorPressingInteractionTests {
                     }
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
 
+    @Test(
+        "A double-click on the editor lightbox's zoomed picture fits it again"
+    )
+    func doubleClickFitsZoomedEditorLightbox() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.handle(tileLevels: EditorMedia.largeTiles)
+        ) { run in
+            let (viewer, zoom) = try await EditorMedia.openZoomableLightbox(
+                in: run
+            )
+            let pointer = zoom.picture.convert(
+                EditorMedia.pointToClick(on: zoom.picture),
+                to: nil
+            )
+            try await run.focus(viewer)
             try EditorMedia.doubleClick(at: pointer, in: viewer)
-            try await run.settled("the second double-click to fit the picture")
-            { zoom.magnification == 1 }
+            try await run.settled(
+                "the double-click to zoom to the picture's pixels"
+            ) { EditorMedia.showsOwnPixels(zoom) }
+
+            let over = try await run.overBudget(
+                .releaseEditor(.doubleClickZoomedEditorLightbox)
+            ) {
+                try EditorMedia.doubleClick(at: pointer, in: viewer)
+                try await run.settled(
+                    "the double-click on the zoomed picture to fit it"
+                ) { zoom.magnification == 1 }
+            }
+            #expect(
+                run.calls("pictureTiles") == ["\(EditorMedia.backPicture)"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -342,10 +370,7 @@ extension ReleaseEditorPressingInteractionTests {
                 in: run
             )
             let picture = zoom.picture
-            let clicked = CGPoint(
-                x: picture.bounds.width * 0.4,
-                y: picture.bounds.height * 0.4
-            )
+            let clicked = EditorMedia.pointToClick(on: picture)
             let pointer = picture.convert(clicked, to: nil)
             try await run.focus(viewer)
 
@@ -555,6 +580,16 @@ enum EditorMedia {
                 .compactMap { $0 as? ZoomScrollView }.first
         )
         return (viewer, zoom)
+    }
+
+    /// The point of `picture` that a test double-clicks: off its centre, so
+    /// that a zoom about the centre would move it.
+    @MainActor
+    static func pointToClick(on picture: ZoomedPictureView) -> CGPoint {
+        CGPoint(
+            x: picture.bounds.width * 0.4,
+            y: picture.bounds.height * 0.4
+        )
     }
 
     /// A double click at `point` in `window`'s coordinates.

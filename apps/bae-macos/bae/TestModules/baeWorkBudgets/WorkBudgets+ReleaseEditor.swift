@@ -113,6 +113,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case zoomEditorLightbox
     /// A double-click on the lightbox's picture zooms it about that point.
     case doubleClickEditorLightbox
+    /// A double-click on the lightbox's zoomed picture fits it again.
+    case doubleClickZoomedEditorLightbox
     case closeEditorLightbox
     /// A document in Files opens its text in the viewer.
     case readEditorDocument
