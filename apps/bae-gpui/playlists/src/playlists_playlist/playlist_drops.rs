@@ -177,7 +177,7 @@ where
     ) {
         self.pending = Some(pending);
         let page = cx.weak_entity();
-        self.parts.commands.write(write, window, cx, move |cx| {
+        self.parts.commands.write(write, window, cx, move |_, cx| {
             // A released page shows no drop.
             drop(page.update(cx, |page, cx| {
                 page.pending = None;

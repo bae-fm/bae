@@ -463,14 +463,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.notify();
         let table = cx.entity();
         let entry_id = drag.entry.entry_id.clone();
-        self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |cx| {
+        self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |moved, cx| {
             table.update(cx, |table, cx| {
-                // When the entry's old row is above the screen and the drop is
-                // not, the stored order has each row from the top of the screen
-                // to the drop one place higher, and the scroll moves up with
-                // them.
+                // When core moved the entry, its old row is above the screen and
+                // the drop is not, the stored order has each row from the top of
+                // the screen to the drop one place higher, and the scroll moves
+                // up with them.
                 let top = table.list.logical_scroll_top();
-                if start + from < top.item_ix && top.item_ix <= line {
+                if moved && start + from < top.item_ix && top.item_ix <= line {
                     table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
                 }
                 table.held.retain(|held| held.lane != lane);

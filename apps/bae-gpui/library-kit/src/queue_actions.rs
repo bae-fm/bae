@@ -67,10 +67,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         cx: &mut App,
         returned: impl FnOnce(&mut App) + 'static,
     ) {
-        self.commands.write(self.library.queue().remove_entry(entry_id), window, cx, returned);
+        let remove = self.library.queue().remove_entry(entry_id);
+        self.commands.write(remove, window, cx, move |_, cx| returned(cx));
     }
 
     /// Move the entry `entry_id` to `position` among `lane`'s entries.
+    /// `returned` hears whether core moved it.
     pub fn reorder_entry(
         &self,
         entry_id: String,
@@ -78,10 +80,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         position: u64,
         window: &Window,
         cx: &mut App,
-        returned: impl FnOnce(&mut App) + 'static,
+        returned: impl FnOnce(bool, &mut App) + 'static,
     ) {
         let reorder = self.library.queue().reorder_entry(entry_id, lane, position);
-        self.commands.write(reorder, window, cx, returned);
+        self.commands.write(reorder, window, cx, move |moved, cx| {
+            returned(moved == Some(true), cx);
+        });
     }
 
     /// Empty `lane`.

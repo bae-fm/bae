@@ -480,6 +480,29 @@ async fn a_drop_shows_its_move_after_playback_passes_the_row_off_screen(_cx: &mu
 }
 
 #[gpui::test]
+async fn a_refused_move_of_a_row_above_the_screen_keeps_the_rows_on_screen(
+    _cx: &mut TestAppContext,
+) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue =
+        QueueWindow::open_with(entries(&ids), None, |fake| fake.queue_move = Some(Ok(false))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // The third entry, which scrolls off screen under the drag.
+    let end = queue.drag(3, 4);
+    scroll_down(&mut queue, end, 40);
+    queue.drop_counted("move_a_row_above_the_screen_that_core_refuses", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), ["2, Manual, 42"]);
+    let numbers = [40, 41, 42, 2, 43, 44, 45, 46, 47, 48, 49];
+    assert_eq!(queue.titles(), numbers.map(|number| format!("Track {number}")));
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    let numbers = [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
+    assert_eq!(queue.titles(), numbers.map(|number| format!("Track {number}")));
+    queue.finish();
+}
+
+#[gpui::test]
 async fn a_drop_of_an_entry_that_playback_took_keeps_the_other_rows(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
     queue.window.app.host.line.hold("reorder_entry");

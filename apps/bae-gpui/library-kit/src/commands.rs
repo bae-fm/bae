@@ -70,21 +70,25 @@ impl Commands {
     }
 
     /// Run a write the caller already shows as made: a failure shows, and
-    /// `returned` hears the write's end, so the caller goes back to what is
-    /// stored.
+    /// `returned` hears the write's end with its answer, none when it failed,
+    /// so the caller goes back to what is stored.
     pub fn write<T: 'static>(
         &self,
         call: impl Future<Output = Result<T, BridgeError>> + 'static,
         window: &Window,
         cx: &mut App,
-        returned: impl FnOnce(&mut App) + 'static,
+        returned: impl FnOnce(Option<T>, &mut App) + 'static,
     ) {
         let report = self.report(window);
         self.run(async move { Ok(call.await) }, window, cx, move |result, cx| {
-            if let Err(error) = result {
-                report(&error, cx);
-            }
-            returned(cx);
+            let answer = match result {
+                Ok(answer) => Some(answer),
+                Err(error) => {
+                    report(&error, cx);
+                    None
+                }
+            };
+            returned(answer, cx);
         });
     }
 
