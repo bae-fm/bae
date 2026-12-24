@@ -31,9 +31,9 @@ use gpui::{
     Window,
 };
 
+use crate::storage_fixtures::{request, selection};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    storage_fixtures::{request, selection},
     test_strings::english,
 };
 
