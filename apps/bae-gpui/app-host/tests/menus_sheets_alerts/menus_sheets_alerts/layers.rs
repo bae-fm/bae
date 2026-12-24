@@ -269,6 +269,29 @@ async fn a_failures_alert_stays_when_its_sheet_closes(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
+async fn stacked_failure_alerts_stay_when_their_sheet_closes(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let first = raise_alert(&mut stage, "Something went wrong.", true);
+    let second = raise_alert(&mut stage, "Could not reach the cloud.", true);
+
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
+    });
+
+    assert!(!stage.is_open(sheet));
+    assert!(stage.is_open(first) && stage.is_open(second));
+    // The second is on top, so it has the keys.
+    stage.keys("enter");
+    assert!(stage.is_open(first) && !stage.is_open(second));
+    stage.keys("enter");
+    assert!(!stage.is_open(first));
+    assert_eq!(stage.answers(), ["remove", "remove"]);
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn withdrawing_all_leaves_a_failures_alert(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let below = open_alert(&mut stage, "Remove Home music?");

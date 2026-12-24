@@ -357,6 +357,40 @@ async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppCon
     app.finish();
 }
 
+#[gpui::test]
+async fn a_pairing_that_cannot_be_cancelled_shows_no_cancel(_cx: &mut TestAppContext) {
+    let host = new_computer();
+    let status = BridgeBootstrapStatus::Connecting;
+    host.bootstrap.first_state(BridgeBootstrapState { status, cancellable: false });
+    let mut app = enter_code(host).await;
+    app.host.line.hold("join_with_pairing");
+    type_code(&mut app, PAIRING_CODE);
+
+    press(&mut app, "welcome-code-continue");
+
+    assert!(shows(&mut app, "Connecting…"));
+    assert!(!has(&mut app, "welcome-setup-cancel"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn escape_on_the_s3_key_goes_back_to_the_code(_cx: &mut TestAppContext) {
+    let mut app = enter_code(new_computer()).await;
+    type_code(&mut app, RESTORE_CODE_WITHOUT_KEY);
+    press(&mut app, "welcome-code-continue");
+    type_code(&mut app, "AKIAEXAMPLE");
+
+    app.interaction(
+        WorkBudget::discrete("Escape the S3 key").allow_draws(3, "The code takes its place"),
+        |window| window.shortcut("escape"),
+    );
+
+    assert!(has(&mut app, "welcome-code-continue"));
+    assert!(!has(&mut app, "welcome-s3-add"));
+    assert!(calls(&app, "restore_from_code").is_empty());
+    app.finish();
+}
+
 /// The scanner over the first screen, with the camera opened.
 async fn scanner(host: FakeBridgeHost) -> FakeApp {
     let mut app = welcome(host).await;

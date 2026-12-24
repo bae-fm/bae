@@ -107,6 +107,29 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn an_earlier_read_keeps_the_newer_progress(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.host.removals.answer_count(Ok(false));
+    test.host.line.hold("unsent_before_removal");
+    test.ask(cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+
+    test.ask(cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+
+    // Asking again stops the first count, and the progress is the second's until it ends.
+    test.model.read_with(cx, |model, _| assert!(model.progress().is_some()));
+    test.host.line.release("unsent_before_removal");
+    assert!(test.host.line.hand_on_next(), "the second count answers");
+    test.settle(cx);
+    assert!(!test.host.line.hand_on_next(), "the first count has nothing to answer");
+    test.model.read_with(cx, |model, _| {
+        assert!(model.progress().is_none());
+        assert!(model.confirmation().is_some());
+    });
+}
+
+#[gpui::test]
 fn failed_removal_keeps_what_was_confirmed(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::NameUnreadable);
     test.host.removals.answer_removal(Err(BridgeError::config("Removal failed")));

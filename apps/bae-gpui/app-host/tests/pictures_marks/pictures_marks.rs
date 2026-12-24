@@ -13,6 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
+    shot_elements::Role as ShotRole,
     view_work_counter::ViewWorkCounter,
     Logo, LogoPose,
 };
@@ -428,6 +429,36 @@ fn set_logo(cx: &TestAppContext, window: WindowHandle<LogoFixture>, show: bool, 
         })
     })
     .unwrap();
+}
+
+/// A screen reader gets the logo, its sheep and its word together, as one image named "bae".
+async fn logo_reads_as_one_image(cx: &mut TestAppContext, bob: bool) {
+    let window = logo_window(cx, bob).await;
+    let mut input = HarnessWindow::new(window.into(), cx);
+    input.activate_accessibility();
+    cx.run_until_parked();
+
+    input.accessible_node("Image", "bae");
+    let read = input.read_in_order();
+    let images = read.iter().filter(|node| node["aria"]["role"] == "Image").count();
+    assert_eq!(images, 1, "{read:?}");
+    let painted = input.painted_elements();
+    let painted: Vec<_> = painted.iter().filter(|(role, ..)| *role == ShotRole::Image).collect();
+    let [(_, name, bounds)] = painted.as_slice() else { panic!("{painted:?}") };
+    assert_eq!(name, "bae");
+    // Layout rounds each side to the window's pixels.
+    assert_eq!(bounds.size, Logo::size(px(120.)).map(|side| side.round()));
+    assert_eq!(bounds.size.width, px(120.));
+}
+
+#[gpui::test]
+async fn one_image_names_the_sheep_and_the_word_of_a_bobbing_logo(cx: &mut TestAppContext) {
+    logo_reads_as_one_image(cx, true).await;
+}
+
+#[gpui::test]
+async fn one_image_names_the_sheep_and_the_word_of_a_still_logo(cx: &mut TestAppContext) {
+    logo_reads_as_one_image(cx, false).await;
 }
 
 #[gpui::test]

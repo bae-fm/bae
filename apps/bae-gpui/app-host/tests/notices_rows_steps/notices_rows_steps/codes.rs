@@ -1,10 +1,13 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeRestoreCodeShare};
 use bae_gpui_bae_kit_services::RestoreCodeReveal;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiQrCode};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, GpuiQrCode, PageSegment, PageShape, PageWords,
+    RestoreCodePage,
+};
 use bae_gpui_components::{GpuiRestoreCode, GpuiScanCode};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeRestoreCode, OwedAnswers, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
@@ -24,6 +27,21 @@ const QUIET_ZONE: usize = 4;
 /// A bug sink for a drawing that reports none.
 fn no_bugs() -> Rc<dyn Fn(&str)> {
     Rc::new(|bug| panic!("{bug}"))
+}
+
+/// Longer than the largest QR code holds.
+fn too_long() -> String {
+    "a".repeat(4_000)
+}
+
+/// The x of each point of the outlines, which the words and their style alone decide.
+fn points_across(shape: &PageShape) -> Vec<f32> {
+    let points = shape.segments.iter().flat_map(|segment| match *segment {
+        PageSegment::Move(to) | PageSegment::Line(to) => vec![to],
+        PageSegment::Curve(first, second, to) => vec![first, second, to],
+        PageSegment::Close => Vec::new(),
+    });
+    points.map(|point| point.x).collect()
 }
 
 /// The shape of a restore code with an S3 key inside: base32 after its
@@ -306,4 +324,54 @@ async fn print_hands_over_the_whole_restore_code_once(_cx: &mut TestAppContext) 
     assert_eq!(*code.printed.borrow(), [CODE]);
     code.assert_masked();
     code.finish();
+}
+
+#[gpui::test]
+async fn a_scan_code_too_long_to_draw_says_so(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let reported = Rc::new(RefCell::new(Vec::new()));
+    let strings = english();
+    let bugs = reported.clone();
+    let mut window = stage(&app, move |window, cx| {
+        let bugs = bugs.clone();
+        GpuiScanCode {
+            instruction: "Scan the QR code on their device.".into(),
+            qr: too_long().into(),
+            code: "PAIR-1234".into(),
+            share: None,
+            report_bug: Rc::new(move |bug| bugs.borrow_mut().push(bug.to_owned())),
+        }
+        .element(theme(), &strings, window, cx)
+    })
+    .await;
+
+    let words = window.painted_words().join(" ").replace('\u{a0}', " ");
+    let said = "bae could not draw the QR code. You can still copy the code.";
+    assert!(words.contains(said), "{words}");
+    assert!(words.contains("Copy code"), "{words}");
+    assert!(window.visual.debug_bounds("qr-code").is_none());
+    assert!(window.visual.debug_bounds("scan-code-copy").is_some());
+    assert_eq!(reported.borrow().len(), 1);
+    close(window);
+    app.finish();
+}
+
+#[test]
+fn a_printed_code_too_long_to_draw_says_to_type_it() {
+    let strings = english();
+    let words = || PageWords::new("CVR1 UJZD", "Dropbox", SystemTime::UNIX_EPOCH, None, &strings);
+    let too_long = PageWords { code: too_long(), ..words() };
+    let said = PageWords {
+        advice: "bae could not draw the QR code. You can still type the code.".into(),
+        ..words()
+    };
+
+    let page = RestoreCodePage::new(&too_long, &strings).expect("every glyph has an outline");
+
+    assert!(page.qr.is_err());
+    // The page's words are outlines, so the line is compared with the same words set in the
+    // same style.
+    let said = RestoreCodePage::new(&said, &strings).expect("every glyph has an outline");
+    let line = points_across(said.texts.last().expect("the page has advice"));
+    assert!(page.texts.iter().any(|part| points_across(part) == line));
 }
