@@ -71,12 +71,12 @@ pub fn person_merge_find(keys: usize) -> WorkBudget {
         .allow_draws(2 * keys + 2, "Two draws for each key, then the count and the rows")
 }
 
-/// `keys` typed into the merge finder's field over what an earlier text answered, which stays
+/// A key typed into the merge finder's field over what an earlier text answered, which stays
 /// until the new text's count and rows answer.
-pub fn person_merge_find_again(keys: usize) -> WorkBudget {
+pub fn person_merge_find_again() -> WorkBudget {
     WorkBudget::discrete("person-merge-find-again").allow_draws(
-        2 * keys + 3,
-        "Two draws for each key, one as the pause starts the new search, then the count and the rows",
+        5,
+        "Two draws for the key, one as the pause starts the new search, then the count and the rows",
     )
 }
 

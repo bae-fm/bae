@@ -63,7 +63,7 @@ fn a_new_text_drops_the_picked_person(cx: &mut TestAppContext) {
     stage.press(Role::Field, "Name", cx);
     stage.work.take();
     type_name(&mut stage, "1", cx);
-    person_merge_find_again(1).check(&stage.work.take()).unwrap();
+    person_merge_find_again().check(&stage.work.take()).unwrap();
     let asked = stage.calls("subscribe_people_list_view").pop().unwrap();
     assert!(asked.starts_with(&merge_key("Composer 01")), "{asked}");
     let found = semantics(&mut stage, Role::Button, &found_row("Composer 01"));
@@ -289,7 +289,7 @@ fn a_new_text_takes_the_failed_searches_words_away(cx: &mut TestAppContext) {
 
     stage.work.take();
     type_name(&mut stage, "y", cx);
-    person_merge_find_again(1).check(&stage.work.take()).unwrap();
+    person_merge_find_again().check(&stage.work.take()).unwrap();
     assert!(!says_why(&mut stage), "{:?}", stage.words());
     assert!(!shows(&mut stage, "Retry"), "{:?}", stage.words());
     assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
