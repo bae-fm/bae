@@ -125,9 +125,14 @@ impl GpuiThemeTextStyle {
     }
 
     pub fn tabular_font(&self) -> Font {
+        self.tabular_font_for("en")
+    }
+
+    /// The style's font in `translation`'s faces, with digits of one width.
+    pub fn tabular_font_for(&self, translation: &str) -> Font {
         static TABULAR: LazyLock<FontFeatures> =
             LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
-        let mut font = self.font();
+        let mut font = self.font_for(translation);
         font.features = TABULAR.clone();
         font
     }

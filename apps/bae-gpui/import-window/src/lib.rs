@@ -19,5 +19,5 @@ pub use gpui_import_tabs::{tab_name, GpuiImportTabs};
 pub use import_candidate_commands::{ImportCandidateCommands, RevealFolder};
 pub use import_candidate_list_switch::{ImportCandidateListSwitch, ImportListContent};
 pub use import_list_controls::{
-    ImportListControls, ImportListControlsActions, ImportListControlsState,
+    ImportListControls, ImportListControlsActions, ImportListControlsState, ReportBug,
 };

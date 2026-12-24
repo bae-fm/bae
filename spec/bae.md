@@ -2353,8 +2353,8 @@ statement.
 ### 3.2 The import list
 
 With no watched folder, the Import screen shows *Add a folder to import music
-from*, *Import Folder…* and *Add Discogs Key…*. The screen shows no empty state
-until bae reads the watched folders.
+from*, *Import folder…* and, while bae can't ask Discogs, *Add Discogs key…*.
+The screen shows no empty state until bae reads the watched folders.
 
 The import list shows every candidate in one of three tabs:
 
@@ -2372,6 +2372,13 @@ candidate is open. A list row grows to fit all three lines when it shows a
 title, artist and status. The Mac list's rows appear, change and leave with no
 animation: it draws a row that arrives, changes height or goes at its final
 place and size at once.
+
+While identifications wait or run on a Mac, Windows or Linux, the list's filter
+row shows a ring named *Identifying*, which fills with the share of the batch
+identified. Clicking it opens a popover with an *Identifying* bar and *N of M*,
+the candidates identified out of the batch. Clicking the bar goes to the first
+candidate still being identified, and *Cancel all* stops every identification
+still waiting or running.
 
 While imports wait or run on a Mac, Windows or Linux, whoever started them,
 the list's filter row shows *Importing…*. Clicking it opens a popover that

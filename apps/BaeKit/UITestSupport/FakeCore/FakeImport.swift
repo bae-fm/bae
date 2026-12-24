@@ -411,6 +411,7 @@
                     BridgeImportCounts(
                         identified: 0,
                         admitted: 0,
+                        identifiedFraction: 0,
                         importsInFlight: 0
                     )
                 )

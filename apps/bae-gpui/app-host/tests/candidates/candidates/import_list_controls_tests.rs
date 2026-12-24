@@ -1,16 +1,24 @@
 //! The buttons for the work that runs, and their popovers.
 
+use bae_gpui_bae_kit::BridgeFolderScans;
 use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::stage::{controls, counts, scanning, Stage};
+use super::stage::{
+    complete, controls, counts, entries, folder_scans, menu_state, scanning, Stage,
+};
 
 fn running(identified: u32, admitted: u32, imports: u32) -> ImportListControlsState {
     ImportListControlsState {
         counts: Some(counts(identified, admitted, imports)),
         ..Default::default()
     }
+}
+
+/// The scans as they stand while bae scans a folder.
+fn scan_running() -> Option<BridgeFolderScans> {
+    Some(BridgeFolderScans { scanning: true, ..folder_scans(Vec::new()) })
 }
 
 fn show(
@@ -32,7 +40,7 @@ async fn a_button_shows_only_while_its_work_runs(_cx: &mut TestAppContext) {
     for id in ["import-identifying", "import-importing", "import-scanning"] {
         assert!(!has(&mut stage, id), "{id}");
     }
-    let all = ImportListControlsState { scanning: true, ..running(1, 3, 2) };
+    let all = ImportListControlsState { folder_scans: scan_running(), ..running(1, 3, 2) };
     show(&mut stage, "work starts", all);
     for id in ["import-identifying", "import-importing", "import-scanning"] {
         assert!(has(&mut stage, id), "{id}");
@@ -74,7 +82,7 @@ async fn the_identifying_popover_goes_to_a_row_and_cancels(_cx: &mut TestAppCont
 #[gpui::test]
 async fn the_scan_popover_lists_each_folder_with_its_count(_cx: &mut TestAppContext) {
     let folders = |found| ImportListControlsState {
-        scanning: true,
+        folder_scans: scan_running(),
         scanning_folders: vec![scanning("Music", found)],
         ..Default::default()
     };
@@ -102,8 +110,8 @@ async fn a_popover_closes_as_its_work_ends(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_buttons_are_named_and_reached_in_order(_cx: &mut TestAppContext) {
     let all = ImportListControlsState {
-        scanning: true,
-        menu: Some(super::stage::menu_state(super::stage::entries(0), super::stage::complete())),
+        folder_scans: scan_running(),
+        menu: menu_state(entries(0), complete()).menu,
         ..running(1, 3, 2)
     };
     let mut stage = controls(all).await;

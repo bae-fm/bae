@@ -7,7 +7,8 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
-    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, WindowAction,
+    focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    NoticeOpening, WindowAction,
 };
 use gpui::{App, Entity, IntoElement, RenderOnce, Window};
 
@@ -27,12 +28,8 @@ pub(crate) struct GpuiImportListFailed {
 impl RenderOnce for GpuiImportListFailed {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self { failure, theme, strings, on_retry, on_details } = self;
-        let focus = window
-            .use_keyed_state("import-list-failed-focus", cx, |_, cx| {
-                [cx.focus_handle(), cx.focus_handle()]
-            })
-            .read(cx)
-            .clone();
+        let details_focus = kept_focus("import-list-failed-details", window, cx);
+        let retry_focus = kept_focus("import-list-failed-retry", window, cx);
         let strings = strings.read(cx);
         let heading = NoticeHeading::Titled {
             title: text!(strings, Localizable, "The import list could not be read")
@@ -49,14 +46,14 @@ impl RenderOnce for GpuiImportListFailed {
         );
         notice.details = Some(NoticeDetails {
             opening: NoticeOpening::Button,
-            focus: focus[0].clone(),
+            focus: details_focus,
             tab_stop: true,
             open: on_details,
         });
         notice.action = NoticeAction::retry(
             &failure,
             "import-list-retry",
-            &focus[1],
+            &retry_focus,
             strings,
             move |window, cx| on_retry(window, cx),
         );

@@ -1,9 +1,9 @@
-//! The import list's table, or what stands in its place.
+//! What stands in place of the import list's table.
 
 use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiContentUnavailable;
-use gpui::{div, AnyElement, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
+use gpui::{div, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
 use crate::gpui_import_list_failed::GpuiImportListFailed;
 
@@ -22,11 +22,10 @@ pub enum ImportListContent {
         /// Shows the failure's causes.
         on_details: WindowAction,
     },
-    Rows(AnyElement),
 }
 
-/// The list's table, or a plain surface until the list is counted, the empty tab, a narrowed list
-/// with no matches, or the failed read.
+/// A plain surface until the list is counted, the empty tab, a narrowed list with no matches, or
+/// the failed read.
 #[derive(IntoElement)]
 pub struct ImportCandidateListSwitch {
     pub content: ImportListContent,
@@ -54,7 +53,6 @@ impl RenderOnce for ImportCandidateListSwitch {
             }
             ImportListContent::Failed { failure, on_retry, on_details } => surface
                 .child(GpuiImportListFailed { failure, theme, strings, on_retry, on_details }),
-            ImportListContent::Rows(table) => surface.child(table),
         }
     }
 }

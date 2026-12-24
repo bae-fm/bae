@@ -6,7 +6,7 @@ use bae_gpui_import_window::ImportListControls;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::stage::{complete, controls, entry, menu_state, with_menu, Stage};
+use super::stage::{complete, controls, entry, menu, menu_state, Stage};
 use crate::component_window::takes_clicks;
 
 /// Every entry, In progress holding nothing.
@@ -33,9 +33,9 @@ const LINES: [&str; 6] = [
 
 /// The menu as it opens with `chosen` chosen.
 async fn opened(chosen: BridgePendingFilter) -> Stage<ImportListControls> {
-    let mut menu = menu_state(entries(), complete());
-    menu.pending_filter = chosen;
-    let mut stage = controls(with_menu(menu)).await;
+    let mut state = menu_state(entries(), complete());
+    menu(&mut state).pending_filter = chosen;
+    let mut stage = controls(state).await;
     stage.press(WorkBudget::discrete("open the list's menu"), "import-list-menu");
     stage
 }

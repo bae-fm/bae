@@ -2,21 +2,25 @@
 //! as the list changes.
 
 use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgeImportListOrder, BridgePendingFilter};
-use bae_gpui_import_window::{CandidateListMenuState, ImportListControls};
+use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::{import_folder_lines, WorkBudget};
 use gpui::TestAppContext;
 
-use super::stage::{complete, controls, entries, menu_state, watched, with_menu, Stage};
+use super::stage::{complete, controls, entries, folders, menu, menu_state, watched, Stage};
 use crate::component_window::takes_clicks;
 
-async fn opened(menu: CandidateListMenuState) -> Stage<ImportListControls> {
-    let mut stage = controls(with_menu(menu)).await;
+async fn opened(state: ImportListControlsState) -> Stage<ImportListControls> {
+    let mut stage = controls(state).await;
     stage.press(WorkBudget::discrete("open the list's menu"), "import-list-menu");
     stage
 }
 
-fn show(stage: &mut Stage<ImportListControls>, label: &'static str, menu: CandidateListMenuState) {
-    stage.change(label, |controls, window, cx| controls.show(with_menu(menu), window, cx));
+fn show(
+    stage: &mut Stage<ImportListControls>,
+    label: &'static str,
+    state: ImportListControlsState,
+) {
+    stage.change(label, |controls, window, cx| controls.show(state, window, cx));
 }
 
 /// The words under the heading `heading`, `count` of them.
@@ -28,9 +32,9 @@ fn under(stage: &mut Stage<ImportListControls>, heading: &str, count: usize) -> 
 
 #[gpui::test]
 async fn folders_section_shows_reading_until_core_sends_the_folders(_cx: &mut TestAppContext) {
-    let mut menu = menu_state(Vec::new(), complete());
-    menu.folders = None;
-    let mut stage = opened(menu).await;
+    let mut state = menu_state(Vec::new(), complete());
+    state.folder_scans = None;
+    let mut stage = opened(state).await;
     assert_eq!(under(&mut stage, "Folders", 2), ["Add a folder…", "Reading…"]);
     assert!(!stage.words().contains(&"Imports".to_owned()));
     let reading = stage.node("MenuItemRadio", "Reading…");
@@ -83,9 +87,9 @@ async fn a_scan_state_reaches_the_folders_line(_cx: &mut TestAppContext) {
 async fn a_folder_that_arrives_shows_in_an_open_menu(_cx: &mut TestAppContext) {
     let mut stage = opened(menu_state(entries(0), complete())).await;
 
-    let mut menu = menu_state(entries(0), complete());
-    menu.folders.as_mut().unwrap().push(watched("Downloads", complete()));
-    show(&mut stage, "a folder arrives", menu);
+    let mut state = menu_state(entries(0), complete());
+    folders(&mut state).push(watched("Downloads", complete()));
+    show(&mut stage, "a folder arrives", state);
 
     assert_eq!(under(&mut stage, "Folders", 3), ["Add a folder…", "Imports", "Downloads"]);
     stage.close();
@@ -96,9 +100,9 @@ async fn an_open_folder_stays_open_as_the_counts_move(_cx: &mut TestAppContext) 
     let mut stage = opened(menu_state(entries(0), complete())).await;
     stage.press_named(import_folder_lines("open a folder's lines"), "Imports");
 
-    let mut menu = menu_state(entries(1), complete());
-    menu.folders.as_mut().unwrap().insert(0, watched("Downloads", complete()));
-    show(&mut stage, "the list changes", menu);
+    let mut state = menu_state(entries(1), complete());
+    folders(&mut state).insert(0, watched("Downloads", complete()));
+    show(&mut stage, "the list changes", state);
 
     stage.press_named(WorkBudget::discrete("remove the folder"), "Remove folder");
     assert_eq!(stage.log(), [format!("remove {:?}", b"/Imports")]);
@@ -106,8 +110,8 @@ async fn an_open_folder_stays_open_as_the_counts_move(_cx: &mut TestAppContext) 
 }
 
 /// The lines of the folder Imports, opened.
-async fn folder_opened(menu: CandidateListMenuState) -> Stage<ImportListControls> {
-    let mut stage = opened(menu).await;
+async fn folder_opened(state: ImportListControlsState) -> Stage<ImportListControls> {
+    let mut stage = opened(state).await;
     stage.press_named(import_folder_lines("open a folder's lines"), "Imports");
     stage
 }
@@ -122,9 +126,10 @@ async fn refresh_reads_the_folder_again(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_folder_being_refreshed_cannot_be_refreshed_again(_cx: &mut TestAppContext) {
-    let mut menu = menu_state(entries(0), complete());
-    menu.refreshing_folders.insert(menu.folders.as_ref().unwrap()[0].folder.path.clone());
-    let mut stage = folder_opened(menu).await;
+    let mut state = menu_state(entries(0), complete());
+    let path = folders(&mut state)[0].folder.path.clone();
+    menu(&mut state).refreshing_folders.insert(path);
+    let mut stage = folder_opened(state).await;
     let line = stage.node("MenuItemRadio", "Refreshing…");
     assert!(!takes_clicks(&line), "{line}");
     stage.close();
@@ -170,9 +175,9 @@ async fn expand_all_and_collapse_all_need_groups(_cx: &mut TestAppContext) {
         let node = stage.node("MenuItemRadio", line);
         assert!(!takes_clicks(&node), "{node}");
     }
-    let mut menu = menu_state(entries(0), complete());
-    menu.has_groups = true;
-    show(&mut stage, "groups arrive", menu);
+    let mut state = menu_state(entries(0), complete());
+    menu(&mut state).has_groups = true;
+    show(&mut stage, "groups arrive", state);
     stage.press_named(WorkBudget::discrete("collapse every group"), "Collapse all");
     assert_eq!(stage.log(), ["groups false"]);
     stage.close();
@@ -180,9 +185,9 @@ async fn expand_all_and_collapse_all_need_groups(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn expand_all_opens_every_group(_cx: &mut TestAppContext) {
-    let mut menu = menu_state(entries(0), complete());
-    menu.has_groups = true;
-    let mut stage = opened(menu).await;
+    let mut state = menu_state(entries(0), complete());
+    menu(&mut state).has_groups = true;
+    let mut stage = opened(state).await;
     stage.press_named(WorkBudget::discrete("open every group"), "Expand all");
     assert_eq!(stage.log(), ["groups true"]);
     stage.close();
@@ -190,14 +195,30 @@ async fn expand_all_opens_every_group(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_filter_that_hides_rows_marks_the_button(_cx: &mut TestAppContext) {
-    let mut menu = menu_state(entries(1), complete());
-    let mut stage = controls(with_menu(menu.clone())).await;
+    let mut state = menu_state(entries(1), complete());
+    let mut stage = controls(state.clone()).await;
     let dot = |stage: &mut Stage<ImportListControls>| {
         stage.layers.component.input.visual.debug_bounds("import-list-filter-dot")
     };
     assert_eq!(dot(&mut stage), None);
-    menu.pending_filter = BridgePendingFilter::InProgress;
-    show(&mut stage, "a filter narrows the list", menu);
+    menu(&mut state).pending_filter = BridgePendingFilter::InProgress;
+    show(&mut stage, "a filter narrows the list", state);
     assert!(dot(&mut stage).is_some());
+    stage.close();
+}
+
+#[gpui::test]
+async fn the_highlight_stays_on_its_line_as_a_folder_arrives(_cx: &mut TestAppContext) {
+    let mut state = menu_state(entries(0), complete());
+    menu(&mut state).has_groups = true;
+    let mut stage = opened(state.clone()).await;
+    // Up from no highlight goes to the last line, Collapse all.
+    stage.keys("up");
+
+    folders(&mut state).insert(0, watched("Archive", complete()));
+    show(&mut stage, "a folder arrives", state);
+    stage.keys("enter");
+
+    assert_eq!(stage.log(), ["groups false"]);
     stage.close();
 }

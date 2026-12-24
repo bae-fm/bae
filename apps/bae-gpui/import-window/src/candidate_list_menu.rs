@@ -6,7 +6,7 @@ use std::{collections::BTreeSet, rc::Rc};
 use bae_gpui_bae_kit::{
     bridge_words::{network_folder_line, UnwatchedReasonWords},
     strings::Strings,
-    text, BridgeFolderScanStatus, BridgeImportListOrder, BridgePendingFilter,
+    text, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportListOrder, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeWatchedFolderScanStatus,
 };
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuAccessory, MenuEntry, MenuSubmenu};
@@ -17,11 +17,6 @@ use crate::bridge_pending_filter_label::label_with_count;
 /// What the menu shows.
 #[derive(Clone, PartialEq)]
 pub struct CandidateListMenuState {
-    /// Every watched root with where its scan stands; `None` until core sends the first folder
-    /// scans, and until then the menu says it is reading them.
-    pub folders: Option<Vec<BridgeWatchedFolderScanStatus>>,
-    /// Whether any root's last scan failed or left it not watched, which also marks the button.
-    pub has_scan_problem: bool,
     /// Roots with a refresh in flight, whose Refresh line is off.
     pub refreshing_folders: BTreeSet<Vec<u8>>,
     /// Whether the queue has folder groups; without any, Expand all and Collapse all are off.
@@ -51,9 +46,10 @@ pub struct CandidateListMenuActions {
     pub on_remove_folder: Act<Vec<u8>>,
 }
 
-/// The menu's lines as the state stands.
+/// The menu's lines as the state stands, over the watched folders' scans once core has sent them.
 pub(crate) fn entries(
     state: &CandidateListMenuState,
+    scans: Option<&BridgeFolderScans>,
     actions: &Rc<CandidateListMenuActions>,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
@@ -86,9 +82,10 @@ pub(crate) fn entries(
         text!(strings, Localizable, "Add a folder…").into_owned(),
         move |window, cx| (add.on_add_folder)((), window, cx),
     )));
-    match &state.folders {
-        Some(folders) => {
-            lines.extend(folders.iter().map(|folder| folder_line(folder, state, actions, strings)))
+    match scans {
+        Some(scans) => {
+            let folders = scans.statuses.iter();
+            lines.extend(folders.map(|folder| folder_line(folder, state, actions, strings)))
         }
         None => lines.push(MenuEntry::Item(
             GpuiMenuItem::new(text!(strings, Localizable, "Reading…").into_owned(), |_, _| {})
@@ -132,6 +129,8 @@ fn filter_line(
                 (actions.on_set_pending_filter)(filter, window, cx)
             }
         });
+    // The title counts the entry's rows, so it changes while the menu is open.
+    let item = item.id(format!("filter-{filter:?}"));
     MenuEntry::Item(item.checked(chosen).enabled(state.pending_filter_applies && entry.selectable))
 }
 
@@ -179,6 +178,7 @@ fn folder_line(
     let refresh = GpuiMenuItem::new(refresh_words.into_owned(), move |window, cx| {
         (refresh.on_refresh_folder)(scanned.clone(), window, cx)
     })
+    .id("refresh")
     .enabled(!refreshing);
     let (reveal, path) = (actions.clone(), folder.folder.path.clone());
     let reveal = GpuiMenuItem::new(

@@ -1,11 +1,11 @@
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme};
 use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide, LatestSource, ValueFollowing};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GlideFrames, MotionSettings};
+use bae_gpui_components::paint_arc;
 use gpui::{
-    canvas, point, px, Context, Entity, IntoElement, PathBuilder, Pixels, Point, Render, Rgba,
-    Styled, Window,
+    canvas, px, Context, Entity, IntoElement, Pixels, Point, Render, StrokeOptions, Styled, Window,
 };
 
 /// The box the ring draws in.
@@ -91,28 +91,10 @@ fn paint_ring(
     theme: GpuiTheme,
     window: &mut Window,
 ) {
-    paint_arc(center, scale, 1., theme.color(GpuiThemeColor::HAIRLINE), window);
+    let radius = px(RADIUS * scale);
+    let stroke = StrokeOptions { line_width: WIDTH * scale, ..Default::default() };
+    paint_arc(center, radius, 1., stroke, theme.color(GpuiThemeColor::HAIRLINE), window);
     if let Some(share) = share.filter(|share| *share > 0.) {
-        paint_arc(center, scale, share, theme.accent(), window);
+        paint_arc(center, radius, share, stroke, theme.accent(), window);
     }
-}
-
-/// Paints `share` of the ring's circle, clockwise from its top.
-fn paint_arc(center: Point<Pixels>, scale: f32, share: f32, color: Rgba, window: &mut Window) {
-    let radius = RADIUS * scale;
-    let radii = point(px(radius), px(radius));
-    let at = |part: f32| {
-        let angle = TAU * part - PI / 2.;
-        center + point(px(radius * angle.cos()), px(radius * angle.sin()))
-    };
-    let mut path = PathBuilder::stroke(px(WIDTH * scale));
-    path.move_to(at(0.));
-    // One arc cannot close a circle, so a full one is drawn as two halves.
-    if share >= 1. {
-        path.arc_to(radii, px(0.), false, true, at(0.5));
-        path.arc_to(radii, px(0.), false, true, at(1.));
-    } else {
-        path.arc_to(radii, px(0.), share > 0.5, true, at(share));
-    }
-    window.paint_path(path.build().expect("an arc with two ends forms a path"), color);
 }

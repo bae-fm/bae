@@ -274,6 +274,16 @@ coven::read!(
 "#
 );
 
+// The share of the identification batch that has ended, from 0 to 1.
+#[cfg(test)]
+coven::read!(
+    IdentifiedShare { identified_fraction: f64 },
+    r#"
+    SELECT progress.identified_fraction
+    FROM @crate::import_state::row_fragments::ImportProgress AS progress
+"#
+);
+
 // What every identification batch row counts: the folders ended and the rows.
 #[cfg(test)]
 coven::read!(

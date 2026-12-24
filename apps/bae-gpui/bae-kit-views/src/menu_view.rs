@@ -89,12 +89,14 @@ impl Level {
         Self { entries, highlighted, scroll, opened_from }
     }
 
-    /// Show new lines, keeping the highlight where its line can still be chosen.
+    /// Show new lines, keeping the highlight on its line while that line can still be chosen,
+    /// wherever it moves.
     fn replace(&mut self, entries: Rc<[MenuEntry]>) {
+        let highlighted = self.highlighted.and_then(|row| self.entries[row].id());
+        self.highlighted = highlighted.and_then(|id| {
+            entries.iter().position(|entry| entry.id() == Some(id) && entry.is_choosable())
+        });
         self.entries = entries;
-        self.highlighted = self
-            .highlighted
-            .filter(|row| self.entries.get(*row).is_some_and(MenuEntry::is_choosable));
     }
 
     fn submenu(&self, row: usize) -> Option<&MenuSubmenu> {
@@ -247,13 +249,8 @@ impl GpuiMenu {
                 line.expect("a submenu opens from a submenu's line").id.clone()
             })
             .collect();
-        let chosen: Vec<bool> = self
-            .levels
-            .windows(2)
-            .map(|levels| levels[0].highlighted == Some(levels[1].opened_from))
-            .collect();
         self.levels[0].replace(entries.into());
-        for (depth, (id, chosen)) in opened.iter().zip(chosen).enumerate() {
+        for (depth, id) in opened.iter().enumerate() {
             let found =
                 self.levels[depth].entries.iter().enumerate().find_map(
                     |(row, entry)| match entry {
@@ -267,9 +264,6 @@ impl GpuiMenu {
                 self.levels.truncate(depth + 1);
                 break;
             };
-            if chosen {
-                self.levels[depth].highlighted = Some(row);
-            }
             self.levels[depth + 1].opened_from = row;
             self.levels[depth + 1].replace(entries);
         }

@@ -1,27 +1,37 @@
 //! The popover of a running work: what runs, how much of it, and Cancel all for the work that can
 //! be stopped.
 
+use std::collections::BTreeMap;
+
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeImportCounts,
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    BridgeImportCounts, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
-    shot_elements::shot_text,
+    shot_elements::{shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonSize, GpuiButton, WindowAction,
+    ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
 };
-use bae_gpui_components::{GpuiProgress, GpuiProgressLine, ProgressFill};
+use bae_gpui_components::{GpuiProgress, GpuiProgressLine, LineCut, ProgressFill};
 use gpui::{
-    div, AnyElement, App, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    TextAlign, Window,
 };
 
-use crate::import_list_controls::{
-    ImportListControls, ImportListControlsState, Work, DETAILS_WIDTH,
-};
+use crate::import_list_controls::{ImportListControls, ReportBug, Work, DETAILS_WIDTH};
+
+/// What the counts beside the folders being scanned are made from.
+pub(crate) struct ScanCounts {
+    pub(crate) folders: Vec<BridgeScanningFolder>,
+    pub(crate) theme: Entity<GpuiWindowTheme>,
+    pub(crate) strings: Entity<Strings>,
+    pub(crate) report_bug: ReportBug,
+}
 
 pub(crate) struct RunningWorkDetails {
     work: Work,
@@ -29,17 +39,89 @@ pub(crate) struct RunningWorkDetails {
     focus: FocusHandle,
     line: FocusHandle,
     cancel: FocusHandle,
+    /// The count beside each folder being scanned, under the folder's path.
+    found: BTreeMap<Vec<u8>, Entity<TickingLabel>>,
 }
 
 impl RunningWorkDetails {
+    /// The popover of `work`, opened while `controls` is being updated, so what its counts are
+    /// made from comes as `counts`.
     pub(crate) fn new(
         work: Work,
         controls: Entity<ImportListControls>,
+        counts: ScanCounts,
         focus: FocusHandle,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&controls, |_, _, cx| cx.notify()).detach();
-        Self { work, controls, focus, line: cx.focus_handle(), cancel: cx.focus_handle() }
+        cx.observe(&controls, |details, controls, cx| {
+            let counts = controls.read(cx).scan_counts();
+            details.count_found(counts, cx);
+            cx.notify();
+        })
+        .detach();
+        // A label keeps the words, font and colour it was made with.
+        cx.observe(&counts.theme, |details, _, cx| details.recount_found(cx)).detach();
+        cx.observe(&counts.strings, |details, _, cx| details.recount_found(cx)).detach();
+        let mut details = Self {
+            work,
+            controls,
+            focus,
+            line: cx.focus_handle(),
+            cancel: cx.focus_handle(),
+            found: BTreeMap::new(),
+        };
+        details.count_found(counts, cx);
+        details
+    }
+
+    fn recount_found(&mut self, cx: &mut Context<Self>) {
+        self.found.clear();
+        let counts = self.controls.read(cx).scan_counts();
+        self.count_found(counts, cx);
+        cx.notify();
+    }
+
+    /// Show how many folders each scan has stored, each in a label that keeps its width while
+    /// the count ticks.
+    fn count_found(&mut self, counts: ScanCounts, cx: &mut Context<Self>) {
+        if self.work != Work::Scans {
+            return;
+        }
+        let ScanCounts { folders: scans, theme, strings, report_bug } = counts;
+        let words = strings.read(cx);
+        let found_words = |found: u64| {
+            SharedString::from(text!(words, Core, "ui.import.scan.found", found).into_owned())
+        };
+        let shown: Vec<_> =
+            scans.iter().map(|scan| (scan.folder.path.clone(), found_words(scan.found))).collect();
+        let widest = found_words(99_999);
+        let style = GpuiThemeTextStyle::BODY;
+        let font = style.tabular_font_for(words.locales().translation());
+        let align = if TextDirection::translated(words).is_rtl() {
+            TextAlign::Left
+        } else {
+            TextAlign::Right
+        };
+        let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
+        self.found.retain(|path, _| scans.iter().any(|scan| scan.folder.path == *path));
+        for (path, found) in shown {
+            let label = self.found.entry(path).or_insert_with(|| {
+                let report_bug = report_bug.clone();
+                let (widest, font) = (widest.clone(), font.clone());
+                cx.new(|_| {
+                    TickingLabel::new(
+                        widest,
+                        font,
+                        style.size,
+                        style.line_height.expect("body text has a line height"),
+                        color.into(),
+                        align,
+                        move |bug| report_bug(bug),
+                    )
+                })
+            });
+            label.update(cx, |label, cx| label.show(found, cx));
+        }
     }
 
     /// The button that stops the work, which closes the popover as it does.
@@ -92,18 +174,14 @@ impl RunningWorkDetails {
         let bar = GpuiProgress::bar(
             "import-identification-bar",
             label.clone(),
-            ProgressFill::Counted(ImportListControlsState::identified_fraction(counts)),
+            ProgressFill::Counted(counts.identified_fraction as f32),
             theme,
             |_, _, _| (),
             cx,
         );
-        let line = GpuiProgressLine { phase: label.clone(), count: Some(detail.into()) }.element(
-            DETAILS_WIDTH,
-            bar,
-            theme,
-            window,
-            cx,
-        );
+        let progress =
+            GpuiProgressLine { phase: label.clone(), count: Some(detail.into()), inline: false };
+        let line = progress.element(DETAILS_WIDTH, bar, theme, window, cx);
         let go = controls.actions.on_go_to_unidentified.clone();
         let help =
             text!(strings, Localizable, "Go to a candidate still being identified").into_owned();
@@ -165,11 +243,10 @@ impl RunningWorkDetails {
         div().flex().flex_col().gap(ThemeSpace::RELATED).child(row).child(cancel).into_any_element()
     }
 
-    fn scans(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
+    fn scans(&self, cx: &App) -> AnyElement {
         let controls = self.controls.read(cx);
-        let strings = controls.strings.read(cx);
-        let folders = controls.state().scanning_folders.iter().map(|scan| {
-            let found = text!(strings, Core, "ui.import.scan.found", scan.found).into_owned();
+        let folders = controls.state().scanning_folders.iter().enumerate().map(|(row, scan)| {
+            let found = self.found.get(&scan.folder.path).expect("a scanning folder has its count");
             div()
                 .flex()
                 .justify_between()
@@ -179,14 +256,16 @@ impl RunningWorkDetails {
                         .min_w_0()
                         .whitespace_nowrap()
                         .overflow_hidden()
-                        .text_ellipsis()
+                        .text_overflow(LineCut::FileName.overflow())
                         .child(shot_text(SharedString::from(scan.folder.name.clone()), cx)),
                 )
                 .child(
                     div()
+                        .id(("import-scan-found", row))
+                        .role(Role::Label)
+                        .aria_value(found.read(cx).text().clone())
                         .flex_none()
-                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shot_text(SharedString::from(found), cx)),
+                        .child(shot_painted_text(found.clone(), found.read(cx).text().clone(), cx)),
                 )
         });
         div().flex().flex_col().gap(ThemeSpace::RELATED).children(folders).into_any_element()
@@ -216,7 +295,7 @@ impl Render for RunningWorkDetails {
                     theme,
                     cx,
                 ),
-                Work::Scans => self.scans(theme, cx),
+                Work::Scans => self.scans(cx),
             })
         };
         GpuiThemeTextStyle::BODY

@@ -7,14 +7,14 @@ use bae_gpui_import_window::{GpuiImportFilterRow, ImportListControls};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, AppContext, Modifiers, TestAppContext};
 
-use super::stage::{actions, complete, entries, menu_state, with_menu, Stage};
+use super::stage::{actions, complete, entries, menu_state, Stage};
 
 /// The row over a field with `text`, its trailing buttons the list's menu.
 async fn row(text: &'static str) -> Stage<GpuiImportFilterRow> {
     Stage::open(move |parts, log, window, cx| {
         let (theme, strings, stack) =
             (parts.theme.clone(), parts.strings.clone(), parts.stack.clone());
-        let state = with_menu(menu_state(entries(0), complete()));
+        let state = menu_state(entries(0), complete());
         let trailing = cx.new(|cx| {
             ImportListControls::new(state, actions(&log), theme.clone(), strings.clone(), stack, cx)
         });

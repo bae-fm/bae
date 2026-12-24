@@ -2,6 +2,7 @@
 
 mod add_discogs_key_button;
 mod album_sketch;
+mod arc;
 mod artwork;
 mod artwork_picture;
 mod avatar;
@@ -76,6 +77,7 @@ mod write_queue;
 
 pub use add_discogs_key_button::AddDiscogsKeyButton;
 pub use album_sketch::{AlbumSketchLevel, GpuiAlbumSketch};
+pub use arc::paint_arc;
 pub use artwork::{Artwork, ArtworkMask, ArtworkShadow};
 pub use avatar::Avatar;
 pub use back_button::GpuiBackButton;

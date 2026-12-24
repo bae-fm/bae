@@ -189,13 +189,20 @@ coven::fragment!(
 );
 
 // How far the batch of identifications in flight has got, `identified` ended
-// of `admitted`, both 0 with no batch open, which stores no count row; and how
-// many candidates an import holds, whatever step it has reached.
+// of `admitted`, and the share of the batch that is, from 0 to 1, all 0 with no
+// batch open, which stores no count row; and how many candidates an import
+// holds, whatever step it has reached.
 coven::fragment!(
-    ImportProgress { identified: sql, admitted: sql, imports_in_flight: sql },
+    ImportProgress {
+        identified: sql,
+        admitted: sql,
+        identified_fraction: sql,
+        imports_in_flight: sql
+    },
     r#"
     SELECT COALESCE(batch.ended, 0) AS identified,
            COALESCE(batch.admitted, 0) AS admitted,
+           COALESCE(CAST(batch.ended AS REAL) / batch.admitted, 0.0) AS identified_fraction,
            (SELECT COUNT(*) FROM import_candidate_standing AS standing
             WHERE standing.import_step IS NOT NULL) AS imports_in_flight
     FROM (SELECT 1) AS one

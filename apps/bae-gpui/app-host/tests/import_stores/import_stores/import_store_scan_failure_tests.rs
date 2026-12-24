@@ -135,7 +135,12 @@ fn the_counts_and_percents_follow_core(cx: &mut TestAppContext) {
             .follow(move |percent, _| shown.borrow_mut().push(percent.copied()))
     });
     assert_eq!(current, None);
-    let counts = BridgeImportCounts { identified: 1, admitted: 3, imports_in_flight: 2 };
+    let counts = BridgeImportCounts {
+        identified: 1,
+        admitted: 3,
+        identified_fraction: 1. / 3.,
+        imports_in_flight: 2,
+    };
 
     test.handle.desktop().owe_import_counts(counts.clone());
     test.handle.desktop().import_percents().owe(Ok(vec![BridgeImportFastValueChange {

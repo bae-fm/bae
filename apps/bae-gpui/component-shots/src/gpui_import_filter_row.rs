@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeImportCounts, BridgeImportListOrder, BridgeNarrowedCount,
-    BridgePendingFilter,
+    theme::GpuiWindowTheme, BridgeFolderScans, BridgeImportCounts, BridgeImportListOrder,
+    BridgeNarrowedCount, BridgePendingFilter,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_import_window::{
@@ -68,9 +68,15 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         counts: Some(BridgeImportCounts {
             identified: 4,
             admitted: if row.identifying { 10 } else { 0 },
+            identified_fraction: if row.identifying { 0.4 } else { 0. },
             imports_in_flight: u32::from(row.importing),
         }),
-        scanning: row.scanning,
+        folder_scans: Some(BridgeFolderScans {
+            statuses: Vec::new(),
+            has_problem: false,
+            scanning: row.scanning,
+            alerts: Vec::new(),
+        }),
         scanning_folders: Vec::new(),
         menu: Some(menu(row.filtered)),
     };
@@ -94,8 +100,6 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
 
 fn menu(filtered: bool) -> CandidateListMenuState {
     CandidateListMenuState {
-        folders: Some(Vec::new()),
-        has_scan_problem: false,
         refreshing_folders: Default::default(),
         has_groups: false,
         sort_order: BridgeImportListOrder::NewestFirst,
@@ -123,5 +127,6 @@ fn actions() -> ImportListControlsActions {
             on_reveal_folder: Box::new(|_, _, _| {}),
             on_remove_folder: Box::new(|_, _, _| {}),
         }),
+        report_bug: Rc::new(|_| {}),
     }
 }

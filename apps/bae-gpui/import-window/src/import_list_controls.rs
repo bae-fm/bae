@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize,
         ThemeSpace,
     },
-    BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
+    BridgeFolderScans, BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
@@ -28,7 +28,7 @@ use gpui::{
 use crate::{
     candidate_list_menu::{entries, CandidateListMenuActions, CandidateListMenuState},
     identification_ring::identification_ring,
-    running_work_details::RunningWorkDetails,
+    running_work_details::{RunningWorkDetails, ScanCounts},
 };
 
 /// The width of the popovers over the identifying and importing buttons, and over the scan's.
@@ -40,20 +40,24 @@ const SCAN_SPINNER: gpui::Pixels = px(12.);
 const DOT: gpui::Pixels = px(6.);
 const DOT_INSET: gpui::Pixels = px(5.);
 
+/// Takes the words of a bug, which the app reports.
+pub type ReportBug = Rc<dyn Fn(&str)>;
+
 /// What the buttons show.
 #[derive(Clone, Default, PartialEq)]
 pub struct ImportListControlsState {
     /// The identifications and imports in flight; `None` before the first delivery.
     pub counts: Option<BridgeImportCounts>,
-    /// Whether bae is scanning any watched folder.
-    pub scanning: bool,
+    /// Where the watched folders' scans stand; `None` before the first delivery, and until then
+    /// the menu says it is reading the folders.
+    pub folder_scans: Option<BridgeFolderScans>,
     /// Each folder bae is scanning, with how many folders its scan has stored so far.
     pub scanning_folders: Vec<BridgeScanningFolder>,
     /// `None` until bae knows whether it watches any folder, and no menu button shows till then.
     pub menu: Option<CandidateListMenuState>,
 }
 
-/// What the buttons' popovers and the menu do.
+/// What the buttons' popovers and the menu do, and where they report a bug.
 pub struct ImportListControlsActions {
     /// Go to the first candidate still being identified.
     pub on_go_to_unidentified: WindowAction,
@@ -62,6 +66,7 @@ pub struct ImportListControlsActions {
     /// Cancel every import that has not begun writing its release.
     pub on_cancel_imports: WindowAction,
     pub menu: Rc<CandidateListMenuActions>,
+    pub report_bug: ReportBug,
 }
 
 /// A kind of work that bae runs, each with its own button.
@@ -79,13 +84,8 @@ impl ImportListControlsState {
             Work::Imports => {
                 self.counts.as_ref().is_some_and(|counts| counts.imports_in_flight > 0)
             }
-            Work::Scans => self.scanning,
+            Work::Scans => self.folder_scans.as_ref().is_some_and(|scans| scans.scanning),
         }
-    }
-
-    /// How much of the batch is identified, from 0 to 1.
-    pub(crate) fn identified_fraction(counts: &BridgeImportCounts) -> f32 {
-        counts.identified as f32 / counts.admitted as f32
     }
 }
 
@@ -147,6 +147,15 @@ impl ImportListControls {
         &self.state
     }
 
+    pub(crate) fn scan_counts(&self) -> ScanCounts {
+        ScanCounts {
+            folders: self.state.scanning_folders.clone(),
+            theme: self.theme.clone(),
+            strings: self.strings.clone(),
+            report_bug: self.actions.report_bug.clone(),
+        }
+    }
+
     /// Show `state`: an open menu takes it at once, and a popover over a button whose work
     /// ended closes.
     pub fn show(
@@ -158,7 +167,8 @@ impl ImportListControls {
         if self.state == state {
             return;
         }
-        let menu_changed = self.state.menu != state.menu;
+        let menu_changed =
+            self.state.menu != state.menu || self.state.folder_scans != state.folder_scans;
         self.state = state;
         if let Some((work, _)) = self.details {
             if !self.state.runs(work) {
@@ -180,7 +190,8 @@ impl ImportListControls {
         };
         match &self.state.menu {
             Some(state) => {
-                let lines = entries(state, &self.actions.menu, self.strings.read(cx));
+                let scans = self.state.folder_scans.as_ref();
+                let lines = entries(state, scans, &self.actions.menu, self.strings.read(cx));
                 menu.update(cx, |menu, cx| menu.show(lines, cx));
             }
             // The menu goes with its button.
@@ -203,7 +214,9 @@ impl ImportListControls {
         let anchor = trigger.anchor.get();
         let controls = cx.entity();
         let focus = cx.focus_handle();
-        let content = cx.new(|cx| RunningWorkDetails::new(work, controls, focus.clone(), cx));
+        let counts = self.scan_counts();
+        let content =
+            cx.new(|cx| RunningWorkDetails::new(work, controls, counts, focus.clone(), cx));
         let request = PopoverRequest {
             anchor,
             placement: PopoverPlacement::Centred,
@@ -222,9 +235,11 @@ impl ImportListControls {
 
     fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(state) = &self.state.menu else {
+            (self.actions.report_bug)("A press on the list menu's button found no menu to show");
             return;
         };
-        let lines = entries(state, &self.actions.menu, self.strings.read(cx));
+        let scans = self.state.folder_scans.as_ref();
+        let lines = entries(state, scans, &self.actions.menu, self.strings.read(cx));
         let request = MenuRequest {
             entries: lines,
             kind: MenuKind::Menu,
@@ -241,7 +256,7 @@ impl ImportListControls {
         let (id, label, trigger, glyph): (_, SharedString, _, AnyElement) = match work {
             Work::Identification => {
                 let counts = self.state.counts.as_ref().expect("a running batch has its counts");
-                let fraction = ImportListControlsState::identified_fraction(counts);
+                let fraction = counts.identified_fraction as f32;
                 (
                     "import-identifying",
                     text!(strings, Localizable, "Identifying").into_owned().into(),
@@ -329,14 +344,15 @@ impl ImportListControls {
         );
         // A scan problem marks the button, and otherwise a filter that hides Found's rows, so a
         // short list never reads as a short queue.
-        let problem = state.has_scan_problem.then(|| {
+        let has_problem = self.state.folder_scans.as_ref().is_some_and(|scans| scans.has_problem);
+        let problem = has_problem.then(|| {
             div().absolute().top_0().right_0().child(symbol(
                 "error.svg",
                 GpuiThemeIcon::BADGE.circle_symbol_size(),
                 theme.color(GpuiThemeColor::DANGER),
             ))
         });
-        let filtered = !state.has_scan_problem && state.pending_filter != BridgePendingFilter::All;
+        let filtered = !has_problem && state.pending_filter != BridgePendingFilter::All;
         div()
             .relative()
             .flex()

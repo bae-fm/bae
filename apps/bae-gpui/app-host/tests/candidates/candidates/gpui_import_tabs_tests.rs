@@ -16,12 +16,6 @@ use gpui::{
 use super::stage::Stage;
 use crate::test_strings::english;
 
-const IDS: [(&str, BridgeTriageTab); 3] = [
-    ("import-tab-found", BridgeTriageTab::Pending),
-    ("import-tab-imported", BridgeTriageTab::Done),
-    ("import-tab-skipped", BridgeTriageTab::Skipped),
-];
-
 /// The tabs at `width`, which open the tab a press picks.
 struct Tabs {
     tab: BridgeTriageTab,
@@ -66,55 +60,106 @@ fn open_tab(stage: &mut Stage<Tabs>) -> BridgeTriageTab {
     stage.layers.component.app.cx.update(|cx| view.read(cx).tab)
 }
 
-/// Press each tab on the blank room on every side of its name and count.
-async fn full_hit_area(width: f32) {
+/// A side of a tab, away from its name and count.
+#[derive(Debug, Clone, Copy)]
+enum Side {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+/// Press `tab`'s blank room on `side`, in the tabs at `width`.
+async fn full_hit_area(width: f32, tab: BridgeTriageTab, side: Side) {
+    let other = if tab == BridgeTriageTab::Pending {
+        BridgeTriageTab::Done
+    } else {
+        BridgeTriageTab::Pending
+    };
+    let id = match tab {
+        BridgeTriageTab::Pending => "import-tab-found",
+        BridgeTriageTab::Done => "import-tab-imported",
+        BridgeTriageTab::Skipped => "import-tab-skipped",
+    };
     let mut stage = tabs(width).await;
-    for (id, tab) in IDS {
-        let bounds = stage
-            .layers
-            .component
-            .input
-            .visual
-            .debug_bounds(id)
-            .unwrap_or_else(|| panic!("{id} is drawn"));
-        let middle = bounds.center();
-        for at in [
-            point(bounds.left() + px(2.), middle.y),
-            point(bounds.right() - px(2.), middle.y),
-            point(middle.x, bounds.top() + px(2.)),
-            point(middle.x, bounds.bottom() - px(2.)),
-        ] {
-            let other = if tab == BridgeTriageTab::Pending {
-                BridgeTriageTab::Done
-            } else {
-                BridgeTriageTab::Pending
-            };
-            stage.change("open another tab", |tabs, _, cx| {
-                tabs.tab = other;
-                cx.notify();
-            });
-            stage.layers.component.counted(WorkBudget::discrete("open a tab"), |window| {
-                window.visual.simulate_click(at, Modifiers::none())
-            });
-            assert_eq!(open_tab(&mut stage), tab, "{id} at {at:?}");
-        }
-    }
+    let bounds = stage
+        .layers
+        .component
+        .input
+        .visual
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("{id} is drawn"));
+    let middle = bounds.center();
+    let at = match side {
+        Side::Left => point(bounds.left() + px(2.), middle.y),
+        Side::Right => point(bounds.right() - px(2.), middle.y),
+        Side::Top => point(middle.x, bounds.top() + px(2.)),
+        Side::Bottom => point(middle.x, bounds.bottom() - px(2.)),
+    };
+    stage.change("open another tab", |tabs, _, cx| {
+        tabs.tab = other;
+        cx.notify();
+    });
+    stage.layers.component.counted(WorkBudget::discrete("open a tab"), |window| {
+        window.visual.simulate_click(at, Modifiers::none())
+    });
+    assert_eq!(open_tab(&mut stage), tab);
     stage.close();
 }
 
-#[gpui::test]
-async fn full_hit_area_at_320(_cx: &mut TestAppContext) {
-    full_hit_area(320.).await;
+/// One test of `full_hit_area` for each case.
+macro_rules! full_hit_area_cases {
+    ($($name:ident: $width:literal, $tab:expr, $side:expr;)*) => {
+        mod full_hit_area {
+            use super::*;
+
+            $(
+                #[gpui::test]
+                async fn $name(_cx: &mut TestAppContext) {
+                    super::full_hit_area($width, $tab, $side).await;
+                }
+            )*
+        }
+    };
 }
 
-#[gpui::test]
-async fn full_hit_area_at_600(_cx: &mut TestAppContext) {
-    full_hit_area(600.).await;
-}
-
-#[gpui::test]
-async fn full_hit_area_at_900(_cx: &mut TestAppContext) {
-    full_hit_area(900.).await;
+full_hit_area_cases! {
+    found_left_at_320: 320., BridgeTriageTab::Pending, Side::Left;
+    found_right_at_320: 320., BridgeTriageTab::Pending, Side::Right;
+    found_top_at_320: 320., BridgeTriageTab::Pending, Side::Top;
+    found_bottom_at_320: 320., BridgeTriageTab::Pending, Side::Bottom;
+    imported_left_at_320: 320., BridgeTriageTab::Done, Side::Left;
+    imported_right_at_320: 320., BridgeTriageTab::Done, Side::Right;
+    imported_top_at_320: 320., BridgeTriageTab::Done, Side::Top;
+    imported_bottom_at_320: 320., BridgeTriageTab::Done, Side::Bottom;
+    skipped_left_at_320: 320., BridgeTriageTab::Skipped, Side::Left;
+    skipped_right_at_320: 320., BridgeTriageTab::Skipped, Side::Right;
+    skipped_top_at_320: 320., BridgeTriageTab::Skipped, Side::Top;
+    skipped_bottom_at_320: 320., BridgeTriageTab::Skipped, Side::Bottom;
+    found_left_at_600: 600., BridgeTriageTab::Pending, Side::Left;
+    found_right_at_600: 600., BridgeTriageTab::Pending, Side::Right;
+    found_top_at_600: 600., BridgeTriageTab::Pending, Side::Top;
+    found_bottom_at_600: 600., BridgeTriageTab::Pending, Side::Bottom;
+    imported_left_at_600: 600., BridgeTriageTab::Done, Side::Left;
+    imported_right_at_600: 600., BridgeTriageTab::Done, Side::Right;
+    imported_top_at_600: 600., BridgeTriageTab::Done, Side::Top;
+    imported_bottom_at_600: 600., BridgeTriageTab::Done, Side::Bottom;
+    skipped_left_at_600: 600., BridgeTriageTab::Skipped, Side::Left;
+    skipped_right_at_600: 600., BridgeTriageTab::Skipped, Side::Right;
+    skipped_top_at_600: 600., BridgeTriageTab::Skipped, Side::Top;
+    skipped_bottom_at_600: 600., BridgeTriageTab::Skipped, Side::Bottom;
+    found_left_at_900: 900., BridgeTriageTab::Pending, Side::Left;
+    found_right_at_900: 900., BridgeTriageTab::Pending, Side::Right;
+    found_top_at_900: 900., BridgeTriageTab::Pending, Side::Top;
+    found_bottom_at_900: 900., BridgeTriageTab::Pending, Side::Bottom;
+    imported_left_at_900: 900., BridgeTriageTab::Done, Side::Left;
+    imported_right_at_900: 900., BridgeTriageTab::Done, Side::Right;
+    imported_top_at_900: 900., BridgeTriageTab::Done, Side::Top;
+    imported_bottom_at_900: 900., BridgeTriageTab::Done, Side::Bottom;
+    skipped_left_at_900: 900., BridgeTriageTab::Skipped, Side::Left;
+    skipped_right_at_900: 900., BridgeTriageTab::Skipped, Side::Right;
+    skipped_top_at_900: 900., BridgeTriageTab::Skipped, Side::Top;
+    skipped_bottom_at_900: 900., BridgeTriageTab::Skipped, Side::Bottom;
 }
 
 #[test]
@@ -130,7 +175,8 @@ async fn the_tabs_are_a_list_the_arrows_move_along(_cx: &mut TestAppContext) {
     let mut stage = tabs(420.).await;
     let found = stage.node("Tab", "Found, 14");
     assert_eq!(found["aria"]["selected"], true, "{found}");
-    stage.keys("tab right");
+    stage.keys("tab");
+    stage.keys_within(WorkBudget::discrete("open the next tab with an arrow"), "right");
     assert_eq!(open_tab(&mut stage), BridgeTriageTab::Done);
     assert_eq!(stage.focused(), "Imported, 31");
     stage.close();

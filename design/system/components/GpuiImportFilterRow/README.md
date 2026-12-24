@@ -6,4 +6,4 @@ See `MacImportFilterRow` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `GpuiImportFilterRow` (`apps/bae-gpui/import-window/src/gpui_import_filter_row.rs`).

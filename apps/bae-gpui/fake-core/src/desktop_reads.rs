@@ -57,6 +57,7 @@ impl FakeDesktopReads {
             counts: Mutex::new(SessionRead::new(Ok(BridgeImportCounts {
                 identified: 0,
                 admitted: 0,
+                identified_fraction: 0.0,
                 imports_in_flight: 0,
             }))),
             raised: Mutex::default(),

@@ -4,9 +4,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeFolderScanStatus, BridgeImportCounts, BridgeImportListOrder,
-    BridgePendingFilter, BridgePendingFilterEntry, BridgeScanningFolder, BridgeWatchedFolder,
-    BridgeWatchedFolderScanStatus,
+    path_bytes, BridgeFolderScanStatus, BridgeFolderScans, BridgeImportCounts,
+    BridgeImportListOrder, BridgePendingFilter, BridgePendingFilterEntry, BridgeScanningFolder,
+    BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
 };
 use bae_gpui_bae_kit_views::{
     focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
@@ -112,6 +112,11 @@ impl<V: Render> Stage<V> {
         self.settle();
     }
 
+    /// Press `keys`, within `budget`.
+    pub(super) fn keys_within(&mut self, budget: WorkBudget, keys: &str) {
+        self.layers.component.counted(budget, |window| window.shortcut(keys));
+    }
+
     /// The accessibility node of `role` named `label`.
     pub(super) fn node(&mut self, role: &str, label: &str) -> serde_json::Value {
         if !self.layers.component.input.visual.update(|window, _| window.is_a11y_active()) {
@@ -181,32 +186,53 @@ pub(super) fn complete() -> BridgeFolderScanStatus {
     BridgeFolderScanStatus::Complete { on_network_volume: false }
 }
 
+/// The scans of `statuses`' watched folders, none of them running.
+pub(super) fn folder_scans(statuses: Vec<BridgeWatchedFolderScanStatus>) -> BridgeFolderScans {
+    let has_problem = statuses.iter().any(|folder| {
+        matches!(
+            folder.status,
+            BridgeFolderScanStatus::Failed { .. } | BridgeFolderScanStatus::NotWatched { .. }
+        )
+    });
+    BridgeFolderScans { statuses, has_problem, scanning: false, alerts: Vec::new() }
+}
+
 /// A menu over one watched folder, Imports, with nothing narrowing Found.
 pub(super) fn menu_state(
     entries: Vec<BridgePendingFilterEntry>,
     status: BridgeFolderScanStatus,
-) -> CandidateListMenuState {
-    CandidateListMenuState {
-        has_scan_problem: matches!(
-            status,
-            BridgeFolderScanStatus::Failed { .. } | BridgeFolderScanStatus::NotWatched { .. }
-        ),
-        folders: Some(vec![watched("Imports", status)]),
+) -> ImportListControlsState {
+    let menu = CandidateListMenuState {
         refreshing_folders: Default::default(),
         has_groups: false,
         sort_order: BridgeImportListOrder::NewestFirst,
         pending_filter: BridgePendingFilter::All,
         pending_filter_entries: entries,
         pending_filter_applies: true,
+    };
+    ImportListControlsState {
+        folder_scans: Some(folder_scans(vec![watched("Imports", status)])),
+        menu: Some(menu),
+        ..Default::default()
     }
 }
 
-pub(super) fn with_menu(menu: CandidateListMenuState) -> ImportListControlsState {
-    ImportListControlsState { menu: Some(menu), ..Default::default() }
+/// The menu's own state in `state`.
+pub(super) fn menu(state: &mut ImportListControlsState) -> &mut CandidateListMenuState {
+    state.menu.as_mut().expect("the state has a menu")
+}
+
+/// The watched folders in `state`.
+pub(super) fn folders(
+    state: &mut ImportListControlsState,
+) -> &mut Vec<BridgeWatchedFolderScanStatus> {
+    &mut state.folder_scans.as_mut().expect("core has sent the folders").statuses
 }
 
 pub(super) fn counts(identified: u32, admitted: u32, imports: u32) -> BridgeImportCounts {
-    BridgeImportCounts { identified, admitted, imports_in_flight: imports }
+    let identified_fraction =
+        if admitted == 0 { 0. } else { f64::from(identified) / f64::from(admitted) };
+    BridgeImportCounts { identified, admitted, identified_fraction, imports_in_flight: imports }
 }
 
 pub(super) fn scanning(name: &str, found: u64) -> BridgeScanningFolder {
@@ -233,6 +259,10 @@ pub(super) fn actions(log: &Log) -> ImportListControlsActions {
             on_reveal_folder: record(log, "reveal"),
             on_remove_folder: record(log, "remove"),
         }),
+        report_bug: {
+            let log = log.clone();
+            Rc::new(move |bug| log.borrow_mut().push(format!("bug {bug}")))
+        },
     }
 }
 

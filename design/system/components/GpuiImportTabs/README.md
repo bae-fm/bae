@@ -6,4 +6,4 @@ See `MacImportTabs` for props and preview states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `GpuiImportTabs` (`apps/bae-gpui/import-window/src/gpui_import_tabs.rs`).

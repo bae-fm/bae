@@ -18,7 +18,15 @@ async fn library() -> (bae_store::Store, ImportTables, std::path::PathBuf, impl 
 async fn an_idle_library_counts_nothing_in_flight() {
     let (store, _tables, _root, _temp) = library().await;
     let counts = subscribe_import_counts(&store).next_inline().await.unwrap().unwrap();
-    assert_eq!(counts, BridgeImportCounts { identified: 0, admitted: 0, imports_in_flight: 0 });
+    assert_eq!(
+        counts,
+        BridgeImportCounts {
+            identified: 0,
+            admitted: 0,
+            identified_fraction: 0.0,
+            imports_in_flight: 0,
+        }
+    );
 }
 
 /// The summary says whether bae watches a folder, and a new watched folder

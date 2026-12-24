@@ -1,6 +1,6 @@
 //! The import list's filter row: the filter field, then the controls at its end.
 
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -20,8 +20,8 @@ use bae_gpui_components::{
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyView, App, AppContext, Context, Entity, FocusHandle,
-    Focusable, FontFeatures, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels,
-    Render, SharedString, Styled, Window,
+    Focusable, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render,
+    SharedString, Styled, Window,
 };
 
 const HEIGHT: Pixels = px(36.);
@@ -152,8 +152,7 @@ impl Render for GpuiImportFilterRow {
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
         // The count keeps its width while its digits change.
-        let mut tabular = GpuiThemeTextStyle::DETAIL.font_for(strings.locales().translation());
-        tabular.features = FontFeatures(Arc::new(vec![("tnum".into(), 1)]));
+        let tabular = GpuiThemeTextStyle::DETAIL.tabular_font_for(strings.locales().translation());
         let narrowed = self.narrowed.map(|narrowed| {
             text!(
                 strings,

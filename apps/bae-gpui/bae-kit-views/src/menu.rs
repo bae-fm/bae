@@ -31,6 +31,9 @@ pub enum MenuEntry {
 /// A line that does something when picked.
 #[derive(Clone)]
 pub struct GpuiMenuItem {
+    /// Which choice the line stands for among its menu's lines, the same while its title and
+    /// place change: its title, unless the title changes while the menu is open.
+    pub id: SharedString,
     pub title: SharedString,
     pub checked: bool,
     pub enabled: bool,
@@ -47,14 +50,22 @@ impl GpuiMenuItem {
         title: impl Into<SharedString>,
         choose: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Self {
+        let title = title.into();
         Self {
-            title: title.into(),
+            id: title.clone(),
+            title,
             checked: false,
             enabled: true,
             stars: None,
             detail: None,
             choose: Rc::new(choose),
         }
+    }
+
+    /// Say which choice a line stands for whose title changes while its menu is open.
+    pub fn id(mut self, id: impl Into<SharedString>) -> Self {
+        self.id = id.into();
+        self
     }
 
     pub fn checked(mut self, checked: bool) -> Self {
@@ -100,6 +111,15 @@ pub enum MenuAccessory {
 }
 
 impl MenuEntry {
+    /// Which thing a line that can be chosen stands for.
+    pub(crate) fn id(&self) -> Option<&SharedString> {
+        match self {
+            Self::Item(item) => Some(&item.id),
+            Self::Submenu(submenu) => Some(&submenu.id),
+            Self::Divider | Self::Heading(_) | Self::Note(_) | Self::Waiting => None,
+        }
+    }
+
     pub fn title(&self) -> Option<&SharedString> {
         match self {
             Self::Item(item) => Some(&item.title),
@@ -148,6 +168,7 @@ pub fn pop_up_entries<V: Clone + PartialEq + 'static>(
                 let choose = choose.clone();
                 let value = option.value;
                 MenuEntry::Item(GpuiMenuItem {
+                    id: option.title.clone(),
                     title: option.title,
                     checked,
                     enabled: !reading,

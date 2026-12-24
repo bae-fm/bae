@@ -375,6 +375,8 @@ async fn the_batch_row_matches_a_full_count_after_every_write() {
         .await
         .unwrap();
     assert_batch(&db, (1, 2), "a claim that ends its identification").await;
+    let share = db.read_row(super::test_reads::IdentifiedShareParams {}).await.unwrap();
+    assert_eq!(share.identified_fraction, 0.5);
     tables.claim_candidate_import(three, "import-2", None).await.unwrap();
     assert_batch(&db, (1, 2), "a claim that changes no identification").await;
     tables.move_candidate_import(one, "import-1", None).await.unwrap();

@@ -10,15 +10,18 @@ coven::fragment!(
     ShownImportCounts {
         identified: u32,
         admitted: u32,
+        identified_fraction: f64,
         imports_in_flight: u32,
     }
     record BridgeImportCounts {
         identified,
         admitted,
+        identified_fraction,
         imports_in_flight,
     },
     r#"
-    SELECT progress.identified, progress.admitted, progress.imports_in_flight
+    SELECT progress.identified, progress.admitted, progress.identified_fraction,
+           progress.imports_in_flight
     FROM @bae_import_tables::import_state::row_fragments::ImportProgress AS progress
 "#
 );
