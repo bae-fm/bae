@@ -58,11 +58,8 @@ pub enum SourceSearch {
     /// credential and the other by switching the source back on.
     NotConfigured,
     Searching,
-    /// The source answered with `found` releases, which reach a surface on
-    /// the search's cards.
-    Done {
-        found: u32,
-    },
+    /// The source answered; its releases reach a surface on the search's cards.
+    Done,
     /// The source could not answer, or bae broke asking it.
     Failed(Failure),
 }

@@ -67,8 +67,8 @@ coven::fragment!(
 "#
 );
 
-// Each catalog's part of the typed search `key` holds, with how many releases it
-// returned and its place in the catalogs' order.
+// Each catalog's part of the typed search `key` holds, with its place in the
+// catalogs' order.
 coven::fragment!(
     SearchSourceParts(key: bae_import_base::CandidateKey) {
         position: sql,
@@ -76,16 +76,11 @@ coven::fragment!(
         state: String,
         failure: Option<String>,
         failure_status: Option<i64>,
-        error_detail: Option<String>,
-        found: i64
+        error_detail: Option<String>
     },
     r#"
     SELECT part.position, part.catalog, part.state, part.failure, part.failure_status,
-        part.error_detail, (
-            SELECT COUNT(*)
-            FROM import_candidate_match AS found
-            WHERE found.search_run = part.search_run AND found.source = part.catalog
-        ) AS found
+        part.error_detail
     FROM import_candidate_search AS typed
     JOIN import_candidate_search_source AS part ON part.search_run = typed.search_run
     WHERE typed.candidate_key = :key
@@ -168,16 +163,12 @@ pub fn search_head_of(facts: SearchHeadFacts) -> Result<SearchHead, DbError> {
 /// One source's part as [`SearchSourceParts`] states it, with the catalog it is
 /// of.
 pub fn search_source_of(part: SearchSourceParts) -> Result<(LookupCatalog, SourceSearch), DbError> {
-    let SearchSourceParts { catalog, state, failure, failure_status, error_detail, found } = part;
+    let SearchSourceParts { catalog, state, failure, failure_status, error_detail } = part;
     let part = match state.as_str() {
         "off" => SourceSearch::Off,
         "not_configured" => SourceSearch::NotConfigured,
         "searching" => SourceSearch::Searching,
-        "done" => SourceSearch::Done {
-            found: u32::try_from(found).map_err(|_too_many| {
-                DbError::unreadable(format!("the count of a search's {catalog} part"), found)
-            })?,
-        },
+        "done" => SourceSearch::Done,
         "failed" => {
             SourceSearch::Failed(match (failure_of(failure, failure_status)?, error_detail) {
                 (Some(failure), None) => Failure::Lookup(failure),

@@ -158,8 +158,8 @@ async fn two_landings_on_one_run_both_stand() {
     assert_eq!(
         landed.sources,
         BTreeMap::from([
-            (LookupCatalog::MusicBrainz, SourceSearch::Done { found: 2 }),
-            (LookupCatalog::Discogs, SourceSearch::Done { found: 1 }),
+            (LookupCatalog::MusicBrainz, SourceSearch::Done),
+            (LookupCatalog::Discogs, SourceSearch::Done),
         ])
     );
     let ids = |results: Vec<MetadataResult>| {
@@ -258,7 +258,7 @@ async fn the_read_decides_where_the_search_stands() {
     assert_eq!(status().await, SearchStatus::NoMatches);
     assert_eq!(
         search_of(&tables, key).await.unwrap().source(LookupCatalog::MusicBrainz),
-        Some(&SourceSearch::Done { found: 0 })
+        Some(&SourceSearch::Done)
     );
 
     let (run, _) = start(&tables, key, &availability(On, NotConfigured)).await;
@@ -354,7 +354,7 @@ async fn a_retry_re_asks_only_the_failed_sources() {
     assert_eq!(query, search_query());
     assert_eq!(sources, vec![LookupCatalog::Discogs]);
     let search = search_of(&tables, key).await.expect("the retried search is in flight");
-    assert!(matches!(search.source(LookupCatalog::MusicBrainz), Some(SourceSearch::Done { .. })));
+    assert!(matches!(search.source(LookupCatalog::MusicBrainz), Some(SourceSearch::Done)));
     assert_eq!(search.source(LookupCatalog::Discogs), Some(&SourceSearch::Searching));
 
     assert!(
@@ -485,7 +485,7 @@ async fn switching_a_source_off_closes_its_part_of_every_search() {
 
     let search = search_of(&tables, answered).await.unwrap();
     assert_eq!(search.source(LookupCatalog::MusicBrainz), Some(&SourceSearch::Off));
-    assert!(matches!(search.source(LookupCatalog::Discogs), Some(SourceSearch::Done { .. })));
+    assert!(matches!(search.source(LookupCatalog::Discogs), Some(SourceSearch::Done)));
     assert_eq!(search.groups.len(), 1, "MusicBrainz's card is gone");
     let search = search_of(&tables, searching).await.unwrap();
     assert_eq!(search.source(LookupCatalog::MusicBrainz), Some(&SourceSearch::Off));
