@@ -283,6 +283,30 @@ struct PictureTilesTests {
     }
 }
 
+extension PictureTilesTests {
+    @Test(
+        "A double-tap goes to the picture's own pixels when they reach past twice its fitted size"
+    )
+    func doubleTapGoesToThePicturesPixels() {
+        // 6000 pixels over 600 points on a Retina screen, 1200 pixels across.
+        #expect(grid.doubleTapZoom(backingScale: 2) == 5)
+    }
+
+    @Test(
+        "A double-tap goes to twice the fitted size when the picture's own pixels reach less"
+    )
+    func doubleTapGoesToTwiceTheFit() {
+        // Fitted 2000 points wide on a Retina screen, the 6000 pixels reach
+        // one and a half times the fitted size.
+        let wide = PictureTileGrid(
+            tiles: Self.tiles,
+            size: CGSize(width: 2000, height: 1333),
+            copyPixels: 4000
+        )
+        #expect(wide.doubleTapZoom(backingScale: 2) == 2)
+    }
+}
+
 final class TileReads: Sendable {
     private let asks = Counter()
     private let startedLog = CallLog<PictureTileKey>()

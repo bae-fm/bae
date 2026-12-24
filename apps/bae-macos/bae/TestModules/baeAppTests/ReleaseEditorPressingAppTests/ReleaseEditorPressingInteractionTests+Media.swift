@@ -246,20 +246,10 @@ extension ReleaseEditorPressingInteractionTests {
         try await EditorFixture.open(
             handle: EditorMedia.handle(tileLevels: EditorMedia.tiles)
         ) { run in
-            try await EditorFixture.openEditor(in: run)
-            let image = try await run.layerControl(
-                named: EditorMedia.back.name,
-                "the image in the release editor"
+            let (viewer, zoom) = try await EditorMedia.openZoomableLightbox(
+                in: run
             )
-            try run.press(image)
-            try await run.settled()
-            let picker = try #require(image.window.attachedSheet)
-            let viewer = try EditorMedia.lightbox(in: picker)
             let content = try #require(viewer.contentView)
-            let zoom = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? ZoomScrollView }.first
-            )
             let visible = zoom.documentVisibleRect
             try await run.focus(viewer)
             let over = try await run.overBudget(
@@ -283,10 +273,7 @@ extension ReleaseEditorPressingInteractionTests {
                     )
                 }
             }
-            let picture = BridgeCoverImageSource.releaseImage(
-                releaseId: EditorMedia.releaseId,
-                source: EditorMedia.back.source
-            )
+            let picture = EditorMedia.backPicture
             #expect(run.calls("pictureTiles") == ["\(picture)"])
             #expect(zoom.isZoomed)
             #expect(zoom.documentVisibleRect.width < visible.width)
@@ -298,6 +285,86 @@ extension ReleaseEditorPressingInteractionTests {
                 try run.layerWords(in: viewer).contains(EditorMedia.back.name)
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test(
+        "A double-click zooms the editor lightbox's picture to its own pixels about the point clicked, and another fits it again"
+    )
+    func doubleClickZoomsEditorLightbox() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.handle(tileLevels: EditorMedia.largeTiles)
+        ) { run in
+            let (viewer, zoom) = try await EditorMedia.openZoomableLightbox(
+                in: run
+            )
+            let picture = zoom.picture
+            let clicked = CGPoint(
+                x: picture.bounds.width * 0.4,
+                y: picture.bounds.height * 0.4
+            )
+            let pointer = picture.convert(clicked, to: nil)
+            try await run.focus(viewer)
+            let over = try await run.overBudget(
+                .releaseEditor(.doubleClickEditorLightbox)
+            ) {
+                try EditorMedia.doubleClick(at: pointer, in: viewer)
+                try await run.settled(
+                    "the double-click to zoom to the picture's pixels"
+                ) { EditorMedia.showsOwnPixels(zoom) }
+            }
+            EditorMedia.expect(clicked, of: picture, isAt: pointer)
+            #expect(
+                run.calls("pictureTiles") == ["\(EditorMedia.backPicture)"]
+            )
+            #expect(
+                run.calls("pictureTile")
+                    .contains {
+                        $0.hasPrefix("\(EditorMedia.backPicture), ")
+                    }
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+            try EditorMedia.doubleClick(at: pointer, in: viewer)
+            try await run.settled("the second double-click to fit the picture")
+            { zoom.magnification == 1 }
+        }
+    }
+
+    @Test(
+        "A double-click before the picture's size arrives zooms to twice the fitted size, then to the picture's pixels"
+    )
+    func doubleClickBeforeTheSizeZoomsEditorLightbox() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.handle(tileLevels: EditorMedia.largeTiles)
+        ) { run in
+            let (viewer, zoom) = try await EditorMedia.openZoomableLightbox(
+                in: run
+            )
+            let picture = zoom.picture
+            let clicked = CGPoint(
+                x: picture.bounds.width * 0.4,
+                y: picture.bounds.height * 0.4
+            )
+            let pointer = picture.convert(clicked, to: nil)
+            try await run.focus(viewer)
+
+            try EditorMedia.doubleClick(at: pointer, in: viewer)
+            // The wait hands on no answer, so the levels stay in the fake.
+            try await Wait.until(
+                "the double-click to zoom to twice the fit",
+                notices: [
+                    Wait.Notice(
+                        NSView.boundsDidChangeNotification,
+                        of: zoom.contentView
+                    )
+                ]
+            ) { zoom.magnification == 2 }
+
+            try await run.settled("the picture to grow to its own pixels") {
+                EditorMedia.showsOwnPixels(zoom)
+            }
+            EditorMedia.expect(clicked, of: picture, isAt: pointer)
         }
     }
 
@@ -353,6 +420,21 @@ enum EditorMedia {
             BridgeTileLevel(width: 1024, height: 1024, columns: 2, rows: 2),
             BridgeTileLevel(width: 512, height: 512, columns: 1, rows: 1),
         ]
+    )
+    /// A picture whose own pixels reach past twice its fitted size in the
+    /// test's window.
+    static let largeTiles = BridgePictureTiles(
+        tileEdge: 512,
+        levels: [
+            BridgeTileLevel(width: 4096, height: 4096, columns: 8, rows: 8),
+            BridgeTileLevel(width: 2048, height: 2048, columns: 4, rows: 4),
+            BridgeTileLevel(width: 1024, height: 1024, columns: 2, rows: 2),
+            BridgeTileLevel(width: 512, height: 512, columns: 1, rows: 1),
+        ]
+    )
+    static let backPicture = BridgeCoverImageSource.releaseImage(
+        releaseId: releaseId,
+        source: back.source
     )
     static let openingCover = BridgeImageRef(
         id: releaseId,
@@ -449,6 +531,61 @@ enum EditorMedia {
         try #require(
             picker.childWindows?.first { $0 is NSPanel && $0.isVisible },
             "The selected picture should appear in a visible lightbox."
+        )
+    }
+
+    /// Opens the back image of the release editor in the lightbox, and returns
+    /// the lightbox's window and the view that zooms its picture.
+    @MainActor
+    static func openZoomableLightbox(in run: HarnessWindow) async throws
+        -> (NSWindow, ZoomScrollView)
+    {
+        try await EditorFixture.openEditor(in: run)
+        let image = try await run.layerControl(
+            named: back.name,
+            "the image in the release editor"
+        )
+        try run.press(image)
+        try await run.settled()
+        let picker = try #require(image.window.attachedSheet)
+        let viewer = try lightbox(in: picker)
+        let content = try #require(viewer.contentView)
+        let zoom = try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? ZoomScrollView }.first
+        )
+        return (viewer, zoom)
+    }
+
+    /// A double click at `point` in `window`'s coordinates.
+    @MainActor
+    static func doubleClick(at point: NSPoint, in window: NSWindow) throws {
+        for count in 1...2 {
+            try HostedInput.click(at: point, in: window, count: count)
+        }
+    }
+
+    /// Whether `zoom` shows one pixel of `largeTiles`' picture on each screen
+    /// pixel.
+    @MainActor
+    static func showsOwnPixels(_ zoom: ZoomScrollView) -> Bool {
+        guard let window = zoom.window else { return false }
+        let shown = zoom.picture.convert(zoom.picture.bounds, to: nil).width
+        let pixels = CGFloat(largeTiles.levels[0].width)
+        return abs(shown * window.backingScaleFactor - pixels) < 1
+    }
+
+    /// Expects `point` of `picture` under `pointer`, a point of its window.
+    @MainActor
+    static func expect(
+        _ point: CGPoint,
+        of picture: ZoomedPictureView,
+        isAt pointer: NSPoint
+    ) {
+        let shown = picture.convert(point, to: nil)
+        #expect(
+            abs(shown.x - pointer.x) < 1 && abs(shown.y - pointer.y) < 1,
+            "the point clicked at \(pointer) moved to \(shown)"
         )
     }
 

@@ -271,14 +271,13 @@ public final class IosZoomScrollView: UIScrollView, UIGestureRecognizerDelegate 
     // MARK: The double-tap and the tap off the picture
 
     /// The zoom a double-tap goes to: one picture pixel for each screen
-    /// pixel, or twice the fitted size when that is less than twice, and
-    /// twice the fitted size until the levels say how far the pixels reach.
+    /// pixel, or twice the fitted size when that is more, and twice the
+    /// fitted size until the levels say how far the pixels reach.
     private var doubleTapZoom: CGFloat {
         guard let grid = picture.grid, let backing = picture.backingScale,
             picture.bounds.width > 0
-        else { return 2 }
-        let own = CGFloat(grid.tiles.levels[0].width) / (picture.bounds.width * backing)
-        return min(max(2, own), maximumZoomScale)
+        else { return PictureTileGrid.leastDoubleTapZoom }
+        return grid.doubleTapZoom(backingScale: backing)
     }
 
     /// Zoom to `doubleTapZoom`, keeping `point` (in the picture's points)
@@ -448,9 +447,7 @@ final class IosZoomedPictureView: UIView {
     /// both the picture's levels and the screen are known.
     private func updateZoomLimit() {
         guard let grid, let backingScale, bounds.width > 0 else { return }
-        let reach =
-            CGFloat(grid.tiles.levels[0].width) / (bounds.width * backingScale)
-        maxZoom = max(2, reach * 2)
+        maxZoom = max(2, grid.ownPixelZoom(backingScale: backingScale) * 2)
         tiles.drawLevelsOfDetail(above: Int(ceil(log2(maxZoom))))
     }
 }

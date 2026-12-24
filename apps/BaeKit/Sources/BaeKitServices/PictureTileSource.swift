@@ -27,10 +27,26 @@ public struct PictureTileGrid: Equatable {
     public let size: CGSize
     public let copyPixels: Int
 
+    /// The least zoom a double-tap or double-click goes to, twice the fitted
+    /// size, and the zoom it goes to before the picture's size is known.
+    public static let leastDoubleTapZoom: CGFloat = 2
+
     public init(tiles: BridgePictureTiles, size: CGSize, copyPixels: Int) {
         self.tiles = tiles
         self.size = size
         self.copyPixels = copyPixels
+    }
+
+    /// The zoom at which one pixel of the picture covers one pixel of a
+    /// screen that draws `backingScale` pixels for each point.
+    public func ownPixelZoom(backingScale: CGFloat) -> CGFloat {
+        CGFloat(tiles.levels[0].width) / (size.width * backingScale)
+    }
+
+    /// The zoom a double-tap or double-click goes to: to the picture's own
+    /// pixels, or to twice the fitted size when that is more.
+    public func doubleTapZoom(backingScale: CGFloat) -> CGFloat {
+        max(Self.leastDoubleTapZoom, ownPixelZoom(backingScale: backingScale))
     }
 
     /// The level a view draws at `scale` pixels per point: the smallest one

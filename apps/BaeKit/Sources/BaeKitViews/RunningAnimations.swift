@@ -2,6 +2,10 @@ import BaeKit
 import BaeKitStore
 import SwiftUI
 
+#if os(macOS)
+    import AppKit
+#endif
+
 /// Runs `body` with `animation`, as `withAnimation` does, and calls
 /// `completion` once the animation is logically complete. A debug build
 /// counts the animation from its start until SwiftUI removes it
@@ -42,20 +46,40 @@ public func commitCountedTransaction(
     completion: @escaping @MainActor () -> Void
 ) {
     #if DEBUG
-        RunningAnimations.transactionCommits()
+        RunningAnimations.motionStarts()
     #endif
     CATransaction.begin()
     CATransaction.setCompletionBlock {
         MainActor.assumeIsolated {
             completion()
             #if DEBUG
-                RunningAnimations.transactionEnded()
+                RunningAnimations.motionEnded()
             #endif
         }
     }
     body()
     CATransaction.commit()
 }
+
+#if os(macOS)
+    /// Runs `changes` in an AppKit animation group, in which a view's
+    /// animator moves what it changes. A debug build counts the group until
+    /// AppKit ends it (`RunningAnimations`), so a test that waits for the app
+    /// to settle also waits until the view stands still.
+    @MainActor
+    public func runCountedAnimationGroup(_ changes: () -> Void) {
+        #if DEBUG
+            RunningAnimations.motionStarts()
+        #endif
+        NSAnimationContext.runAnimationGroup { _ in
+            changes()
+        } completionHandler: {
+            #if DEBUG
+                MainActor.assumeIsolated { RunningAnimations.motionEnded() }
+            #endif
+        }
+    }
+#endif
 
 /// Runs `body` with `animation`, which repeats until its view goes, such as a
 /// placeholder's pulse. No count sees it, so it never keeps a test from
@@ -91,10 +115,11 @@ extension View {
 #if DEBUG
     /// The animations of the process that have not ended, which a test waits
     /// to reach zero before it reads what an interaction did: the SwiftUI
-    /// animations that SwiftUI has not yet removed, and the Core Animation
-    /// transactions whose completion has not yet run. Only
-    /// `withCountedAnimation`, `countedAnimation` and
-    /// `commitCountedTransaction` change it.
+    /// animations that SwiftUI has not yet removed, the Core Animation
+    /// transactions whose completion has not yet run, and the AppKit
+    /// animation groups that AppKit has not yet ended. Only
+    /// `withCountedAnimation`, `countedAnimation`,
+    /// `commitCountedTransaction` and `runCountedAnimationGroup` change it.
     public enum RunningAnimations {
         private static let running = Recorded(0)
 
@@ -102,14 +127,14 @@ extension View {
         public static var count: Int { running.value }
 
         /// Counts a Core Animation transaction from its commit until its
-        /// completion has run (`transactionEnded`).
-        static func transactionCommits() {
+        /// completion has run, or an AppKit animation group from its start
+        /// until AppKit ends it (`motionEnded`).
+        static func motionStarts() {
             running.change { $0 += 1 }
         }
 
-        /// The completion of a transaction that `transactionCommits` counted
-        /// has run.
-        static func transactionEnded() {
+        /// What `motionStarts` counted has ended.
+        static func motionEnded() {
             running.change { $0 -= 1 }
         }
 

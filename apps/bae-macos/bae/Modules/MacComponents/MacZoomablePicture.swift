@@ -2,17 +2,21 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitViews
 import OSLog
 import SwiftUI
 import VisionKit
 
 private let logger = Logger.bae("MacZoomablePicture")
 
-/// The lightbox's picture, which the person pinches to zoom and scrolls to
-/// pan. It shows the copy decoded to fit the stage, and once zoomed past it
-/// draws the picture from the tiles core cuts, asking for those on screen
-/// at the level the zoom needs. Live Text reads what is on screen: the
-/// fitted copy's text at rest, and the visible tiles' once zoomed.
+/// The lightbox's picture, which the person pinches or double-clicks to zoom
+/// and scrolls to pan. A double-click zooms to the picture's own pixels, or to
+/// twice the fitted size when that is more, about the point clicked, and back
+/// to the fitted size while zoomed. It shows the copy decoded to fit the
+/// stage, and once zoomed past it draws the picture from the tiles core cuts,
+/// asking for those on screen at the level the zoom needs. Live Text reads
+/// what is on screen: the fitted copy's text at rest, and the visible tiles'
+/// once zoomed.
 struct MacZoomablePicture: NSViewRepresentable {
     /// The picture as core names it for its tiles; nil for one that no
     /// viewer zooms.
@@ -111,13 +115,15 @@ struct MacZoomablePicture: NSViewRepresentable {
             )
             self.source = source
             view.picture.tiles.source = source
+            view.requestLevels = { source.readLevels() }
             let center = NotificationCenter.default
             observers = [
                 center.addObserver(
                     forName: NSScrollView.willStartLiveMagnifyNotification,
                     object: view,
                     queue: .main
-                ) { _ in
+                ) { [weak view] _ in
+                    MainActor.assumeIsolated { view?.personPinched() }
                     source.readLevels()
                 },
                 center.addObserver(
@@ -204,10 +210,14 @@ struct MacZoomablePicture: NSViewRepresentable {
 
 /// The scroll view that zooms the picture: it keeps the picture centred
 /// while it is smaller than the stage and fits it to the stage at rest.
-final class ZoomScrollView: NSScrollView {
+final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     let picture: ZoomedPictureView
     var clickedBeside: () -> Void = {}
+    var requestLevels: () -> Void = {}
     private let aspect: CGSize
+    /// The point of the picture a double-click zoomed about before the
+    /// picture's size was known, while that zoom still waits for the size.
+    private var zoomAwaitingSize: CGPoint?
 
     init(fit: DecodedImage) {
         picture = ZoomedPictureView(fit: fit)
@@ -222,6 +232,15 @@ final class ZoomScrollView: NSScrollView {
         maxMagnification = ZoomedPictureView.zoomBeforeLevels
         usesPredominantAxisScrolling = false
         documentView = picture
+        let doubleClick = NSClickGestureRecognizer(
+            target: self,
+            action: #selector(doubleClicked(_:))
+        )
+        doubleClick.numberOfClicksRequired = 2
+        // A single click and the start of a drag reach the views at once.
+        doubleClick.delaysPrimaryMouseButtonEvents = false
+        doubleClick.delegate = self
+        addGestureRecognizer(doubleClick)
     }
 
     @available(*, unavailable)
@@ -282,6 +301,67 @@ final class ZoomScrollView: NSScrollView {
     func levelsArrived(_ tiles: BridgePictureTiles) {
         picture.levelsArrived(tiles)
         maxMagnification = picture.maxZoom
+        if let point = zoomAwaitingSize {
+            zoomAwaitingSize = nil
+            zoom(to: doubleClickZoom, about: point)
+        }
+    }
+
+    // MARK: The double-click and the pinch
+
+    /// Live Text recognizes clicks over the picture, which would otherwise
+    /// fail the double-click's recognizer at the first click.
+    func gestureRecognizer(
+        _: NSGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith _: NSGestureRecognizer
+    ) -> Bool {
+        true
+    }
+
+    /// A pinch replaces the zoom that a double-click still waits to make.
+    func personPinched() {
+        zoomAwaitingSize = nil
+    }
+
+    /// The zoom a double-click goes to: one picture pixel for each screen
+    /// pixel, or twice the fitted size when that is more, and twice the
+    /// fitted size until the levels say how far the pixels reach.
+    private var doubleClickZoom: CGFloat {
+        guard let grid = picture.grid, let backing = picture.backingScale
+        else { return PictureTileGrid.leastDoubleTapZoom }
+        return grid.doubleTapZoom(backingScale: backing)
+    }
+
+    /// Zoom to `scale` with animation, keeping `point` (in the picture's
+    /// points) where it is on screen.
+    private func zoom(to scale: CGFloat, about point: CGPoint) {
+        let center = contentView.convert(point, from: picture)
+        runCountedAnimationGroup {
+            animator().setMagnification(scale, centeredAt: center)
+        }
+    }
+
+    /// Zoom into the picture about the point clicked, or back to the fitted
+    /// size while zoomed. A picture with no tiles does not zoom, and `mouseUp`
+    /// handles a click beside the picture.
+    @objc
+    private func doubleClicked(_ click: NSClickGestureRecognizer) {
+        let point = click.location(in: picture)
+        guard allowsMagnification, picture.bounds.contains(point) else {
+            return
+        }
+        // Live Text selects a word on a double-click; the zoom replaces that.
+        picture.clearTextSelection()
+        zoomAwaitingSize = nil
+        guard !isZoomed else {
+            zoom(to: minMagnification, about: point)
+            return
+        }
+        if picture.grid == nil {
+            zoomAwaitingSize = point
+            requestLevels()
+        }
+        zoom(to: doubleClickZoom, about: point)
     }
 
     func tileArrived(_ key: PictureTileKey) {
@@ -407,10 +487,12 @@ final class ZoomedPictureView: NSView {
     /// both the picture's levels and the display are known.
     private func updateZoomLimit() {
         guard let grid, let backingScale, bounds.width > 0 else { return }
-        let reach =
-            CGFloat(grid.tiles.levels[0].width) / (bounds.width * backingScale)
-        maxZoom = max(2, reach * 2)
+        maxZoom = max(2, grid.ownPixelZoom(backingScale: backingScale) * 2)
         tiles.drawLevelsOfDetail(above: Int(ceil(log2(maxZoom))))
+    }
+
+    func clearTextSelection() {
+        overlay.resetSelection()
     }
 
     /// Show Live Text's reading of the picture's `area`.

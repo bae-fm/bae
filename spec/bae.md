@@ -5099,12 +5099,14 @@ picture and its tiles again; a picture with no bytes shows the same failure
 with Retry, and a picture file the device cannot decode shows it with no Retry; a bug in the viewer shows it with no Retry too,
 and goes to the bug report.
 A double-tap (a double-click on a computer) zooms the picture to 100%, one
-picture pixel for each screen pixel, about the point tapped; when 100% is less
-than twice the fitted size, it zooms to twice the fitted size. When core has not
-yet given the picture's size, iOS, Windows and Linux zoom to twice the fitted
-size at once and grow the picture to 100% once core gives it, and Android zooms
-once core gives it. A double-tap while zoomed returns the picture to the fitted
-size. Pinching zooms in and out, and on Windows and Linux so does turning the
+picture pixel for each screen pixel, about the point tapped; when 100% is
+less than twice the fitted size, it zooms to twice the fitted size. When
+core has not yet given the picture's size, the Mac, iOS, Windows and Linux
+zoom to twice the fitted size at once and grow the picture to 100% once core
+gives it, and Android zooms once core gives it. A double-tap while zoomed
+returns the picture to the fitted size. On desktops a double-click on text
+in the picture zooms too, and selects no word. Pinching zooms in and out,
+and on Windows and Linux so does turning the
 wheel with Ctrl held, about the pointer. On the Mac, iOS, Windows and Linux the
 zoom stops at twice 100%, or at twice the fitted size when that is more, and
 before core gives the picture's size at 8 times the fitted size. Android's pinch
@@ -10659,7 +10661,9 @@ build counts until the motion's completion has run: Core Animation runs the
 completion only once it next renders the moved layers, which can come well
 after the animations' end time, so the settled signal waits for the work the
 end does on a fast Mac and a slow one alike. The commit hook refuses a Core
-Animation completion that does not commit through the helper. A hosted test performs an
+Animation completion that does not commit through the helper. An AppKit
+animation, such as the Mac lightbox's zoom on a double-click, runs through a
+helper of its own, which a debug build counts until AppKit ends it. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
 interaction did. The Mac release editor test gives the fake the catalog's
 results and checks that the editor lists the release after the window settles.

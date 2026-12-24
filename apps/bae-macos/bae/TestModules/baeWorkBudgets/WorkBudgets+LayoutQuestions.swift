@@ -97,6 +97,7 @@ extension WorkBudgets {
         .releaseEditor(.openImageInEditor): 424,
         .releaseEditor(.advanceEditorLightbox): 4,
         .releaseEditor(.zoomEditorLightbox): 0,
+        .releaseEditor(.doubleClickEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 0,
         .releaseEditor(.readEditorDocument): 44,
         .releaseEditor(.closeEditorDocument): 0,

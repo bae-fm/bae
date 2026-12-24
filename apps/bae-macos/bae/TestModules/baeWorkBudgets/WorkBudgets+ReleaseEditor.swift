@@ -111,6 +111,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case advanceEditorLightbox
     /// Magnifying the lightbox shows a narrower region and requests its tiles.
     case zoomEditorLightbox
+    /// A double-click on the lightbox's picture zooms it about that point.
+    case doubleClickEditorLightbox
     case closeEditorLightbox
     /// A document in Files opens its text in the viewer.
     case readEditorDocument
