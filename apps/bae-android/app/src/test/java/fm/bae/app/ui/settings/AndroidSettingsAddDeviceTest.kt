@@ -8,12 +8,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.LocalBugReports
+import fm.bae.app.LocalErrorDisplays
+import fm.bae.app.NoErrorDisplays
 import fm.bae.app.fakecore.FakeAddDeviceStatusSubscription
 import fm.bae.app.fakecore.FakeSettings
+import fm.bae.app.fakecore.PullChannel
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,11 +28,16 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_settings.AddDeviceStatusSubscription
 import uniffi.bae_bridge_settings.BridgeAddDevice
 import uniffi.bae_bridge_settings.BridgeAddDeviceEnd
+import uniffi.bae_bridge_settings.BridgeAddDeviceRequest
+import uniffi.bae_bridge_settings.BridgeAddDeviceRequestInfo
 import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
+import uniffi.bae_bridge_settings.NoHandle
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 
 /**
- * While Add device shows the code it follows the pairing, says so once a new device is added, and ends the pairing
- * when it closes.
+ * While Add device shows the code it follows the pairing, says so once a new device is added, says why while it
+ * can't read the pairing's status, and ends the pairing when it closes.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -40,12 +49,16 @@ class AndroidSettingsAddDeviceTest {
     private class PairingSettings : FakeSettings() {
         val adding = BridgeAddDevice(id = "pairing-1", code = "CVP1 CODE", qrText = "CVP1-CODE")
         var followed: String? = null
+
+        /** What following the pairing throws, or null when it starts. */
+        var followFailure: BridgeException? = null
         var subscription: FakeAddDeviceStatusSubscription? = null
         val ended = mutableListOf<String>()
 
         override suspend fun addDevice() = adding
 
         override fun followAddDevice(pairing: String): AddDeviceStatusSubscription {
+            followFailure?.let { throw it }
             followed = pairing
             return FakeAddDeviceStatusSubscription().also { subscription = it }
         }
@@ -57,19 +70,52 @@ class AndroidSettingsAddDeviceTest {
         }
     }
 
-    @Test
-    fun theDialogSaysWhenThePersonsNewDeviceIsAddedAndEndsThePairingWhenItCloses() {
-        val settings = PairingSettings()
-        var shown by mutableStateOf(true)
+    private var shown by mutableStateOf(true)
+
+    /** Shows the dialog over [settings] until it is dismissed or [shown] goes false. */
+    private fun showDialog(settings: PairingSettings) {
         compose.setContent {
             TestTheme {
-                CompositionLocalProvider(LocalBugReports provides BugReports()) {
+                CompositionLocalProvider(
+                    LocalBugReports provides BugReports(),
+                    LocalErrorDisplays provides NoErrorDisplays,
+                ) {
                     if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
         compose.waitForIdle()
-        val statuses = checkNotNull(settings.subscription) { "the dialog follows the pairing" }.pulls
+    }
+
+    /** Shows the dialog over [settings], and returns the status reads of the pairing it follows. */
+    private fun followedStatuses(settings: PairingSettings): PullChannel<BridgeAddDeviceStatus> {
+        showDialog(settings)
+        return checkNotNull(settings.subscription) { "the dialog follows the pairing" }.pulls
+    }
+
+    private fun PullChannel<BridgeAddDeviceStatus>.hand(status: BridgeAddDeviceStatus) {
+        deliver(status)
+        compose.waitForIdle()
+    }
+
+    private fun PullChannel<BridgeAddDeviceStatus>.failRead() {
+        fail(READ_FAILURE)
+        compose.waitForIdle()
+    }
+
+    /** The dialog says why the status can't be read, offering nothing but Done. */
+    private fun assertSaysWhy() {
+        compose.onNodeWithText(FAILED_LINE).assertIsDisplayed()
+        compose.onNodeWithText("Done").assertIsDisplayed()
+        compose.onNodeWithText("Copy code").assertDoesNotExist()
+        compose.onNodeWithText("Add").assertDoesNotExist()
+        compose.onNodeWithText("Decline").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDialogSaysWhenThePersonsNewDeviceIsAddedAndEndsThePairingWhenItCloses() {
+        val settings = PairingSettings()
+        val statuses = followedStatuses(settings)
         assertEquals("the dialog follows the pairing its code came with", settings.adding.id, settings.followed)
 
         // The live read's first value: no request has come yet.
@@ -92,16 +138,7 @@ class AndroidSettingsAddDeviceTest {
     @Test
     fun closingTheDialogStopsItsStatusBeforeItEndsThePairing() {
         val settings = PairingSettings()
-        var shown by mutableStateOf(true)
-        compose.setContent {
-            TestTheme {
-                CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
-                }
-            }
-        }
-        compose.waitForIdle()
-        val statuses = checkNotNull(settings.subscription).pulls
+        val statuses = followedStatuses(settings)
         statuses.deliver(BridgeAddDeviceStatus.Waiting(request = null))
         compose.waitForIdle()
 
@@ -117,17 +154,7 @@ class AndroidSettingsAddDeviceTest {
 
     @Test
     fun aForgottenPairingSaysItsCodeHasEnded() {
-        val settings = PairingSettings()
-        compose.setContent {
-            TestTheme {
-                CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AndroidSettingsAddDevice(settings = settings, onDismiss = {})
-                }
-            }
-        }
-        compose.waitForIdle()
-        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Forgotten)
-        compose.waitForIdle()
+        followedStatuses(PairingSettings()).hand(BridgeAddDeviceStatus.Forgotten)
         compose.onNodeWithText("This code has ended").assertIsDisplayed()
         compose.onNodeWithText("Choose Add device again for a new one.").assertIsDisplayed()
     }
@@ -137,17 +164,7 @@ class AndroidSettingsAddDeviceTest {
         end: BridgeAddDeviceEnd,
         vararg lines: String,
     ) {
-        val settings = PairingSettings()
-        compose.setContent {
-            TestTheme {
-                CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AndroidSettingsAddDevice(settings = settings, onDismiss = {})
-                }
-            }
-        }
-        compose.waitForIdle()
-        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(end))
-        compose.waitForIdle()
+        followedStatuses(PairingSettings()).hand(BridgeAddDeviceStatus.Ended(end))
         lines.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
         compose.onNodeWithText("Done").assertIsDisplayed()
     }
@@ -169,18 +186,79 @@ class AndroidSettingsAddDeviceTest {
 
     @Test
     fun aDeclinedPairingClosesTheDialog() {
-        val settings = PairingSettings()
-        var shown by mutableStateOf(true)
-        compose.setContent {
-            TestTheme {
-                CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
-                }
-            }
-        }
-        compose.waitForIdle()
-        checkNotNull(settings.subscription).pulls.deliver(BridgeAddDeviceStatus.Ended(BridgeAddDeviceEnd.Declined))
-        compose.waitForIdle()
+        followedStatuses(PairingSettings()).hand(BridgeAddDeviceStatus.Ended(BridgeAddDeviceEnd.Declined))
         assertTrue("a declined pairing closes the dialog", !shown)
+    }
+
+    @Test
+    fun aFailedReadTakesTheCodesPlaceUntilTheStatusReadsAgain() {
+        val statuses = followedStatuses(PairingSettings())
+        statuses.hand(BridgeAddDeviceStatus.Waiting(request = null))
+
+        statuses.failRead()
+        assertSaysWhy()
+
+        statuses.hand(BridgeAddDeviceStatus.Waiting(request = null))
+        compose.onNodeWithText("Copy code").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(FAILED_LINE).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedReadTakesTheRequestsPlace() {
+        val statuses = followedStatuses(PairingSettings())
+        statuses.hand(BridgeAddDeviceStatus.Waiting(request = addDeviceRequest()))
+        compose.onNodeWithText("Add").assertIsDisplayed()
+
+        statuses.failRead()
+        assertSaysWhy()
+        compose.onNodeWithText("412 778").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedReadTakesThePlaceOfTheDeviceBeingAdded() {
+        val statuses = followedStatuses(PairingSettings())
+        statuses.hand(BridgeAddDeviceStatus.Approved(deviceName = "New Phone"))
+        compose.onNodeWithText("Adding New Phone…").assertIsDisplayed()
+
+        statuses.failRead()
+        assertSaysWhy()
+        compose.onNodeWithText("Adding New Phone…").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedReadLeavesTheAddedDeviceShowing() {
+        val statuses = followedStatuses(PairingSettings())
+        statuses.hand(BridgeAddDeviceStatus.Ended(BridgeAddDeviceEnd.Added(name = "New Phone")))
+
+        statuses.failRead()
+        compose.onNodeWithText("New Phone added").assertIsDisplayed()
+        compose.onNodeWithText(FAILED_LINE).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPairingThatCannotBeFollowedSaysWhyAndEndsWhenTheDialogCloses() {
+        val settings = PairingSettings()
+        settings.followFailure = READ_FAILURE
+
+        showDialog(settings)
+        assertSaysWhy()
+        assertEquals("the pairing stays while the dialog is open", emptyList<String>(), settings.ended)
+
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        assertEquals("closing the dialog ends the pairing", listOf(settings.adding.id), settings.ended)
+    }
+
+    /** A new device's request, as core hands it on. */
+    private fun addDeviceRequest() =
+        object : BridgeAddDeviceRequest(NoHandle) {
+            override fun info() = BridgeAddDeviceRequestInfo(deviceName = "New Phone", confirmation = "412 778")
+        }
+
+    private companion object {
+        val READ_FAILURE = BridgeException.Diagnostic(BridgeErrorCategory.Network, "offline")
+
+        /** The line [NoErrorDisplays] gives a bridge error. */
+        const val FAILED_LINE = "failed"
     }
 }

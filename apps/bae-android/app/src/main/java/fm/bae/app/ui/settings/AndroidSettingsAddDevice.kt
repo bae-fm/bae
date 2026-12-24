@@ -19,12 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
+import fm.bae.app.LocalErrorDisplays
 import fm.bae.app.R
-import fm.bae.app.displayError
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDialog
@@ -54,7 +53,7 @@ import uniffi.bae_bridge_shared.BridgeException
 
 private val logger = BaeLogger("bae.AndroidSettingsAddDevice")
 
-/** What Add device shows of a pairing's status, as plain values. */
+/** What Add device shows of a pairing, as plain values. */
 sealed interface AddDeviceFace {
     /** The code to scan or type: no request has come. */
     data object Code : AddDeviceFace
@@ -86,9 +85,40 @@ sealed interface AddDeviceFace {
 
     /** coven no longer holds the pairing: the dialog says its code has ended, as for an expired one. */
     data object Forgotten : AddDeviceFace
+
+    /** The pairing's status can't be read: the dialog says why, until a read of the status answers. */
+    data class Unreadable(
+        val error: DisplayError,
+    ) : AddDeviceFace
 }
 
-fun BridgeAddDeviceStatus.face(): AddDeviceFace =
+/**
+ * What Add device shows for the last [status] a read gave, null before the first, and for [readFailure], why the
+ * read since then failed. The failure takes the place of each step a later status can move on from.
+ */
+private fun addDeviceFace(
+    status: BridgeAddDeviceStatus?,
+    readFailure: DisplayError?,
+): AddDeviceFace {
+    val face = status?.face() ?: AddDeviceFace.Code
+    if (readFailure == null) return face
+    return when (face) {
+        AddDeviceFace.Code,
+        is AddDeviceFace.Request,
+        is AddDeviceFace.Adding,
+        is AddDeviceFace.Unreadable,
+        -> AddDeviceFace.Unreadable(readFailure)
+
+        is AddDeviceFace.Added,
+        AddDeviceFace.Declined,
+        AddDeviceFace.Expired,
+        AddDeviceFace.Refused,
+        AddDeviceFace.Forgotten,
+        -> face
+    }
+}
+
+private fun BridgeAddDeviceStatus.face(): AddDeviceFace =
     when (this) {
         is BridgeAddDeviceStatus.Waiting -> {
             request?.info()?.let { AddDeviceFace.Request(it.deviceName, it.confirmation) } ?: AddDeviceFace.Code
@@ -112,16 +142,37 @@ fun BridgeAddDeviceStatus.face(): AddDeviceFace =
         }
     }
 
+/** What [runPairing] reports of the pairing it runs. */
+private sealed interface PairingReport {
+    /** The pairing started, with the code a new device takes. */
+    data class Started(
+        val pairing: BridgeAddDevice,
+    ) : PairingReport
+
+    /** The pairing didn't start. */
+    data class NotStarted(
+        val failure: BridgeException,
+    ) : PairingReport
+
+    /** A read of the pairing's status answered. */
+    data class Read(
+        val status: BridgeAddDeviceStatus,
+    ) : PairingReport
+
+    /** Following the pairing, or a read of its status, failed. */
+    data class ReadFailed(
+        val failure: BridgeException,
+    ) : PairingReport
+}
+
 /**
- * Runs one pairing until the caller is cancelled: starts it, passes its code to [onStarted] and each status it
- * follows in [scope] to [onStatus], and on cancellation ends it, whatever its status.
+ * Runs one pairing until the caller is cancelled: starts it, follows its status in [scope], passes each
+ * [PairingReport] to [report], and on cancellation ends it, whatever its status.
  */
 private suspend fun runPairing(
     settings: BridgeSettingsInterface,
     scope: CoroutineScope,
-    onStarted: (BridgeAddDevice) -> Unit,
-    onStatus: (BridgeAddDeviceStatus) -> Unit,
-    onFailure: (BridgeException) -> Unit,
+    report: (PairingReport) -> Unit,
 ) {
     val started =
         try {
@@ -130,24 +181,29 @@ private suspend fun runPairing(
             throw e
         } catch (e: BridgeException) {
             logger.error("Failed to start the pairing", e)
-            onFailure(e)
+            report(PairingReport.NotStarted(e))
             return
         }
-    onStarted(started)
-    val following =
-        ScreenSubscription(
-            settings.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
-            scope,
-            onValue = onStatus,
-            onError = { failure ->
-                logger.error("Following the pairing failed", failure)
-                onFailure(failure)
-            },
-        )
+    report(PairingReport.Started(started))
+    var following: ScreenSubscription<BridgeAddDeviceStatus>? = null
     try {
+        following =
+            ScreenSubscription(
+                settings.followAddDevice(started.id).let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = { report(PairingReport.Read(it)) },
+                onError = { failure ->
+                    logger.error("Reading the pairing's status failed", failure)
+                    report(PairingReport.ReadFailed(failure))
+                },
+            )
+        awaitCancellation()
+    } catch (e: BridgeException) {
+        logger.error("Following the pairing failed", e)
+        report(PairingReport.ReadFailed(e))
         awaitCancellation()
     } finally {
-        following.stop()
+        following?.stop()
         withContext(NonCancellable) {
             try {
                 settings.endAddDevice(started.id)
@@ -163,42 +219,61 @@ private suspend fun runPairing(
  * code shows as a QR the new device scans and as text to type there instead.
  * While it shows the code, it follows the pairing's status: a new device's
  * request replaces the code with the number to compare, and once the device
- * is in the dialog says so. Closing it ends the pairing.
+ * is in the dialog says so. While the status can't be read, the dialog says why
+ * until it reads again. Closing it ends the pairing.
  */
 @Composable
 fun AndroidSettingsAddDevice(
     settings: BridgeSettingsInterface,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
+    val errors = LocalErrorDisplays.current
     val scope = rememberScreenScope()
     var adding by remember { mutableStateOf<BridgeAddDevice?>(null) }
     var status by remember { mutableStateOf<BridgeAddDeviceStatus?>(null) }
+    var readFailure by remember { mutableStateOf<DisplayError?>(null) }
+    // Why the pairing didn't start, or why adding or declining a request failed.
     var error by remember { mutableStateOf<DisplayError?>(null) }
 
-    // A cancellation shows nothing: the dialog stays on its spinner or code.
-    fun show(failure: BridgeException) {
-        val shown = context.displayError(failure)
+    // A cancellation shows nothing: the dialog stays as it is.
+    fun show(
+        failure: BridgeException,
+        keep: (DisplayError) -> Unit,
+    ) {
+        val shown = errors.display(failure)
         if (shown == null) {
             logger.debug("adding a device was cancelled; nothing shows")
         } else {
-            error = shown
+            keep(shown)
         }
     }
 
     LaunchedEffect(Unit) {
-        runPairing(
-            settings,
-            scope,
-            onStarted = { adding = it },
-            onStatus = { status = it },
-            onFailure = ::show,
-        )
+        runPairing(settings, scope) { report ->
+            when (report) {
+                is PairingReport.Started -> {
+                    adding = report.pairing
+                }
+
+                is PairingReport.NotStarted -> {
+                    show(report.failure) { error = it }
+                }
+
+                is PairingReport.Read -> {
+                    status = report.status
+                    readFailure = null
+                }
+
+                is PairingReport.ReadFailed -> {
+                    show(report.failure) { readFailure = it }
+                }
+            }
+        }
     }
 
     // Derived, so that the dialog runs again only when what it shows changes: a status that asks nothing shows the
     // code.
-    val face = remember { derivedStateOf { status?.face() ?: AddDeviceFace.Code } }
+    val face = remember { derivedStateOf { addDeviceFace(status, readFailure) } }
 
     fun request() = (status as? BridgeAddDeviceStatus.Waiting)?.request
 
@@ -211,7 +286,7 @@ fun AndroidSettingsAddDevice(
                 throw e
             } catch (e: BridgeException) {
                 logger.error("Deciding on the request failed", e)
-                show(e)
+                show(e) { error = it }
             }
         }
     }
@@ -232,9 +307,10 @@ fun AndroidSettingsAddDevice(
 
 /**
  * The dialog body, by where the pairing is: a new device's request, to add
- * when its screen shows the number; the name of the device that was added;
- * or until then the code in [adding] to scan or type, a spinner while it
- * starts, and any [error].
+ * when its screen shows the number, with any [error] from answering it; the
+ * name of the device that was added; why its status can't be read; or until
+ * then the code in [adding] to scan or type, a spinner while it starts, and
+ * [error] in the spinner's place when it can't start.
  */
 @Composable
 fun AddDeviceDialogContent(
@@ -348,6 +424,10 @@ private fun AddDeviceBody(
                 AndroidSpinner(text = stringResource(R.string.add_device_adding, shownFace.name))
             }
 
+            shownFace is AddDeviceFace.Unreadable -> {
+                AndroidNotice(shownFace.error, look = NoticeLook.QUIET)
+            }
+
             code != null -> {
                 // Copy and Share hand out the code to type; the QR code holds the key
                 // on S3, so a device that scans it asks for none.
@@ -358,13 +438,13 @@ private fun AddDeviceBody(
                 )
             }
 
-            failure == null -> {
+            failure != null -> {
+                AndroidNotice(failure, look = NoticeLook.QUIET)
+            }
+
+            else -> {
                 AndroidSpinner(text = stringResource(R.string.add_device_making_code))
             }
-        }
-        failure?.let {
-            Spacer(modifier = Modifier.height(ThemeSpace.related))
-            AndroidNotice(it, look = NoticeLook.QUIET)
         }
     }
 }
