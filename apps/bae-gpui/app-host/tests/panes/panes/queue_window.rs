@@ -216,7 +216,6 @@ impl QueueWindow {
                     let images = Arc::new(FakeImages::new(host.line.clone()));
                     let actions = TrackActionsFixture::new(
                         handle,
-                        host,
                         preset,
                         pane.stack.clone(),
                         pane.theme.clone(),

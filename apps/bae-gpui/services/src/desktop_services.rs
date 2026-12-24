@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeHost, BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds,
-    BridgeSettings, BridgeSync, BridgeTransfers, BugReporter, ImportFastValueStream,
-    TransfersFastValueStream,
+    AppHandle, BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeSettings,
+    BridgeSync, BridgeTransfers, BugReporter, ImportFastValueStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_services::{
-    ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
-    LibrarySessionHandle, ReleaseEditor, StorageManagerReads, StorageReads, Sync,
+    ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibrarySessionHandle,
+    ReleaseEditor, StorageManagerReads, StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream};
 
@@ -30,8 +29,6 @@ use crate::{
 /// Save as, the import flow's calls, and the rating systems and the library name that Settings
 /// shows.
 pub trait DesktopServices: LibrarySessionHandle {
-    /// The host, which makes a new save preset.
-    type Host: LibraryHost<Handle = Self>;
     type Outputs: OutputCalls;
     type Automation: Automation;
     type SubsonicServer: SubsonicServer;
@@ -55,7 +52,7 @@ pub trait DesktopServices: LibrarySessionHandle {
     fn storage_manager_reads(&self, reporter: Arc<dyn BugReporter>) -> StorageManagerReads;
     /// The release editor's commands that move releases between this device and the cloud.
     fn release_editor(&self) -> Arc<Self::ReleaseEditor>;
-    fn outputs(&self, host: Arc<Self::Host>) -> Arc<Self::Outputs>;
+    fn outputs(&self) -> Arc<Self::Outputs>;
     fn automation(&self) -> Arc<Self::Automation>;
     fn subsonic(&self) -> Arc<Self::SubsonicServer>;
     fn export(&self) -> Arc<Self::Export>;
@@ -66,7 +63,6 @@ pub trait DesktopServices: LibrarySessionHandle {
 }
 
 impl DesktopServices for AppHandle {
-    type Host = BridgeHost;
     type Outputs = AppHandleOutputs;
     type Automation = BridgeSettings;
     type SubsonicServer = BridgeSettings;
@@ -126,8 +122,8 @@ impl DesktopServices for AppHandle {
         self.transfers()
     }
 
-    fn outputs(&self, host: Arc<BridgeHost>) -> Arc<AppHandleOutputs> {
-        Arc::new(AppHandleOutputs::new(self.transfers(), AppHandle::settings(self), host))
+    fn outputs(&self) -> Arc<AppHandleOutputs> {
+        Arc::new(AppHandleOutputs::new(self.transfers(), AppHandle::settings(self)))
     }
 
     fn automation(&self) -> Arc<BridgeSettings> {

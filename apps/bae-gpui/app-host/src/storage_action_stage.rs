@@ -20,8 +20,8 @@ use bae_gpui_bae_kit_views::{
     focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_fake_core::{
-    fake_config, FakeAppHandle, FakeAppHandleDownloads, FakeAppHandleSync, FakeBridgeHost,
-    FakeLibrary, FakeOutputs, FakeReleaseEditor, FakeStorage, RecordedCall,
+    fake_config, FakeAppHandle, FakeAppHandleDownloads, FakeAppHandleSync, FakeLibrary,
+    FakeOutputs, FakeReleaseEditor, FakeStorage, RecordedCall,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -88,7 +88,6 @@ pub fn panels_into(panels: &OpenPanels) -> ChooseFolder {
 pub struct RunnerParts<'a> {
     pub release_editor: Arc<FakeReleaseEditor>,
     pub handle: Arc<FakeAppHandle>,
-    pub host: Arc<FakeBridgeHost>,
     pub config: Entity<BridgeConfig>,
     /// Where the runner keeps the output folder.
     pub preferences: &'a Path,
@@ -104,7 +103,7 @@ pub struct RunnerParts<'a> {
 
 /// The storage actions over the fake library `handle`.
 pub fn runner(parts: RunnerParts, cx: &mut App) -> Runner {
-    let outputs = parts.handle.outputs(parts.host);
+    let outputs = parts.handle.outputs();
     StorageActionRunner::new(
         parts.release_editor,
         LibrarySessionHandle::sync(parts.handle.as_ref()),
@@ -167,7 +166,6 @@ impl Actions {
         let mut release_editor = FakeReleaseEditor::new(line);
         script(&mut library, &mut release_editor);
         let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();
-        let host = stage.app.host.clone();
         let preferences = tempfile::tempdir().unwrap();
         let panels = Rc::new(RefCell::new(Vec::new()));
         let choose_folder = panels_into(&panels);
@@ -191,7 +189,6 @@ impl Actions {
                     let parts = RunnerParts {
                         release_editor: Arc::new(release_editor),
                         handle,
-                        host,
                         config: config.clone(),
                         preferences: preferences.path(),
                         choose_folder,

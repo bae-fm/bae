@@ -296,7 +296,6 @@ impl PersonStage {
                     alert,
                     unanswered,
                     app,
-                    host,
                     preset,
                     Rc::new(|_, _, _, _, _| None),
                     stack.clone(),

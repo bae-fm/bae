@@ -176,8 +176,10 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
 
     /// Adds the format that core makes, and opens its sheet once core has saved it.
     fn add_format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let strings = self.parts.strings.read(cx);
-        let write = self.outputs.update(cx, |outputs, cx| outputs.add_new_save_preset(strings, cx));
+        let strings = self.parts.strings.clone();
+        let write = self
+            .outputs
+            .update(cx, |outputs, cx| outputs.add_new_save_preset(strings.read(cx), cx));
         let mut sent = self.parts.command();
         let report = self.parts.report.clone();
         let window_handle = window.window_handle();

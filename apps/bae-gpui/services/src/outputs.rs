@@ -1,9 +1,9 @@
 use std::{future::Future, path::Path, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    path_bytes, strings::Strings, BridgeError, BridgeHost, BridgeSaveChoiceRow,
-    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSavePresetWrite, BridgeSettings, BridgeTransfers,
+    path_bytes, strings::Strings, BridgeError, BridgeSaveChoiceRow, BridgeSaveFilenamePiece,
+    BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
+    BridgeSettings, BridgeTransfers,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use gpui::{Context, EventEmitter};
@@ -89,20 +89,15 @@ pub trait OutputCalls: Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
 }
 
-/// [`OutputCalls`] on the open library, over the calls of its transfers, its settings and its host.
+/// [`OutputCalls`] on the open library, over the calls of its transfers and its settings.
 pub struct AppHandleOutputs {
     transfers: Arc<BridgeTransfers>,
     settings: Arc<BridgeSettings>,
-    host: Arc<BridgeHost>,
 }
 
 impl AppHandleOutputs {
-    pub(crate) fn new(
-        transfers: Arc<BridgeTransfers>,
-        settings: Arc<BridgeSettings>,
-        host: Arc<BridgeHost>,
-    ) -> Self {
-        Self { transfers, settings, host }
+    pub(crate) fn new(transfers: Arc<BridgeTransfers>, settings: Arc<BridgeSettings>) -> Self {
+        Self { transfers, settings }
     }
 }
 

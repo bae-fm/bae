@@ -32,12 +32,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut App,
     ) -> Option<Entity<GpuiSettingsWindow>>
     where
-        H::Handle: DesktopServices<Host = H> + LibraryCalls,
+        H::Handle: LibraryCalls,
     {
         let services = self.lifecycle.services.as_ref()?;
         let service = self.lifecycle.service.as_ref()?;
         let settings = service.settings_window(
-            services.host.clone(),
             self.strings.clone(),
             services.restore.clone(),
             theme,
@@ -68,7 +67,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut Context<Self>,
     ) -> Entity<GpuiStorageWindow>
     where
-        H::Handle: DesktopServices<Host = H> + LibraryCalls + ImageCore,
+        H::Handle: LibraryCalls + ImageCore,
     {
         let reporter = self.reporter.clone();
         let app = StorageWindowApp {
@@ -79,9 +78,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             report_bug: Rc::new(move |bug| reporter.report("Storage Manager", bug)),
         };
         let view = cx.new(|cx| GpuiStorageWindow::new(app, window, cx));
-        let (Some(services), Some(service)) =
-            (self.lifecycle.services.as_ref(), self.lifecycle.service.as_ref())
-        else {
+        let Some(service) = self.lifecycle.service.as_ref() else {
             return view;
         };
         let root = cx.weak_entity();
@@ -95,14 +92,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
             }
         });
-        service.open_in_storage_window(
-            &view,
-            services.host.clone(),
-            open_settings,
-            choose_folder,
-            window,
-            cx,
-        );
+        service.open_in_storage_window(&view, open_settings, choose_folder, window, cx);
         view
     }
 }

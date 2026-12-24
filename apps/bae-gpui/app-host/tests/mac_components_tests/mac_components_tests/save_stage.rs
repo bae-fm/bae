@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset,
 };
-use bae_gpui_bae_kit_services::PreparedLibrary;
+use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::{SaveFormatPicker, SaveFormatPickerParts};
@@ -123,7 +123,7 @@ impl Saving {
         library.album_writes.suggested_name = Some(Ok("04 Low Tide Hours".into()));
         commands(&mut library.album_writes);
         let handle = stage.app.host.prepared(Arc::new(library)).open(false).unwrap();
-        let calls = handle.outputs(stage.app.host.clone());
+        let calls = handle.outputs();
         let outputs = stage.app.cx.new(|_| Outputs::new(calls));
         let last_used = stage.app.cx.new(|_| last);
         stage.app.settle().unwrap();

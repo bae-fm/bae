@@ -278,10 +278,10 @@ impl<H: DesktopServices> AppService<H> {
         }
     }
 
-    /// The library's [`Outputs`], whose new save formats `host` makes.
-    fn outputs(&self, host: Arc<H::Host>, cx: &mut App) -> Entity<Outputs<H::Outputs>> {
+    /// The library's [`Outputs`].
+    fn outputs(&self, cx: &mut App) -> Entity<Outputs<H::Outputs>> {
         let outputs = self.outputs.get_or_init(|| {
-            let calls = self.shared.handle().outputs(host);
+            let calls = self.shared.handle().outputs();
             cx.new(|_| Outputs::new(calls))
         });
         outputs.clone()
@@ -485,7 +485,6 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
     /// `theme` is.
     pub(super) fn settings_window(
         &self,
-        host: Arc<H::Host>,
         strings: Entity<Strings>,
         restore: Entity<GpuiRestorePreference>,
         theme: Entity<GpuiWindowTheme>,
@@ -510,7 +509,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             network_names,
             self.reporter.clone(),
         );
-        let outputs = self.outputs(host, cx);
+        let outputs = self.outputs(cx);
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
@@ -538,18 +537,17 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
 }
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
-    /// Show this library in the Storage Manager's `view`, which `window` shows. `host` makes
-    /// a new save preset, `open_settings` shows Settings and `choose_folder` a folder panel.
+    /// Show this library in the Storage Manager's `view`, which `window` shows. `open_settings`
+    /// shows Settings and `choose_folder` a folder panel.
     pub(super) fn open_in_storage_window(
         &self,
         view: &Entity<GpuiStorageWindow>,
-        host: Arc<H::Host>,
         open_settings: WindowAction,
         choose_folder: ChooseFolder,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let outputs = self.outputs(host, cx);
+        let outputs = self.outputs(cx);
         let handle = self.shared.handle();
         let config_store = self.shared.config_store();
         let inspector = handle.clone();

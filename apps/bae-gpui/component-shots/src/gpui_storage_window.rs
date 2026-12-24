@@ -8,7 +8,7 @@ use bae_gpui_fake_core::{fake_config, FakeReleaseEditor};
 use bae_gpui_fixtures::storage::StorageBoard;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
-    settings_navigation::SettingsNavigation, ui_store::UiStore,
+    outputs::Outputs, settings_navigation::SettingsNavigation, ui_store::UiStore,
 };
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_manager::{
@@ -122,7 +122,7 @@ fn draw(board: Option<fn() -> StorageBoard>, window: &mut Window, cx: &mut App) 
             release_editor: std::sync::Arc::new(FakeReleaseEditor::new(library.host.line.clone())),
             sync: LibrarySessionHandle::sync(handle.as_ref()),
             downloads: handle.downloads(),
-            outputs: handle.outputs(library.host.clone()),
+            outputs: cx.new(|_| Outputs::new(handle.outputs())),
             config: cx.new(|_| fake_config("storage")),
             last_save_preset: cx.new(|_| save_preset),
             time_zone,

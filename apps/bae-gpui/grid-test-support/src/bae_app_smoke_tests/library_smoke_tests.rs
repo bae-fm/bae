@@ -125,7 +125,7 @@ impl SmokePage {
             cx,
         );
         let playback = cx.new(|cx| PlaybackStore::new(buffered, unanswered.clone(), fail, cx));
-        let outputs = handle.outputs(self.host.clone());
+        let outputs = handle.outputs();
         let format = BridgeSavePreset {
             id: "flac".into(),
             name: "FLAC".into(),

@@ -77,7 +77,7 @@ pub(super) fn pauses(cx: &mut App) -> QueuePauses {
     let host = Arc::new(FakeBridgeHost::device_with_a_library());
     let handle =
         host.prepared(host.libraries[0].clone()).open(false).expect("the fake library opens");
-    let outputs = handle.outputs(host);
+    let outputs = handle.outputs();
     QueuePauses::new(
         LibrarySessionHandle::sync(handle.as_ref()),
         handle.downloads(),

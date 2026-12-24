@@ -789,7 +789,6 @@ impl ImageCore for FakeAppHandle {
 }
 
 impl DesktopServices for FakeAppHandle {
-    type Host = FakeBridgeHost;
     type Outputs = crate::outputs::FakeOutputs;
     type Automation = FakeSettings;
     type SubsonicServer = FakeSettings;
@@ -841,7 +840,7 @@ impl DesktopServices for FakeAppHandle {
         Arc::new(crate::FakeReleaseEditor::new(self.settings.line.clone()))
     }
 
-    fn outputs(&self, _: Arc<FakeBridgeHost>) -> Arc<Self::Outputs> {
+    fn outputs(&self) -> Arc<Self::Outputs> {
         Arc::new(crate::outputs::FakeOutputs::new(self.settings.clone()))
     }
 

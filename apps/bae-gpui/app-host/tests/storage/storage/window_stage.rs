@@ -166,7 +166,6 @@ impl WindowStage {
         let library = FakeLibrary::new("storage");
         let save_preset = library.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(library)).open(false).unwrap();
-        let host = window.app.host.clone();
         let count = UnansweredCount::default();
         let awaited = count.clone();
         window.app.also_await(move |_| awaited.value());
@@ -225,7 +224,7 @@ impl WindowStage {
                         release_editor,
                         sync: LibrarySessionHandle::sync(handle.as_ref()),
                         downloads: handle.downloads(),
-                        outputs: cx.new(|_| Outputs::new(handle.outputs(host))),
+                        outputs: cx.new(|_| Outputs::new(handle.outputs())),
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
                         time_zone,

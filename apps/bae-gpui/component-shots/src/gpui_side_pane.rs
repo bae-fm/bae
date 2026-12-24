@@ -200,7 +200,7 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
             cx,
         )
     });
-    let calls = handle.outputs(Arc::new(host));
+    let calls = handle.outputs();
     let save_as = TrackSaveAs {
         export: handle.export(),
         outputs: cx.new(|_| Outputs::new(calls)),

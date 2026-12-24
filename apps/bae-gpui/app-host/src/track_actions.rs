@@ -14,8 +14,7 @@ use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PlaybackStore};
 use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::{
-    FakeAlbumCommands, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakeOutputs, FakeStream,
-    OwedAnswers,
+    FakeAlbumCommands, FakeAppHandle, FakeLibrary, FakeOutputs, FakeStream, OwedAnswers,
 };
 use bae_gpui_library_kit::ListedTrackActions;
 use bae_gpui_services::{
@@ -47,7 +46,6 @@ impl TrackActionsFixture {
     /// in `theme`, over the library `handle`.
     pub fn new(
         handle: Arc<FakeAppHandle>,
-        host: Arc<FakeBridgeHost>,
         preset: BridgeSavePreset,
         stack: Entity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
@@ -60,7 +58,7 @@ impl TrackActionsFixture {
         let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
         let unanswered = UnansweredCount::default();
         let no_file: ChooseSaveFile = Rc::new(|_, _, _, _, _| None);
-        Self::over(ui, alert, unanswered, handle, host, preset, no_file, stack, theme, cx)
+        Self::over(ui, alert, unanswered, handle, preset, no_file, stack, theme, cx)
     }
 
     /// The actions on `ui`, whose errors `alert` shows, over the library `handle`. They count
@@ -71,7 +69,6 @@ impl TrackActionsFixture {
         alert: Entity<AppErrorAlert>,
         unanswered: UnansweredCount,
         handle: Arc<FakeAppHandle>,
-        host: Arc<FakeBridgeHost>,
         preset: BridgeSavePreset,
         choose_file: ChooseSaveFile,
         stack: Entity<Presentations>,
@@ -101,7 +98,7 @@ impl TrackActionsFixture {
                 cx,
             )
         });
-        let calls = handle.outputs(host);
+        let calls = handle.outputs();
         let save_as = TrackSaveAs {
             export: handle.export(),
             outputs: cx.new(|_| Outputs::new(calls)),

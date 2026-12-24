@@ -155,7 +155,6 @@ impl Stage {
                 view.update(cx, |page, window, cx| {
                     let actions = TrackActionsFixture::new(
                         handle,
-                        host,
                         preset,
                         page.stack.clone(),
                         page.theme.clone(),

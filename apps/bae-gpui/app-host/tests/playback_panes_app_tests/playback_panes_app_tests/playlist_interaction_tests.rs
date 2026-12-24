@@ -233,7 +233,6 @@ impl Stage {
                     );
                     let services = TrackActionsFixture::new(
                         handle,
-                        host,
                         preset,
                         pane.stack.clone(),
                         pane.theme.clone(),

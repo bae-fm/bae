@@ -228,15 +228,8 @@ impl BarWindow {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            let library = TrackActionsFixture::new(
-                handle,
-                host,
-                preset,
-                stack.clone(),
-                theme.clone(),
-                window,
-                cx,
-            );
+            let library =
+                TrackActionsFixture::new(handle, preset, stack.clone(), theme.clone(), window, cx);
             let unanswered = UnansweredCount::default();
             let followed = follow_playback(
                 sources,

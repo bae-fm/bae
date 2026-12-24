@@ -11,15 +11,15 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, ThemeSpace},
+    theme::ThemeSpace,
     BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
     BridgeSavePresetWrite, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
 use bae_gpui_bae_kit_views::{
     control::Control, pop_up_entries, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
-    EntitySheet, FailedReadNotice, GpuiButton, GpuiPopUpButton, GpuiRow, NoticeLook, PopUpChoose,
-    PopUpEntry, PopUpOption, WindowAction,
+    EntitySheet, FailedReadNotice, GpuiButton, GpuiPopUpButton, GpuiRow, PopUpChoose, PopUpEntry,
+    PopUpOption, WindowAction,
 };
 use bae_gpui_components::{
     BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiSheet, GpuiSheetFooter,
@@ -559,8 +559,6 @@ impl<C: OutputCalls> Render for SavePresetEditor<C> {
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
                     id: "save-format-read-failed",
-                    title: None,
-                    look: NoticeLook::Quiet(Default::default()),
                     error,
                     retry: Rc::new(move |_, cx| {
                         drop(target.update(cx, |editor, cx| editor.follow(cx)));

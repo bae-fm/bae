@@ -41,7 +41,7 @@ async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
         let strings = cx.new(|_| bae_gpui_app_host::test_strings::english());
         let root = cx.focus_handle();
         let stack = cx.new(|cx| Presentations::new(root, theme.clone(), strings, true, window, cx));
-        let fixture = TrackActionsFixture::new(handle, host, preset, stack, theme, window, cx);
+        let fixture = TrackActionsFixture::new(handle, preset, stack, theme, window, cx);
         cx.subscribe(&fixture.playback_store, move |_, _, event: &QueueItemsAdded, _| {
             added.borrow_mut().push(event.0.get())
         })

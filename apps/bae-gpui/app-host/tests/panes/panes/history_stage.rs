@@ -171,7 +171,6 @@ impl Stage {
                     let TrackActionsFixture { actions, ui, library, unanswered, .. } =
                         TrackActionsFixture::new(
                             handle.clone(),
-                            host,
                             preset,
                             pane.stack.clone(),
                             pane.theme.clone(),

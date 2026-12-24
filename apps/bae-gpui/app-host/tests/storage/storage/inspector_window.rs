@@ -21,7 +21,7 @@ use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{FakeAppHandle, FakeLibrary, FakeOutbox, FakeStorage, FakeStream};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
-    ui_store::UiStore,
+    outputs::Outputs, ui_store::UiStore,
 };
 use bae_gpui_storage_manager::{
     GpuiStorageInspector, StorageInspectorCommands, StorageInspectorServices,
@@ -116,7 +116,7 @@ impl InspectorTest {
         });
         let downloads = app.cx.new(|_| DownloadStore::default());
         let outputs = app.cx.new(|_| OutputStore::default());
-        let calls = DesktopServices::outputs(handle.as_ref(), app.host.clone());
+        let calls = DesktopServices::outputs(handle.as_ref());
         let output_calls = app.cx.new(|_| Outputs::new(calls));
         let commands = StorageInspectorCommands::new(
             LibrarySessionHandle::sync(handle.as_ref()),

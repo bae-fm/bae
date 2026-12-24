@@ -48,7 +48,7 @@ impl ServiceTest {
 
     /// The library's export queue and save formats, as a screen calls them.
     fn outputs(&self, cx: &mut TestAppContext) -> Entity<Outputs<FakeOutputs>> {
-        let calls = self.handle.outputs(self.host.clone());
+        let calls = self.handle.outputs();
         cx.new(|_| Outputs::new(calls))
     }
 

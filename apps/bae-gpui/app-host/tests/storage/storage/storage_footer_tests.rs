@@ -56,9 +56,8 @@ impl Footer {
         let errors = Rc::new(RefCell::new(Vec::new()));
         let unanswered = UnansweredCount::default();
         let (handle, refused, count) = (library.clone(), errors.clone(), unanswered.clone());
-        let calls_host = host.clone();
         let mut test = ComponentWindow::open_in(FakeApp::open(screen).await, move |_, cx| {
-            let calls = handle.outputs(calls_host);
+            let calls = handle.outputs();
             let pauses = QueuePauses::new(
                 LibrarySessionHandle::sync(handle.as_ref()),
                 handle.downloads(),

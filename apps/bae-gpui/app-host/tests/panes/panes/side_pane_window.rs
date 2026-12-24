@@ -185,7 +185,6 @@ impl SidePaneWindow {
                     );
                     let services = TrackActionsFixture::new(
                         handle,
-                        host,
                         preset,
                         root.stack.clone(),
                         root.theme.clone(),

@@ -181,7 +181,6 @@ fn page_parts(
         alert.clone(),
         unanswered.clone(),
         hosted.handle.clone(),
-        hosted.core.clone(),
         preset,
         Rc::new(move |_, name, answer, _, _| {
             saves.borrow_mut().push((name, answer));
@@ -203,7 +202,6 @@ fn page_parts(
         RunnerParts {
             release_editor: Arc::new(FakeReleaseEditor::new(hosted.core.line.clone())),
             handle: hosted.handle.clone(),
-            host: hosted.core.clone(),
             config: config.clone(),
             preferences: &wiring.preferences,
             choose_folder: storage_action_stage::panels_into(&wiring.panels),

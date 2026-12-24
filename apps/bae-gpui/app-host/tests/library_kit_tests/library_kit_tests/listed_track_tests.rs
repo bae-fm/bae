@@ -216,7 +216,6 @@ impl Stage {
                         ..
                     } = TrackActionsFixture::new(
                         handle,
-                        host,
                         preset,
                         stage.stack.clone(),
                         stage.theme.clone(),
