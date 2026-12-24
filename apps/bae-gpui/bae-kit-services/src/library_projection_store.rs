@@ -49,8 +49,8 @@ struct Playlists {
     reads: [ScreenSubscription; 5],
     list: LibraryProjectionState<Vec<BridgePlaylistListRow>>,
     targets: LibraryProjectionState<Vec<BridgePlaylistCard>>,
-    count: LibraryProjectionState<u64>,
-    target_count: LibraryProjectionState<u64>,
+    list_empty: LibraryProjectionState<bool>,
+    targets_empty: LibraryProjectionState<bool>,
     permission: LibraryProjectionState<BridgeCanCreatePlaylist>,
     shown: Option<String>,
     head_read: DetailReader<BridgePlaylistHead>,
@@ -66,8 +66,8 @@ impl Playlists {
             reads: std::array::from_fn(|_| ScreenSubscription::default()),
             list: LibraryProjectionState::default(),
             targets: LibraryProjectionState::default(),
-            count: LibraryProjectionState::default(),
-            target_count: LibraryProjectionState::default(),
+            list_empty: LibraryProjectionState::default(),
+            targets_empty: LibraryProjectionState::default(),
             permission: LibraryProjectionState::default(),
             shown: None,
             head_read: DetailReader::default(),
@@ -312,8 +312,8 @@ macro_rules! playlist_states {
 playlist_states! {
     playlists, list, 0, PlaylistReads::playlist_rows => Vec<BridgePlaylistListRow>;
     playlist_add_targets, targets, 1, PlaylistReads::playlist_add_targets => Vec<BridgePlaylistCard>;
-    playlist_count, count, 2, |reads| PlaylistReads::playlist_count(reads, false) => u64;
-    playlist_add_target_count, target_count, 3, |reads| PlaylistReads::playlist_count(reads, true) => u64;
+    playlists_empty, list_empty, 2, |reads| PlaylistReads::playlists_empty(reads, false) => bool;
+    playlist_add_targets_empty, targets_empty, 3, |reads| PlaylistReads::playlists_empty(reads, true) => bool;
     can_create_playlist, permission, 4, PlaylistReads::can_create_playlist => BridgeCanCreatePlaylist;
 }
 

@@ -316,7 +316,7 @@ extension ShotScene {
             }
         return TrackPlaylistChoices(
             targets: cards,
-            targetCount: UInt64(cards.count),
+            targetsEmpty: false,
             canCreate: true,
             onAdd: { _, _ in },
             onNewPlaylist: { _ in }
@@ -327,7 +327,7 @@ extension ShotScene {
     /// so the menu ends in New playlist….
     private static let playlistChoices = TrackPlaylistChoices(
         targets: [],
-        targetCount: 0,
+        targetsEmpty: true,
         canCreate: true,
         onAdd: { _, _ in },
         onNewPlaylist: { _ in }

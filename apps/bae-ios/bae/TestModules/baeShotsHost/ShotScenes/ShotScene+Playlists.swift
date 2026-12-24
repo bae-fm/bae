@@ -83,12 +83,12 @@ extension ShotScene {
     private static func playlistsScreen(sheet: AnyView? = nil) -> ShotStage {
         let shot = ShotLibrary()
         let playlists = shot.awaited(PulledValues.fixed(BoardPlaylists.playlists))
-        let count = shot.awaited(PulledValues.fixed(UInt64(BoardPlaylists.playlists.count)))
+        let isEmpty = shot.awaited(PulledValues.fixed(BoardPlaylists.playlists.isEmpty))
         let canCreate = shot.awaited(PulledValues.fixed(true))
         shot.library = Library(
             playlistReads: PlaylistReads(
                 playlists: { playlists },
-                playlistCount: { _ in count },
+                playlistsEmpty: { _ in isEmpty },
                 canCreatePlaylist: { canCreate }
             )
         )

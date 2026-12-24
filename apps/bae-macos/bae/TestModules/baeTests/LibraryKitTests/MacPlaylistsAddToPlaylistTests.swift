@@ -37,7 +37,7 @@ struct MacPlaylistsAddToPlaylistTests {
     func offersNothingWithoutPlaylistsOrAProfile() {
         let unread = MacPlaylistsAddToPlaylist(
             targets: nil,
-            targetCount: nil,
+            targetsEmpty: nil,
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}
@@ -45,7 +45,7 @@ struct MacPlaylistsAddToPlaylistTests {
         #expect(unread.entries.isEmpty)
         let noProfile = MacPlaylistsAddToPlaylist(
             targets: [],
-            targetCount: 0,
+            targetsEmpty: true,
             canCreate: false,
             onAdd: { _ in },
             onNewPlaylist: {}
@@ -59,7 +59,7 @@ struct MacPlaylistsAddToPlaylistTests {
         var started = 0
         let menu = MacPlaylistsAddToPlaylist(
             targets: [summary("Late night"), summary("Running")],
-            targetCount: 2,
+            targetsEmpty: false,
             canCreate: true,
             onAdd: { added.append($0) },
             onNewPlaylist: { started += 1 }
@@ -85,7 +85,7 @@ struct MacPlaylistsAddToPlaylistTests {
     func offersNewAlone() {
         let menu = MacPlaylistsAddToPlaylist(
             targets: [],
-            targetCount: 0,
+            targetsEmpty: true,
             canCreate: true,
             onAdd: { _ in },
             onNewPlaylist: {}

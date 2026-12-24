@@ -14,13 +14,13 @@ import uniffi.bae_bridge_shared.BridgeException
  */
 class PlaylistListingStore(
     open: () -> PulledSubscription<List<BridgePlaylistListRow>>,
-    openCount: () -> PulledSubscription<ULong>,
+    openEmpty: () -> PulledSubscription<Boolean>,
     private val appContext: Context,
     private val errors: ErrorDisplays,
     scope: CoroutineScope,
 ) : BrowserPageState {
     private val values = LiveValueStore(open, scope)
-    private val counts = LiveValueStore(openCount, scope)
+    private val empties = LiveValueStore(openEmpty, scope)
 
     /** The rows of the last answer, or null while waiting or after a failure. */
     val playlists: List<BridgePlaylistListRow>? get() = values.value
@@ -28,11 +28,11 @@ class PlaylistListingStore(
     override val state: ListPageState
         get() {
             val rows = values.read
-            val count = counts.read
+            val empty = empties.read
             if (rows is LiveQueryState.Failed) return failed(rows.error, values::retry)
-            if (count is LiveQueryState.Failed) return failed(count.error, counts::retry)
-            if (rows is LiveQueryState.Answered && count is LiveQueryState.Answered) {
-                return ListPageState.Counted(count.value.toInt())
+            if (empty is LiveQueryState.Failed) return failed(empty.error, empties::retry)
+            if (rows is LiveQueryState.Answered && empty is LiveQueryState.Answered) {
+                return ListPageState.Listed(isEmpty = empty.value)
             }
             return ListPageState.Waiting
         }
@@ -74,17 +74,17 @@ class PlaylistListingStore(
 
     fun activate() {
         values.activate()
-        counts.activate()
+        empties.activate()
     }
 
     fun deactivate() {
         values.deactivate()
-        counts.deactivate()
+        empties.deactivate()
     }
 
     /** End both reads for every view, as when the library closes. */
     fun end() {
         values.end()
-        counts.end()
+        empties.end()
     }
 }

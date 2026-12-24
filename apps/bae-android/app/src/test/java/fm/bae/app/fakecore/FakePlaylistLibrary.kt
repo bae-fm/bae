@@ -12,9 +12,9 @@ import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
 import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
-import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
+import uniffi.bae_bridge_playlists.PlaylistsEmptySubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
@@ -85,8 +85,8 @@ internal sealed interface PlaylistCall {
 }
 
 /**
- * The playlists of a library, as the bridge's playlists area answers for the person who owns them all: the list, its
- * count, each playlist's head and entries. A call that changes a playlist changes what the fake holds and delivers
+ * The playlists of a library, as the bridge's playlists area answers for the person who owns them all: the list,
+ * whether it is empty, each playlist's head and entries. A call that changes a playlist changes what the fake holds and delivers
  * each read it reaches, once, when the read's value differs from the one it last delivered, as core's live queries do.
  * A play starts [player].
  */
@@ -104,7 +104,7 @@ internal class FakePlaylistLibrary(
             fixture.id to PlaylistRecord(fixture.id, fixture.name, fixture.sharing, fixture.trackIds.map { entry(track(it)) })
         }
     private val rowsRead = Delivery<List<BridgePlaylistListRow>>().also { it.publish(rows()) }
-    private val countRead = Delivery<ULong>().also { it.publish(playlists.size.toULong()) }
+    private val emptyRead = Delivery<Boolean>().also { it.publish(playlists.isEmpty()) }
 
     /** The calls the app made that change or play a playlist, in order. */
     val calls = mutableListOf<PlaylistCall>()
@@ -149,7 +149,7 @@ internal class FakePlaylistLibrary(
     /** Deliver each read the change reached. */
     private fun changed() {
         rowsRead.publish(rows())
-        countRead.publish(playlists.size.toULong())
+        emptyRead.publish(playlists.isEmpty())
         headReads.forEach { it.read.reload() }
         entryReads.forEach { it.read.reload() }
     }
@@ -176,8 +176,8 @@ internal class FakePlaylistLibrary(
     override fun subscribePlaylists(): PlaylistsSubscription =
         synchronized(lock) { FakePlaylistsSubscription(line).also { rowsRead.add(it::deliver) } }
 
-    override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription =
-        synchronized(lock) { FakePlaylistCountSubscription(line).also { countRead.add(it::deliver) } }
+    override fun subscribePlaylistsEmpty(own: Boolean): PlaylistsEmptySubscription =
+        synchronized(lock) { FakePlaylistsEmptySubscription(line).also { emptyRead.add(it::deliver) } }
 
     override fun subscribeCanCreatePlaylist(): CanCreatePlaylistSubscription =
         FakeCanCreatePlaylistSubscription(line).also { it.deliver(BridgeCanCreatePlaylist(canCreate = true)) }

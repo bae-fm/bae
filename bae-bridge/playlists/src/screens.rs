@@ -20,10 +20,11 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// The number of playlists in the requested listing.
-    PlaylistCountSubscription: LiveValues<u64> => u64,
+    /// Whether the requested listing has no playlist: a live query of its
+    /// own, beside the listing's rows.
+    PlaylistsEmptySubscription: LiveValues<bool> => bool,
     converted by std::convert::identity,
-    built by playlist_count
+    built by playlists_empty
 }
 
 pulled_read! {

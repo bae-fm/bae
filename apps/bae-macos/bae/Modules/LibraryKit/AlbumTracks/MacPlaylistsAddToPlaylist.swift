@@ -7,13 +7,13 @@ import BaeKitViews
 /// under.
 struct MacPlaylistsAddToPlaylist: MacMenuPart {
     let targets: [BridgePlaylistCard]?
-    let targetCount: UInt64?
+    let targetsEmpty: Bool?
     let canCreate: Bool
     let onAdd: (String) -> Void
     let onNewPlaylist: () -> Void
 
     var entries: [MacMenuEntry] {
-        guard let targets, let targetCount, canCreate else { return [] }
+        guard let targets, let targetsEmpty, canCreate else { return [] }
         var items: [MacMenuEntry] = targets.map { target in
             .item(
                 MacMenuItem(verbatim: target.name) {
@@ -21,7 +21,7 @@ struct MacPlaylistsAddToPlaylist: MacMenuPart {
                 }
             )
         }
-        if targetCount > 0 {
+        if !targetsEmpty {
             items.append(.divider)
         }
         items.append(.item(MacMenuItem("New playlist…") { onNewPlaylist() }))
@@ -34,20 +34,20 @@ struct MacPlaylistsAddToPlaylist: MacMenuPart {
 /// tracks the menu acts on, given in no order.
 public struct TrackPlaylistChoices {
     let targets: [BridgePlaylistCard]?
-    let targetCount: UInt64?
+    let targetsEmpty: Bool?
     let canCreate: Bool
     let onAdd: (_ trackIds: [String], _ playlistId: String) -> Void
     let onNewPlaylist: (_ trackIds: [String]) -> Void
 
     public init(
         targets: [BridgePlaylistCard]?,
-        targetCount: UInt64?,
+        targetsEmpty: Bool?,
         canCreate: Bool,
         onAdd: @escaping (_ trackIds: [String], _ playlistId: String) -> Void,
         onNewPlaylist: @escaping (_ trackIds: [String]) -> Void
     ) {
         self.targets = targets
-        self.targetCount = targetCount
+        self.targetsEmpty = targetsEmpty
         self.canCreate = canCreate
         self.onAdd = onAdd
         self.onNewPlaylist = onNewPlaylist
@@ -56,7 +56,7 @@ public struct TrackPlaylistChoices {
     /// Whether the menu offers what `other`'s offers: the same playlists,
     /// and a new playlist or not.
     public func offersTheSame(as other: TrackPlaylistChoices) -> Bool {
-        targets == other.targets && targetCount == other.targetCount
+        targets == other.targets && targetsEmpty == other.targetsEmpty
             && canCreate == other.canCreate
     }
 
@@ -64,7 +64,7 @@ public struct TrackPlaylistChoices {
     public static var none: TrackPlaylistChoices {
         TrackPlaylistChoices(
             targets: nil,
-            targetCount: nil,
+            targetsEmpty: nil,
             canCreate: false,
             onAdd: { _, _ in },
             onNewPlaylist: { _ in }

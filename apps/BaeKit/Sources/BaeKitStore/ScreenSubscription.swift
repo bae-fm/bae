@@ -304,7 +304,7 @@ extension MemberSubscription: PulledSubscription {}
 extension OpenInviteSubscription: PulledSubscription {}
 extension PlaylistsSubscription: PulledSubscription {}
 extension PlaylistAddTargetsSubscription: PulledSubscription {}
-extension PlaylistCountSubscription: PulledSubscription {}
+extension PlaylistsEmptySubscription: PulledSubscription {}
 extension CanCreatePlaylistSubscription: PulledSubscription {}
 extension PlaylistHeadSubscription: PulledSubscription {}
 extension PlaylistEntriesSubscription: PulledSubscription {}

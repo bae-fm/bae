@@ -12,6 +12,9 @@ use gpui::{App, Window};
 pub struct TrackPlaylistChoices {
     /// The person's own playlists, none before the library has read them.
     pub targets: Option<Vec<BridgePlaylistCard>>,
+    /// Whether the person has no playlist of their own, none before the library
+    /// has read it.
+    pub targets_empty: Option<bool>,
     /// Whether the person can make a playlist.
     pub can_create: bool,
 }
@@ -33,6 +36,7 @@ pub struct GpuiPlaylistsAddToPlaylist<'a> {
 impl GpuiPlaylistsAddToPlaylist<'_> {
     pub fn entry(&self, strings: &Strings) -> Option<MenuEntry> {
         let targets = self.choices.targets.as_ref().filter(|_| self.choices.can_create)?;
+        let targets_empty = self.choices.targets_empty?;
         let mut entries: Vec<MenuEntry> = targets
             .iter()
             .map(|target| {
@@ -43,7 +47,7 @@ impl GpuiPlaylistsAddToPlaylist<'_> {
                 }))
             })
             .collect();
-        if !targets.is_empty() {
+        if !targets_empty {
             entries.push(MenuEntry::Divider);
         }
         let new_playlist = self.new_playlist.clone();

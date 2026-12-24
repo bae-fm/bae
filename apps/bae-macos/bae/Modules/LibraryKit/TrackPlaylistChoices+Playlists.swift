@@ -18,7 +18,7 @@ extension TrackPlaylistChoices {
     ) -> TrackPlaylistChoices {
         TrackPlaylistChoices(
             targets: projections?.playlistAddTargets.value,
-            targetCount: projections?.playlistAddTargetCount.value,
+            targetsEmpty: projections?.playlistAddTargetsEmpty.value,
             canCreate: projections?.canCreatePlaylist.value == true,
             onAdd: { trackIds, playlistId in
                 addToPlaylist(

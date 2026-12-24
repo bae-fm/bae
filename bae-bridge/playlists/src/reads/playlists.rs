@@ -3,7 +3,7 @@
 use crate::types::{BridgePlaylistCover, BridgeSharing};
 use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits, BridgeMemberRef};
 use bae_members::profiles::Sharing;
-use bae_store::{exactly_one, DbError, Store};
+use bae_store::{DbError, Store};
 
 // The facts each playlist card shows.
 coven::fragment!(
@@ -27,7 +27,7 @@ coven::fragment!(
 "#
 );
 
-// The playlists a listing and its count use. Add to playlist lists only the
+// The playlists a listing and the read of whether it is empty use. Add to playlist lists only the
 // person's own playlists, and the sidebar uses ownership to allow drops.
 coven::fragment!(
     ListedPlaylistIds { playlist_id: sql, yours: sql },
@@ -71,20 +71,18 @@ coven::read!(
 "#
 );
 
-// The number of playlists in a listing.
+// Whether a listing has no playlist.
 coven::read!(
-    SidebarPlaylistCount { total: u64 },
+    SidebarPlaylistsEmpty { is_empty: bool },
     r#"
-    SELECT count(*) AS total
-    FROM @crate::reads::playlists::ListedPlaylistIds AS listed
+    SELECT NOT EXISTS (SELECT 1 FROM @crate::reads::playlists::ListedPlaylistIds) AS is_empty
 "#
 );
 
 coven::read!(
-    PlaylistAddTargetCount { total: u64 },
+    PlaylistAddTargetsEmpty { is_empty: bool },
     r#"
-    SELECT count(*) AS total
-    FROM @crate::reads::playlists::OwnPlaylistIds AS listed
+    SELECT NOT EXISTS (SELECT 1 FROM @crate::reads::playlists::OwnPlaylistIds) AS is_empty
 "#
 );
 
@@ -247,15 +245,14 @@ pub(crate) fn subscribe_playlist_add_targets(
         .process(|rows| rows.into_iter().map(|row| Ok(row.playlist.record()?)).collect())
 }
 
-pub(crate) fn subscribe_playlist_count(store: &Store, own: bool) -> coven::LiveQuery<u64, DbError> {
+pub(crate) fn subscribe_playlists_empty(
+    store: &Store,
+    own: bool,
+) -> coven::LiveQuery<bool, DbError> {
     if own {
-        store
-            .subscribe(PlaylistAddTargetCountParams {})
-            .process(|rows| Ok(exactly_one::<PlaylistAddTargetCountParams, _>(rows)?.total))
+        store.subscribe_row(PlaylistAddTargetsEmptyParams {}).process(|row| Ok(row.is_empty))
     } else {
-        store
-            .subscribe(SidebarPlaylistCountParams {})
-            .process(|rows| Ok(exactly_one::<SidebarPlaylistCountParams, _>(rows)?.total))
+        store.subscribe_row(SidebarPlaylistsEmptyParams {}).process(|row| Ok(row.is_empty))
     }
 }
 

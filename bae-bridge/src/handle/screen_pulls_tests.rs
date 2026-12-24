@@ -204,12 +204,12 @@ fn each_pull_answers_at_once_with_the_creator_s_profile() {
     );
     let playlists = handle.playlists().subscribe_playlists();
     assert!(pull_until(&handle, || Box::pin(playlists.clone().next()), |_| true).is_empty());
-    let playlist_count = handle.playlists().subscribe_playlist_count(false);
-    assert_eq!(pull_until(&handle, || Box::pin(playlist_count.clone().next()), |_| true), 0);
+    let playlists_empty = handle.playlists().subscribe_playlists_empty(false);
+    assert!(pull_until(&handle, || Box::pin(playlists_empty.clone().next()), |_| true));
     let targets = handle.playlists().subscribe_playlist_add_targets();
     assert!(pull_until(&handle, || Box::pin(targets.clone().next()), |_| true).is_empty());
-    let target_count = handle.playlists().subscribe_playlist_count(true);
-    assert_eq!(pull_until(&handle, || Box::pin(target_count.clone().next()), |_| true), 0);
+    let targets_empty = handle.playlists().subscribe_playlists_empty(true);
+    assert!(pull_until(&handle, || Box::pin(targets_empty.clone().next()), |_| true));
 
     handle.runtime.block_on(name.clone().cancel()).unwrap();
     assert!(matches!(

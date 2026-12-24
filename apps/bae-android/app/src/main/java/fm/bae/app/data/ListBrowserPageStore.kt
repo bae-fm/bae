@@ -65,7 +65,7 @@ abstract class ListBrowserPageStore<Parameter, Row>(
             reads == null -> ListPageState.Waiting
             failure != null -> failedFor(failure)
             count == null -> ListPageState.Waiting
-            else -> ListPageState.Counted(count.rows.toInt())
+            else -> ListPageState.Listed(isEmpty = count.rows.toInt() == 0)
         }
     }
 

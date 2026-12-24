@@ -182,7 +182,7 @@ extension ShotScene {
                     ? projections.playlistHead.delivered
                         && projections.playlistEntries.delivered
                     : projections.playlists.delivered
-                        && projections.playlistsAreEmpty.delivered
+                        && projections.playlistsEmpty.delivered
                         && projections.canCreatePlaylist.delivered)
         }
     }

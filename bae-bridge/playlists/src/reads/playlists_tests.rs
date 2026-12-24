@@ -60,10 +60,7 @@ async fn a_playlists_summary_comes_counted_with_its_row() {
     playlist("Empty", &[]).await;
 
     let listing = query_matching(&mut subscribe_playlists(library.store()), |_| true).await;
-    assert_eq!(
-        query_matching(&mut subscribe_playlist_count(library.store(), false), |_| true).await,
-        3
-    );
+    assert_eq!(listing.len(), 3);
     let summary = async |name: &str| {
         let id = listing.iter().find(|row| row.playlist.name == name).unwrap().playlist.id.clone();
         let mut head = subscribe_playlist_head(library.store(), Some(id));
@@ -140,13 +137,13 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
 
     let mut listing = subscribe_playlists(library.store());
     let mut targets = subscribe_playlist_add_targets(library.store());
-    let mut list_count = subscribe_playlist_count(library.store(), false);
-    let mut target_count = subscribe_playlist_count(library.store(), true);
+    let mut list_empty = subscribe_playlists_empty(library.store(), false);
+    let mut targets_empty = subscribe_playlists_empty(library.store(), true);
     let mut can_create = subscribe_can_create_playlist(library.store());
     assert!(query_matching(&mut listing, |_| true).await.is_empty());
     assert!(query_matching(&mut targets, |_| true).await.is_empty());
-    assert_eq!(query_matching(&mut list_count, |_| true).await, 0);
-    assert_eq!(query_matching(&mut target_count, |_| true).await, 0);
+    assert!(query_matching(&mut list_empty, |_| true).await);
+    assert!(query_matching(&mut targets_empty, |_| true).await);
     assert!(query_matching(&mut can_create, |_| true).await.can_create);
 
     let id = library
@@ -164,8 +161,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert!(row.yours);
     assert_eq!(summary.track_count.count, 2);
     assert_eq!(query_matching(&mut targets, |targets| !targets.is_empty()).await[0].id, summary.id);
-    query_matching(&mut list_count, |count| *count == 1).await;
-    query_matching(&mut target_count, |count| *count == 1).await;
+    query_matching(&mut list_empty, |empty| !empty).await;
+    query_matching(&mut targets_empty, |empty| !empty).await;
     let shown = page_matching(&mut head, |head| head.is_some()).await.unwrap();
     assert_eq!(&shown.summary.card, summary);
     assert_eq!(shown.summary.owner.member, robin.id.0.to_string());
@@ -283,8 +280,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     page_matching(&mut head, |head| head.is_none()).await;
     query_matching(&mut listing, Vec::is_empty).await;
     query_matching(&mut targets, Vec::is_empty).await;
-    query_matching(&mut list_count, |count| *count == 0).await;
-    query_matching(&mut target_count, |count| *count == 0).await;
+    query_matching(&mut list_empty, |empty| *empty).await;
+    query_matching(&mut targets_empty, |empty| *empty).await;
     library.manager().close().await.unwrap();
 }
 

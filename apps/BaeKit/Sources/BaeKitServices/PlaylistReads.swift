@@ -30,8 +30,8 @@ where Id == String, Value == [BridgePlaylistEntryRow] {
 }
 
 /// The reads of the playlist screens: every playlist this device holds, the
-/// targets of Add to playlist, whether the person can make a playlist, and a
-/// playlist page's head and entries. Each is a live read of its own.
+/// targets of Add to playlist, whether each of the two lists is empty, whether
+/// the person can make a playlist, and a playlist page's head and entries. Each is a live read of its own.
 public struct PlaylistReads: Sendable {
     /// Open the live read of every playlist this device holds.
     public let playlists: @Sendable () -> PulledValues<[BridgePlaylistListRow]>
@@ -39,8 +39,9 @@ public struct PlaylistReads: Sendable {
     /// to playlist.
     public let playlistAddTargets:
         @Sendable () -> PulledValues<[BridgePlaylistCard]>
-    /// Open the count of every visible playlist, or only the person's own.
-    public let playlistCount: @Sendable (_ own: Bool) -> PulledValues<UInt64>
+    /// Open the live read of whether this device holds no playlist, or none of
+    /// the person's own.
+    public let playlistsEmpty: @Sendable (_ own: Bool) -> PulledValues<Bool>
     /// Open the live read of whether the person can make a playlist.
     public let canCreatePlaylist: @Sendable () -> PulledValues<Bool>
     /// Open the playlist page head's live read, pointed at each playlist it
@@ -61,9 +62,9 @@ public struct PlaylistReads: Sendable {
             {
                 fatalError("Library playlist add targets are not installed")
             },
-        playlistCount:
-            @escaping @Sendable (Bool) -> PulledValues<UInt64> = { _ in
-                fatalError("Library playlist count is not installed")
+        playlistsEmpty:
+            @escaping @Sendable (Bool) -> PulledValues<Bool> = { _ in
+                fatalError("Library playlists-empty is not installed")
             },
         canCreatePlaylist:
             @escaping @Sendable () -> PulledValues<Bool> = {
@@ -80,7 +81,7 @@ public struct PlaylistReads: Sendable {
     ) {
         self.playlists = playlists
         self.playlistAddTargets = playlistAddTargets
-        self.playlistCount = playlistCount
+        self.playlistsEmpty = playlistsEmpty
         self.canCreatePlaylist = canCreatePlaylist
         self.playlistHead = playlistHead
         self.playlistEntries = playlistEntries
@@ -101,9 +102,9 @@ public struct PlaylistReads: Sendable {
                     unanswered: unanswered
                 )
             },
-            playlistCount: {
+            playlistsEmpty: {
                 PulledValues(
-                    handle.playlists().subscribePlaylistCount(own: $0),
+                    handle.playlists().subscribePlaylistsEmpty(own: $0),
                     unanswered: unanswered
                 )
             },

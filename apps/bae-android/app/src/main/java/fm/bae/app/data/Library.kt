@@ -468,9 +468,9 @@ class Library(
         return pulled(read::next, read::cancel)
     }
 
-    /** The number of playlists the device can see. */
-    fun playlistCount(): PulledSubscription<ULong> {
-        val read = handle.playlistsArea.subscribePlaylistCount(own = false)
+    /** Whether the device holds no playlist, now and each time that changes. */
+    fun playlistsEmpty(): PulledSubscription<Boolean> {
+        val read = handle.playlistsArea.subscribePlaylistsEmpty(own = false)
         return pulled(read::next, read::cancel)
     }
 

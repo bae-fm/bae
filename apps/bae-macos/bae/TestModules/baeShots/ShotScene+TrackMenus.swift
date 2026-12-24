@@ -198,7 +198,7 @@ extension ShotScene {
     /// so the menu ends in New playlist….
     private static let trackMenuPlaylists = TrackPlaylistChoices(
         targets: [],
-        targetCount: 0,
+        targetsEmpty: true,
         canCreate: true,
         onAdd: { _, _ in },
         onNewPlaylist: { _ in }

@@ -19,7 +19,7 @@ import uniffi.bae_bridge_playlists.BridgePlaylistCard
 import uniffi.bae_bridge_playlists.BridgePlaylistListRow
 import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
 import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
-import uniffi.bae_bridge_playlists.PlaylistCountSubscription
+import uniffi.bae_bridge_playlists.PlaylistsEmptySubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_settings.AdminChangesSubscription
 import uniffi.bae_bridge_settings.BridgeAdminChanges
@@ -441,15 +441,15 @@ internal class FakePlaylistAddTargetsSubscription(
     override fun close() = pulls.cancel()
 }
 
-/** How many playlists there are, which a test hands the app a value at a time: each pull waits for the next. */
-internal class FakePlaylistCountSubscription(
+/** Whether there is no playlist, which a test hands the app a value at a time: each pull waits for the next. */
+internal class FakePlaylistsEmptySubscription(
     line: AnswerLine? = null,
-) : PlaylistCountSubscription(PlaylistsNoHandle) {
-    private val pulls = PullChannel<ULong>(line)
+) : PlaylistsEmptySubscription(PlaylistsNoHandle) {
+    private val pulls = PullChannel<Boolean>(line)
 
-    fun deliver(count: ULong) = pulls.deliver(count)
+    fun deliver(isEmpty: Boolean) = pulls.deliver(isEmpty)
 
-    override suspend fun next(): ULong = pulls.next()
+    override suspend fun next(): Boolean = pulls.next()
 
     override suspend fun cancel() = pulls.cancel()
 

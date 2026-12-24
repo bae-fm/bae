@@ -37,9 +37,9 @@ public struct IosPlaylistsList: View {
             GeometryReader { _ in
                 ScrollView {
                     playlistRead(library.playlistReads.playlists) { list in
-                        playlistRead({ library.playlistReads.playlistCount(false) }) { count in
+                        playlistRead({ library.playlistReads.playlistsEmpty(false) }) { isEmpty in
                             playlistRead(library.playlistReads.canCreatePlaylist) { canCreate in
-                                content(list, count: count, canCreate: canCreate)
+                                content(list, isEmpty: isEmpty, canCreate: canCreate)
                             }
                         }
                     }
@@ -78,10 +78,10 @@ public struct IosPlaylistsList: View {
     }
 
     @ViewBuilder
-    private func content(_ list: [BridgePlaylistListRow], count: UInt64, canCreate: Bool)
+    private func content(_ list: [BridgePlaylistListRow], isEmpty: Bool, canCreate: Bool)
         -> some View
     {
-        if count == 0 {
+        if isEmpty {
             if canCreate {
                 IosContentUnavailable(Text("No playlists yet")) { newPlaylist }
                     .iosFillsScreen()

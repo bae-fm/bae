@@ -5610,9 +5610,9 @@ playlist this device holds, by name in the device's language then id, each
 with its picture, name, track count and who sees it, and whether the person
 made it, which decides on macOS whether they can drop tracks on it. The Add to
 playlist menu's query returns only the person's own playlists, in the same
-order. Both lists run again when the device's language changes. A separate
-query counts a list's playlists for a screen that needs the count. The
-can-create query returns whether the person has a profile, and each screen
+order. Both lists run again when the device's language changes. For
+each list, a separate query returns whether the list is empty, and core sends
+its answer again only when that changes. The can-create query returns whether the person has a profile, and each screen
 with a *New playlist…* control reads it. A playlist page's head query returns
 the playlist's picture, name, owner, track count, length, whether it is empty
 and, on the person's own playlist, who sees it, or nothing once the library

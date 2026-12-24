@@ -109,7 +109,7 @@ extension ShotScene {
             playlistReads: PlaylistReads(
                 playlists: LibraryView.noPlaylists,
                 playlistAddTargets: LibraryView.noPlaylistAddTargets,
-                playlistCount: { _ in .fixed(0) },
+                playlistsEmpty: { _ in .fixed(true) },
                 canCreatePlaylist: LibraryView.canCreatePlaylist
             )
         )
@@ -240,7 +240,7 @@ extension ShotScene {
             playlistReads: PlaylistReads(
                 playlists: LibraryView.noPlaylists,
                 playlistAddTargets: LibraryView.noPlaylistAddTargets,
-                playlistCount: { _ in .fixed(0) },
+                playlistsEmpty: { _ in .fixed(true) },
                 canCreatePlaylist: LibraryView.canCreatePlaylist
             ),
             personReads: PersonReads(

@@ -112,7 +112,7 @@ private struct PickedTrackMenu: View {
                     onSetHearted: { _ in },
                     playlists: TrackPlaylistChoices(
                         targets: [],
-                        targetCount: 0,
+                        targetsEmpty: true,
                         canCreate: true,
                         onAdd: { _, _ in },
                         onNewPlaylist: { _ in }

@@ -9,9 +9,9 @@ import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_playlists.CanCreatePlaylistSubscription
 import uniffi.bae_bridge_playlists.NoHandle
 import uniffi.bae_bridge_playlists.PlaylistAddTargetsSubscription
-import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
+import uniffi.bae_bridge_playlists.PlaylistsEmptySubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeTrackList
@@ -105,5 +105,5 @@ internal open class FakePlaylists(
 
     override fun subscribePlaylists(): PlaylistsSubscription = FakePlaylistsSubscription(line)
 
-    override fun subscribePlaylistCount(own: Boolean): PlaylistCountSubscription = FakePlaylistCountSubscription(line)
+    override fun subscribePlaylistsEmpty(own: Boolean): PlaylistsEmptySubscription = FakePlaylistsEmptySubscription(line)
 }

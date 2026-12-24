@@ -186,8 +186,8 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
     for name in [
         "subscribe_playlists",
         "subscribe_playlist_add_targets",
-        "subscribe_playlist_count",
-        "subscribe_own_playlist_count",
+        "subscribe_playlists_empty",
+        "subscribe_own_playlists_empty",
         "subscribe_can_create_playlist",
         "subscribe_playlist_head",
         "subscribe_playlist_entries",

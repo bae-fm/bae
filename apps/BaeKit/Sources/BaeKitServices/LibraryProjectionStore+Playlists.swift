@@ -50,14 +50,13 @@ extension LibraryProjectionStore {
             of: library.playlistReads.playlistAddTargets(),
             state: \.playlistAddTargets
         )
-        playlistCountDeliveries = deliveries(
-            of: library.playlistReads.playlistCount(false),
-            state: \.playlistsAreEmpty,
-            taking: { $0 == 0 }
+        playlistsEmptyDeliveries = deliveries(
+            of: library.playlistReads.playlistsEmpty(false),
+            state: \.playlistsEmpty
         )
-        playlistAddTargetCountDeliveries = deliveries(
-            of: library.playlistReads.playlistCount(true),
-            state: \.playlistAddTargetCount
+        playlistAddTargetsEmptyDeliveries = deliveries(
+            of: library.playlistReads.playlistsEmpty(true),
+            state: \.playlistAddTargetsEmpty
         )
         canCreatePlaylistDeliveries = deliveries(
             of: library.playlistReads.canCreatePlaylist(),
@@ -67,36 +66,19 @@ extension LibraryProjectionStore {
 
     /// The values of `source`, each written into `state`, and each failure
     /// written over the value already shown.
-    private func deliveries<Value: Equatable & Sendable>(
+    private func deliveries<Value: Sendable>(
         of source: PulledValues<Value>,
         state: ReferenceWritableKeyPath<
             LibraryProjectionStore, LibraryProjectionState<Value>
         >
     ) -> ScreenSubscription<PulledValues<Value>> {
-        deliveries(of: source, state: state, taking: { $0 })
-    }
-
-    /// What `taking` reads of each value of `source`, written into `state`
-    /// when it differs from what `state` has, and each failure written over
-    /// the value already shown.
-    private func deliveries<Value: Sendable, Shown: Equatable & Sendable>(
-        of source: PulledValues<Value>,
-        state: ReferenceWritableKeyPath<
-            LibraryProjectionStore, LibraryProjectionState<Shown>
-        >,
-        taking: @escaping @MainActor (Value) -> Shown
-    ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             source,
             onValue: { [weak self] value in
-                guard let self else { return }
-                let next = LibraryProjectionState(
-                    value: taking(value),
+                self?[keyPath: state] = LibraryProjectionState(
+                    value: value,
                     delivered: true
                 )
-                if self[keyPath: state] != next {
-                    self[keyPath: state] = next
-                }
             },
             onError: { [weak self] error in
                 logger.error(

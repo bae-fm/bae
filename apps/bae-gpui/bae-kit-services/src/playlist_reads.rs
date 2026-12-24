@@ -12,7 +12,7 @@ use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
 pub trait PlaylistReads {
     fn playlist_rows(&self) -> Arc<PulledValues<Vec<BridgePlaylistListRow>>>;
     fn playlist_add_targets(&self) -> Arc<PulledValues<Vec<BridgePlaylistCard>>>;
-    fn playlist_count(&self, own: bool) -> Arc<PulledValues<u64>>;
+    fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>>;
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>>;
     fn playlist_head(
         &self,
@@ -33,8 +33,8 @@ impl PlaylistReads for AppHandle {
         values!(self.playlists().subscribe_playlist_add_targets(), std::convert::identity)
     }
 
-    fn playlist_count(&self, own: bool) -> Arc<PulledValues<u64>> {
-        values!(self.playlists().subscribe_playlist_count(own), std::convert::identity)
+    fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
+        values!(self.playlists().subscribe_playlists_empty(own), std::convert::identity)
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {

@@ -150,6 +150,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         let projections = self.parts.projections.read(cx);
         TrackPlaylistChoices {
             targets: projections.playlist_add_targets().answer().flatten().cloned(),
+            targets_empty: projections.playlist_add_targets_empty().answer().flatten().copied(),
             can_create: projections
                 .can_create_playlist()
                 .answer()

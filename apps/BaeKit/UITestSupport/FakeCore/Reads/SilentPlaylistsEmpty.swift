@@ -3,27 +3,28 @@
     import BaeKitStore
     import Foundation
 
-    /// The number of playlists, which never change: a pull waits until the caller cancels it.
-    public final class SilentPlaylistCount: PlaylistCountSubscription,
+    /// Whether there is no playlist, which this read never answers: a pull
+    /// waits until the caller cancels it.
+    public final class SilentPlaylistsEmpty: PlaylistsEmptySubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<UInt64>
+        private let values: PullQueue<Bool>
 
         public init(line: OwedAnswers, arguments: ReadArguments) {
             values = PullQueue(
                 line: line,
-                name: "PlaylistCountSubscription",
+                name: "PlaylistsEmptySubscription",
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            super.init(noHandle: PlaylistCountSubscription.NoHandle())
+            super.init(noHandle: PlaylistsEmptySubscription.NoHandle())
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public override func next() async throws -> UInt64 {
+        public override func next() async throws -> Bool {
             try await values.next()
         }
 

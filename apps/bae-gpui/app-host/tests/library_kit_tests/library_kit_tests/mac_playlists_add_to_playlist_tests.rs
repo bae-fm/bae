@@ -47,9 +47,13 @@ fn items(entry: Option<MenuEntry>) -> Rc<[MenuEntry]> {
 fn offers_nothing_without_playlists_or_a_profile(_cx: &mut TestAppContext) {
     let added = Rc::default();
     let started = Rc::default();
-    let unread = TrackPlaylistChoices { targets: None, can_create: true };
+    let unread = TrackPlaylistChoices { targets: None, targets_empty: None, can_create: true };
     assert!(entry(&unread, &added, &started).is_none());
-    let no_profile = TrackPlaylistChoices { targets: Some(Vec::new()), can_create: false };
+    let no_profile = TrackPlaylistChoices {
+        targets: Some(Vec::new()),
+        targets_empty: Some(true),
+        can_create: false,
+    };
     assert!(entry(&no_profile, &added, &started).is_none());
 }
 
@@ -59,6 +63,7 @@ fn lists_the_playlists_then_new(cx: &mut TestAppContext) {
     let started = Rc::<RefCell<usize>>::default();
     let choices = TrackPlaylistChoices {
         targets: Some(vec![summary("Late night"), summary("Running")]),
+        targets_empty: Some(false),
         can_create: true,
     };
     let items = items(entry(&choices, &added, &started));
@@ -74,7 +79,11 @@ fn lists_the_playlists_then_new(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn offers_new_alone(_cx: &mut TestAppContext) {
-    let choices = TrackPlaylistChoices { targets: Some(Vec::new()), can_create: true };
+    let choices = TrackPlaylistChoices {
+        targets: Some(Vec::new()),
+        targets_empty: Some(true),
+        can_create: true,
+    };
     let items = items(entry(&choices, &Rc::default(), &Rc::default()));
     assert_eq!(titles(&items), ["New playlist…"]);
 }

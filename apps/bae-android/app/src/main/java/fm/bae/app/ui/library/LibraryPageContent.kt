@@ -96,8 +96,8 @@ internal fun LibraryPageContent(
                 ListPlaceholder {}
             }
 
-            is ListPageState.Counted -> {
-                if (shown.rows == 0) {
+            is ListPageState.Listed -> {
+                if (shown.isEmpty) {
                     ListPlaceholder { AndroidContentUnavailable(emptyMessage, actions = emptyAction) }
                 } else {
                     rows()

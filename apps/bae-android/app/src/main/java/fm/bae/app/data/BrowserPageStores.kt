@@ -47,7 +47,7 @@ class PageError(
 
 /** What a library list's body draws, from its reads' latest answers. */
 sealed interface ListPageState {
-    /** The list's count has not answered yet. */
+    /** The list's reads have not said yet whether it is empty. */
     data object Waiting : ListPageState
 
     /** A read failed, and its failure stands in the rows' place until the read answers again. */
@@ -55,9 +55,9 @@ sealed interface ListPageState {
         val error: PageError,
     ) : ListPageState
 
-    /** The list's count answered: the list has [rows] rows, and none means it is empty. */
-    data class Counted(
-        val rows: Int,
+    /** The list's reads answered: the body draws the list's rows, or what stands in their place when it [isEmpty]. */
+    data class Listed(
+        val isEmpty: Boolean,
     ) : ListPageState
 }
 
@@ -225,7 +225,7 @@ class BrowserPageStores(
     val downloads = DownloadPageStore(library, appContext, errors, scope)
     val history = HistoryPageStore(library, appContext, errors, scope)
     val phoneReleases = PhoneReleasePageStore(library, appContext, errors, scope)
-    val playlists = PlaylistListingStore(library::playlists, library::playlistCount, appContext, errors, scope)
+    val playlists = PlaylistListingStore(library::playlists, library::playlistsEmpty, appContext, errors, scope)
 
     /** The person's own playlists, which Add to playlist's sheet reads while it shows. */
     val playlistAddTargets = LiveValueStore(library::playlistAddTargets, scope)

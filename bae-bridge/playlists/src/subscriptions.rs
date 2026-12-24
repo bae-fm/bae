@@ -26,10 +26,11 @@ impl BridgePlaylists {
         )
     }
 
-    /// Counts all visible playlists, or only the person's own playlists when `own` is true.
-    pub fn subscribe_playlist_count(&self, own: bool) -> Arc<crate::PlaylistCountSubscription> {
-        let query = reads::subscribe_playlist_count(self.library.store(), own);
-        screens::playlist_count(
+    /// Whether this device holds no playlist, or none of the person's own when
+    /// `own` is true, now and each time that changes.
+    pub fn subscribe_playlists_empty(&self, own: bool) -> Arc<crate::PlaylistsEmptySubscription> {
+        let query = reads::subscribe_playlists_empty(self.library.store(), own);
+        screens::playlists_empty(
             self.library.manager().values_until_closed(query),
             self.runtime.clone(),
         )

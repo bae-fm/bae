@@ -203,13 +203,13 @@ where
             return div().size_full().px(ThemeSpace::RELATED).child(page.clone());
         }
         let projections = self.parts.projections.read(cx);
-        let (rows, count) = (projections.playlists(), projections.playlist_count());
-        let error = rows.error().or(count.error()).cloned();
-        let answers = (rows.answer().flatten().is_some(), count.answer().flatten().copied());
+        let (rows, empty) = (projections.playlists(), projections.playlists_empty());
+        let error = rows.error().or(empty.error()).cloned();
+        let answers = (rows.answer().flatten().is_some(), empty.answer().flatten().copied());
         let content = match (error, answers) {
             (Some(error), _) => Some(self.failure(&error, window, cx)),
-            (None, (true, Some(0))) => self.empty(window, cx),
-            (None, (true, Some(_))) => Some(
+            (None, (true, Some(true))) => self.empty(window, cx),
+            (None, (true, Some(false))) => Some(
                 list(
                     self.list.clone(),
                     cx.processor(|this: &mut Self, index, window, cx| this.row(index, window, cx)),

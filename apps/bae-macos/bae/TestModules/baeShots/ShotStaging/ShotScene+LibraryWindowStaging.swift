@@ -281,14 +281,8 @@ extension ShotScene {
                 playlistAddTargets: {
                     .fixed(playlists.filter(\.yours).map(\.card))
                 },
-                playlistCount: { own in
-                    .fixed(
-                        UInt64(
-                            own
-                                ? playlists.filter(\.yours).count
-                                : playlists.count
-                        )
-                    )
+                playlistsEmpty: { own in
+                    .fixed(!playlists.contains { $0.yours || !own })
                 },
                 canCreatePlaylist: { .fixed(true) },
                 playlistHead: boardPlaylistRead(playlistHeads),

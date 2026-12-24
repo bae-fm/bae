@@ -58,14 +58,12 @@ public final class LibraryProjectionStore {
     /// track's Add to playlist menu.
     public internal(set) var playlistAddTargets =
         LibraryProjectionState<[BridgePlaylistCard]>()
-    /// Whether the library has no playlist, from its count of them: what the
-    /// Playlists view takes of the count. A count that leaves the library
-    /// with playlists leaves this as it is, so the view draws nothing for it.
-    public internal(set) var playlistsAreEmpty =
+    /// Whether this device holds no playlist, read beside `playlists`.
+    public internal(set) var playlistsEmpty = LibraryProjectionState<Bool>()
+    /// Whether the person has no playlist of their own, read beside
+    /// `playlistAddTargets`.
+    public internal(set) var playlistAddTargetsEmpty =
         LibraryProjectionState<Bool>()
-    public internal(set) var playlistAddTargetCount = LibraryProjectionState<
-        UInt64
-    >()
     /// Whether the person can make a playlist, read beside `playlists`.
     public internal(set) var canCreatePlaylist =
         LibraryProjectionState<Bool>()
@@ -93,10 +91,10 @@ public final class LibraryProjectionStore {
     var playlistAddTargetDeliveries:
         ScreenSubscription<PulledValues<[BridgePlaylistCard]>>?
     @ObservationIgnored
-    var playlistCountDeliveries: ScreenSubscription<PulledValues<UInt64>>?
+    var playlistsEmptyDeliveries: ScreenSubscription<PulledValues<Bool>>?
     @ObservationIgnored
-    var playlistAddTargetCountDeliveries:
-        ScreenSubscription<PulledValues<UInt64>>?
+    var playlistAddTargetsEmptyDeliveries:
+        ScreenSubscription<PulledValues<Bool>>?
     @ObservationIgnored
     var canCreatePlaylistDeliveries: ScreenSubscription<PulledValues<Bool>>?
     /// The one live search the search field drives while it is open, and

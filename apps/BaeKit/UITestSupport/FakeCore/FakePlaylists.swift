@@ -48,17 +48,13 @@
                 ?? FakePlaylistAddTargets(line: line)
         }
 
-        public override func subscribePlaylistCount(own: Bool)
-            -> PlaylistCountSubscription
+        public override func subscribePlaylistsEmpty(own: Bool)
+            -> PlaylistsEmptySubscription
         {
-            return state.map {
-                FakePlaylistCountRead(
-                    line: line,
-                    arguments: .of("\(own)"),
-                    state: $0
-                )
+            state.map {
+                FakePlaylistsEmptyRead(line: line, own: own, state: $0)
             }
-                ?? SilentPlaylistCount(line: line, arguments: .of("\(own)"))
+                ?? SilentPlaylistsEmpty(line: line, arguments: .of("\(own)"))
         }
 
         public override func subscribeCanCreatePlaylist()

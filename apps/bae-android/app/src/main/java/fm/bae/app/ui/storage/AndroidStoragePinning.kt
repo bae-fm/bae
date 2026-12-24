@@ -170,7 +170,7 @@ private fun BoxScope.DownloadsBody(
         // The count is a local read, so the screen shows nothing until it returns.
         shown == ListPageState.Waiting -> {}
 
-        shown == ListPageState.Counted(0) -> {
+        shown == ListPageState.Listed(isEmpty = true) -> {
             DownloadsEmpty(modifier = Modifier.align(Alignment.Center).countsLayout("DownloadsBody"))
         }
 

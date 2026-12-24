@@ -90,13 +90,13 @@ impl PlaylistReads for FakePlaylists {
         self.read("subscribe_playlist_add_targets", self.add_targets.clone())
     }
 
-    fn playlist_count(&self, own: bool) -> Arc<PulledValues<u64>> {
-        let (name, count) = if own {
-            ("subscribe_own_playlist_count", self.add_targets.len())
+    fn playlists_empty(&self, own: bool) -> Arc<PulledValues<bool>> {
+        let (name, is_empty) = if own {
+            ("subscribe_own_playlists_empty", self.add_targets.is_empty())
         } else {
-            ("subscribe_playlist_count", self.rows.len())
+            ("subscribe_playlists_empty", self.rows.is_empty())
         };
-        self.read(name, count as u64)
+        self.read(name, is_empty)
     }
 
     fn can_create_playlist(&self) -> Arc<PulledValues<BridgeCanCreatePlaylist>> {

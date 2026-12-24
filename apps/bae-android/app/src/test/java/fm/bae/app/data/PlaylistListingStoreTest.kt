@@ -24,11 +24,11 @@ import uniffi.bae_bridge_shared.BridgeException
 @Config(sdk = [35])
 class PlaylistListingStoreTest {
     private val reads = mutableListOf<RecordingPlaylistRead<List<BridgePlaylistListRow>>>()
-    private val counts = mutableListOf<RecordingPlaylistRead<ULong>>()
+    private val empties = mutableListOf<RecordingPlaylistRead<Boolean>>()
     private val store =
         PlaylistListingStore(
             open = { RecordingPlaylistRead<List<BridgePlaylistListRow>>().also(reads::add) },
-            openCount = { RecordingPlaylistRead<ULong>().also(counts::add) },
+            openEmpty = { RecordingPlaylistRead<Boolean>().also(empties::add) },
             appContext = RuntimeEnvironment.getApplication(),
             errors = NoErrorDisplays,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
@@ -46,30 +46,30 @@ class PlaylistListingStoreTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(ListPageState.Waiting, store.state)
 
-        counts.single().emit(1uL)
+        empties.single().emit(false)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(ListPageState.Counted(1), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
 
         reads.single().emit(listOf(BridgeFixtures.playlistRow("a"), BridgeFixtures.playlistRow("b")))
-        counts.single().emit(2uL)
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(ListPageState.Counted(2), store.state)
+        assertEquals(2, store.playlists?.size)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
     }
 
     @Test
     fun aListingWithNoPlaylistsHoldsNoRows() {
         store.activate()
         reads.single().emit(emptyList())
-        counts.single().emit(0uL)
+        empties.single().emit(true)
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(ListPageState.Counted(0), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = true), store.state)
     }
 
     @Test
     fun aFailedReadSaysSoUntilRetryOpensAnother() {
         store.activate()
-        counts.single().emit(1uL)
+        empties.single().emit(false)
         reads.single().fail(BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed"))
         shadowOf(Looper.getMainLooper()).idle()
 
@@ -81,7 +81,7 @@ class PlaylistListingStoreTest {
         assertEquals(2, reads.size)
         reads.last().emit(listOf(BridgeFixtures.playlistRow()))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(ListPageState.Counted(1), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
     }
 
     /** A failure replaces the listing the read held, and the read's next value replaces the failure. */
@@ -89,7 +89,7 @@ class PlaylistListingStoreTest {
     fun aFailureReplacesTheListingUntilTheReadAnswersAgain() {
         store.activate()
         reads.single().emit(listOf(BridgeFixtures.playlistRow("a")))
-        counts.single().emit(1uL)
+        empties.single().emit(false)
         shadowOf(Looper.getMainLooper()).idle()
 
         reads.single().fail(BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed"))
@@ -99,43 +99,43 @@ class PlaylistListingStoreTest {
 
         reads.single().emit(listOf(BridgeFixtures.playlistRow("a")))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(ListPageState.Counted(1), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
     }
 
     @Test
     fun leavingTheViewEndsTheReadsAndKeepsTheListing() {
         store.activate()
         reads.single().emit(listOf(BridgeFixtures.playlistRow()))
-        counts.single().emit(1uL)
+        empties.single().emit(false)
         shadowOf(Looper.getMainLooper()).idle()
 
         store.deactivate()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(reads.single().cancelled)
-        assertTrue(counts.single().cancelled)
+        assertTrue(empties.single().cancelled)
         assertEquals(1, store.playlists?.size)
-        assertEquals(ListPageState.Counted(1), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
 
         store.activate()
         assertEquals(2, reads.size)
-        assertEquals(2, counts.size)
+        assertEquals(2, empties.size)
         assertEquals(1, store.playlists?.size)
-        assertEquals(ListPageState.Counted(1), store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), store.state)
     }
 
     @Test
     fun endingTheStoreForgetsTheListing() {
         store.activate()
         reads.single().emit(listOf(BridgeFixtures.playlistRow()))
-        counts.single().emit(1uL)
+        empties.single().emit(false)
         shadowOf(Looper.getMainLooper()).idle()
 
         store.end()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(reads.single().cancelled)
-        assertTrue(counts.single().cancelled)
+        assertTrue(empties.single().cancelled)
         assertNull(store.playlists)
         assertEquals(ListPageState.Waiting, store.state)
     }

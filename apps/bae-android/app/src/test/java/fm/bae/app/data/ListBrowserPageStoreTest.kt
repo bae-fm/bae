@@ -84,7 +84,8 @@ class ListBrowserPageStoreTest {
         fixture.list.emitCount()
         fixture.idle()
 
-        assertEquals(ListPageState.Counted(30), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), fixture.store.state)
+        assertEquals(30, fixture.store.totalCount)
         assertNull(fixture.store.rowAt(0))
     }
 
@@ -93,7 +94,7 @@ class ListBrowserPageStoreTest {
     fun aListWhoseCountIsNoneIsEmpty() {
         val fixture = open(emptyList())
 
-        assertEquals(ListPageState.Counted(0), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = true), fixture.store.state)
     }
 
     /** The store opens the list's view with as many rows on screen as the screen fits, before any row arrives. */
@@ -156,7 +157,8 @@ class ListBrowserPageStoreTest {
 
         assertEquals(ids(0..9), fixture.ids(0..9))
         assertNull(fixture.store.rowAt(10))
-        assertEquals(ListPageState.Counted(10), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), fixture.store.state)
+        assertEquals(10, fixture.store.totalCount)
     }
 
     /** A stopped list shows its rows again for the sort it read, and waits for its reads under another sort. */
@@ -168,7 +170,8 @@ class ListBrowserPageStoreTest {
 
         fixture.store.deactivate()
         fixture.store.activate(sort)
-        assertEquals(ListPageState.Counted(30), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), fixture.store.state)
+        assertEquals(30, fixture.store.totalCount)
 
         fixture.store.deactivate()
         fixture.store.activate(BridgeSortCriterion(BridgeSortField.TITLE, BridgeSortDirection.DESCENDING))
@@ -185,7 +188,8 @@ class ListBrowserPageStoreTest {
 
         fixture.store.activate(BridgeSortCriterion(BridgeSortField.TITLE, BridgeSortDirection.DESCENDING))
         fixture.idle()
-        assertEquals(ListPageState.Counted(30), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), fixture.store.state)
+        assertEquals(30, fixture.store.totalCount)
         assertEquals(ids(0..29), fixture.ids(0..29))
         assertFalse(old.cancelled)
 
@@ -198,7 +202,8 @@ class ListBrowserPageStoreTest {
             .deliver()
         fixture.idle()
 
-        assertEquals(ListPageState.Counted(10), fixture.store.state)
+        assertEquals(ListPageState.Listed(isEmpty = false), fixture.store.state)
+        assertEquals(10, fixture.store.totalCount)
         assertEquals(ids(0..9), fixture.ids(0..9))
         assertTrue(old.cancelled)
     }

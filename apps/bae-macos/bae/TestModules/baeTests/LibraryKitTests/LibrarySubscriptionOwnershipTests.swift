@@ -257,8 +257,8 @@ extension LibraryProjectionStoreDetailTests {
     func playlistsAreReadOnceAndThePageMovesOneRead() async throws {
         let listings = PlaylistListingFeed([BridgePlaylistListRow]())
         let targets = PlaylistListingFeed([BridgePlaylistCard]())
-        let playlistCount = PlaylistListingFeed(UInt64(0))
-        let targetCount = PlaylistListingFeed(UInt64(0))
+        let playlistsEmpty = PlaylistListingFeed(true)
+        let targetsEmpty = PlaylistListingFeed(true)
         let heads = DetailFeed<BridgePlaylistHead>()
         let entries = DetailFeed<[BridgePlaylistEntryRow]>()
         let store = LibraryProjectionStore(
@@ -266,8 +266,8 @@ extension LibraryProjectionStoreDetailTests {
                 playlistReads: PlaylistReads(
                     playlists: { listings.open() },
                     playlistAddTargets: { targets.open() },
-                    playlistCount: { own in
-                        own ? targetCount.open() : playlistCount.open()
+                    playlistsEmpty: { own in
+                        own ? targetsEmpty.open() : playlistsEmpty.open()
                     },
                     canCreatePlaylist: { .fixed(true) },
                     playlistHead: { heads.query() },
@@ -280,13 +280,13 @@ extension LibraryProjectionStoreDetailTests {
         store.activatePlaylists()
         try await Wait.until {
             store.playlists.delivered && store.playlistAddTargets.delivered
-                && store.playlistsAreEmpty.delivered
-                && store.playlistAddTargetCount.delivered
+                && store.playlistsEmpty.delivered
+                && store.playlistAddTargetsEmpty.delivered
                 && store.canCreatePlaylist.delivered
         }
         #expect(store.canCreatePlaylist.value == true)
         #expect(listings.opened == 1 && targets.opened == 1)
-        #expect(playlistCount.opened == 1 && targetCount.opened == 1)
+        #expect(playlistsEmpty.opened == 1 && targetsEmpty.opened == 1)
 
         store.activatePlaylist("playlist-1")
         store.activatePlaylist("playlist-2")
