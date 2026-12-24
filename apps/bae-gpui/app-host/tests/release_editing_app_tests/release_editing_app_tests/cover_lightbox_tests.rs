@@ -261,6 +261,26 @@ async fn a_read_that_fails_closes_the_lightbox(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
+/// A lightbox opened over a read that failed closes when the next read fails too, also one that
+/// core refuses to open at once.
+#[gpui::test]
+async fn a_second_failed_read_closes_the_lightbox(_cx: &mut TestAppContext) {
+    let [front, booklet, _] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front, booklet]).await;
+    let offline = || BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    sheet.reads.fail(offline());
+    sheet.app.settle().expect("the read fails");
+    sheet.press(cover_lightbox_open("open_over_a_failed_read", 3), "space");
+    assert!(sheet.lightbox_is_up());
+
+    sheet.refused_open.replace(Some(offline()));
+    sheet.press(cover_press("a_second_failed_read_closes_the_lightbox"), "right");
+
+    assert!(!sheet.lightbox_is_up());
+    assert!(sheet.has("cover-read-failure-retry"));
+    sheet.finish();
+}
+
 /// A gallery with no picture opens no lightbox.
 #[gpui::test]
 async fn a_gallery_without_pictures_opens_no_lightbox(_cx: &mut TestAppContext) {

@@ -15,7 +15,10 @@ use bae_gpui_bae_kit_views::{
     ButtonAction, GpuiButton, Presentations, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox};
-use bae_gpui_services::{cover_gallery_state::CoverGalleryState, gallery_content::GalleryContent};
+use bae_gpui_services::{
+    cover_gallery_state::{CoverGalleryState, ReadFailed},
+    gallery_content::GalleryContent,
+};
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement,
@@ -94,8 +97,6 @@ struct GpuiCoverLightbox<H> {
     focus: FocusHandle,
     done_focus: FocusHandle,
     dismiss: WindowAction,
-    /// Whether the gallery's read had failed when it last changed.
-    read_failed: bool,
 }
 
 impl<H: ImageCore> GpuiCoverLightbox<H> {
@@ -112,27 +113,23 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
     ) -> Self {
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
+        cx.subscribe_in(&covers, window, |lightbox: &mut Self, _, _: &ReadFailed, window, cx| {
+            (lightbox.dismiss)(window, cx);
+        })
+        .detach();
         cx.observe_in(&covers, window, Self::follow).detach();
         let done_focus = cx.focus_handle();
-        let read_failed = covers.read(cx).read_failure().is_some();
-        Self { services, gallery, stack, covers, focus, done_focus, dismiss, read_failed }
+        Self { services, gallery, stack, covers, focus, done_focus, dismiss }
     }
 
-    /// Take the gallery's new state: close on a read that failed, and keep the keys on what
-    /// shows.
+    /// Keep the keys on what the gallery's new state shows.
     fn follow(
         &mut self,
         covers: Entity<CoverGalleryState>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let covers = covers.read(cx);
-        let (failed, shows) = (covers.read_failure().is_some(), covers.shows_picture());
-        if failed && !std::mem::replace(&mut self.read_failed, failed) {
-            (self.dismiss)(window, cx);
-            return;
-        }
-        self.read_failed = failed;
+        let shows = covers.read(cx).shows_picture();
         // The picture's controls and the message's button replace each other. The keys move
         // with them, and stay with an alert that is open over the lightbox.
         if shows && self.done_focus.is_focused(window) {

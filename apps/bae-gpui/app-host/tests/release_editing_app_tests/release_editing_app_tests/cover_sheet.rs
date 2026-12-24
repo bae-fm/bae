@@ -141,6 +141,8 @@ pub(super) struct CoverSheet {
     pub(super) reads: Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>,
     pub(super) samples: Vec<Sample>,
     pub(super) saved: Rc<RefCell<Vec<BridgeCoverSelection>>>,
+    /// The error with which core refuses to open the gallery's read the next time, at once.
+    pub(super) refused_open: Rc<RefCell<Option<BridgeError>>>,
     /// The lookups of the catalogs' pictures that started, each still to answer.
     pub(super) lookups: Calls,
     /// The saves that started, each still to answer.
@@ -196,9 +198,13 @@ impl CoverSheet {
         let saved: Rc<RefCell<Vec<BridgeCoverSelection>>> = Rc::default();
         let lookups = Calls::default();
         let saves = Calls::default();
+        let refused_open: Rc<RefCell<Option<BridgeError>>> = Rc::default();
         let open = {
-            let (reads, line) = (reads.clone(), line.clone());
-            move |request| reads.open(&line, "subscribe_release_gallery", request)
+            let (reads, line, refused) = (reads.clone(), line.clone(), refused_open.clone());
+            move |request| match refused.borrow_mut().take() {
+                Some(error) => Err(error),
+                None => reads.open(&line, "subscribe_release_gallery", request),
+            }
         };
         let refresh = {
             let lookups = lookups.clone();
@@ -244,6 +250,7 @@ impl CoverSheet {
             reads,
             samples,
             saved,
+            refused_open,
             lookups,
             saves,
             alert,

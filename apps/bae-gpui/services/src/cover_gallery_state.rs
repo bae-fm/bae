@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, KeyedDetailQuery, KeyedDetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
-use gpui::{Context, Entity, Task};
+use gpui::{Context, Entity, EventEmitter, Task};
 
 use crate::gallery_content::GalleryContent;
 
@@ -24,6 +24,12 @@ enum Reading {
     Release(KeyedDetailReader<BridgeReleaseGalleryRequest, BridgeReleaseGallery>),
     Candidate(KeyedDetailReader<BridgeCoverGalleryRequest, BridgeCoverGallery>),
 }
+
+/// One live read of the gallery failed. Each failed read emits it, one after another failed read
+/// included.
+pub struct ReadFailed;
+
+impl EventEmitter<ReadFailed> for CoverGalleryState {}
 
 /// The gallery that core's live query returns for a library release or a candidate, the picture
 /// the person focused, and the state of the lookup of the catalogs' pictures. A lookup writes the
@@ -216,6 +222,9 @@ impl CoverGalleryState {
             Err(error) => {
                 self.read_failure = error.display_error(self.strings.read(cx));
             }
+        }
+        if self.read_failure.is_some() {
+            cx.emit(ReadFailed);
         }
         cx.notify();
         Delivery::Changed
