@@ -241,9 +241,7 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     stage.settle(cx);
     stage.window.shortcut("tab tab tab");
     stage.settle(cx);
-    let tree = stage.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control has the focus");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "See all", "{tree}");
+    assert_eq!(stage.window.focused_aria()["label"], "See all");
     stage.close();
 }
 

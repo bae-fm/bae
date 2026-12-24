@@ -193,9 +193,7 @@ async fn the_first_screen_names_its_actions_in_tab_order(_cx: &mut TestAppContex
             WorkBudget::discrete("Press Tab").allow_draws(2, "The focus ring moves"),
             |window| window.shortcut("tab"),
         );
-        let tree = app.window.tree();
-        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
-        assert_eq!(tree["nodes"][focus]["aria"]["label"], name);
+        assert_eq!(app.window.focused_aria()["label"], name);
     }
     app.finish();
 }

@@ -72,11 +72,16 @@ impl HarnessWindow {
         serde_json::from_str(&json).expect("GPUI reports valid accessibility JSON")
     }
 
-    /// The `aria` of the node with the keyboard. The window's accessibility tree is active.
-    pub fn focused_aria(&mut self) -> Value {
+    /// The node with the keyboard. The window's accessibility tree is active.
+    pub fn focused_node(&mut self) -> Value {
         let mut tree = self.tree();
         let focused = tree["gpui_focus"].as_str().expect("an element has the keyboard").to_owned();
-        tree["nodes"][focused]["aria"].take()
+        tree["nodes"][focused].take()
+    }
+
+    /// The `aria` of the node with the keyboard. The window's accessibility tree is active.
+    pub fn focused_aria(&mut self) -> Value {
+        self.focused_node()["aria"].take()
     }
 
     /// Each node of the accessibility tree below its root, in the order a

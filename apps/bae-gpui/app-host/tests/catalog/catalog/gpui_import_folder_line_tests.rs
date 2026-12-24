@@ -142,8 +142,7 @@ async fn the_tab_then_the_folder_button_take_focus(_cx: &mut TestAppContext) {
             _ => window.shortcut("tab"),
         }
         app.cx.run_until_parked();
-        let tree = window.tree();
-        let focused = &tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"];
+        let focused = window.focused_aria();
         order.push(format!("{} {}", focused["role"], focused["label"]));
     }
     assert_eq!(order, [r#""Button" "Found""#, r#""Button" "Show in file manager""#]);

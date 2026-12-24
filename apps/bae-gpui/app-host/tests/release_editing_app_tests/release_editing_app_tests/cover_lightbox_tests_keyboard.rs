@@ -57,9 +57,7 @@ async fn lightbox_takes_the_keyboard(_cx: &mut TestAppContext) {
     for _ in 0..16 {
         sheet.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");
-        let tree = sheet.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-        let node = &tree["nodes"][focused]["aria"];
+        let node = sheet.window.focused_aria();
         let label = node["label"].as_str().unwrap_or_default();
         assert!(!label.is_empty() && !gallery.contains(&label), "{node}");
     }

@@ -72,9 +72,7 @@ async fn browse(opening: Opening) {
 
     sheet.window.activate_accessibility();
     sheet.app.settle().expect("the tree draws");
-    let tree = sheet.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "View in lightbox", "{opening:?}");
+    assert_eq!(sheet.window.focused_aria()["label"], "View in lightbox", "{opening:?}");
 
     sheet.save(cover_save("return_saves_the_picture_browsed_to"), "enter");
     assert_eq!(Some(&sheet.saved.borrow()[0]), moved.picture.selection.as_ref(), "{opening:?}");

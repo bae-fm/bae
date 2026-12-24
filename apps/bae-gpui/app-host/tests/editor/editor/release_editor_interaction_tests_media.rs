@@ -34,9 +34,7 @@ async fn opens_release_document(_cx: &mut TestAppContext) {
     fixture.app.settle().unwrap();
     fixture.input.accessible_node("Dialog", "rip.log");
     fixture.input.accessible_node("Button", "Done");
-    let tree = fixture.input.tree();
-    let focused = tree["gpui_focus"].as_str().expect("an element has the keys");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Done");
+    assert_eq!(fixture.input.focused_aria()["label"], "Done");
     fixture.finish();
 }
 

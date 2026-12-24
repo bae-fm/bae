@@ -27,13 +27,13 @@ async fn the_pane_stays_after_the_pane_list_redraws(_cx: &mut TestAppContext) {
     settings.window.click("settings-detail-more");
     settings.app.settle().expect("the pane shows the choice");
     let before = settings.window.tree();
-    let focused = before["gpui_focus"].as_str().expect("the click focuses the picture");
-    assert_eq!(before["nodes"][focused]["aria"]["label"], "More", "{before}");
+    let focused = settings.window.focused_node();
+    assert_eq!(focused["aria"]["label"], "More", "{before}");
 
     redraw_the_pane_list(&mut settings);
     let after = settings.window.tree();
     assert_eq!(after["nodes"], before["nodes"]);
-    assert_eq!(after["gpui_focus"], before["gpui_focus"]);
+    assert_eq!(settings.window.focused_node(), focused);
     settings.finish();
 }
 

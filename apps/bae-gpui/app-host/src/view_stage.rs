@@ -448,10 +448,9 @@ impl<View: Render> ViewStage<View> {
     pub fn tab(&mut self) -> String {
         self.window.visual.update(|window, cx| window.focus_next(cx));
         self.settle();
-        let tree = self.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
-        let label = tree["nodes"][focused]["aria"]["label"].as_str();
-        label.unwrap_or_else(|| panic!("the focused node has no name: {tree}")).into()
+        let aria = self.window.focused_aria();
+        let label = aria["label"].as_str();
+        label.unwrap_or_else(|| panic!("the focused node has no name: {aria}")).into()
     }
 
     pub fn finish(mut self) {

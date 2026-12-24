@@ -47,9 +47,8 @@ async fn the_keyboard_reaches_the_bar_in_reading_order(_cx: &mut TestAppContext)
     let mut focused = Vec::new();
     loop {
         stage.window.input("Tab to the next control", |window| window.shortcut("tab"));
-        let tree = stage.input().tree();
-        let node = tree["gpui_focus"].as_str().expect("a control has the keyboard");
-        let name = tree["nodes"][node]["aria"]["label"].as_str().expect("the control has a name");
+        let aria = stage.input().focused_aria();
+        let name = aria["label"].as_str().expect("the control has a name");
         if focused.first().is_some_and(|first| first == name) {
             break;
         }

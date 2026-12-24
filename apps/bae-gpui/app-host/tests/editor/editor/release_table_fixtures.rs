@@ -278,9 +278,7 @@ pub(super) fn assert_focus_order<View: Render>(
     for (role, name) in expected {
         window.input.visual.update(|window, cx| window.focus_next(cx));
         window.app.settle().unwrap();
-        let tree = window.input.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
-        let focused = role_and_name(&tree["nodes"][focused]["aria"]);
+        let focused = role_and_name(&window.input.focused_aria());
         assert_eq!(focused, ((*role).to_owned(), (*name).to_owned()));
     }
 }

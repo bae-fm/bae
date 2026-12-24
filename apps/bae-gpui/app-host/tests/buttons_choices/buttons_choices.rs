@@ -525,7 +525,7 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
         .unwrap();
     let tree = input.tree();
     let nodes = tree["nodes"].as_object().unwrap();
-    let selected = &nodes[tree["gpui_focus"].as_str().unwrap()]["aria"];
+    let selected = input.focused_aria();
     assert_eq!(selected["label"], "Three");
     assert_eq!(selected["role"], "RadioButton");
     assert_eq!(selected["toggled"], "True");
@@ -545,8 +545,7 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
 
     input.shortcut("tab");
     app.settle().unwrap();
-    let tree = input.tree();
-    assert_eq!(tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"]["label"], "Count");
+    assert_eq!(input.focused_aria()["label"], "Count");
     counter.take();
     input.shortcut("down");
     app.settle().unwrap();

@@ -763,10 +763,8 @@ impl Sheets {
 
     /// The name of the control that has the keys.
     fn focused(&mut self) -> String {
-        let tree = self.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-        let label = &tree["nodes"][focused]["aria"]["label"];
-        label.as_str().unwrap_or_else(|| panic!("no name: {tree}")).to_owned()
+        let aria = self.window.focused_aria();
+        aria["label"].as_str().unwrap_or_else(|| panic!("no name: {aria}")).to_owned()
     }
 }
 

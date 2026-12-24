@@ -53,9 +53,8 @@ fn tab_stops<View: Render>(test: &mut ComponentWindow<View>, stops: usize) -> Ve
         .map(|_| {
             test.input.visual.update(|window, cx| window.focus_next(cx));
             test.app.settle().unwrap();
-            let tree = test.input.tree();
-            let focused = tree["gpui_focus"].as_str().expect("a control has focus");
-            tree["nodes"][focused]["aria"]["label"].as_str().expect("it has a name").to_owned()
+            let aria = test.input.focused_aria();
+            aria["label"].as_str().expect("it has a name").to_owned()
         })
         .collect()
 }

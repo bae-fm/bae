@@ -53,8 +53,6 @@ async fn tab_first_reaches_the_pane_list(_cx: &mut TestAppContext) {
 
     let budget = WorkBudget::discrete("tab_first_reaches_the_pane_list");
     settings.interaction(budget, |window| window.shortcut("tab"));
-    let tree = settings.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Appearance", "{tree}");
+    assert_eq!(settings.window.focused_aria()["label"], "Appearance");
     settings.finish();
 }

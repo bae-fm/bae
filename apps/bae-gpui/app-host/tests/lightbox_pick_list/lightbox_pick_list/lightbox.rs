@@ -285,9 +285,8 @@ impl Stage {
 
     /// The name of the control that has the keys. The accessibility tree is active.
     fn focused(&mut self) -> String {
-        let tree = self.layer.component.input.tree();
-        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
-        tree["nodes"][focus]["aria"]["label"].as_str().unwrap_or_default().to_owned()
+        let aria = self.layer.component.input.focused_aria();
+        aria["label"].as_str().unwrap_or_default().to_owned()
     }
 
     fn tab(&mut self) {

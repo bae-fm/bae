@@ -218,9 +218,7 @@ async fn the_form_names_its_controls_and_tabs_through_them_in_order(_cx: &mut Te
         ("Button", "Search"),
     ] {
         fixture.input.shortcut("tab");
-        let tree = fixture.input.tree();
-        let focus = tree["gpui_focus"].as_str().expect("a control has the focus");
-        let node = &tree["nodes"][focus]["aria"];
+        let node = fixture.input.focused_aria();
         assert_eq!((node["role"].as_str(), node["label"].as_str()), (Some(role), Some(label)));
     }
     fixture.finish();

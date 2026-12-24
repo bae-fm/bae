@@ -111,10 +111,8 @@ impl<V: Render> Stage<V> {
 
     /// What assistive technology calls the control that has the keys.
     pub(super) fn focused(&mut self) -> String {
-        let tree = self.layers.component.input.tree();
-        let key = tree["gpui_focus"].as_str().expect("a control has the keys");
-        let label = tree["nodes"][key]["aria"]["label"].as_str();
-        label.expect("the focused control has a name").to_owned()
+        let aria = self.layers.component.input.focused_aria();
+        aria["label"].as_str().expect("the focused control has a name").to_owned()
     }
 
     pub(super) fn log(&self) -> Vec<String> {

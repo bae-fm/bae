@@ -341,10 +341,9 @@ async fn the_sync_page_goes_back_to_its_row(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.click("settings-back"));
     assert!(settings.texts().contains(&"Library folder".to_string()));
     settings.read_aloud();
-    let tree = settings.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a row takes the keyboard");
-    let element = tree["nodes"][focused]["element_id"].as_str().expect("the row has an ID");
-    assert_eq!(element, format!("{:?}", gpui::ElementId::from(row)), "{tree}");
+    let node = settings.window.focused_node();
+    let element = node["element_id"].as_str().expect("the row has an ID");
+    assert_eq!(element, format!("{:?}", gpui::ElementId::from(row)), "{node}");
     settings.finish();
 }
 

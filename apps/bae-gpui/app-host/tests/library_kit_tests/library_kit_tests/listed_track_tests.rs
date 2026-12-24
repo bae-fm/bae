@@ -567,9 +567,7 @@ async fn a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu(_cx: &mut 
     }
 
     stage.window.input("Close the menu", |window| window.shortcut("escape"));
-    let tree = stage.window.input.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a row has the keys");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Track Title 3", "{tree}");
+    assert_eq!(stage.window.input.focused_aria()["label"], "Track Title 3");
     stage.finish();
 }
 

@@ -91,11 +91,10 @@ impl GridFixture {
         self.window.activate_accessibility();
         self.window.visual.update(|window, cx| window.focus_next(cx));
         self.settle();
-        let tree = self.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("an element has the keyboard");
-        let element = &tree["nodes"][focused]["element_id"];
+        let node = self.window.focused_node();
+        let element = &node["element_id"];
         let has = |id: &&'static str| element == &format!("{:?}", gpui::ElementId::from(*id));
-        ids.iter().copied().find(has).unwrap_or_else(|| panic!("none of {ids:?}: {tree}"))
+        ids.iter().copied().find(has).unwrap_or_else(|| panic!("none of {ids:?}: {node}"))
     }
 
     /// The text at the JSON pointer `text` of each node the accessibility

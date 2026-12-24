@@ -123,10 +123,9 @@ async fn opens_the_page(_cx: &mut TestAppContext) {
     settings.window.accessible_node("Button", "Invite…");
 
     settings.click("settings-back");
-    let tree = settings.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a row takes the keyboard");
-    let element = tree["nodes"][focused]["element_id"].as_str().expect("the row has an ID");
-    assert_eq!(element, format!("{:?}", gpui::ElementId::from("library-people")), "{tree}");
+    let node = settings.window.focused_node();
+    let element = node["element_id"].as_str().expect("the row has an ID");
+    assert_eq!(element, format!("{:?}", gpui::ElementId::from("library-people")), "{node}");
     settings.finish();
 }
 

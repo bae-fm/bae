@@ -249,9 +249,7 @@ async fn a_screen_reader_reads_the_sheet_in_order(_cx: &mut TestAppContext) {
         ]
     );
     let focused = |window: &mut bae_gpui_app_test_support::HarnessWindow| {
-        let tree = window.tree();
-        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
-        tree["nodes"][focus]["aria"]["label"].as_str().unwrap_or_default().to_owned()
+        window.focused_aria()["label"].as_str().unwrap_or_default().to_owned()
     };
     let mut reached = vec![focused(&mut window.input)];
     for _ in 0..6 {

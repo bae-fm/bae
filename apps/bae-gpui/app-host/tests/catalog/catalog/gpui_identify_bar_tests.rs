@@ -132,8 +132,7 @@ async fn tab_reaches_the_controls_in_order(_cx: &mut TestAppContext) {
             _ => window.shortcut("tab"),
         }
         app.cx.run_until_parked();
-        let tree = window.tree();
-        let focused = &tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"];
+        let focused = window.focused_aria();
         order.push(format!("{} {}", focused["role"], focused["label"]));
     }
     assert_eq!(

@@ -46,8 +46,6 @@ async fn a_screen_reader_hears_the_picks_and_the_focused_row(_cx: &mut TestAppCo
         .filter_map(|node| node["label"].as_str())
         .collect();
     assert_eq!(selected, ["Track Title 1", "Track Title 3"]);
-    let tree = stage.window.input.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a row has the keys");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Track Title 3", "{tree}");
+    assert_eq!(stage.window.input.focused_aria()["label"], "Track Title 3");
     stage.finish();
 }

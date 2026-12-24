@@ -655,9 +655,7 @@ async fn a_disconnected_network_says_so_in_the_menu(_cx: &mut TestAppContext) {
 /// The name of the control that has the focus.
 fn focused(settings: &mut Settings) -> String {
     settings.app.cx.run_until_parked();
-    let tree = settings.window.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control has the focus");
-    tree["nodes"][focused]["aria"]["label"].as_str().unwrap_or_default().to_owned()
+    settings.window.focused_aria()["label"].as_str().unwrap_or_default().to_owned()
 }
 
 #[gpui::test]

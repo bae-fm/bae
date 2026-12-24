@@ -423,8 +423,6 @@ async fn a_screen_reader_reads_each_chip_and_each_code(_cx: &mut TestAppContext)
     }
     window.input.shortcut("escape");
     window.app.settle().unwrap();
-    let tree = window.input.tree();
-    let focused = tree["gpui_focus"].as_str().expect("a control has the keys");
-    assert_eq!(tree["nodes"][focused]["aria"]["label"], "+10");
+    assert_eq!(window.input.focused_aria()["label"], "+10");
     window.finish();
 }

@@ -242,7 +242,7 @@ async fn baseline(active: bool) -> (usize, usize) {
         let children = nodes[tree["root"].as_str().unwrap()]["children"].as_array().unwrap();
         assert_eq!(children.len(), 2);
         let press_id = children[0].as_str().unwrap();
-        assert_eq!(tree["gpui_focus"], press_id);
+        assert_eq!(input.focused_node(), nodes[press_id]);
         let press = &nodes[press_id]["aria"];
         assert_eq!(press["role"], "Button");
         assert_eq!(press["label"], "Press");
