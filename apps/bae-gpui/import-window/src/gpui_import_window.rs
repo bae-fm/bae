@@ -44,12 +44,11 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, AnyElement, AnyView, App, AppContext, Context, Entity, ExternalPaths,
-    InteractiveElement, IntoElement, ParentElement, Render, StyleRefinement, Styled, Subscription,
-    Window, WindowId,
+    InteractiveElement, IntoElement, ParentElement, Render, Styled, Subscription, Window, WindowId,
 };
 
 use crate::{
-    gpui_import_list_failed::GpuiImportListFailed,
+    gpui_import_list_failed::{failed_list_actions, GpuiImportListFailed},
     gpui_import_pane::{GpuiImportPane, ImportPaneViews},
     GpuiImportBulk, GpuiImportSidebar, ImportCandidateCommands, ImportCombinedSourceView,
     ImportFilePanels, ImportListRowEnvironment, ImportListSplit, ImportSidebarActions,
@@ -474,6 +473,8 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             cx.observe(&strings, |_, _, cx| cx.notify()),
             cx.observe(&theme, |_, _, cx| cx.notify()),
         ];
+        // The window's stack holds the lightbox, so the section takes it along when it goes.
+        cx.on_release_in(window, |view, window, cx| view.close_images(window, cx)).detach();
         let content = content(&import_store, &list, cx);
         let single = single(&selection, cx);
         Self {
@@ -546,7 +547,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
         self.images.sheet = Some(sheet);
     }
 
-    fn close_images(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn close_images(&mut self, window: &mut Window, cx: &mut App) {
         let Some(sheet) = self.images.sheet.take() else { return };
         self.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx));
     }
@@ -563,18 +564,11 @@ impl<H: ImageCore> GpuiImportWindow<H> {
     fn failed(&self, error: &BridgeError, cx: &App) -> Option<AnyElement> {
         // A cancelled read, or one the closing library ends, has no words.
         let failure: DisplayError = error.display_error(self.strings.read(cx))?;
-        let list = self.list.clone();
-        let (ui, shown) = (self.ui.clone(), failure.clone());
-        let failed = GpuiImportListFailed {
-            failure,
-            theme: self.theme.read(cx).theme(),
-            strings: self.strings.clone(),
-            on_retry: Rc::new(move |_, cx| list.update(cx, ImportListSlot::retry)),
-            on_details: Rc::new(move |window, cx| {
-                let window = window.window_handle().window_id();
-                ui.update(cx, |ui, cx| ui.show_error(window, shown.clone(), None, cx));
-            }),
-        };
+        let (list, ui) = (self.list.clone(), self.ui.clone());
+        let (on_retry, on_details) = failed_list_actions(list, ui, failure.clone());
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.clone();
+        let failed = GpuiImportListFailed { failure, theme, strings, on_retry, on_details };
         Some(failed.into_any_element())
     }
 }
@@ -669,9 +663,9 @@ impl<H: ImageCore> Render for GpuiImportWindow<H> {
             Content::Reading => blank(),
             Content::Failed(error) => self.failed(error, cx).unwrap_or_else(blank),
             Content::NoWatchedFolders => self.sidebar.read(cx).empty_state(cx).into_any_element(),
-            Content::Folders => AnyView::from(self.split.clone())
-                .cached(StyleRefinement::default().size_full())
-                .into_any_element(),
+            // The split is not cached: a cached view that draws again draws each view in it
+            // again, so a step of an import would draw the list.
+            Content::Folders => self.split.clone().into_any_element(),
         };
         div()
             .id("import-window")

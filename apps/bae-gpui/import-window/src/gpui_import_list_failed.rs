@@ -1,5 +1,7 @@
 //! What the import list shows when it could not be read.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
@@ -10,7 +12,22 @@ use bae_gpui_bae_kit_views::{
     focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
     NoticeOpening, WindowAction,
 };
+use bae_gpui_services::{import_list_slot::ImportListSlot, ui_store::UiStore};
 use gpui::{App, Entity, IntoElement, RenderOnce, Window};
+
+/// What a failed read of the list does: *Retry* reads it again, and *Details* shows its causes.
+pub(crate) fn failed_list_actions(
+    list: Entity<ImportListSlot>,
+    ui: Entity<UiStore>,
+    failure: DisplayError,
+) -> (WindowAction, WindowAction) {
+    let retry: WindowAction = Rc::new(move |_, cx| list.update(cx, ImportListSlot::retry));
+    let details: WindowAction = Rc::new(move |window, cx| {
+        let window = window.window_handle().window_id();
+        ui.update(cx, |ui, cx| ui.show_error(window, failure.clone(), None, cx));
+    });
+    (retry, details)
+}
 
 /// Shown in place of the list, instead of an empty state that would say no folder is watched.
 /// Details opens the causes, and Retry reads the list again unless core says making the same call

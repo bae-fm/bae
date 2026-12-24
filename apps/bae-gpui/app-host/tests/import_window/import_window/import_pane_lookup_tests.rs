@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
     import_pane_commit_field, import_pane_identify, import_pane_pick, import_pane_search,
-    import_pane_start_import, import_split_drag, import_step_line,
+    import_pane_start_import, import_pane_step, import_split_drag,
 };
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
@@ -170,7 +170,7 @@ async fn starts_import(_cx: &mut TestAppContext) {
     // A step of the import draws the window once, for the bar.
     let running = BridgeImportStep::Running { phase: BridgeImportPhase::ReadingFiles };
     let candidates = stage.candidates.clone();
-    stage.counted(import_step_line(), |_| {
+    stage.counted(import_pane_step(), |_| {
         candidates.head.answer(FIRST.to_vec(), Some(importing(running)));
     });
     stage.finish();

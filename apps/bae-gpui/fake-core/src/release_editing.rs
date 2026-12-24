@@ -149,6 +149,8 @@ pub struct FakeReleaseEditing {
     opening: FakeReleaseEditSnapshot,
     change: Change,
     save: RefCell<Option<Save>>,
+    /// The failure the next opening of the release's editor answers with.
+    pub open_failure: RefCell<Option<BridgeError>>,
     /// The failure reading the files' tags answers with.
     pub file_tags_failure: RefCell<Option<BridgeError>>,
     heads: RefCell<Vec<Weak<PullQueue<Option<BridgeReleaseEditHead>>>>>,
@@ -173,6 +175,7 @@ impl FakeReleaseEditing {
             opening,
             change: Rc::new(change),
             save: RefCell::default(),
+            open_failure: RefCell::default(),
             file_tags_failure: RefCell::default(),
             heads: RefCell::default(),
             steps: RefCell::default(),
@@ -256,6 +259,9 @@ impl ReleaseEditing for FakeReleaseEditing {
     type Form = FakeReleaseEditForm;
 
     fn open(&self, release: String) -> ImportAnswer<FakeReleaseEditForm> {
+        if let Some(failure) = self.open_failure.borrow_mut().take() {
+            return self.answer("open_release_edit", release, Err(failure));
+        }
         let form = if release == self.release {
             Ok(FakeReleaseEditForm {
                 line: self.line.clone(),

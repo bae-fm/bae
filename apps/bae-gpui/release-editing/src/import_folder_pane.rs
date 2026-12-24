@@ -31,6 +31,24 @@ pub struct ImportFolderPlaces {
     pub report: ReportFileManagerError,
 }
 
+/// What a candidate's line draws of its head: a pane that draws itself again only when its line
+/// changes compares these.
+#[derive(PartialEq)]
+pub(crate) struct CandidateLineInputs {
+    folder_name: String,
+    /// Where the queue places the folder, which the line's tab names.
+    placement: BridgeCandidatePanePlacement,
+}
+
+impl CandidateLineInputs {
+    pub(crate) fn of(head: &BridgeImportCandidateHead) -> Self {
+        Self {
+            folder_name: head.candidate.source_folder_name.clone(),
+            placement: head.placement.clone(),
+        }
+    }
+}
+
 /// The line of the scanned folder `head` is about, on the tab the queue places it on.
 pub(crate) fn candidate_line<I: Importer, P: PreviewAudio>(
     head: &BridgeImportCandidateHead,

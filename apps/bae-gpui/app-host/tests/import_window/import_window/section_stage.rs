@@ -5,7 +5,7 @@ use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 use bae_gpui_app_host::{
     component_window,
     editor_fixtures::{album_services, opening, people_services, saved_release_parts},
-    folder_fixtures::{owe_identify, picture_of, Reads, FIRST, SECOND},
+    folder_fixtures::{picture_of, Reads, FIRST, SECOND},
     import_fixtures::request,
     list_parts::{self, ListParts},
     pictures, release_gallery, stage, FakeApp,
@@ -16,12 +16,10 @@ use bae_gpui_bae_kit::{
     BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
     BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportQueueSummary,
     BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit, BridgeReleaseEditHead,
-    BridgeSelectionOffer,
-    BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
+    BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{
     fake_config, fake_seed, FakeBridgeHost, FakeCandidateSearch, FakeImages,
@@ -47,7 +45,6 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, AppContext, Entity, IntoElement, ParentElement, Styled, Subscription, Task,
-    WindowId,
 };
 use tempfile::TempDir;
 
@@ -69,6 +66,8 @@ pub(super) struct SectionStage {
     pub(super) identify: Rc<FakeCandidateSearch>,
     pub(super) cover_reads: Rc<FakeImportPictures>,
     pub(super) selection: Entity<ImportSelection>,
+    /// The editor of the release an import made.
+    pub(super) editing: Rc<FakeReleaseEditing>,
     alert: Entity<AppErrorAlert>,
     slot: Entity<ImportListSlot>,
     /// What the section asked of the window around it, in order.
@@ -121,8 +120,10 @@ fn fixtures(has_watched_folders: bool) -> FakeImportListFixtures {
     };
     fixtures.pages.set(request(), vec![Ok(FakeImportListPage { rows: Vec::new(), count })]);
     let keys = vec![FIRST.to_vec(), SECOND.to_vec()];
-    let clear = (request(), BridgeCandidateAction::ClearMetadata, keys);
+    let clear = (request(), BridgeCandidateAction::ClearMetadata, keys.clone());
     fixtures.action.set(clear, vec![Ok(Vec::new())]);
+    // Separating the first folder makes two releases of it, which are then selected.
+    fixtures.separate.set((request(), vec![FIRST.to_vec()]), vec![Ok(keys)]);
     fixtures
 }
 
@@ -182,6 +183,13 @@ impl SectionStage {
         let settings = app.cx.update(|cx| cx.new(|_| SettingsNavigation::default()));
         // The pane's reads, which the tests answer one at a time, as the settling does not.
         let unanswered = UnansweredCount::default();
+
+        let mut form = opening();
+        form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+        form.tracks = Some(Vec::new());
+        let editing =
+            FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| Ok(form.clone()));
+        let opened = editing.clone();
 
         let (section_parts, following) = app.cx.update(|cx| {
             let observation = cx.new(|_| {
@@ -267,15 +275,9 @@ impl SectionStage {
                 Arc::new(FakePictureText::default()),
                 Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
             );
-            let mut form = opening();
-            form.head =
-                Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
-            form.tracks = Some(Vec::new());
             let editor = saved_release_parts(
                 line.clone(),
-                FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, |form, _| {
-                    Ok(form.clone())
-                }),
+                opened,
                 Rc::new(FakeCandidateSearch::new(line.clone())),
                 Default::default(),
                 images.clone(),
@@ -288,7 +290,7 @@ impl SectionStage {
             );
             let folder_entry =
                 Rc::new(ImportFolderEntry::new(importer.clone(), ui.clone(), strings.clone()));
-            let (viewed, shown) = (asked.clone(), asked.clone());
+            let (viewed, shown, revealed) = (asked.clone(), asked.clone(), asked.clone());
             let host = ImportWindowHost {
                 file_panels: Rc::new(|_, _| panic!("no file picker opens")),
                 show_folder: Rc::new(move |folder, _, _| {
@@ -296,7 +298,9 @@ impl SectionStage {
                     shown.borrow_mut().push(format!("show {folder}"));
                     Task::ready(Ok(()))
                 }),
-                reveal: Rc::new(|folder: &Path, _| panic!("nothing reveals {folder:?}")),
+                reveal: Rc::new(move |folder: &Path, _| {
+                    revealed.borrow_mut().push(format!("reveal {}", folder.display()));
+                }),
                 report_file_manager: Rc::new(|error, _, _| panic!("{error:?}")),
                 view_in_library: Rc::new(move |album, _, _| {
                     viewed.borrow_mut().push(format!("view {album}"));
@@ -355,6 +359,7 @@ impl SectionStage {
             identify,
             cover_reads,
             selection,
+            editing,
             alert,
             slot,
             asked,
@@ -375,12 +380,8 @@ impl SectionStage {
     }
 
     /// Run `action` within `budget`.
-    pub(super) fn counted(
-        &mut self,
-        budget: WorkBudget,
-        action: impl FnOnce(&mut Self),
-    ) -> std::collections::HashMap<WindowId, WindowWork> {
-        list_parts::counted(self, |stage| &mut stage.app, budget, action)
+    pub(super) fn counted(&mut self, budget: WorkBudget, action: impl FnOnce(&mut Self)) {
+        list_parts::counted(self, |stage| &mut stage.app, budget, action);
     }
 
     /// Click the control `id`, held to a discrete input's budget with `answers` draws beyond
@@ -403,16 +404,11 @@ impl SectionStage {
 
     /// Answers each read of the selected folder.
     pub(super) fn answer(&mut self, reads: Reads) {
-        let (key, finds) = (reads.head.candidate.candidate_key.clone(), reads.finds);
+        let key = reads.head.candidate.candidate_key.clone();
         reads.answer_all_but_left_out(&self.candidates);
         self.app.settle().unwrap();
         self.candidates.left_out.answer(key, None);
         self.app.settle().unwrap();
-        // Find online reads the folder's matches once the pane has opened on it.
-        if finds {
-            owe_identify(&self.identify);
-            self.app.settle().unwrap();
-        }
     }
 
     /// Whether a field shows `text`, as a screen reader reads it.

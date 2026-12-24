@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSpace},
-    BridgeCandidateImportStatus, BridgeCandidatePanePlacement, BridgeImportCandidateHead,
-    BridgeImportStep, BridgePrepareStep, ImageTurn,
+    BridgeCandidateImportStatus, BridgeImportCandidateHead, BridgeImportStep, BridgePrepareStep,
+    ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PreviewAudio};
 use bae_gpui_bae_kit_store::LatestStream;
@@ -25,7 +25,7 @@ use gpui::{
 
 use crate::{
     follow_import,
-    import_folder_pane::{candidate_line, folder_pane, ImportFolderPlaces},
+    import_folder_pane::{candidate_line, folder_pane, CandidateLineInputs, ImportFolderPlaces},
     import_progress, GpuiImportQueuedLine, GpuiImportReleaseSummary, ImportMappingServices,
     ImportReleaseSummary, ImportReleaseSummaryStyle,
 };
@@ -61,16 +61,13 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> ImportFolderImportingParts<I, P
 /// What the pane itself draws of the head. A step the import moves to draws in its bar alone.
 #[derive(PartialEq)]
 struct Drawn {
-    folder_name: String,
-    /// Where the queue places the folder, which the line's tab names.
-    placement: BridgeCandidatePanePlacement,
+    line: CandidateLineInputs,
     queued: bool,
 }
 
 fn drawn(head: &BridgeImportCandidateHead, step: &BridgeImportStep) -> Drawn {
     Drawn {
-        folder_name: head.candidate.source_folder_name.clone(),
-        placement: head.placement.clone(),
+        line: CandidateLineInputs::of(head),
         queued: matches!(step, BridgeImportStep::Preparing { step: BridgePrepareStep::Queued }),
     }
 }

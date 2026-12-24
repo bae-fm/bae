@@ -8,12 +8,16 @@ use std::{
 
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
 use bae_gpui_bae_kit::{
-    path_bytes, BridgeCandidateImages, BridgeCandidateImportStatus, BridgeImportStep,
+    path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
+    BridgeCandidateImportStatus, BridgeError, BridgeErrorCategory, BridgeImportStep,
     BridgeImportedRelease, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
-    BridgeInvalidReason, BridgeMetadataPresentation, BridgePrepareStep,
+    BridgeInvalidReason, BridgeMetadataPresentation, BridgePrepareStep, BridgeReleasePart,
+    BridgeSelectionOffer,
 };
-use bae_gpui_work_budgets::WorkBudget;
-use gpui::{point, px, ExternalPaths, FileDropEvent, TestAppContext};
+use bae_gpui_work_budgets::{
+    import_pane_retry_imported, import_section_drag_away, import_section_drop, WorkBudget,
+};
+use gpui::{point, px, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext};
 
 use super::section_stage::{SectionStage, ALBUM, BROKEN, RELEASE};
 
@@ -126,22 +130,31 @@ async fn shows_the_step_of_an_import_that_runs(_cx: &mut TestAppContext) {
 async fn shows_the_release_an_import_made(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
-    let release = BridgeImportedRelease { release_id: RELEASE.into(), album_id: ALBUM.into() };
-    stage.answer(imported_to(BridgeCandidateImportStatus::Complete { release }));
+    stage.answer(imported_release(ALBUM));
     assert!(stage.shows("release-editor-identify-save"), "the release's editor");
     stage.click("View in library", "import-view-in-library", 0);
     assert_eq!(*stage.asked.borrow(), [format!("view {ALBUM}")]);
     stage.finish();
 }
 
-/// Drags `paths` from another program onto the pane, and lets them go there.
-fn drop_on_section(stage: &mut SectionStage, paths: Vec<PathBuf>) {
-    let position = point(px(800.), px(300.));
-    let paths = ExternalPaths(paths.into());
+/// Where on the pane the person drags.
+fn over_pane() -> Point<Pixels> {
+    point(px(800.), px(300.))
+}
+
+/// Drags `paths` from another program onto the pane.
+fn drag_onto_section(stage: &mut SectionStage, paths: Vec<PathBuf>) {
+    let (position, paths) = (over_pane(), ExternalPaths(paths.into()));
     stage.window.visual.simulate_event(FileDropEvent::Entered { position, paths });
     stage.window.visual.simulate_event(FileDropEvent::Pending { position });
-    stage.window.visual.simulate_event(FileDropEvent::Submit { position });
-    stage.settle();
+}
+
+/// Drags `paths` onto the pane and lets them go there.
+fn drop_on_section(stage: &mut SectionStage, paths: Vec<PathBuf>) {
+    stage.counted(import_section_drop(), |stage| {
+        drag_onto_section(stage, paths);
+        stage.window.visual.simulate_event(FileDropEvent::Submit { position: over_pane() });
+    });
 }
 
 /// A folder of two folders and a file.
@@ -184,12 +197,10 @@ async fn a_dropped_file_sends_no_call(_cx: &mut TestAppContext) {
 async fn a_cancelled_drag_takes_in_nothing(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     let (_directory, first, ..) = dragged();
-    let position = point(px(800.), px(300.));
-    let paths = ExternalPaths(vec![first].into());
-    stage.window.visual.simulate_event(FileDropEvent::Entered { position, paths });
-    stage.window.visual.simulate_event(FileDropEvent::Pending { position });
-    stage.window.visual.simulate_event(FileDropEvent::Exited);
-    stage.settle();
+    stage.counted(import_section_drag_away(), |stage| {
+        drag_onto_section(stage, vec![first]);
+        stage.window.visual.simulate_event(FileDropEvent::Exited);
+    });
     assert_eq!(stage.calls("add_watched_folder"), Vec::<String>::new());
     assert_eq!(stage.error(), None);
     stage.finish();
@@ -221,6 +232,116 @@ async fn a_new_selection_closes_the_folders_lightbox(_cx: &mut TestAppContext) {
 
     stage.select(&[SECOND]);
     assert!(!stage.shows("lightbox-picture"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_section_that_closes_takes_its_lightbox_along(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    stage.click("Open a picture", "import-image-button-cover.jpg", 1);
+    stage.show_folder_images(FIRST);
+    assert!(stage.shows("lightbox-picture"), "{:?}", stage.window.painted_words());
+
+    stage.close_section();
+    assert!(!stage.shows("lightbox-picture"));
+    stage.finish();
+}
+
+/// A draft of the folder at [`FIRST`] read from two folders, which core offers to separate.
+fn combined_draft() -> Reads {
+    let mut reads = draft(FIRST, "Northern Sound");
+    reads.head.part_count = 2;
+    let parts = ["Disc One", "Disc Two"].map(|name| BridgeReleasePart {
+        folder_path: format!("/watch/{name}").into_bytes(),
+        name: name.into(),
+    });
+    reads.head.candidate.parts = parts.to_vec();
+    reads.head.live.offers = vec![BridgeSelectionOffer {
+        action: BridgeCandidateAction::Separate,
+        count: 1,
+        enabled: true,
+        group: BridgeCandidateActionGroup::Folder,
+    }];
+    reads
+}
+
+#[gpui::test]
+async fn shows_a_folder_of_a_combined_release(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(combined_draft());
+    assert!(stage.paints("Combined folders"));
+
+    stage.click("Source folders", "import-combined-folders", 1);
+    assert!(stage.paints("Disc Two"), "{:?}", stage.window.painted_words());
+    stage.click("Choose a source folder", "menu-line-1", 1);
+    assert_eq!(*stage.asked.borrow(), ["reveal /watch/Disc Two"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn keeps_the_folders_as_separate_releases(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(combined_draft());
+
+    stage.click("Keep as separate releases", "import-combined-separate", 2);
+    assert_eq!(stage.calls("separate_selection").len(), 1);
+    assert!(stage.shows("bulk-card"), "the releases it made are selected");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn separates_no_folder_while_the_next_selection_is_read(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(combined_draft());
+
+    // The folder before stays shown until the next one's reads answer.
+    stage.select(&[SECOND]);
+    assert!(stage.paints("Combined folders"));
+    stage.click("Keep as separate releases", "import-combined-separate", 0);
+    assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
+    stage.finish();
+}
+
+/// The folder at [`FIRST`] imported as the release, which the library files under `album`.
+fn imported_release(album: &str) -> Reads {
+    let release = BridgeImportedRelease { release_id: RELEASE.into(), album_id: album.into() };
+    imported_to(BridgeCandidateImportStatus::Complete { release })
+}
+
+#[gpui::test]
+async fn keeps_the_editor_of_a_release_that_moves_to_another_album(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+
+    stage.candidates.head.answer(FIRST.to_vec(), Some(imported_release("other").head));
+    stage.settle();
+    assert_eq!(stage.calls("open_release_edit").len(), 1);
+    stage.click("View in library", "import-view-in-library", 0);
+    assert_eq!(*stage.asked.borrow(), ["view other"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn retries_the_read_of_an_imported_release(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    let failure = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Import,
+        detail: "the release would not read".into(),
+    };
+    stage.editing.open_failure.replace(Some(failure));
+    stage.select(&[FIRST]);
+    stage.answer(imported_release(ALBUM));
+    assert!(!stage.shows("release-editor-identify-save"));
+
+    stage.counted(import_pane_retry_imported(), |stage| {
+        stage.window.click("import-imported-failure-retry");
+    });
+    assert_eq!(stage.calls("open_release_edit").len(), 2);
+    assert!(stage.shows("release-editor-identify-save"), "the release's editor");
     stage.finish();
 }
 
@@ -275,9 +396,7 @@ async fn reads_and_tabs_through_the_list_and_then_the_pane(_cx: &mut TestAppCont
     for _ in 0..read.len() {
         stage.window.visual.update(|window, cx| window.focus_next(cx));
         stage.settle();
-        let tree = stage.window.tree();
-        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
-        tabbed.extend(role_and_name(&tree["nodes"][focused]["aria"]));
+        tabbed.extend(role_and_name(&stage.window.focused_aria()));
     }
     assert_in_order(&tabbed, &controls);
     stage.finish();

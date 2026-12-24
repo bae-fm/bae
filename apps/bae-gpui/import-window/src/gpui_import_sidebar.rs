@@ -31,11 +31,11 @@ use gpui::{
 };
 
 use crate::{
-    CandidateActionMenu, CandidateListMenuActions, CandidateListMenuState, GpuiImportEmptyState,
-    GpuiImportFilterRow, GpuiImportTabs, ImportCandidateCommands, ImportCandidateListSwitch,
-    ImportCandidateTable, ImportListContent, ImportListControls, ImportListControlsActions,
-    ImportListControlsState, ImportListEntryActions, ImportListGesture, ImportListRowEnvironment,
-    PerformOffer, ReportBug,
+    gpui_import_list_failed::failed_list_actions, CandidateActionMenu, CandidateListMenuActions,
+    CandidateListMenuState, GpuiImportEmptyState, GpuiImportFilterRow, GpuiImportTabs,
+    ImportCandidateCommands, ImportCandidateListSwitch, ImportCandidateTable, ImportListContent,
+    ImportListControls, ImportListControlsActions, ImportListControlsState, ImportListEntryActions,
+    ImportListGesture, ImportListRowEnvironment, PerformOffer, ReportBug,
 };
 
 /// Hands the window's file panels and the open library's session to `open`, and does nothing
@@ -308,16 +308,9 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
     }
 
     fn failed(&self, failure: DisplayError) -> ImportListContent {
-        let list = self.stores.list.clone();
-        let (ui, shown) = (self.stores.ui.clone(), failure.clone());
-        ImportListContent::Failed {
-            failure,
-            on_retry: Rc::new(move |_, cx| list.update(cx, ImportListSlot::retry)),
-            on_details: Rc::new(move |window, cx| {
-                let window = window.window_handle().window_id();
-                ui.update(cx, |ui, cx| ui.show_error(window, shown.clone(), None, cx));
-            }),
-        }
+        let (list, ui) = (self.stores.list.clone(), self.stores.ui.clone());
+        let (on_retry, on_details) = failed_list_actions(list, ui, failure.clone());
+        ImportListContent::Failed { failure, on_retry, on_details }
     }
 }
 

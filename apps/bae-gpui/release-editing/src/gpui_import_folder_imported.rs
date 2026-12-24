@@ -8,8 +8,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::GpuiWindowTheme,
-    BridgeCandidateImportStatus, BridgeCandidatePanePlacement, BridgeError,
-    BridgeImportCandidateHead, BridgeImportedRelease,
+    BridgeCandidateImportStatus, BridgeError, BridgeImportCandidateHead, BridgeImportedRelease,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, PreviewAudio, ReleaseEditing};
 use bae_gpui_bae_kit_views::{
@@ -27,7 +26,7 @@ use gpui::{
 };
 
 use crate::{
-    import_folder_pane::{candidate_line, folder_pane, ImportFolderPlaces},
+    import_folder_pane::{candidate_line, folder_pane, CandidateLineInputs, ImportFolderPlaces},
     EditorPictures, GpuiReleaseEditorView, ImportImageList, ImportMappingFlow,
     ImportMappingServices, SavedReleaseEditorEvent, SavedReleaseEditorParts,
 };
@@ -82,8 +81,7 @@ struct Imported<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
     reads: Candidate,
     release: BridgeImportedRelease,
     editor: Editor<E, I, S, H>,
-    /// The folder's name and place, which the line draws.
-    line: (String, BridgeCandidatePanePlacement),
+    line: CandidateLineInputs,
     _images_changed: Subscription,
 }
 
@@ -113,10 +111,6 @@ fn release(head: Option<&BridgeImportCandidateHead>) -> Option<BridgeImportedRel
         BridgeCandidateImportStatus::Importing { .. }
         | BridgeCandidateImportStatus::Error { .. } => None,
     }
-}
-
-fn line_parts(head: &BridgeImportCandidateHead) -> (String, BridgeCandidatePanePlacement) {
-    (head.candidate.source_folder_name.clone(), head.placement.clone())
 }
 
 impl<E, I, P, S, H> GpuiImportFolderImported<E, I, P, S, H>
@@ -161,7 +155,7 @@ where
         let next = reads.and_then(|reads| {
             let head = reads.head.read(cx).as_ref();
             let release = release(head)?;
-            let line = line_parts(head?);
+            let line = CandidateLineInputs::of(head?);
             Some((reads, release, line))
         });
         let Some((reads, release, line)) = next else {
@@ -182,20 +176,21 @@ where
         cx.notify();
     }
 
-    /// Reads the release again where the head names another, and draws the line again where its
-    /// words changed.
+    /// Reads the release again where the head names another, and draws again where the release's
+    /// album or the line changed.
     fn changed(
         &mut self,
         next: BridgeImportedRelease,
-        line: (String, BridgeCandidatePanePlacement),
+        line: CandidateLineInputs,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let shown = self.shown.as_ref().expect("the release is the shown folder's");
-        let another = next != shown.release;
+        // A release filed under another album is still this release, whose editor stays.
+        let another = next.release_id != shown.release.release_id;
+        let changed = next != shown.release || line != shown.line;
         let editor = another.then(|| self.read(next.release_id.clone(), window, cx));
         let shown = self.shown.as_mut().expect("the release is the shown folder's");
-        let changed = another || line != shown.line;
         (shown.release, shown.line) = (next, line);
         if let Some(reading) = editor {
             shown.editor = Editor::Reading { _read: reading };
@@ -273,7 +268,7 @@ where
     }
 
     fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(shown) = &self.shown else { return };
+        let shown = self.shown.as_ref().expect("Retry is a shown folder's");
         let release = shown.release.release_id.clone();
         let reading = self.read(release, window, cx);
         self.shown.as_mut().expect("the retry is the shown folder's").editor =

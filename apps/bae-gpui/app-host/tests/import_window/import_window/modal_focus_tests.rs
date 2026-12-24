@@ -14,9 +14,7 @@ use super::section_stage::SectionStage;
 fn assert_tab_stays_inside(window: &mut HarnessWindow, inside: &str) {
     for _ in 0..4 {
         window.shortcut("tab");
-        let tree = window.tree();
-        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
-        assert_eq!(tree["nodes"][focus]["aria"]["label"].as_str(), Some(inside));
+        assert_eq!(window.focused_aria()["label"].as_str(), Some(inside));
     }
 }
 

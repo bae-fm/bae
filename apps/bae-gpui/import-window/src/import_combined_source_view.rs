@@ -31,12 +31,14 @@ struct Combined {
     can_separate: bool,
 }
 
-fn combined(head: Option<&BridgeImportCandidateHead>) -> Option<Combined> {
-    let head = head.filter(|head| !head.candidate.parts.is_empty())?;
+/// What to draw of `head`, whose folder is the one selected where `selected`: separating acts on
+/// the selection, which is another folder while the one before stays shown.
+fn combined(head: Option<&BridgeImportCandidateHead>, selected: bool) -> Option<Combined> {
+    let head = head.filter(|head| head.part_count > 0)?;
     let separate = BridgeCandidateAction::Separate;
     Some(Combined {
         parts: head.candidate.parts.clone(),
-        can_separate: head.live.offers.iter().any(|offer| offer.action == separate),
+        can_separate: selected && head.live.offers.iter().any(|offer| offer.action == separate),
     })
 }
 
@@ -90,9 +92,13 @@ impl<I: Importer> ImportCombinedSourceView<I> {
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        let head = self.observation.read(cx).shown(cx).map(|reads| reads.head.clone());
+        let observation = self.observation.read(cx);
+        let shown = observation.shown(cx);
+        let selected =
+            shown.is_some_and(|reads| observation.selected() == Some(reads.key.as_slice()));
+        let head = shown.map(|reads| reads.head.clone());
         self.head.follow(head.as_ref(), |head| cx.observe(head, |view, _, cx| view.follow(cx)));
-        self.show(head.and_then(|head| combined(head.read(cx).as_ref())), cx);
+        self.show(head.and_then(|head| combined(head.read(cx).as_ref(), selected)), cx);
     }
 
     fn show(&mut self, next: Option<Combined>, cx: &mut Context<Self>) {

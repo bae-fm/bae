@@ -195,3 +195,35 @@ pub fn import_pane_use_cover() -> WorkBudget {
          cover's picture",
     )
 }
+
+/// Folders and files dragged from another program onto the Import section and let go there.
+pub fn import_section_drop() -> WorkBudget {
+    WorkBudget::discrete("drop folders on the section")
+        .allow_draws(3, "GPUI draws the drag's entry, the drop and the refusal of a file")
+}
+
+/// Folders dragged onto the Import section and off it again.
+pub fn import_section_drag_away() -> WorkBudget {
+    WorkBudget::discrete("drag folders over the section and away")
+        .allow_draws(3, "GPUI draws the drag's entry, its move over the section and its leaving")
+}
+
+/// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list as
+/// it was drawn.
+pub fn import_pane_step() -> WorkBudget {
+    import_step_line().allow_renders(
+        "bae_gpui_import_window::gpui_import_sidebar::GpuiImportSidebar",
+        0,
+        "a step of the shown import draws nothing of the list",
+    )
+}
+
+/// *Retry* on the pane of an imported release whose read failed, which then reads the release
+/// and draws its editor.
+pub fn import_pane_retry_imported() -> WorkBudget {
+    WorkBudget::discrete("read the imported release again").allow_draws(
+        12,
+        "GPUI draws the press, the release, the release's form, each read of its editor, the \
+         editor's card once measured and its pictures",
+    )
+}
