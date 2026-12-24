@@ -1,0 +1,249 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-app-icon",
+    crate_name = "bae_app_icon",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.1.0",
+    compile_data = [
+        "//:design/system/assets/Logos/bae-favicon-32.svg",
+        "//:design/system/assets/Logos/bae-sheep.svg",
+    ],
+    rustc_env = {"CARGO_PKG_NAME": "bae-app-icon"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_windows": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:app_lint": [
+            "@crates//:resvg-0.49.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_binary(
+    name = "app-icon-gen",
+    crate_name = "app_icon_gen",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/main.rs",
+    edition = "2021",
+    version = "0.1.0",
+    compile_data = [
+        "//:design/system/assets/Logos/bae-favicon-32.svg",
+        "//:design/system/assets/Logos/bae-sheep.svg",
+    ],
+    rustc_env = {"CARGO_PKG_NAME": "bae-app-icon"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_linux": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_windows": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//bazel/config:app_lint": [
+            ":bae-app-icon",
+            "@crates//:resvg-0.49.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-app-icon",
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        ":files",
+    ],
+    rustc_flags = MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

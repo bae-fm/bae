@@ -1,6 +1,7 @@
 # The GPUI app as a release for Linux or Windows ships it (release.bzl).
 
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:generated_files.bzl", "generated_files")
 load(
     "//bazel/deps:third_party_notices.bzl",
     "third_party_notices",
@@ -72,6 +73,23 @@ third_party_notices(
         "//conditions:default": [":sentry_native_notice"],
     }),
     tags = ["manual"],
+)
+
+# The sizes of the app's icon on Linux (design/mocks/linux.icon.app.dc.html).
+_ICON_SIZES = [256, 128, 64, 48, 32]
+
+generated_files(
+    name = "linux_icons",
+    srcs = [
+        "//:design/system/assets/Logos/bae-sheep.svg",
+        "//:design/system/assets/Logos/bae-favicon-32.svg",
+    ],
+    outs = ["icons/{}.png".format(size) for size in _ICON_SIZES],
+    cmd = "$(execpath //tools/bae-app-icon:app-icon-gen) " +
+          "$(execpath //:design/system/assets/Logos/bae-sheep.svg) " +
+          "$(execpath //:design/system/assets/Logos/bae-favicon-32.svg) " +
+          "$(RULEDIR)/icons " + " ".join([str(size) for size in _ICON_SIZES]),
+    tools = ["//tools/bae-app-icon:app-icon-gen"],
 )
 
 # Each edition's folder, for the platform of the command (--platforms). baeium

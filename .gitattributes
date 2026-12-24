@@ -75,6 +75,7 @@
 /bae-bridge/BUILD.bazel linguist-generated
 /core/bae-cast/BUILD.bazel linguist-generated
 /core/bae-catalogs/BUILD.bazel linguist-generated
+/tools/bae-app-icon/BUILD.bazel linguist-generated
 /tools/bae-desktop-cfg/BUILD.bazel linguist-generated
 /core/bae-diagnostics/BUILD.bazel linguist-generated
 /tools/bae-fragments-build/BUILD.bazel linguist-generated

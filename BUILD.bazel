@@ -109,8 +109,11 @@ gpui_theme_assets(
 )
 
 # The design's logo pieces, which the Android app draws as vector drawables
-# (//bazel/android:logo_drawables).
+# (//bazel/android:logo_drawables) and from which the Linux app's icons are drawn
+# (//apps/bae-gpui/release:linux_icons).
 exports_files([
+    "design/system/assets/Logos/bae-favicon-32.svg",
+    "design/system/assets/Logos/bae-sheep.svg",
     "design/system/assets/Logos/bae-word.svg",
     "icon-source.svg",
 ])

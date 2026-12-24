@@ -932,6 +932,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-app-icon"
+version = "0.1.0"
+dependencies = [
+ "resvg",
+]
+
+[[package]]
 name = "bae-audio"
 version = "0.0.0-dev"
 dependencies = [

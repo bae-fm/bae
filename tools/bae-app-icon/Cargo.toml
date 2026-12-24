@@ -1,0 +1,19 @@
+[package]
+name = "bae-app-icon"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_app_icon"
+
+[[bin]]
+name = "app-icon-gen"
+path = "src/main.rs"
+
+[dependencies]
+resvg = { workspace = true }
+
+[lints]
+workspace = true

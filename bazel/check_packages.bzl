@@ -266,6 +266,7 @@ PACKAGES = {
     "design/mocks": ["any", "bazel", "html", "json", "md", "toml", "txt"],
     "design/system/components": ["any", "bazel", "css", "html", "js", "md", "ts"],
     "scripts": ["any", "bazel", "mjs", "py", "sh", "txt"],
+    "tools/bae-app-icon": ["any", "bazel", "cargo", "rs", "toml"],
     "tools/bae-desktop-cfg": ["any", "bazel", "cargo", "rs", "toml"],
     "tools/bae-fragments-build": ["any", "bazel", "cargo", "rs", "toml"],
     "tools/bae-gen": ["any", "bazel", "cargo", "rs", "toml"],

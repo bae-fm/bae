@@ -697,6 +697,7 @@ rust_test(
         "//core/bae-types:files",
         "//core/bae-util:files",
         "//core/bae-views:files",
+        "//tools/bae-app-icon:files",
         "//tools/bae-desktop-cfg:files",
         "//tools/bae-gen:files",
         "//tools/bae-loc:files",

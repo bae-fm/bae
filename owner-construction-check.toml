@@ -30,6 +30,7 @@ crate_order = [
     "bae-schema-manifest",
     "bae-fragments-build",
     "bae-gen",
+    "bae-app-icon",
     "bae-mirror",
     "bae-util",
     "bae-types",

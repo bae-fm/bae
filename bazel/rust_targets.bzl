@@ -17,6 +17,10 @@ RUST_TARGETS = {
     "core/bae-app-dir": {
         "core/bae-app-dir/src/lib.rs": False,
     },
+    "tools/bae-app-icon": {
+        "tools/bae-app-icon/src/lib.rs": False,
+        "tools/bae-app-icon/src/main.rs": False,
+    },
     "core/bae-audio": {
         "core/bae-audio/build.rs": False,
         "core/bae-audio/src/lib.rs": False,

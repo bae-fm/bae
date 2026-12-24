@@ -26,6 +26,7 @@ members = [
     "core/bae-records",
     "core/bae-store",
     "core/bae-app-desktop",
+    "tools/bae-app-icon",
     "tools/bae-desktop-cfg",
     "tools/bae-fragments-build",
     "tools/bae-gen",
@@ -339,6 +340,8 @@ rand_core = "0.6"
 regex = "1.11"
 rmcp = "3.9.0"
 roxmltree = "0.20"
+# Draws the Linux app's icons from the design system's SVGs, which have no text.
+resvg = { version = "0.49", default-features = false }
 rsa = "0.9"
 rtrb = "0.3.2"
 schemars = "1.0"
