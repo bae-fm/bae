@@ -52,7 +52,7 @@
     // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
     function Popover(props) {
       var above = props.bottom != null;
-      return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
+      return h('div', { role: P.popoverRole, className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
         h('svg', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), viewBox: '0 0 14 8', 'aria-hidden': true, style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null },
           h('path', { d: 'M0 8 7 0 14 8' })),
         h('div', { className: 'bae-m-popover-body' }, props.children));

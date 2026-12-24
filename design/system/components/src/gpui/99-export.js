@@ -8,6 +8,8 @@
     cameraUnavailable: 'No camera available.',
     cameraStartingSpinner: true,
     selectedPaneChip: 'solid',
+    // A popover is drawn over the window inside it, so it is a dialog of that window.
+    popoverRole: 'dialog',
     // A folder in the folder picker is a button, and on OneDrive its chevron is a second one, since GPUI gives a button no further actions.
     pickerFoldersAreButtons: true,
     syncSetupNotices: {
