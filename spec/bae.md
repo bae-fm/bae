@@ -6545,9 +6545,9 @@ was not added, each in the sheet with **Done**. Closing the sheet, however it
 closes, ends the pairing, which coven then forgets. The sheet keeps showing
 its last step until it closes; a
 pairing coven has forgotten while the sheet follows it says "This code has
-ended" as an expired one does. When bae can't read the pairing's status, the
-sheet says why in place of the code or the prompt, with **Done**, until the
-status reads again. While the sheet follows it, Carol's
+ended" as an expired one does. On Windows and Linux, when bae can't read the
+pairing's status, the sheet says why in place of the code or the prompt, with
+**Done**, until the status reads again. While the sheet follows it, Carol's
 device syncs every 5 seconds instead of every 30, so the request reaches her
 within seconds of being sent. A quiet sync is two requests to the storage,
 about 24 a minute, only while the sheet is open
