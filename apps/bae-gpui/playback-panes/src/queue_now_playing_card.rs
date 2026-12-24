@@ -155,15 +155,22 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .child(div().flex_none().w(ThemeSize::HIT_TARGET));
         let columns = words_height.max(ThemeSize::BAR_ARTWORK).max(ThemeSize::HIT_TARGET);
         let shadow = css_shadow(theme.color(GpuiThemeColor::SHADOW), px(6.), px(12.), px(0.));
+        // Drawn over the card's edge, so that the hairline takes no room from the card's
+        // padding.
+        let hairline = div()
+            .absolute()
+            .inset_0()
+            .rounded(ThemeRadius::CARD)
+            .border(BORDER)
+            .border_color(theme.color(GpuiThemeColor::HAIRLINE));
         div().w_full().flex_none().px(ThemeSpace::GROUP).pb(ThemeSpace::COMPACT).child(
             div()
                 .relative()
-                .h(columns + ThemeSpace::GROUP * 2. + BORDER * 2.)
+                .h(columns + ThemeSpace::GROUP * 2.)
                 .rounded(ThemeRadius::CARD)
                 .bg(theme.surfaces().elevated)
-                .border(BORDER)
-                .border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 .shadow(vec![shadow])
+                .child(hairline)
                 .child(AnyView::from(self.track.clone()).cached(track_style))
                 .child(over),
         )

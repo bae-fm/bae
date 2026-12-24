@@ -114,6 +114,15 @@ async fn a_card_without_an_artist_line_is_as_tall_as_its_cover(_cx: &mut TestApp
 }
 
 #[gpui::test]
+async fn the_cards_hairline_takes_no_room(_cx: &mut TestAppContext) {
+    let mut queue = card_of(|_| {}).await;
+    let card = queue.painted("Go to now playing");
+    // The pane is at the window's left edge, so only the card's margin is left of the card.
+    assert!((card.left() - ThemeSpace::GROUP).abs() < px(0.5), "{:?}", card.left());
+    queue.finish();
+}
+
+#[gpui::test]
 async fn a_right_click_on_the_card_opens_the_tracks_menu(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
     queue.plays("Current song");
