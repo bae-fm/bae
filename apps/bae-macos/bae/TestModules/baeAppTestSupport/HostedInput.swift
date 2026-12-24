@@ -537,7 +537,8 @@ extension HostedInput {
         try press(at: point(of: node, in: window, xOffset: 0), in: window)
     }
 
-    private static func point(
+    /// Where a click on `node` lands, in `window`'s coordinates.
+    static func point(
         of node: AccessibilityTree.Node,
         in window: NSWindow,
         xOffset: CGFloat

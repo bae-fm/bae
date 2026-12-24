@@ -4,10 +4,12 @@ import Testing
 
 @testable import LibraryKit
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person merges the artist with a composer, up to the sheet's last step,
@@ -125,6 +127,55 @@ struct PersonMergeInteractionTests {
         }
     }
 
+    @Test("A new text in the field drops the picked person")
+    func aNewTextDropsThePickedPerson() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.type(
+                    "Composer 0",
+                    intoFieldOf: sheet,
+                    named: "Name"
+                )
+                try run.press(
+                    try await run.layerControl(
+                        containing: "Composer 01",
+                        "the found Composer 01"
+                    )
+                )
+                try await run.settled("Merge… to be enabled") {
+                    try run.enabledLayerControl(named: "Merge…", in: sheet)
+                        != nil
+                }
+                let filled = try await run.foundFills()
+                #expect(filled.picked != filled.other)
+                try await run.focusField(of: sheet, named: "Name")
+                let typing = try #require(sheet.firstResponder as? NSTextView)
+
+                // The new text still finds the person picked before.
+                let over = try await run.overBudget(
+                    .findMergePerson,
+                    settling: "Merge… to be off",
+                    until: {
+                        try run.enabledLayerControl(named: "Merge…", in: sheet)
+                            == nil
+                    }
+                ) {
+                    typing.selectAll(nil)
+                    typing.insertText(
+                        "Composer",
+                        replacementRange: typing.selectedRange()
+                    )
+                }
+
+                let dropped = try await run.foundFills()
+                #expect(dropped.picked == dropped.other)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Merge… shows both people and asks which name the page keeps")
     func mergeShowsThePreview() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
@@ -179,5 +230,45 @@ extension HarnessWindow {
             try layerWords(in: sheet).contains("Merge Artist with")
         }
         return sheet
+    }
+
+    /// The colours the merge sheet draws behind the rows of Composer 01,
+    /// whom the test picks, and Composer 02.
+    fileprivate func foundFills() async throws
+        -> (picked: NSColor, other: NSColor)
+    {
+        (
+            picked: try fill(
+                of: try await layerControl(
+                    containing: "Composer 01",
+                    "the found Composer 01"
+                )
+            ),
+            other: try fill(
+                of: try await layerControl(
+                    containing: "Composer 02",
+                    "the found Composer 02"
+                )
+            )
+        )
+    }
+
+    /// The colour a sheet draws in `row`, right of the row's words.
+    private func fill(of row: LayerControl) throws -> NSColor {
+        let view = try #require(row.window.contentView)
+        let point = view.convert(
+            HostedInput.point(
+                of: row.node,
+                in: row.window,
+                xOffset: row.node.width / 2 - 16
+            ),
+            from: nil
+        )
+        let pixel = NSRect(origin: point, size: NSSize(width: 1, height: 1))
+        let bitmap = try #require(
+            view.bitmapImageRepForCachingDisplay(in: pixel)
+        )
+        view.cacheDisplay(in: pixel, to: bitmap)
+        return try SnapshotTestSupport.colour(in: bitmap, across: 0)
     }
 }

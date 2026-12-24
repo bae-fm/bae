@@ -106,7 +106,10 @@ struct MacLibraryPersonMerge: View {
             }
         }
         .readOnAppear { search.show(text) }
-        .readOnChange(of: text) { search.search(text) }
+        .readOnChange(of: text) {
+            pick.id = nil
+            search.search(text)
+        }
         .onDisappear { search.close() }
     }
 
