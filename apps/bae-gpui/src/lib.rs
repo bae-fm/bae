@@ -23,6 +23,7 @@ mod open_library_menu;
 #[cfg(unix)]
 pub mod private_directory;
 mod restore_choice;
+mod section_tabs;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod session_unlock;
 mod startup_failure;
@@ -49,6 +50,7 @@ pub use main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWi
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
+pub use section_tabs::GpuiSectionTabs;
 pub use transfer_line::{GpuiTransferLine, TransferLineKind};
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,

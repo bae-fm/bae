@@ -769,9 +769,14 @@ credits in your library* alone. Both use the standard empty-pane layout. Until
 bae has counted the albums, the artists and composers views show *No artists*
 or *No composers* alone. With a list and no selection,
 the detail pane uses the same layout to show the view's name.
-On macOS the main window opens with no field holding the keyboard. The title
-bar's search field takes it when the person chooses *Search* in the View menu
-or clicks the field. Its results show in a card under the field, and a result
+On macOS, Windows and Linux the main window's title bar has the *Library* and
+*Import* tabs in its middle and, at its end, the search field, the Activity
+button (§6.4) and the person's menu. Choosing a tab shows its section. On
+Windows and Linux, Left and Right also move along the two tabs.
+
+On macOS, Windows and Linux the main window opens with no field holding the
+keyboard. The title bar's search field takes it when the person chooses *Search*
+in the View menu or clicks the field. Escape takes it out. Its results show in a card under the field, and a result
 opens in the Library: an album or a track opens in the album grid, and a person
 or a work opens its page in place, with Back. Search never switches the Library
 to the artists or composers view.
