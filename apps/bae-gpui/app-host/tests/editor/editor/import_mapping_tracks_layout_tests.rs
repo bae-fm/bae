@@ -131,20 +131,21 @@ async fn a_table_that_takes_no_change_plays_no_double_click(_cx: &mut TestAppCon
 
 fn double_click(window: &mut TableWindow, position: gpui::Point<Pixels>) {
     let (button, modifiers) = (MouseButton::Left, Modifiers::default());
-    window.input.visual.simulate_event(MouseDownEvent {
-        position,
-        button,
-        modifiers,
-        click_count: 2,
-        first_mouse: false,
+    window.app.counted(WorkBudget::discrete("Double-click a row's file"), |_| {
+        window.input.visual.simulate_event(MouseDownEvent {
+            position,
+            button,
+            modifiers,
+            click_count: 2,
+            first_mouse: false,
+        });
+        window.input.visual.simulate_event(MouseUpEvent {
+            position,
+            button,
+            modifiers,
+            click_count: 2,
+        });
     });
-    window.input.visual.simulate_event(MouseUpEvent {
-        position,
-        button,
-        modifiers,
-        click_count: 2,
-    });
-    window.app.settle().unwrap();
 }
 
 /// A preview's start or stop reaches the table as an answer for the tracks, which renders the
