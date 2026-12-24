@@ -247,8 +247,10 @@ extension PreviewData {
         let queue =
             importTabCounts.pending + importTabCounts.done
             + importTabCounts.skipped
-        scene.store.identificationProgress = (
-            identified: queue - 1, total: queue
+        scene.store.identificationProgress = IdentificationProgress(
+            identified: queue - 1,
+            total: queue,
+            fraction: Double(queue - 1) / Double(queue)
         )
         return ImportPreviewFixture(
             store: scene.store,

@@ -33,6 +33,7 @@ bae_swift_library(
         "GalleryContent.swift",
         "HeaderCollapse.swift",
         "HeldRequests.swift",
+        "IdentificationProgress.swift",
         "IdentifyState.swift",
         "ImportCandidateActionOffer.swift",
         "ImportCandidateCombineAction.swift",

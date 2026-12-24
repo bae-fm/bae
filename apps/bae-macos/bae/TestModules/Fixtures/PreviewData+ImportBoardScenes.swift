@@ -356,7 +356,11 @@ extension PreviewData {
         let selection: ImportSelection
         switch board {
         case .found(let northbound, let pane):
-            store.identificationProgress = (identified: 4, total: 10)
+            store.identificationProgress = IdentificationProgress(
+                identified: 4,
+                total: 10,
+                fraction: 0.4
+            )
             store.importsInFlight = 2
             (items, selection) = try foundBoard(
                 northbound: northbound,
@@ -364,7 +368,11 @@ extension PreviewData {
                 in: store
             )
         case .several, .severalIdentifying:
-            store.identificationProgress = (identified: 4, total: 10)
+            store.identificationProgress = IdentificationProgress(
+                identified: 4,
+                total: 10,
+                fraction: 0.4
+            )
             items = foundItems(
                 northbound: .importing,
                 images: try FoundBoardImages()

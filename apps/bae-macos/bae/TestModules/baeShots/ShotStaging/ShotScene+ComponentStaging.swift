@@ -672,7 +672,11 @@ extension ShotScene {
             )
         )
         if state.identifying {
-            store.identificationProgress = (identified: 4, total: 10)
+            store.identificationProgress = IdentificationProgress(
+                identified: 4,
+                total: 10,
+                fraction: 0.4
+            )
         }
         if state.importing {
             store.importsInFlight = 2

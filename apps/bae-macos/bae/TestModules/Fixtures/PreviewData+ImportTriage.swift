@@ -551,7 +551,11 @@ extension PreviewData {
             candidate.live = rows[candidate.key]?.live.paneFixtureState
             store.selectedCandidates[candidate.key] = candidate
         }
-        store.identificationProgress = (identified: 112, total: 130)
+        store.identificationProgress = IdentificationProgress(
+            identified: 112,
+            total: 130,
+            fraction: 112.0 / 130.0
+        )
         return ImportPreviewFixture(
             store: store,
             itemsByTab: [

@@ -11,16 +11,11 @@ struct IdentificationProgressView: View {
     @CountsBody(IdentificationProgressView.self)
     private var countsBody
 
-    let identified: UInt32
-    let total: UInt32
+    let progress: IdentificationProgress
     /// Go to the first candidate the count is still waiting on.
     let onGoToUnidentified: () -> Void
     /// Take every candidate off the identification queue.
     let onCancelAll: () -> Void
-
-    private var fraction: Double {
-        total == 0 ? 1 : Double(identified) / Double(total)
-    }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: ThemeSpace.related) {
@@ -29,10 +24,10 @@ struct IdentificationProgressView: View {
             } label: {
                 MacProgressLine(
                     String(localized: "Identifying"),
-                    progress: fraction,
+                    progress: progress.fraction,
                     detail: String(
                         localized:
-                            "\(identified.formatted()) of \(total.formatted())"
+                            "\(progress.identified.formatted()) of \(progress.total.formatted())"
                     )
                 )
                 .themeText(.body)
@@ -56,17 +51,12 @@ struct IdentificationProgressIndicator: View {
     @CountsBody(IdentificationProgressIndicator.self)
     private var countsBody
 
-    let identified: UInt32
-    let total: UInt32
+    let progress: IdentificationProgress
     let onGoToUnidentified: () -> Void
     let onCancelAll: () -> Void
 
     @State
     private var lineShown = false
-
-    private var fraction: Double {
-        total == 0 ? 0 : Double(identified) / Double(total)
-    }
 
     var body: some View {
         Button {
@@ -81,8 +71,7 @@ struct IdentificationProgressIndicator: View {
         .accessibilityLabel(Text("Identifying"))
         .macPopover(isPresented: $lineShown, arrowEdge: .bottom) {
             IdentificationProgressView(
-                identified: identified,
-                total: total,
+                progress: progress,
                 onGoToUnidentified: onGoToUnidentified,
                 onCancelAll: {
                     lineShown = false
@@ -105,7 +94,7 @@ struct IdentificationProgressIndicator: View {
             Circle()
                 .stroke(Theme.hairlineStrong, lineWidth: Self.ringStroke)
             Circle()
-                .trim(from: 0, to: fraction)
+                .trim(from: 0, to: progress.fraction)
                 .stroke(
                     Theme.accent,
                     style: StrokeStyle(
@@ -136,8 +125,7 @@ struct IdentificationProgressSlot: View {
                 progress.total > 0
             {
                 IdentificationProgressIndicator(
-                    identified: progress.identified,
-                    total: progress.total,
+                    progress: progress,
                     onGoToUnidentified: onGoToUnidentified,
                     onCancelAll: onCancelAll
                 )
