@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, MemberAccessWords},
+    bridge_words::MemberAccessWords,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeInvite, BridgeInviteShown, BridgeMessage, BridgePendingWait,
+    BridgeInvite, BridgeInviteShown,
 };
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
@@ -175,14 +175,6 @@ impl GpuiInvite<'_> {
             .children(key.into_iter().flatten())
             .into_any_element()
     }
-}
-
-/// Why coven holds the invite's work, a refused check or a failed grant, which
-/// cancelling the invite ends. *Details* has the error behind it.
-pub(crate) fn held_failure(held: &BridgePendingWait, strings: &Strings) -> DisplayError {
-    let key = held.reason.key.clone();
-    let line = strings.message(&BridgeMessage { key, args: Vec::new() });
-    DisplayError { detail: held.reason.detail.clone(), ..DisplayError::new(line.to_string()) }
 }
 
 /// *Done*, which closes the invite's sheet.

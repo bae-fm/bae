@@ -3,6 +3,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::{
         DisplayError, DisplayName, InviteProgress, LocalizedFailure, MemberAccessWords,
+        PendingReasonFailure,
     },
     diagnostics::{error_failed_call, report_bug},
     strings::Strings,
@@ -27,8 +28,7 @@ use gpui::{
 
 use crate::{
     gpui_invite::{
-        button, code_waits_message, done_button, held_failure, GpuiInvite, ShareCode, SheetButton,
-        INVITE_WIDTH,
+        button, code_waits_message, done_button, GpuiInvite, ShareCode, SheetButton, INVITE_WIDTH,
     },
     gpui_invite_parts::sheet_failure,
     gpui_settings_invite_request::{
@@ -515,7 +515,7 @@ where
             }
             Showing::Invite(invite) => {
                 let held = invite.held.as_ref().map(|held| {
-                    let error = held_failure(held, strings.read(cx));
+                    let error = held.reason.display_error(strings.read(cx));
                     self.state_failure("invite-held", &error, theme, cx)
                 });
                 let invite = invite.clone();

@@ -14,7 +14,10 @@ use bae_bridge_sync::{bridge_sync_retry_outcome_key, BridgeSyncRetryOutcome};
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::BridgeText;
-use crate::strings::{Argument, DesktopTimeZone, Strings};
+use crate::{
+    strings::{Argument, DesktopTimeZone, Strings},
+    BridgeMessage, BridgePendingReason,
+};
 
 /// The localized line and original diagnostic a failure shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +103,24 @@ pub trait LocalizedFailure {
             offers_retry: self.offers_retry(),
             is_bug: self.is_bug(),
         })
+    }
+}
+
+/// Why coven holds a record's work, as a screen shows it.
+pub trait PendingReasonFailure {
+    /// The reason's line, with the error behind it. Held work offers no retry.
+    fn display_error(&self, strings: &Strings) -> DisplayError;
+}
+
+impl PendingReasonFailure for BridgePendingReason {
+    fn display_error(&self, strings: &Strings) -> DisplayError {
+        let message = BridgeMessage { key: self.key.clone(), args: Vec::new() };
+        DisplayError {
+            line: strings.message(&message).into_owned(),
+            detail: self.detail.clone(),
+            offers_retry: false,
+            is_bug: false,
+        }
     }
 }
 

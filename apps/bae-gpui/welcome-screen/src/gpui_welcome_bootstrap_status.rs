@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::bridge_words::DisplayError;
+use bae_gpui_bae_kit::bridge_words::PendingReasonFailure;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -106,35 +106,25 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let subject: SharedString = strings.message(&record.subject).into();
-        let reason: SharedString = strings
-            .message(&bae_gpui_bae_kit::BridgeMessage {
-                key: record.reason.key.clone(),
-                args: Vec::new(),
-            })
-            .into();
+        let failure = record.reason.display_error(strings);
+        let reason: SharedString = failure.line.clone().into();
         let details_label = text!(strings, Localizable, "Details").into_owned();
-        let details = record.reason.detail.clone().and_then(|detail| {
-            let shown = DisplayError {
-                line: reason.to_string(),
-                detail: Some(detail),
-                offers_retry: false,
-                is_bug: false,
-            };
+        let open = error_details_opener(
+            &failure,
+            subject.clone(),
+            Some(reason.clone()),
+            self.stack.downgrade(),
+            &self.strings,
+        );
+        let details = open.map(|open| {
             let focus = kept_focus(("welcome-pending-details", index), window, cx);
-            let open = error_details_opener(
-                &shown,
-                subject.clone(),
-                Some(reason.clone()),
-                self.stack.downgrade(),
-                &self.strings,
-            )?;
-            Some(GpuiButton::default().element(
+            GpuiButton::default().element(
                 Control::new(("welcome-pending-details", index), details_label, &focus),
                 theme,
                 ButtonAction::Press,
                 move |window, cx| open(window, cx),
                 cx,
-            ))
+            )
         });
         div()
             .w_full()

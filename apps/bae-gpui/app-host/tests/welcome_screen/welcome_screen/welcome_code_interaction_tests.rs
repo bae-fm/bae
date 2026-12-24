@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory, BridgeMessage,
+    BridgePendingReason, BridgePendingRecord,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_components::GpuiProgressTrack;
@@ -245,6 +246,32 @@ async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
     assert!(has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_waiting_restore_says_what_waits_and_why(_cx: &mut TestAppContext) {
+    let mut app = enter_code(new_computer()).await;
+    app.host.line.hold("restore_from_code");
+    answer_with_library(&mut app);
+    type_code(&mut app, RESTORE_CODE);
+    press(&mut app, "welcome-code-continue");
+    let subject = BridgeMessage { key: "core.pending.subject.snapshot".into(), args: Vec::new() };
+    let reason = BridgePendingReason {
+        key: "core.pending.reason.storage".into(),
+        detail: Some("the fixture's storage refused the request".into()),
+        causes: Vec::new(),
+    };
+    let records = vec![BridgePendingRecord { subject, reason }];
+    let status = BridgeBootstrapStatus::Pending { records };
+    app.host.bootstrap.state(BridgeBootstrapState { status, cancellable: true });
+    app.settle().unwrap();
+
+    assert!(shows(&mut app, "A copy of the library in the cloud"));
+    assert!(shows(&mut app, "Cloud request failed"));
+    assert!(shows(&mut app, "Details"));
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
     app.finish();
 }
 

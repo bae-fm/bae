@@ -23,7 +23,7 @@ pub use catalog_labels::{
 pub use credits::{CreditLineText, NameRun, NameSentence};
 pub use errors::{
     BridgeErrorDetails, DisplayError, LocalizedFailure, OpenFailure, PaneFailureLine,
-    PlayOutcomeLine, SyncRetryFailure,
+    PendingReasonFailure, PlayOutcomeLine, SyncRetryFailure,
 };
 pub use files::DamageWords;
 pub use import::{bridge_import_step_line, FolderCheckWords, InvalidReasonNotice, NeedsYouWords};

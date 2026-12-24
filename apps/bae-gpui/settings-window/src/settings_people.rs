@@ -9,7 +9,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{
-        DisplayError, FactList, Label, LocalizedFailure, MemberAccessWords, StatusTone,
+        DisplayError, FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
+        StatusTone,
     },
     strings::Strings,
     text,
@@ -37,7 +38,7 @@ use gpui::{
 use crate::{
     admin_changes_section::AdminChangesSection,
     device_change::removal_failed,
-    gpui_invite::{held_failure, waits_for_sharing},
+    gpui_invite::waits_for_sharing,
     page_change::{PageChange, ShowsChanges},
     pane_column::pane_column,
     picture_row::ChoosePicture,
@@ -724,7 +725,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                     row.value = Some(waits.into_owned().into());
                 }
                 row.note = invite.held.as_ref().map(|held| RowText {
-                    text: held_failure(held, strings).line.into(),
+                    text: held.reason.display_error(strings).line.into(),
                     tone: Some(StatusTone::Danger),
                 });
                 let focus = kept_focus(ElementId::Name(format!("invite-{id}").into()), window, cx);
