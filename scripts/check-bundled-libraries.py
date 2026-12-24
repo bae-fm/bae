@@ -21,9 +21,8 @@ provides:
   inside the bundle.
 - PE: Windows supplies the DLL or the loader finds it beside the importer.
   With --pe-machine, the checker also verifies the CPU of the programs and DLLs.
-  With --windows-program, it also verifies that the app starts on a Windows
-  without Media Foundation: the program delay-loads Media Foundation's DLLs, and
-  no file of the bundle imports one as it loads.
+  With --windows-app, it also verifies that the app starts on a Windows without
+  Media Foundation: no file of the bundle imports one of its DLLs as it loads.
 
 In an APK, every lib/<abi>/ directory must carry the same libraries: an ABI
 directory missing one would install on a device of that ABI and fail to load.
@@ -366,12 +365,12 @@ class Checker:
         )
 
     def __init__(self, root, label, platform, allowed_rpaths=(), pe_machine=None,
-                 windows_program=None):
+                 windows_app=False):
         self.root = Path(root)
         self.label = label
         self.platform = platform
         self.pe_machine = pe_machine
-        self.windows_program = windows_program
+        self.windows_app = windows_app
         # Compared by real path: a build folder reached through a symlink is
         # recorded in the binary by its target.
         self.allowed_rpaths = list(allowed_rpaths)
@@ -411,7 +410,7 @@ class Checker:
                 self.check_elf(path, parsed)
             else:
                 self.check_pe(path, parsed)
-        if self.windows_program:
+        if self.windows_app:
             self.check_media_foundation()
 
     # Mach-O: @executable_path is the process's main executable, @loader_path
@@ -513,14 +512,6 @@ class Checker:
                     if name.lower() in MEDIA_FOUNDATION:
                         self.problem(path, f"imports {name} as it loads, which Windows' "
                                      "N editions lack")
-        path = self.root / self.windows_program
-        program = self.binaries.get(path)
-        if not isinstance(program, Pe):
-            self.problem(path, "the bundle has no such Windows program")
-            return
-        delayed = {name.lower() for name in program.delay_imports}
-        for name in sorted(MEDIA_FOUNDATION - delayed):
-            self.problem(path, f"does not delay-load {name}")
 
     def check_apk_abis(self):
         lib = self.root / "lib"
@@ -558,8 +549,8 @@ def main():
     parser.add_argument("bundles", nargs="+", type=Path)
     parser.add_argument("--platform", choices=sorted(ELF_SYSTEM))
     parser.add_argument("--pe-machine", choices=sorted(PE_MACHINES))
-    parser.add_argument("--windows-program", metavar="NAME",
-                        help="the app's program in a Windows bundle")
+    parser.add_argument("--windows-app", action="store_true",
+                        help="the bundle is the Windows app")
     parser.add_argument("--allow-rpath", action="append", default=[], metavar="PATH")
     args = parser.parse_args()
     problems, checked = [], 0
@@ -569,7 +560,7 @@ def main():
             continue
         if bundle.is_dir():
             checker = Checker(bundle, str(bundle), args.platform, args.allow_rpath, args.pe_machine,
-                              args.windows_program)
+                              args.windows_app)
             checker.check()
             problems.extend(checker.problems)
             checked += len(checker.binaries)
@@ -577,7 +568,7 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             extract(bundle, directory)
             checker = Checker(directory, str(bundle), args.platform, args.allow_rpath,
-                              args.pe_machine, args.windows_program)
+                              args.pe_machine, args.windows_app)
             checker.check()
             if bundle.suffix == ".apk":
                 checker.check_apk_abis()

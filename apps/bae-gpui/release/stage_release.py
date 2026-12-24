@@ -88,7 +88,7 @@ def stage_windows(args):
     for file in dlls + args.beside:
         copy(file, args.app / file.name, 0o755)
     subprocess.run([sys.executable, args.checker, "--pe-machine", args.windows,
-                    "--windows-program", f"{args.name}.exe", args.app], check=True)
+                    "--windows-app", args.app], check=True)
 
 
 def main():

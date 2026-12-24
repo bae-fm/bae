@@ -34,8 +34,7 @@ def main(cpu, command, *args):
     if command == "--stage-app":
         execution_root, output, destination = map(Path, args)
         runtime = media_files(cpu, execution_root / "external", output)
-        stage(cpu, output / "apps/bae-gpui/bae.exe", runtime, destination,
-              "--windows-program", "bae.exe")
+        stage(cpu, output / "apps/bae-gpui/bae.exe", runtime, destination, "--windows-app")
         return 0
 
     # Bazel runs --run_under in the workspace inside the test's runfiles.

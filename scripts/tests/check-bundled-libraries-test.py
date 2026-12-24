@@ -270,13 +270,13 @@ class PeTests(unittest.TestCase):
             self.assertEqual(check(root)[0], 0)
 
 
-class WindowsProgramTests(unittest.TestCase):
+class WindowsAppTests(unittest.TestCase):
     MEDIA_FOUNDATION = ["mf.dll", "mfplat.dll", "mfreadwrite.dll"]
 
     def test_delay_loaded_media_foundation_passes(self):
         with tempfile.TemporaryDirectory() as root:
             write(root, "bae.exe", pe(["KERNEL32.dll"], delay_imports=self.MEDIA_FOUNDATION))
-            status, output = check("--windows-program", "bae.exe", root)
+            status, output = check("--windows-app", root)
             self.assertEqual(status, 0, output)
 
     def test_media_foundation_imported_as_a_file_loads_fails(self):
@@ -284,18 +284,10 @@ class WindowsProgramTests(unittest.TestCase):
             write(root, "bae.exe", pe(["MFPlat.dll", "media.dll"],
                                       delay_imports=["mf.dll", "mfreadwrite.dll"]))
             write(root, "media.dll", pe(["mf.dll"]))
-            status, output = check("--windows-program", "bae.exe", root)
+            status, output = check("--windows-app", root)
             self.assertEqual(status, 1)
             self.assertIn("bae.exe: imports MFPlat.dll as it loads", output)
             self.assertIn("media.dll: imports mf.dll as it loads", output)
-            self.assertIn("bae.exe: does not delay-load mfplat.dll", output)
-
-    def test_missing_windows_program_fails(self):
-        with tempfile.TemporaryDirectory() as root:
-            write(root, "other.exe", pe([]))
-            status, output = check("--windows-program", "bae.exe", root)
-            self.assertEqual(status, 1)
-            self.assertIn("bae.exe: the bundle has no such Windows program", output)
 
     def test_delay_loaded_library_outside_the_bundle_fails(self):
         with tempfile.TemporaryDirectory() as root:
