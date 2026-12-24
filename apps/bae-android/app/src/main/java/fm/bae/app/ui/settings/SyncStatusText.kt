@@ -10,7 +10,6 @@ import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncShown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The state in the person's language: core's words for it. */
@@ -84,14 +83,6 @@ fun syncLineText(
         SyncLine.Unreadable -> context.getString(R.string.settings_sync_unreadable)
         is SyncLine.Read -> syncStatusText(context, line.shown)
     }
-
-/** Whether the sync state says this device can't reach its storage. */
-internal val SyncLine.isOffline: Boolean
-    get() =
-        when ((this as? SyncLine.Read)?.shown?.status) {
-            BridgeSyncStatusWord.OFFLINE, BridgeSyncStatusWord.OFFLINE_WITH_UNSENT_CHANGES -> true
-            else -> false
-        }
 
 /** Which provider a location is on. */
 internal fun storageProvider(location: BridgeStorageLocation): BridgeCloudProvider =

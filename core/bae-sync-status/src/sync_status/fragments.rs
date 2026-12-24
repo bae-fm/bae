@@ -52,20 +52,24 @@ coven::fragment!(
 "#
 );
 
-// One row: coven's sync state and when sync last finished, what a retry would
+// One row: coven's sync state, whether it says this device is offline, with or
+// without unsent changes, and when sync last finished, what a retry would
 // do, the recorded location, the failed start while one stands, and the
 // storage setup. `coven_sync_state` is a live query's own: coven runs a query
 // that reads it again as a file starts or ends a transfer.
 coven::fragment!(
     CurrentSyncStatus complete {
         state: coven::SyncState,
+        offline: bool,
         last_synced: Option<i64>,
         effect: String,
         cooling_until: Option<i64>,
         location: Option<coven::StorageConfig>,
     },
     r#"
-    SELECT shown.detail AS state, shown.last_synced, retry.effect, retry.cooling_until,
+    SELECT shown.detail AS state,
+           shown.state IN ('offline', 'offline_with_unsent_changes') AS offline,
+           shown.last_synced, retry.effect, retry.cooling_until,
            status.location, failure.*, setup.*
     FROM coven_sync_state AS shown
     JOIN coven_sync_status AS status

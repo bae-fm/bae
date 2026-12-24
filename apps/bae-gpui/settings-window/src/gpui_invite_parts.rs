@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeError, BridgeInvite, BugReporter,
 };
-use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown, SyncStatusStore};
+use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown};
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations};
 use bae_gpui_services::ui_store::UiStore;
@@ -16,7 +16,6 @@ use gpui::{AnyElement, App, Entity, FocusHandle, WeakEntity};
 pub struct GpuiInviteParts<S, R: MembershipReads> {
     pub(crate) sync: Arc<S>,
     membership: Entity<MembershipStore<R>>,
-    pub(crate) sync_status: SyncStatusStore,
     /// Shows a call that failed after its sheet closed.
     pub(crate) ui: Entity<UiStore>,
     unanswered: UnansweredCount,
@@ -31,7 +30,6 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
     pub fn new(
         sync: Arc<S>,
         membership: Entity<MembershipStore<R>>,
-        sync_status: SyncStatusStore,
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
         bug_reporter: Arc<dyn BugReporter>,
@@ -39,7 +37,7 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
     ) -> Self {
-        Self { sync, membership, sync_status, ui, unanswered, bug_reporter, stack, theme, strings }
+        Self { sync, membership, ui, unanswered, bug_reporter, stack, theme, strings }
     }
 
     /// Counts a call that a sheet sends the library, until the call ends.

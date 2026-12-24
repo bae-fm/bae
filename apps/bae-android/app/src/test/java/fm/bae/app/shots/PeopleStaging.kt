@@ -48,7 +48,6 @@ internal fun PeoplePageScene(
     selfIsAdmin: Boolean = true,
     invites: List<BridgeInvite> = emptyList(),
     refused: List<BridgeRefusedInvite> = emptyList(),
-    offline: Boolean = false,
 ) = CompositionLocalProvider(LocalImageStore provides avatarStore(), LocalBugReports provides BugReports()) {
     AndroidSettingsPeople(
         you = YouActions(NothingFails, {}, {}, {}, {}),
@@ -58,7 +57,6 @@ internal fun PeoplePageScene(
         adminChanges = { null },
         callbacks = memberCallbacks(),
         inviteCallbacks = InviteCallbacks({}, {}),
-        offline = { offline },
         error = { null },
         onOpen = {},
         onBack = {},

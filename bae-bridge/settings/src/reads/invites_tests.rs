@@ -3,10 +3,32 @@ use bae_store::test_fixtures::bare_statements;
 use coven::{RecordedInviteStage as Stage, RecordedJoiner as Joiner};
 
 /// Open an in-memory library, where coven makes the views the invite reads
-/// read beside the library's own `people`.
+/// read beside the library's own tables.
 fn library() -> rusqlite::Connection {
     let conn = rusqlite::Connection::open_in_memory().unwrap();
-    bae_members::test_fixtures::TEST_SCHEMA.open_bare_library(&conn);
+    bae_app_base::SCHEMA.open_bare_library(&conn);
+    conn
+}
+
+/// A [`library`] whose storage is connected and whose last pass found this
+/// device offline.
+fn offline_library() -> rusqlite::Connection {
+    let conn = library();
+    coven::record_connected_storage(
+        &conn,
+        coven::StorageConfig::S3 {
+            bucket: "library".into(),
+            region: "us-east-1".into(),
+            endpoint: None,
+            profile: None,
+        },
+    )
+    .unwrap();
+    let offline = coven::LastPass::Offline {
+        failure: coven::StorageFailure::Network,
+        error: "no route".into(),
+    };
+    coven::record_last_pass(&conn, &offline).unwrap();
     conn
 }
 
@@ -84,6 +106,44 @@ fn open(entry: &BridgeInviteEntry) -> &BridgeInvite {
         BridgeInviteEntry::Open { invite } => invite,
         BridgeInviteEntry::Refused { refused } => panic!("an open invite, not {refused:?}"),
     }
+}
+
+/// The invite sheet's read of the invite built from `n`.
+fn read_by_id(conn: &rusqlite::Connection, n: u8) -> BridgeInvite {
+    let params = InviteOfIdParams { invite: invite_id(n).0.to_string() };
+    let row = bare_statements::row(conn, &params).unwrap();
+    row.open.into_invite().unwrap()
+}
+
+/// While this device is offline, a granting invite waits for its storage, in
+/// People's row and on its sheet.
+#[test]
+fn a_granting_invite_waits_for_storage_while_offline() {
+    let conn = offline_library();
+    invite(&conn, 1, Stage::Granting);
+    assert_eq!(open(&listed(&conn)[0]).shown, BridgeInviteShown::WaitingForStorage);
+    assert_eq!(read_by_id(&conn, 1).shown, BridgeInviteShown::WaitingForStorage);
+}
+
+/// A hold says why a granting invite can't be granted, which being online
+/// alone would not change.
+#[test]
+fn a_held_granting_invite_does_not_wait_for_storage() {
+    let conn = offline_library();
+    let held = invite(&conn, 1, Stage::Granting);
+    record(&conn, held, coven::PendingReason::NoStorage);
+    let listed = listed(&conn);
+    assert_eq!(open(&listed[0]).shown, BridgeInviteShown::Granting);
+    assert!(open(&listed[0]).held.is_some());
+}
+
+/// An invite sync has granted shows its code whether or not this device is
+/// offline.
+#[test]
+fn a_granted_invite_shows_its_code_while_offline() {
+    let conn = offline_library();
+    invite(&conn, 1, Stage::Waiting { joiner: None });
+    assert!(matches!(open(&listed(&conn)[0]).shown, BridgeInviteShown::Code { .. }));
 }
 
 /// Coven holds Dan's invite while it can't grant his access: the invite
@@ -242,6 +302,44 @@ fn an_invite_is_read_by_its_id_while_it_is_open() {
     assert_eq!(by_id(2), Some(dan.0));
     refuse(&conn, dan);
     assert_eq!(by_id(2), None);
+}
+
+/// An invite made while this device is offline with unsent changes waits for
+/// its storage, and shows its code once a pass reaches storage and grants it.
+#[test]
+fn an_invite_made_offline_waits_for_storage_until_online() {
+    bae_app_base::test_libraries::run_library_test(async |library| {
+        let first = library.first();
+        let mut invites = subscribe_invites(first.store());
+        bae_app_base::followed::query_matching(&mut invites, Vec::is_empty).await;
+        first.storage().set_online(false);
+        first.profiles().rename_profile("Ana Ruiz").await.unwrap();
+        first
+            .store()
+            .invite_member(
+                coven::MemberRole::Member,
+                coven::InviteAccess::S3AccessKey {
+                    access_key_id: "dan-key".into(),
+                    secret_access_key: coven::SecretText::new("dan-secret".into()),
+                },
+                coven::InviteLifetime::SevenDays,
+                "Ana".into(),
+            )
+            .await
+            .unwrap();
+        bae_app_base::followed::query_matching(&mut invites, |invites| {
+            invites.iter().any(|entry| open(entry).shown == BridgeInviteShown::WaitingForStorage)
+        })
+        .await;
+        let status = first.manager().sync_status().await.unwrap();
+        assert!(matches!(status.coven.state, coven::SyncState::OfflineWithUnsentChanges(_)));
+        first.storage().set_online(true);
+        first.store().sync_now();
+        bae_app_base::followed::query_matching(&mut invites, |invites| {
+            invites.iter().any(|entry| matches!(open(entry).shown, BridgeInviteShown::Code { .. }))
+        })
+        .await;
+    });
 }
 
 /// An invite this device makes is listed from the write that makes it,

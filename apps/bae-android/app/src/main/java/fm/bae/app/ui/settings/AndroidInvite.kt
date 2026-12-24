@@ -31,7 +31,6 @@ import uniffi.bae_bridge_settings.BridgeMemberAccess
 @Composable
 internal fun AndroidInvite(
     invite: BridgeInvite,
-    offline: () -> Boolean,
     error: () -> DisplayError?,
 ) {
     val context = LocalContext.current
@@ -42,8 +41,11 @@ internal fun AndroidInvite(
     ) {
         when (val shown = invite.shown) {
             is BridgeInviteShown.Granting -> {
-                InviteGranting(invite, offline)
+                InviteGranting(invite)
             }
+
+            // The dialog's message says what the invite waits on.
+            is BridgeInviteShown.WaitingForStorage -> {}
 
             is BridgeInviteShown.Code -> {
                 AndroidScanCode(
@@ -65,36 +67,26 @@ internal fun AndroidInvite(
 
 /**
  * Sync hasn't shared the library with the invited address yet: what holds it when something does, as a
- * refused check or a failed grant; nothing while this device is offline, which the dialog's message says;
- * else a bar saying it is being shared.
+ * refused check or a failed grant; else a bar saying it is being shared.
  */
 @Composable
-private fun InviteGranting(
-    invite: BridgeInvite,
-    offline: () -> Boolean,
-) {
+private fun InviteGranting(invite: BridgeInvite) {
     val context = LocalContext.current
     val held = invite.held
-    when {
-        held != null -> {
-            Text(
-                text = context.coreString(held.reason.key),
-                style = ThemeText.body.style,
-                color = MaterialTheme.colorScheme.error,
-            )
-            held.reason.detail?.let { detail ->
-                SelectionContainer { Text(text = detail, style = ThemeText.mono.style) }
-            }
+    if (held != null) {
+        Text(
+            text = context.coreString(held.reason.key),
+            style = ThemeText.body.style,
+            color = MaterialTheme.colorScheme.error,
+        )
+        held.reason.detail?.let { detail ->
+            SelectionContainer { Text(text = detail, style = ThemeText.mono.style) }
         }
-
-        offline() -> {}
-
-        else -> {
-            AndroidProgress(
-                title = stringResource(R.string.invite_granting, invite.label),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+    } else {
+        AndroidProgress(
+            title = stringResource(R.string.invite_granting, invite.label),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

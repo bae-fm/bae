@@ -5,9 +5,9 @@ import MacComponents
 import SwiftUI
 
 /// The invite's sheet: while sync shares the library with the invited address,
-/// a bar saying so, or what holds it; while this Mac is offline, that the code
-/// shows once it is online and the library is shared; then the code to scan or
-/// enter on their device. Cancel invite sits beside Done.
+/// a bar saying so, or what holds it; while that waits for this Mac to reach
+/// its storage, that the code shows once it is online and the library is
+/// shared; then the code to scan or enter on their device. Cancel invite sits beside Done.
 struct MacInvite: View {
     @CountsBody(MacInvite.self)
     private var countsBody
@@ -15,8 +15,6 @@ struct MacInvite: View {
     let invite: BridgeInvite
     /// The name of the storage provider the library is shared through.
     let providerName: String
-    /// Whether the sync state says this Mac can't reach its storage.
-    let offline: Bool
     let error: DisplayError?
     let busy: Bool
     let onCancelInvite: () -> Void
@@ -25,17 +23,19 @@ struct MacInvite: View {
     var body: some View {
         MacSheet(
             "Invite",
-            message: waitingOffline
+            message: waitsForStorage
                 ? "The code shows here once this Mac is online and \(providerName) has shared the library with \(invite.label)."
                 : nil,
             width: 440
         ) {
             // The sheet's own line says what it waits on, so nothing sits
             // between that line and the buttons.
-            if !waitingOffline || error != nil {
+            if !waitsForStorage || error != nil {
                 VStack(alignment: .leading, spacing: ThemeSpace.group) {
                     switch invite.shown {
                     case .granting: granting
+                    // The sheet's line says what it waits on.
+                    case .waitingForStorage: EmptyView()
                     case .code(let code, _): shown(code)
                     }
                     if let error {
@@ -54,11 +54,13 @@ struct MacInvite: View {
         .countsLayout(countsBody)
     }
 
-    /// Sync hasn't shared the library with the invited address, and this Mac
-    /// can't reach its storage, which the sheet says in place of a bar.
-    private var waitingOffline: Bool {
-        guard case .granting = invite.shown else { return false }
-        return offline && invite.held == nil
+    private var waitsForStorage: Bool {
+        if case .waitingForStorage = invite.shown {
+            true
+        }
+        else {
+            false
+        }
     }
 
     /// A refused check or a failed grant says why; cancelling ends the invite.
@@ -75,7 +77,7 @@ struct MacInvite: View {
                 }
             }
         }
-        else if !offline {
+        else {
             MacProgress(
                 title: String(
                     localized: "Sharing the library with \(invite.label)…"

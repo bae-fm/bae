@@ -28,7 +28,16 @@ pub fn subscribe_sync_status(
 impl CurrentSyncStatus {
     /// The sync status the fragment's row gives.
     pub fn into_snapshot(self) -> Result<SyncStatusSnapshot, DbError> {
-        let Self { state, last_synced, effect, cooling_until, location, failure, setup } = self;
+        let Self {
+            state,
+            offline: _,
+            last_synced,
+            effect,
+            cooling_until,
+            location,
+            failure,
+            setup,
+        } = self;
         Ok(SyncStatusSnapshot {
             coven: coven::SyncStatus {
                 state,

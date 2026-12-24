@@ -32,8 +32,6 @@ struct MacSettingsPeople: View {
     private var store
     @Environment(Sync.self)
     private var sync
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
     @Environment(UiStore.self)
     private var uiStore
     @Environment(\.commandCount)
@@ -381,7 +379,6 @@ extension MacSettingsPeople {
                 case .open(let invite):
                     InviteRow(
                         invite: invite,
-                        offline: syncStatus.offline,
                         onOpen: { open(invite) }
                     )
                 case .refused(let refused):
@@ -739,7 +736,7 @@ private struct RefusedInviteRow: View {
 
 /// One of this device's open invites: the address it shares with (the key's
 /// id on S3), marked invited, which a tap opens; "Shares access once online"
-/// while sync can't grant it because this Mac is offline; and why coven holds
+/// while its grant waits for this Mac to reach its storage; and why coven holds
 /// its work, when it does. Once approval has begun the row is the person's
 /// name, marked joining, with the address beside it, and opens nothing:
 /// nothing is left to decide or cancel.
@@ -748,7 +745,6 @@ private struct InviteRow: View {
     private var countsBody
 
     let invite: BridgeInvite
-    let offline: Bool
     let onOpen: () -> Void
 
     var body: some View {
@@ -769,8 +765,7 @@ private struct InviteRow: View {
                 title: invite.label,
                 avatar: Avatar(initials: invite.labelInitials, size: 28),
                 tag: String(localized: "Invited"),
-                value: waitsForSharing
-                    ? String(localized: "Shares access once online") : "",
+                value: storageWait,
                 problem: invite.held.map {
                     localizedCoreString($0.reason.key)
                 },
@@ -780,11 +775,9 @@ private struct InviteRow: View {
         }
     }
 
-    /// Sync can't share the library with the address while this Mac is
-    /// offline, and nothing else holds it.
-    private var waitsForSharing: Bool {
-        guard case .granting = invite.shown else { return false }
-        return offline && invite.held == nil
+    private var storageWait: String {
+        guard case .waitingForStorage = invite.shown else { return "" }
+        return String(localized: "Shares access once online")
     }
 }
 

@@ -7,7 +7,9 @@ extension BridgeInvite {
     public var requestToDecide: BridgeJoinRequest? {
         switch shown {
         case .code(_, .deciding(let request)): request
-        case .granting, .code(_, .waiting), .code(_, .joining): nil
+        case .granting, .waitingForStorage, .code(_, .waiting),
+            .code(_, .joining):
+            nil
         }
     }
 }

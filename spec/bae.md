@@ -6342,22 +6342,23 @@ open or a later one (§5.4).
 
 **Open invites.** Until it ends, each invite Ana's laptop made is a row in
 People: the address it shares with (the key's id on S3) and its invited
-status. Choosing the row opens a screen titled **Invite**. While this device
-is offline and sync has not yet shared the library with the address, the row
-says "Shares access once online". Once Dan's request is approved, his row is
-his name, address and joining status. The row opens nothing. The rows follow coven's list of this
-device's open invites
+status. Choosing the row opens a screen titled **Invite**. While coven's sync
+state says this device is offline, with or without unsent changes, sync has not
+yet shared the library with the address and no hold stops it, the row says
+"Shares access once online". Once Dan's request is approved, his row is
+his name, address and joining status. The row opens nothing. The rows follow
+coven's list of this device's open invites
 ([coven §13.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#132-adding-a-person-invites)),
 which coven ends when the invite is approved, declined, cancelled or expires, so
 an expired invite leaves People when its lifetime ends. Only the device that
 made it shows the row, since only that device can act on it. Opening
 the row shows the invite again. While the library is being shared with the
 address, the screen says "Sharing the library with dan@example.com…" and
-indicates progress without a count. While the sync state says this device
-is offline, the screen says the code shows
-there once this device is online and the provider has shared the library with
-the address; once the library is shared it shows the code to scan or enter on
-Dan's device, with **Copy code** and, except on Linux, **Share**.
+indicates progress without a count. While the row says "Shares access once
+online", the screen says instead that the code shows there once this device is
+online and the provider has shared the library with the address; once the
+library is shared it shows the code to scan or enter on Dan's device, with
+**Copy code** and, except on Linux, **Share**.
 The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
 invite** comes under the code). On the Mac, Windows and Linux, closing the sheet

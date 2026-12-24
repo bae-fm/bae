@@ -38,7 +38,7 @@ extension ShotScene {
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            peopleStage(invites: [granting], shown: .fixtureOffline)
+            peopleStage(invites: [waitingForStorage], shown: .fixtureOffline)
         },
         ShotScene(
             id: "mac.settings.people.invite-failed",
@@ -252,7 +252,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             peopleStage(sheet: {
-                inviteCodeSheet(granting, offline: false)
+                inviteCodeSheet(granting)
             })
         },
         ShotScene(
@@ -261,7 +261,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             peopleStage(sheet: {
-                inviteCodeSheet(granting, offline: true)
+                inviteCodeSheet(waitingForStorage)
             })
         },
         ShotScene(
@@ -270,7 +270,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             peopleStage(sheet: {
-                inviteCodeSheet(invitedDan, offline: false)
+                inviteCodeSheet(invitedDan)
             })
         },
     ]
@@ -559,6 +559,13 @@ extension ShotScene {
         held: nil
     )
 
+    /// [`granting`] while its grant waits for this Mac to reach its storage.
+    private static let waitingForStorage = {
+        var invite = granting
+        invite.shown = .waitingForStorage
+        return invite
+    }()
+
     /// An invite whose person Dan is being let in.
     private static let joining = BridgeInvite(
         id: "13",
@@ -696,15 +703,11 @@ extension ShotScene {
     }
 
     /// The sheet of `invite`.
-    private static func inviteCodeSheet(
-        _ invite: BridgeInvite,
-        offline: Bool
-    ) -> AnyView {
+    private static func inviteCodeSheet(_ invite: BridgeInvite) -> AnyView {
         AnyView(
             MacInvite(
                 invite: invite,
                 providerName: "Dropbox",
-                offline: offline,
                 error: nil,
                 busy: false,
                 onCancelInvite: {},

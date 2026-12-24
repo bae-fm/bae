@@ -28,6 +28,7 @@ struct RunningLibrary {
     store: Store,
     records: bae_records::Records,
     membership: bae_members::Membership,
+    profiles: bae_members::Profiles,
     cycles: SyncCycles,
 }
 
@@ -51,6 +52,11 @@ impl TestDevice {
 
     pub fn membership(&self) -> &bae_members::Membership {
         &self.library.membership
+    }
+
+    /// The library's people.
+    pub fn profiles(&self) -> &bae_members::Profiles {
+        &self.library.profiles
     }
 
     /// How many operations of the kind `kind` coven lists on this device.
@@ -398,6 +404,7 @@ impl RunningLibrary {
             store,
             records: library.records().clone(),
             membership: library.membership().clone(),
+            profiles: library.profiles().clone(),
             cycles,
         }
     }

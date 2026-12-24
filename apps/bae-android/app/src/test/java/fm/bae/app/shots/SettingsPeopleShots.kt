@@ -53,9 +53,7 @@ class SettingsPeopleShots : BaeBoardShot() {
     @Test
     fun androidSettingsPeopleInviteWaiting() =
         shot("android.settings.people.invite-waiting") {
-            ScreenScene {
-                PeoplePageScene(anaAndBen(), invites = listOf(danInvite(BridgeInviteShown.Granting)), offline = true)
-            }
+            ScreenScene { PeoplePageScene(anaAndBen(), invites = listOf(danInvite(BridgeInviteShown.WaitingForStorage))) }
         }
 
     /** Dan's invite, which Dropbox refused to share for good: a notice in its row's place. */

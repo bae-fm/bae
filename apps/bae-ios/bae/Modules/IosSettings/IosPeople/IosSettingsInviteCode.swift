@@ -9,12 +9,13 @@ import os.log
 private let logger = Logger.bae("IosSettingsInviteCode")
 
 /// One of this device's open invites, shown: while sync shares the library
-/// with the address, a bar saying so, or what keeps it waiting; while this
-/// device is offline, that the code shows once it is online and the library
-/// is shared; then the code to scan or enter on their device. Cancel invite
-/// sits under it and asks first (`onCancelInvite`). While the sheet shows,
-/// this device syncs every few seconds, so the invite's request arrives soon
-/// after it is sent. The sheet closes when the invite ends.
+/// with the address, a bar saying so, or what keeps it waiting; while that
+/// waits for this device to reach its storage, that the code shows once it is
+/// online and the library is shared; then the code to scan or enter on their
+/// device. Cancel invite sits under it and asks first (`onCancelInvite`).
+/// While the sheet shows, this device syncs every few seconds, so the invite's
+/// request arrives soon after it is sent. The sheet closes when the invite
+/// ends.
 struct IosSettingsInviteCode: View {
     @CountsBody(IosSettingsInviteCode.self)
     private var countsBody
@@ -24,8 +25,6 @@ struct IosSettingsInviteCode: View {
 
     @Environment(MembershipStore.self)
     private var membership
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(BugReports.self)
@@ -90,14 +89,13 @@ struct IosSettingsInviteCode: View {
                     detail: held.reason.detail
                 )
             }
-            if syncStatus.offline {
-                return .waiting(
-                    message: Text(
-                        "The code shows here once this device is online and \(storage.displayName) has shared the library with \(invite.label)."
-                    )
-                )
-            }
             return .sharing(message: String(localized: "Sharing the library with \(invite.label)…"))
+        case .waitingForStorage:
+            return .waiting(
+                message: Text(
+                    "The code shows here once this device is online and \(storage.displayName) has shared the library with \(invite.label)."
+                )
+            )
         }
     }
 

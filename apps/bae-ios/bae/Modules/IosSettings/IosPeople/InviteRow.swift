@@ -1,13 +1,12 @@
 import BaeKit
-import BaeKitServices
 import BaeKitViews
 import IosComponents
 import SwiftUI
 
 /// One of this device's open invites: the address it shares with (the key's
 /// id on S3) with its initials, marked Invited, which a tap opens; "Shares
-/// access once online" while sync can't share the library because this
-/// device is offline; and why coven holds its work, when it does. Once
+/// access once online" while its grant waits for this device to reach its
+/// storage; and why coven holds its work, when it does. Once
 /// approval has begun the row is the person's name, marked Joining, with the
 /// address under it, and opens nothing: nothing is left to decide or cancel.
 /// While the invite's request waits for a decision the alert for it covers
@@ -18,9 +17,6 @@ struct InviteRow: View {
 
     let invite: BridgeInvite
     let onOpen: () -> Void
-
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
 
     var body: some View {
         Group {
@@ -50,7 +46,7 @@ struct InviteRow: View {
         if let held = invite.held {
             return Text(verbatim: localizedCoreString(held.reason.key))
         }
-        if syncStatus.offline, case .granting = invite.shown {
+        if case .waitingForStorage = invite.shown {
             return Text("Shares access once online")
         }
         return nil

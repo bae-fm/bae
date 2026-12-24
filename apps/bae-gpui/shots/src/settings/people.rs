@@ -144,7 +144,8 @@ fn invite_waiting(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let publish = |members: &FakeMemberSettings| list(members, to_dan(BridgeInviteShown::Granting));
+    let publish =
+        |members: &FakeMemberSettings| list(members, to_dan(BridgeInviteShown::WaitingForStorage));
     invited(renderer, name, board, fixture::offline(), publish, &[])
 }
 
@@ -309,7 +310,8 @@ fn invite_no_code_yet(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let publish = |members: &FakeMemberSettings| list(members, to_dan(BridgeInviteShown::Granting));
+    let publish =
+        |members: &FakeMemberSettings| list(members, to_dan(BridgeInviteShown::WaitingForStorage));
     invited(renderer, name, board, fixture::offline(), publish, &[DAN])
 }
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -52,9 +51,6 @@ internal fun LoadedPeoplePage(
                 remember(model) {
                     derivedStateOf { model.adminChangesAt(BridgeAdminChangePlace.Members)?.takeIf { it.any } }
                 }
-            // Derived, so that only the line that flips between online and offline runs the invites' rows.
-            val line = session.syncStatusStore.line.collectAsState()
-            val offline = remember(line) { derivedStateOf { line.value.isOffline } }
             AndroidSettingsPeople(
                 // Kept, as the invites' callbacks are, so that a card whose values stand is skipped.
                 you = remember(session) { youActions(session) },
@@ -64,7 +60,6 @@ internal fun LoadedPeoplePage(
                 adminChanges = { adminChanges.value },
                 callbacks = callbacks,
                 inviteCallbacks = remember(session, model, dialogs) { inviteCallbacks(session, model, dialogs) },
-                offline = { offline.value },
                 error = { model.error },
                 onOpen = onOpen,
                 onBack = onBack,

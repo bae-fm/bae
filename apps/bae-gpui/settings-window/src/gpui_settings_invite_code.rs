@@ -2,8 +2,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{
-        DisplayError, DisplayName, InviteProgress, LocalizedFailure, MemberAccessWords,
-        PendingReasonFailure,
+        DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
     },
     diagnostics::{error_failed_call, report_bug},
     strings::Strings,
@@ -27,9 +26,7 @@ use gpui::{
 };
 
 use crate::{
-    gpui_invite::{
-        button, code_waits_message, done_button, GpuiInvite, ShareCode, SheetButton, INVITE_WIDTH,
-    },
+    gpui_invite::{button, done_button, GpuiInvite, ShareCode, SheetButton, INVITE_WIDTH},
     gpui_invite_parts::sheet_failure,
     gpui_settings_invite_request::{
         request_content, request_heading, RequestButtons, REQUEST_WIDTH,
@@ -369,7 +366,9 @@ where
                 progress: BridgeInviteProgress::Deciding { request },
                 ..
             } => Showing::Request(request),
-            BridgeInviteShown::Granting | BridgeInviteShown::Code { .. } => Showing::Invite(invite),
+            BridgeInviteShown::Granting
+            | BridgeInviteShown::WaitingForStorage
+            | BridgeInviteShown::Code { .. } => Showing::Invite(invite),
         }
     }
 
@@ -517,11 +516,9 @@ where
                 });
                 let invite = invite.clone();
                 let reporter = self.parts.bug_reporter.clone();
-                let offline = self.parts.sync_status.offline(cx);
-                let provider = self.storage.display_name(strings.read(cx));
                 let content = GpuiInvite {
                     invite: &invite,
-                    waits: code_waits_message(&invite, offline, &provider, strings.read(cx)),
+                    storage: &self.storage,
                     held,
                     failure: failed,
                     share,

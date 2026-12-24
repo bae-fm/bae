@@ -115,6 +115,11 @@ enum BoardPeople {
         invite(address, shown: .granting)
     }
 
+    /// An invite whose grant waits for this device to reach its storage.
+    static func waitingForStorage(_ address: String) -> BridgeInvite {
+        invite(address, shown: .waitingForStorage)
+    }
+
     /// An invite whose person Dan is being let in.
     static let joining = invite(
         "dan@example.com",

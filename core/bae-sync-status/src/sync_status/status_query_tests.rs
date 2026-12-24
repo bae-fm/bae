@@ -32,12 +32,16 @@ fn connected_library() -> rusqlite::Connection {
     connection
 }
 
+/// The columns the statement gives `connection`.
+fn current_of(connection: &rusqlite::Connection) -> CurrentSyncStatus {
+    bae_store::test_fixtures::bare_statements::row(connection, &LibrarySyncStatusParams {})
+        .unwrap()
+        .current
+}
+
 /// The status the statement gives `connection`.
 fn status_of(connection: &rusqlite::Connection) -> SyncStatusSnapshot {
-    let row =
-        bae_store::test_fixtures::bare_statements::row(connection, &LibrarySyncStatusParams {})
-            .unwrap();
-    row.current.into_snapshot().unwrap()
+    current_of(connection).into_snapshot().unwrap()
 }
 
 /// A pass that failed on coven's own operation reads as a failed state,
@@ -104,4 +108,18 @@ fn a_record_of_replaced_member_keys_reads_as_the_reset_the_state_needs() {
     let status = status_of(&connection);
     assert!(matches!(status.coven.state, coven::SyncState::NeedsReset { .. }));
     assert!(status.failure().is_some());
+}
+
+/// The row says this device is offline by the state's kind.
+#[test]
+fn an_offline_pass_reads_as_offline() {
+    let connection = connected_library();
+    let offline = coven::LastPass::Offline {
+        failure: coven::StorageFailure::Network,
+        error: "no route".into(),
+    };
+    coven::record_last_pass(&connection, &offline).unwrap();
+    assert!(current_of(&connection).offline);
+    coven::record_last_pass(&connection, &coven::LastPass::Synced).unwrap();
+    assert!(!current_of(&connection).offline);
 }

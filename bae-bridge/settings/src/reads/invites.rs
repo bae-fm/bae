@@ -11,7 +11,9 @@ use bae_store::{DbError, Store};
 use coven::types::{FromSql, ValueRef};
 use std::sync::Arc;
 
-// An open invite as People and its sheet show it.
+// An open invite as People and its sheet show it. It waits for this device's
+// storage while its access is not granted, coven holds no pending record
+// against it and this device is offline.
 coven::fragment!(
     ShownInvite {
         invite_id: sql,
@@ -20,11 +22,15 @@ coven::fragment!(
         requester: Option<String>,
         record: Option<Vec<u8>>,
         cause: Option<String>,
+        waits_for_storage: bool,
     },
     r#"
     SELECT open.operation, open.invite, open.invite_id, open.stage, open.has_request,
-           open.requester, open.record, open.cause
+           open.requester, open.record, open.cause,
+           open.stage = 'granting' AND open.record IS NULL AND current.offline
+               AS waits_for_storage
     FROM @bae_members::membership::fragments::OpenInvite AS open
+    JOIN @bae_sync_status::sync_status::fragments::CurrentSyncStatus AS current
 "#
 );
 
@@ -169,6 +175,7 @@ impl ShownInvite {
         };
         let label = invite_label(&invite.access);
         let shown = match bae_members::membership::invite_shown(&invite) {
+            InviteShown::Granting if self.waits_for_storage => BridgeInviteShown::WaitingForStorage,
             InviteShown::Granting => BridgeInviteShown::Granting,
             InviteShown::Code { code, progress } => BridgeInviteShown::Code {
                 code,

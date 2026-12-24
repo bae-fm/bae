@@ -6,11 +6,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeInvite, BridgeInviteProgress,
     BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgePendingReason,
-    BridgePendingWait, BridgeStorageFailure, BridgeStorageLocation, BridgeSyncStatusWord,
-    RecordingBugReporter,
+    BridgePendingWait, BridgeStorageFailure, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary, SyncStatusStore,
+    InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -45,7 +44,6 @@ type Dismissed = Rc<RefCell<Vec<Option<String>>>>;
 struct Given {
     sync: Arc<FakeAppHandleSync>,
     membership: Entity<MembershipStore<FakeMemberSettings>>,
-    sync_status: SyncStatusStore,
     ui: Entity<UiStore>,
     unanswered: UnansweredCount,
     stack: WeakEntity<Presentations>,
@@ -58,7 +56,6 @@ impl Given {
         Parts::new(
             self.sync.clone(),
             self.membership.clone(),
-            self.sync_status.clone(),
             self.ui.clone(),
             self.unanswered.clone(),
             Arc::new(RecordingBugReporter::default()),
@@ -186,7 +183,6 @@ impl Sheets {
         let (ui_alert, dismissed) = (alert.clone(), Dismissed::default());
         let opened = dismissed.clone();
         let opening = app.cx.update(|cx| {
-            let sync_status = SyncStatusStore::new(cx);
             let ui = cx.new(|cx| UiStore::new(ui_alert, cx));
             cx.open_window(Default::default(), move |window, cx| {
                 let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
@@ -200,7 +196,6 @@ impl Sheets {
                     let given = Given {
                         sync,
                         membership,
-                        sync_status,
                         ui,
                         unanswered,
                         stack: stack.downgrade(),
@@ -618,12 +613,9 @@ async fn an_offline_computer_says_the_code_waits(_cx: &mut TestAppContext) {
     let mut sheets = Sheets::show().await;
     sheets.open_row(granting());
     assert!(sheets.shows("Sharing the library with dan@example.com…"));
-    let sync_status = sheets.given.sync_status.clone();
-    let offline = super::sync_status_store_tests::snapshot(BridgeSyncStatusWord::Offline);
-    let budget = WorkBudget::discrete("The computer goes offline")
-        .allow_draws(1, "a draw for the visible answer");
 
-    sheets.app.counted(budget, |app| app.cx.update(|cx| sync_status.apply(offline, cx)));
+    let waiting = invite(BridgeInviteShown::WaitingForStorage);
+    sheets.publish("The computer goes offline", 1, waiting);
 
     let waits = "bae will show the code when this computer reconnects and Dropbox shares the \
                  library with dan@example.com.";

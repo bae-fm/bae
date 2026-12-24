@@ -160,7 +160,8 @@ pub struct BridgeInvite {
     pub access: BridgeMemberAccess,
     pub shown: BridgeInviteShown,
     /// Why coven holds the invite's work, when it does: a refused check or a
-    /// failed grant, which cancelling the invite ends.
+    /// failed grant, which cancelling the invite ends. None while `shown` is
+    /// [`BridgeInviteShown::WaitingForStorage`].
     pub held: Option<bae_bridge_shared::BridgePendingWait>,
 }
 /// An invite the provider refused to share the library's folder for, for a
@@ -188,8 +189,12 @@ pub enum BridgeInviteEntry {
 /// Where an open invite stands.
 #[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum BridgeInviteShown {
-    /// Sync is granting the invite's access; its code comes once it has.
+    /// Sync is granting the invite's access, or [`BridgeInvite::held`] says
+    /// why it can't; its code comes once it has.
     Granting,
+    /// The access is not granted, no hold stops it, and this device is
+    /// offline: the grant waits for this device to reach its storage.
+    WaitingForStorage,
     /// Its code, to show again, and how far its person has come.
     Code { code: String, progress: BridgeInviteProgress },
 }

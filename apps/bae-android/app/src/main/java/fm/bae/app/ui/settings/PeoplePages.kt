@@ -60,7 +60,6 @@ fun AndroidSettingsPeople(
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: () -> Boolean,
     error: () -> DisplayError?,
     onOpen: (PeoplePage) -> Unit,
     modifier: Modifier = Modifier,
@@ -81,7 +80,6 @@ fun AndroidSettingsPeople(
             adminChanges = adminChanges,
             callbacks = callbacks,
             inviteCallbacks = inviteCallbacks,
-            offline = offline,
             onOpen = onOpen,
         )
     }
@@ -102,7 +100,6 @@ internal fun PeopleHome(
     adminChanges: () -> BridgeAdminChanges?,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: () -> Boolean,
     onOpen: (PeoplePage) -> Unit,
 ) {
     // Derived, so that an answer that changes only the others runs the You card no more than it runs it.
@@ -135,7 +132,6 @@ internal fun PeopleHome(
                 invites = invites,
                 callbacks = callbacks,
                 inviteCallbacks = inviteCallbacks,
-                offline = offline,
                 onOpen = onOpen,
             )
         }
@@ -150,7 +146,6 @@ private fun PeopleCard(
     invites: () -> List<BridgeInviteEntry>,
     callbacks: MemberCallbacks,
     inviteCallbacks: InviteCallbacks,
-    offline: () -> Boolean,
     onOpen: (PeoplePage) -> Unit,
 ) {
     val admin = selfIsAdmin()
@@ -178,7 +173,7 @@ private fun PeopleCard(
         invites().forEach { entry ->
             when (entry) {
                 is BridgeInviteEntry.Open -> {
-                    InviteRow(invite = entry.invite, offline = offline, callbacks = inviteCallbacks)
+                    InviteRow(invite = entry.invite, callbacks = inviteCallbacks)
                 }
 
                 is BridgeInviteEntry.Refused -> {

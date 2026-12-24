@@ -70,7 +70,7 @@ class SettingsInviteShots : BaeBoardShot() {
     @Test
     fun androidSettingsInviteNoCodeYet() =
         shot("android.settings.invite.no-code-yet") {
-            Invite { inviteCodeShot(danInvite(BridgeInviteShown.Granting), offline = true) }
+            Invite { inviteCodeShot(danInvite(BridgeInviteShown.WaitingForStorage)) }
         }
 
     /** The invite's dialog while sync shares the library with Dan. */
@@ -125,15 +125,12 @@ private fun InviteForm(
 ) = inviteFormParts(storage = storage, error = null, busy = { false }, onCreate = { _, _, _ -> }, onDismiss = {}, input = input)
 
 @Composable
-private fun inviteCodeShot(
-    invite: BridgeInvite,
-    offline: Boolean = false,
-) = inviteCodeParts(
-    invite = invite,
-    providerName = "Dropbox",
-    offline = { offline },
-    error = { null },
-    busy = { false },
-    onCancelInvite = {},
-    onDismiss = {},
-)
+private fun inviteCodeShot(invite: BridgeInvite) =
+    inviteCodeParts(
+        invite = invite,
+        providerName = "Dropbox",
+        error = { null },
+        busy = { false },
+        onCancelInvite = {},
+        onDismiss = {},
+    )

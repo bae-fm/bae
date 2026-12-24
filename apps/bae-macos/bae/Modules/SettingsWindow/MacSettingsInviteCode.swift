@@ -25,8 +25,6 @@ public struct MacSettingsInviteCode: View {
     private var store
     @Environment(Sync.self)
     private var sync
-    @Environment(SyncStatusStore.self)
-    private var syncStatus
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(UiStore.self)
@@ -71,7 +69,6 @@ public struct MacSettingsInviteCode: View {
                 MacInvite(
                     invite: invite,
                     providerName: storage.displayName,
-                    offline: syncStatus.offline,
                     error: error,
                     busy: isCancelling,
                     onCancelInvite: { confirmingCancel = true },

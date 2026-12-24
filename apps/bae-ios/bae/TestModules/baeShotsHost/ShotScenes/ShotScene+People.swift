@@ -25,10 +25,7 @@ extension ShotScene {
             peoplePage(invites: [BoardPeople.waiting("dan@example.com")])
         },
         ShotScene(id: "ios.settings.people.invite-waiting") {
-            peoplePage(
-                invites: [BoardPeople.granting("dan@example.com")],
-                sync: BoardSettings.offline
-            )
+            peoplePage(invites: [BoardPeople.waitingForStorage("dan@example.com")])
         },
         ShotScene(id: "ios.settings.people.invite-failed") {
             peoplePage(refusedInvites: [BoardPeople.refused])
@@ -86,7 +83,7 @@ extension ShotScene {
             invitationPage(BoardPeople.granting("dan@example.com"))
         },
         ShotScene(id: "ios.settings.invite.no-code-yet") {
-            invitationPage(BoardPeople.granting("dan@example.com"), sync: BoardSettings.offline)
+            invitationPage(BoardPeople.waitingForStorage("dan@example.com"))
         },
         ShotScene(id: "ios.settings.invite.code") {
             invitationPage(BoardPeople.waiting("dan@example.com"))
@@ -175,15 +172,14 @@ extension ShotScene {
     }
 
     /// The library of the People boards: Ana and Ben, `invites` and
-    /// `refusedInvites` open, the library synced at `sync` and kept in
-    /// `storage`, and the changes of this device.
+    /// `refusedInvites` open, the library in sync and kept in `storage`, and
+    /// the changes of this device.
     private static func peopleLibrary(
         ana: BridgeLibraryMember = BoardPeople.ana(),
         ben: BridgeLibraryMember = BoardPeople.ben(),
         admin: Bool = true,
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
-        sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
         storage: BridgeStorageLocation = BoardSync.dropbox,
         changes: [BridgeAdminChangePlace: [BridgeAdminChange]] = [:]
     ) -> ShotLibrary {
@@ -198,7 +194,7 @@ extension ShotScene {
         shot.configStore.applyRecordedStorageSnapshot(
             BridgeRecordedStorage(location: storage, access: nil)
         )
-        shot.syncStatus.apply(sync)
+        shot.syncStatus.apply(BoardSettings.synced)
         return shot
     }
 
@@ -210,7 +206,6 @@ extension ShotScene {
         admin: Bool = true,
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
-        sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
         over overlay: (IosSettingsPeople) -> AnyView = { AnyView($0) }
     ) -> ShotStage {
         let shot = peopleLibrary(
@@ -218,8 +213,7 @@ extension ShotScene {
             ben: ben,
             admin: admin,
             invites: invites,
-            refusedInvites: refusedInvites,
-            sync: sync
+            refusedInvites: refusedInvites
         )
         shot.membership.showAdminChanges(at: .members)
         return shot.stage(overlay(IosSettingsPeople(back: Text("Library"), inviting: false)))
@@ -251,11 +245,8 @@ extension ShotScene {
 
     /// People and devices with `invite`'s sheet over it, once its read has
     /// answered.
-    private static func invitationPage(
-        _ invite: BridgeInvite,
-        sync: BridgeSyncStatusSnapshot = BoardSettings.synced
-    ) -> ShotStage {
-        let shot = peopleLibrary(invites: [invite], sync: sync)
+    private static func invitationPage(_ invite: BridgeInvite) -> ShotStage {
+        let shot = peopleLibrary(invites: [invite])
         let membership = shot.membership
         return shot.stage(
             IosSettingsPeople(back: Text("Library"), inviting: false)

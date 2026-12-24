@@ -2,8 +2,6 @@ package fm.bae.app.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,9 +47,6 @@ internal fun AndroidSettingsInviteCode(
     var busy by remember { mutableStateOf(false) }
     var confirmingCancel by remember { mutableStateOf(false) }
     val errors = session.errors
-    // Derived, so that only the line that flips between online and offline runs what shows it.
-    val line = session.syncStatusStore.line.collectAsState()
-    val offline = remember(line) { derivedStateOf { line.value.isOffline } }
     // The hold ends as the dialog leaves the screen.
     val hold = remember { session.appHandle.settingsArea.holdInviteScreenSync() }
     DisposableEffect(hold) { onDispose { hold.release() } }
@@ -78,7 +73,6 @@ internal fun AndroidSettingsInviteCode(
     InviteCodeDialog(
         invite = invite,
         providerName = cloudProviderLabel(storageProvider(storage)),
-        offline = { offline.value },
         error = { error },
         busy = { busy },
         onCancelInvite = { confirmingCancel = true },
@@ -127,15 +121,14 @@ fun cancelInviteParts(
 
 /**
  * The invite's dialog: while sync shares the library with the invited address,
- * a bar saying so, or what holds it; while this device is offline, that the
- * code shows once it is online and the library is shared; then the code to
- * scan or enter on their device. Cancel invite sits beside Done.
+ * a bar saying so, or what holds it; while that waits for this device to reach
+ * its storage, that the code shows once it is online and the library is shared;
+ * then the code to scan or enter on their device. Cancel invite sits beside Done.
  */
 @Composable
 internal fun InviteCodeDialog(
     invite: BridgeInvite,
     providerName: String,
-    offline: () -> Boolean,
     error: () -> DisplayError?,
     busy: () -> Boolean,
     onCancelInvite: () -> Unit,
@@ -147,7 +140,6 @@ internal fun InviteCodeDialog(
             inviteCodeParts(
                 invite = invite,
                 providerName = providerName,
-                offline = offline,
                 error = error,
                 busy = busy,
                 onCancelInvite = onCancelInvite,
@@ -161,30 +153,29 @@ internal fun InviteCodeDialog(
 fun inviteCodeParts(
     invite: BridgeInvite,
     providerName: String,
-    offline: () -> Boolean,
     error: () -> DisplayError?,
     busy: () -> Boolean,
     onCancelInvite: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts {
     val title = stringResource(R.string.invite_title)
-    // Offline with nothing held: the dialog says the code waits, in place of a bar.
-    val waitingOffline = invite.shown is BridgeInviteShown.Granting && invite.held == null && offline()
+    // The dialog's message says the code waits, in place of a bar.
+    val waitingForStorage = invite.shown is BridgeInviteShown.WaitingForStorage
     return DialogParts(
         width = WIDE_DIALOG_WIDTH,
         title = title,
         message =
-            if (waitingOffline) {
+            if (waitingForStorage) {
                 stringResource(R.string.invite_offline, providerName, invite.label)
             } else {
                 null
             },
         // A dialog with no content draws no content slot, whose padding the board's message-only dialog lacks.
         content =
-            if (waitingOffline && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
+            if (waitingForStorage && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
                 null
             } else {
-                { AndroidInvite(invite, offline, error) }
+                { AndroidInvite(invite, error) }
             },
         action = DialogAction(stringResource(R.string.done), onDismiss),
         dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy() }),

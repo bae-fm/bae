@@ -21,7 +21,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls, LibrarySessionHandle,
-    MembershipStore, Sync, SyncStatusStore,
+    MembershipStore, Sync,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
@@ -38,7 +38,6 @@ use gpui::{
 use crate::{
     admin_changes_section::AdminChangesSection,
     device_change::removal_failed,
-    gpui_invite::waits_for_sharing,
     page_change::{Changes, PageChange, ShowsChanges},
     pane_column::pane_column,
     picture_row::ChoosePicture,
@@ -57,7 +56,6 @@ const PICTURE_SIDE: f32 = 28.;
 /// window to do.
 pub struct PeoplePageStores<H: LibrarySessionHandle> {
     membership: Entity<MembershipStore<H::MembershipReads>>,
-    sync_status: SyncStatusStore,
     config: ConfigStore,
     images: ImageStore<H>,
     choose_picture: ChoosePicture,
@@ -66,12 +64,11 @@ pub struct PeoplePageStores<H: LibrarySessionHandle> {
 impl<H: LibrarySessionHandle> PeoplePageStores<H> {
     pub fn new(
         membership: Entity<MembershipStore<H::MembershipReads>>,
-        sync_status: SyncStatusStore,
         config: ConfigStore,
         images: ImageStore<H>,
         choose_picture: ChoosePicture,
     ) -> Self {
-        Self { membership, sync_status, config, images, choose_picture }
+        Self { membership, config, images, choose_picture }
     }
 }
 
@@ -79,7 +76,6 @@ impl<H: LibrarySessionHandle> Clone for PeoplePageStores<H> {
     fn clone(&self) -> Self {
         Self {
             membership: self.membership.clone(),
-            sync_status: self.sync_status.clone(),
             config: self.config.clone(),
             images: self.images.clone(),
             choose_picture: self.choose_picture.clone(),
@@ -168,7 +164,6 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
             cx.observe(&invites, |_, _, cx| cx.notify()),
             cx.observe_in(&person, window, |page, _, window, cx| page.follow_person(window, cx)),
-            cx.observe(stores.sync_status.offline_state(), |_, _, cx| cx.notify()),
             cx.observe_in(&waiting, window, |page, _, window, cx| {
                 page.open_waiting_request(window, cx)
             }),
@@ -288,7 +283,6 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let parts = GpuiInviteParts::new(
             self.library.sync(),
             self.stores.membership.clone(),
-            self.stores.sync_status.clone(),
             self.parts.ui.clone(),
             self.parts.unanswered().clone(),
             self.library.reporter().clone(),
@@ -707,7 +701,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 progress: BridgeInviteProgress::Joining { name, initials },
                 ..
             } => Some((name.clone(), initials.clone())),
-            BridgeInviteShown::Granting | BridgeInviteShown::Code { .. } => None,
+            BridgeInviteShown::Granting
+            | BridgeInviteShown::WaitingForStorage
+            | BridgeInviteShown::Code { .. } => None,
         };
         let initials = joining.as_ref().map_or(&invite.label_initials, |(_, initials)| initials);
         let picture = self.picture(
@@ -719,7 +715,6 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             window,
             cx,
         );
-        let offline = self.stores.sync_status.offline(cx);
         let strings = self.parts.strings.read(cx);
         let mut row = match joining {
             Some((name, _)) => {
@@ -731,7 +726,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             None => {
                 let mut row = GpuiRow::new(invite.label.clone());
                 row.chip = Some(text!(strings, Localizable, "Invited").into_owned().into());
-                if waits_for_sharing(invite, offline) {
+                if matches!(invite.shown, BridgeInviteShown::WaitingForStorage) {
                     let waits = text!(strings, Localizable, "Shares access once online");
                     row.value = Some(waits.into_owned().into());
                 }

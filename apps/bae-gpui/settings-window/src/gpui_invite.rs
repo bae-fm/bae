@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::MemberAccessWords,
+    bridge_words::{DisplayName, MemberAccessWords},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeInvite, BridgeInviteShown,
+    BridgeInvite, BridgeInviteShown, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
@@ -29,38 +29,12 @@ pub(crate) struct SheetButton {
 
 pub(crate) const INVITE_WIDTH: Pixels = px(440.);
 
-/// Whether sync can't share the library with the invited address while this computer can't
-/// reach its storage, and nothing else holds the invite's work.
-pub(crate) fn waits_for_sharing(invite: &BridgeInvite, offline: bool) -> bool {
-    matches!(invite.shown, BridgeInviteShown::Granting) && offline && invite.held.is_none()
-}
-
-/// While this computer can't reach its storage and sync hasn't shared the library with the
-/// invited address, the sheet says this in place of a bar.
-pub(crate) fn code_waits_message(
-    invite: &BridgeInvite,
-    offline: bool,
-    provider_name: &str,
-    strings: &Strings,
-) -> Option<SharedString> {
-    waits_for_sharing(invite, offline).then(|| {
-        let message = text!(
-            strings,
-            Core,
-            "ui.gpui.invite.code_after_reconnect",
-            provider_name,
-            invite.label.as_str()
-        );
-        message.into_owned().into()
-    })
-}
-
 /// What the invite's sheet shows: while sync shares the library with the invited address, a bar
 /// saying so, what holds it or why the code waits; then the code to scan or enter on their device.
 pub(crate) struct GpuiInvite<'a> {
     pub invite: &'a BridgeInvite,
-    /// What [`code_waits_message`] says, when the code waits for this computer to reconnect.
-    pub waits: Option<SharedString>,
+    /// Where the library is stored, which names the provider the invite shares through.
+    pub storage: &'a BridgeStorageLocation,
     /// Why coven holds the invite's work, when it does.
     pub held: Option<AnyElement>,
     pub failure: Option<AnyElement>,
@@ -78,14 +52,11 @@ impl GpuiInvite<'_> {
         cx: &mut App,
     ) -> AnyElement {
         let body = match &self.invite.shown {
-            BridgeInviteShown::Granting => match (self.held.take(), self.waits.take()) {
-                (Some(held), _) => held,
-                (None, Some(message)) => div()
-                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(message, cx))
-                    .into_any_element(),
-                (None, None) => self.sharing(theme, strings, window, cx),
+            BridgeInviteShown::Granting => match self.held.take() {
+                Some(held) => held,
+                None => self.sharing(theme, strings, window, cx),
             },
+            BridgeInviteShown::WaitingForStorage => self.waiting(theme, strings, cx),
             BridgeInviteShown::Code { code, .. } => {
                 self.code(code.clone(), theme, strings, window, cx)
             }
@@ -97,6 +68,24 @@ impl GpuiInvite<'_> {
             .gap(ThemeSpace::GROUP)
             .child(body)
             .children(self.failure.take())
+            .into_any_element()
+    }
+
+    /// While the grant waits for this computer to reach its storage, this line stands in place
+    /// of a bar.
+    fn waiting(&self, theme: GpuiTheme, strings: &Strings, cx: &mut App) -> AnyElement {
+        let provider = self.storage.display_name(strings);
+        let message = text!(
+            strings,
+            Core,
+            "ui.gpui.invite.code_after_reconnect",
+            &*provider,
+            self.invite.label.as_str()
+        );
+        let message: SharedString = message.into_owned().into();
+        div()
+            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .child(shot_text(message, cx))
             .into_any_element()
     }
 

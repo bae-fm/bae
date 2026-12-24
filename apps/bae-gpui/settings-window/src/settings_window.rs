@@ -376,7 +376,6 @@ impl GpuiSettingsWindow {
         );
         let people_stores = PeoplePageStores::new(
             stores.membership_store().clone(),
-            stores.sync_status_store().clone(),
             stores.config_store().clone(),
             images,
             choose_picture,
