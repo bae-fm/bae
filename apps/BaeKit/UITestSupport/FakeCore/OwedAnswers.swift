@@ -184,6 +184,22 @@
             lock.withLock { reads.compactMap(\.openRead) }
         }
 
+        /// The calls that wait in the line for their answer, held ones
+        /// included.
+        public var waitingCalls: [RecordedCall] {
+            lock.withLock {
+                parked.map { RecordedCall($0.name, $0.arguments) }
+            }
+        }
+
+        /// The open reads whose reader waits for a value, owed or not.
+        public var waitingReads: [RecordedCall] {
+            lock.withLock {
+                reads.filter { $0.isWaiting }
+                    .compactMap { $0.openRead?.subscription }
+            }
+        }
+
         /// How many answers wait in the line, held calls apart.
         public var owed: Int { counts.value.owed }
 

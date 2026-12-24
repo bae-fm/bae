@@ -74,11 +74,26 @@ extension Wait {
         }
     }
 
+    /// The app settled and the wait's condition did not hold. A wait on the
+    /// fake core also says which calls and reads waited in the fake then.
     private struct SettledWithoutResult: Error, CustomStringConvertible {
         let what: String
+        var waitingInFake: (calls: [RecordedCall], reads: [RecordedCall])?
 
         var description: String {
-            "The app settled before \(what)."
+            let settled =
+                "The app settled, and the condition of the wait for \(what) did not hold."
+            guard let waitingInFake else { return settled }
+            return """
+                \(settled) Calls that waited in the fake: \
+                \(Self.listed(waitingInFake.calls)). Reads that waited in the \
+                fake: \(Self.listed(waitingInFake.reads)).
+                """
+        }
+
+        private static func listed(_ entries: [RecordedCall]) -> String {
+            entries.isEmpty
+                ? "none" : entries.map(\.description).joined(separator: ", ")
         }
     }
 
@@ -190,7 +205,13 @@ extension Wait {
             return libraryChange?()
         }
         guard try autoreleasepool(invoking: condition) else {
-            throw SettledWithoutResult(what: what())
+            throw SettledWithoutResult(
+                what: what(),
+                waitingInFake: (
+                    lineOfAnswers.waitingCalls,
+                    lineOfAnswers.waitingReads
+                )
+            )
         }
     }
 
