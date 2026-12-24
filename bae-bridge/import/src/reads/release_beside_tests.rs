@@ -1,6 +1,6 @@
 //! The release an arrow key picks in the import list.
 
-use super::release_beside;
+use super::{extend_beside, release_beside};
 use crate::reads::test_support::watched;
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::{
@@ -115,6 +115,68 @@ async fn a_top_past_the_end_answers_no_release() {
     let (store, _temp) = library().await;
     assert_eq!(beside(&store, open(), &[], 5, false).await, None);
     assert_eq!(beside(&store, open(), &[], 5, true).await, None);
+}
+
+/// The release, the range and the release left behind that a Shift press of an arrow key reads
+/// from `from`, with `anchor` the release picked last without Shift, in the open list.
+async fn extended(
+    store: &bae_store::Store,
+    from: &str,
+    anchor: &str,
+    top: u64,
+    upward: bool,
+) -> (Vec<u8>, Vec<Vec<u8>>, Option<Vec<u8>>) {
+    let (request, from, anchor) = (open(), [key(from)], key(anchor));
+    let found = store
+        .read(move |sql| extend_beside(&sql, &request, &from, Some(anchor), top, upward))
+        .await
+        .unwrap()
+        .expect("the list has releases");
+    (found.release.candidate_key, found.range, found.left)
+}
+
+fn keys(names: &[&str]) -> Vec<Vec<u8>> {
+    names.iter().map(|name| key(name).into()).collect()
+}
+
+fn one(name: &str) -> Vec<u8> {
+    key(name).into()
+}
+
+#[tokio::test]
+async fn a_range_grows_from_the_anchor_to_the_release_picked() {
+    let (store, _temp) = library().await;
+    let found = extended(&store, "Box/1", "A", 0, false).await;
+    assert_eq!(found, (one("Box/2"), keys(&["A", "Box/1", "Box/2"]), None));
+}
+
+#[tokio::test]
+async fn a_press_back_toward_the_anchor_leaves_the_release_picked_last() {
+    let (store, _temp) = library().await;
+    let found = extended(&store, "Box/2", "A", 0, true).await;
+    assert_eq!(found, (one("Box/1"), keys(&["A", "Box/1"]), Some(one("Box/2"))));
+}
+
+#[tokio::test]
+async fn an_anchor_the_list_does_not_show_leaves_no_release() {
+    let (store, _temp) = library().await;
+    let found = extended(&store, "Box/1", "Nowhere", 0, false).await;
+    assert_eq!(found, (one("Box/2"), keys(&["Box/2"]), None));
+}
+
+#[tokio::test]
+async fn a_release_picked_last_that_the_list_does_not_show_is_not_left_behind() {
+    let (store, _temp) = library().await;
+    let found = extended(&store, "Nowhere", "A", 2, false).await;
+    assert_eq!(found, (one("Box/1"), keys(&["A", "Box/1"]), None));
+}
+
+#[tokio::test]
+async fn a_shift_keys_read_is_one_statement() {
+    let (store, _temp) = library().await;
+    let log = store.record_statements_for_test().await.unwrap();
+    extended(&store, "Box/1", "A", 0, false).await;
+    assert_eq!(log.take().len(), 1);
 }
 
 /// Reads the release beside one of the list in `order`, which takes one statement.

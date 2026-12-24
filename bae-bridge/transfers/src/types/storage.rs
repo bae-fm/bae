@@ -30,6 +30,16 @@ pub struct BridgeStorageListRelease {
     pub position: u64,
 }
 
+/// What Shift with an arrow key changes in the Storage Manager's selection: the
+/// release the key picks, the releases from the one picked last without Shift
+/// to it, and the release the key leaves on its way back toward that one.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeStorageListExtension {
+    pub release: BridgeStorageListRelease,
+    pub range: Vec<String>,
+    pub left: Option<String>,
+}
+
 /// Filter applied to the Storage Manager list: every release, the uploaded
 /// ones, or the local ones.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

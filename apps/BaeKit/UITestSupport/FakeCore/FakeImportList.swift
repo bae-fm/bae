@@ -15,18 +15,11 @@
             public let allKeys = Recorded<
                 (@Sendable (BridgeImportListRequest) throws -> [Data])?
             >(nil)
-            public typealias RangeKeysAnswer =
-                @Sendable (BridgeImportListRequest, Data, Data) throws -> [Data]
             public let rangeKeys = Recorded<RangeKeysAnswer?>(nil)
-            /// The answer for the release an arrow key picks: the request,
-            /// the releases it moves from, the position at the top of the
-            /// view, and whether it moves up.
-            public typealias ReleaseBesideAnswer =
-                @Sendable (BridgeImportListRequest, [Data], UInt64, Bool)
-                throws -> BridgeImportListRelease?
             public let releaseBesideAnswer = Recorded<ReleaseBesideAnswer?>(
                 nil
             )
+            public let extendBesideAnswer = Recorded<ExtendBesideAnswer?>(nil)
             public let selectionSummary = Recorded<
                 (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
             >(nil)
@@ -183,14 +176,7 @@
                     "importList.keys",
                     FakeImportList.recorded(request)
                 ) {
-                    guard let answer = allKeys.value else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail:
-                                "The fake import list has no answer for Select All."
-                        )
-                    }
-                    return try answer(request)
+                    try set(allKeys, for: "Select All")(request)
                 }
             }
 
@@ -204,14 +190,11 @@
                     "\(FakeImportList.recorded(request)), \(endpoints.joined(separator: ", "))"
                 return try await line.call("importList.keysBetween", arguments)
                 {
-                    guard let answer = rangeKeys.value else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail:
-                                "The fake import list has no answer for selecting a range."
-                        )
-                    }
-                    return try answer(request, from, to)
+                    try set(rangeKeys, for: "selecting a range")(
+                        request,
+                        from,
+                        to
+                    )
                 }
             }
 
@@ -228,14 +211,37 @@
                     "importList.releaseBeside",
                     arguments
                 ) {
-                    guard let answer = releaseBesideAnswer.value else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail:
-                                "The fake import list has no answer for an arrow key."
-                        )
-                    }
-                    return try answer(request, keys, top, upward)
+                    try set(releaseBesideAnswer, for: "an arrow key")(
+                        request,
+                        keys,
+                        top,
+                        upward
+                    )
+                }
+            }
+
+            public override func extendBeside(
+                request: BridgeImportListRequest,
+                keys: [Data],
+                anchor: Data?,
+                top: UInt64,
+                upward: Bool
+            ) async throws -> BridgeImportListExtension? {
+                let from = keys.map { $0.base64EncodedString() }
+                let held = anchor?.base64EncodedString() ?? "no anchor"
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(from), \(held), \(top), \(upward)"
+                return try await line.call(
+                    "importList.extendBeside",
+                    arguments
+                ) {
+                    try set(extendBesideAnswer, for: "Shift with an arrow key")(
+                        request,
+                        keys,
+                        anchor,
+                        top,
+                        upward
+                    )
                 }
             }
 
@@ -260,19 +266,52 @@
                     "importList.runSelectionAction",
                     arguments
                 ) {
-                    guard let answer = selectionAction.value else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail:
-                                "The fake import list has no selection action answer."
-                        )
-                    }
-                    return try answer(request, action, selected)
+                    try set(selectionAction, for: "a selection action")(
+                        request,
+                        action,
+                        selected
+                    )
                 }
             }
         }
 
         extension FakeImportList {
+            public typealias RangeKeysAnswer =
+                @Sendable (BridgeImportListRequest, Data, Data) throws -> [Data]
+
+            /// The answer for the release an arrow key picks: the request,
+            /// the releases it moves from, the position at the top of the
+            /// view, and whether it moves up.
+            public typealias ReleaseBesideAnswer =
+                @Sendable (BridgeImportListRequest, [Data], UInt64, Bool)
+                throws -> BridgeImportListRelease?
+
+            /// The answer for what Shift with an arrow key changes: the
+            /// request, the releases it moves from, the release picked last
+            /// without Shift, the position at the top of the view, and
+            /// whether it moves up.
+            public typealias ExtendBesideAnswer =
+                @Sendable (
+                    BridgeImportListRequest, [Data], Data?, UInt64, Bool
+                )
+                throws -> BridgeImportListExtension?
+
+            /// The answer the test set in `answer`; throws when it set none
+            /// for `asked`.
+            private func set<Value>(
+                _ answer: Recorded<Value?>,
+                for asked: String
+            ) throws -> Value {
+                guard let value = answer.value else {
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail:
+                            "The fake import list has no answer for \(asked)."
+                    )
+                }
+                return value
+            }
+
             public func publishSelection(_ summary: BridgeSelectionSummary) {
                 for read in selectionReads.all { read.values.owe(summary) }
             }

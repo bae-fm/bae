@@ -62,15 +62,18 @@ extension ImportSelectionInteractionTests {
             }
             #expect(try run.lists("\(keys.count) selected"))
             #expect(list.selectionWrites.all.last == keys)
-            let range = run.calls("importList.keysBetween")
-            if interaction == .commandClickRow {
-                #expect(range.isEmpty)
-            }
-            else {
-                let from = keys[0].base64EncodedString()
-                let to = keys[row].base64EncodedString()
-                #expect(range == ["\(request), \(from), \(to)"])
-            }
+            let from = keys[0].base64EncodedString()
+            let to = keys[row].base64EncodedString()
+            #expect(
+                run.calls("importList.keysBetween")
+                    == (interaction == .shiftClickRow
+                        ? ["\(request), \(from), \(to)"] : [])
+            )
+            #expect(
+                run.calls("importList.extendBeside")
+                    == (interaction == .shiftArrowRow
+                        ? ["\(request), \([from]), \(from), 0, false"] : [])
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -207,6 +210,29 @@ extension ImportSelectionInteractionTests {
                     from.first.flatMap { keys.firstIndex(of: $0) }
                     .map { $0 + 1 } ?? 0
                 return .init(candidateKey: keys[next], position: UInt64(next))
+            }
+        }
+        // Shift with the arrow reaches the release after the one picked
+        // last, from the first release.
+        fake.list.extendBesideAnswer.change {
+            $0 = { request, from, anchor, _, _ in
+                guard request.view.tab == .skipped, anchor == keys[0],
+                    let held = from.first.flatMap({ keys.firstIndex(of: $0) })
+                else {
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail: "Unexpected Shift arrow on Skipped."
+                    )
+                }
+                let next = held + 1
+                return .init(
+                    release: .init(
+                        candidateKey: keys[next],
+                        position: UInt64(next)
+                    ),
+                    range: Array(keys[...next]),
+                    left: nil
+                )
             }
         }
         fake.list.rangeKeys.change {

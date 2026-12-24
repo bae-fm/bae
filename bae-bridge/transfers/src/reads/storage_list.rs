@@ -7,7 +7,8 @@
 //! the sort's index (`storage.sql`), so its window sorts nothing.
 
 use crate::types::{
-    BridgeStorageFilter, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSort,
+    BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow,
+    BridgeStorageSort,
 };
 use bae_store::list_windows::{ListWindow, OrderKey, WindowRead};
 use bae_store::{statement_rows, DbError, ReadContext, Store};
@@ -179,12 +180,38 @@ pub(crate) async fn storage_release_beside(
     top: u64,
     upward: bool,
 ) -> Result<Option<BridgeStorageListRelease>, DbError> {
+    let found =
+        storage_extend_beside(store, sort, filter, search, release_ids, None, top, upward).await?;
+    Ok(found.map(|found| found.release))
+}
+
+/// The release [`storage_release_beside`] picks, with the releases from
+/// `anchor` to it, or it alone when the list does not show `anchor`, and the
+/// release the key leaves behind: the one of `release_ids`, when `release_ids`
+/// holds one, the list shows it and `anchor`, and it is outside that range.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the list's sort, filter and search, and what the key moves from"
+)]
+pub(crate) async fn storage_extend_beside(
+    store: &Store,
+    sort: &BridgeStorageSort,
+    filter: BridgeStorageFilter,
+    search: &str,
+    release_ids: &[String],
+    anchor: Option<&str>,
+    top: u64,
+    upward: bool,
+) -> Result<Option<BridgeStorageListExtension>, DbError> {
     let list = StorageList::new(sort, filter, search);
     let release_ids = serde_json::to_string(release_ids)
         .map_err(|error| DbError::encode("release ids to move from", error))?;
+    let anchor = anchor.map(str::to_string);
     // A position past what SQLite counts to is past the list's end.
     let top = i64::try_from(top).unwrap_or(i64::MAX);
-    store.read(move |sql| storage_release_beside_on(&sql, &list, release_ids, top, upward)).await
+    store
+        .read(move |sql| storage_extend_beside_on(&sql, &list, release_ids, anchor, top, upward))
+        .await
 }
 
 /// Where the Storage Manager list under `sort`, `filter` and the `search`
@@ -238,22 +265,41 @@ fn storage_ids_between_on(
     Ok(statement_rows(sql, &statement)?.into_iter().map(|row| row.release_id).collect())
 }
 
-/// The release an arrow key picks in `list` from the releases of the JSON
-/// array `release_ids`.
-fn storage_release_beside_on(
+/// What an arrow key does in `list` from the releases of the JSON array
+/// `release_ids`, with the range from `anchor`.
+fn storage_extend_beside_on(
     sql: &ReadContext<'_>,
     list: &StorageList,
     release_ids: String,
+    anchor: Option<String>,
     top: i64,
     upward: bool,
-) -> Result<Option<BridgeStorageListRelease>, DbError> {
+) -> Result<Option<BridgeStorageListExtension>, DbError> {
     let (stored, search) = list.scope.bound();
-    let statement =
-        reads::StorageBesideParams { sort: list.lead, stored, search, release_ids, top, upward };
-    Ok(statement_rows(sql, &statement)?
-        .into_iter()
-        .next()
-        .map(|row| BridgeStorageListRelease { release_id: row.release_id, position: row.position }))
+    let statement = reads::StorageBesideParams {
+        sort: list.lead,
+        stored,
+        search,
+        release_ids,
+        anchor,
+        top,
+        upward,
+    };
+    let mut picked = None;
+    let mut range = Vec::new();
+    let mut left = None;
+    for row in statement_rows(sql, &statement)? {
+        if row.left_behind {
+            left = Some(row.release_id);
+            continue;
+        }
+        if row.is_picked {
+            let release_id = row.release_id.clone();
+            picked = Some(BridgeStorageListRelease { release_id, position: row.position });
+        }
+        range.push(row.release_id);
+    }
+    Ok(picked.map(|release| BridgeStorageListExtension { release, range, left }))
 }
 
 /// Where `list` shows the release `release_id`.

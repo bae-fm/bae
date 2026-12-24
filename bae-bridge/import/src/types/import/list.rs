@@ -144,6 +144,16 @@ pub struct BridgeImportListRelease {
     pub position: u64,
 }
 
+/// What Shift with an arrow key changes in a list's selection: the release the
+/// key picks, the releases from the one picked last without Shift to it, and
+/// the release the key leaves on its way back toward that one.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BridgeImportListExtension {
+    pub release: BridgeImportListRelease,
+    pub range: Vec<Vec<u8>>,
+    pub left: Option<Vec<u8>>,
+}
+
 /// Where a list opens under a new request.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeImportListOpening {

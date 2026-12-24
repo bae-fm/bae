@@ -232,6 +232,34 @@ impl ImportList {
             .await
     }
 
+    /// What Shift with an arrow key changes in the list `request` shows:
+    /// [`Self::release_beside`]'s release; the releases from the one at
+    /// `anchor` to it, in the list's order, or it alone without an `anchor`
+    /// the list shows; and the release the key leaves behind, which is the one
+    /// at `keys` when `keys` holds one, the list shows it and `anchor`, and it
+    /// is outside those releases. All of them come from one read. Absent when
+    /// there is no release to pick.
+    pub async fn extend_beside(
+        self: std::sync::Arc<Self>,
+        request: crate::types::BridgeImportListRequest,
+        keys: Vec<Vec<u8>>,
+        anchor: Option<Vec<u8>>,
+        top: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeImportListExtension>, BridgeError> {
+        let runtime = self.runtime.clone();
+        runtime
+            .run("ImportList.extend_beside", move || async move {
+                let keys = keys.into_iter().map(Into::into).collect();
+                let request = request.into_core()?;
+                Ok(self
+                    .services
+                    .import_list_extend_beside(request, keys, anchor.map(Into::into), top, upward)
+                    .await?)
+            })
+            .await
+    }
+
     /// The first candidate still being identified, in the order `order` runs.
     pub async fn first_identifying_candidate(
         self: std::sync::Arc<Self>,

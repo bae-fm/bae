@@ -145,7 +145,7 @@ extension ImportSelectionInteractionTests {
 
             try run.key(.downArrow, modifiers: .shift)
             try await run.settled("core to answer the press") {
-                run.calls("importList.releaseBeside").count == 3
+                run.calls("importList.extendBeside").count == 3
             }
             #expect(list.lastSelection(run) == Set(list.keys))
         }
@@ -218,13 +218,9 @@ private struct ArrowList {
                     Self.beside(shown.value, from, Int(top), upward)
                 }
             }
-            fake.list.rangeKeys.change {
-                $0 = { _, from, to in
-                    let listed = shown.value.compactMap(\.selectionKey)
-                    guard let start = listed.firstIndex(of: from),
-                        let end = listed.firstIndex(of: to)
-                    else { return [] }
-                    return Array(listed[min(start, end)...max(start, end)])
+            fake.list.extendBesideAnswer.change {
+                $0 = { _, from, anchor, top, upward in
+                    Self.extend(shown.value, from, anchor, Int(top), upward)
                 }
             }
         }
@@ -264,6 +260,32 @@ private struct ArrowList {
                 narrowed: nil,
                 tabs: .init(pending: releases, done: 0, skipped: 0)
             )
+        )
+    }
+
+    /// The release `beside` answers, the releases from `anchor` to it, and
+    /// the release of `from` outside them.
+    private nonisolated static func extend(
+        _ rows: [BridgeImportListItem],
+        _ from: [Data],
+        _ anchor: Data?,
+        _ top: Int,
+        _ upward: Bool
+    ) -> BridgeImportListExtension? {
+        guard let release = beside(rows, from, top, upward) else { return nil }
+        let listed = rows.compactMap(\.selectionKey)
+        guard let reached = listed.firstIndex(of: release.candidateKey)
+        else { return nil }
+        let held = anchor.flatMap { listed.firstIndex(of: $0) }
+        let start = held ?? reached
+        let range = Array(listed[min(start, reached)...max(start, reached)])
+        let cursor =
+            from.count == 1 && held != nil
+            ? from.first { listed.contains($0) } : nil
+        return .init(
+            release: release,
+            range: range,
+            left: cursor.flatMap { range.contains($0) ? nil : $0 }
         )
     }
 

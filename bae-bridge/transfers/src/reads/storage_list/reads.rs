@@ -54,15 +54,22 @@ coven::read!(
 // that one when the list shows none past it. When the list shows none of
 // `release_ids`, the key picks the first release at or past the position
 // `top`.
+//
+// The rows are the releases from the release `anchor` to the one picked, in
+// the list's order, or the one picked alone when the list does not show
+// `anchor`. When the list shows `anchor` and the one release of `release_ids`,
+// and that release is outside those rows, its row comes too, marked
+// `left_behind`. No rows when there is no release to pick.
 coven::read!(
     StorageBeside(
         sort: crate::reads::storage_list::order::StorageLead,
         stored: Option<i64>,
         search: Option<String>,
         release_ids: String,
+        anchor: Option<String>,
         top: i64,
         upward: bool,
-    ) { release_id: String, position: u64 },
+    ) { release_id: String, position: u64, is_picked: bool, left_behind: bool },
     r#"
     WITH ranked AS MATERIALIZED (
              SELECT entry.release_id,
@@ -77,16 +84,39 @@ coven::read!(
          ends AS (
              SELECT MIN(ranked.number) AS low, MAX(ranked.number) AS high
              FROM ranked
-             WHERE ranked.release_id IN (SELECT asked.value FROM json_each(:release_ids) AS asked))
-    SELECT ranked.release_id, ranked.number - 1 AS position
+             WHERE ranked.release_id IN (SELECT asked.value FROM json_each(:release_ids) AS asked)),
+         picked(number) AS (
+             SELECT ranked.number
+             FROM ranked
+             CROSS JOIN ends
+             WHERE CASE WHEN ends.low IS NULL THEN ranked.number > :top
+                        WHEN :upward THEN ranked.number <= ends.low
+                        ELSE ranked.number >= ends.high END
+             ORDER BY ends.low IS NOT NULL AND ranked.number = iif(:upward, ends.low, ends.high),
+                      iif(ends.low IS NOT NULL AND :upward, -ranked.number, ranked.number)
+             LIMIT 1),
+         anchored(number) AS (
+             SELECT ranked.number FROM ranked WHERE ranked.release_id = :anchor),
+         span(low, high) AS (
+             SELECT min(picked.number, coalesce(anchored.number, picked.number)),
+                    max(picked.number, coalesce(anchored.number, picked.number))
+             FROM picked
+             LEFT JOIN anchored),
+         behind(number) AS (
+             SELECT ends.low
+             FROM ends
+             CROSS JOIN span
+             CROSS JOIN anchored
+             WHERE ends.low = ends.high AND ends.low NOT BETWEEN span.low AND span.high)
+    SELECT ranked.release_id, ranked.number - 1 AS position,
+           ranked.number = picked.number AS is_picked,
+           ranked.number IS behind.number AS left_behind
     FROM ranked
-    CROSS JOIN ends
-    WHERE CASE WHEN ends.low IS NULL THEN ranked.number > :top
-               WHEN :upward THEN ranked.number <= ends.low
-               ELSE ranked.number >= ends.high END
-    ORDER BY ends.low IS NOT NULL AND ranked.number = iif(:upward, ends.low, ends.high),
-             iif(ends.low IS NOT NULL AND :upward, -ranked.number, ranked.number)
-    LIMIT 1
+    CROSS JOIN picked
+    CROSS JOIN span
+    LEFT JOIN behind
+    WHERE ranked.number BETWEEN span.low AND span.high OR ranked.number = behind.number
+    ORDER BY ranked.number
 "#
 );
 

@@ -116,41 +116,43 @@ extension MacTable.Coordinator {
     }
 
     /// Core says which release `press` picks, and with Shift which releases
-    /// lie between the release picked last without Shift and it. Returns
-    /// whether the selection moved: not when core answers no release, a read
-    /// fails, or the press is dropped.
+    /// lie between the release picked last without Shift and it and which
+    /// release the press leaves. Returns whether the selection moved: not
+    /// when core answers no release, the read fails, or the press is dropped.
     private func moveSelection(_ press: ArrowPress) async -> Bool {
         let kept = selection.wrappedValue
-        guard
-            let release = await storageManagerStore.releaseBeside(
-                kept.picked.map { [$0.cursor] } ?? kept.ids.sorted(),
-                top: table.rows(in: table.visibleRect).location,
-                upward: !press.down
-            ),
-            !Task.isCancelled
-        else { return false }
-        let reached = release.releaseId
+        let from = kept.picked.map { [$0.cursor] } ?? kept.ids.sorted()
+        let top = table.rows(in: table.visibleRect).location
+        let picked: BridgeStorageListRelease
         if press.extend {
             guard
-                let range = await storageManagerStore.idsBetween(
-                    from: selection.wrappedValue.picked?.anchor ?? reached,
-                    to: reached
+                let extended = await storageManagerStore.extendBeside(
+                    from,
+                    anchor: kept.picked?.anchor,
+                    top: top,
+                    upward: !press.down
                 ),
                 !Task.isCancelled
             else { return false }
-            select {
-                $0.apply(
-                    ShiftArrow(from: $0.picked, to: reached, range: range)
-                )
-            }
+            select { $0.apply(extended) }
+            picked = extended.release
         }
         else {
-            select { $0.select(reached) }
+            guard
+                let release = await storageManagerStore.releaseBeside(
+                    from,
+                    top: top,
+                    upward: !press.down
+                ),
+                !Task.isCancelled
+            else { return false }
+            select { $0.select(release.releaseId) }
+            picked = release
         }
         // The page holds the scroll starts live as long as their rows show,
         // so they are no part of the press's command.
         UnansweredCommand.apart {
-            table.scrollRowToVisible(Int(release.position))
+            table.scrollRowToVisible(Int(picked.position))
         }
         return true
     }

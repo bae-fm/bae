@@ -9179,7 +9179,8 @@ Ctrl-click on Windows and Linux toggle a release in the selection. Shift-click
 selects the range between two releases in the list's order, including both
 ends. On macOS a Shift gesture adds its range to the selection, and Shift with
 an arrow key back toward the release picked last without Shift takes out the
-release it leaves. With no release picked and none selected, a Shift-click
+release it leaves. That press takes out none when the list doesn't show either
+of those two releases. With no release picked and none selected, a Shift-click
 selects only the release clicked. On Windows and Linux the range replaces the
 selection. Select All, Command-A on macOS and Ctrl+A on Windows and Linux,
 selects the full list. Both include releases beyond the visible rows. Choosing

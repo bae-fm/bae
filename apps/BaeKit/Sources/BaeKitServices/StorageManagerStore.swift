@@ -206,6 +206,29 @@ public final class StorageManagerStore {
         }
     }
 
+    /// What Shift with an arrow key changes in a selection of the list, as
+    /// core reads it now: the release `releaseBeside` answers, the releases
+    /// from `anchor` to it, and the release the key leaves. `nil` when there
+    /// is no release to pick, and as `askAboutShownList` says.
+    public func extendBeside(
+        _ releaseIds: [String],
+        anchor: String?,
+        top: Int,
+        upward: Bool
+    ) async -> BridgeStorageListExtension? {
+        await askAboutShownList { shown in
+            try await library.storageManagerReads.storageExtendBeside(
+                shown.sort,
+                shown.filter,
+                shown.search,
+                releaseIds,
+                anchor,
+                UInt64(top),
+                upward
+            )
+        }
+    }
+
     /// Every release the list, as core reads it now, shows: what Select All
     /// selects. `nil` as `askAboutShownList` says.
     public func allIds() async -> [String]? {

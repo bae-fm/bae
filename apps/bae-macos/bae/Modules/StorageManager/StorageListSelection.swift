@@ -1,3 +1,4 @@
+import BaeKit
 import MacServices
 
 /// The Storage Manager's selection: the ids of the selected releases, and the
@@ -64,12 +65,12 @@ struct StorageListSelection: Equatable {
         picked = nil
     }
 
-    /// A Shift press of an arrow key makes the change `arrow` says.
-    mutating func apply(_ arrow: ShiftArrow<String>) {
-        ids.formUnion(arrow.added)
-        if let left = arrow.left {
+    /// A Shift press of an arrow key makes the change core says it makes.
+    mutating func apply(_ extended: BridgeStorageListExtension) {
+        ids.formUnion(extended.range)
+        if let left = extended.left {
             ids.remove(left)
         }
-        picked = arrow.picked
+        picked = .extended(picked, to: extended.release.releaseId)
     }
 }

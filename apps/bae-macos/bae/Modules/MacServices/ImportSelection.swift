@@ -33,9 +33,13 @@ struct ImportSelectionOperations: Sendable {
     let releaseBeside:
         @Sendable (BridgeImportListRequest, [Data], UInt64, Bool) async throws
             -> BridgeImportListRelease?
-    /// Where the list `request` shows a release; nil when it doesn't.
-    let position:
-        @Sendable (BridgeImportListRequest, Data) async throws -> UInt64?
+    /// What Shift with an arrow key changes in the list `request` shows: the
+    /// release the key picks, as `releaseBeside` answers, the releases from
+    /// the one picked last without Shift to it, and the release the key
+    /// leaves.
+    let extendBeside:
+        @Sendable (BridgeImportListRequest, [Data], Data?, UInt64, Bool)
+            async throws -> BridgeImportListExtension?
     let sourceFolders:
         @Sendable (BridgeImportListRequest, [Data]) async throws -> [Data]
     let combine:
@@ -73,10 +77,13 @@ struct ImportSelectionOperations: Sendable {
                     upward: upward
                 )
             },
-            position: {
-                try await list.candidatePosition(
-                    request: $0,
-                    candidateKey: $1
+            extendBeside: { request, keys, anchor, top, upward in
+                try await list.extendBeside(
+                    request: request,
+                    keys: keys,
+                    anchor: anchor,
+                    top: top,
+                    upward: upward
                 )
             },
             sourceFolders: {
@@ -113,7 +120,7 @@ struct ImportSelectionOperations: Sendable {
         keysBetween: { _, _, _ in [] },
         allKeys: { _ in [] },
         releaseBeside: { _, _, _, _ in nil },
-        position: { _, _ in nil },
+        extendBeside: { _, _, _, _, _ in nil },
         sourceFolders: { _, _ in [] },
         combine: { _, _ in throw StubError.notImplemented },
         separate: { _, _ in throw StubError.notImplemented },
@@ -413,9 +420,9 @@ extension ImportSelection {
     /// Move the selection as the arrow `press` says, with `top` the position
     /// of the row at the top of the view, and answer with the release it
     /// picks. Core says which release that is, and with Shift which rows lie
-    /// between the release picked last without Shift and it. Answers nil,
-    /// with the selection as it was, when core answers no release, a read
-    /// fails, or the press is cancelled.
+    /// between the release picked last without Shift and it and which release
+    /// the press leaves. Answers nil, with the selection as it was, when core
+    /// answers no release, the read fails, or the press is cancelled.
     public func press(
         _ press: ArrowPress,
         top: Int
@@ -423,21 +430,29 @@ extension ImportSelection {
         let from = picked.map { [$0.cursor] } ?? keys.inByteOrder
         do {
             let request = try shownRequest()
-            let release = try await operations.releaseBeside(
+            guard press.extend else {
+                let release = try await operations.releaseBeside(
+                    request,
+                    from,
+                    UInt64(top),
+                    !press.down
+                )
+                try Task.checkCancellation()
+                guard let release else { return nil }
+                select([release.candidateKey])
+                return release
+            }
+            let extended = try await operations.extendBeside(
                 request,
                 from,
+                picked?.anchor,
                 UInt64(top),
                 !press.down
             )
             try Task.checkCancellation()
-            guard let release else { return nil }
-            if press.extend {
-                try await extend(to: release.candidateKey, in: request)
-            }
-            else {
-                select([release.candidateKey])
-            }
-            return release
+            guard let extended else { return nil }
+            extend(with: extended)
+            return extended.release
         }
         catch is CancellationError {
             importSelectionLogger.debug("an arrow press was cancelled")
@@ -449,33 +464,16 @@ extension ImportSelection {
         }
     }
 
-    /// A Shift press of an arrow key reaching the release `reached`: add the
-    /// rows from the release picked last without Shift to it, and take out
-    /// the release the press leaves on its way back.
-    private func extend(
-        to reached: Data,
-        in request: BridgeImportListRequest
-    ) async throws {
-        let range = try await operations.keysBetween(
-            request,
-            picked?.anchor ?? reached,
-            reached
-        )
-        try Task.checkCancellation()
-        let arrow = ShiftArrow(from: picked, to: reached, range: range)
-        var left = arrow.left
-        // A selected release that left the list stays selected.
-        if let key = left,
-            try await operations.position(request, key) == nil
-        {
-            left = nil
-        }
-        try Task.checkCancellation()
-        var kept = keys.union(arrow.added)
-        if let left {
+    /// Make the change core says a Shift press of an arrow key makes.
+    private func extend(with extended: BridgeImportListExtension) {
+        var kept = keys.union(extended.range)
+        if let left = extended.left {
             kept.remove(left)
         }
-        change(to: kept, picked: arrow.picked)
+        change(
+            to: kept,
+            picked: .extended(picked, to: extended.release.candidateKey)
+        )
     }
 }
 

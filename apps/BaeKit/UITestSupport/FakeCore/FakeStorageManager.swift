@@ -130,7 +130,7 @@
             from: String,
             to: String
         ) throws -> [String] {
-            let ids = shown(sort, filter, search).map(\.id)
+            let ids = ids(sort: sort, filter: filter, search: search)
             guard let start = ids.firstIndex(of: from),
                 let end = ids.firstIndex(of: to)
             else {
@@ -147,6 +147,37 @@
             search: String
         ) -> [String] {
             shown(sort, filter, search).map(\.id)
+        }
+
+        /// The release `releaseBeside` picks, with the releases of `ids` from
+        /// `anchor` to it, and the one of `releaseIds` outside them.
+        func extendBeside(
+            _ releaseIds: [String],
+            in ids: [String],
+            anchor: String?,
+            top: UInt64,
+            upward: Bool
+        ) -> BridgeStorageListExtension? {
+            guard
+                let release = releaseBeside(
+                    releaseIds,
+                    in: ids,
+                    top: top,
+                    upward: upward
+                )
+            else { return nil }
+            let reached = Int(release.position)
+            let held = anchor.flatMap { ids.firstIndex(of: $0) }
+            let start = held ?? reached
+            let range = Array(ids[min(start, reached)...max(start, reached)])
+            let cursor =
+                releaseIds.count == 1 && held != nil
+                ? releaseIds.first { ids.contains($0) } : nil
+            return BridgeStorageListExtension(
+                release: release,
+                range: range,
+                left: cursor.flatMap { range.contains($0) ? nil : $0 }
+            )
         }
 
         /// The release of `ids` past the last of `releaseIds`, or before the

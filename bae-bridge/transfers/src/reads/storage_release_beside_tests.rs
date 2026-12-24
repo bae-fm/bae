@@ -77,6 +77,59 @@ async fn an_arrow_keys_read_is_one_statement() {
     assert_eq!(log.take().len(), 1);
 }
 
+/// The release, the range and the release left behind that a Shift press of an arrow key reads
+/// from `from`, with `anchor` the release picked last without Shift.
+async fn extended(
+    db: &Store,
+    from: &str,
+    anchor: &str,
+    top: u64,
+    upward: bool,
+) -> (String, Vec<String>, Option<String>) {
+    let from = [from.to_string()];
+    let all = BridgeStorageFilter::All;
+    let title = by_title();
+    let found = storage_extend_beside(db, &title, all, "", &from, Some(anchor), top, upward).await;
+    let found = found.unwrap().expect("the list has releases");
+    (found.release.release_id, found.range, found.left)
+}
+
+#[tokio::test]
+async fn a_range_grows_from_the_anchor_to_the_release_picked() {
+    let (db, all, _tmp) = six().await;
+    let found = extended(&db, &all[2], &all[1], 0, false).await;
+    assert_eq!(found, (all[3].clone(), all[1..=3].to_vec(), None));
+}
+
+#[tokio::test]
+async fn a_press_back_toward_the_anchor_leaves_the_release_picked_last() {
+    let (db, all, _tmp) = six().await;
+    let found = extended(&db, &all[4], &all[1], 0, true).await;
+    assert_eq!(found, (all[3].clone(), all[1..=3].to_vec(), Some(all[4].clone())));
+}
+
+#[tokio::test]
+async fn an_anchor_the_list_does_not_show_leaves_no_release() {
+    let (db, all, _tmp) = six().await;
+    let found = extended(&db, &all[2], "no-such-release", 0, false).await;
+    assert_eq!(found, (all[3].clone(), vec![all[3].clone()], None));
+}
+
+#[tokio::test]
+async fn a_release_picked_last_that_the_list_does_not_show_is_not_left_behind() {
+    let (db, all, _tmp) = six().await;
+    let found = extended(&db, "no-such-release", &all[1], 3, false).await;
+    assert_eq!(found, (all[3].clone(), all[1..=3].to_vec(), None));
+}
+
+#[tokio::test]
+async fn a_shift_keys_read_is_one_statement() {
+    let (db, all, _tmp) = six().await;
+    let log = db.record_statements_for_test().await.unwrap();
+    extended(&db, &all[2], &all[1], 0, false).await;
+    assert_eq!(log.take().len(), 1);
+}
+
 async fn position(db: &Store, filter: BridgeStorageFilter, release: &str) -> Option<u64> {
     storage_release_position(db, &by_title(), filter, "", release).await.unwrap()
 }

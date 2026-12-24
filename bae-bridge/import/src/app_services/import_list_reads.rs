@@ -106,6 +106,27 @@ impl ImportServices {
             .await
     }
 
+    /// What Shift with an arrow key changes in the list `request` shows:
+    /// [`Self::import_list_release_beside`]'s release, the releases from the
+    /// one at `anchor` to it, and the release the key leaves.
+    pub(crate) async fn import_list_extend_beside(
+        &self,
+        request: ImportListRequest,
+        keys: Vec<bae_import::CandidateKey>,
+        anchor: Option<bae_import::CandidateKey>,
+        top: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeImportListExtension>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| {
+                crate::reads::release_beside::extend_beside(
+                    &sql, &request, &keys, anchor, top, upward,
+                )
+            })
+            .await
+    }
+
     /// What revealing the candidate at `key` from the list `request` shows,
     /// and where the candidate sits there; `None` when no tab lists such a
     /// candidate.

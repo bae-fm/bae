@@ -449,18 +449,4 @@ struct ImportSelectionPickedTests {
         #expect(selection.picked?.cursor == Self.second)
         #expect(selection.picked?.anchor == nil)
     }
-
-    @Test("a Shift press with no release picked without Shift takes none out")
-    func aShiftPressWithNoAnchorTakesNoneOut() {
-        let picked = Picked.extended(.alone(Self.first), to: Self.second)
-            .removing([Self.first])
-        let arrow = ShiftArrow(
-            from: picked,
-            to: Self.third,
-            range: [Self.third]
-        )
-        #expect(arrow.left == nil)
-        #expect(arrow.added == [Self.third])
-        #expect(arrow.picked.anchor == Self.third)
-    }
 }

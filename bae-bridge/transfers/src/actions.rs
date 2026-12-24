@@ -1,7 +1,8 @@
 //! The calls the apps make on the transfer queues and on the releases' files.
 
 use crate::types::{
-    BridgeStorageFilter, BridgeStorageListRelease, BridgeStorageSort, BridgeUploadReleasesOutcome,
+    BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageSort,
+    BridgeUploadReleasesOutcome,
 };
 use crate::BridgeTransfers;
 use bae_bridge_shared::BridgeError;
@@ -91,6 +92,37 @@ forward! { BridgeTransfers: read this => {
     ) -> Option<BridgeStorageListRelease> {
         this.services
             .storage_release_beside(&sort, filter, &search, &release_ids, top, upward)
+            .await
+            .map_err(BridgeError::from)
+    }
+
+    /// What Shift with an arrow key changes in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text: `storage_release_beside`'s
+    /// release; the releases from `anchor` to it, in the list's order, or it
+    /// alone without an `anchor` the list shows; and the release the key
+    /// leaves behind, which is the one of `release_ids` when `release_ids`
+    /// holds one, the list shows it and `anchor`, and it is outside those
+    /// releases. All of them come from one read. Absent when there is no
+    /// release to pick.
+    fn storage_extend_beside(
+        sort: BridgeStorageSort,
+        filter: BridgeStorageFilter,
+        search: String,
+        release_ids: Vec<String>,
+        anchor: Option<String>,
+        top: u64,
+        upward: bool,
+    ) -> Option<BridgeStorageListExtension> {
+        this.services
+            .storage_extend_beside(
+                &sort,
+                filter,
+                &search,
+                &release_ids,
+                anchor.as_deref(),
+                top,
+                upward,
+            )
             .await
             .map_err(BridgeError::from)
     }

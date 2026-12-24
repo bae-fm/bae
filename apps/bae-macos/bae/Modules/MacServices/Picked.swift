@@ -52,30 +52,3 @@ public struct Picked<ID: Hashable & Sendable>: Equatable, Sendable {
         )
     }
 }
-
-/// What a Shift press of an arrow key changes in a selection.
-public struct ShiftArrow<ID: Hashable & Sendable>: Sendable {
-    public let picked: Picked<ID>
-    /// The releases it adds: the one it reaches, and core's range to it from
-    /// the release picked last without Shift.
-    public let added: Set<ID>
-    /// The release it takes out: the one picked last, when the press goes
-    /// back from it toward the release picked last without Shift.
-    public let left: ID?
-
-    /// A press reaching `reached`, with `range` what core lists from the
-    /// anchor of `picked`, or from `reached` when it has none, to `reached`.
-    public init(from picked: Picked<ID>?, to reached: ID, range: [ID]) {
-        let added = Set(range).union([reached])
-        self.added = added
-        self.picked = .extended(picked, to: reached)
-        if let picked, picked.anchor != nil, !range.isEmpty,
-            !added.contains(picked.cursor)
-        {
-            left = picked.cursor
-        }
-        else {
-            left = nil
-        }
-    }
-}

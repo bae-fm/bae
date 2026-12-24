@@ -272,6 +272,37 @@ impl TransfersServices {
         .await
     }
 
+    /// What Shift with an arrow key changes in the Storage Manager list under
+    /// `sort`, `filter` and the `search` text: the release
+    /// [`Self::storage_release_beside`] picks, the releases from `anchor` to
+    /// it, and the release the key leaves.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the list's sort, filter and search, and what the key moves from"
+    )]
+    pub async fn storage_extend_beside(
+        &self,
+        sort: &crate::types::BridgeStorageSort,
+        filter: crate::types::BridgeStorageFilter,
+        search: &str,
+        release_ids: &[String],
+        anchor: Option<&str>,
+        top: u64,
+        upward: bool,
+    ) -> Result<Option<crate::types::BridgeStorageListExtension>, bae_store::DbError> {
+        crate::reads::storage_list::storage_extend_beside(
+            self.library.store(),
+            sort,
+            filter,
+            search,
+            release_ids,
+            anchor,
+            top,
+            upward,
+        )
+        .await
+    }
+
     /// Where the Storage Manager list under `sort`, `filter` and the `search`
     /// text shows the release `release_id`.
     pub async fn storage_release_position(
