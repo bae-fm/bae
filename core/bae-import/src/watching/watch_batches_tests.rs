@@ -32,7 +32,7 @@ fn paths(batches: &[Vec<Event>]) -> Vec<Vec<String>> {
 }
 
 fn root() -> WatchedRoot {
-    WatchedRoot { path: PathBuf::from("/music"), reported: PathBuf::from("/music") }
+    WatchedRoot { path: PathBuf::from("/music"), resolved: PathBuf::from("/music") }
 }
 
 /// A folder still being written to is held back; one that went quiet
@@ -91,29 +91,19 @@ fn losing_track_of_the_whole_root_names_the_root() {
     }
 }
 
-/// A root reached through a symlink is reported where it resolves to; its
-/// events go out spelled as the root is, gathered under its folders.
+/// A root reached through a symlink can lose track at a folder above where it
+/// resolves to: the root is read, named as it is stored.
 #[test]
-fn a_resolved_spelling_goes_out_as_the_roots_own() {
+fn losing_track_above_where_a_root_resolves_to_names_the_root() {
     let root = WatchedRoot {
         path: PathBuf::from("/var/music"),
-        reported: PathBuf::from("/private/var/music"),
+        resolved: PathBuf::from("/private/var/music"),
     };
-    // A watch names a file under the spelling it reports the root by,
-    // joined with the platform's separator.
-    let under = |root: &Path, file: &str| root.join("One").join(file);
     let mut batches = WatchBatches::new();
     let start = Instant::now();
-    batches.add(&root, created(under(&root.reported, "01.flac")), start);
-    batches.add(&root, created(under(&root.reported, "02.flac")), start);
-    batches.add(&root, lost_track(Some("/private/var")), start + QUIET);
+    batches.add(&root, lost_track(Some("/private/var")), start);
 
-    let spelled = |file: &str| under(&root.path, file).to_string_lossy().into_owned();
-    assert_eq!(
-        paths(&batches.take_quiet(start + QUIET)),
-        vec![vec![spelled("01.flac"), spelled("02.flac")]]
-    );
-    let whole = batches.take_quiet(start + QUIET + QUIET);
-    assert_eq!(paths(&whole), vec![vec!["/var/music".to_string()]]);
-    assert!(whole[0][0].need_rescan());
+    let taken = batches.take_quiet(start + QUIET);
+    assert_eq!(paths(&taken), vec![vec!["/var/music".to_string()]]);
+    assert!(taken[0][0].need_rescan());
 }

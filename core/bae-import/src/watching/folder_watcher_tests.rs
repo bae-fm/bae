@@ -288,17 +288,24 @@ fn reinstall_puts_back_what_uninstall_stopped() {
 /// The platform's own watch reaches the batches: a file written into a
 /// watched folder arrives once that folder has gone quiet, in a batch
 /// naming nothing outside it but the root, spelled as the root was given.
-/// The temporary directory is reached through a symlink on macOS
-/// (`/var` is `/private/var`), whose resolved spelling FSEvents reports.
+/// Where the platform has symlinks, the root is one: what FSEvents itself
+/// reports is the folder it resolves to.
 /// FSEvents can report the root's own creation, made just before the
 /// watch, after the watch starts; a report of the root reads it whole and
 /// takes the folder's events along.
 #[tokio::test]
 async fn a_written_file_arrives_as_its_folders_batch() {
     let temp = TestFolder::new();
-    let root = temp.path().to_path_buf();
-    let album = root.join("Album");
-    temp.create_folder(&album);
+    let library = temp.create_folder("library");
+    #[cfg(unix)]
+    let root = {
+        let link = temp.join("link");
+        temp.symlink(&library, &link);
+        link
+    };
+    #[cfg(not(unix))]
+    let root = library;
+    let album = temp.create_folder(root.join("Album"));
     let (fs_tx, mut fs_rx) = mpsc::unbounded_channel();
     let watcher = FolderWatcher::new(fs_tx, bae_diagnostics::Diagnostics::noop());
     watcher.install_directory(&root, &root).unwrap();

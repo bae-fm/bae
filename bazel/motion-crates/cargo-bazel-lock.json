@@ -1,5 +1,5 @@
 {
-  "checksum": "ffc6ed3f9ee6c76d67187d9e9d8cfd12ac874f2fd28e5c5765e3731b44b947b9",
+  "checksum": "b8c40520d82c85475b774a381c68ead7cbaf82be2ff7e11893bf806abea310f6",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -114,7 +114,6 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
-    "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"tvos\", target_os = \"visionos\"))": [],
     "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))": [],
@@ -139,6 +138,7 @@
     "cfg(any(target_os = \"macos\", target_os = \"openbsd\", target_os = \"vita\", target_os = \"emscripten\"))": [
       "aarch64-apple-darwin"
     ],
+    "cfg(any(target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonfly\", target_os = \"ios\"))": [],
     "cfg(any(target_vendor = \"apple\"))": [
       "aarch64-apple-darwin"
     ],
@@ -313,6 +313,7 @@
     ],
     "cfg(target_os = \"android\")": [],
     "cfg(target_os = \"emscripten\")": [],
+    "cfg(target_os = \"freebsd\")": [],
     "cfg(target_os = \"haiku\")": [],
     "cfg(target_os = \"hermit\")": [],
     "cfg(target_os = \"ios\")": [],
@@ -10276,6 +10277,11 @@
                 "target": "indexmap"
               },
               {
+                "alias": "inotify_sys_0_1_8",
+                "id": "inotify-sys 0.1.8",
+                "target": "inotify_sys"
+              },
+              {
                 "alias": "itertools_0_13_0",
                 "id": "itertools 0.13.0",
                 "target": "itertools"
@@ -10364,6 +10370,11 @@
                 "alias": "nom_7_1_3",
                 "id": "nom 7.1.3",
                 "target": "nom"
+              },
+              {
+                "alias": "notify_9_0_1",
+                "id": "notify 9.0.1",
+                "target": "notify"
               },
               {
                 "alias": "num_bigint_dig_0_8_6",
@@ -10759,11 +10770,6 @@
                 "alias": "which_4_4_2",
                 "id": "which 4.4.2",
                 "target": "which"
-              },
-              {
-                "alias": "windows_x86_64_gnu_0_53_1",
-                "id": "windows_x86_64_gnu 0.53.1",
-                "target": "windows_x86_64_gnu"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -11313,6 +11319,11 @@
                 "target": "indexmap"
               },
               {
+                "alias": "inotify_sys_0_1_8",
+                "id": "inotify-sys 0.1.8",
+                "target": "inotify_sys"
+              },
+              {
                 "alias": "itertools_0_13_0",
                 "id": "itertools 0.13.0",
                 "target": "itertools"
@@ -11401,6 +11412,11 @@
                 "alias": "nom_7_1_3",
                 "id": "nom 7.1.3",
                 "target": "nom"
+              },
+              {
+                "alias": "notify_9_0_1",
+                "id": "notify 9.0.1",
+                "target": "notify"
               },
               {
                 "alias": "num_bigint_dig_0_8_6",
@@ -11796,11 +11812,6 @@
                 "alias": "which_4_4_2",
                 "id": "which 4.4.2",
                 "target": "which"
-              },
-              {
-                "alias": "windows_x86_64_gnu_0_53_1",
-                "id": "windows_x86_64_gnu 0.53.1",
-                "target": "windows_x86_64_gnu"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -13270,13 +13281,13 @@
                 "target": "nokhwa_core"
               },
               {
-                "alias": "notify_8_2_0",
-                "id": "notify 8.2.0",
+                "alias": "notify_9_0_1",
+                "id": "notify 9.0.1",
                 "target": "notify"
               },
               {
-                "alias": "notify_types_2_0_0",
-                "id": "notify-types 2.0.0",
+                "alias": "notify_types_2_3_1",
+                "id": "notify-types 2.3.1",
                 "target": "notify_types"
               },
               {
@@ -14255,6 +14266,11 @@
                 "target": "windows_link"
               },
               {
+                "alias": "windows_link_0_101_0",
+                "id": "windows-link 0.101.0",
+                "target": "windows_link"
+              },
+              {
                 "alias": "windows_native_keyring_store_1_1_0",
                 "id": "windows-native-keyring-store 1.1.0",
                 "target": "windows_native_keyring_store"
@@ -14285,29 +14301,19 @@
                 "target": "windows_strings"
               },
               {
-                "alias": "windows_sys_0_60_2",
-                "id": "windows-sys 0.60.2",
-                "target": "windows_sys"
-              },
-              {
                 "alias": "windows_sys_0_61_2",
                 "id": "windows-sys 0.61.2",
                 "target": "windows_sys"
               },
               {
-                "alias": "windows_targets_0_53_5",
-                "id": "windows-targets 0.53.5",
-                "target": "windows_targets"
+                "alias": "windows_sys_0_101_0",
+                "id": "windows-sys 0.101.0",
+                "target": "windows_sys"
               },
               {
                 "alias": "windows_threading_0_2_1",
                 "id": "windows-threading 0.2.1",
                 "target": "windows_threading"
-              },
-              {
-                "alias": "windows_x86_64_gnu_0_53_1",
-                "id": "windows_x86_64_gnu 0.53.1",
-                "target": "windows_x86_64_gnu"
               },
               {
                 "alias": "write16_1_0_0",
@@ -14328,6 +14334,11 @@
                 "alias": "xmlwriter_0_1_0",
                 "id": "xmlwriter 0.1.0",
                 "target": "xmlwriter"
+              },
+              {
+                "alias": "xxhash_rust_0_8_21",
+                "id": "xxhash-rust 0.8.21",
+                "target": "xxhash_rust"
               },
               {
                 "alias": "yoke_0_8_4",
@@ -14857,6 +14868,11 @@
                 "target": "indexmap"
               },
               {
+                "alias": "inotify_sys_0_1_8",
+                "id": "inotify-sys 0.1.8",
+                "target": "inotify_sys"
+              },
+              {
                 "alias": "itertools_0_13_0",
                 "id": "itertools 0.13.0",
                 "target": "itertools"
@@ -14945,6 +14961,11 @@
                 "alias": "nom_7_1_3",
                 "id": "nom 7.1.3",
                 "target": "nom"
+              },
+              {
+                "alias": "notify_9_0_1",
+                "id": "notify 9.0.1",
+                "target": "notify"
               },
               {
                 "alias": "num_bigint_dig_0_8_6",
@@ -15340,11 +15361,6 @@
                 "alias": "which_4_4_2",
                 "id": "which 4.4.2",
                 "target": "which"
-              },
-              {
-                "alias": "windows_x86_64_gnu_0_53_1",
-                "id": "windows_x86_64_gnu 0.53.1",
-                "target": "windows_x86_64_gnu"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -16824,13 +16840,13 @@
                 "target": "indexmap"
               },
               {
-                "alias": "inotify_0_11_2",
-                "id": "inotify 0.11.2",
+                "alias": "inotify_0_11_5",
+                "id": "inotify 0.11.5",
                 "target": "inotify"
               },
               {
-                "alias": "inotify_sys_0_1_5",
-                "id": "inotify-sys 0.1.5",
+                "alias": "inotify_sys_0_1_8",
+                "id": "inotify-sys 0.1.8",
                 "target": "inotify_sys"
               },
               {
@@ -17129,8 +17145,8 @@
                 "target": "nokhwa_core"
               },
               {
-                "alias": "notify_8_2_0",
-                "id": "notify 8.2.0",
+                "alias": "notify_9_0_1",
+                "id": "notify 9.0.1",
                 "target": "notify"
               },
               {
@@ -17139,8 +17155,8 @@
                 "target": "notify_rust"
               },
               {
-                "alias": "notify_types_2_0_0",
-                "id": "notify-types 2.0.0",
+                "alias": "notify_types_2_3_1",
+                "id": "notify-types 2.3.1",
                 "target": "notify_types"
               },
               {
@@ -18354,11 +18370,6 @@
                 "target": "windows_reserved_names"
               },
               {
-                "alias": "windows_x86_64_gnu_0_53_1",
-                "id": "windows_x86_64_gnu 0.53.1",
-                "target": "windows_x86_64_gnu"
-              },
-              {
                 "alias": "winnow_1_0_3",
                 "id": "winnow 1.0.3",
                 "target": "winnow"
@@ -18407,6 +18418,11 @@
                 "alias": "xmlwriter_0_1_0",
                 "id": "xmlwriter 0.1.0",
                 "target": "xmlwriter"
+              },
+              {
+                "alias": "xxhash_rust_0_8_21",
+                "id": "xxhash-rust 0.8.21",
+                "target": "xxhash_rust"
               },
               {
                 "alias": "yazi_0_2_2",
@@ -23958,40 +23974,6 @@
         }
       ],
       "version": "1.3.0"
-    },
-    "fsevent-sys 4.1.0": {
-      "common_attrs": {
-        "deps": [
-          {
-            "id": "libc 0.2.191",
-            "target": "libc"
-          }
-        ],
-        "edition": "2018"
-      },
-      "library_target_name": "fsevent_sys",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "fsevent-sys",
-      "package_url": "https://github.com/octplane/fsevent-rust/tree/master/fsevent-sys",
-      "repository": {
-        "Http": {
-          "sha256": "76ee7a02da4d231650c7cea31349b889be2f45ddb3ef3032d2ec8185f6313fd2",
-          "url": "https://static.crates.io/crates/fsevent-sys/4.1.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "fsevent_sys",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "4.1.0"
     },
     "futures 0.3.34": {
       "common_attrs": {
@@ -31392,7 +31374,7 @@
       ],
       "version": "2.13.0"
     },
-    "inotify 0.11.2": {
+    "inotify 0.11.5": {
       "common_attrs": {
         "deps": [
           {
@@ -31400,7 +31382,7 @@
             "target": "bitflags"
           },
           {
-            "id": "inotify-sys 0.1.5",
+            "id": "inotify-sys 0.1.8",
             "target": "inotify_sys"
           },
           {
@@ -31420,8 +31402,8 @@
       "package_url": "https://github.com/hannobraun/inotify-rs",
       "repository": {
         "Http": {
-          "sha256": "533e68a5842e734946fe159fb03fc9bbbb254f590dd0d8ad321ae5ff7beca2c1",
-          "url": "https://static.crates.io/crates/inotify/0.11.2/download"
+          "sha256": "4cc00ea907cab49550b7da656f80ebb97be1b997d931fbcd28d39734e17ce592",
+          "url": "https://static.crates.io/crates/inotify/0.11.5/download"
         }
       },
       "targets": [
@@ -31432,9 +31414,12 @@
           }
         }
       ],
-      "version": "0.11.2"
+      "version": "0.11.5"
     },
-    "inotify-sys 0.1.5": {
+    "inotify-sys 0.1.8": {
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": [
           {
@@ -31442,7 +31427,10 @@
             "target": "libc"
           }
         ],
-        "edition": "2015"
+        "edition": "2015",
+        "extra_deps": [
+          ":build_script_build"
+        ]
       },
       "library_target_name": "inotify_sys",
       "license": "ISC",
@@ -31454,8 +31442,8 @@
       "package_url": "https://github.com/hannobraun/inotify-sys",
       "repository": {
         "Http": {
-          "sha256": "e05c02b5e89bff3b946cedeca278abc628fe811e604f027c45a8aa3cf793d0eb",
-          "url": "https://static.crates.io/crates/inotify-sys/0.1.5/download"
+          "sha256": "c033f80b2c113cdf91ab7a33faa9cbc014726dcad99880c8609af2a370edf37d",
+          "url": "https://static.crates.io/crates/inotify-sys/0.1.8/download"
         }
       },
       "targets": [
@@ -31464,9 +31452,15 @@
             "crate_name": "inotify_sys",
             "crate_root": "src/lib.rs"
           }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs"
+          }
         }
       ],
-      "version": "0.1.5"
+      "version": "0.1.8"
     },
     "inout 0.1.4": {
       "common_attrs": {
@@ -36107,12 +36101,16 @@
       ],
       "version": "0.3.0"
     },
-    "notify 8.2.0": {
+    "notify 9.0.1": {
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
-          "fsevent-sys",
-          "macos_fsevent"
+          "macos_fsevent",
+          "objc2-core-foundation",
+          "objc2-core-services"
         ],
         "deps": {
           "common": [
@@ -36125,16 +36123,40 @@
               "target": "log"
             },
             {
-              "id": "notify-types 2.0.0",
+              "id": "notify-types 2.3.1",
               "target": "notify_types"
             },
             {
               "id": "walkdir 2.5.0",
               "target": "walkdir"
+            },
+            {
+              "id": "xxhash-rust 0.8.21",
+              "target": "xxhash_rust"
             }
           ],
           "selects": {
-            "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))": [
+            "aarch64-apple-darwin": [
+              {
+                "id": "objc2-core-foundation 0.3.2",
+                "target": "objc2_core_foundation"
+              },
+              {
+                "id": "objc2-core-services 0.3.2",
+                "target": "objc2_core_services"
+              }
+            ],
+            "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
+              {
+                "id": "inotify 0.11.5",
+                "target": "inotify"
+              },
+              {
+                "id": "mio 1.2.2",
+                "target": "mio"
+              }
+            ],
+            "cfg(any(target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonfly\", target_os = \"ios\"))": [
               {
                 "id": "kqueue 1.2.0",
                 "target": "kqueue"
@@ -36144,10 +36166,14 @@
                 "target": "mio"
               }
             ],
-            "cfg(any(target_os = \"linux\", target_os = \"android\"))": [
+            "cfg(target_os = \"freebsd\")": [
               {
-                "id": "inotify 0.11.2",
+                "id": "inotify 0.11.5",
                 "target": "inotify"
+              },
+              {
+                "id": "kqueue 1.2.0",
+                "target": "kqueue"
               },
               {
                 "id": "mio 1.2.2",
@@ -36162,13 +36188,16 @@
             ],
             "cfg(windows)": [
               {
-                "id": "windows-sys 0.60.2",
+                "id": "windows-sys 0.101.0",
                 "target": "windows_sys"
               }
             ]
           }
         },
-        "edition": "2021"
+        "edition": "2024",
+        "extra_deps": [
+          ":build_script_build"
+        ]
       },
       "library_target_name": "notify",
       "license": "CC0-1.0",
@@ -36179,12 +36208,9 @@
       "name": "notify",
       "package_url": "https://github.com/notify-rs/notify.git",
       "repository": {
-        "Git": {
-          "commitish": {
-            "Rev": "673d0932ccdcfa3944860171caf9b611403ba2ff"
-          },
-          "remote": "https://github.com/bae-fm/notify",
-          "strip_prefix": "notify"
+        "Http": {
+          "sha256": "e881f5cf1b314c98756a76a7e169f7108228ab74654c749b1c7bcf9127ce257f",
+          "url": "https://static.crates.io/crates/notify/9.0.1/download"
         }
       },
       "targets": [
@@ -36193,9 +36219,15 @@
             "crate_name": "notify",
             "crate_root": "src/lib.rs"
           }
+        },
+        {
+          "BuildScript": {
+            "crate_name": "build_script_build",
+            "crate_root": "build.rs"
+          }
         }
       ],
-      "version": "8.2.0"
+      "version": "9.0.1"
     },
     "notify-rust 4.19.0": {
       "common_attrs": {
@@ -36270,9 +36302,15 @@
       ],
       "version": "4.19.0"
     },
-    "notify-types 2.0.0": {
+    "notify-types 2.3.1": {
       "common_attrs": {
-        "edition": "2021"
+        "deps": [
+          {
+            "id": "bitflags 2.13.2",
+            "target": "bitflags"
+          }
+        ],
+        "edition": "2024"
       },
       "library_target_name": "notify_types",
       "license": "MIT OR Apache-2.0",
@@ -36284,12 +36322,9 @@
       "name": "notify-types",
       "package_url": "https://github.com/notify-rs/notify.git",
       "repository": {
-        "Git": {
-          "commitish": {
-            "Rev": "673d0932ccdcfa3944860171caf9b611403ba2ff"
-          },
-          "remote": "https://github.com/bae-fm/notify",
-          "strip_prefix": "notify-types"
+        "Http": {
+          "sha256": "cbd044e85df3d939d8e32a1c35a3b737c7d0a4eeb7acd737bd207644e00f4e5f",
+          "url": "https://static.crates.io/crates/notify-types/2.3.1/download"
         }
       },
       "targets": [
@@ -36300,7 +36335,7 @@
           }
         }
       ],
-      "version": "2.0.0"
+      "version": "2.3.1"
     },
     "ntapi 0.4.3": {
       "build_script_attrs": {},
@@ -37865,6 +37900,51 @@
         }
       ],
       "version": "0.2.2"
+    },
+    "objc2-core-services 0.3.2": {
+      "common_attrs": {
+        "crate_features": [
+          "FSEvents",
+          "alloc",
+          "libc",
+          "std"
+        ],
+        "deps": [
+          {
+            "id": "libc 0.2.191",
+            "target": "libc"
+          },
+          {
+            "id": "objc2-core-foundation 0.3.2",
+            "target": "objc2_core_foundation"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "objc2_core_services",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT",
+        "Zlib"
+      ],
+      "name": "objc2-core-services",
+      "package_url": "https://github.com/madsmtm/objc2",
+      "repository": {
+        "Http": {
+          "sha256": "583300ad934cba24ff5292aee751ecc070f7ca6b39a574cc21b7b5e588e06a0b",
+          "url": "https://static.crates.io/crates/objc2-core-services/0.3.2/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "objc2_core_services",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.3.2"
     },
     "objc2-core-text 0.3.2": {
       "common_attrs": {
@@ -56741,6 +56821,35 @@
       ],
       "version": "0.1.3"
     },
+    "windows-link 0.101.0": {
+      "common_attrs": {
+        "edition": "2024"
+      },
+      "library_target_name": "windows_link",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-link",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4",
+          "url": "https://static.crates.io/crates/windows-link/0.101.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "windows_link",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.101.0"
+    },
     "windows-link 0.2.1": {
       "common_attrs": {
         "edition": "2021"
@@ -57171,6 +57280,54 @@
       ],
       "version": "0.5.1"
     },
+    "windows-sys 0.101.0": {
+      "common_attrs": {
+        "crate_features": [
+          "Win32",
+          "Win32_Foundation",
+          "Win32_Security",
+          "Win32_Storage",
+          "Win32_Storage_FileSystem",
+          "Win32_System",
+          "Win32_System_IO",
+          "Win32_System_LibraryLoader",
+          "Win32_System_Threading",
+          "Win32_System_WindowsProgramming",
+          "default"
+        ],
+        "deps": [
+          {
+            "id": "windows-link 0.101.0",
+            "target": "windows_link"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "windows_sys",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-sys",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c",
+          "url": "https://static.crates.io/crates/windows-sys/0.101.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "windows_sys",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.101.0"
+    },
     "windows-sys 0.45.0": {
       "common_attrs": {
         "deps": {
@@ -57259,18 +57416,6 @@
     },
     "windows-sys 0.60.2": {
       "common_attrs": {
-        "crate_features": [
-          "Win32",
-          "Win32_Foundation",
-          "Win32_Security",
-          "Win32_Storage",
-          "Win32_Storage_FileSystem",
-          "Win32_System",
-          "Win32_System_IO",
-          "Win32_System_Threading",
-          "Win32_System_WindowsProgramming",
-          "default"
-        ],
         "deps": [
           {
             "id": "windows-targets 0.53.5",
@@ -58397,9 +58542,7 @@
       "version": "0.52.6"
     },
     "windows_x86_64_gnu 0.53.1": {
-      "build_script_attrs": {
-        "use_cc_toolchain": 0
-      },
+      "build_script_attrs": {},
       "common_attrs": {
         "edition": "2021",
         "extra_deps": [
@@ -59380,6 +59523,37 @@
         }
       ],
       "version": "0.1.0"
+    },
+    "xxhash-rust 0.8.21": {
+      "common_attrs": {
+        "crate_features": [
+          "xxh3"
+        ],
+        "edition": "2018"
+      },
+      "library_target_name": "xxhash_rust",
+      "license": "BSL-1.0",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "BSL-1.0"
+      ],
+      "name": "xxhash-rust",
+      "package_url": "https://github.com/DoumanAsh/xxhash-rust",
+      "repository": {
+        "Http": {
+          "sha256": "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5",
+          "url": "https://static.crates.io/crates/xxhash-rust/0.8.21/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "xxhash_rust",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.8.21"
     },
     "y4m 0.8.0": {
       "common_attrs": {
@@ -62312,8 +62486,8 @@
     "image-webp 0.2.4",
     "imagesize 0.15.0",
     "indexmap 2.13.0",
-    "inotify 0.11.2",
-    "inotify-sys 0.1.5",
+    "inotify 0.11.5",
+    "inotify-sys 0.1.8",
     "inout 0.1.4",
     "inout 0.2.4",
     "inventory 0.3.27",
@@ -62386,9 +62560,9 @@
     "nokhwa-bindings-windows 0.4.6",
     "nokhwa-core 0.1.9",
     "nom 7.1.3",
-    "notify 8.2.0",
+    "notify 9.0.1",
     "notify-rust 4.19.0",
-    "notify-types 2.0.0",
+    "notify-types 2.3.1",
     "nu-ansi-term 0.50.3",
     "num 0.4.3",
     "num-bigint 0.4.8",
@@ -62689,17 +62863,16 @@
     "windows-implement 0.60.2",
     "windows-interface 0.59.3",
     "windows-link 0.2.1",
+    "windows-link 0.101.0",
     "windows-native-keyring-store 1.1.0",
     "windows-numerics 0.3.1",
     "windows-registry 0.6.1",
     "windows-reserved-names 0.1.0",
     "windows-result 0.4.1",
     "windows-strings 0.5.1",
-    "windows-sys 0.60.2",
     "windows-sys 0.61.2",
-    "windows-targets 0.53.5",
+    "windows-sys 0.101.0",
     "windows-threading 0.2.1",
-    "windows_x86_64_gnu 0.53.1",
     "winnow 0.7.15",
     "winnow 1.0.3",
     "write16 1.0.0",
@@ -62711,6 +62884,7 @@
     "xkbcommon 0.8.0",
     "xkeysym 0.2.1",
     "xmlwriter 0.1.0",
+    "xxhash-rust 0.8.21",
     "yazi 0.2.2",
     "yeslogic-fontconfig-sys 6.0.2",
     "yoke 0.8.4",

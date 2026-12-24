@@ -12,8 +12,9 @@
 //! event names where to start reading again, and a gatherer that kept only the
 //! latest of them would lose the others' folders.
 //!
-//! Each event comes from one root's own watch, and goes out naming its paths
-//! as that root is spelled — the spelling everything downstream matches on.
+//! Each event comes from one root's own watch, which names the root and what is
+//! under it as the root is spelled: the spelling everything downstream matches
+//! on.
 
 use notify::Event;
 use std::collections::{HashMap, HashSet};
@@ -32,21 +33,22 @@ pub(crate) type WatchReport = Result<Vec<Event>, Vec<notify::Error>>;
 /// What one root's watch reported, and the root it watches.
 pub(super) type RootEvent = (Arc<WatchedRoot>, notify::Result<Event>);
 
-/// A watched root as it is stored, and as its watch reports it.
+/// A watched root as it is stored, and where it is on disk.
 ///
-/// FSEvents names a path by where it really is, every symlink on the way
-/// resolved: a root stored as `/var/music` is reported as
-/// `/private/var/music/...` on macOS, where `/var` is a symlink. inotify and
-/// Windows report the spelling they were given, which is the stored one.
+/// The watch reports a change under the root spelled as the root is stored. A
+/// notice that the watch lost track can instead name a folder above the root,
+/// as FSEvents names it: by where it really is, every symlink on the way
+/// resolved. A root stored as `/var/music` is under `/private/var` on macOS,
+/// where `/var` is a symlink.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct WatchedRoot {
     path: PathBuf,
-    reported: PathBuf,
+    resolved: PathBuf,
 }
 
 impl WatchedRoot {
-    /// `path`, and the spelling its watch will report it under: where it
-    /// resolves to on disk now, on macOS; `path` itself elsewhere.
+    /// `path`, and where it resolves to on disk now, on macOS; `path` itself
+    /// elsewhere, where the watch names every path as it was given.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: watches the person's watched folders, which coven does not own"
@@ -54,7 +56,7 @@ impl WatchedRoot {
     pub(super) fn resolve(path: &Path) -> std::io::Result<Self> {
         Ok(Self {
             path: path.to_path_buf(),
-            reported: if cfg!(target_os = "macos") {
+            resolved: if cfg!(target_os = "macos") {
                 std::fs::canonicalize(path)?
             } else {
                 path.to_path_buf()
@@ -62,38 +64,18 @@ impl WatchedRoot {
         })
     }
 
-    /// `path` spelled as the root is, when it is the root or under it in
-    /// either spelling.
-    fn spelled(&self, path: &Path) -> Option<PathBuf> {
-        if path.starts_with(&self.path) {
-            return Some(path.to_path_buf());
+    /// `error` naming the root when it names no path: it came from this root's
+    /// watch.
+    fn error_naming_root(&self, mut error: notify::Error) -> notify::Error {
+        if error.paths.is_empty() {
+            error.paths.push(self.path.clone());
         }
-        let relative = path.strip_prefix(&self.reported).ok()?;
-        Some(if relative.as_os_str().is_empty() {
-            self.path.clone()
-        } else {
-            self.path.join(relative)
-        })
-    }
-
-    /// `error` naming its paths as the root is spelled, or naming the root
-    /// when it names nothing: it came from this root's watch.
-    fn error_spelled(&self, mut error: notify::Error) -> notify::Error {
-        error.paths = if error.paths.is_empty() {
-            vec![self.path.clone()]
-        } else {
-            error
-                .paths
-                .iter()
-                .map(|path| self.spelled(path).unwrap_or_else(|| path.clone()))
-                .collect()
-        };
         error
     }
 
     /// Whether `path` holds the root, in either spelling.
     fn is_held_by(&self, path: &Path) -> bool {
-        self.path.starts_with(path) || self.reported.starts_with(path)
+        self.path.starts_with(path) || self.resolved.starts_with(path)
     }
 }
 
@@ -128,7 +110,7 @@ impl WatchBatches {
 
     /// Take in one event that `root`'s watch reported at `now`. An event
     /// naming several paths — a rename's two ends — is filed once under each,
-    /// as an event naming that path, spelled as the root is, alone.
+    /// as an event naming that path alone.
     ///
     /// An event that says the watch lost track, and names no path or a path
     /// that holds the root, is filed as a change to the root, naming it:
@@ -149,14 +131,15 @@ impl WatchBatches {
             return;
         }
         for path in &event.paths {
-            if let Some(spelled) = root.spelled(path) {
-                let gathering = match spelled.strip_prefix(&root.path).ok().and_then(|relative| {
-                    relative.components().next().map(|first| first.as_os_str().to_os_string())
-                }) {
-                    Some(folder) => Gathering::Folder { root: root.path.clone(), folder },
+            if let Ok(relative) = path.strip_prefix(&root.path) {
+                let gathering = match relative.components().next() {
+                    Some(first) => Gathering::Folder {
+                        root: root.path.clone(),
+                        folder: first.as_os_str().to_os_string(),
+                    },
                     None => Gathering::Root(root.path.clone()),
                 };
-                self.file(gathering, single(&spelled), now);
+                self.file(gathering, single(path), now);
             } else if rescan && root.is_held_by(path) {
                 self.file(Gathering::Root(root.path.clone()), single(&root.path), now);
             } else {
@@ -246,7 +229,7 @@ pub(super) fn run(
         };
         match received {
             Ok((root, Ok(event))) => batches.add(&root, event, Instant::now()),
-            Ok((root, Err(error))) => send(Err(vec![root.error_spelled(error)])),
+            Ok((root, Err(error))) => send(Err(vec![root.error_naming_root(error)])),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
             Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
                 for batch in batches.take_all() {

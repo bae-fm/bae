@@ -181,7 +181,6 @@ form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", defau
 freetype-sys-0_20_1 = { package = "freetype-sys", version = "=0.20.1", default-features = false }
 fs-err-3_3_1 = { package = "fs-err", version = "=3.3.1", default-features = false }
 fs_extra-1_3_0 = { package = "fs_extra", version = "=1.3.0", default-features = false }
-fsevent-sys-4_1_0 = { package = "fsevent-sys", version = "=4.1.0", default-features = false }
 futures-0_3_34 = { package = "futures", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
 futures-channel-0_3_34 = { package = "futures-channel", version = "=0.3.34", default-features = true, features = ["alloc", "futures-sink", "sink", "std"] }
 futures-core-0_3_34 = { package = "futures-core", version = "=0.3.34", default-features = true, features = ["alloc", "std"] }
@@ -262,6 +261,7 @@ if-watch-3_2_2 = { package = "if-watch", version = "=3.2.2", default-features = 
 image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
+inotify-sys-0_1_8 = { package = "inotify-sys", version = "=0.1.8", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false }
 ipnet-2_12_0 = { package = "ipnet", version = "=2.12.0", default-features = true, features = ["std"] }
@@ -309,8 +309,8 @@ natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = fals
 neli-proc-macros-0_2_2 = { package = "neli-proc-macros", version = "=0.2.2", default-features = false }
 nix-0_30_1 = { package = "nix", version = "=0.30.1", default-features = false, features = ["fs", "mount", "process", "sched", "signal", "uio"] }
 nom-7_1_3 = { package = "nom", version = "=7.1.3", default-features = false, features = ["alloc", "std"] }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
@@ -329,6 +329,7 @@ objc2-cloud-kit-0_3_2 = { package = "objc2-cloud-kit", version = "=0.3.2", defau
 objc2-core-audio-0_3_2 = { package = "objc2-core-audio", version = "=0.3.2", default-features = false, features = ["AudioHardware", "AudioHardwareDeprecated", "alloc", "objc2", "objc2-core-audio-types", "objc2-foundation", "std"] }
 objc2-core-audio-types-0_3_2 = { package = "objc2-core-audio-types", version = "=0.3.2", default-features = false, features = ["CoreAudioBaseTypes", "alloc", "bitflags", "objc2", "std"] }
 objc2-core-foundation-0_3_2 = { package = "objc2-core-foundation", version = "=0.3.2", default-features = true, features = ["CFArray", "CFAttributedString", "CFAvailability", "CFBag", "CFBinaryHeap", "CFBitVector", "CFBundle", "CFByteOrder", "CFCGTypes", "CFCalendar", "CFCharacterSet", "CFData", "CFDate", "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor", "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort", "CFNotificationCenter", "CFNumber", "CFNumberFormatter", "CFPlugIn", "CFPlugInCOM", "CFPreferences", "CFPropertyList", "CFRunLoop", "CFSet", "CFSocket", "CFStream", "CFString", "CFStringEncodingExt", "CFStringTokenizer", "CFTimeZone", "CFTree", "CFURL", "CFURLAccess", "CFURLEnumerator", "CFUUID", "CFUserNotification", "CFUtilities", "CFXMLNode", "CFXMLParser", "alloc", "bitflags", "block2", "dispatch2", "libc", "objc2", "std"] }
+objc2-core-services-0_3_2 = { package = "objc2-core-services", version = "=0.3.2", default-features = false, features = ["FSEvents", "alloc", "libc", "std"] }
 objc2-encode-4_1_0 = { package = "objc2-encode", version = "=4.1.0", default-features = false, features = ["alloc", "std"] }
 objc2-foundation-0_3_2 = { package = "objc2-foundation", version = "=0.3.2", default-features = false, features = ["NSArray", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSObjCRuntime", "NSObject", "NSOperation", "NSPersonNameComponents", "NSPredicate", "NSSortDescriptor", "NSString", "NSURL", "NSUUID", "NSValue", "alloc", "bitflags", "std"] }
 ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features = false }
@@ -534,13 +535,12 @@ which-4_4_2 = { package = "which", version = "=4.4.2", default-features = false 
 windows-implement-0_60_2 = { package = "windows-implement", version = "=0.60.2", default-features = false }
 windows-interface-0_59_3 = { package = "windows-interface", version = "=0.59.3", default-features = false }
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "91ec6cbb69463272fea4b506f21445d4a6e6e2e2", default-features = false }
-windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
-windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
@@ -1856,6 +1856,7 @@ image-0_25_10 = { package = "image", version = "=0.25.10", default-features = fa
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
+inotify-sys-0_1_8 = { package = "inotify-sys", version = "=0.1.8", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false }
 inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
@@ -1905,8 +1906,8 @@ nokhwa-0_10_11 = { package = "nokhwa", version = "=0.10.11", default-features = 
 nokhwa-bindings-windows-0_4_6 = { package = "nokhwa-bindings-windows", version = "=0.4.6", default-features = false }
 nokhwa-core-0_1_9 = { package = "nokhwa-core", version = "=0.1.9", default-features = true }
 normpath-1_5_2 = { package = "normpath", version = "=1.5.2", default-features = false }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
@@ -2121,6 +2122,7 @@ windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = 
 windows-collections-0_3_2 = { package = "windows-collections", version = "=0.3.2", default-features = false, features = ["std"] }
 windows-core-0_62_2 = { package = "windows-core", version = "=0.62.2", default-features = true, features = ["std"] }
 windows-future-0_3_2 = { package = "windows-future", version = "=0.3.2", default-features = false, features = ["std"] }
+windows-link-0_101_0 = { package = "windows-link", version = "=0.101.0", default-features = false }
 windows-link-0_2_1 = { package = "windows-link", version = "=0.2.1", default-features = false }
 windows-native-keyring-store-1_1_0 = { package = "windows-native-keyring-store", version = "=1.1.0", default-features = true, features = ["search"] }
 windows-numerics-0_3_1 = { package = "windows-numerics", version = "=0.3.1", default-features = true, features = ["std"] }
@@ -2128,17 +2130,15 @@ windows-registry-0_6_1 = { package = "windows-registry", version = "=0.6.1", def
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "91ec6cbb69463272fea4b506f21445d4a6e6e2e2", default-features = false }
 windows-result-0_4_1 = { package = "windows-result", version = "=0.4.1", default-features = false, features = ["std"] }
 windows-strings-0_5_1 = { package = "windows-strings", version = "=0.5.1", default-features = false, features = ["std"] }
-windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys-0_101_0 = { package = "windows-sys", version = "=0.101.0", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-windows-targets-0_53_5 = { package = "windows-targets", version = "=0.53.5", default-features = false }
 windows-threading-0_2_1 = { package = "windows-threading", version = "=0.2.1", default-features = false }
-windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
-windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
@@ -2437,8 +2437,8 @@ image-0_25_10 = { package = "image", version = "=0.25.10", default-features = fa
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
-inotify-0_11_2 = { package = "inotify", version = "=0.11.2", default-features = false }
-inotify-sys-0_1_5 = { package = "inotify-sys", version = "=0.1.5", default-features = false }
+inotify-0_11_5 = { package = "inotify", version = "=0.11.5", default-features = false }
+inotify-sys-0_1_8 = { package = "inotify-sys", version = "=0.1.8", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false, features = ["block-padding"] }
 inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
@@ -2499,9 +2499,9 @@ nokhwa-0_10_11 = { package = "nokhwa", version = "=0.10.11", default-features = 
 nokhwa-bindings-linux-0_1_4 = { package = "nokhwa-bindings-linux", version = "=0.1.4", default-features = false }
 nokhwa-core-0_1_9 = { package = "nokhwa-core", version = "=0.1.9", default-features = true }
 normpath-1_5_2 = { package = "normpath", version = "=1.5.2", default-features = false }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
 notify-rust-4_19_0 = { package = "notify-rust", version = "=4.19.0", default-features = true, features = ["async", "serde", "z", "zbus"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
@@ -2762,6 +2762,7 @@ xkbcommon-0_8_0 = { package = "xkbcommon", version = "=0.8.0", default-features 
 xkeysym-0_2_1 = { package = "xkeysym", version = "=0.2.1", default-features = false }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
@@ -2916,7 +2917,6 @@ flume-0_12_0 = { package = "flume", version = "=0.12.0", default-features = fals
 fnv-1_0_7 = { package = "fnv", version = "=1.0.7", default-features = true, features = ["std"] }
 foldhash-0_2_0 = { package = "foldhash", version = "=0.2.0", default-features = false }
 form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
-fsevent-sys-4_1_0 = { package = "fsevent-sys", version = "=4.1.0", default-features = false }
 futures-0_3_34 = { package = "futures", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
 futures-channel-0_3_34 = { package = "futures-channel", version = "=0.3.34", default-features = true, features = ["alloc", "futures-sink", "sink", "std"] }
 futures-core-0_3_34 = { package = "futures-core", version = "=0.3.34", default-features = true, features = ["alloc", "std"] }
@@ -3013,8 +3013,8 @@ miniz_oxide-0_9_1 = { package = "miniz_oxide", version = "=0.9.1", default-featu
 mio-1_2_2 = { package = "mio", version = "=1.2.2", default-features = true, features = ["log", "net", "os-ext", "os-poll"] }
 moxcms-0_8_1 = { package = "moxcms", version = "=0.8.1", default-features = true, features = ["avx", "avx_luts", "avx_shaper_fixed_point_paths", "avx_shaper_paths", "lut", "neon", "neon_luts", "neon_shaper_fixed_point_paths", "neon_shaper_paths", "sse", "sse_luts", "sse_shaper_fixed_point_paths", "sse_shaper_paths"] }
 natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = false }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
@@ -3030,6 +3030,7 @@ objc2-cloud-kit-0_3_2 = { package = "objc2-cloud-kit", version = "=0.3.2", defau
 objc2-core-audio-0_3_2 = { package = "objc2-core-audio", version = "=0.3.2", default-features = false, features = ["AudioHardware", "AudioHardwareDeprecated", "alloc", "objc2", "objc2-core-audio-types", "objc2-foundation", "std"] }
 objc2-core-audio-types-0_3_2 = { package = "objc2-core-audio-types", version = "=0.3.2", default-features = false, features = ["CoreAudioBaseTypes", "alloc", "bitflags", "objc2", "std"] }
 objc2-core-foundation-0_3_2 = { package = "objc2-core-foundation", version = "=0.3.2", default-features = true, features = ["CFArray", "CFAttributedString", "CFAvailability", "CFBag", "CFBinaryHeap", "CFBitVector", "CFBundle", "CFByteOrder", "CFCGTypes", "CFCalendar", "CFCharacterSet", "CFData", "CFDate", "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor", "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort", "CFNotificationCenter", "CFNumber", "CFNumberFormatter", "CFPlugIn", "CFPlugInCOM", "CFPreferences", "CFPropertyList", "CFRunLoop", "CFSet", "CFSocket", "CFStream", "CFString", "CFStringEncodingExt", "CFStringTokenizer", "CFTimeZone", "CFTree", "CFURL", "CFURLAccess", "CFURLEnumerator", "CFUUID", "CFUserNotification", "CFUtilities", "CFXMLNode", "CFXMLParser", "alloc", "bitflags", "block2", "dispatch2", "libc", "objc2", "std"] }
+objc2-core-services-0_3_2 = { package = "objc2-core-services", version = "=0.3.2", default-features = false, features = ["FSEvents", "alloc", "libc", "std"] }
 objc2-encode-4_1_0 = { package = "objc2-encode", version = "=4.1.0", default-features = false, features = ["alloc", "std"] }
 objc2-foundation-0_3_2 = { package = "objc2-foundation", version = "=0.3.2", default-features = false, features = ["NSArray", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSObjCRuntime", "NSObject", "NSOperation", "NSPersonNameComponents", "NSPredicate", "NSSortDescriptor", "NSString", "NSURL", "NSUUID", "NSValue", "alloc", "bitflags", "std"] }
 ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features = false }
@@ -3163,6 +3164,7 @@ windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "http
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["simd"] }
 zerofrom-0_1_6 = { package = "zerofrom", version = "=0.1.6", default-features = false, features = ["alloc", "derive"] }
@@ -3762,6 +3764,7 @@ image-0_25_10 = { package = "image", version = "=0.25.10", default-features = fa
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
+inotify-sys-0_1_8 = { package = "inotify-sys", version = "=0.1.8", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false }
 inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
@@ -3812,8 +3815,8 @@ nokhwa-0_10_11 = { package = "nokhwa", version = "=0.10.11", default-features = 
 nokhwa-bindings-windows-0_4_6 = { package = "nokhwa-bindings-windows", version = "=0.4.6", default-features = false }
 nokhwa-core-0_1_9 = { package = "nokhwa-core", version = "=0.1.9", default-features = true }
 normpath-1_5_2 = { package = "normpath", version = "=1.5.2", default-features = false }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
@@ -4028,6 +4031,7 @@ windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = 
 windows-collections-0_3_2 = { package = "windows-collections", version = "=0.3.2", default-features = false, features = ["std"] }
 windows-core-0_62_2 = { package = "windows-core", version = "=0.62.2", default-features = true, features = ["std"] }
 windows-future-0_3_2 = { package = "windows-future", version = "=0.3.2", default-features = false, features = ["std"] }
+windows-link-0_101_0 = { package = "windows-link", version = "=0.101.0", default-features = false }
 windows-link-0_2_1 = { package = "windows-link", version = "=0.2.1", default-features = false }
 windows-native-keyring-store-1_1_0 = { package = "windows-native-keyring-store", version = "=1.1.0", default-features = true, features = ["search"] }
 windows-numerics-0_3_1 = { package = "windows-numerics", version = "=0.3.1", default-features = true, features = ["std"] }
@@ -4035,17 +4039,15 @@ windows-registry-0_6_1 = { package = "windows-registry", version = "=0.6.1", def
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "91ec6cbb69463272fea4b506f21445d4a6e6e2e2", default-features = false }
 windows-result-0_4_1 = { package = "windows-result", version = "=0.4.1", default-features = false, features = ["std"] }
 windows-strings-0_5_1 = { package = "windows-strings", version = "=0.5.1", default-features = false, features = ["std"] }
-windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys-0_101_0 = { package = "windows-sys", version = "=0.101.0", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-windows-targets-0_53_5 = { package = "windows-targets", version = "=0.53.5", default-features = false }
 windows-threading-0_2_1 = { package = "windows-threading", version = "=0.2.1", default-features = false }
-windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
-windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
@@ -4345,8 +4347,8 @@ image-0_25_10 = { package = "image", version = "=0.25.10", default-features = fa
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
 imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
-inotify-0_11_2 = { package = "inotify", version = "=0.11.2", default-features = false }
-inotify-sys-0_1_5 = { package = "inotify-sys", version = "=0.1.5", default-features = false }
+inotify-0_11_5 = { package = "inotify", version = "=0.11.5", default-features = false }
+inotify-sys-0_1_8 = { package = "inotify-sys", version = "=0.1.8", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false, features = ["block-padding"] }
 inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
@@ -4409,9 +4411,9 @@ nokhwa-0_10_11 = { package = "nokhwa", version = "=0.10.11", default-features = 
 nokhwa-bindings-linux-0_1_4 = { package = "nokhwa-bindings-linux", version = "=0.1.4", default-features = false }
 nokhwa-core-0_1_9 = { package = "nokhwa-core", version = "=0.1.9", default-features = true }
 normpath-1_5_2 = { package = "normpath", version = "=1.5.2", default-features = false }
-notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
+notify-9_0_1 = { package = "notify", version = "=9.0.1", default-features = true, features = ["macos_fsevent", "objc2-core-foundation", "objc2-core-services"] }
 notify-rust-4_19_0 = { package = "notify-rust", version = "=4.19.0", default-features = true, features = ["async", "serde", "z", "zbus"] }
-notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
+notify-types-2_3_1 = { package = "notify-types", version = "=2.3.1", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
@@ -4665,8 +4667,6 @@ wgpu-naga-bridge-31_0_1 = { package = "wgpu-naga-bridge", version = "=31.0.1", d
 wgpu-sync-31_0_1 = { package = "wgpu-sync", version = "=31.0.1", default-features = false, features = ["portable-atomic", "std"] }
 wgpu-types-31_0_1 = { package = "wgpu-types", version = "=31.0.1", default-features = false, features = ["std", "web"] }
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "91ec6cbb69463272fea4b506f21445d4a6e6e2e2", default-features = false }
-windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
-windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
@@ -4678,6 +4678,7 @@ xkbcommon-0_8_0 = { package = "xkbcommon", version = "=0.8.0", default-features 
 xkeysym-0_2_1 = { package = "xkeysym", version = "=0.2.1", default-features = false }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
+xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
 yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
@@ -4718,7 +4719,6 @@ zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default
 [patch.crates-io]
 rustls-platform-verifier = { git = "https://github.com/bae-fm/rustls-platform-verifier", rev = "47a4336458b70db9c92a40ba8e0e30ca5fef0b29" }
 sqlite3-parser = { git = "https://github.com/bae-fm/lemon-rs", rev = "c0fc0b12a08a8bab5cdd93182e99344dca796cd3" }
-notify = { git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff" }
 uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
 uniffi_bindgen = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
 uniffi_core = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }

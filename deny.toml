@@ -87,6 +87,8 @@ allow = [
     "MPL-2.0",
     # webpki-root-certs: CA certificate data, CDLA-Permissive-2.0 (open data license).
     "CDLA-Permissive-2.0",
+    # xxhash-rust, which notify uses: the Boost license, a permissive one.
+    "BSL-1.0",
 ]
 confidence-threshold = 0.8
 # bae's own workspace crates are unpublished (`publish = false`) and not yet
@@ -613,6 +615,4 @@ allow-git = [
     # bae's lemon-rs fork (sqlite3-parser's scanner builds a token's debug
     # position only when it is logged).
     "https://github.com/bae-fm/lemon-rs",
-    # bae's notify fork (an FSEvents callback that never panics).
-    "https://github.com/bae-fm/notify",
 ]

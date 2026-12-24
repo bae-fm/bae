@@ -388,6 +388,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "inotify-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.1.8",
+)
+
+crate.annotation(
     crate = "jni-macros",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
@@ -427,6 +434,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "0.2.4",
+)
+
+crate.annotation(
+    crate = "notify",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "9.0.1",
 )
 
 crate.annotation(
@@ -665,27 +679,6 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "31.0.1",
-)
-
-crate.annotation(
-    crate = "windows_aarch64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "0.53.1",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_gnu",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "0.53.1",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "0.53.1",
 )
 
 crate.annotation(
@@ -1190,6 +1183,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "inotify-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.1.8",
+)
+
+crate.annotation(
     crate = "jni",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
@@ -1265,6 +1265,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
     version = "0.30.1",
+)
+
+crate.annotation(
+    crate = "notify",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "9.0.1",
 )
 
 crate.annotation(
@@ -1694,20 +1701,6 @@ crate.annotation(
     override_target_proc_macro = "@crates//:windows-interface-0.59.3",
     repositories = ["crates_bridge"],
     version = "0.59.3",
-)
-
-crate.annotation(
-    crate = "windows_aarch64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
-    version = "0.53.1",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
-    version = "0.53.1",
 )
 
 crate.annotation(
@@ -2282,6 +2275,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "inotify-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "0.1.8",
+)
+
+crate.annotation(
     crate = "libc",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
@@ -2335,6 +2335,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
     version = "0.30.1",
+)
+
+crate.annotation(
+    crate = "notify",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "9.0.1",
 )
 
 crate.annotation(
@@ -2721,13 +2728,6 @@ crate.annotation(
     override_target_proc_macro = "@crates//:windows-interface-0.59.3",
     repositories = ["crates_motion"],
     version = "0.59.3",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_gnu",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_motion"],
-    version = "0.53.1",
 )
 
 crate.annotation(
