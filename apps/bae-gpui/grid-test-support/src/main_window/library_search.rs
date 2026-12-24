@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 use gpui::{Pixels, Point};
 
-use super::app_stage::{self, at, called, click};
+use super::app_stage::{self, at, called, click, redraw};
 use crate::{
     album_page::stage::{page, tracks},
     grid_fixture::credits,
@@ -174,8 +174,8 @@ fn draws(app: &mut FakeApp, id: &'static str) -> bool {
     app.window.visual.debug_bounds(id).is_some()
 }
 
-/// Has core answer the reads of the page of album `number`, opened at `track` where one is
-/// asked for, among twelve tracks or as many as reach `track`.
+/// Has core answer the reads of the page of album `number`, which has four tracks, or sixty
+/// where it opens at `track`.
 fn answer_album_page(app: &mut FakeApp, number: usize, at_track: Option<usize>) {
     app.cx.run_until_parked();
     let release = format!("release-{number}");
@@ -185,17 +185,18 @@ fn answer_album_page(app: &mut FakeApp, number: usize, at_track: Option<usize>) 
         track_id: at_track.map(|track| format!("track-{number}-1-{track}")),
     };
     let mut detail = page(number, &[&release], &release);
-    detail.track_list = tracks(number, 1, 60);
-    detail.track_list.revealed_place = at_track.map(|track| {
-        // Core splits the sixty tracks into two columns of thirty.
+    if let Some(track) = at_track {
+        // Long enough that the track is below the window until the grid scrolls to it, in the
+        // two columns of thirty that core splits sixty tracks into.
+        detail.track_list = tracks(number, 1, 60);
         let index = track - 1;
-        bae_gpui_bae_kit::BridgeRevealedTrackPlace {
+        detail.track_list.revealed_place = Some(bae_gpui_bae_kit::BridgeRevealedTrackPlace {
             item_index: index as u32,
             group: 0,
             column: (index / 30) as u32,
             row: (index % 30) as u32,
-        }
-    });
+        });
+    }
     let handle = app.host.opened_library();
     let reads = handle.album_page_reads();
     reads.answer_head(request.album_id.clone(), Some(detail.head.clone()));
@@ -206,8 +207,7 @@ fn answer_album_page(app: &mut FakeApp, number: usize, at_track: Option<usize>) 
 /// Whether the grid draws the album `title` with its detail open: the title stands on the
 /// album's card and in the detail beside its cover.
 fn shows_open_album(app: &mut FakeApp, title: &str) -> bool {
-    app.window.visual.update(|window, _| window.refresh());
-    app.settle().unwrap();
+    redraw(app);
     let words = app.window.painted_words();
     let titles = words.iter().filter(|words| *words == title).count();
     titles == 2 && draws(app, "album-panel-cover")
@@ -215,8 +215,7 @@ fn shows_open_album(app: &mut FakeApp, title: &str) -> bool {
 
 /// The text in the search field.
 fn field_text(app: &mut FakeApp) -> String {
-    app.window.visual.update(|window, _| window.refresh());
-    app.settle().unwrap();
+    redraw(app);
     let mut painted = app.window.painted_semantics().into_iter();
     let field = painted
         .find(|(said, _)| said.native == "TextInput" && said.label.as_deref() == Some("Search"));

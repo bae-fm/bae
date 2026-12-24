@@ -22,18 +22,19 @@ impl FakeSearch {
             request_revision: revision,
             results,
         };
-        self.reads.lock().unwrap().retain(|read| {
-            let Some(read) = read.upgrade() else { return false };
-            read.owe(Ok(answer.clone()));
-            true
-        });
+        self.owe_open_reads(Ok(answer));
     }
 
     /// Fail each open search read with `error`.
     pub fn fail(&self, error: BridgeError) {
+        self.owe_open_reads(Err(error));
+    }
+
+    /// Give each open search read `answer`, and forget the released ones.
+    fn owe_open_reads(&self, answer: Result<BridgeLibrarySearchSnapshot, BridgeError>) {
         self.reads.lock().unwrap().retain(|read| {
             let Some(read) = read.upgrade() else { return false };
-            read.owe(Err(error.clone()));
+            read.owe(answer.clone());
             true
         });
     }

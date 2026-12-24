@@ -263,6 +263,18 @@ pub fn close_search_alert() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the window without the alert")
 }
 
+/// A press on *Edit* in the menu bar while the search field has the keys.
+pub fn open_edit_menu_over_search() -> WorkBudget {
+    WorkBudget::discrete("open_edit_menu_over_search")
+        .allow_draws(3, "GPUI draws the press, the release and the menu taking the field's keys")
+}
+
+/// A line of the Edit menu, which acts on the search field's text.
+pub fn choose_edit_line() -> WorkBudget {
+    WorkBudget::discrete("choose_edit_line")
+        .allow_draws(3, "GPUI draws the press, the release and the field's change")
+}
+
 /// A press or a turn of the wheel outside the search's results, which hides them.
 pub fn dismiss_search() -> WorkBudget {
     WorkBudget::discrete("dismiss_search")

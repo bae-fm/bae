@@ -2,10 +2,11 @@
 //! where it can do what they say, with the card showing. The Mac's `EditMenuClipboardTests`.
 
 use bae_gpui_app_host::FakeApp;
+use bae_gpui_work_budgets::{choose_edit_line, open_edit_menu_over_search};
 use gpui::TestAppContext;
 
 use super::{album, draws, open, search, type_and_answer, Found};
-use crate::main_window::app_stage::{at, click};
+use crate::main_window::app_stage::{at, click, redraw};
 
 /// Opens the Edit menu.
 fn open_edit_menu(app: &mut FakeApp) {
@@ -16,8 +17,7 @@ fn open_edit_menu(app: &mut FakeApp) {
 
 /// Whether the open menu offers each of `lines`.
 fn offered<const N: usize>(app: &mut FakeApp, lines: [&str; N]) -> [bool; N] {
-    app.window.visual.update(|window, _| window.refresh());
-    app.settle().unwrap();
+    redraw(app);
     let painted = app.window.painted_semantics();
     lines.map(|line| {
         // A menu's line says its words in a text inside it, and is off or on itself.
@@ -39,11 +39,12 @@ fn edit_menu<const N: usize>(app: &mut FakeApp, lines: [&str; N]) -> [bool; N] {
     offered
 }
 
+/// Chooses `line` of the Edit menu.
 fn choose_edit(app: &mut FakeApp, line: &str) {
-    open_edit_menu(app);
+    let title = at(app, "Edit");
+    app.interaction(open_edit_menu_over_search(), |window| click(window, title));
     let line = at(app, line);
-    click(&mut app.window, line);
-    app.settle().unwrap();
+    app.counted(choose_edit_line(), |app| click(&mut app.window, line));
 }
 
 fn clipboard(app: &mut FakeApp) -> Option<String> {
