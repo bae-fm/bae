@@ -13,7 +13,10 @@ use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext};
 
 use super::{
     release_editor_interaction_tests_pressing::field_values,
-    release_table_fixtures::{one_side, open_table, preview, track_row, TableStage, TableWindow},
+    release_table_fixtures::{
+        assert_focus_order, assert_named_in_order, one_side, open_table, preview, track_row,
+        TableStage, TableWindow,
+    },
 };
 
 /// A table width with room for every column beyond its floor.
@@ -217,5 +220,19 @@ async fn track_sheet_source_is_partitioned_from_playable_rows(_cx: &mut TestAppC
         found.unwrap_or_else(|| panic!("{words} shows in {texts:?}")).1.top()
     };
     assert!(top("descriptor.cue") < top("10:22"));
+    window.finish();
+}
+
+#[gpui::test]
+async fn each_row_names_its_controls_in_the_columns_order(_cx: &mut TestAppContext) {
+    let rows = (1..=2).map(track_row).collect();
+    let mut window = open_table(one_side(rows), WIDE, FakePeopleFixtures::default()).await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+
+    let row = [("Button", "Play"), ("TextInput", "Title"), ("Button", "Album artist")];
+    let expected: Vec<_> = row.iter().chain(&row).copied().collect();
+    assert_named_in_order(&mut window, &expected);
+    assert_focus_order(&mut window, &expected);
     window.finish();
 }

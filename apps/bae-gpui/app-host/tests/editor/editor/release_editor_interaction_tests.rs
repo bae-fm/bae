@@ -15,7 +15,9 @@ use super::{
     host::{album_credits_of, change_album_people, opening, EditorHost},
     people_fixtures::{catalogs_find, field_of, library_finds, picked, suggesting, typed},
     release_editor_interaction_tests_pressing::field_values,
-    release_table_fixtures::{open_header, HeaderWindow},
+    release_table_fixtures::{
+        assert_focus_order, assert_named_in_order, open_header, HeaderWindow,
+    },
 };
 use crate::component_window::ComponentWindow;
 
@@ -293,5 +295,20 @@ pub(super) fn commits(
 async fn commits_album_title(_cx: &mut TestAppContext) {
     let mut window = open_header().await;
     commits(&mut window, "album-title", "Harbor Lights", BridgeCandidateEditField::AlbumTitle);
+    window.finish();
+}
+
+#[gpui::test]
+async fn the_header_names_its_controls_in_the_boards_order(_cx: &mut TestAppContext) {
+    let mut window = open_header().await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+
+    let identity =
+        [("TextInput", "Album title"), ("Button", "Album artist"), ("TextInput", "Album year")];
+    let fields = [("TextInput", "Year"), ("SpinButton", "Number of CD")];
+    let expected: Vec<_> = identity.into_iter().chain(fields).collect();
+    assert_named_in_order(&mut window, &expected);
+    assert_focus_order(&mut window, &expected);
     window.finish();
 }

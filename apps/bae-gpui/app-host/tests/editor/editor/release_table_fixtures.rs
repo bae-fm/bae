@@ -202,3 +202,40 @@ pub(super) async fn open_header() -> HeaderWindow {
     };
     EditorHost::open(opening(), change_identity, build, show).await
 }
+
+/// Asserts that the controls a screen reader reads first are `expected`, each by its role and
+/// name, in order. The window's accessibility tree is active.
+pub(super) fn assert_named_in_order<View: Render>(
+    window: &mut ComponentWindow<View>,
+    expected: &[(&str, &str)],
+) {
+    let nodes = window.input.read_aria().into_iter();
+    let named: Vec<_> = nodes
+        .filter(|aria| aria["role"] != "Group")
+        .map(|aria| role_and_name(&aria))
+        .take(expected.len())
+        .collect();
+    let expected: Vec<_> =
+        expected.iter().map(|(role, name)| ((*role).into(), (*name).into())).collect();
+    assert_eq!(named, expected);
+}
+
+/// Asserts that moving the focus on from nothing, as Tab does, reaches `expected` in order.
+pub(super) fn assert_focus_order<View: Render>(
+    window: &mut ComponentWindow<View>,
+    expected: &[(&str, &str)],
+) {
+    for (role, name) in expected {
+        window.input.visual.update(|window, cx| window.focus_next(cx));
+        window.app.settle().unwrap();
+        let tree = window.input.tree();
+        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
+        let focused = role_and_name(&tree["nodes"][focused]["aria"]);
+        assert_eq!(focused, ((*role).to_owned(), (*name).to_owned()));
+    }
+}
+
+fn role_and_name(aria: &serde_json::Value) -> (String, String) {
+    let said = |key: &str| aria[key].as_str().expect("a control has a role and a name").to_owned();
+    (said("role"), said("label"))
+}

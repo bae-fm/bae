@@ -77,8 +77,11 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
             };
             self.rows.insert(id, kept);
         }
-        for (position, row) in left.values().enumerate() {
-            row.read(cx).leave(position, cx);
+        // The rows the answer lacks, each by its place in the table it leaves.
+        for (position, row) in tracks(&self.sides).enumerate() {
+            if let Some(gone) = left.get(&row.track.id) {
+                gone.read(cx).leave(position, cx);
+            }
         }
         self.sides = sides;
         cx.notify();
