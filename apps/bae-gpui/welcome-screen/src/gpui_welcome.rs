@@ -350,9 +350,21 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             .is_some_and(|(flow, _)| flow.read(cx).looking().is_none());
         if goes_on && self.flow.is_none() {
             if let Some((flow, subscriptions)) = self.unfinished_setup.take() {
-                self.flow = Some((Flow::Code(flow), subscriptions));
+                self.enter_flow(Flow::Code(flow), subscriptions, cx);
             }
         }
+    }
+
+    /// Show a step that adds a library in place of the first screen, which withdraws a removal
+    /// not yet confirmed.
+    fn enter_flow(
+        &mut self,
+        flow: Flow<H>,
+        subscriptions: Vec<Subscription>,
+        cx: &mut Context<Self>,
+    ) {
+        self.removals.update(cx, LibraryRemovals::withdraw);
+        self.flow = Some((flow, subscriptions));
     }
 
     fn code_flow(
@@ -383,7 +395,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
 
     fn show_code(&mut self, start: AddCodeStart, window: &mut Window, cx: &mut Context<Self>) {
         let (flow, subscriptions) = self.code_flow(start, window, cx);
-        self.flow = Some((Flow::Code(flow), subscriptions));
+        self.enter_flow(Flow::Code(flow), subscriptions, cx);
     }
 
     fn show_create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -398,7 +410,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                 cx.emit(WelcomeEvent::Created(prepared.clone(), None));
             }
         });
-        self.flow = Some((Flow::Create(create), vec![events]));
+        self.enter_flow(Flow::Create(create), vec![events], cx);
     }
 
     fn ask_to_discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -517,7 +529,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             unreadable_installation: found.and_then(|found| found.unreadable.clone()),
             unfinished,
             running: self.running.as_ref().map(|run| (run.library_id.clone(), run.view.clone())),
-            busy: removals.progress().is_some(),
+            busy: removals.removing(),
             open_library: context.open_library.clone(),
             choose,
             stack: context.stack.clone(),

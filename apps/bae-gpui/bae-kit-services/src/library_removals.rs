@@ -179,7 +179,8 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         }
     }
 
-    fn removing(&self) -> bool {
+    /// Whether a removal runs, which a count before one is not.
+    pub fn removing(&self) -> bool {
         matches!(
             self.progress(),
             Some(

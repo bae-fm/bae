@@ -364,6 +364,28 @@ async fn remove_asks_before_removing(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn leaving_the_screen_stops_the_removals_read(_cx: &mut TestAppContext) {
+    let mut app = welcome(unreadable_then(synced_library())).await;
+    app.host.line.hold("unsent_before_removal");
+    open_row_menu(&mut app);
+    choose_line(&mut app.window, "Remove…");
+    app.cx.run_until_parked();
+    app.window.click("welcome-add-library");
+    app.cx.run_until_parked();
+
+    app.interaction(
+        WorkBudget::discrete("Leave the welcome while a removal is counted")
+            .allow_draws(4, "The press, the release, the closed menu and the name step"),
+        |window| choose_line(window, "Create new library…"),
+    );
+
+    app.host.line.release("unsent_before_removal");
+    assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
+    assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
+    app.finish();
+}
+
+#[gpui::test]
 async fn cancel_removal_keeps_the_library(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(synced_library())).await;
     ask_to_remove(&mut app, "Remove…");
