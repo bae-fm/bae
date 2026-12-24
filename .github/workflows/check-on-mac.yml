@@ -1,0 +1,46 @@
+name: Check on a Mac
+
+# One Mac job of main's check. The check (check.yml) starts a run of this
+# workflow for each, so that it can run a job again that got no Mac.
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: The job to run
+        type: choice
+        options: [mac-checks, mac-tests, mac-shots, ios]
+        required: true
+      commit:
+        description: The commit to check
+        type: string
+        required: true
+      save:
+        description: Whether to save Bazel's outputs for the next check
+        type: boolean
+        default: false
+
+run-name: ${{ inputs.job }} of ${{ inputs.commit }}
+
+# A job that saves its outputs deletes its older caches.
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  macos:
+    name: Mac
+    if: ${{ inputs.job != 'ios' }}
+    uses: ./.github/workflows/test-macos.yml
+    with:
+      ref: ${{ inputs.commit }}
+      job: ${{ inputs.job }}
+      save: ${{ inputs.save }}
+
+  ios:
+    name: iPhone
+    if: ${{ inputs.job == 'ios' }}
+    uses: ./.github/workflows/test-ios.yml
+    with:
+      ref: ${{ inputs.commit }}
+      save: ${{ inputs.save }}

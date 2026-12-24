@@ -1,17 +1,17 @@
 name: macOS tests
 
-# The Mac app's checks, its tests and its shots, for main's check (check.yml) and
-# for the macOS release (release-macos.yml), which builds nothing unless every
-# job here passes. The release also lints and tests the Rust crates on the Mac,
-# with the features of both editions; main's check runs them on Linux
-# (test-rust.yml).
+# The Mac app's checks, its tests and its shots, for main's check, which gives
+# each of these jobs a run of its own (check-on-mac.yml), and for the macOS
+# release (release-macos.yml), which builds nothing unless every job here passes.
+# The release also lints and tests the Rust crates on the Mac, with the features
+# of both editions; main's check runs them on Linux (test-rust.yml).
 #
 # Every job builds from source through Bazel on this runner (`bae-bazel`, from
 # .github/actions/setup-bazel): no remote cache, no remote executor and no
 # connection to our machines. GitHub cancels a job that has waited about 15
-# minutes for a Mac, and it often has one free Mac for this account, so the
-# app's jobs run one after another: a check asks for one Mac at a time, and a
-# release for one here and one for the crates.
+# minutes for a Mac, and it often has one free Mac for this account, so a
+# release runs the app's jobs one after another: it asks for one Mac here and
+# one for the crates.
 
 on:
   workflow_call:
@@ -21,11 +21,16 @@ on:
         required: false
         type: string
         default: ''
-      crates:
-        description: 'Whether to lint and test the Rust crates on the Mac too'
+      job:
+        description: 'The one job to run: mac-checks, mac-tests or mac-shots. Without it, every job runs.'
+        required: false
+        type: string
+        default: ''
+      save:
+        description: "Whether to save Bazel's outputs for the next check"
         required: false
         type: boolean
-        default: true
+        default: false
 
 env:
   APP_TARGETS: |
@@ -56,6 +61,7 @@ jobs:
     # The lints of the apps' Swift and Kotlin, the checks of the Mac app's
     # build, and the other checks whose tool is a Mac program.
     name: macOS checks
+    if: ${{ inputs.job == '' || inputs.job == 'mac-checks' }}
     runs-on: xcode-27
     steps:
     - name: Checkout code
@@ -99,7 +105,7 @@ jobs:
       run: bae-bazel build --config=check --keep_going //:format //apps/bae-gpui/mac/...
 
     - name: Save Bazel's outputs
-      if: ${{ !cancelled() && github.event_name == 'push' }}
+      if: ${{ !cancelled() && inputs.save }}
       uses: ./.github/actions/save-bazel-cache
       with:
         cache: mac-checks
@@ -110,7 +116,7 @@ jobs:
     # tests.
     name: macOS tests
     needs: checks
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (inputs.job == '' || inputs.job == 'mac-tests') }}
     runs-on: xcode-27
     steps:
     - name: Checkout code
@@ -146,7 +152,7 @@ jobs:
         retention-days: 7
 
     - name: Save Bazel's outputs
-      if: ${{ !cancelled() && github.event_name == 'push' }}
+      if: ${{ !cancelled() && inputs.save }}
       uses: ./.github/actions/save-bazel-cache
       with:
         cache: mac-tests
@@ -157,7 +163,7 @@ jobs:
     # compares each with its board. A finding fails the job.
     name: macOS shots
     needs: tests
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (inputs.job == '' || inputs.job == 'mac-shots') }}
     runs-on: xcode-27
     steps:
     - name: Checkout code
@@ -178,7 +184,7 @@ jobs:
         flags: ${{ env.WINDOW_TEST_FLAGS }}
 
     - name: Save Bazel's outputs
-      if: ${{ !cancelled() && github.event_name == 'push' }}
+      if: ${{ !cancelled() && inputs.save }}
       uses: ./.github/actions/save-bazel-cache
       with:
         cache: mac-shots
@@ -186,7 +192,7 @@ jobs:
 
   crates:
     name: Rust crates on macOS
-    if: ${{ inputs.crates }}
+    if: ${{ inputs.job == '' }}
     runs-on: xcode-27
     steps:
     - name: Checkout code

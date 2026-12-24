@@ -13,7 +13,8 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: false
 
-# A job that saves its outputs deletes its older caches.
+# A job that saves its outputs deletes its older caches, and a job for a Mac
+# starts a run.
 permissions:
   actions: write
   contents: read
@@ -31,20 +32,71 @@ jobs:
     name: Android
     uses: ./.github/workflows/test-android.yml
 
-  macos:
-    name: Mac
-    uses: ./.github/workflows/test-macos.yml
-    with:
-      crates: false
+  # GitHub cancels a job that no Mac has picked up after about 15 minutes, and a
+  # run cannot start one of its own jobs again. So each Mac job is a run of its
+  # own (check-on-mac.yml), and the job here waits for it and asks again.
+  macs:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: mac-checks
+            name: Mac checks
+          - job: mac-tests
+            name: Mac tests
+          - job: mac-shots
+            name: Mac shots
+          - job: ios
+            name: iPhone
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the job
+        id: start
+        env:
+          JOB: ${{ matrix.job }}
+          SAVE: ${{ github.event_name == 'push' }}
+        run: |
+          run="$(gh api --method POST "repos/$GH_REPO/actions/workflows/check-on-mac.yml/dispatches" \
+            -F return_run_details=true -f ref="$GITHUB_REF_NAME" -f "inputs[job]=$JOB" \
+            -f "inputs[commit]=$GITHUB_SHA" -f "inputs[save]=$SAVE" --jq .workflow_run_id)"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "This job's Mac run is $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run"
 
-  # GitHub often has one free Mac for this account and cancels a job that has
-  # waited about 15 minutes for one, so this job asks for its Mac after the Mac
-  # app's jobs end.
-  ios:
-    name: iPhone
-    needs: macos
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/test-ios.yml
+      # A job that no Mac picked up ends as cancelled, with the runner id 0. This
+      # job has six hours: three to get a Mac, and three for the Mac's work.
+      - name: Wait for its result
+        env:
+          RUN: ${{ steps.start.outputs.run }}
+        run: |
+          while sleep 60; do
+            state="$(gh api "repos/$GH_REPO/actions/runs/$RUN" \
+              --jq '"\(.run_attempt) \(.status) \(.conclusion)"')" || continue
+            read -r attempt status conclusion <<< "$state"
+            [ "$status" = completed ] || continue
+            [ "$conclusion" != success ] || exit 0
+            refused="$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$attempt/jobs" \
+              --jq 'any(.jobs[]; .conclusion == "cancelled" and .runner_id == 0)')" || continue
+            if [ "$refused" != true ]; then
+              echo "::error::The Mac run ended with $conclusion: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$RUN"
+              exit 1
+            fi
+            if [ "$SECONDS" -gt 10800 ]; then
+              echo "::error::GitHub had no free Mac for this job in three hours."
+              exit 1
+            fi
+            echo "No Mac picked up attempt $attempt. Asking again."
+            gh run rerun "$RUN" --failed || continue
+          done
+
+      - name: Cancel the Mac run of a cancelled check
+        if: ${{ cancelled() && steps.start.outputs.run }}
+        env:
+          RUN: ${{ steps.start.outputs.run }}
+        run: gh run cancel "$RUN"
 
   windows:
     name: Windows

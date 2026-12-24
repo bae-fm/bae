@@ -10795,6 +10795,9 @@ apps, and runs their lints and tests. It also draws each scene of the Mac,
 iPhone, Android and Linux apps with the scene's board, and fails when the two
 differ.
 
+GitHub does not always have a free Mac. The check asks for one again for up to
+three hours, and then fails.
+
 GitHub's Macs run macOS 27.0, where the Mac app's tests leave out two checks.
 AppKit there keeps a closed window until the tests end, so no test checks that
 its window went. SwiftUI there asks more layout questions than on the Macs that

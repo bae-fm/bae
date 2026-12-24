@@ -1,10 +1,11 @@
 name: iOS tests
 
 # The iPhone app's checks, its tests and its shots, in a simulator, for main's
-# check (check.yml) and for the iOS release (release-ios.yml), which builds
-# nothing unless the job here passes. builds' own CI runs the hosted tests in
-# the signed iPhone app on a Mac. A GitHub Mac has no signing identity and is on
-# no development profile, so the same tests run here in the simulator's app.
+# check (check-on-mac.yml) and for the iOS release (release-ios.yml), which
+# builds nothing unless the job here passes. builds' own CI runs the hosted
+# tests in the signed iPhone app on a Mac. A GitHub Mac has no signing identity
+# and is on no development profile, so the same tests run here in the
+# simulator's app.
 
 on:
   workflow_call:
@@ -13,6 +14,10 @@ on:
         description: 'Git ref to checkout'
         type: string
         default: ''
+      save:
+        description: "Whether to save Bazel's outputs for the next check"
+        type: boolean
+        default: false
 
 env:
   # bae_on_mac is the signed app.
@@ -83,7 +88,7 @@ jobs:
           retention-days: 7
 
       - name: Save Bazel's outputs
-        if: ${{ !cancelled() && github.event_name == 'push' }}
+        if: ${{ !cancelled() && inputs.save }}
         uses: ./.github/actions/save-bazel-cache
         with:
           cache: ios
