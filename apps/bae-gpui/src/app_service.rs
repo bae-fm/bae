@@ -74,6 +74,8 @@ pub(super) struct AppService<H: DesktopServices> {
     discogs_check: Task<()>,
     /// The wait for core to decide that this copy must reset, once the library shows.
     copy_reset_wait: Option<Task<()>>,
+    /// Core's decision that this copy must reset, until the reset runs.
+    held_copy_reset: Option<BridgeCopyReset>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
     /// The Storage Manager's list, selection and queues.
@@ -249,6 +251,7 @@ impl<H: DesktopServices> AppService<H> {
             unanswered,
             discogs_check,
             copy_reset_wait: None,
+            held_copy_reset: None,
             file_panel_session: FilePanelSession::default(),
             ui_store,
             storage_manager,
@@ -340,6 +343,16 @@ impl<H: DesktopServices> AppService<H> {
         self.copy_reset_wait = Some(wait);
     }
 
+    /// Keeps core's decision until its reset runs. A library that closes first drops it, and
+    /// core decides again when the library next opens.
+    pub(super) fn hold_copy_reset(&mut self, reset: BridgeCopyReset) {
+        self.held_copy_reset = Some(reset);
+    }
+
+    pub(super) fn take_copy_reset(&mut self) -> Option<BridgeCopyReset> {
+        self.held_copy_reset.take()
+    }
+
     /// The store that says in a window what failed.
     pub(super) fn ui_store(&self) -> Entity<UiStore> {
         self.ui_store.clone()
@@ -396,6 +409,9 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.drawn_main_window);
         drop(self.discogs_check);
         drop(self.copy_reset_wait);
+        if self.held_copy_reset.is_some() {
+            tracing::debug!(target: "bae_gpui", "The library closes, so no copy reset runs");
+        }
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.import_folder_entry);

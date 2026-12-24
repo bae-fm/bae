@@ -7644,8 +7644,11 @@ it on the screen that offers Reset from cloud, and a Mac on its welcome screen.
 Each offers *Sign in again…* there instead, as above, when the provider refused
 the saved sign-in. A later try that opens the library shows the notice. On
 Windows and Linux, a decision that comes while bae quits waits for the quit. A
-quit that ends bae resets nothing, and a quit whose playback save fails leaves
-the library open, which bae then resets. When
+quit that ends bae resets nothing. A quit that stops and leaves the library open
+resets the copy then: when its playback save fails, when the person picks the
+open library in *Open Library*, and when the person picks another library whose
+open fails. A quit that stops because the person opens another library resets
+nothing. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.

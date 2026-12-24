@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCopyReset, BridgeCopyResetNotice, BridgeCountLabel, BridgeError, BridgeErrorCategory,
+    BridgeOpenError,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -171,6 +172,80 @@ async fn a_behind_copy_resets_when_the_quits_save_fails(_cx: &mut TestAppContext
     assert_eq!(app.cx.windows().len(), 1, "the failed save cancelled the quit");
     assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
     app.assert_library_shows();
+    app.finish();
+}
+
+/// bae over library-1, which it has open, with library-2 beside it.
+async fn launched_beside(second: FakeLibrary) -> FakeApp {
+    let mut host = FakeBridgeHost::device_with_a_library();
+    host.libraries.push(Arc::new(second));
+    let library = Arc::new(host.prepared(Arc::new(FakeLibrary::new("library-1"))));
+    host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
+    let app = FakeApp::open(host).await;
+    app.settle().expect("the library opens");
+    app
+}
+
+/// Quits, has core decide while playback saves, and picks the library `id` in *Open Library*
+/// before the save ends.
+fn pick_during_a_quit(app: &mut FakeApp, id: &str) {
+    app.host.line.hold("save_playback");
+    app.window.shortcut("ctrl-q");
+    decide(app, Ok(behind_with_unsent_work()));
+    app.cx.run_until_parked();
+    app.switch_library(id);
+    app.cx.run_until_parked();
+    app.host.line.release("save_playback");
+}
+
+#[gpui::test]
+async fn a_behind_copy_resets_when_the_open_library_is_picked_over_a_quit(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = launched().await;
+
+    app.counted(budgets::reset_behind_copy_after_cancelled_quit(), |app| {
+        pick_during_a_quit(app, "library-1")
+    });
+
+    assert_eq!(app.cx.windows().len(), 1, "the request cancelled the quit");
+    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    app.assert_library_shows();
+    assert!(says(&mut app, INTRO));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_behind_copy_resets_when_the_switch_that_cancels_a_quit_fails(_cx: &mut TestAppContext) {
+    let mut second = FakeLibrary::new("library-2");
+    second.open = Err(BridgeOpenError::Failed {
+        error: BridgeError::diagnostic(BridgeErrorCategory::Config, "The fixture could not open"),
+    });
+    let mut app = launched_beside(second).await;
+
+    app.counted(budgets::reset_behind_copy_after_failed_switch(), |app| {
+        pick_during_a_quit(app, "library-2")
+    });
+
+    assert_eq!(app.cx.windows().len(), 1, "the request cancelled the quit");
+    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    app.assert_library_shows();
+    assert!(says(&mut app, INTRO));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_switch_that_replaces_the_behind_library_resets_nothing(_cx: &mut TestAppContext) {
+    let mut app = launched_beside(FakeLibrary::new("library-2")).await;
+
+    app.counted(budgets::switch_over_a_quit_from_a_behind_copy(), |app| {
+        pick_during_a_quit(app, "library-2")
+    });
+
+    assert_eq!(app.cx.windows().len(), 1, "the request cancelled the quit");
+    assert_eq!(session_calls(&app), ["close_library"]);
+    app.assert_library_shows();
+    assert!(!says(&mut app, INTRO));
     app.finish();
 }
 

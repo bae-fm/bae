@@ -569,6 +569,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     root.follow_screen_limits(window, cx);
                     root.follow_setup_bar(window, cx);
                     root.follow_main_window(window, cx);
+                    // A request that stopped a quit may show the library again.
+                    if matches!(root.screen, AppScreen::Home) {
+                        root.reset_copy_behind(cx);
+                    }
                 })
             }));
         });

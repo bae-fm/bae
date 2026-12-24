@@ -327,6 +327,32 @@ pub fn reset_behind_copy_after_failed_quit() -> WorkBudget {
     )
 }
 
+/// Core deciding that this copy is behind while bae quits, and picking the open library, which
+/// cancels the quit, closes the library, resets it and opens it.
+pub fn reset_behind_copy_after_cancelled_quit() -> WorkBudget {
+    WorkBudget::discrete("reset_behind_copy_after_cancelled_quit").allow_draws(
+        16,
+        "The closing, reset and opening screens with their steps, then each of the library's \
+         first answers and the notice",
+    )
+}
+
+/// Core deciding that this copy is behind while bae quits, and a switch whose open fails, which
+/// cancels the quit, then closes the library, resets it and opens it.
+pub fn reset_behind_copy_after_failed_switch() -> WorkBudget {
+    WorkBudget::discrete("reset_behind_copy_after_failed_switch").allow_draws(
+        18,
+        "The other library's opening and failure, then the closing, reset and opening screens \
+         with their steps, each of the library's first answers and the notice",
+    )
+}
+
+/// A switch that cancels a quit from a copy that is behind, which opens the other library.
+pub fn switch_over_a_quit_from_a_behind_copy() -> WorkBudget {
+    WorkBudget::discrete("switch_over_a_quit_from_a_behind_copy")
+        .allow_draws(16, "The other library's opening, then each of its first answers")
+}
+
 /// Core deciding that this copy is behind, and the reset failing.
 pub fn failed_reset_behind_copy() -> WorkBudget {
     WorkBudget::discrete("failed_reset_behind_copy")

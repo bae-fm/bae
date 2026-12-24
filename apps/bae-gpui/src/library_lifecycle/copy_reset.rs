@@ -1,15 +1,14 @@
 //! Resetting a copy of a library that core found behind another installation of its device.
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeCopyReset,
-    BridgeCopyResetNotice, BridgeError, BridgeMessage, BridgeSyncResetCause,
+    bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeCopyResetNotice,
+    BridgeError, BridgeMessage, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_services::desktop_services::DesktopServices;
 use bae_gpui_welcome_screen::{ResetCause, ResetChoice, ResetPrompt};
 use gpui::{Context, Task};
 
-use super::closing::WindowClose;
 use crate::{app_service::AppService, RootView};
 
 /// A reset that core had bae run at once and that did not keep some unsent work, which the app
@@ -34,8 +33,8 @@ impl CopyReset {
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Waits for core to decide that the copy of `service`'s library is behind another
-    /// installation, which it decides at most once, and resets it. Dropping the task, as the
-    /// library's close does, ends the wait.
+    /// installation, which it decides at most once, and has the open library keep that decision
+    /// until its reset runs. Dropping the task, as the library's close does, ends the wait.
     pub(super) fn wait_for_copy_reset(
         &self,
         service: &AppService<H::Handle>,
@@ -44,13 +43,23 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls,
     {
-        let library_id = service.shared().library_id(cx).to_owned();
         let wait = service.copy_reset();
         cx.spawn(async move |root, cx| {
             let decided = wait.await;
             // A released view has no library left to reset.
             drop(root.update(cx, |root, cx| match decided {
-                Ok(reset) => root.reset_copy_behind(library_id, reset, cx),
+                Ok(reset) => match &mut root.lifecycle.service {
+                    Some(service) => {
+                        tracing::debug!(target: "bae_gpui", "Core found this copy behind");
+                        service.hold_copy_reset(reset);
+                        root.reset_copy_behind(cx);
+                    }
+                    // The library's close drops this wait, so no decision comes without one.
+                    None => {
+                        let detail = "no library is open";
+                        report_bug(&root.reporter, "Reset a copy that is behind", detail, detail);
+                    }
+                },
                 Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => tracing::debug!(
                     target: "bae_gpui",
                     "The library closed or bae shut down before core decided on a copy reset"
@@ -63,29 +72,16 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         })
     }
 
-    /// Closes the library and resets this computer's copy of it at once, without asking.
-    pub(super) fn reset_copy_behind(
-        &mut self,
-        library_id: String,
-        reset: BridgeCopyReset,
-        cx: &mut Context<Self>,
-    ) {
-        match &mut self.lifecycle.closing_window {
-            // The person's quit goes on. A quit whose save fails leaves the library open, and
-            // the reset runs then.
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
-            Some(WindowClose::Saving { behind, .. }) => {
-                tracing::debug!(target: "bae_gpui", "A copy reset waits on the quit's save");
-                *behind = Some((library_id, reset));
-                return;
-            }
-            // The quit closes the library, and core decides again once it next opens.
-            Some(WindowClose::Closing) => {
-                tracing::debug!(target: "bae_gpui", "The library closes, so no copy reset runs");
-                return;
-            }
-            None => {}
+    /// Closes the open library and resets this computer's copy of it at once, without asking,
+    /// when core found that copy behind. A quit goes on instead, and the library keeps core's
+    /// decision: the reset runs once the library shows again, or when the quit's save fails.
+    pub(super) fn reset_copy_behind(&mut self, cx: &mut Context<Self>) {
+        if self.lifecycle.closing_window.is_some() {
+            return;
         }
+        let Some(service) = &mut self.lifecycle.service else { return };
+        let Some(reset) = service.take_copy_reset() else { return };
+        let library_id = service.shared().library_id(cx).to_owned();
         tracing::info!(target: "bae_gpui", "Another installation uses this device's id; resetting");
         self.lifecycle.copy_reset = reset.notice.map(|notice| CopyReset {
             library_id: library_id.clone(),
