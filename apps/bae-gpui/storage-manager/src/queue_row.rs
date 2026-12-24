@@ -19,16 +19,16 @@ use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     shot_elements::{shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiItem, GpuiNotice, NoticeButtons, NoticeHeading, NoticeLook, NoticeRow,
-    Presentations, TickingLabel, WindowAction,
+    ButtonAction, GpuiItem, GpuiNotice, NoticeAction, NoticeButtons, NoticeHeading, NoticeLook,
+    NoticeRow, Presentations, TickingLabel, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Div, ElementId, Entity, FocusHandle, FontWeight,
-    IntoElement, ParentElement, Render, SharedString, Styled, TextAlign, Window,
+    div, AnyElement, App, Context, Div, ElementId, Entity, FocusHandle, FontWeight, IntoElement,
+    ParentElement, Render, SharedString, Styled, TextAlign, Window,
 };
 
-use crate::failed_transfer_row::notice_details;
+use crate::{failed_transfer_row::notice_details, transfer_readout::detail_ticking_label};
 
 /// The layout shared by the download, export and failed rows of the inspector: the content with
 /// its enqueue time and cancel button, then what sits under the row.
@@ -125,6 +125,8 @@ pub struct OutputRow<'a> {
     pub cancel_focus: FocusHandle,
     /// The focus of a failure's Details.
     pub details_focus: FocusHandle,
+    /// The focus of a failure's cancel button, which does what the row's does.
+    pub failure_cancel_focus: FocusHandle,
     pub on_cancel: WindowAction,
     /// The window's stack, which Details opens its alert in.
     pub presentations: Entity<Presentations>,
@@ -220,12 +222,19 @@ impl OutputRow<'_> {
             &self.presentations,
             entity,
         );
+        let cancel = Control::new(
+            "storage-output-notice-cancel",
+            text!(strings, Localizable, "Cancel this export").into_owned(),
+            &self.failure_cancel_focus,
+        );
+        let press = self.on_cancel.clone();
         let mut notice = GpuiNotice::new(
             "storage-output-notice",
             NoticeHeading::Titled { title, advice: Some(advice), listed: Vec::new() },
             StatusTone::Danger,
             NoticeLook::Quiet(NoticeRow { buttons: NoticeButtons::Below, dismiss: None }),
         );
+        notice.action = Some(NoticeAction::new(cancel, move |window, cx| press(window, cx)));
         notice.details = details;
         notice.element(theme, strings, cx).into_any_element()
     }
@@ -276,23 +285,10 @@ impl ExportPercentLabel {
         theme: &Entity<GpuiWindowTheme>,
         strings: &Entity<Strings>,
         report_bug: &Rc<dyn Fn(&str)>,
-        cx: &mut Context<Self>,
+        cx: &mut App,
     ) -> Entity<TickingLabel> {
-        let style = GpuiThemeTextStyle::DETAIL;
         let widest = percent_points(Some(100), strings.read(cx));
-        let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
-        let report_bug = report_bug.clone();
-        cx.new(|_| {
-            TickingLabel::new(
-                widest.into(),
-                style.tabular_font(),
-                style.size,
-                style.line_height.expect("detail line height"),
-                color.into(),
-                TextAlign::Left,
-                move |bug| report_bug(bug),
-            )
-        })
+        detail_ticking_label(widest, TextAlign::Left, theme, report_bug, cx)
     }
 
     fn show(&mut self, percent: Option<u8>, cx: &mut Context<Self>) {

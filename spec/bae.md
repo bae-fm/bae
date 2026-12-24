@@ -5169,7 +5169,7 @@ stays in it, with its error, until it is cancelled. On Windows and Linux,
 Storage Manager's inspector shows what a release's entry waits to do or does,
 *Queued to export*, *Queued to save*, *Exporting* or *Saving* with its
 percent, and a failed one says *Export failed* and *Cancel it, then try
-again.*, with the error behind *Details*. One that breaks on a bug fails the
+again.*, with the error behind *Details* and a *Cancel this export* button. One that breaks on a bug fails the
 same way, reported as one, and
 the queue goes on to the next. A save keeps the format and save settings it was
 queued with, so editing them changes nothing already queued. Either reads files

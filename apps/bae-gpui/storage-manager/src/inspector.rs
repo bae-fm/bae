@@ -112,6 +112,7 @@ struct TransferFocus {
     download: FailedTransferFocus,
     output_cancel: FocusHandle,
     output_details: FocusHandle,
+    output_failure_cancel: FocusHandle,
     upload: FailedTransferFocus,
     moved: FailedTransferFocus,
 }
@@ -175,6 +176,7 @@ impl GpuiStorageInspector {
                 download: FailedTransferFocus::new(cx),
                 output_cancel: cx.focus_handle(),
                 output_details: cx.focus_handle(),
+                output_failure_cancel: cx.focus_handle(),
                 upload: FailedTransferFocus::new(cx),
                 moved: FailedTransferFocus::new(cx),
             },
@@ -393,6 +395,7 @@ impl GpuiStorageInspector {
                     percent: shown.export_percent.clone(),
                     cancel_focus: self.focus.output_cancel.clone(),
                     details_focus: self.focus.output_details.clone(),
+                    failure_cancel_focus: self.focus.output_failure_cancel.clone(),
                     on_cancel: self.send(&commands.cancel_output, &operation.release_id),
                     presentations: self.services.presentations.clone(),
                 }

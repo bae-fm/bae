@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiProgressTrack, ProgressFill};
 use gpui::{
-    div, px, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
+    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
     StyleRefinement, Styled, TextAlign, Window,
 };
 
@@ -274,24 +274,34 @@ impl GpuiTransferReadout {
         } else {
             (TextAlign::Left, TextAlign::Right)
         };
-        let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
-        let mut label = |widest: String, align| {
-            let style = GpuiThemeTextStyle::DETAIL;
-            let report_bug = report_bug.clone();
-            cx.new(|_| {
-                TickingLabel::new(
-                    widest.into(),
-                    style.tabular_font(),
-                    style.size,
-                    style.line_height.expect("detail line height"),
-                    color.into(),
-                    align,
-                    move |bug| report_bug(bug),
-                )
-            })
-        };
+        let mut label = |widest, align| detail_ticking_label(widest, align, theme, report_bug, cx);
         Labels { bytes: label(widest_bytes, start), detail: label(widest_detail, end) }
     }
+}
+
+/// A transfer row's ticking words, in the detail style and the secondary color, as wide as
+/// `widest`.
+pub(crate) fn detail_ticking_label(
+    widest: String,
+    align: TextAlign,
+    theme: &Entity<GpuiWindowTheme>,
+    report_bug: &Rc<dyn Fn(&str)>,
+    cx: &mut App,
+) -> Entity<TickingLabel> {
+    let style = GpuiThemeTextStyle::DETAIL;
+    let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
+    let report_bug = report_bug.clone();
+    cx.new(|_| {
+        TickingLabel::new(
+            widest.into(),
+            style.tabular_font(),
+            style.size,
+            style.line_height.expect("detail line height"),
+            color.into(),
+            align,
+            move |bug| report_bug(bug),
+        )
+    })
 }
 
 impl Render for GpuiTransferReadout {

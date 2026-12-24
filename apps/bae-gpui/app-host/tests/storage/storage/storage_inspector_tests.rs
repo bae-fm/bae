@@ -162,6 +162,26 @@ async fn cancel_removes_a_failed_export(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_failed_exports_cancel_button_removes_it(_cx: &mut TestAppContext) {
+    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    press(failed, "storage-output-notice-cancel", "cancel_output").await;
+}
+
+#[gpui::test]
+async fn details_of_a_failed_export_show_its_error(_cx: &mut TestAppContext) {
+    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    let mut test = InspectorTest::open(inspector(vec![failed], vec![file("track")])).await;
+    let budget = WorkBudget::discrete("Show a failed export's details")
+        .allow_draws(3, "The alert draws its bundled icon when the image decoder delivers it");
+    test.view.counted(budget, |window| window.click("storage-output-notice-details"));
+    assert!(test.view.input.visual.debug_bounds("alert-causes").is_some());
+    test.view.input.click("alert-copy");
+    let copied = test.view.input.visual.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some("Disk full"));
+    test.finish();
+}
+
+#[gpui::test]
 async fn cancel_cancels_an_upload(_cx: &mut TestAppContext) {
     press(upload(None), "storage-cancel-upload", "cancel_release_transition").await;
 }
