@@ -12,14 +12,18 @@ use bae_gpui_services::{
     ui_store::show_error,
 };
 use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
-    WindowId,
+    px, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription,
+    Window, WindowId,
 };
 
 use crate::{
     pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
     GpuiFindOnlineContainer, IdentifySubject, ReleaseEditServices, SearchCall, ShownFindOnline,
 };
+
+/// The pane fills the height it is given and the editor over it scrolls, so the search states
+/// the height: its form and several pressings.
+const PANE_HEIGHT: f32 = 560.;
 
 /// What a saved release's catalog search reads and calls, beside what its editor does.
 pub struct CatalogSearchParts<I: Importer, H: ImageCore> {
@@ -168,6 +172,6 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
 impl<I: Importer, H: ImageCore> Render for ReleaseEditorCatalogSearch<I, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        gpui::div().w_full().child(self.pane.clone())
+        gpui::div().w_full().h(px(PANE_HEIGHT)).child(self.pane.clone())
     }
 }

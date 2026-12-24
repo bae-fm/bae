@@ -1,0 +1,339 @@
+//! What a person does in a saved release's editor: the sheet, its commands and its search.
+
+use bae_gpui_bae_kit::{
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog, BridgeCatalogApplyStep,
+    BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeSearchCards, BridgeSearchHead,
+    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState,
+    BridgeTypedSearchHead, BridgeValidationReason,
+};
+use bae_gpui_fake_core::{FakeReleaseEdit, FakeReleaseEditSnapshot};
+use bae_gpui_fixtures::pressings;
+use gpui::TestAppContext;
+
+use super::{
+    release_table_fixtures::{one_side, track_row},
+    saved_release_stage::{
+        changed, saved, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, SAVE,
+    },
+};
+
+const SEARCH: &str = "release-editor-identify-search";
+const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
+
+fn form() -> FakeReleaseEditSnapshot {
+    saved(one_side(vec![track_row(1)]))
+}
+
+/// The sheet over a form that any change makes differ from the saved release.
+async fn open() -> SavedEditor {
+    SavedEditor::open(form(), changed).await
+}
+
+#[gpui::test]
+async fn opens_edit_release(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    assert!(editor.is_open());
+    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+    assert!(editor.window.shows("album-title") && editor.window.shows(SAVE));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn closes_edit_release(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press("Close", "release-edit-close");
+    assert!(!editor.is_open());
+    assert_eq!(editor.calls("save_release_edit"), Vec::<String>::new());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn escape_closes_edit_release(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.window.input("Press Escape", |input| input.shortcut("escape"));
+    assert!(!editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn cancels_release_edits(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.retitle("Edited title");
+    editor.leave_title();
+    editor.press_answering("Cancel", CANCEL, 1);
+    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    assert!(editor.field_reads("Northern Sound"));
+    // Nothing differs any more, so Cancel is off.
+    editor.window.input.click(CANCEL);
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn cancels_dropping_track_data(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, _| Err(track_data_lost()))
+    })
+    .await;
+    editor.retitle("Kept title");
+    editor.press_answering("Save", SAVE, 2);
+    editor.press("Keep the tracks", ALERT_CANCEL);
+    assert!(!editor.window.shows(ALERT_SAVE));
+    assert_eq!(editor.calls("save_release_edit"), ["release, false"]);
+    assert!(editor.is_open() && editor.field_reads("Kept title"));
+    editor.finish();
+}
+
+fn track_data_lost() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::TrackDataWouldBeLost,
+        detail: "1 track".into(),
+    }
+}
+
+#[gpui::test]
+async fn a_refused_save_with_permission_keeps_the_draft(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, accepts| match accepts {
+            false => Err(track_data_lost()),
+            true => Err(BridgeError::config("The disk is full".to_owned())),
+        })
+    })
+    .await;
+    editor.retitle("Kept title");
+    editor.press_answering("Save", SAVE, 2);
+    editor.press_answering("Accept the loss", ALERT_SAVE, 2);
+    assert!(editor.is_open() && editor.field_reads("Kept title"));
+    assert!(editor.paints("Save failed: Something went wrong"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn resets_to_file_metadata(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(form(), |before, edit| {
+        assert!(matches!(edit, FakeReleaseEdit::FileTags), "{edit:?}");
+        let mut after = before.clone();
+        after.values.album_title = "From the files".into();
+        after.changed = true;
+        Ok(after)
+    })
+    .await;
+    editor.run_metadata_command("menu-line-0", 1);
+    assert_eq!(editor.calls("apply_release_edit_file_tags").len(), 1);
+    assert!(editor.field_reads("From the files"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn refuses_to_reset_missing_file_metadata(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        let missing = BridgeError::config("The folder is gone".to_owned());
+        editing.file_tags_failure.replace(Some(missing));
+    })
+    .await;
+    editor.run_metadata_command("menu-line-0", 2);
+    assert!(editor.paints("Something went wrong") && editor.field_reads("Northern Sound"));
+    editor.finish();
+}
+
+/// A form that Clear metadata leaves without a title, which can't be saved.
+fn cleared(
+    before: &FakeReleaseEditSnapshot,
+    edit: &FakeReleaseEdit,
+) -> Result<FakeReleaseEditSnapshot, BridgeError> {
+    assert!(matches!(edit, FakeReleaseEdit::Clear), "{edit:?}");
+    let mut after = before.clone();
+    after.values.album_title.clear();
+    after.changed = true;
+    after.invalid = Some(BridgeValidationReason::EmptyAlbumTitle);
+    Ok(after)
+}
+
+#[gpui::test]
+async fn clears_metadata(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(form(), cleared).await;
+    editor.run_metadata_command("menu-line-1", 2);
+    assert_eq!(editor.calls("clear_release_edit").len(), 1);
+    assert!(!editor.field_reads("Northern Sound"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn refuses_to_save_cleared_metadata(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), cleared, |editing| {
+        editing.answer_saves(|_, _| Err(BridgeError::config("A title is needed".to_owned())))
+    })
+    .await;
+    editor.run_metadata_command("menu-line-1", 2);
+    editor.press_answering("Save", SAVE, 1);
+    assert!(editor.is_open() && editor.paints("title"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn refuses_to_save_changed_release(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, _| {
+            Err(BridgeError::Diagnostic {
+                category: BridgeErrorCategory::ChangedMeanwhile,
+                detail: "release".into(),
+            })
+        })
+    })
+    .await;
+    editor.retitle("Stale title");
+    editor.press_answering("Save", SAVE, 3);
+    assert!(editor.is_open() && editor.field_reads("Stale title") && editor.paints("Save failed"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|_, _| Err(BridgeError::config("The disk is full".to_owned())))
+    })
+    .await;
+    editor.retitle("Saved title");
+    editor.window.app.host.line.hold("save_release_edit");
+    editor.press_answering("Save", SAVE, 1);
+    editor.press("Close", "release-edit-close");
+    assert!(!editor.is_open());
+
+    editor.window.app.host.line.release("save_release_edit");
+    editor.window.app.settle().unwrap();
+
+    // The failure that arrives after the sheet closed opens the window's alert.
+    let shown = editor.alert_message().expect("the alert states the failure");
+    assert!(shown.starts_with("Save failed"), "{shown}");
+    editor.finish();
+}
+
+/// Show the automatic identification's first answer, then nothing to search for.
+fn answer_search_reads(editor: &mut SavedEditor) {
+    let search = &editor.search;
+    search.owe_runtime(BridgeCandidateRuntimeSnapshot {
+        identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },
+        has_groups: false,
+    });
+    search.owe_cards(BridgeCandidateCards { groups: Vec::new() });
+    let typed = BridgeTypedSearchHead {
+        query: BridgeSearchQuery::General {
+            artist: "Artist Name".into(),
+            album: "Album Title".into(),
+        },
+        unusable_barcode: None,
+        status: BridgeSearchStatus::Found,
+    };
+    search.owe_search_head(BridgeSearchHead { typed: Some(typed), signals: None });
+    search.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
+    let rows = vec![pressings::pressing(pressings::cd())];
+    let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
+    search.owe_search_cards(BridgeSearchCards { groups });
+    editor.window.app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn identifies_automatically(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Identify automatically", "release-editor-identify-automatic", 1);
+    assert_eq!(editor.calls("auto_identify_release"), ["\"release\""]);
+    assert!(editor.window.shows("find-online-back"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn leaves_the_search(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    editor.press_answering("Back", "find-online-back", 1);
+    assert!(!editor.window.shows("find-online-back") && editor.window.shows("album-title"));
+    assert_eq!(editor.calls("end_release_identification"), ["\"release\""]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn search_lists_the_catalogs_releases(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    assert!(editor.window.shows(ROW) && editor.paints("Low Tide Hours"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn picks_a_pressing(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(form(), |before, edit| {
+        assert!(matches!(edit, FakeReleaseEdit::Catalog(_)), "{edit:?}");
+        let mut after = before.clone();
+        after.values.album_title = "From the catalog".into();
+        after.changed = true;
+        Ok(after)
+    })
+    .await;
+    // The field with the focus takes the applied value too.
+    editor.press("Focus the album's title", "album-title");
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    editor.press_answering("Pick the pressing", ROW, 3);
+    assert_eq!(editor.calls("apply_release_edit_catalog").len(), 1);
+    assert_eq!(editor.calls("end_release_identification"), ["\"release\""]);
+    assert!(!editor.window.shows("find-online-back") && editor.field_reads("From the catalog"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn applying_follows_its_steps(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    answer_search_reads(&mut editor);
+    editor.window.app.host.line.hold("apply_release_edit_catalog");
+    editor.press_answering("Pick the pressing", ROW, 2);
+    assert_eq!(editor.spinners(), 0);
+
+    let catalog = BridgeCatalog::MusicBrainz;
+    editor.editing.publish_apply_step(BridgeCatalogApplyStep::ReadingRelease { catalog });
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.spinners(), 1);
+    assert!(editor.paints("MusicBrainz"));
+
+    editor.window.app.host.line.release("apply_release_edit_catalog");
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.spinners(), 0);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn saving_shows_no_spinner(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
+        editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone())))
+    })
+    .await;
+    editor.retitle("Saved title");
+    editor.window.app.host.line.hold("save_release_edit");
+    editor.press_answering("Save", SAVE, 1);
+    assert_eq!(editor.spinners(), 0);
+    editor.window.app.host.line.release("save_release_edit");
+    editor.window.app.settle().unwrap();
+    assert!(!editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn cancel_stays_visible(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    assert!(editor.window.shows(CANCEL));
+    editor.press("Cancel while nothing differs", CANCEL);
+    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn opens_change_cover(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Change the cover", "release-editor-cover", 1);
+    assert_eq!(editor.calls("subscribe_release_gallery").len(), 1);
+    assert_eq!(editor.calls("refresh_release_covers"), ["\"release\""]);
+    editor.finish();
+}

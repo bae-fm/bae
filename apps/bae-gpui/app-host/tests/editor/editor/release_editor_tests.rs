@@ -1,12 +1,14 @@
 //! What the whole release editor keeps as its parts' answers arrive.
 
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeError,
+    BridgeErrorCategory,
 };
+use bae_gpui_fake_core::{FakeImages, FakeImporter, FakePeople, FakeReleaseEditing};
 use bae_gpui_release_editing::{
-    ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
+    GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, TestAppContext};
@@ -18,6 +20,9 @@ use super::{
     release_editor_interaction_tests_pressing::field_values,
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{one_side, track_row},
+    saved_release_stage::{
+        changed, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, SAVE,
+    },
 };
 
 const CARD: &str =
@@ -146,4 +151,128 @@ async fn an_open_editor_takes_a_new_language(_cx: &mut TestAppContext) {
         assert!(shown.contains(&name), "{name}: {shown:?}");
     }
     window.finish();
+}
+
+/// What the fake library makes of saves: it refuses one that may not delete track data.
+/// Returns the album titles of the forms it was given.
+fn deletes_track_data(editing: &FakeReleaseEditing) -> Rc<RefCell<Vec<String>>> {
+    let titles: Rc<RefCell<Vec<String>>> = Rc::default();
+    let given = titles.clone();
+    editing.answer_saves(move |form, accepts_track_data_loss| {
+        given.borrow_mut().push(form.values.album_title.clone());
+        if !accepts_track_data_loss {
+            return Err(BridgeError::Diagnostic {
+                category: BridgeErrorCategory::TrackDataWouldBeLost,
+                detail: "2 tracks".into(),
+            });
+        }
+        let mut written = form.clone();
+        written.changed = false;
+        Ok((ALBUM.into(), written))
+    });
+    titles
+}
+
+#[gpui::test]
+async fn save_asks_before_deleting_track_data(_cx: &mut TestAppContext) {
+    let titles = Rc::new(RefCell::new(None));
+    let kept = titles.clone();
+    let mut editor =
+        SavedEditor::open_answering(saved(one_side(vec![track_row(1)])), changed, move |editing| {
+            *kept.borrow_mut() = Some(deletes_track_data(editing))
+        })
+        .await;
+    let titles = titles.take().expect("the editing was set up");
+    editor.retitle("Saved title");
+
+    editor.press_answering("Save", SAVE, 2);
+    assert_eq!(editor.window.calls("save_release_edit"), ["release, false"]);
+    assert!(editor.window.shows(ALERT_SAVE) && editor.window.shows(ALERT_CANCEL));
+    assert!(editor.is_open());
+
+    editor.press_answering("Accept the loss", ALERT_SAVE, 2);
+    assert_eq!(editor.window.calls("save_release_edit"), ["release, false", "release, true"]);
+    assert_eq!(*titles.borrow(), ["Saved title", "Saved title"]);
+    assert!(!editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+fn sheet_size(_cx: &mut TestAppContext) {
+    type Sheet = GpuiAlbumEdit<FakeReleaseEditing, FakeImporter, FakePeople, FakeImages>;
+    let sheet = |width, height| Sheet::sheet_size(size(px(width), px(height)));
+    assert_eq!(sheet(1600., 1000.), size(px(1100.), px(920.)));
+    assert_eq!(sheet(820., 650.), size(px(760.), px(600.)));
+    assert_eq!(sheet(700., 500.), size(px(700.), px(500.)));
+}
+
+#[gpui::test]
+async fn save_commits_focused_field(_cx: &mut TestAppContext) {
+    let titles = Rc::new(RefCell::new(None));
+    let kept = titles.clone();
+    let mut editor =
+        SavedEditor::open_answering(saved(one_side(vec![track_row(1)])), changed, move |editing| {
+            *kept.borrow_mut() = Some(deletes_track_data(editing))
+        })
+        .await;
+    let titles = titles.take().expect("the editing was set up");
+    editor.retitle("Focused title");
+    editor.press_answering("Save", SAVE, 2);
+    assert_eq!(*titles.borrow(), ["Focused title"]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_in(
+        Shown::Pane,
+        saved(one_side(vec![track_row(1)])),
+        changed,
+        |editing| {
+            editing.answer_saves(|form, _| {
+                let mut written = form.clone();
+                written.changed = false;
+                Ok((ALBUM.into(), written))
+            })
+        },
+    )
+    .await;
+    editor.retitle("Saved title");
+    editor.press_answering("Save", SAVE, 2);
+    assert!(editor.field_reads("Saved title"));
+    // Nothing differs from what was saved, so Cancel is off.
+    editor.press("Cancel while nothing differs", CANCEL);
+    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+
+    editor.retitle("Unsaved title");
+    editor.leave_title();
+    editor.press_answering("Cancel", CANCEL, 1);
+    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    assert!(!editor.field_reads("Unsaved title"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn cancel_restores_saved_form(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(saved(one_side(vec![track_row(1)])), changed).await;
+    editor.retitle("Edited title");
+    editor.leave_title();
+    editor.press_answering("Cancel", CANCEL, 1);
+    assert!(editor.field_reads("Northern Sound"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn changes_reach_core_in_order(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open(saved(one_side(vec![track_row(1)])), changed).await;
+    editor.retitle("First title");
+    editor.leave_title();
+    editor.window.input.shortcut("end");
+    editor.window.input.type_text("2");
+    editor.press_answering("Leave the year", "album-title", 1);
+    let changes = editor.calls("release_edit.change");
+    assert_eq!(changes.len(), 2, "{changes:?}");
+    assert!(changes[0].contains("First title"), "{changes:?}");
+    assert!(changes[1].contains("19912"), "{changes:?}");
+    editor.finish();
 }

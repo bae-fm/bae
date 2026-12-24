@@ -30,5 +30,7 @@ mod release_editor_stage;
 mod release_editor_tests;
 mod release_files_tests;
 mod release_table_fixtures;
+mod saved_release_interaction_tests;
+mod saved_release_stage;
 mod sheet_caption_part;
 mod ui_store_document_tests;

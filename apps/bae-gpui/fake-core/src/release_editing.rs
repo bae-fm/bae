@@ -6,9 +6,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeArtistField, BridgeCatalogApply, BridgeDraftAlbum, BridgeError, BridgeMappingFileRow,
-    BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit, BridgeReleaseEditHead,
-    BridgeReleaseImage, BridgeTrackTableSide, BridgeValidationReason,
+    BridgeArtistField, BridgeCatalogApply, BridgeCatalogApplyStep, BridgeDraftAlbum, BridgeError,
+    BridgeMappingFileRow, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
+    BridgeReleaseEditHead, BridgeReleaseImage, BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{
     CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditRead, ReleaseEditing,
@@ -152,6 +152,8 @@ pub struct FakeReleaseEditing {
     /// The failure reading the files' tags answers with.
     pub file_tags_failure: RefCell<Option<BridgeError>>,
     heads: RefCell<Vec<Weak<PullQueue<Option<BridgeReleaseEditHead>>>>>,
+    /// The read of the running catalog apply's step.
+    steps: RefCell<Weak<PullQueue<Option<BridgeCatalogApplyStep>>>>,
 }
 
 impl FakeReleaseEditing {
@@ -173,6 +175,7 @@ impl FakeReleaseEditing {
             save: RefCell::default(),
             file_tags_failure: RefCell::default(),
             heads: RefCell::default(),
+            steps: RefCell::default(),
         })
     }
 
@@ -186,6 +189,12 @@ impl FakeReleaseEditing {
             + 'static,
     ) {
         self.save.replace(Some(Rc::new(save)));
+    }
+
+    /// Name the step that the running catalog apply is at.
+    pub fn publish_apply_step(&self, step: BridgeCatalogApplyStep) {
+        let read = self.steps.borrow().upgrade().expect("a catalog apply runs");
+        read.owe(Ok(Some(step)));
     }
 
     /// Give every head read another value.
@@ -264,6 +273,7 @@ impl ReleaseEditing for FakeReleaseEditing {
     fn catalog_apply(&self) -> CatalogApply {
         let source = PullQueue::new(&self.line, "subscribe_catalog_apply_step");
         source.owe(Ok(None));
+        self.steps.replace(Arc::downgrade(&source));
         CatalogApply { apply: None, steps: PulledValues::map(source, std::convert::identity) }
     }
 
