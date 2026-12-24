@@ -138,11 +138,11 @@ public struct MacNotice: View {
     }
 
     /// A notice titled in the caller's words, with `advice` under it. The
-    /// error's line isn't shown, so Details is there whenever there is an
-    /// error and leads its causes with the line. With no error there is no
-    /// Details: the title and advice are the whole notice. A notice whose
-    /// details open from its row (`detailsOpening: .row`) shows the title
-    /// alone; the advice is the message of what the row opens.
+    /// error's line isn't shown unless `advice` is that line, and Details
+    /// leads its causes with a line the notice doesn't show. With no error
+    /// there is no Details: the title and advice are the whole notice. A
+    /// notice whose details open from its row (`detailsOpening: .row`) shows
+    /// the title alone; the advice is the message of what the row opens.
     public init(
         title: String,
         advice: String?,

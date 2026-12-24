@@ -25,14 +25,17 @@ public struct ErrorDetails: Equatable, Sendable {
         self.copyText = detail
     }
 
-    /// A notice titled in its own words, with what to do under it: the line
-    /// leads the causes and the copy, since the notice doesn't show it.
-    public init(title: String, advice: String?, error: DisplayError) {
+    /// A notice titled in its own words, with `advice` under it: the line
+    /// leads the causes and the copy, unless the advice is that line. Without
+    /// the line and without a detail there is nothing to open.
+    public init?(title: String, advice: String?, error: DisplayError) {
+        let line = advice == error.line ? nil : error.line
+        guard line != nil || error.detail != nil else { return nil }
         self.title = title
         self.message = advice
-        self.causes = [error.line, error.detailExcerpt]
+        self.causes = [line, error.detailExcerpt]
             .compactMap { $0 }.joined(separator: "\n")
-        self.copyText = [error.line, error.detail]
+        self.copyText = [line, error.detail]
             .compactMap { $0 }.joined(separator: "\n")
     }
 }

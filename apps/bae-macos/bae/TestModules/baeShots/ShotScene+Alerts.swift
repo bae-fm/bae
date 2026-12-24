@@ -315,14 +315,18 @@ extension ShotScene {
             let problem = launchProblems.problems[0]
             let backing = boardLibraryBacking(uiStore: uiStore)
             let images = coverGalleryImages()
+            guard
+                let details = ErrorDetails(
+                    title: problem.title,
+                    advice: problem.advice,
+                    error: problem.error
+                )
+            else {
+                preconditionFailure("the sign-in settings problem has causes")
+            }
             return ShotStage(
                 OverWindow.alert(
-                    ErrorDetails(
-                        title: problem.title,
-                        advice: problem.advice,
-                        error: problem.error
-                    )
-                    .alert,
+                    details.alert,
                     over:
                         ShotScenes.libraryWindow(
                             uiStore: uiStore,
