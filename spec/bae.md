@@ -7560,7 +7560,9 @@ adds its track to Up next at that place. Tracks and albums dragged from
 elsewhere go into Up next where they're dropped, and at its start when nothing
 is queued. On a Mac, Windows and Linux, while a remove is out, no row of the
 queue starts a drag, and a removed row leaves at once; on Windows and Linux the
-rows under it move up over 200 ms, and with reduced motion they're there at once.
+rows under it move up over 200 ms, except at the queue's end, where the rows
+above it move down over the same time. With reduced motion the rows are in their
+places at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag

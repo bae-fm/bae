@@ -9,6 +9,7 @@ mod queue_entry_row;
 mod queue_now_playing_card;
 mod queue_placeholder_row;
 mod queue_section;
+mod queue_shifted_item;
 mod queue_table;
 mod queue_table_layout;
 mod shuffle_button;

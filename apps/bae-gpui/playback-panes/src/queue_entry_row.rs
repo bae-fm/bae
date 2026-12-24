@@ -136,9 +136,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         // itself does not.
         let table = self.table.upgrade().expect("a row renders inside its table");
         let remove: WindowAction = {
-            let entry_id = entry_id.clone();
+            let (entry_id, item) = (entry_id.clone(), self.handles.item.clone());
             Rc::new(move |window, cx| {
-                table.update(cx, |table, cx| table.remove(entry_id.clone(), window, cx));
+                table.update(cx, |table, cx| {
+                    table.remove(entry_id.clone(), item.get(), window, cx);
+                });
             })
         };
         let skip: WindowAction = {
