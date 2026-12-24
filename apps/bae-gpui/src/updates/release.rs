@@ -18,6 +18,7 @@ pub(super) enum Target {
     WindowsX64,
     WindowsArm64,
     LinuxX64,
+    LinuxArm64,
 }
 
 #[derive(Clone, Copy)]
@@ -30,7 +31,7 @@ impl Distribution {
     pub(super) fn tag_prefix(self) -> &'static str {
         match self.target {
             Target::WindowsX64 | Target::WindowsArm64 => "windows-v0.",
-            Target::LinuxX64 => "linux-v0.",
+            Target::LinuxX64 | Target::LinuxArm64 => "linux-v0.",
         }
     }
 
@@ -39,9 +40,20 @@ impl Distribution {
             (Edition::Bae, Target::WindowsX64) => "win",
             (Edition::Bae, Target::WindowsArm64) => "win-arm64",
             (Edition::Bae, Target::LinuxX64) => "linux-x64",
+            (Edition::Bae, Target::LinuxArm64) => "linux-arm64",
             (Edition::Baeium, Target::WindowsX64) => "win-baeium",
             (Edition::Baeium, Target::WindowsArm64) => "win-baeium-arm64",
             (Edition::Baeium, Target::LinuxX64) => "linux-baeium-x64",
+            (Edition::Baeium, Target::LinuxArm64) => "linux-baeium-arm64",
+        }
+    }
+
+    /// The file name of the edition's program.
+    pub(super) fn program(self) -> String {
+        let name = self.edition.name();
+        match self.target {
+            Target::WindowsX64 | Target::WindowsArm64 => format!("{name}.exe"),
+            Target::LinuxX64 | Target::LinuxArm64 => name.to_owned(),
         }
     }
 

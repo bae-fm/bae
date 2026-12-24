@@ -55,10 +55,10 @@ fn signed(bytes: &[u8], channel: &str, tag: &str) -> Vec<u8> {
     test_key().sign(&message).to_bytes().to_vec()
 }
 
-fn feed(package_name: &str, package: &[u8]) -> Vec<u8> {
+fn feed(edition: Edition, package_name: &str, package: &[u8]) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "Assets": [{
-            "PackageId": "bae",
+            "PackageId": edition.name(),
             "Version": "0.10.0",
             "Type": "Full",
             "FileName": package_name,
@@ -92,7 +92,7 @@ fn updates_require_a_matching_signed_release() {
     )
     .unwrap();
     assert_eq!(newest.tag_name, TAG);
-    let bytes = feed(PACKAGE, b"fixture");
+    let bytes = feed(Edition::Bae, PACKAGE, b"fixture");
     let signature = signed(&bytes, "linux-x64", TAG);
     let key = test_key().verifying_key();
     let version = Version::new(0, 9, 0);
@@ -228,23 +228,29 @@ impl ReleaseSource for FixtureSource {
     }
 }
 
+/// The manifest as vpk writes it: the program's path is from the root of the folder it packed,
+/// which for an AppImage is the image's root.
 fn manifest(distribution: Distribution, version: &str) -> String {
+    let id = distribution.edition.name();
     let channel = distribution.channel();
-    let (os, exe) = match distribution.target {
-        Target::LinuxX64 => ("linux", "bae"),
-        Target::WindowsX64 | Target::WindowsArm64 => ("win", "bae.exe"),
+    let (os, cpu, exe) = match distribution.target {
+        Target::LinuxX64 => ("linux", "x64", format!("usr/bin/{id}")),
+        Target::LinuxArm64 => ("linux", "arm64", format!("usr/bin/{id}")),
+        Target::WindowsX64 => ("win", "x64", format!("{id}.exe")),
+        Target::WindowsArm64 => ("win", "arm64", format!("{id}.exe")),
     };
-    format!("<package><metadata><id>bae</id><version>{version}</version><channel>{channel}</channel><machineArchitecture>x64</machineArchitecture><os>{os}</os><mainExe>{exe}</mainExe></metadata></package>")
+    format!("<package><metadata><id>{id}</id><version>{version}</version><channel>{channel}</channel><machineArchitecture>{cpu}</machineArchitecture><os>{os}</os><mainExe>{exe}</mainExe></metadata></package>")
 }
 
 fn package_source(distribution: Distribution, package_manifest: &str) -> FixtureSource {
+    let id = distribution.edition.name();
     let channel = distribution.channel();
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    zip.start_file("bae.nuspec", zip::write::SimpleFileOptions::default()).unwrap();
+    zip.start_file(format!("{id}.nuspec"), zip::write::SimpleFileOptions::default()).unwrap();
     zip.write_all(package_manifest.as_bytes()).unwrap();
     let package = zip.finish().unwrap().into_inner();
-    let package_name = format!("bae-{UPDATE}-{channel}-full.nupkg");
-    let feed = feed(&package_name, &package);
+    let package_name = format!("{id}-{UPDATE}-{channel}-full.nupkg");
+    let feed = feed(distribution.edition, &package_name, &package);
     let tag = format!("{}10", distribution.tag_prefix());
     FixtureSource {
         distribution,
@@ -271,7 +277,7 @@ fn installation_files(locator: &VelopackLocatorConfig, distribution: Distributio
 fn fixture() -> (TempDir, Installation, FixtureSource) {
     let root = tempfile::tempdir().unwrap();
     let distribution = distribution();
-    let (exe, locator) = appimage(root.path());
+    let (exe, locator) = appimage(root.path(), distribution);
     let Location::Automatic(installation) =
         locate_fixture(root.path(), distribution, &exe, locator)
     else {
@@ -283,13 +289,14 @@ fn fixture() -> (TempDir, Installation, FixtureSource) {
 
 #[cfg(target_os = "linux")]
 #[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
-fn appimage(root: &Path) -> (PathBuf, VelopackLocatorConfig) {
-    let image = root.join("bae.AppImage");
+fn appimage(root: &Path, distribution: Distribution) -> (PathBuf, VelopackLocatorConfig) {
+    let name = distribution.edition.name();
+    let image = root.join(format!("{name}.AppImage"));
     File::create(&image).unwrap();
-    let exe = root.join("mount/usr/bin/bae");
+    let exe = root.join("mount/usr/bin").join(name);
     let locator =
         super::installation::linux_locator(&exe, Some(image.as_os_str())).unwrap().unwrap();
-    installation_files(&locator, distribution());
+    installation_files(&locator, distribution);
     File::create(&exe).unwrap();
     (exe, locator)
 }
@@ -326,48 +333,55 @@ fn update_service(
     service
 }
 
+const EDITIONS: [Edition; 2] = [Edition::Bae, Edition::Baeium];
+
 #[test]
 #[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
 fn windows_installed_copy_stages_and_portable_copy_uses_manual_downloads() {
     use super::installation::windows_root;
 
-    let root = tempfile::tempdir().unwrap();
-    let current = root.path().join("current");
-    let exe = current.join("bae.exe");
-    let installed_root = windows_root(&exe).unwrap().unwrap();
-    let locator = VelopackLocatorConfig {
-        RootAppDir: installed_root.to_owned(),
-        UpdateExePath: installed_root.join("Update.exe"),
-        PackagesDir: installed_root.join("packages"),
-        ManifestPath: current.join("sq.version"),
-        CurrentBinaryDir: current,
-        IsPortable: false,
-    };
-    let distribution = Distribution { edition: Edition::Bae, target: Target::WindowsX64 };
-    installation_files(&locator, distribution);
-    File::create(&exe).unwrap();
-    let Location::Automatic(installation) =
-        locate_fixture(root.path(), distribution, &exe, locator.clone())
-    else {
-        panic!("expected automatic updates for an installed Windows copy");
-    };
-    let source = package_source(distribution, &manifest(distribution, UPDATE));
-    assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap(),
-        Check::Ready(_)
-    ));
+    for edition in EDITIONS {
+        for target in [Target::WindowsX64, Target::WindowsArm64] {
+            let distribution = Distribution { edition, target };
+            let root = tempfile::tempdir().unwrap();
+            let current = root.path().join("current");
+            let exe = current.join(format!("{}.exe", edition.name()));
+            let installed_root = windows_root(&exe).unwrap().unwrap();
+            let locator = VelopackLocatorConfig {
+                RootAppDir: installed_root.to_owned(),
+                UpdateExePath: installed_root.join("Update.exe"),
+                PackagesDir: installed_root.join("packages"),
+                ManifestPath: current.join("sq.version"),
+                CurrentBinaryDir: current,
+                IsPortable: false,
+            };
+            installation_files(&locator, distribution);
+            File::create(&exe).unwrap();
+            let Location::Automatic(installation) =
+                locate_fixture(root.path(), distribution, &exe, locator.clone())
+            else {
+                panic!("expected automatic updates for an installed Windows copy");
+            };
+            let source = package_source(distribution, &manifest(distribution, UPDATE));
+            assert!(matches!(
+                stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {})
+                    .unwrap(),
+                Check::Ready(_)
+            ));
 
-    assert!(matches!(
-        locate_fixture(
-            root.path(),
-            distribution,
-            &exe,
-            VelopackLocatorConfig { IsPortable: true, ..locator },
-        ),
-        Location::Manual
-    ));
-    File::create(root.path().join(".portable")).unwrap();
-    assert!(windows_root(&root.path().join("bae.exe")).unwrap().is_none());
+            assert!(matches!(
+                locate_fixture(
+                    root.path(),
+                    distribution,
+                    &exe,
+                    VelopackLocatorConfig { IsPortable: true, ..locator },
+                ),
+                Location::Manual
+            ));
+            File::create(root.path().join(".portable")).unwrap();
+            assert!(windows_root(&root.path().join("bae.exe")).unwrap().is_none());
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -376,23 +390,31 @@ fn windows_installed_copy_stages_and_portable_copy_uses_manual_downloads() {
 fn appimage_stages_in_private_storage_when_replaceable() {
     use std::os::unix::fs::PermissionsExt;
 
-    let root = tempfile::tempdir().unwrap();
-    let (exe, locator) = appimage(root.path());
-    let distribution = distribution();
-    let Location::Automatic(installation) =
-        locate_fixture(root.path(), distribution, &exe, locator.clone())
-    else {
-        panic!("expected automatic updates for a user-writable AppImage");
-    };
-    assert_eq!(installation.locator.PackagesDir, root.path().join("updates"));
-    let source = package_source(distribution, &manifest(distribution, UPDATE));
-    assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap(),
-        Check::Ready(_)
-    ));
+    for edition in EDITIONS {
+        for target in [Target::LinuxX64, Target::LinuxArm64] {
+            let distribution = Distribution { edition, target };
+            let root = tempfile::tempdir().unwrap();
+            let (exe, locator) = appimage(root.path(), distribution);
+            let Location::Automatic(installation) =
+                locate_fixture(root.path(), distribution, &exe, locator.clone())
+            else {
+                panic!("expected automatic updates for a user-writable AppImage");
+            };
+            assert_eq!(installation.locator.PackagesDir, root.path().join("updates"));
+            let source = package_source(distribution, &manifest(distribution, UPDATE));
+            assert!(matches!(
+                stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {})
+                    .unwrap(),
+                Check::Ready(_)
+            ));
 
-    fs::set_permissions(&locator.RootAppDir, fs::Permissions::from_mode(0o500)).unwrap();
-    assert!(matches!(locate_fixture(root.path(), distribution, &exe, locator), Location::Manual));
+            fs::set_permissions(&locator.RootAppDir, fs::Permissions::from_mode(0o500)).unwrap();
+            assert!(matches!(
+                locate_fixture(root.path(), distribution, &exe, locator),
+                Location::Manual
+            ));
+        }
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -402,7 +424,7 @@ fn appimage_location_requires_the_image_and_packaged_layout() {
     use super::installation::linux_locator;
 
     let root = tempfile::tempdir().unwrap();
-    let (exe, locator) = appimage(root.path());
+    let (exe, locator) = appimage(root.path(), distribution());
     assert!(linux_locator(&exe, None).unwrap().is_none());
     assert!(matches!(
         linux_locator(&exe, Some(std::ffi::OsStr::new("relative.AppImage"))),
@@ -903,7 +925,7 @@ fn a_release_bae_cannot_replace_opens_the_release_page() {
     ));
     let keyed = ReleaseBuild { public_key: Some("fixture"), ..build };
     assert!(matches!(
-        UpdateSupport::detect_on(Some(keyed), "linux", "aarch64"),
+        UpdateSupport::detect_on(Some(keyed), "linux", "riscv64"),
         UpdateSupport::ReleasePage(_)
     ));
     let copy = ReleaseCopy { edition: Edition::Bae, os: "windows", cpu: "x86_64" };

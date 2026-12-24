@@ -39,8 +39,8 @@ impl Installation {
         os: &str,
         cpu: &str,
     ) -> Result<Location, UpdateError> {
-        // A release from GitHub has no update key, and the platforms it builds beyond these have no
-        // update feed.
+        // A release with no update key, and one for a system or CPU with no update feed, is one that
+        // bae does not replace.
         let (Some(key), Some(target)) = (build.public_key, compiled_target(os, cpu)) else {
             return Ok(Location::Manual);
         };
@@ -82,7 +82,7 @@ impl Installation {
         let manifest = locator.load_manifest()?;
         check_manifest(distribution, &version, &manifest)?;
         require_file(&locator.UpdateExePath)?;
-        let declared = locator.CurrentBinaryDir.join(&manifest.main_exe).canonicalize()?;
+        let declared = locator.CurrentBinaryDir.join(distribution.program()).canonicalize()?;
         if executable != declared {
             return Err(config(
                 "The running executable differs from the installed update manifest",
@@ -126,10 +126,17 @@ pub(super) fn check_manifest(
     version: &Version,
     manifest: &Manifest,
 ) -> Result<(), UpdateError> {
-    let (os, cpu, executable) = match distribution.target {
-        Target::WindowsX64 => ("win", "x64", "bae.exe"),
-        Target::WindowsArm64 => ("win", "arm64", "bae.exe"),
-        Target::LinuxX64 => ("linux", "x64", "bae"),
+    let (os, cpu) = match distribution.target {
+        Target::WindowsX64 => ("win", "x64"),
+        Target::WindowsArm64 => ("win", "arm64"),
+        Target::LinuxX64 => ("linux", "x64"),
+        Target::LinuxArm64 => ("linux", "arm64"),
+    };
+    // vpk writes the program's path from the root of the folder it packs. Windows packs the
+    // program's folder, and Linux an AppDir, whose usr/bin/ has the program.
+    let executable = match distribution.target {
+        Target::WindowsX64 | Target::WindowsArm64 => distribution.program(),
+        Target::LinuxX64 | Target::LinuxArm64 => format!("usr/bin/{}", distribution.program()),
     };
     if manifest.id != distribution.edition.name()
         || manifest.version != *version
@@ -152,6 +159,7 @@ fn compiled_target(os: &str, cpu: &str) -> Option<Target> {
         ("windows", "x86_64") => Some(Target::WindowsX64),
         ("windows", "aarch64") => Some(Target::WindowsArm64),
         ("linux", "x86_64") => Some(Target::LinuxX64),
+        ("linux", "aarch64") => Some(Target::LinuxArm64),
         _ => None,
     }
 }
@@ -201,9 +209,11 @@ fn replaceable(target: Target, locator: &VelopackLocatorConfig) -> Result<bool, 
     match target {
         Target::WindowsX64 | Target::WindowsArm64 => Ok(!locator.IsPortable),
         #[cfg(target_os = "linux")]
-        Target::LinuxX64 => linux_replaceable(&locator.RootAppDir),
+        Target::LinuxX64 | Target::LinuxArm64 => linux_replaceable(&locator.RootAppDir),
         #[cfg(windows)]
-        Target::LinuxX64 => Err(config("This platform cannot replace an AppImage")),
+        Target::LinuxX64 | Target::LinuxArm64 => {
+            Err(config("This platform cannot replace an AppImage"))
+        }
     }
 }
 
