@@ -813,7 +813,7 @@ impl Presentations {
                 let covered = self.open[index + 1..].iter().any(Presented::modal);
                 let theme = self.theme.read(cx).theme();
                 let face = (request.face)(covered, window, cx);
-                layer.child(modal_overlay(face, theme, request.scrim && first))
+                layer.child(modal_overlay(face, theme, request.scrim && first, window))
             }
             Face::Alert(alert) => {
                 let dimmed = alert.request.scrim && first;

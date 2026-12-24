@@ -8,46 +8,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::Control,
     focus::{CloseWindow, ToggleWindowMaximized},
-    ButtonAction, GpuiDivider,
+    ButtonAction, GpuiDivider, WindowFrame,
 };
 use gpui::{
-    deferred, div, prelude::FluentBuilder, px, AnyElement, AnyView, App, CursorStyle, Decorations,
-    Deferred, Div, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, ResizeEdge, Styled, Tiling, Window, WindowControlArea,
+    deferred, div, prelude::FluentBuilder, px, AnyElement, AnyView, App, CursorStyle, Deferred,
+    Div, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels,
+    ResizeEdge, Styled, Tiling, Window, WindowControlArea,
 };
 
 use crate::{title_trailing::TitleTrailing, GpuiIconButton, IconButtonLook, SearchFieldPlace};
-
-#[derive(Clone, Copy)]
-pub enum WindowFrame {
-    Server,
-    Client { maximized: bool, tiling: Tiling, resizable: bool, minimizable: bool },
-}
-
-impl WindowFrame {
-    pub fn for_window(window: &Window) -> Self {
-        if window.is_fullscreen() {
-            return Self::Server;
-        }
-        let tiling = match window.window_decorations() {
-            Decorations::Client { tiling } => tiling,
-            Decorations::Server if cfg!(target_os = "windows") => Tiling::default(),
-            Decorations::Server => return Self::Server,
-        };
-        Self::Client {
-            maximized: window.is_maximized(),
-            tiling,
-            resizable: window.is_resizable(),
-            minimizable: window.is_minimizable(),
-        }
-    }
-
-    /// Whether the app rounds the window's corners: it draws the frame, and the window is not
-    /// maximized. A part that paints into a corner rounds that corner of what it paints.
-    pub fn rounds_corners(self) -> bool {
-        matches!(self, Self::Client { maximized: false, .. })
-    }
-}
 
 /// The frame and keyboard focus for one window.
 pub struct GpuiWindow {

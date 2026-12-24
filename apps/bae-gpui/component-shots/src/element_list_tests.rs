@@ -161,7 +161,7 @@ fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
         theme,
         dimmed: false,
     };
-    preview_window(cx).child(modal_overlay(sheet, theme, true)).into_any_element()
+    preview_window(cx).child(modal_overlay(sheet, theme, true, window)).into_any_element()
 }
 
 #[test]

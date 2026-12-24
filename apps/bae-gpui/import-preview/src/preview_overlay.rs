@@ -153,7 +153,7 @@ impl Render for GpuiPreviewOverlay {
         // sheet nor a seek let go beside it is a click beside the sheet.
         let face = div().occlude().child(self.sheet(name.into(), is_playing, cx));
         let audio = self.audio.clone();
-        let overlay = modal_overlay(face, theme, true)
+        let overlay = modal_overlay(face, theme, true, window)
             .id("preview-scrim")
             .debug_selector(|| "preview-scrim".into())
             .track_focus(&self.focus)

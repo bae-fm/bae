@@ -186,7 +186,7 @@ impl RenderOnce for GpuiAlert {
                 }
             });
         let panel = ControlElement::modal(panel).observed(panel_semantics, cx);
-        modal_overlay(panel, theme, self.dimmed)
+        modal_overlay(panel, theme, self.dimmed, window)
     }
 }
 

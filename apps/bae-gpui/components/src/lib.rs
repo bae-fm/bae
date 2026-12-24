@@ -89,6 +89,8 @@ pub use arc::paint_arc;
 pub use artwork::{Artwork, ArtworkMask, ArtworkShadow};
 pub use avatar::Avatar;
 pub use back_button::GpuiBackButton;
+/// `GpuiWindow` draws the frame this names, so it is part of this crate's window.
+pub use bae_gpui_bae_kit_views::WindowFrame;
 pub use balanced_text::{wrapped_text, GpuiBalancedText, WrappedText};
 pub use clock_label::{clock_color, clock_label, clock_words, measure_clock};
 pub use close_button::GpuiCloseButton;
@@ -163,5 +165,5 @@ pub use thumbnail_strip::GpuiThumbnailStrip;
 pub use title_trailing::SearchFieldPlace;
 pub use token::GpuiToken;
 pub use usage_key::GpuiUsageKey;
-pub use window::{GpuiWindow, TitledToolbar, WindowFrame, WindowToolbar};
+pub use window::{GpuiWindow, TitledToolbar, WindowToolbar};
 pub use write_queue::WriteQueue;

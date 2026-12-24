@@ -65,6 +65,7 @@ mod ticking_label;
 pub mod track_row_bounds;
 mod virtual_rows;
 mod visible_positions;
+mod window_frame;
 
 pub use accent_picker::GpuiAccentPicker;
 pub use alert::{AlertButtonRole, GpuiAlert, GpuiAlertButton};
@@ -133,6 +134,7 @@ pub use text_width::{line_width, shaped_width};
 pub use ticking_label::TickingLabel;
 pub use virtual_rows::VirtualRows;
 pub use visible_positions::{VisibleData, VisiblePositions};
+pub use window_frame::WindowFrame;
 
 #[cfg(debug_assertions)]
 pub mod test_work;

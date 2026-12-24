@@ -2,7 +2,10 @@ use bae_gpui_bae_kit::theme::ThemeSpace;
 use bae_gpui_bae_kit_views::modal_overlay;
 use bae_gpui_components::{GpuiSheet, GpuiWindow, SheetHeading, SheetLayout, WindowFrame};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, App, Div, IntoElement, ParentElement, Styled, Tiling};
+use gpui::{
+    div, px, AnyWindowHandle, App, Decorations, Div, HeadlessAppContext, IntoElement,
+    ParentElement, Styled, Tiling,
+};
 
 use crate::{
     gpui_sheet_footer::footer,
@@ -10,22 +13,22 @@ use crate::{
 };
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
-    component("gpui.component.sheet.default", |_, cx| {
+    component("gpui.component.sheet.default", |window, cx| {
         let sheet = cloud_home(cx);
         let theme = sheet.theme;
-        preview_window(cx).child(modal_overlay(sheet, theme, true)).into_any_element()
+        preview_window(cx).child(modal_overlay(sheet, theme, true, window)).into_any_element()
     }),
-    component("gpui.component.sheet.large", |_, cx| {
+    component("gpui.component.sheet.large", |window, cx| {
         let sheet = large_sheet(false, cx);
         let theme = sheet.theme;
-        preview_window(cx).child(modal_overlay(sheet, theme, true)).into_any_element()
+        preview_window(cx).child(modal_overlay(sheet, theme, true, window)).into_any_element()
     }),
-    component("gpui.component.sheet.nested", |_, cx| {
+    component("gpui.component.sheet.nested", |window, cx| {
         let parent = large_sheet(true, cx);
         let theme = parent.theme;
         preview_window(cx)
-            .child(modal_overlay(parent, theme, true))
-            .child(modal_overlay(cloud_home(cx), theme, false))
+            .child(modal_overlay(parent, theme, true, window))
+            .child(modal_overlay(cloud_home(cx), theme, false, window))
             .into_any_element()
     }),
     component("gpui.component.sheet.without-scrim", |_, cx| {
@@ -80,4 +83,14 @@ pub(super) fn preview_window(cx: &App) -> Div {
         &look.strings(),
         cx,
     )
+}
+
+/// Settle a shot over [`preview_window`], whose window draws its own frame, so that what covers
+/// the whole window rounds its corners as the frame does.
+pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
+    cx.simulate_window_decorations_change(
+        window,
+        Decorations::Client { tiling: Tiling::default() },
+    );
+    super::storage_preview::settle_with_transfers(cx, window)
 }

@@ -1,14 +1,20 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor};
 use gpui::{
     div, prelude::FluentBuilder, px, BoxShadow, Div, InteractiveElement, IntoElement,
-    ParentElement, Styled,
+    ParentElement, Styled, Window,
 };
 
-use crate::css_shadow::css_shadow;
+use crate::{css_shadow::css_shadow, window_frame::WindowFrame};
 
 /// Center a modal face over its window and keep pointer input off the window below it.
-pub fn modal_overlay(face: impl IntoElement, theme: GpuiTheme, scrim: bool) -> Div {
-    div()
+pub fn modal_overlay(
+    face: impl IntoElement,
+    theme: GpuiTheme,
+    scrim: bool,
+    window: &Window,
+) -> Div {
+    WindowFrame::for_window(window)
+        .round(div())
         .absolute()
         .inset_0()
         .occlude()

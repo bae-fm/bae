@@ -20,7 +20,7 @@ use crate::{
     control::Control,
     face_shadow, modal_overlay,
     shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest,
+    ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest, WindowFrame,
 };
 
 const CARD_WIDTH: Pixels = px(500.);
@@ -103,13 +103,16 @@ impl GpuiSidePause {
         let theme = card.read(cx).theme.clone();
         let card = card.clone();
         SheetRequest {
-            face: Rc::new(move |covered, _, cx| {
+            face: Rc::new(move |covered, window, cx| {
                 let scrim = theme.read(cx).theme().color(GpuiThemeColor::SCRIM);
+                let frame = WindowFrame::for_window(window);
                 div()
                     .size_full()
                     .relative()
                     .child(card.clone())
-                    .when(covered, |face| face.child(div().absolute().inset_0().bg(scrim)))
+                    .when(covered, |face| {
+                        face.child(frame.round(div()).absolute().inset_0().bg(scrim))
+                    })
                     .into_any_element()
             }),
             focus,
@@ -239,7 +242,7 @@ impl Render for GpuiSidePause {
             card.answer(false, window, cx);
         });
         // The board sets the card at the top of the window, not in its middle.
-        modal_overlay(self.card(theme, cx), theme, true)
+        modal_overlay(self.card(theme, cx), theme, true, window)
             .items_start()
             .id("side-pause-scrim")
             .debug_selector(|| "side-pause-scrim".into())

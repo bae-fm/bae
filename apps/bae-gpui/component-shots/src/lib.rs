@@ -787,6 +787,10 @@ mod scenes {
             super::gpui_import_images::settle
         } else if scene.name.starts_with("gpui.component.import-row.") {
             super::gpui_import_row::settle
+        } else if scene.name.starts_with("gpui.component.sheet.")
+            || scene.name.starts_with("gpui.component.alert.")
+        {
+            super::gpui_sheet::settle
         } else {
             super::storage_preview::settle_with_transfers
         };

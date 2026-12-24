@@ -84,7 +84,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
             })
             .into_any_element()
     }),
-    component("gpui.component.alert.over-a-sheet", |_, cx| {
+    component("gpui.component.alert.over-a-sheet", |window, cx| {
         let theme = BaeShotLook::COMPONENT.theme();
         let sheet = GpuiSheet {
             width: px(600.),
@@ -95,7 +95,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
             dimmed: true,
         };
         preview_window(cx)
-            .child(modal_overlay(sheet, theme, true))
+            .child(modal_overlay(sheet, theme, true, window))
             .child(GpuiAlert {
                 theme,
                 title: TITLE.into(),
