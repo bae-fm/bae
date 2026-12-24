@@ -4,9 +4,9 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::stage::theme;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverSelection, BridgeError,
-    BridgeListRows, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeTrackTableSide, RecordingBugReporter,
+    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeError, BridgeListRows,
+    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeTrackTableSide,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     album_search_rows, ImageStore, ImportAnswer, PersonReads, ReleaseEditing, ReleaseFormChange,
@@ -23,7 +23,8 @@ use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{
     AlbumSearchServices, CatalogSearchParts, FindOnlineWindow, GpuiAlbumEdit,
-    GpuiReleaseEditorView, PeoplePickerServices, ReleaseEditServices, SavedReleaseEditorParts,
+    GpuiReleaseEditorView, PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices,
+    SavedReleaseEditorParts,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, settings_navigation::SettingsNavigation, ui_store::UiStore,
@@ -277,11 +278,14 @@ impl SavedEditor {
                         galleries.open(&line, "subscribe_release_gallery", request)
                     })
                 };
-                let change_cover = {
+                let cover_writes = {
                     let line = line.clone();
-                    Rc::new(move |release: String, selection: BridgeCoverSelection| {
-                        held(&line, "change_cover", format!("{release}, {selection:?}"))
-                    })
+                    ReleaseCoverWrites::new(
+                        move |release, selection| {
+                            held(&line, "change_cover", format!("{release}, {selection:?}"))
+                        },
+                        cx,
+                    )
                 };
                 let read_document = {
                     let line = line.clone();
@@ -305,7 +309,7 @@ impl SavedEditor {
                     images,
                     covers,
                     gallery,
-                    change_cover,
+                    cover_writes,
                     read_document,
                     open_record: Rc::new(|_, _, _| panic!("no record opens")),
                     play_track: Rc::new(|_, _, _| panic!("nothing plays")),

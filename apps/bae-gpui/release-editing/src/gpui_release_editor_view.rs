@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeCoverSelection, BridgeError,
-    BridgePressingLink, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeError, BridgePressingLink,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest,
 };
 use bae_gpui_bae_kit_services::{
     send_command, CommandAnswer, ImageCore, ImageStore, ImportAnswer, KeyedDetailQuery,
@@ -31,7 +31,7 @@ use crate::{
     drop_tracks_confirmation::drop_tracks_confirmation,
     release_editor_catalog_search::{CatalogSearchHost, ReleaseEditorCatalogSearch},
     AlbumSearchServices, AuditionActions, CatalogSearchParts, CoverWellCommands, GpuiReleaseEditor,
-    ImportImageList, LinkedRecords, PeoplePickerServices, ReleaseEditServices,
+    ImportImageList, LinkedRecords, PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices,
     ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
     ReleaseFieldWriter, ReleaseFieldsSetup, ReleaseFormCommand, ReleaseMetadataCommand,
     ReleaseMetadataEditSession, ReleaseSave, ReleaseSaveRow, ReleaseSessionChange,
@@ -61,8 +61,7 @@ pub struct SavedReleaseEditorParts<E, I: Importer, S, H: ImageCore> {
     pub images: ImageStore<H>,
     pub covers: CoverServices<H>,
     pub gallery: ReleaseGalleryOpen,
-    /// Writes the picked cover to the release, which is named first.
-    pub change_cover: Rc<dyn Fn(String, BridgeCoverSelection) -> ImportAnswer<()>>,
+    pub cover_writes: ReleaseCoverWrites,
     /// Reads a document of the release: the release, then the file.
     pub read_document: Rc<dyn Fn(String, String) -> ImportAnswer<String>>,
     pub open_record: OpenRecord,
@@ -86,7 +85,7 @@ struct Calls<I: Importer, H: ImageCore> {
     theme: Entity<GpuiWindowTheme>,
     covers: CoverServices<H>,
     gallery: ReleaseGalleryOpen,
-    change_cover: Rc<dyn Fn(String, BridgeCoverSelection) -> ImportAnswer<()>>,
+    cover_writes: ReleaseCoverWrites,
     read_document: Rc<dyn Fn(String, String) -> ImportAnswer<String>>,
     open_record: OpenRecord,
     play_track: Rc<dyn Fn(String, String, &mut App)>,
@@ -141,7 +140,7 @@ where
             images,
             covers,
             gallery,
-            change_cover,
+            cover_writes,
             read_document,
             open_record,
             play_track,
@@ -177,7 +176,7 @@ where
             theme,
             covers,
             gallery,
-            change_cover,
+            cover_writes,
             read_document,
             open_record,
             play_track,
@@ -561,8 +560,8 @@ where
             );
         });
         let save = {
-            let change_cover = self.calls.change_cover.clone();
-            Rc::new(move |selection| change_cover(release.clone(), selection))
+            let cover_writes = self.calls.cover_writes.clone();
+            Rc::new(move |selection| cover_writes.change_cover(release.clone(), selection))
         };
         let parts =
             CoverSheetParts { owner, refresh, find_release: Some(find_release), opens_on, save };

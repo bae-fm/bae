@@ -21,6 +21,7 @@ mod inline_field_height_tests;
 mod inline_field_width_tests;
 mod inline_field_writes_tests;
 mod people_fixtures;
+mod release_cover_writes_tests;
 mod release_editor_interaction_tests;
 mod release_editor_interaction_tests_cue;
 mod release_editor_interaction_tests_form;

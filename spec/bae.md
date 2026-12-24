@@ -3836,13 +3836,11 @@ Windows and Linux, the sheet's picker saves one picture at a time: its *Done*
 and Esc wait for the save, a save that goes through closes it, and one that
 fails leaves the picture in the preview with the reason under it. Closing the
 window or the screen under the picker leaves that save running, and one that
-fails after the picker closed shows why in an alert. On the Mac, the app saves
-one release's covers,
-and one candidate's, one at a time in the order the person picked them, so a
-later pick is the cover even when an earlier one takes longer to download. On
-the Mac,
-the release editor's cover opens the *Change cover*
-sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
+fails after the picker closed shows why in an alert. The app saves one
+release's covers one at a time in the order the person picked them, so a later
+pick is the cover even when an earlier one takes longer to download. The Mac
+saves one candidate's covers in the same way. On the Mac, the release
+editor's cover opens the *Change cover* sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 On Windows and Linux, a sheet whose first read of the gallery fails says why in
 the gallery's place, with *Details* and, where reading again can help, *Retry*.
 A later read that fails says why under the preview, with its own *Details* and

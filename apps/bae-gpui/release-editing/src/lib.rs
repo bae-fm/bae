@@ -64,6 +64,7 @@ mod pressing_words;
 mod release_area_picker;
 mod release_card;
 mod release_cover_well;
+mod release_cover_writes;
 mod release_editor_catalog_search;
 mod release_editor_content;
 mod release_fields;
@@ -162,6 +163,7 @@ pub use release_card::GpuiReleaseCard;
 pub use release_cover_well::{
     CoverWellActions, CoverWellCommands, DropPicture, ReleaseCoverWell, ReleaseMetadataLayout,
 };
+pub use release_cover_writes::ReleaseCoverWrites;
 pub use release_editor_catalog_search::CatalogSearchParts;
 pub use release_editor_content::{
     ImportCommitControls, ImportDestinationChoice, LinkedRecords, ReleaseEditorActionRow,
