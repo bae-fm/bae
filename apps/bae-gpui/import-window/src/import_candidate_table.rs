@@ -9,7 +9,7 @@
 //! The table says what the person picks with a press, an arrow key or Select All, and whoever
 //! shows it edits the selection.
 
-use std::{collections::HashMap, ops::Range};
+use std::{collections::HashMap, future::Future, ops::Range, pin::Pin};
 
 use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
@@ -23,8 +23,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_form_fields::edit_actions;
 use bae_gpui_services::{
     import_list_slot::{
-        candidate_key, ImportListPlace, ImportListRelease, ImportListScroll, ImportListSlot,
-        ImportRows,
+        candidate_key, ImportListExtension, ImportListPlace, ImportListRelease, ImportListScroll,
+        ImportListSlot, ImportRows,
     },
     import_selection::SelectionGesture,
 };
@@ -66,8 +66,26 @@ struct DrawnRelease {
 pub enum ImportListGesture {
     /// The release at `key`, by a press or an arrow key.
     Pick { key: Vec<u8>, gesture: SelectionGesture },
+    /// `range`, the releases from the selection's anchor to the one at `key`, by an arrow key
+    /// with Shift.
+    Extend { key: Vec<u8>, range: ImportKeys },
     /// Every release the list shows.
     SelectAll,
+}
+
+/// What core answered the read of an arrow key.
+enum KeyAnswer {
+    /// The release the key picks.
+    Move(ImportListRelease),
+    /// What a press with Shift selects.
+    Extend(ImportListExtension),
+}
+
+type KeyRead = Pin<Box<dyn Future<Output = Option<KeyAnswer>>>>;
+
+/// `read`, answering what `answer` makes of what it found.
+fn key_read<Found: 'static>(read: Task<Option<Found>>, answer: fn(Found) -> KeyAnswer) -> KeyRead {
+    Box::pin(async move { read.await.map(answer) })
 }
 
 pub struct ImportCandidateTable<H> {
@@ -381,35 +399,46 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             return;
         }
         let top = self.list.logical_scroll_top().item_ix;
-        let Some(found) =
-            self.slot.update(cx, |slot, cx| slot.release_beside(top, !press.down, cx))
-        else {
+        let upward = !press.down;
+        let Some(answer) = self.slot.update(cx, |slot, cx| {
+            if press.extend {
+                Some(key_read(slot.extend_beside(top, upward, cx)?, KeyAnswer::Extend))
+            } else {
+                Some(key_read(slot.release_beside(top, upward, cx)?, KeyAnswer::Move))
+            }
+        }) else {
             return;
         };
         self.slot.update(cx, ImportListSlot::cancel_reveal);
-        let gesture =
-            if press.extend { SelectionGesture::Extend } else { SelectionGesture::Replace };
-        let read =
-            cx.spawn_in(window, async move |table, cx| {
-                let found = found.await;
-                drop(table.update_in(cx, |table, window, cx| {
-                    table.finish_step(found, gesture, window, cx)
-                }));
-            });
+        let read = cx.spawn_in(window, async move |table, cx| {
+            let answer = answer.await;
+            drop(table.update_in(cx, |table, window, cx| table.finish_step(answer, window, cx)));
+        });
         self.stepping = Some(KeyStep::new(read));
     }
 
-    /// Take the answer to the step's read: pick its release, then step from there for the press
-    /// that waited. A read with no release drops that press.
+    /// Take the answer to the step's read: pick its release, with Shift over the range the read
+    /// answered, then step from there for the press that waited. A read with no release drops
+    /// that press.
     fn finish_step(
         &mut self,
-        found: Option<ImportListRelease>,
-        gesture: SelectionGesture,
+        answer: Option<KeyAnswer>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let waiting = self.stepping.take().and_then(KeyStep::into_waiting);
-        let Some(release) = found else { return };
+        let Some(answer) = answer else { return };
+        let (release, gesture) = match answer {
+            KeyAnswer::Move(release) => {
+                let key = release.candidate_key.clone();
+                let gesture = SelectionGesture::Replace;
+                (release, ImportListGesture::Pick { key, gesture })
+            }
+            KeyAnswer::Extend(ImportListExtension { release, range }) => {
+                let key = release.candidate_key.clone();
+                (release, ImportListGesture::Extend { key, range })
+            }
+        };
         self.step_to(release, gesture, window, cx);
         if let Some(press) = waiting {
             // The pick reaches the selection after this update, and the next step moves from it.
@@ -421,7 +450,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     fn step_to(
         &mut self,
         release: ImportListRelease,
-        gesture: SelectionGesture,
+        gesture: ImportListGesture,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -429,7 +458,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let focus = self.focus_of(&key, cx);
         window.focus(&focus, cx);
         self.list.scroll_to_reveal_item(position);
-        cx.emit(ImportListGesture::Pick { key, gesture });
+        cx.emit(gesture);
         cx.notify();
     }
 

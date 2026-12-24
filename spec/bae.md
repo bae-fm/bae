@@ -2722,11 +2722,14 @@ release in view. On macOS, Windows and Linux a held arrow key moves the
 selection as fast as the list answers: a press that arrives while the list
 still finds the release for the press before it waits, in place of any press
 that waited already. A click, Select All or a scroll by the person drops the presses that
-have not moved the selection yet. On Windows and Linux a Shift gesture moves
+have not moved the selection yet. On Windows and Linux a Shift-click moves
 the release picked last at once and selects its range once the list has read
-it. A Shift gesture made while the list still reads a range does not stop that
+it. A Shift-click made while the list still reads a range does not stop that
 read: the list selects that range, then reads the range to the release picked
-last. On Windows and Linux Tab reaches the list's releases as one stop, ahead of
+last. There Shift with an arrow key reads the release it picks and the range to
+it together, then moves the release picked last and selects the range at once,
+in place of a range the list still reads for a Shift-click. On Windows and
+Linux Tab reaches the list's releases as one stop, ahead of
 the group headers' buttons: the release the person picked last while its row is
 on screen, and otherwise the list as a whole. Tab and Shift-Tab move on from
 any release as they do from that stop.
@@ -9214,11 +9217,14 @@ press before it waits, in place of any press that waited already. A click,
 Select All, a scroll by the person or another sort, search or filter drops the
 presses that have not moved the selection yet. On Windows and Linux a Shift
 gesture selects from the release the person picked last without Shift, or
-selects only its own release when they picked none. It moves the release
-picked last at once and selects its range once the list has read it. A Shift
-gesture made while the list still reads a range does not stop that read: the
-list selects that range, then reads the range to the release picked last. On
-Windows and Linux the Menu key and Shift-F10 scroll the list to show the
+selects only its own release when they picked none. A Shift-click moves the
+release picked last at once and selects its range once the list has read it. A
+Shift-click made while the list still reads a range does not stop that read:
+the list selects that range, then reads the range to the release picked last.
+Shift with an arrow key reads the release it picks and the range to it
+together, then moves the release picked last and selects the range at once, in
+place of a range the list still reads for a Shift-click. On Windows and Linux
+the Menu key and Shift-F10 scroll the list to show the
 release picked last and open its menu under its row. When the person picked
 none, they open the menu of the first release in view. When the list doesn't
 show the release picked last, they open no menu. Pressed while the list still

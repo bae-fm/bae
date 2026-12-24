@@ -1,9 +1,9 @@
 use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_bridge_transfers::{
-    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageListRelease, BridgeStorageRow,
-    BridgeStorageSelection, BridgeTransfers, BridgeTransfersList, BridgeTransfersListCountExtra,
-    BridgeUploadQueueRun,
+    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeStorageListExtension,
+    BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection, BridgeTransfers,
+    BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort, BugReporter,
@@ -21,6 +21,9 @@ type StorageListQueries = BridgeListQueries<BridgeStorageRow, BridgeTransfersLis
 type Answer<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>>>>;
 type Ids = Answer<Vec<String>>;
 type Beside = Answer<Option<BridgeStorageListRelease>>;
+type Extension = Answer<Option<BridgeStorageListExtension>>;
+type ExtendBeside =
+    Box<dyn Fn(StorageListRequest, Vec<String>, Option<String>, u64, bool) -> Extension>;
 type Position = Answer<Option<u64>>;
 type OpenQueue<T> = Box<dyn Fn() -> Arc<PulledValues<Option<T>>>>;
 type SelectIds = Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>;
@@ -51,6 +54,9 @@ pub struct StorageManagerReads {
     /// The release an arrow key picks: the request, the releases to move from, the position of
     /// the first row on screen and whether the key goes up.
     pub release_beside: Box<dyn Fn(StorageListRequest, Vec<String>, u64, bool) -> Beside>,
+    /// What a Shift press of an arrow key selects: `release_beside`'s release, and the releases
+    /// from the anchor, the third argument, to it.
+    pub extend_beside: ExtendBeside,
     /// Where the list under the request shows a release.
     pub release_position: Box<dyn Fn(StorageListRequest, String) -> Position>,
     pub ids: Box<dyn Fn(BridgeStorageFilter, String) -> Ids>,
@@ -65,6 +71,7 @@ impl StorageManagerReads {
         let selection = transfers.clone();
         let between = transfers.clone();
         let beside = transfers.clone();
+        let extension = transfers.clone();
         let position = transfers.clone();
         let ids = transfers.clone();
         let uploads = transfers.clone();
@@ -105,6 +112,17 @@ impl StorageManagerReads {
                     request.filter,
                     request.search,
                     releases,
+                    top,
+                    upward,
+                ))
+            }),
+            extend_beside: Box::new(move |request, releases, anchor, top, upward| {
+                Box::pin(extension.clone().storage_extend_beside(
+                    request.sort,
+                    request.filter,
+                    request.search,
+                    releases,
+                    anchor,
                     top,
                     upward,
                 ))
@@ -171,10 +189,10 @@ impl Picked {
 enum IdsRead {
     /// Select All's.
     All { _read: Task<()> },
-    /// A Shift gesture's range.
+    /// A Shift-click's range.
     Range {
         _read: Task<()>,
-        /// The newest release a later Shift gesture reached while the read ran.
+        /// The newest release a later Shift-click reached while the read ran.
         next: Option<String>,
     },
 }
@@ -347,8 +365,8 @@ impl StorageManagerStore {
         self.pick(Some(Picked::at(release)), releases, cx);
     }
 
-    /// A Shift gesture reached `release`: pick it, and select the releases from the anchor to it
-    /// once core lists them. While core still lists a range, the gesture's range waits for it.
+    /// A Shift-click reached `release`: pick it, and select the releases from the anchor to it
+    /// once core lists them. While core still lists a range, the click's range waits for it.
     pub fn extend_to(&mut self, release: String, cx: &mut Context<Self>) {
         let anchor = match &self.picked {
             Some(picked) => picked.anchor.clone(),
@@ -359,6 +377,22 @@ impl StorageManagerStore {
             Some(IdsRead::Range { next, .. }) => *next = Some(release),
             Some(IdsRead::All { .. }) | None => self.read_range(anchor, release, cx),
         }
+    }
+
+    /// Take what a Shift press of an arrow key read: pick its release, and select its range,
+    /// the releases from the anchor to it, in place of the selection.
+    pub fn take_extension(
+        &mut self,
+        extension: BridgeStorageListExtension,
+        cx: &mut Context<Self>,
+    ) {
+        let release = extension.release.release_id;
+        let anchor = match self.picked.take() {
+            Some(picked) => picked.anchor,
+            None => release.clone(),
+        };
+        let picked = Picked { cursor: release, anchor };
+        self.pick(Some(picked), extension.range.into_iter().collect(), cx);
     }
 
     pub fn select_all(&mut self, cx: &Context<Self>) {
@@ -407,6 +441,30 @@ impl StorageManagerStore {
         Some(self.counted_read(request, read, cx))
     }
 
+    /// Read what a Shift press of an arrow key selects: the release [`Self::release_beside`]
+    /// answers for the same arguments, and the releases to it from the one picked last without
+    /// Shift, or it alone when the person picked none. One read answers both, so they agree.
+    /// None, and a read that answers none, as for [`Self::release_beside`].
+    pub fn extend_beside(
+        &self,
+        releases: Vec<String>,
+        top: usize,
+        upward: bool,
+        cx: &Context<Self>,
+    ) -> Option<Task<Option<BridgeStorageListExtension>>> {
+        let request = self.answered_request(cx)?;
+        let anchor = self.picked.as_ref().map(|picked| picked.anchor.clone());
+        let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
+        let read = (self.reads.extend_beside)(
+            StorageListRequest::clone(&request),
+            releases,
+            anchor,
+            top,
+            upward,
+        );
+        Some(self.counted_read(request, read, cx))
+    }
+
     /// Read where the list shows `release`, for the Menu key. None while the list has not
     /// delivered the requested window. The read answers none when the list does not show the
     /// release, the list's request changed, or the read failed, which the store reports.
@@ -432,12 +490,12 @@ impl StorageManagerStore {
     }
 
     /// Run `read` of the list under `request`, counted until it answers.
-    fn counted_read(
+    fn counted_read<Found: 'static>(
         &self,
         request: Rc<StorageListRequest>,
-        read: Beside,
+        read: Answer<Option<Found>>,
         cx: &Context<Self>,
-    ) -> Task<Option<BridgeStorageListRelease>> {
+    ) -> Task<Option<Found>> {
         let found =
             counted_find(&self.unanswered, read, cx, |store, error, _| (store.on_error)(error));
         cx.spawn(async move |store, cx| {
@@ -465,7 +523,7 @@ impl StorageManagerStore {
     }
 
     /// Select the range from `anchor` to `end` once core lists it, then read the range to the
-    /// release a later Shift gesture reached meanwhile.
+    /// release a later Shift-click reached meanwhile.
     fn read_range(&mut self, anchor: String, end: String, cx: &Context<Self>) {
         let Some(request) = &self.request else { return };
         let request = StorageListRequest::clone(request);

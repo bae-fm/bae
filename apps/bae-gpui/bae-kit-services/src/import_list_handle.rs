@@ -1,8 +1,8 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeError, BridgeImportListCount, BridgeImportListItem,
-    BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
+    BridgeCandidateAction, BridgeError, BridgeImportListCount, BridgeImportListExtension,
+    BridgeImportListItem, BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
     BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
     BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
     BridgeSelectionSummary, BugReporter, ImportList,
@@ -31,6 +31,15 @@ type ReleaseBeside = Box<
         bool,
     ) -> ImportAnswer<Option<BridgeImportListRelease>>,
 >;
+type ExtendBeside = Box<
+    dyn Fn(
+        BridgeImportListRequest,
+        ImportKeys,
+        Option<Vec<u8>>,
+        u64,
+        bool,
+    ) -> ImportAnswer<Option<BridgeImportListExtension>>,
+>;
 type KeysBetween =
     Box<dyn Fn(BridgeImportListRequest, Vec<u8>, Vec<u8>) -> ImportAnswer<ImportKeys>>;
 type FollowAction = Box<dyn Fn(ImportErrorReporter, &App) -> ActionFeed>;
@@ -56,6 +65,7 @@ pub struct ImportListHandle {
     pub reveal_candidate: Reveal,
     pub candidate_position: Position,
     pub release_beside: ReleaseBeside,
+    pub extend_beside: ExtendBeside,
     pub first_identifying_candidate:
         Box<dyn Fn(BridgeImportListOrder) -> ImportAnswer<Option<Vec<u8>>>>,
     pub keys: Box<dyn Fn(BridgeImportListRequest) -> ImportAnswer<ImportKeys>>,
@@ -105,6 +115,7 @@ impl ImportListHandle {
             reveal_candidate: command!(list, reveal_candidate(request, key)),
             candidate_position: command!(list, candidate_position(request, key)),
             release_beside: command!(list, release_beside(request, keys, top, upward)),
+            extend_beside: command!(list, extend_beside(request, keys, anchor, top, upward)),
             first_identifying_candidate: command!(list, first_identifying_candidate(order)),
             keys: command!(list, keys(request)),
             keys_between: command!(list, keys_between(request, from, to)),

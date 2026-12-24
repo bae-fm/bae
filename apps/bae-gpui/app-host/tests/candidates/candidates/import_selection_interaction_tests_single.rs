@@ -1,7 +1,7 @@
 //! One press or arrow key on a row of the import list.
 
 use bae_gpui_bae_kit::BridgeTriageTab;
-use bae_gpui_work_budgets::{import_list_range, import_list_selection};
+use bae_gpui_work_budgets::{import_list_range, import_list_selection, import_list_shift_arrow};
 use gpui::{Modifiers, TestAppContext};
 
 use super::sidebar_stage::{on_tab, skipped_folders, SidebarStage};
@@ -74,16 +74,16 @@ async fn shift_clicks_row(_cx: &mut TestAppContext) {
 async fn shift_arrows_down(_cx: &mut TestAppContext) {
     let mut stage = skipped().await;
     stage.click("Folder 1");
-    stage.counted(import_list_selection("extend to the next row"), |stage| {
+    stage.counted(import_list_shift_arrow("extend to the next row"), |stage| {
         stage.keys("shift-down");
     });
     assert_eq!(stage.selected(), folders(&[1, 2]));
     assert_eq!(stage.highlighted(), names(&[1, 2]));
     let skipped = on_tab(BridgeTriageTab::Skipped);
-    let range = (skipped.clone(), b"/library/folder 1".to_vec(), b"/library/folder 2".to_vec());
-    assert_eq!(stage.calls("keys_between"), [format!("{range:?}")]);
-    let next = (skipped, vec![b"/library/folder 1".to_vec()], 0_u64, false);
-    assert_eq!(stage.calls("release_beside"), [format!("{next:?}")]);
+    let first = b"/library/folder 1".to_vec();
+    let next = (skipped, vec![first.clone()], Some(first), 0_u64, false);
+    assert_eq!(stage.calls("extend_beside"), [format!("{next:?}")]);
+    assert_eq!(stage.calls("keys_between"), Vec::<String>::new());
     stage.finish();
 }
 
@@ -92,7 +92,7 @@ async fn shift_arrow_twice_extends_by_two(_cx: &mut TestAppContext) {
     let mut stage = skipped().await;
     stage.click("Folder 1");
     stage.keys("shift-down");
-    stage.counted(import_list_selection("extend to the row after that"), |stage| {
+    stage.counted(import_list_shift_arrow("extend to the row after that"), |stage| {
         stage.keys("shift-down");
     });
     assert_eq!(stage.selected(), folders(&[1, 2, 3]));

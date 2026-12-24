@@ -2,8 +2,9 @@ use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
-    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListView, BridgeNarrowedCount, BridgePendingFilter, BridgeTriageTab,
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
+    BridgeImportListRequest, BridgeImportListView, BridgeNarrowedCount, BridgePendingFilter,
+    BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
     counted_find, ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ListReadFailed,
@@ -44,6 +45,15 @@ pub struct ImportListPlace {
 pub struct ImportListRelease {
     pub candidate_key: Vec<u8>,
     pub position: usize,
+}
+
+/// What a Shift press of an arrow key selects, as one read answered it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportListExtension {
+    /// The release the key picks.
+    pub release: ImportListRelease,
+    /// The releases from the selection's anchor to that release.
+    pub range: ImportKeys,
 }
 
 /// Where the list's table is to scroll, said once for each list that opens at a place or reveals
@@ -137,6 +147,13 @@ impl ViewChange {
 
 fn position(position: u64) -> Result<usize, BridgeError> {
     usize::try_from(position).map_err(|error| BridgeError::internal(error.to_string()))
+}
+
+fn listed_release(release: BridgeImportListRelease) -> Result<ImportListRelease, BridgeError> {
+    Ok(ImportListRelease {
+        candidate_key: release.candidate_key,
+        position: position(release.position)?,
+    })
 }
 
 fn at(position: usize) -> ImportListPlace {
@@ -280,13 +297,30 @@ impl ImportListSlot {
         let keys = self.selection.read(cx).keys_to_move_from();
         let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
         let read = (self.handle.release_beside)(request, keys, top, upward);
+        Some(self.counted_read(read, listed_release, cx))
+    }
+
+    /// Read what a Shift press of an arrow key selects: the release [`Self::release_beside`]
+    /// answers for the same `top` and `upward`, and the releases to it from the selection's
+    /// anchor, or it alone with no anchor. One read answers both, so they agree. `None`, and a
+    /// read that answers `None`, as for [`Self::release_beside`].
+    pub fn extend_beside(
+        &mut self,
+        top: usize,
+        upward: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<Task<Option<ImportListExtension>>> {
+        let request = self.answered_request(cx)?;
+        let selection = self.selection.read(cx);
+        let keys = selection.keys_to_move_from();
+        let anchor = selection.anchor().map(<[u8]>::to_vec);
+        let top = u64::try_from(top).expect("a position of the list fits in 64 bits");
+        let read = (self.handle.extend_beside)(request, keys, anchor, top, upward);
         Some(self.counted_read(
             read,
-            |release| {
-                Ok(ImportListRelease {
-                    candidate_key: release.candidate_key,
-                    position: position(release.position)?,
-                })
+            |found| {
+                let release = listed_release(found.release)?;
+                Ok(ImportListExtension { release, range: found.range })
             },
             cx,
         ))

@@ -3,7 +3,9 @@
 use bae_gpui_app_host::import_fixtures::request;
 use bae_gpui_bae_kit::{BridgeImportListOpening, BridgeImportListViewChange};
 use bae_gpui_fake_core::FakeImportListFixtures;
-use bae_gpui_work_budgets::{import_list_delivery, import_list_selection, import_list_tab};
+use bae_gpui_work_budgets::{
+    import_list_delivery, import_list_selection, import_list_shift_arrow, import_list_tab,
+};
 use gpui::TestAppContext;
 
 use super::{
@@ -148,39 +150,71 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
     stage.finish();
 }
 
-/// Core's answer to each Shift gesture's read of its range.
-const RANGE: &str = "keys_between";
+/// Core's answer to each Shift arrow press.
+const EXTENSION: &str = "extend_beside";
 
-/// With Shift, a held arrow key extends the selection as fast as core reads its range: the range
-/// on its way arrives, then the range to the release picked last.
+/// With Shift, a held arrow key extends the selection one release for each read core answers:
+/// the presses that arrive while a read runs wait as one.
 #[gpui::test]
-async fn a_held_shift_arrow_extends_the_range_as_fast_as_core_reads_it(_cx: &mut TestAppContext) {
+async fn a_held_shift_arrow_extends_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
     let range = |last| (1..=last).map(release_key).collect::<Vec<_>>();
-    let ends = |last| (request(), release_key(1), release_key(last));
     let mut fixtures = two_hundred();
-    selects(&mut fixtures, range(1), Vec::new());
-    for last in [2, 4] {
+    for last in 1..=3 {
         selects(&mut fixtures, range(last), Vec::new());
-        fixtures.range.set(ends(last), vec![Ok(range(last))]);
     }
     let mut stage = SidebarStage::open(fixtures).await;
     stage.click("Release 1");
-    stage.app.host.line.hold(RANGE);
+    stage.app.host.line.hold(EXTENSION);
     for _ in 0..3 {
-        stage.counted(import_list_selection("press Shift and the arrow"), |stage| {
+        stage.counted(import_list_shift_arrow("press Shift and the arrow"), |stage| {
             stage.keys("shift-down");
         });
     }
-    stage.counted(import_list_selection("select the first range"), |stage| {
-        answer_one(stage, RANGE);
+    stage.counted(import_list_shift_arrow("extend for the first press"), |stage| {
+        answer_one(stage, EXTENSION);
     });
     assert_eq!(stage.highlighted(), ["Release 1", "Release 2"]);
-    stage.counted(import_list_selection("select the range to the last press"), |stage| {
-        answer_one(stage, RANGE);
+    stage.counted(import_list_shift_arrow("extend for the press that waited"), |stage| {
+        stage.app.host.line.release(EXTENSION);
+        stage.app.settle().unwrap();
     });
-    assert_eq!(stage.highlighted(), ["Release 1", "Release 2", "Release 3", "Release 4"]);
-    let read = [ends(2), ends(4)].map(|ends| format!("{ends:?}"));
-    assert_eq!(stage.calls(RANGE), read);
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2", "Release 3"]);
+    assert_eq!(stage.calls(EXTENSION).len(), 2);
+    stage.finish();
+}
+
+/// A Shift press reads the release it picks and the range to it in one read: a release that
+/// leaves the list before the read answers is still the range's end.
+#[gpui::test]
+async fn a_shift_arrow_selects_the_range_its_own_read_answered(_cx: &mut TestAppContext) {
+    let range = |last| (1..=last).map(release_key).collect::<Vec<_>>();
+    let mut fixtures = two_hundred();
+    for last in 1..=3 {
+        selects(&mut fixtures, range(last), Vec::new());
+    }
+    let mut stage = SidebarStage::open(fixtures).await;
+    stage.click("Release 1");
+    stage.counted(import_list_shift_arrow("extend to the next row"), |stage| {
+        stage.keys("shift-down");
+    });
+    stage.app.host.line.hold(EXTENSION);
+    stage.counted(import_list_shift_arrow("press Shift and the arrow while core reads"), |stage| {
+        stage.keys("shift-down");
+    });
+    let mut rest =
+        page(releases(&(1..=32).filter(|index| *index != 3).collect::<Vec<_>>()), (199, 0, 0));
+    rest.count.rows = 199;
+    stage.list.deliver(&request(), rest);
+    stage.app.settle().unwrap();
+    stage.counted(import_list_shift_arrow("select the range the read picked"), |stage| {
+        stage.app.host.line.release(EXTENSION);
+        stage.app.settle().unwrap();
+    });
+    let selected = [1, 2, 3].map(|index| String::from_utf8(release_key(index)).unwrap());
+    assert_eq!(stage.selected(), selected);
+    assert_eq!(stage.calls(EXTENSION).len(), 2);
+    assert_eq!(stage.calls(BESIDE), Vec::<String>::new());
+    assert_eq!(stage.calls("keys_between"), Vec::<String>::new());
     stage.finish();
 }
 

@@ -17,7 +17,8 @@ pub fn storage_sheet_press(interaction: &'static str) -> WorkBudget {
 pub fn storage_manager_arrow(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(
         5,
-        "The press, the release, the pick core answers, the rows scrolled to and the selection",
+        "The press, the release, the one read core answers with the pick and, with Shift, its \
+         range, the rows scrolled to and the selection",
     )
 }
 

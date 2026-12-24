@@ -3,7 +3,7 @@
 mod row_menu;
 mod table_headings;
 
-use std::{collections::BTreeSet, ops::Range, rc::Rc};
+use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -12,7 +12,8 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
         ThemeSpace,
     },
-    BridgeError, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSort,
+    BridgeError, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow,
+    BridgeStorageSort,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor, StorageManagerStore};
 use bae_gpui_bae_kit_views::{
@@ -29,7 +30,7 @@ use gpui::{
     AppContext, Bounds, Context, Div, Empty, Entity, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
     Point, Render, Role, ScrollEvent, ScrollStrategy, StatefulInteractiveElement, StyleRefinement,
-    Styled, Subscription, UniformListDecoration, UniformListScrollHandle, Window,
+    Styled, Subscription, Task, UniformListDecoration, UniformListScrollHandle, Window,
 };
 
 use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
@@ -95,6 +96,28 @@ struct EdgeDrag {
 enum TableKey {
     Arrow(ArrowPress),
     Menu,
+}
+
+/// What core answered the read of a key.
+enum KeyAnswer {
+    /// The release the Menu key opens the menu of.
+    Menu(BridgeStorageListRelease),
+    /// The release an arrow key picks.
+    Move(BridgeStorageListRelease),
+    /// What a Shift press of an arrow key selects.
+    Extend(BridgeStorageListExtension),
+}
+
+type KeyRead = Pin<Box<dyn Future<Output = Option<KeyAnswer>>>>;
+
+/// `read`, answering what `answer` makes of what it found.
+fn key_read<Found: 'static>(read: Task<Option<Found>>, answer: fn(Found) -> KeyAnswer) -> KeyRead {
+    Box::pin(async move { read.await.map(answer) })
+}
+
+/// The row of the list that shows `release`.
+fn row_of(release: &BridgeStorageListRelease) -> usize {
+    usize::try_from(release.position).expect("a position of the list fits in memory")
 }
 
 /// A release's row as the table drew it, which a press of the row acts on.
@@ -406,49 +429,60 @@ impl<H: ImageCore> GpuiTable<H> {
             return;
         }
         let top = self.seen.as_ref().map_or(0, |seen| seen.range.start);
-        let found = self.manager.update(cx, |manager, cx| match key {
+        let answer = self.manager.update(cx, |manager, cx| match key {
             TableKey::Arrow(press) => {
                 let releases = manager.releases_to_move_from();
-                manager.release_beside(releases, top, !press.down, cx)
+                let upward = !press.down;
+                if press.extend {
+                    let read = manager.extend_beside(releases, top, upward, cx)?;
+                    Some(key_read(read, KeyAnswer::Extend))
+                } else {
+                    let read = manager.release_beside(releases, top, upward, cx)?;
+                    Some(key_read(read, KeyAnswer::Move))
+                }
             }
-            TableKey::Menu => match manager.picked_release() {
-                Some(picked) => manager.release_listed(picked.to_string(), cx),
-                None => manager.release_beside(Vec::new(), top, false, cx),
-            },
+            TableKey::Menu => {
+                let read = match manager.picked_release() {
+                    Some(picked) => manager.release_listed(picked.to_string(), cx),
+                    None => manager.release_beside(Vec::new(), top, false, cx),
+                };
+                Some(key_read(read?, KeyAnswer::Menu))
+            }
         });
-        let Some(found) = found else { return };
+        let Some(answer) = answer else { return };
         let read = cx.spawn_in(window, async move |table, cx| {
-            let found = found.await;
-            drop(
-                table.update_in(cx, |table, window, cx| table.finish_step(found, key, window, cx)),
-            );
+            let answer = answer.await;
+            drop(table.update_in(cx, |table, window, cx| table.finish_step(answer, window, cx)));
         });
         self.stepping = Some(KeyStep::new(read));
     }
 
-    /// Take the answer to the read of `key`. An arrow key picks its release and scrolls to it,
-    /// then the press that waited steps from there. A read with no release drops that press, and
-    /// so does the Menu key's: the open menu has the keys.
+    /// Take the answer to a key's read. An arrow key picks its release, with Shift over the
+    /// range the read answered, and scrolls to it, then the press that waited steps from there.
+    /// A read with no release drops that press, and so does the Menu key's: the open menu has
+    /// the keys.
     fn finish_step(
         &mut self,
-        found: Option<BridgeStorageListRelease>,
-        key: TableKey,
+        answer: Option<KeyAnswer>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let waiting = self.stepping.take().and_then(KeyStep::into_waiting);
-        let Some(BridgeStorageListRelease { release_id, position }) = found else { return };
-        let position = usize::try_from(position).expect("a position of the list fits in memory");
+        let Some(answer) = answer else { return };
         cx.notify();
-        let press = match key {
-            TableKey::Menu => return self.open_menu_under(release_id, position, window, cx),
-            TableKey::Arrow(press) => press,
-        };
-        self.scroll.scroll_to_item(position, ScrollStrategy::Nearest);
-        if press.extend {
-            self.manager.update(cx, |manager, cx| manager.extend_to(release_id, cx));
-        } else {
-            self.select(release_id, cx);
+        match answer {
+            KeyAnswer::Menu(release) => {
+                let position = row_of(&release);
+                return self.open_menu_under(release.release_id, position, window, cx);
+            }
+            KeyAnswer::Move(release) => {
+                self.scroll.scroll_to_item(row_of(&release), ScrollStrategy::Nearest);
+                self.select(release.release_id, cx);
+            }
+            KeyAnswer::Extend(extension) => {
+                self.scroll.scroll_to_item(row_of(&extension.release), ScrollStrategy::Nearest);
+                self.manager.update(cx, |manager, cx| manager.take_extension(extension, cx));
+            }
         }
         if let Some(key) = waiting {
             self.step(key, window, cx);

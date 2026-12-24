@@ -263,6 +263,7 @@ impl<H: ImageCore> GpuiImportSidebar<H> {
         self.stores.list.update(cx, ImportListSlot::cancel_reveal);
         self.stores.selection.update(cx, |selection, cx| match gesture {
             ImportListGesture::Pick { key, gesture } => selection.pick(key, gesture, cx),
+            ImportListGesture::Extend { key, range } => selection.take_extension(key, range, cx),
             ImportListGesture::SelectAll => selection.select_all(cx),
         });
     }

@@ -16,7 +16,7 @@ use gpui::{App, Context, Modifiers, Task};
 
 use crate::commit_fields::FieldNotStored;
 
-/// How a press or an arrow key on a row changes the selection.
+/// How a press or a plain arrow key on a row changes the selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SelectionGesture {
     /// Select the row alone.
@@ -79,7 +79,7 @@ struct KeysRead {
 
 /// The keys a read of them selects.
 enum KeysSelected {
-    /// The range a Shift gesture selects.
+    /// The range a Shift-click selects.
     Range,
     /// Each key, as Select All does.
     All,
@@ -116,7 +116,7 @@ pub struct ImportSelection {
     summary: Option<BridgeSelectionSummary>,
     query: Option<ImportSelectionQuery>,
     read: ScreenSubscription,
-    /// The read of the keys that Select All or a Shift gesture selects, until it answers.
+    /// The read of the keys that Select All or a Shift-click selects, until it answers.
     keys_read: Option<KeysRead>,
     command: Option<Command>,
     failures: Vec<BridgeSelectionActionFailure>,
@@ -164,6 +164,12 @@ impl ImportSelection {
             Some(picked) => vec![picked.cursor.clone()],
             None => self.byte_ordered_keys(),
         }
+    }
+
+    /// The release a Shift gesture's range starts from. None when the person picked none, and
+    /// once a change of view takes it out of the selection.
+    pub(crate) fn anchor(&self) -> Option<&[u8]> {
+        Some(self.picked.as_ref()?.shift.as_ref()?.anchor.as_slice())
     }
 
     pub fn summary(&self) -> Option<&BridgeSelectionSummary> {
@@ -261,8 +267,7 @@ impl ImportSelection {
 
     /// Select the releases core lists from the anchor to `key`, in place of those the range
     /// selected before. With no anchor, the range starts at `key`. The arrow keys move from
-    /// `key` at once. While a range is on its way, the read of the range to `key` follows it, so
-    /// that a held arrow key selects as fast as core answers.
+    /// `key` at once. While a range is on its way, the read of the range to `key` follows it.
     fn extend(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
         let request = match self.request() {
             Ok(request) => request,
@@ -271,17 +276,35 @@ impl ImportSelection {
                 return;
             }
         };
-        let mut picked = self.picked.take().unwrap_or_else(|| Picked::at(key.clone()));
-        picked.cursor = key.clone();
-        let anchor = picked.shift.get_or_insert_with(|| ShiftRange::at(key.clone())).anchor.clone();
-        self.picked = Some(picked);
+        let anchor = self.reach(key.clone());
         if !matches!(self.keys_read, Some(KeysRead { selects: KeysSelected::Range, .. })) {
             self.read_range(request, anchor, key, cx);
         }
     }
 
+    /// Move the release picked last to `key` for a Shift gesture, and answer the anchor its
+    /// range starts from: `key` itself when there is none.
+    fn reach(&mut self, key: Vec<u8>) -> Vec<u8> {
+        let mut picked = self.picked.take().unwrap_or_else(|| Picked::at(key.clone()));
+        picked.cursor = key.clone();
+        let anchor = picked.shift.get_or_insert_with(|| ShiftRange::at(key)).anchor.clone();
+        self.picked = Some(picked);
+        anchor
+    }
+
+    /// Take what a Shift press of an arrow key read: move to the release at `key`, and select
+    /// `range`, the releases from the anchor to it, in place of those the Shift gesture before
+    /// it selected.
+    pub fn take_extension(&mut self, key: Vec<u8>, range: ImportKeys, cx: &mut Context<Self>) {
+        // A Shift-click's range still on its way is older than this one, and Select All's keys
+        // would replace it.
+        self.keys_read = None;
+        self.reach(key);
+        self.take_range(range, cx);
+    }
+
     /// Select the range from `anchor` to `end` once core lists it, then read the range to the
-    /// release picked last, when a Shift gesture moved there meanwhile.
+    /// release picked last, when a Shift-click moved there meanwhile.
     fn read_range(
         &mut self,
         request: BridgeImportListRequest,

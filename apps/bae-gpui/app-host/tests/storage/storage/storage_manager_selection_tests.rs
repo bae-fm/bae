@@ -152,8 +152,11 @@ fn arrow(stage: &mut WindowStage, key: &str, selected: &[usize]) {
 /// Core's answer to where an arrow key goes, which a test holds until it hands it on.
 const BESIDE: &str = "storage_release_beside";
 
-/// Core's answer to a Shift gesture's range, which a test holds until it hands it on.
+/// Core's answer to a Shift-click's range, which a test holds until it hands it on.
 const RANGE: &str = "storage_ids_between";
+
+/// Core's answer to each Shift arrow press, which a test holds until it hands it on.
+const EXTENSION: &str = "storage_extend_beside";
 
 /// Press `keys` while core holds what they wait for, which changes no selection.
 fn press_while_held(stage: &mut WindowStage, keys: &str) {
@@ -391,23 +394,20 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
 }
 
 #[gpui::test]
-async fn a_held_shift_arrow_extends_the_range_as_fast_as_core_reads_it(_cx: &mut TestAppContext) {
+async fn a_held_shift_arrow_extends_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
-    stage.window.app.host.line.hold(RANGE);
+    stage.window.app.host.line.hold(EXTENSION);
     for _ in 0..3 {
         press_while_held(&mut stage, "shift-down");
     }
 
-    answer_one(&mut stage, RANGE, &[1, 2]);
+    answer_one(&mut stage, EXTENSION, &[1, 2]);
     assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
-    answer_one(&mut stage, RANGE, &[1, 4]);
+    answer_one(&mut stage, EXTENSION, &[1, 2, 3]);
 
-    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-4"]"#);
-    let ranges = stage.calls(RANGE);
-    assert_eq!(ranges.len(), 2, "{ranges:?}");
-    assert!(ranges[0].ends_with(r#""rel-row-1", "rel-row-2""#), "{ranges:?}");
-    assert!(ranges[1].ends_with(r#""rel-row-1", "rel-row-4""#), "{ranges:?}");
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3"]"#);
+    assert_eq!(stage.calls(EXTENSION).len(), 2);
     stage.finish();
 }
 
@@ -521,10 +521,30 @@ async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
 
     arrow(&mut stage, "shift-down", &[2, 3]);
 
-    let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
-    assert!(asked.ends_with(r#""rel-row-2", "rel-row-3""#), "{asked}");
+    let asked = stage.calls(EXTENSION).pop().expect("core was asked what Shift selects");
+    assert!(asked.ends_with(r#"["rel-row-2"], Some("rel-row-2"), 0, false)"#), "{asked}");
     assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
     assert_eq!(stage.selected_rows(), [1, 2]);
+    stage.finish();
+}
+
+/// A Shift press reads the release it picks and the range to it in one read: a release that
+/// leaves the list before the read answers is still the range's end.
+#[gpui::test]
+async fn a_shift_arrow_selects_the_range_its_own_read_answered(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing(rows()).await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+    arrow(&mut stage, "shift-down", &[1, 2]);
+    stage.window.app.host.line.hold(EXTENSION);
+    press_while_held(&mut stage, "shift-down");
+    leaves_the_list(&mut stage, &listed, 2);
+
+    answer_one(&mut stage, EXTENSION, &[1, 2, 3]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3"]"#);
+    assert_eq!(stage.calls(EXTENSION).len(), 2);
+    assert_eq!(stage.calls(BESIDE), Vec::<String>::new());
+    assert_eq!(stage.calls(RANGE), Vec::<String>::new());
     stage.finish();
 }
 

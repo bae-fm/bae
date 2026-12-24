@@ -67,6 +67,15 @@ pub fn import_list_selection(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the rows picked")
 }
 
+/// Shift with an arrow key on the import list.
+pub fn import_list_shift_arrow(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        3,
+        "GPUI draws the press, the release and the rows picked, which one read of core answers \
+         with the range",
+    )
+}
+
 /// Tab or Shift-Tab into or out of the import list.
 pub fn import_list_focus(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)

@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeImportFastValueChange, BridgeReleaseFilesRequest,
     BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeStorageInspector,
-    BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
+    BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
     BridgeTransfersFastValueChange, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_store::{FastStream, PulledValues};
 use bae_gpui_services::desktop_subscriptions::DesktopSources;
 
 use crate::{
-    beside::release_beside,
+    beside::{extend_beside, release_beside},
     list_reads::{fixed, live_list_reads, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
@@ -185,11 +185,24 @@ impl FakeStorage {
         }
     }
 
+    /// Each release the list under `request` shows, and where.
+    fn listed_releases(&self, request: &StorageListRequest) -> Vec<BridgeStorageListRelease> {
+        self.listed(request)
+            .into_iter()
+            .zip(0..)
+            .map(|(row, position)| BridgeStorageListRelease {
+                release_id: row.release.id,
+                position,
+            })
+            .collect()
+    }
+
     pub fn manager_reads(&self) -> StorageManagerReads {
         let list = self.clone();
         let selection = self.clone();
         let ranges = self.clone();
         let beside = self.clone();
+        let extensions = self.clone();
         let position = self.clone();
         let ids = self.clone();
         let uploads = self.clone();
@@ -271,15 +284,7 @@ impl FakeStorage {
                 let fixture = beside.clone();
                 Box::pin(async move {
                     let arguments = format!("{:?}", (&request, &releases, top, upward));
-                    let listed: Vec<_> = fixture
-                        .listed(&request)
-                        .into_iter()
-                        .zip(0..)
-                        .map(|(row, position)| BridgeStorageListRelease {
-                            release_id: row.release.id,
-                            position,
-                        })
-                        .collect();
+                    let listed = fixture.listed_releases(&request);
                     let found = release_beside(
                         &listed,
                         |release| releases.contains(&release.release_id),
@@ -288,6 +293,27 @@ impl FakeStorage {
                         upward,
                     );
                     fixture.line.call("storage_release_beside", &arguments, || Ok(found)).await
+                })
+            }),
+            extend_beside: Box::new(move |request, releases, anchor, top, upward| {
+                let fixture = extensions.clone();
+                Box::pin(async move {
+                    let arguments = format!("{:?}", (&request, &releases, &anchor, top, upward));
+                    let found = extend_beside(
+                        &fixture.listed_releases(&request),
+                        |release| releases.contains(&release.release_id),
+                        |release| anchor.as_ref() == Some(&release.release_id),
+                        |release| release.position,
+                        top,
+                        upward,
+                    )
+                    .map(|(release, range)| BridgeStorageListExtension {
+                        release,
+                        range: range.into_iter().map(|release| release.release_id).collect(),
+                        // The GPUI app takes no release out: its range replaces the selection.
+                        left: None,
+                    });
+                    fixture.line.call("storage_extend_beside", &arguments, || Ok(found)).await
                 })
             }),
             release_position: Box::new(move |request, release| {

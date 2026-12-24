@@ -7,8 +7,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValueChange, BridgeImportListCount,
-    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRelease,
-    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
+    BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder,
+    BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
     BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionSummary,
     BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 use bae_gpui_services::import_list_slot::candidate_key;
 
 use crate::{
-    beside::release_beside,
+    beside::{extend_beside, release_beside},
     list_reads::{live_list_reads, Changes},
     FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
@@ -109,6 +109,17 @@ pub struct FakeImportList {
 /// What a list's window and its count answer from.
 type Window = (Arc<[BridgeImportListItem]>, LibraryListCount<BridgeImportListCount>);
 
+/// Each release `rows` shows, and where.
+fn listed_releases(rows: &[BridgeImportListItem]) -> Vec<BridgeImportListRelease> {
+    rows.iter()
+        .enumerate()
+        .filter_map(|(at, row)| {
+            let candidate_key = candidate_key(row)?.to_vec();
+            Some(BridgeImportListRelease { candidate_key, position: at as u64 })
+        })
+        .collect()
+}
+
 fn window(page: FakeImportListPage) -> Window {
     let count = LibraryListCount {
         rows: page.count.rows as usize,
@@ -172,6 +183,7 @@ impl FakeImportList {
         let progress = self.clone();
         let positions = self.clone();
         let releases = self.clone();
+        let extensions = self.clone();
         ImportListHandle {
             queries: Box::new(move |request| list.queries(request)),
             summary: Box::new(move || {
@@ -196,6 +208,9 @@ impl FakeImportList {
             }),
             release_beside: Box::new(move |request, keys, top, upward| {
                 releases.release_beside(request, keys, top, upward)
+            }),
+            extend_beside: Box::new(move |request, keys, anchor, top, upward| {
+                extensions.extend_beside(request, keys, anchor, top, upward)
             }),
             first_identifying_candidate: command!(
                 self.call, identifying, "first_identifying_candidate", order => order
@@ -318,16 +333,8 @@ impl FakeImportList {
             (self.line.clone(), format!("{:?}", (&request, &keys, top, upward)));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
-                let releases: Vec<_> = rows
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(at, row)| {
-                        let candidate_key = candidate_key(row)?.to_vec();
-                        Some(BridgeImportListRelease { candidate_key, position: at as u64 })
-                    })
-                    .collect();
                 release_beside(
-                    &releases,
+                    &listed_releases(&rows),
                     |release| keys.contains(&release.candidate_key),
                     |release| release.position,
                     top,
@@ -335,6 +342,40 @@ impl FakeImportList {
                 )
             });
             line.call("release_beside", &arguments, || answer).await
+        })
+    }
+
+    /// What a Shift press of an arrow key selects in the page the list under `request` answers
+    /// from.
+    fn extend_beside(
+        &self,
+        request: BridgeImportListRequest,
+        keys: Vec<Vec<u8>>,
+        anchor: Option<Vec<u8>>,
+        top: u64,
+        upward: bool,
+    ) -> ImportAnswer<Option<BridgeImportListExtension>> {
+        let page = self.page(&request);
+        let (line, arguments) =
+            (self.line.clone(), format!("{:?}", (&request, &keys, &anchor, top, upward)));
+        Box::pin(async move {
+            let answer = page().map(|(rows, _)| {
+                extend_beside(
+                    &listed_releases(&rows),
+                    |release| keys.contains(&release.candidate_key),
+                    |release| anchor.as_ref() == Some(&release.candidate_key),
+                    |release| release.position,
+                    top,
+                    upward,
+                )
+                .map(|(release, range)| BridgeImportListExtension {
+                    release,
+                    range: range.into_iter().map(|release| release.candidate_key).collect(),
+                    // The GPUI app takes no release out: its range replaces the one before it.
+                    left: None,
+                })
+            });
+            line.call("extend_beside", &arguments, || answer).await
         })
     }
 
