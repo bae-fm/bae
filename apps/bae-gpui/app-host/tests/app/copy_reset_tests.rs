@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_services::load_error::LoadStep;
 use bae_gpui_work_budgets as budgets;
 use gpui::TestAppContext;
 
@@ -231,6 +232,14 @@ async fn a_behind_copy_resets_when_the_switch_that_cancels_a_quit_fails(_cx: &mu
     assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
     app.assert_library_shows();
     assert!(says(&mut app, INTRO));
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |root, _, cx| {
+                let failure = root.load_error(cx).expect("Activity says why the switch failed");
+                assert_eq!(failure.step, LoadStep::Open { library_id: "library-2".into() });
+            })
+            .unwrap();
+    });
     app.finish();
 }
 

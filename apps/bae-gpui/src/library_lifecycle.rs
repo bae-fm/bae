@@ -418,7 +418,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Opens the store a create, restore, join or reset returned, as [`Self::switch_library`] does,
-    /// except that a quit that the window's close waits on goes on.
+    /// except that this follows from an earlier request: its quit goes on and its failure stays.
     pub fn open_prepared_library<P: PreparedLibrary<Handle = H::Handle>>(
         &mut self,
         prepared: Arc<P>,
@@ -679,12 +679,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             .update(cx, |removals, _| removals.record_unfinished(Some(removal)));
     }
 
-    /// A new request, which cancels a quit that the window's close waits on unless it is that
-    /// close. What follows from an earlier request runs through `perform`, and the quit goes on.
+    /// A new request, which replaces why the last one failed, and cancels a quit that the
+    /// window's close waits on unless it is that close. What follows from an earlier request
+    /// runs through `perform`: the failure stays, and the quit goes on.
     pub(super) fn request(&mut self, request: LibraryRequest, cx: &mut Context<Self>) {
         if !matches!(request, LibraryRequest::CloseWindow(_)) {
             self.stop_closing_window(cx);
         }
+        self.set_load_error(None, cx);
         self.perform(request, None, cx);
     }
 
@@ -699,7 +701,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
-        self.set_load_error(None, cx);
         let open_id =
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()

@@ -7647,10 +7647,10 @@ Windows and Linux, a decision that comes while bae quits waits for the quit. A
 quit that ends bae resets nothing. A quit that stops and leaves the library open
 resets the copy once that library shows: when its playback save fails, when the
 person picks the open library in *Open Library*, and when the person picks
-another library whose open fails. While the picked library's locked keychain or
-unfinished restore takes the window, the reset waits until the open library
-shows again. A quit that stops because the person opens another library resets
-nothing. When
+another library whose open fails, and Activity still shows why that open failed
+after the reset. While the picked library's locked keychain or unfinished
+restore takes the window, the reset waits until the open library shows again. A
+quit that stops because the person opens another library resets nothing. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
 library, and a library that closes first resets nothing and shows nothing.

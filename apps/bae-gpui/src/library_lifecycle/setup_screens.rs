@@ -87,20 +87,20 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         event: &WelcomeEvent<H::Prepared>,
         cx: &mut Context<Self>,
     ) {
+        // What the person asks on the welcome replaces why the last request failed.
+        self.set_load_error(None, cx);
         match event {
             WelcomeEvent::Open(id) => self.request(LibraryRequest::Open(id.clone()), cx),
             WelcomeEvent::Created(prepared, warning) => self
                 .open_prepared_library(prepared.clone(), warning.clone(), cx)
                 .expect("the welcome screen shows over a running library host"),
             WelcomeEvent::ResetFromCloud(id) => {
-                self.set_load_error(None, cx);
                 let library_id = id.clone();
                 let cause = ResetCause::Damaged;
                 self.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
             }
             WelcomeEvent::FinishReplacement(id, by) => self.finish_replacement(id.clone(), *by, cx),
             WelcomeEvent::Left => {
-                self.set_load_error(None, cx);
                 self.stop_closing_window(cx);
                 match &self.screen {
                     // The person left the restore that closed the library, which opens again.

@@ -4,11 +4,12 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeCopyResetNotice,
     BridgeError, BridgeMessage, BridgeSyncResetCause,
 };
-use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls};
+use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls, ResetLibrary};
 use bae_gpui_services::desktop_services::DesktopServices;
-use bae_gpui_welcome_screen::{ResetCause, ResetChoice, ResetPrompt};
+use bae_gpui_welcome_screen::{ResetCause, ResetPrompt};
 use gpui::{Context, Task};
 
+use super::LibraryRequest;
 use crate::{app_service::AppService, RootView};
 
 /// A reset that core had bae run at once and that did not keep some unsent work, which the app
@@ -88,8 +89,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             notice,
             finished: false,
         });
+        let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
+        let device_name = services.computer.name.clone();
+        let reset = ResetLibrary::Confirm { library_id, device_name };
         let cause = ResetCause::Sync(BridgeSyncResetCause::Replaced);
-        self.reset_chosen(&library_id, ResetPrompt::Offered(cause), ResetChoice::Reset, cx);
+        // The person asked for no reset, so this is no new request: why their last switch failed
+        // stays for Activity to show once the library opens again.
+        self.perform(LibraryRequest::Reset(reset, ResetPrompt::Offered(cause)), None, cx);
     }
 
     /// The reset of `library_id` has finished.
