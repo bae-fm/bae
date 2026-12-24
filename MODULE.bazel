@@ -633,6 +633,15 @@ use_repo(android_sources, "android_dist_sources")
 # //tools/bazel-gen:gen writes from the manifests.
 include("//bazel:crates.MODULE.bazel")
 
+# The manifests of the third-party crates that Cargo.lock names, which the check
+# of the generated Bazel files reads (//tools/bazel-gen:bazel_files).
+cargo_sources = use_extension("@coven//tools/bazel-build-gen:cargo_sources.bzl", "cargo_sources", dev_dependency = True)
+cargo_sources.lock(
+    name = "bae_cargo_sources",
+    lockfile = "//:Cargo.lock",
+)
+use_repo(cargo_sources, "bae_cargo_sources")
+
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev_dependency = True)
 
 # coven's Android library, the class that takes the platform's network

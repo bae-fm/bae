@@ -57,8 +57,8 @@ generator_sources(
 )
 
 # The check that the generated files match the Cargo manifests. cargo reads the
-# crates' sources from the registry of the machine's cargo home (--offline),
-# which Bazel cannot hash, so the test runs on this machine.
+# third-party crates' manifests from the sources that Cargo.lock names
+# (MODULE.bazel), and no cargo home.
 mac_sh_test(
     name = "bazel_files",
     srcs = ["//scripts:run-check.sh"],
@@ -67,6 +67,8 @@ mac_sh_test(
     args = [
         "$(rootpath :gen)",
         "--check",
+        "--cargo-sources",
+        "$(rootpath @bae_cargo_sources//:config.toml)",
         "--rust-facts",
         package_name() + "/sources",
     ],
@@ -76,6 +78,8 @@ mac_sh_test(
         "//:.cargo/config.toml",
         "//bazel:build_gen_config.py",
         "//bazel/srcs:cargo",
+        "@bae_cargo_sources//:config.toml",
+        "@bae_cargo_sources//:files",
         CARGO,
         RUSTC,
         MAC_RUST + ":rustc_lib",
@@ -84,11 +88,7 @@ mac_sh_test(
         "CARGO": "$(rootpath %s)" % CARGO,
         "RUSTC": "$(rootpath %s)" % RUSTC,
     },
-    env_inherit = ["HOME"],
-    tags = [
-        "check",
-        "local",
-    ],
+    tags = ["check"],
 )
 
 # The crate lock of each universe is the one that Cargo.lock gives.

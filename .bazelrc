@@ -38,10 +38,10 @@ build:box --extra_execution_platforms=@@//bazel/platforms:linux_x86_64
 # Mac's Android toolchains resolve only on a Mac (bazel/android/BUILD.bazel).
 build:box --//bazel/android:android_exec=linux
 
-# A test tagged `local` runs on this Mac: the checks that read this Mac's cargo
-# registry or run the installed builds tool. Every other test runs remotely,
-# since a spawn takes the first strategy that can run it, and this is no
-# fallback after a remote failure.
+# A test tagged `local`, such as //scripts:shots_without_boards, runs on this
+# Mac, whose checkout and installed tools it uses. Every other test runs
+# remotely, since a spawn takes the first strategy that can run it, and this is
+# no fallback after a remote failure.
 test --strategy=TestRunner=remote,local
 
 # Every action runs on the NativeLink service, which is also the one cache

@@ -82,14 +82,6 @@ jobs:
         bae-bazel test --build_tests_only --test_tag_filters=mac,-local $COPIED_FILES $TEST_FLAGS \
           -- //scripts/... //tools/bazel-gen/...
 
-    # The check of the generated Bazel files reads the crates' sources from
-    # cargo's registry, which Bazel cannot hash and cargo fetches here.
-    - name: Check the generated Bazel files
-      if: ${{ !cancelled() }}
-      run: |
-        RUSTC_WRAPPER="" cargo fetch --locked
-        bae-bazel test $TEST_FLAGS -- //tools/bazel-gen:bazel_files
-
     - name: Build the other programs that run on a Mac
       if: ${{ !cancelled() }}
       run: bae-bazel build --config=check --keep_going //:format //apps/bae-gpui/mac/...
