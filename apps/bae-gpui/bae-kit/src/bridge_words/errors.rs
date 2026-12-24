@@ -25,12 +25,11 @@ pub struct DisplayError {
     pub line: String,
     pub detail: Option<String>,
     pub offers_retry: bool,
-    pub is_bug: bool,
 }
 
 impl DisplayError {
     pub fn new(line: String) -> Self {
-        Self { line, detail: None, offers_retry: true, is_bug: false }
+        Self { line, detail: None, offers_retry: true }
     }
 
     pub fn from_error(error: &(dyn Error + 'static), strings: &Strings) -> Option<Self> {
@@ -92,16 +91,11 @@ pub trait LocalizedFailure {
         true
     }
 
-    fn is_bug(&self) -> bool {
-        false
-    }
-
     fn display_error(&self, strings: &Strings) -> Option<DisplayError> {
         Some(DisplayError {
             line: self.localized_line(strings)?,
             detail: self.shown_detail(),
             offers_retry: self.offers_retry(),
-            is_bug: self.is_bug(),
         })
     }
 }
@@ -119,7 +113,6 @@ impl PendingReasonFailure for BridgePendingReason {
             line: strings.message(&message).into_owned(),
             detail: self.detail.clone(),
             offers_retry: false,
-            is_bug: false,
         }
     }
 }
@@ -205,10 +198,6 @@ impl LocalizedFailure for BridgeError {
     fn offers_retry(&self) -> bool {
         bridge_error_retry_can_help(self)
     }
-
-    fn is_bug(&self) -> bool {
-        matches!(self, Self::Diagnostic { category: BridgeErrorCategory::Internal, .. })
-    }
 }
 
 pub trait OpenFailure {
@@ -239,10 +228,6 @@ impl LocalizedFailure for BridgeOpenError {
     fn offers_retry(&self) -> bool {
         self.error().offers_retry()
     }
-
-    fn is_bug(&self) -> bool {
-        self.error().is_bug()
-    }
 }
 
 impl LocalizedFailure for BridgePlaybackErrorReason {
@@ -266,10 +251,6 @@ impl LocalizedFailure for BridgePlaybackErrorReason {
             Self::Diagnostic { error } => error.offers_retry(),
             _ => true,
         }
-    }
-
-    fn is_bug(&self) -> bool {
-        matches!(self, Self::Diagnostic { error } if error.is_bug())
     }
 }
 

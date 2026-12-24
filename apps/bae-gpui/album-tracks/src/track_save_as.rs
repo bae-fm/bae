@@ -59,13 +59,6 @@ impl LocalizedFailure for SaveFailure {
             Self::Dialog(_) => true,
         }
     }
-
-    fn is_bug(&self) -> bool {
-        match self {
-            Self::Core(error) => error.is_bug(),
-            Self::Dialog(_) => false,
-        }
-    }
 }
 
 /// Where a Save as's failure goes.

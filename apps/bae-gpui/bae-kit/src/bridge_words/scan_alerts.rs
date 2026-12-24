@@ -60,11 +60,6 @@ impl ScanAlertWords for BridgeFolderScanAlert {
                 reason.words(name, strings),
             ),
         };
-        DisplayError {
-            line: line.into_owned(),
-            detail: Some(detail),
-            offers_retry: false,
-            is_bug: false,
-        }
+        DisplayError { line: line.into_owned(), detail: Some(detail), offers_retry: false }
     }
 }
