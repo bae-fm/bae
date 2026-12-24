@@ -11,11 +11,8 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "Closing the page changes its screen's dismiss action, so the screen and its bar draw the album once more as the page leaves.",
-                [
-                    "AlbumScreen": [.body: 2],
-                    "IosNavBar": [.body: 2],
-                ]
+                "The confirmation dismisses and updates the bar that carries it, then the closing page changes the dismiss action that the bar's back button calls.",
+                ["IosNavBar": [.body: 2]]
             ),
         ]
     )

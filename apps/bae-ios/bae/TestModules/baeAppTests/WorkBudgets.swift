@@ -356,6 +356,9 @@ enum Interaction: Hashable {
     case deleteAlbumOnIphone
     /// Confirming a refused delete keeps the album open and shows Retry.
     case reportAlbumDeleteFailure
+    /// An album delete that ends after the artist page opened over the album
+    /// closes the album's page and the artist page.
+    case finishAlbumDeleteUnderArtistPage
     /// Tapping Show where it is names the device with the release.
     case showAlbumDevice
     /// Scrolling past the tracks shows the release’s details.
@@ -523,6 +526,7 @@ enum WorkBudgets: WorkBudgetTable {
             confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
             expandPersonBioExceptions,
+            finishAlbumDeleteUnderArtistPageExceptions,
             findPersonToMergeExceptions,
             groupAlbumsByArtistExceptions,
             heartAlbumOnIphoneExceptions,

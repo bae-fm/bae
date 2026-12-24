@@ -48,6 +48,14 @@ extension LibraryRoute {
         }
     }
 
+    /// Whether this is a page of the album `id`.
+    public func isPage(ofAlbum id: String) -> Bool {
+        switch self {
+        case .album(let albumId), .albumTrack(let albumId, _, _): albumId == id
+        default: false
+        }
+    }
+
     /// Whether this is a screen of People and devices, which read the
     /// library's people while any of them is open.
     public var isPeopleScreen: Bool {
@@ -82,10 +90,33 @@ public struct OpenLibraryRoute: Equatable {
     public static func == (_: Self, _: Self) -> Bool { true }
 }
 
+/// What closes the page of an album that a delete removed, with the screens
+/// opened over it, and nothing when the person already left the page. Two are
+/// equal for the reason two `OpenLibraryRoute`s are.
+public struct CloseAlbumPage: Equatable {
+    private let close: (String) -> Void
+
+    public init(_ close: @escaping (String) -> Void) {
+        self.close = close
+    }
+
+    public func callAsFunction(_ albumId: String) {
+        close(albumId)
+    }
+
+    public static func == (_: Self, _: Self) -> Bool { true }
+}
+
 extension EnvironmentValues {
     /// Push a screen over the library's views.
     @Entry
     public var openLibraryRoute = OpenLibraryRoute { _ in
+        preconditionFailure("a library's screens run inside its navigation")
+    }
+
+    /// Close the page of a deleted album.
+    @Entry
+    public var closeAlbumPage = CloseAlbumPage { _ in
         preconditionFailure("a library's screens run inside its navigation")
     }
 }

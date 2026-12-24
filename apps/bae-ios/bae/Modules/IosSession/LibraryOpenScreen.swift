@@ -75,6 +75,14 @@ public struct LibraryOpenScreen: View {
                     SessionAlertContainer()
                 }
                 .environment(\.openLibraryRoute, OpenLibraryRoute { path.append(contentsOf: $0) })
+                .environment(
+                    \.closeAlbumPage,
+                    CloseAlbumPage { id in
+                        if let page = path.firstIndex(where: { $0.isPage(ofAlbum: id) }) {
+                            path.removeSubrange(page...)
+                        }
+                    }
+                )
             )
             .countsLayout(countsBody)
     }

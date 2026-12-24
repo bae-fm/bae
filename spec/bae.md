@@ -583,8 +583,9 @@ original files in their folders. On macOS the
 album detail's menu offers *Delete release* and *Delete album…*, and a grid
 card's menu offers *Delete album…* when it acts on one album; on Android and
 iOS the album page's menu offers *Delete album…*, which on iOS asks in a
-confirmation dialog. A delete that succeeds closes the page. One that fails
-leaves the page open. On Android and iOS the page shows the error under its
+confirmation dialog. A delete that succeeds closes the page, and on iOS also
+the screens that the person opened over it meanwhile. One that fails leaves the
+page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. On macOS, when a
 delete from the album's page or from a grid card's menu fails, an alert titled

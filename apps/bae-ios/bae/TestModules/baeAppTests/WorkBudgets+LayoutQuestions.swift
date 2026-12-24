@@ -141,6 +141,7 @@ extension WorkBudgets {
         // there.
         .deleteAlbumOnIphone: 302,
         .reportAlbumDeleteFailure: 172,
+        .finishAlbumDeleteUnderArtistPage: 27,
         .showAlbumDevice: 146,
         .showAlbumReleaseDetails: 86,
         .openArtistFromAlbumDetails: 448,

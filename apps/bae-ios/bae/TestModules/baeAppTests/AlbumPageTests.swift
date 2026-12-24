@@ -274,6 +274,40 @@ final class AlbumPageTests: HostedTestCase {
 
 extension AlbumPageTests {
     @objc
+    func testADeleteThatEndsUnderTheArtistPageClosesBothPages() async throws {
+        let (library, screen) = try await albumScreen(
+            pages: [AlbumPageFixture.page(extended: true)],
+            change: .delete
+        )
+        try await screen.scrollToEnd()
+        // The release's details, with the artist's credit, are read as the
+        // scroll reaches them.
+        try await screen.untilSettled()
+        try await screen.tap(Self.options)
+        try await screen.tap(.button("Delete album…"))
+        library.line.hold(call: "deleteAlbum")
+        try await screen.tap(.button("Delete"))
+        try await screen.untilSettled("the delete to be asked for") {
+            library.line.calls.all.contains { $0.name == "deleteAlbum" }
+        }
+        try await screen.tap(.any(starting: AlbumPageFixture.artistName))
+        try await screen.untilSettled("the artist page to open over the album") {
+            library.line.calls.all.contains {
+                $0 == RecordedCall("personHead.setId", AlbumPageFixture.artistId)
+            }
+        }
+        let over = try await screen.performing(
+            .finishAlbumDeleteUnderArtistPage,
+            settling: "the album page to close with the artist page over it"
+        ) {
+            XCTAssertTrue(library.line.handOnHeld(call: "deleteAlbum"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNotNil(screen.find(.text("No albums yet")))
+        XCTAssertNil(screen.find(.text(AlbumPageFixture.artistName)))
+    }
+
+    @objc
     func testTrackAddToPlaylistOpensThePlaylistSheet() async throws {
         let (library, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
