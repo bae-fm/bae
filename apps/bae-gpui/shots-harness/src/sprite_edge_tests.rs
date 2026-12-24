@@ -1,12 +1,12 @@
 //! What the renderer draws along the edges of a sprite that it samples from an atlas.
 
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
+use bae_gpui_bae_kit::ImageLoader;
 use bae_gpui_bae_kit_views::shot_elements::shot_root;
 use gpui::{
     black, canvas, div, point, px, rgb, size, App, AppContext, Bounds, Context, Corners,
-    IntoElement, ParentElement, Pixels, Point, Render, RenderImage, Styled, TransformationMatrix,
-    Window,
+    IntoElement, ParentElement, Pixels, Point, Render, Styled, TransformationMatrix, Window,
 };
 use image::RgbaImage;
 
@@ -57,11 +57,9 @@ fn assert_edges(frame: &RgbaImage, x: u32, y: u32, side: u32, colour: [u8; 4]) {
 
 #[test]
 fn an_upscaled_picture_shows_its_own_colour_to_its_edges() {
-    // GPUI takes a picture's bytes as BGRA.
-    let pictures = [[10, 50, 230, 255], [40, 160, 20, 255]].map(|bgra| {
-        let pixels = RgbaImage::from_pixel(4, 4, image::Rgba(bgra));
-        Arc::new(RenderImage::new([image::Frame::new(pixels)]))
-    });
+    let colours = [[230, 50, 10, 255], [20, 160, 40, 255]];
+    let pictures =
+        colours.map(|colour| ImageLoader::render(RgbaImage::from_pixel(4, 4, image::Rgba(colour))));
     // Each 4 by 4 picture fills 40 by 40 device pixels, and the atlas packs the two side by side.
     let frame = painted(move |origin, window, _| {
         for (picture, left) in pictures.iter().zip([px(10.), px(40.)]) {
@@ -71,8 +69,8 @@ fn an_upscaled_picture_shows_its_own_colour_to_its_edges() {
                 .unwrap();
         }
     });
-    assert_edges(&frame, 20, 20, 40, [230, 50, 10, 255]);
-    assert_edges(&frame, 80, 20, 40, [20, 160, 40, 255]);
+    assert_edges(&frame, 20, 20, 40, colours[0]);
+    assert_edges(&frame, 80, 20, 40, colours[1]);
 }
 
 /// The atlas has an SVG at twice the size it is drawn, so a shift by a fraction of a device pixel
