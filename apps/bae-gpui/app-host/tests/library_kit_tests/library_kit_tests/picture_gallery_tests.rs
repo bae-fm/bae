@@ -20,6 +20,7 @@ use gpui::{div, px, size, AppContext, Entity, IntoElement, TestAppContext, Windo
 use serde_json::Value;
 
 use crate::{
+    component_window::takes_clicks,
     stage::{close, stage, theme},
     test_strings::english,
     FakeApp,
@@ -309,8 +310,8 @@ async fn keeping_a_source_picture_turns_keep_off(_cx: &mut TestAppContext) {
     gallery.click(picture_pick("pick a source picture"), COMMONS_TILE);
     gallery.click(picture_action("keep a picture"), "picture-keep");
     assert!(gallery.shown_error().is_some());
-    // A disabled button takes no action.
-    assert!(!gallery.nodes("Button", "Keep")[0]["aria"]["on_action"].is_null());
+    let keep = gallery.nodes("Button", "Keep");
+    assert!(takes_clicks(&keep[0]), "{keep:?}");
 
     gallery.window.click(DISCOGS_TILE);
     gallery.app.settle().expect("the pick answers");
@@ -327,7 +328,8 @@ async fn keeping_a_source_picture_turns_keep_off(_cx: &mut TestAppContext) {
             &format!("{:?}", (PERSON, url))
         ))
     );
-    assert!(gallery.nodes("Button", "Kept")[0]["aria"]["on_action"].is_null());
+    let kept = gallery.nodes("Button", "Kept");
+    assert!(!takes_clicks(&kept[0]), "{kept:?}");
     assert!(gallery.nodes("Button", "Keep").is_empty());
     gallery.finish();
 }
@@ -374,8 +376,8 @@ async fn using_a_picture_as_main_moves_the_mark(_cx: &mut TestAppContext) {
         gallery.called("set_main_person_picture"),
         [RecordedCall::new("set_main_person_picture", &format!("{:?}", (PERSON, "second")))]
     );
-    // A disabled button takes no action.
-    assert!(gallery.nodes("Button", "Use as main")[0]["aria"]["on_action"].is_null());
+    let use_as_main = gallery.nodes("Button", "Use as main");
+    assert!(!takes_clicks(&use_as_main[0]), "{use_as_main:?}");
     let tiles = gallery.nodes("Button", "Kept in your library");
     let main: Vec<_> = tiles.iter().filter(|node| node["aria"]["value"] == "Main").collect();
     assert_eq!(main.len(), 1);
