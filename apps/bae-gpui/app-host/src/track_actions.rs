@@ -54,12 +54,29 @@ impl TrackActionsFixture {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let strings = cx.new(|_| english());
-        let unanswered = UnansweredCount::default();
         let alert = cx.new(AppErrorAlert::new);
         let window_id = window.window_handle().window_id();
         alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
         let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
+        let unanswered = UnansweredCount::default();
+        Self::over(ui, alert, unanswered, handle, host, preset, stack, theme, cx)
+    }
+
+    /// The actions on `ui`, whose errors `alert` shows, over the library `handle`. They count
+    /// what they ask in `unanswered`.
+    #[expect(clippy::too_many_arguments, reason = "a window's own parts and the library's")]
+    pub fn over(
+        ui: Entity<UiStore>,
+        alert: Entity<AppErrorAlert>,
+        unanswered: UnansweredCount,
+        handle: Arc<FakeAppHandle>,
+        host: Arc<FakeBridgeHost>,
+        preset: BridgeSavePreset,
+        stack: Entity<Presentations>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut App,
+    ) -> Self {
+        let strings = cx.new(|_| english());
         let projections = cx.new(|cx| {
             LibraryProjectionStore::new(
                 unanswered.clone(),

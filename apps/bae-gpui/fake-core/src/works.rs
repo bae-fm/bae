@@ -20,11 +20,12 @@ type WorkQueue<V> = PullQueue<KeyedDetailDelivery<String, V>>;
 
 struct WorkFeed<V> {
     reads: Mutex<Vec<Weak<WorkQueue<V>>>>,
+    next_failure: Arc<Mutex<Option<BridgeError>>>,
 }
 
 impl<V: Clone + Send + 'static> WorkFeed<V> {
     fn new() -> Self {
-        Self { reads: Mutex::default() }
+        Self { reads: Mutex::default(), next_failure: Arc::default() }
     }
 
     fn subscribe(
@@ -39,12 +40,15 @@ impl<V: Clone + Send + 'static> WorkFeed<V> {
         let line = line.clone();
         let awaiting = Arc::new(Mutex::new(None));
         let target = awaiting.clone();
+        let failure = self.next_failure.clone();
         let set_id = Box::new(move |id: String| {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &id))?;
             let value = fixture(&id)?;
             target.lock().unwrap().replace(id);
             control.expect_answer();
-            if let Some(answer) = value {
+            if let Some(error) = failure.lock().unwrap().take() {
+                control.owe(Err(error));
+            } else if let Some(answer) = value {
                 control.owe(Ok(answer));
             }
             Ok(())
@@ -121,6 +125,11 @@ impl FakeWorkReads {
 
     pub fn answer_tracks(&self, id: &str, tracks: Option<Vec<BridgeTrackRow>>) {
         self.tracks.answer(id, tracks);
+    }
+
+    /// The next head read asked answers with `error` in place of its work.
+    pub fn fail_next_head(&self, error: BridgeError) {
+        *self.head.next_failure.lock().unwrap() = Some(error);
     }
 
     pub fn fail_parts(&self, error: BridgeError) {

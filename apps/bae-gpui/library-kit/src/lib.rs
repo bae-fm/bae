@@ -6,6 +6,8 @@ mod library_browse_session;
 mod library_empty_state;
 mod library_row;
 mod listed_track_actions;
+mod page_track_row;
+mod pointer_rest;
 mod queue_actions;
 
 pub use commands::{show_play_outcome, Commands};
@@ -25,4 +27,6 @@ pub use listed_track_actions::{
     clear_picks_while_shown, DrawnTrack, ListedTrackActions, ListedTrackRow, TrackDrag,
     TrackListing,
 };
+pub use page_track_row::PageTrackRow;
+pub use pointer_rest::PointerRest;
 pub use queue_actions::{Dropped, QueueActions};

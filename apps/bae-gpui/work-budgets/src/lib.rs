@@ -308,6 +308,39 @@ pub fn resize_history(draws: usize) -> WorkBudget {
         .allow_draws(draws, "GPUI draws each size and each change of the rows in view")
 }
 
+/// A press that opens a work's page in place of the page shown: the card empties, the reads of
+/// the work answer together, and the Back button's title in one more.
+#[cfg(debug_assertions)]
+pub fn work_open(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        5,
+        "GPUI draws the press, the release, the empty card, the work and Back's title",
+    )
+}
+
+/// A press on Retry over a work whose read failed: the card empties, and the work's reads
+/// answer together.
+#[cfg(debug_assertions)]
+pub fn work_retry(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the empty card and the work")
+}
+
+/// A choice of Credits in a recording's menu, whose popover draws the track's answer.
+#[cfg(debug_assertions)]
+pub fn work_credits(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the Credits")
+}
+
+/// A press on Back over a work's page, which shows the page it was opened from and reads its
+/// Back button's title.
+#[cfg(debug_assertions)]
+pub fn work_back(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the page and Back's title")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

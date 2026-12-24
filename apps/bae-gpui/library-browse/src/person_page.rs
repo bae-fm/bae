@@ -17,8 +17,9 @@ use gpui::{
 };
 
 use crate::{
-    person_page_reader::PersonPageReader, person_section_list::PersonSectionList,
-    GpuiArtistAlbumGrid, GpuiLibraryPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader,
+    page_parts::follow_scroll, person_page_reader::PersonPageReader,
+    person_section_list::PersonSectionList, GpuiArtistAlbumGrid, GpuiLibraryPage, LibraryPagePlace,
+    LibraryPageServices, PersonHeadReader,
 };
 use rows::Row;
 use sidebar::GpuiPersonSidebar;
@@ -104,7 +105,7 @@ impl<S: PersonReads, H: ImageCore> ShownPerson<S, H> {
         let _reader_changes = cx.observe(&reader, |_, _, cx| cx.notify());
         let sidebar = GpuiPersonSidebar::new(services, cx.weak_entity(), reader.clone(), cx);
         let page = VirtualRows::new(OVERDRAW);
-        follow_scroll(page.list(), cx);
+        follow_scroll(page.list(), cx, GpuiPersonPage::scrolled);
         Self {
             person_id,
             head,
@@ -222,7 +223,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
                 self.start_list(&kind, cx);
             }
             let rows = VirtualRows::new(OVERDRAW);
-            follow_scroll(rows.list(), cx);
+            follow_scroll(rows.list(), cx, Self::scrolled);
             SeeAll { kind, rows }
         });
         if self.shown.see_all.is_none() {
@@ -231,6 +232,11 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         let offset = -self.shown.shown_list().scroll_px_offset_for_scrollbar().y;
         self.scroll.moved(offset, cx);
         cx.notify();
+    }
+
+    fn scrolled(&mut self, cx: &mut Context<Self>) {
+        let offset = -self.shown.shown_list().scroll_px_offset_for_scrollbar().y;
+        self.scroll.moved(offset, cx);
     }
 
     /// Start the list of the section `kind`.
@@ -492,25 +498,6 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         .left_0()
         .size_full()
     }
-}
-
-/// Keep the heading over the page following the scroll of `list`.
-fn follow_scroll<S: PersonReads, H: ImageCore>(
-    list: &ListState,
-    cx: &mut Context<GpuiPersonPage<S, H>>,
-) {
-    let page = cx.weak_entity();
-    list.set_scroll_handler(move |_, window, cx| {
-        let page = page.clone();
-        // The list is in the middle of its scroll, which it has to finish before it says
-        // where it is.
-        window.defer(cx, move |_, cx| {
-            drop(page.update(cx, |page, cx| {
-                let offset = -page.shown.shown_list().scroll_px_offset_for_scrollbar().y;
-                page.scroll.moved(offset, cx);
-            }));
-        });
-    });
 }
 
 impl<S: PersonReads, H: ImageCore> Render for GpuiPersonPage<S, H> {

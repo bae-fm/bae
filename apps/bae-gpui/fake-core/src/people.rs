@@ -162,6 +162,10 @@ impl FakePeople {
         }
     }
 
+    pub fn works(&self) -> &FakeWorkReads {
+        &self.works
+    }
+
     /// Answer the live reads of the person's kept pictures again, as a write that changed them
     /// does.
     pub fn answer_pictures(&self, person_id: &str, pictures: BridgePersonPictures) {

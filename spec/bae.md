@@ -1970,23 +1970,25 @@ that perform it, then their tracks that do. Releases go in the order the
 work's cover is picked by: by album title, compared without case, two albums
 sharing a title by id, each album's releases together in its order. Tracks go
 by their release in that order, then by place. The page leaves out a section
-with no rows. On a Mac and on iOS, a release row lists its media before its
+with no rows. On a computer and on iOS, a release row lists its media before its
 given name when it has both. Core gives each recording its track as it does
 for every track list (§9.7), so a recording has a length, and a composer's
 track credit has one too. On the phones each recording and track credit is the
 track row with the track menu (§5.3), and a tap opens its album at the track. On a
-Mac a recording and a composer's track credit offer the track menu (§5.3), and a
-double click on a recording opens its album in the grid at the track. A click on
-a release row opens the release's album in the grid, in place of the work's
-page. On a Mac a work's page opens as a person's page does: from
-Details, a person's page, search or another page, in the Library in place of
+computer a recording offers the track menu (§5.3), and a double click on it opens
+its album in the grid at the track; on a Mac a composer's track credit offers that
+menu too. A click on a release row opens the release's album in the grid, in place
+of the work's page. On a computer a work's page opens as a person's page does:
+from Details, a person's page, search or another page, in the Library in place of
 what it showed, at full width, with Back (§2.1, *Browsing*). A part listed in
-Details or on a person's page opens the page of the work it is part of; on
-its work's page, a part opens its own page. Back on a work's page shows the
-page the work was opened from. On Windows and Linux, selecting another work
-clears the previous page. The page shows the selected work once its heading,
-parts, releases, recordings and section counts have arrived. If a read fails,
-the page shows the failure and lets the person retry the selected work.
+Details or on a person's page opens the page of the work it is part of; on its
+work's page, a part opens its own page. Back on a work's page shows the page the
+work was opened from. On Windows and Linux, selecting another work clears the
+previous page. The page shows the selected work once its heading, parts,
+releases, recordings and section counts have arrived. If a read fails before the
+page shows the work, the page says *Could not load this work*, with **Details**
+and **Retry**, which reads the work again. A later failure keeps the work shown,
+and the window's alert shows the error.
 
 ### 2.5 Catalog records
 
@@ -9924,6 +9926,15 @@ one from the full-width setting 34 and 65, and opening or closing the side pane
 28 and 53. A quick run makes six of these inputs, each before the spring before
 it rests: each input takes at most 6 draws, and the frames between and after the
 inputs take at most 53 and 102 draws in all.
+
+The GPUI person and work page tests mount the pages over the fake core, under
+Back. On a person's page, a click on *See all*, or on Back over the whole list,
+takes five draws, a press that opens what it names or shows the rest of the bio
+takes three, *Retry* under a failed section takes six, and a turn of the wheel
+takes two. A click that opens a work's page takes five: the press, the release,
+the empty card, the work and Back's title. Back from a work's page takes four,
+*Retry* on a work whose read failed takes four, and a choice of *Credits* in a
+recording's menu takes three.
 
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the

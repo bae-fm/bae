@@ -1,5 +1,5 @@
 //! A person's page in a window of its own over a fake library: the Library's Back over the page,
-//! and the window's menus and alerts.
+//! or over the page of a work opened from it, and the window's menus and alerts.
 
 use std::{
     cell::{Cell, RefCell},
@@ -12,30 +12,42 @@ use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
     BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgePeopleList, BridgePeopleListRows,
     BridgePersonHead, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonWork, BridgeWebLink, BridgeWorkSummary,
+    BridgePersonShownText, BridgePersonWork, BridgeTrackCredits, BridgeWebLink, BridgeWorkSummary,
     RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_views::{
     focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
 };
-use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePeople, FakePeopleFixtures};
+use bae_gpui_fake_core::{
+    FakeAlbumCommands, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakeOutputs,
+    FakePeople, FakePeopleFixtures,
+};
 use bae_gpui_library_browse::{
-    GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader, PersonPageActions,
+    GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader,
+    PersonPageActions,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_services::{
-    header_collapse::HeaderCollapse, ui_store::LibraryBrowserMode, web_links::WebLinkError,
+    header_collapse::HeaderCollapse,
+    ui_store::{LibraryBrowserMode, LibraryPage, UiStore},
+    web_links::WebLinkError,
 };
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Pixels, Point, Render, Styled, Task, TestAppContext, Window,
 };
 
-use crate::{browse::Browse, stage::theme, test_strings::english};
+use crate::{
+    browse::Browse,
+    stage::theme,
+    test_strings::english,
+    track_actions::{Actions, TrackActionsFixture},
+};
 
 pub(super) type Page = GpuiPersonPage<FakePeople, FakeImages>;
+type WorkPage = GpuiWorkPage<FakePeople, FakeImages, FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
 
 pub(super) const PERSON: &str = "person-1";
 
@@ -45,9 +57,41 @@ pub(super) enum Asked {
     Merge { person_id: String, name: String },
 }
 
+/// The Credits of each track that has some.
+pub(super) type Credits = FakeAnswers<String, Option<BridgeTrackCredits>>;
+
+/// What shows a work's page in place of the person's, as the Library does.
+struct Works {
+    services: LibraryPageServices<FakePeople, FakeImages>,
+    projections: Entity<LibraryProjectionStore>,
+    actions: Actions,
+    page: Option<Entity<WorkPage>>,
+}
+
+impl Works {
+    fn follow(&mut self, ui: &Entity<UiStore>, window: &mut Window, cx: &mut App) {
+        let shown = ui.read(cx).library_pages().last().cloned();
+        match (shown, &self.page) {
+            (Some(LibraryPage::Work(work_id)), Some(page)) => {
+                page.update(cx, |page, cx| page.show(work_id, cx));
+            }
+            (Some(LibraryPage::Work(work_id)), None) => {
+                let (services, projections, actions) =
+                    (self.services.clone(), self.projections.clone(), self.actions.clone());
+                self.page =
+                    Some(cx.new(|cx| {
+                        WorkPage::new(work_id, services, projections, actions, window, cx)
+                    }));
+            }
+            _ => self.page = None,
+        }
+    }
+}
+
 struct Root {
     back: Entity<GpuiLibraryBack>,
     page: Entity<Page>,
+    works: Option<Works>,
     stack: Entity<Presentations>,
     focus: FocusHandle,
 }
@@ -55,12 +99,17 @@ struct Root {
 impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        let work = self.works.as_ref().and_then(|works| works.page.clone());
+        let page = match work {
+            Some(work) => work.into_any_element(),
+            None => self.page.clone().into_any_element(),
+        };
         let content = div()
             .size_full()
             .flex()
             .flex_col()
             .child(self.back.clone())
-            .child(div().flex_1().min_h_0().child(self.page.clone()))
+            .child(div().flex_1().min_h_0().child(page))
             .child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.focus), cx)
     }
@@ -93,12 +142,40 @@ impl PersonStage {
         pictures: impl FnOnce(&FakeImages),
         cx: &mut TestAppContext,
     ) -> Self {
-        // Back reads the person's name over a whole list.
-        let named = |fake: &mut FakeLibrary| {
-            let people = Arc::get_mut(&mut fake.people).expect("nothing else has the fixtures");
-            people.head.set(PERSON.into(), vec![Ok(Some(head(PERSON, "Person Name")))]);
+        Self::build(fixtures, pictures, None, cx)
+    }
+
+    /// [`PersonStage::open`], which shows the page of each work the Library opens.
+    pub(super) fn open_with_works(
+        fixtures: FakePeopleFixtures,
+        credits: Credits,
+        cx: &mut TestAppContext,
+    ) -> Self {
+        Self::build(fixtures, |_| {}, Some(credits), cx)
+    }
+
+    fn build(
+        fixtures: FakePeopleFixtures,
+        pictures: impl FnOnce(&FakeImages),
+        works: Option<Credits>,
+        cx: &mut TestAppContext,
+    ) -> Self {
+        let fixtures = Arc::new(fixtures);
+        let mut preset = None;
+        let configure = |fake: &mut FakeLibrary| {
+            if let Some(credits) = works {
+                // Back reads the title of the work it returns to.
+                fake.people = fixtures.clone();
+                fake.albums.credits = Arc::new(credits);
+                let seed = fake.seed.as_ref().expect("the fake library has a seed");
+                preset = Some(seed.saving.last_save_preset.clone());
+            } else {
+                // Back reads the person's name over a whole list.
+                let people = Arc::get_mut(&mut fake.people).expect("nothing else has the fixtures");
+                people.head.set(PERSON.into(), vec![Ok(Some(head(PERSON, "Person Name")))]);
+            }
         };
-        let browse = Browse::configured(&[], named, cx);
+        let browse = Browse::configured(&[], configure, cx);
         browse.ui.update(cx, |ui, cx| {
             ui.set_library_browser_mode(LibraryBrowserMode::Artists, cx);
         });
@@ -111,7 +188,7 @@ impl PersonStage {
         let images = Arc::new(FakeImages::new(browse.line.clone()));
         pictures(&images);
         let store = ImageStore::new(images.clone(), cx.executor());
-        let people = Arc::new(FakePeople::new(browse.line.clone(), Arc::new(fixtures)));
+        let people = Arc::new(FakePeople::new(browse.line.clone(), fixtures.clone()));
         let asked = Rc::<RefCell<Vec<Asked>>>::default();
         let opened = Rc::<RefCell<Vec<String>>>::default();
         let refuses = Rc::new(Cell::new(false));
@@ -123,6 +200,12 @@ impl PersonStage {
             (store.clone(), asked.clone(), asked.clone(), opened.clone(), refuses.clone());
         let strings = cx.new(|_| english());
         let words = strings.clone();
+        let (app, host, alert, unanswered) = (
+            browse.handle.clone(),
+            browse.host.clone(),
+            browse.alert.clone(),
+            browse.count.clone(),
+        );
         let handle = cx.add_window(move |window, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
             let strings = words;
@@ -169,6 +252,32 @@ impl PersonStage {
                         .push(Asked::Merge { person_id: person.person_id, name: person.name })
                 }),
             };
+            let works = preset.map(|preset| {
+                let fixture = TrackActionsFixture::over(
+                    ui.clone(),
+                    alert,
+                    unanswered,
+                    app,
+                    host,
+                    preset,
+                    stack.clone(),
+                    window_theme.clone(),
+                    cx,
+                );
+                cx.observe_in(&ui, window, |root: &mut Root, ui, window, cx| {
+                    if let Some(works) = &mut root.works {
+                        works.follow(&ui, window, cx);
+                        cx.notify();
+                    }
+                })
+                .detach();
+                Works {
+                    services: services.clone(),
+                    projections: fixture.projections,
+                    actions: fixture.actions,
+                    page: None,
+                }
+            });
             let page = cx.new(|cx| {
                 let place = LibraryPagePlace::InPlace;
                 Page::new(PERSON.into(), place, services, actions, window, cx)
@@ -188,7 +297,7 @@ impl PersonStage {
                     cx,
                 )
             });
-            Root { back, page, stack, focus: focus_handle }
+            Root { back, page, works, stack, focus: focus_handle }
         });
         let page = handle.update(cx, |root, _, _| root.page.clone()).expect("the window is open");
         let mut window = HarnessWindow::new(handle.into(), cx);

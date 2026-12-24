@@ -18,8 +18,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use bae_gpui_library_kit::{
-    GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
-    LibraryRowPress, LibraryRowShown,
+    LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowShown,
 };
 use gpui::{
     div, px, AnyElement, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
@@ -28,8 +27,8 @@ use gpui::{
 
 use super::{GpuiPersonPage, SIDEBAR};
 use crate::{
-    cut_text::GpuiCutText, person_section_list::SectionContent, GpuiArtistAlbumGrid,
-    GpuiArtistAlbumTile, GpuiLibraryPage, GpuiListHeading, ListHeadingSeeAll,
+    cut_text::GpuiCutText, page_parts::row_press, person_section_list::SectionContent,
+    GpuiArtistAlbumGrid, GpuiArtistAlbumTile, GpuiLibraryPage, GpuiListHeading, ListHeadingSeeAll,
 };
 
 /// The side of the header's round picture.
@@ -540,13 +539,19 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             title: member.name.into(),
             subtitle: instruments.map(Into::into),
             chip: None,
-            action: LibraryRowAction::Opens(self.press(&id, window, cx, move |_, cx| {
+            action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
                 ui.update(cx, |ui, cx| ui.open_person(person.clone(), cx));
             })),
             selected: false,
             dropping: false,
         };
-        self.library_row(id, LibraryRowFace::Shown(shown), LibraryRowPlace::Page, window, cx)
+        self.services.library_row(
+            id,
+            LibraryRowFace::Shown(shown),
+            LibraryRowPlace::Page,
+            window,
+            cx,
+        )
     }
 
     fn work(
@@ -567,13 +572,13 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             title: work.work.title.into(),
             subtitle: work.work.composer_names.map(Into::into),
             chip: None,
-            action: LibraryRowAction::Opens(self.press(&id, window, cx, move |_, cx| {
+            action: LibraryRowAction::Opens(row_press(&id, window, cx, move |_, cx| {
                 ui.update(cx, |ui, cx| ui.open_work(page_work.clone(), cx));
             })),
             selected: false,
             dropping: false,
         };
-        self.library_row(id, LibraryRowFace::Shown(shown), place, window, cx)
+        self.services.library_row(id, LibraryRowFace::Shown(shown), place, window, cx)
     }
 
     fn loading_row(
@@ -585,35 +590,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     ) -> AnyElement {
         let key = element_key(kind);
         let id = ElementId::Name(format!("loading:{key}:{index}").into());
-        self.library_row(id, LibraryRowFace::Loading, LibraryRowPlace::Page, window, cx)
-    }
-
-    fn press(
-        &self,
-        id: &ElementId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        perform: impl Fn(&mut Window, &mut gpui::App) + 'static,
-    ) -> LibraryRowPress {
-        let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
-        LibraryRowPress { perform: Rc::new(perform), focus: focus.read(cx).clone() }
-    }
-
-    fn library_row(
-        &self,
-        id: ElementId,
-        face: LibraryRowFace,
-        place: LibraryRowPlace,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = self.services.pictures.theme().read(cx).theme();
-        let strings = self.services.pictures.strings().clone();
-        let images = self.services.pictures.images().clone();
-        let row = GpuiLibraryRow { id, face, place };
-        strings.update(cx, |strings, cx| {
-            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
-        })
+        self.services.library_row(id, LibraryRowFace::Loading, LibraryRowPlace::Page, window, cx)
     }
 }
 

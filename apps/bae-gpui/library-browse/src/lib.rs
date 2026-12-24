@@ -15,9 +15,12 @@ mod cut_text;
 mod library_page;
 mod library_people;
 mod list_heading;
+mod page_parts;
 mod person_page;
 mod person_page_reader;
 mod person_section_list;
+mod work_detail;
+mod work_page;
 
 pub use artist_album_grid::GpuiArtistAlbumGrid;
 pub use artist_album_tile::GpuiArtistAlbumTile;
@@ -29,6 +32,7 @@ pub use library_people::{
 pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
 pub use person_page::{GpuiPersonPage, PersonPageActions, PersonToMerge};
 pub use person_page_reader::PersonHeadReader;
+pub use work_page::GpuiWorkPage;
 
 /// What a person's or a work's page reads with and acts through, and where its failures show.
 pub struct LibraryPageServices<S, H> {

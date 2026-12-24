@@ -1041,6 +1041,9 @@ task_types = [
     # it builds runs them while the list keeps it.
     "bae_gpui_album_page::track_columns_container::GpuiTrackColumnsContainer",
     "bae_gpui_album_page::track_row_view::TrackRowView",
+    # A work's page builds a row for each of its recordings, which runs the track actions while
+    # the page keeps it.
+    "bae_gpui_library_kit::page_track_row::PageTrackRow",
     # The side pane's queue, its card of the playing track and its table are built over the
     # open library's stores and writes while the queue shows, and a drag's preview keeps them
     # until the drag ends.
@@ -1816,6 +1819,9 @@ task_types = [
 "apps/bae-gpui/library-browse/src/person_page/sidebar.rs" = ["GpuiPersonSidebar::new"]
 "apps/bae-gpui/library-browse/src/person_page_reader.rs" = ["PersonHeadReader::open", "PersonPageReader::open"]
 "apps/bae-gpui/library-browse/src/person_section_list.rs" = ["PersonSectionList::open", "PersonSectionList::follow"]
+# A work's page builds the detail of the work it shows, which goes when it shows another.
+"apps/bae-gpui/library-browse/src/work_page.rs" = ["GpuiWorkPage::new", "GpuiWorkPage::follow_work"]
+"apps/bae-gpui/library-browse/src/work_detail.rs" = ["GpuiWorkDetail::new"]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # A Details sheet's open read closes with the sheet.

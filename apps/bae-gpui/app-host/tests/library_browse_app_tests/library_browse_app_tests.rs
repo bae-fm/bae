@@ -6,3 +6,5 @@ mod person_page_resize_tests;
 mod person_see_all_read_failure_tests;
 mod person_see_all_virtualization_tests;
 mod person_stage;
+mod work_page_failure_tests;
+mod work_page_interaction_tests;

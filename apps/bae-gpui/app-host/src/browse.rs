@@ -53,6 +53,8 @@ pub struct Browse {
     pub alert: Entity<AppErrorAlert>,
     pub session: Option<Entity<LibraryBrowseSession>>,
     pub handle: Arc<FakeAppHandle>,
+    /// The device the library is open on.
+    pub host: Arc<FakeBridgeHost>,
     pub library: Rc<Library<FakeAppHandle>>,
     pub settling: Settling,
     pub count: UnansweredCount,
@@ -73,7 +75,7 @@ impl Browse {
         configure: impl FnOnce(&mut FakeLibrary),
         cx: &mut TestAppContext,
     ) -> Self {
-        let host = FakeBridgeHost::empty_device();
+        let host = Arc::new(FakeBridgeHost::empty_device());
         let line = host.line.clone();
         let mut fake = FakeLibrary::new("library-1");
         fake.browse.listing.change(rows(albums), Vec::new());
@@ -121,6 +123,7 @@ impl Browse {
             alert,
             session,
             handle,
+            host,
             library,
             settling,
             count,

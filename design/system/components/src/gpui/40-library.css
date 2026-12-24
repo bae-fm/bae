@@ -33,3 +33,5 @@
 .bae-g .bae-m-albumpanel-title { letter-spacing: normal; }
 /* Nor does a person's name. */
 .bae-g .bae-m-person-name { letter-spacing: normal; }
+/* Nor does a work's title. */
+.bae-g .bae-m-work-title { letter-spacing: normal; }

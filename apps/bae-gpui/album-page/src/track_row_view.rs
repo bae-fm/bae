@@ -5,16 +5,13 @@ use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeTrackList};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds};
-use bae_gpui_library_kit::{DrawnTrack, ListedTrackActions, ListedTrackRow};
+use bae_gpui_library_kit::{DrawnTrack, ListedTrackActions, ListedTrackRow, PointerRest};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave, ui_store::TrackFlash};
 use gpui::{
     div, ClickEvent, Context, ElementId, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled,
     Subscription, Task, Window,
 };
-
-/// How long the pointer rests on a row before the row fills.
-const HOVER_DELAY: Duration = Duration::from_millis(50);
 
 /// How long a flash takes to fade out.
 const FLASH: Duration = Duration::from_secs(3);
@@ -25,38 +22,6 @@ struct Flash {
     opacity: f32,
     /// Steps the opacity down until the flash is gone.
     _fading: Task<()>,
-}
-
-/// Whether the pointer has rested on a row. GPUI keeps the row's hover only
-/// while frames draw the row, so a row that a scroll takes out of the drawn rows
-/// hears no leave: this is kept as element state, for as long as GPUI's.
-#[derive(Default)]
-struct PointerRest {
-    fills: bool,
-    /// Fills the row once the pointer has rested on it.
-    waiting: Option<Task<()>>,
-}
-
-impl PointerRest {
-    fn follow(&mut self, over: bool, cx: &mut Context<Self>) {
-        if over {
-            self.waiting = Some(cx.spawn(async move |rest, cx| {
-                cx.background_executor().timer(HOVER_DELAY).await;
-                // A row that no frame draws any longer fills nothing.
-                rest.update(cx, |rest, cx| {
-                    rest.fills = true;
-                    cx.notify();
-                })
-                .ok();
-            }));
-        } else {
-            self.waiting = None;
-            if self.fills {
-                self.fills = false;
-                cx.notify();
-            }
-        }
-    }
 }
 
 /// One row of the album page's track list: a [`GpuiTrackRow`] that fills under
@@ -91,7 +56,7 @@ where
     ) -> Self {
         let ui = actions.ui().clone();
         let subscriptions = [
-            cx.observe(&ui, |row, _, cx| row.follow_picks(cx)),
+            cx.observe(&ui, |row: &mut Self, _, cx| row.follow_picks(cx)),
             cx.subscribe(&ui, |row, _, flash: &TrackFlash, cx| {
                 if flash.0 == row.track.id {
                     row.start_flash(cx);
@@ -209,7 +174,7 @@ where
         let id = SharedString::from(format!("album-track-{}", self.track.id));
         let lead = self.lead_actions();
         let rest = window.use_keyed_state("pointer-rest", cx, |_, _| PointerRest::default());
-        let hover = rest.read(cx).fills;
+        let hover = rest.read(cx).fills();
         let row = self.actions.strings().clone().update(cx, |strings, cx| {
             let element_id = ElementId::Name(format!("{id}-row").into());
             let mut row =
