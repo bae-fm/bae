@@ -62,6 +62,11 @@ impl FakeReceivers {
         self.change_values(|values| values.failure = failure);
     }
 
+    /// Has core say the volume is `volume`.
+    pub(super) fn set_volume(&mut self, volume: f32) {
+        self.change_values(|values| values.volume = volume);
+    }
+
     /// Has playback be in `state`, on whatever it plays on.
     pub(super) fn set_state(&mut self, state: BridgePlaybackValueState) {
         self.change_values(|values| values.state = state);

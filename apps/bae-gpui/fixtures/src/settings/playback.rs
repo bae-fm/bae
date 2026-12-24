@@ -13,7 +13,7 @@ fn pausing(cast_enabled: bool) -> FakeLibrary {
     library
 }
 
-fn receiver(
+pub(crate) fn receiver(
     name: &str,
     kind: BridgeRendererKind,
     model: Option<&str>,

@@ -566,6 +566,7 @@ deny = [
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
         "bae-gpui-motion",
+        "bae-gpui-shot-staging",
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-shots-harness", wrappers = [
@@ -612,6 +613,7 @@ deny = [
     ] },
     { crate = "bae-gpui-app-host", wrappers = [
         "bae-gpui-grid-test-support",
+        "bae-gpui-shot-staging",
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-shot-staging", wrappers = [

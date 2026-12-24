@@ -36,6 +36,17 @@ where
         name: &'static str,
         id: K,
     ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
+        self.open_answered(line, name, id, |_| None)
+    }
+
+    /// [`Self::open`], answering at once each id that `known` has a value for.
+    fn open_answered(
+        &self,
+        line: &OwedAnswers,
+        name: &'static str,
+        id: K,
+        known: impl Fn(&K) -> Option<V> + 'static,
+    ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
         let source = PullQueue::new(line, name);
         let control = source.clone();
         let line = line.clone();
@@ -43,8 +54,11 @@ where
         let target = awaiting.clone();
         let set_id = Box::new(move |id: K| {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
-            target.lock().unwrap().replace(id);
+            target.lock().unwrap().replace(id.clone());
             control.expect_answer();
+            if let Some(value) = known(&id) {
+                control.owe(Ok(KeyedDetailDelivery { id: Some(id), value: Some(value) }));
+            }
             Ok(())
         });
         set_id(id)?;
@@ -83,6 +97,10 @@ pub struct FakeAlbums {
     line: OwedAnswers,
     pub details: Arc<FakeAnswers<String, Option<BridgeReleaseDetails>>>,
     pub credits: Arc<FakeAnswers<String, Option<BridgeTrackCredits>>>,
+    /// The pages that answer the album page's reads as each opens or is pointed elsewhere,
+    /// one for each release that a screen shows. A request that names no release gets the
+    /// album's first page. A test without pages answers each read itself.
+    pub pages: Arc<Vec<AlbumDetail>>,
     head: FakeDetailAnswers<String, BridgeAlbumHead>,
     choices: FakeDetailAnswers<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
     release: FakeDetailAnswers<BridgeAlbumDetailRequest, ReleaseDetail>,
@@ -100,6 +118,7 @@ impl FakeAlbums {
             line,
             details: self.details.clone(),
             credits: self.credits.clone(),
+            pages: self.pages.clone(),
             ..Self::default()
         })
     }
@@ -135,7 +154,10 @@ impl AlbumPageReads for FakeAlbums {
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgeAlbumHead>, BridgeError> {
-        self.head.open(&self.line, "subscribe_album_head", id)
+        let pages = self.pages.clone();
+        self.head.open_answered(&self.line, "subscribe_album_head", id, move |id| {
+            pages.iter().find(|page| page.head.album.id == *id).map(|page| page.head.clone())
+        })
     }
 
     fn subscribe_album_release_choices(
@@ -143,22 +165,49 @@ impl AlbumPageReads for FakeAlbums {
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>, BridgeError>
     {
-        self.choices.open(&self.line, "subscribe_album_release_choices", request)
+        let pages = self.pages.clone();
+        self.choices.open_answered(
+            &self.line,
+            "subscribe_album_release_choices",
+            request,
+            move |request| page(&pages, request).map(|page| page.choices.clone()),
+        )
     }
 
     fn subscribe_album_release(
         &self,
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, ReleaseDetail>, BridgeError> {
-        self.release.open(&self.line, "subscribe_album_release", request)
+        let pages = self.pages.clone();
+        self.release.open_answered(&self.line, "subscribe_album_release", request, move |request| {
+            page(&pages, request).map(|page| page.release.clone())
+        })
     }
 
     fn subscribe_album_track_list(
         &self,
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, BridgeAlbumTrackList>, BridgeError> {
-        self.tracks.open(&self.line, "subscribe_album_track_list", request)
+        let pages = self.pages.clone();
+        self.tracks.open_answered(
+            &self.line,
+            "subscribe_album_track_list",
+            request,
+            move |request| page(&pages, request).map(|page| page.track_list.clone()),
+        )
     }
+}
+
+/// The page that answers `request`.
+fn page<'a>(
+    pages: &'a [AlbumDetail],
+    request: &BridgeAlbumDetailRequest,
+) -> Option<&'a AlbumDetail> {
+    pages.iter().find(|page| {
+        let chosen = request.chosen_release_id.as_ref();
+        page.head.album.id == request.album_id
+            && chosen.is_none_or(|release| *release == page.release.id)
+    })
 }
 
 impl AlbumDetailsReads for FakeAlbums {

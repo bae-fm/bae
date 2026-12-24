@@ -1,5 +1,11 @@
 //! Windows, boxes and screens for screenshot scenes.
 
+#[cfg(all(debug_assertions, target_os = "linux"))]
+mod main_window;
+
+#[cfg(all(debug_assertions, target_os = "linux"))]
+pub use main_window::MainWindowStage;
+
 use bae_gpui_bae_kit_views::shot_elements::shot_root;
 use gpui::{App, AppContext, Context, Entity, IntoElement, Render, Window};
 

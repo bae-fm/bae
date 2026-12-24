@@ -38,6 +38,12 @@ type Awaited = Box<dyn Fn(&App) -> usize>;
 /// The build that shots and tests say they run.
 const DEVELOPMENT_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
 
+/// The reads and the pictures that the app of `window` has asked for and not been
+/// answered.
+fn unanswered(window: WindowHandle<RootView<FakeBridgeHost>>, cx: &App) -> usize {
+    window.read(cx).map_or(0, |root| root.unanswered_reads() + root.unanswered_images())
+}
+
 /// A window that a scene opened beside the main one and draws.
 pub struct SceneWindow<'a, V> {
     cx: &'a mut HeadlessAppContext,
@@ -126,6 +132,13 @@ impl SceneHands<'_> {
         self.settle_with(None)
     }
 
+    /// Makes the window the one the person works in, which its title bar shows, and waits
+    /// for the app to settle.
+    pub fn activate_window(&mut self) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, _| window.activate_window())?;
+        self.settle()
+    }
+
     fn show_startup_details(&mut self) -> gpui::Result<()> {
         let window = self.window;
         self.cx.update(|cx| window.update(cx, RootView::show_startup_details))??;
@@ -134,7 +147,7 @@ impl SceneHands<'_> {
 
     fn settle_with(&mut self, held: Option<&HeldCommand<'_>>) -> gpui::Result<()> {
         let window = self.window;
-        let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
+        let unanswered = |cx: &App| unanswered(window, cx);
         self.settling.wait_for_shot(self.cx, held, unanswered).map_err(std::io::Error::other)?;
         Ok(())
     }
@@ -349,7 +362,7 @@ impl FakeApp {
             Decorations::Client { tiling: Tiling::default() },
         );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
-        let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
+        let unanswered = |cx: &App| unanswered(window, cx);
         let mut running = Vec::new();
         let result = (|| {
             settling
@@ -527,9 +540,7 @@ impl FakeApp {
             )
         });
         let main = cx.open_window(board.viewport(), root)?;
-        let reads = |cx: &App| {
-            main.read(cx).map_or(0, |root| root.unanswered_reads() + root.unanswered_images())
-        };
+        let reads = |cx: &App| unanswered(main, cx);
         settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
         let (window, counted) = open(&app, &mut cx)?;

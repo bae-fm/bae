@@ -1,6 +1,8 @@
 //! The runner that writes GPUI shots for the selected shard.
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod album;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 mod storage;
@@ -58,6 +60,7 @@ pub fn take() -> gpui::Result<()> {
             welcome_opening::SCENES
                 .into_iter()
                 .chain(welcome_screen::SCENES)
+                .chain(album::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
                 .chain(storage::SCENES)
                 .map(|scene| Scene { name: scene.name, draw: SceneDraw::Screen(scene.draw) }),

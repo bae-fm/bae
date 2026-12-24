@@ -278,6 +278,8 @@ pub struct FakeLibrary {
     pub playback_write: Option<Result<(), BridgeError>>,
     /// What the playback read answers first.
     pub playback: BridgePlaybackValueState,
+    /// What the buffered values of the playing track say first.
+    pub buffered: Vec<BridgeTrackBufferedChange>,
     /// What each add to the queue answers.
     pub queue_add: Option<Result<Option<std::num::NonZeroU32>, BridgeError>>,
     /// What each other write of the queue answers, and what a reorder answers.
@@ -404,6 +406,7 @@ impl FakeLibrary {
             play: None,
             playback_write: None,
             playback: BridgePlaybackValueState::Stopped,
+            buffered: Vec::new(),
             queue_add: None,
             queue_edit: None,
             queue_move: None,
@@ -466,6 +469,11 @@ impl FakeLibrary {
     /// Has core list `receivers`, playback on the one marked as cast to.
     pub fn set_receivers(&self, receivers: Vec<BridgeListedCastReceiver>) {
         self.receivers.lock().unwrap().publish(receivers);
+    }
+
+    /// Has core say the volume is `volume`.
+    pub fn publish_volume(&self, volume: f32) {
+        self.receivers.lock().unwrap().set_volume(volume);
     }
 
     /// Has core say the preview is in `state`.
@@ -740,7 +748,12 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered> {
-        FakeStream::new(&self.settings.line, "feed_track_buffered")
+        let buffered = FakeStream::new(&self.settings.line, "feed_track_buffered");
+        let first = self.settings.library.buffered.clone();
+        if !first.is_empty() {
+            buffered.owe(Ok(first));
+        }
+        buffered
     }
 
     fn tell_device_time_zone(&self, _: DeviceTimeZone) -> Result<(), BridgeError> {

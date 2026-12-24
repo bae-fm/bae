@@ -18,6 +18,8 @@ type Levels = Result<BridgePictureTiles, BridgeError>;
 #[derive(Default)]
 struct Answers {
     bytes: BTreeMap<RecordedCall, Bytes>,
+    /// Library pictures answered at whatever size a view asks, by the picture's reference.
+    at_every_size: BTreeMap<String, Vec<u8>>,
     levels: BTreeMap<RecordedCall, Levels>,
     turns: BTreeMap<RecordedCall, Arc<BridgePictureTurnSignal>>,
 }
@@ -46,6 +48,12 @@ impl FakeImages {
     ) {
         let call = image_call(content, BridgePictureSlot { pixels, fit });
         self.answers.lock().unwrap().bytes.insert(call, answer);
+    }
+
+    /// Answers the library picture `image` with `bytes` at each size a view asks for, for a
+    /// screen whose layout sets its pictures' sizes.
+    pub fn answer_library_image_at_every_size(&self, image: &BridgeImageRef, bytes: Vec<u8>) {
+        self.answers.lock().unwrap().at_every_size.insert(format!("{image:?}"), bytes);
     }
 
     pub fn answer_picture(
@@ -129,7 +137,13 @@ impl ImageCore for FakeImages {
         image: BridgeImageRef,
         slot: BridgePictureSlot,
     ) -> Bytes {
-        self.bytes(image_call(&BridgeCoverImageSource::Library { image }.into(), slot)).await
+        let at_every_size =
+            self.answers.lock().unwrap().at_every_size.get(&format!("{image:?}")).cloned();
+        let call = image_call(&BridgeCoverImageSource::Library { image }.into(), slot);
+        match at_every_size {
+            Some(bytes) => self.line.image(&call.name, &call.arguments, || Ok(Some(bytes))).await,
+            None => self.bytes(call).await,
+        }
     }
 
     async fn fetch_release_image_bytes(

@@ -179,6 +179,7 @@ android.welcome.reset.sign-in-refused
 android.welcome.reset.unfinished
 android.welcome.reset.unfinished-sign-in-refused
 android.welcome.saved-code.delete
+gpui.album.delete-album
 gpui.settings.about
 gpui.settings.add-device
 gpui.settings.add-device.added
