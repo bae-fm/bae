@@ -8,7 +8,8 @@ use gpui::{App, Entity, Window};
 use url::Url;
 
 pub(crate) type Pick = Rc<dyn Fn(BridgePressingLink, &mut Window, &mut App)>;
-pub(crate) type OpenLink = Rc<dyn Fn(Url, &mut Window, &mut App)>;
+/// Opens a web page from a window.
+pub type OpenLink = Rc<dyn Fn(Url, &mut Window, &mut App)>;
 
 /// The handlers of the folder whose pressings the table lists.
 #[derive(Clone)]

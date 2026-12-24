@@ -98,11 +98,11 @@ fn native_app_child() {
                 let window = opening.await?;
                 let root = window.entity(cx)?;
                 cx.update(|cx| {
-                    if !watch_profile(&root, window, &ready_pipe, wayland, cx) {
+                    if !watch_library(&root, window, &ready_pipe, wayland, cx) {
                         let mut ready = Some(ready_pipe);
                         cx.observe(&root, move |root, cx| {
                             if let Some(pipe) = ready.as_ref() {
-                                if watch_profile(&root, window, pipe, wayland, cx) {
+                                if watch_library(&root, window, pipe, wayland, cx) {
                                     ready = None;
                                 }
                             }
@@ -116,22 +116,23 @@ fn native_app_child() {
     assert_eq!(status, 0, "{}", fixture.log_tail());
 }
 
-fn watch_profile(
+/// Signals the runner once the open library's first reads have settled and the window has
+/// drawn them. Whether the library has opened.
+fn watch_library(
     root: &Entity<RootView>,
     window: WindowHandle<RootView>,
     ready: &std::path::Path,
     wayland: bool,
     cx: &mut App,
 ) -> bool {
-    let mut pending = Some(ready.to_path_buf());
-    RootView::smoke_watch_profile(root, cx, move |line, cx| {
-        if line == RealLibraryFixture::PROFILE {
-            if let Some(pipe) = pending.take() {
-                signal_after_draw(window, pipe, wayland, cx);
-            }
-        }
+    let Some(settled) = root.read(cx).smoke_library_settled().unwrap() else { return false };
+    let ready = ready.to_path_buf();
+    cx.spawn(async move |cx| {
+        settled.await;
+        cx.update(|cx| signal_after_draw(window, ready, wayland, cx));
     })
-    .unwrap()
+    .detach();
+    true
 }
 
 #[expect(clippy::disallowed_methods, reason = "Signal the launch runner through its private FIFO")]
@@ -145,7 +146,7 @@ fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, wayland: boo
                         .read(cx)
                         .smoke_work_counts()
                         .expect("the fixture stays open through the first draw");
-                    eprintln!("The profile drew with {core_work} core work and {undelivered} undelivered live query changes.");
+                    eprintln!("The library drew with {core_work} core work and {undelivered} undelivered live query changes.");
                     fs::write(&pipe, "ready\n").unwrap();
                     if wayland {
                         if window.is_window_active() {

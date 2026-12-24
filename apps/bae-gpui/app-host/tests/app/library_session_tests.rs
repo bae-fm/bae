@@ -233,7 +233,7 @@ async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &m
     });
 
     assert_eq!(app.cx.windows().len(), 1, "the switch cancelled the quit");
-    assert_shows(&mut app, "current-profile");
+    app.assert_library_shows();
     let calls = app.host.line.calls();
     assert!(!calls.iter().any(|call| call.name == "close_library"));
     app.finish();
@@ -329,7 +329,7 @@ async fn library_session_stays_open_when_an_unfinished_restore_is_cancelled_duri
     });
 
     assert_eq!(app.cx.windows().len(), 1, "cancelling the restore cancelled the quit");
-    assert_shows(&mut app, "current-profile");
+    app.assert_library_shows();
     app.finish();
 }
 
@@ -344,7 +344,7 @@ async fn library_session_stays_open_when_the_save_fails_after_a_switch(_cx: &mut
     app.settle().unwrap();
     app.cx.update(|cx| cx.set_global(UpdateService::unchecked_for_test()));
 
-    close_during_a_switch(&mut app, 5, |_| {});
+    close_during_a_switch(&mut app, 11, |_| {});
 
     assert_eq!(app.cx.windows().len(), 1, "the failed save cancelled the quit");
     assert_eq!(app.shown_error_detail().as_deref(), Some("The fixture could not save"));
@@ -368,7 +368,7 @@ async fn library_session_quits_after_a_switch_finds_a_reset_that_succeeds(
     let mut app = quitting_app(stopped_replacement(BridgeReplacedBy::Reset)).await;
     let library = Arc::new(app.host.prepared(Arc::new(FakeLibrary::new("library-2"))));
     app.host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
-    quit_during_a_switch(&mut app, 9, |app| {
+    quit_during_a_switch(&mut app, 15, |app| {
         // Opening the reset's library closes the one whose save is pending, which ends the save.
         assert!(app.cx.windows().is_empty(), "the quit went on");
     });
@@ -540,8 +540,8 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
     switch(&mut app, "library-2");
     app.cx.update(|cx| {
         app.root
-            .update(cx, |root, _, _| {
-                let failure = root.load_error().expect("the switch failed");
+            .update(cx, |root, _, cx| {
+                let failure = root.load_error(cx).expect("the switch failed");
                 assert_eq!(failure.step, LoadStep::Open { library_id: "library-2".into() });
                 assert_eq!(failure.action, Some(LoadAction::Retry));
                 assert!(root.pending_locked_library_id().is_none());
@@ -551,8 +551,8 @@ async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mu
     switch(&mut app, "library-3");
     app.cx.update(|cx| {
         app.root
-            .update(cx, |root, _, _| {
-                assert!(root.load_error().is_none());
+            .update(cx, |root, _, cx| {
+                assert!(root.load_error(cx).is_none());
                 assert_eq!(root.pending_locked_library_id(), Some("library-3"));
             })
             .unwrap();

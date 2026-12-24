@@ -177,6 +177,15 @@ pub struct FakeApp {
 }
 
 impl FakeApp {
+    /// The main window of a library shows.
+    pub fn assert_library_shows(&mut self) {
+        let shown = self
+            .root
+            .update(&mut self.cx, |root, _, _| root.main_window_view().is_some())
+            .expect("the app's window is open");
+        assert!(shown, "the library shows");
+    }
+
     pub async fn open(host: FakeBridgeHost) -> Self {
         Self::open_in(host, "en-US").await
     }

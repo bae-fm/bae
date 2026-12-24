@@ -51,7 +51,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 log_failure("Dev reset", &error);
                 if wanted.strong_count() != 0 {
                     drop(root.update(cx, |root, cx| {
-                        root.lifecycle.load_error = LoadError::dev_reset(error);
+                        root.set_load_error(LoadError::dev_reset(error), cx);
                         root.show_home(cx);
                     }));
                 }

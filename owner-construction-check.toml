@@ -1894,9 +1894,15 @@ task_types = [
 # GPUI starts its process host.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::start"]
 # The shared service of an open library makes its services and stores, hands the membership
-# store to the app's service, which it composes, and hands the cast start to the views the app
-# builds over it.
-"apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store", "AppService::cast_start"]
+# store to the app's service, which it composes, and hands the cast start, the playback store and
+# the library's projection store to the views the app builds over them.
+"apps/bae-gpui/bae-kit-services/src/app_service.rs" = [
+    "AppService::new",
+    "AppService::membership_store",
+    "AppService::cast_start",
+    "AppService::playback_store",
+    "AppService::library_projection_store",
+]
 # The code form connects the process host to its setup attempt, and hands the opened store on once.
 "apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::finish"]
 # The welcome screen builds each flow that adds a library, with the form and setup the flow runs,
@@ -2118,6 +2124,11 @@ task_types = [
 ]
 # A window builds its title bar once, over the open library's stores.
 "apps/bae-gpui/src/title_bar.rs" = ["GpuiTitleBar::new"]
+# The open library's main window: its parts, the person menu's sheets and the release editor
+# that its album page opens.
+"apps/bae-gpui/src/app_service/main_window.rs" = ["AppService::main_window", "EditorWiring::open"]
+"apps/bae-gpui/src/gpui_main_window.rs" = ["MainWindowViews::new", "GpuiMainWindow::new", "GpuiMainWindow::menu_bar"]
+"apps/bae-gpui/src/library_lifecycle/library_main_window.rs" = ["RootView::follow_main_window"]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [

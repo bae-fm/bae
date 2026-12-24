@@ -82,6 +82,28 @@ impl CandidateIdentifyReads for BridgeImport {
     }
 }
 
+impl<T: CandidateIdentifyReads> CandidateIdentifyReads for Arc<T> {
+    fn candidate_runtime(&self, key: Vec<u8>) -> Read<BridgeCandidateRuntimeSnapshot> {
+        T::candidate_runtime(self, key)
+    }
+
+    fn candidate_cards(&self, key: Vec<u8>) -> Read<BridgeCandidateCards> {
+        T::candidate_cards(self, key)
+    }
+
+    fn candidate_search_head(&self, key: Vec<u8>) -> Read<BridgeSearchHead> {
+        T::candidate_search_head(self, key)
+    }
+
+    fn candidate_search_sources(&self, key: Vec<u8>) -> Read<BridgeSearchSources> {
+        T::candidate_search_sources(self, key)
+    }
+
+    fn candidate_search_cards(&self, key: Vec<u8>) -> Read<BridgeSearchCards> {
+        T::candidate_search_cards(self, key)
+    }
+}
+
 /// The read of the images a candidate folder's lightbox shows, whose request names the folder
 /// and the image in place.
 pub struct FolderImagesQuery {

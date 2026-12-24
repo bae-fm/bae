@@ -23,6 +23,7 @@ dev-reset = ["bae-gpui-bae-kit-services/dev-reset"]
 
 [dependencies]
 bae-gpui-album-grid = { workspace = true }
+bae-gpui-album-page = { workspace = true }
 bae-gpui-album-tracks = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
@@ -31,15 +32,19 @@ bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
 bae-gpui-document-viewer = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
+bae-gpui-import-confirmation = { workspace = true }
 bae-gpui-import-preview = { workspace = true }
 bae-gpui-import-window = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-library-screen = { workspace = true }
 bae-gpui-now-playing = { workspace = true }
+bae-gpui-picture-gallery = { workspace = true }
 bae-gpui-playback-panes = { workspace = true }
+bae-gpui-playlists = { workspace = true }
 bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-settings-window = { workspace = true }
+bae-gpui-storage-cells = { workspace = true }
 bae-gpui-storage-manager = { workspace = true }
 bae-gpui-welcome-screen = { workspace = true }
 # The UI framework the app draws with.
@@ -60,6 +65,7 @@ serde_json = { workspace = true }
 tempfile = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+url = { workspace = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
 image = { workspace = true, features = ["png"] }
@@ -75,7 +81,6 @@ libc = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 mpris-server = { workspace = true }
-url = { workspace = true }
 raw-window-handle = { workspace = true }
 x11rb = { workspace = true, features = ["randr"] }
 
@@ -114,20 +119,7 @@ workspace = true
 [package.metadata.cargo-machete]
 ignored = [
     "bae-gpui-album-grid",
-    "bae-gpui-album-tracks",
-    "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-store",
-    "bae-gpui-bae-kit-views",
-    "bae-gpui-components",
-    "bae-gpui-document-viewer",
-    "bae-gpui-import-preview",
     "bae-gpui-import-window",
-    "bae-gpui-library-kit",
-    "bae-gpui-library-screen",
-    "bae-gpui-now-playing",
-    "bae-gpui-playback-panes",
-    "bae-gpui-release-editing",
     "bae-gpui-settings-window",
-    "bae-gpui-storage-manager",
     "bae-gpui-welcome-screen",
 ]

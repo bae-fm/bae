@@ -159,7 +159,7 @@ pub use people_picker::{
 };
 pub use pick_reading::{PickReading, RowPick};
 pub use pick_step::GpuiPickStep;
-pub use pressing_actions::PressingActions;
+pub use pressing_actions::{OpenLink, PressingActions};
 pub use pressing_columns::PressingColumns;
 pub use pressing_note::GpuiPressingNote;
 pub use pressing_row::GpuiPressingRow;

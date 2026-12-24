@@ -67,7 +67,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             listings: services.library_listing.clone(),
             launch_problems: services.launch_problems.clone(),
             computer: services.computer.clone(),
-            load_error: self.lifecycle.load_error.clone(),
+            load_error: self.lifecycle.load_error.read(cx).clone(),
             restore,
             feed_failed: log_feed_failure,
             theme: self.theme.clone(),
@@ -87,14 +87,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 .open_prepared_library(prepared.clone(), warning.clone(), cx)
                 .expect("the welcome screen shows over a running library host"),
             WelcomeEvent::ResetFromCloud(id) => {
-                self.lifecycle.load_error = None;
+                self.set_load_error(None, cx);
                 let library_id = id.clone();
                 let cause = ResetCause::Damaged;
                 self.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
             }
             WelcomeEvent::FinishReplacement(id, by) => self.finish_replacement(id.clone(), *by, cx),
             WelcomeEvent::Left => {
-                self.lifecycle.load_error = None;
+                self.set_load_error(None, cx);
                 self.stop_closing_window(cx);
                 match &self.screen {
                     // The person left the restore that closed the library, which opens again.
@@ -129,7 +129,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 self.perform(LibraryRequest::Reset(reset, ResetPrompt::Unfinished), None, cx)
             }
             BridgeReplacedBy::Restore => {
-                self.lifecycle.load_error = None;
+                self.set_load_error(None, cx);
                 self.set_screen(AppScreen::RestoreUnfinished { library_id }, cx);
             }
         }
@@ -150,7 +150,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
-                self.lifecycle.load_error = None;
+                self.set_load_error(None, cx);
                 self.stop_closing_window(cx);
                 self.show_home(cx);
                 return;
@@ -233,7 +233,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             Err(error) => error,
         };
         let library_id = reset.library_id().to_owned();
-        self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
+        self.set_load_error(LoadError::reset(library_id.clone(), error), cx);
         let screen = match offered {
             ResetPrompt::Offered(cause) => AppScreen::ResetRequired { library_id, cause },
             ResetPrompt::Unfinished => AppScreen::ResetUnfinished { library_id },

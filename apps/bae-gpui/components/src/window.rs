@@ -113,6 +113,12 @@ impl GpuiWindow {
         self.draw(frame, content, TitleBar::Empty, theme, strings, cx)
     }
 
+    /// The frame of a window whose content has its own title bar with the window's buttons.
+    pub fn bare_frame(&self, frame: WindowFrame, content: Div, theme: GpuiTheme) -> Div {
+        let body = Self::body(theme).child(content);
+        Self::decorated(body, frame, theme)
+    }
+
     /// The main window's title bar, which its content draws: the tabs in the middle, then the
     /// search field, the controls and, where the app draws them, the window's buttons, faint
     /// while the window is `inactive`.
@@ -186,14 +192,8 @@ impl GpuiWindow {
         strings: &Strings,
         cx: &App,
     ) -> Div {
-        let body = div()
-            .relative()
-            .size_full()
-            .flex()
-            .flex_col()
-            .overflow_hidden()
-            .bg(theme.surfaces().background);
-        let WindowFrame::Client { maximized, tiling, resizable, .. } = frame else {
+        let body = Self::body(theme);
+        let WindowFrame::Client { .. } = frame else {
             return match bar {
                 TitleBar::Empty => body,
                 TitleBar::Titled(toolbar) => body.child(
@@ -210,9 +210,25 @@ impl GpuiWindow {
             .when(titled, |caption| caption.pl(ThemeSpace::EDGE));
         let caption = if titled { caption.h(TITLED_BAR) } else { caption.py(ThemeSpace::RELATED) };
 
-        body.child(caption)
-            .child(content)
-            .when(!maximized, |body| body.rounded(ThemeRadius::WINDOW).child(hairline(theme)))
+        Self::decorated(body.child(caption).child(content), frame, theme)
+    }
+
+    fn body(theme: GpuiTheme) -> Div {
+        div()
+            .relative()
+            .size_full()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .bg(theme.surfaces().background)
+    }
+
+    /// `body` with the edges that the app draws in a window of `frame`.
+    fn decorated(body: Div, frame: WindowFrame, theme: GpuiTheme) -> Div {
+        let WindowFrame::Client { maximized, tiling, resizable, .. } = frame else {
+            return body;
+        };
+        body.when(!maximized, |body| body.rounded(ThemeRadius::WINDOW).child(hairline(theme)))
             .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
                 body.children(resize_handles(tiling))
             })

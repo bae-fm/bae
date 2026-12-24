@@ -117,7 +117,7 @@ pub(super) fn reset<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     });
     GpuiWelcomeReset {
         prompt,
-        error: view.load_error().cloned(),
+        error: view.load_error(cx).cloned(),
         choose,
         stack: view.presentations.clone(),
         theme,

@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::{
+    rc::Rc,
+    sync::{Arc, Mutex, OnceLock, Weak},
+};
 
 use crate::membership::MemberView;
 use crate::receivers::FakeReceivers;
@@ -6,8 +9,9 @@ use crate::session_read::SessionRead;
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
-    LibraryHost, LibrarySessionHandle, LibrarySessionSeed, PlaybackSources, PreparedLibrary,
+    album_search_rows, AlbumSearchOpener, CandidateIdentifyReads, DeviceTimeZone, ImageCore,
+    ImportAnswer, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
+    LibrarySessionHandle, LibrarySessionSeed, PlaybackSources, PreparedLibrary,
     StorageManagerReads, StorageReads, SyncSources, TransferSources,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
@@ -22,6 +26,7 @@ use crate::{
 };
 
 use crate::{storage::StockStorage, FakeStream};
+use bae_gpui_bae_kit_store::PulledValues;
 
 pub struct FakeBridgeHost {
     pub line: OwedAnswers,
@@ -221,6 +226,9 @@ pub struct FakeLibrary {
     pub sync_replies: Mutex<crate::FakeSyncReplies>,
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
+    /// The release the release editor opens on and the form it opens with, for a test that
+    /// opens the editor.
+    pub release_edit: Mutex<Option<(String, crate::FakeReleaseEditSnapshot)>>,
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
@@ -341,6 +349,7 @@ impl FakeLibrary {
             sync_replies: Mutex::default(),
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
+            release_edit: Mutex::default(),
             config_refusals: Arc::default(),
             download_counts: Mutex::new(SessionRead::new(Ok(BridgeDownloadCounts {
                 total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
@@ -816,6 +825,7 @@ impl DesktopServices for FakeAppHandle {
     type LibraryName = FakeSettings;
     type Importer = crate::FakeImporter;
     type ReleaseEditor = crate::FakeReleaseEditor;
+    type ReleaseEditing = crate::FakeReleaseEditing;
     type ImportPercents = FakeStream<BridgeImportFastValueChange>;
 
     fn desktop_sources(
@@ -888,6 +898,47 @@ impl DesktopServices for FakeAppHandle {
 
     fn importer(&self) -> Arc<crate::FakeImporter> {
         self.importer.clone()
+    }
+
+    fn release_editing(&self) -> Rc<crate::FakeReleaseEditing> {
+        let line = self.settings.line.clone();
+        let (release, form) = self
+            .settings
+            .library
+            .release_edit
+            .lock()
+            .expect("the fake library's release editor")
+            .clone()
+            .expect("the test gave no release editor");
+        crate::FakeReleaseEditing::new(line, release, form, |form, _| Ok(form.clone()))
+    }
+
+    fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {
+        Rc::new(crate::import_candidates::FakeCandidateSearch::new(self.settings.line.clone()))
+    }
+
+    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {
+        let line = self.settings.line.clone();
+        Rc::new(move |_| {
+            let pages = crate::PullQueue::new(&line, "subscribe_list_page");
+            pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
+            let pages = PulledValues::map(pages, std::convert::identity);
+            album_search_rows(pages, reporter.clone())
+        })
+    }
+
+    fn change_cover(&self, release: String, selection: BridgeCoverSelection) -> ImportAnswer<()> {
+        let line = self.settings.line.clone();
+        Box::pin(async move {
+            line.call("change_cover", &format!("{release}, {selection:?}"), || Ok(())).await
+        })
+    }
+
+    fn read_release_document(&self, release: String, file: String) -> ImportAnswer<String> {
+        let line = self.settings.line.clone();
+        Box::pin(async move {
+            line.call("read_document", &format!("{release}, {file}"), || Ok(String::new())).await
+        })
     }
 }
 

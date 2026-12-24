@@ -35,6 +35,8 @@ pub struct AppService<H: LibrarySessionHandle> {
     config_store: ConfigStore,
     sync_status_store: SyncStatusStore,
     cast_store: CastStore,
+    /// What sync and the transfers are doing, which the Activity button and panel show.
+    sync_activity_store: SyncActivityStore,
     /// The cast the person started last, while it connects, whichever place started it.
     cast_start: Entity<CastStart>,
     membership_store: Entity<MembershipStore<H::MembershipReads>>,
@@ -128,7 +130,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 buffered_feed,
                 config_store.clone(),
                 sync_status_store.clone(),
-                sync_activity_store,
+                sync_activity_store.clone(),
                 outbox_store.clone(),
                 download_store.clone(),
                 playback_store.clone(),
@@ -182,6 +184,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             config_store,
             sync_status_store,
             cast_store,
+            sync_activity_store,
             cast_start,
             membership_store,
             outbox_store,
@@ -222,6 +225,18 @@ impl<H: LibrarySessionHandle> AppService<H> {
 
     pub fn sync_status_store(&self) -> &SyncStatusStore {
         &self.sync_status_store
+    }
+
+    pub fn sync_activity_store(&self) -> &SyncActivityStore {
+        &self.sync_activity_store
+    }
+
+    pub fn playback_store(&self) -> &Entity<PlaybackStore> {
+        &self.playback_store
+    }
+
+    pub fn library_projection_store(&self) -> &Entity<LibraryProjectionStore> {
+        &self.library_projection_store
     }
 
     pub fn cast_store(&self) -> &CastStore {

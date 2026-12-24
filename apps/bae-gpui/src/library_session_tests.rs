@@ -17,9 +17,9 @@ use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_services::{scanner_camera::ScannerCamera, this_computer::ThisComputer};
 use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{AnyWeakView, TestAppContext, VisualTestContext};
 
-use super::{app_service::CurrentProfile, *};
+use super::*;
 
 /// The build that the session tests say they run.
 const TEST_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
@@ -132,45 +132,45 @@ async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> Str
     id
 }
 
-/// The open library's profile, once it isn't `replaced`'s.
-async fn profile(
+/// The open library's id and main window, once the window isn't `replaced`.
+async fn library_window(
     root: &Entity<RootView>,
-    replaced: Option<&Entity<CurrentProfile>>,
+    replaced: Option<&AnyWeakView>,
     cx: &mut TestAppContext,
-) -> Entity<CurrentProfile> {
+) -> (String, AnyWeakView) {
     loop {
         let next = root.next_notification(Duration::ZERO, cx);
-        let profile = root.read_with(cx, |view, _| {
+        let open = root.read_with(cx, |view, cx| {
             assert!(!matches!(
                 view.screen,
                 AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_)
             ));
-            view.active_service().map(|service| service.profile().clone())
+            let window = view.main_window_view()?;
+            let id = view.active_service()?.shared().library_id(cx).to_owned();
+            Some((id, window))
         });
-        if let Some(profile) = profile.filter(|profile| Some(profile) != replaced) {
-            return profile;
+        if let Some(open) = open.filter(|(_, window)| Some(window) != replaced) {
+            return open;
         }
         next.await;
     }
 }
 
-async fn expect_profile(
-    profile: &Entity<CurrentProfile>,
-    expected: &str,
-    window: &mut VisualTestContext,
-    cx: &mut TestAppContext,
-) {
-    loop {
-        let next = profile.next_notification(Duration::ZERO, cx);
-        let line = window.update(|window, cx| {
-            window.draw(cx).clear(cx);
-            profile.read(cx).line(cx)
-        });
-        if line == expected {
-            return;
-        }
-        assert_eq!(line, "No name");
-        next.await;
+/// The name in this device's person's profile, none until core's read answers.
+fn own_name(root: &Entity<RootView>, cx: &App) -> Option<String> {
+    let service = root.read(cx).active_service().expect("the library is open");
+    let members = service.shared().membership_store().read(cx);
+    members.self_profile(cx).map(|profile| profile.name.clone())
+}
+
+/// Waits until the open library's person has the name `expected`.
+async fn expect_name(root: &Entity<RootView>, expected: &str, cx: &mut TestAppContext) {
+    let people = cx.read(|cx| {
+        let service = root.read(cx).active_service().expect("the library is open");
+        service.shared().membership_store().read(cx).people().clone()
+    });
+    while cx.read(|cx| own_name(root, cx)).as_deref() != Some(expected) {
+        people.next_notification(Duration::ZERO, cx).await;
     }
 }
 
@@ -222,8 +222,8 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         let first = FirstRequest::Discover;
         root.load_host(host.clone(), sorts, restore, report_screen, computer, TEST_BUILD, first, cx)
     });
-    let first_profile = profile(&root, None, cx).await;
-    expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
+    let (first_id, first_window) = library_window(&root, None, cx).await;
+    expect_name(&root, "First fixture", cx).await;
 
     let rename = |cx: &TestAppContext, name: &str| {
         root.read_with(cx, |root, _| {
@@ -235,21 +235,30 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let changes = Rc::new(RefCell::new(Vec::new()));
     let recorded = changes.clone();
     let subscription = cx.update(|cx| {
-        cx.observe(&first_profile, move |profile, cx| {
-            recorded.borrow_mut().push(profile.read(cx).line(cx))
+        let service = root.read(cx).active_service().expect("the fixture is open");
+        let people = service.shared().membership_store().read(cx).people().clone();
+        let root = root.clone();
+        cx.observe(&people, move |_, cx| {
+            let name = own_name(&root, cx).expect("the person keeps a name");
+            let mut recorded = recorded.borrow_mut();
+            if name != "First fixture" && recorded.last() != Some(&name) {
+                recorded.push(name);
+            }
         })
     });
     assert!(rename(cx, "").await.is_err());
-    let changed = first_profile.next_notification(Duration::ZERO, cx);
     rename(cx, "First fixture renamed").await.unwrap();
-    changed.await;
-    expect_profile(&first_profile, "First fixture renamed", &mut visual, cx).await;
-
-    root.update(cx, |root, cx| root.switch_library(second, cx)).unwrap();
-    let second_profile = profile(&root, Some(&first_profile), cx).await;
-    expect_profile(&second_profile, "Second fixture", &mut visual, cx).await;
+    expect_name(&root, "First fixture renamed", cx).await;
     assert_eq!(*changes.borrow(), ["First fixture renamed"]);
     drop(subscription);
+
+    root.update(cx, |root, cx| root.switch_library(second.clone(), cx)).unwrap();
+    let (second_id, _) = library_window(&root, Some(&first_window), cx).await;
+    assert_ne!(second_id, first_id);
+    assert_eq!(second_id, second);
+    cx.run_until_parked();
+    assert!(first_window.upgrade().is_none(), "the first library's window is released");
+    expect_name(&root, "Second fixture", cx).await;
     root.update(cx, |root, cx| root.shutdown(cx)).await;
     assert!(matches!(rename_after_close.await, Err(bae_gpui_bae_kit::BridgeError::ShuttingDown)));
     assert_eq!(*bugs.0.lock().unwrap(), Vec::<String>::new());

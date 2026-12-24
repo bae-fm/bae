@@ -121,7 +121,7 @@ impl Activity {
                 activity: followed.stores.sync_activity.clone(),
                 subsonic: store,
                 launch: LaunchProblems::default(),
-                library_load: load,
+                library_load: cx.new(|_| load),
                 read_names: Rc::new(|interfaces, _| {
                     let names = interfaces.into_iter().map(|name| (name, "Home Wi-Fi".into()));
                     Task::ready(NetworkNames(names.collect()))

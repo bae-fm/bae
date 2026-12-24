@@ -43,7 +43,7 @@ pub struct ActivityParts {
     /// What launch found wrong.
     pub launch: LaunchProblems,
     /// The library that failed to load while another stayed open.
-    pub library_load: Option<LoadError>,
+    pub library_load: Entity<Option<LoadError>>,
     pub read_names: ReadNetworkNames,
     pub stack: Entity<Presentations>,
     pub navigation: Entity<SettingsNavigation>,
@@ -57,15 +57,15 @@ pub struct ActivityParts {
 
 impl ActivityParts {
     /// The app's own problems, in the app's language.
-    fn app_problems(&self, strings: &Strings) -> Vec<AppProblem> {
-        let load = self.library_load.as_ref().map(|load| load.problem(strings));
+    fn app_problems(&self, strings: &Strings, cx: &App) -> Vec<AppProblem> {
+        let load = self.library_load.read(cx).as_ref().map(|load| load.problem(strings));
         self.launch.sign_in_problem(strings).into_iter().chain(load).collect()
     }
 
     /// List in `problems` the ones there are now, and say whether they are others than before.
     fn list_problems(&self, problems: &mut ActivityProblems, cx: &App) -> bool {
         problems.update(
-            &self.app_problems(self.look.strings.read(cx)),
+            &self.app_problems(self.look.strings.read(cx), cx),
             self.activity.indicator().read(cx).as_ref(),
             self.activity.error(cx),
             &self.subsonic.read(cx).view().status,
@@ -92,6 +92,7 @@ pub fn activity_problems(parts: &ActivityParts, cx: &mut App) -> Entity<Activity
         parts.relist_with(parts.activity.indicator(), cx);
         parts.relist_with(parts.activity.failures(), cx);
         parts.relist_with(&parts.subsonic, cx);
+        parts.relist_with(&parts.library_load, cx);
         problems
     })
 }
@@ -223,7 +224,8 @@ impl GpuiActivity {
         let row = |buttons| NoticeLook::Quiet(NoticeRow { buttons, dismiss: Some(dismiss) });
         let (heading, tone, buttons, shown, advice, action) = match id {
             ActivityProblemId::SignInSettings | ActivityProblemId::LibraryLoad => {
-                let problem = self.parts.app_problems(strings).into_iter().find(|p| p.id == id)?;
+                let problem =
+                    self.parts.app_problems(strings, cx).into_iter().find(|p| p.id == id)?;
                 let shown = problem.error.display_error(strings)?;
                 let title: SharedString = problem.title.into();
                 let advice: Option<SharedString> = problem.advice.map(Into::into);

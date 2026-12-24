@@ -8,6 +8,7 @@ mod application_services;
 mod avatar_button;
 mod companion_root;
 pub mod diagnostics;
+mod gpui_main_window;
 pub mod instance;
 mod launch_notice;
 mod launch_window;
@@ -110,6 +111,8 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     theme: Entity<GpuiWindowTheme>,
     reporter: diagnostics::Reporter,
     screen: AppScreen,
+    /// The open library's main window, which the home shows.
+    main_window: Option<Entity<gpui_main_window::GpuiMainWindow<H::Handle>>>,
     /// The welcome screen, while the home shows with no library open.
     welcome: Option<(Entity<GpuiWelcome<H>>, Subscription)>,
     lifecycle: LibraryLifecycle<H>,
@@ -179,10 +182,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                     .into_any_element(),
             },
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
-            AppScreen::Home => match (self.profile_view(), &self.welcome) {
-                (Some(profile), _) => profile,
+            AppScreen::Home => match (&self.main_window, &self.welcome) {
+                (Some(main), _) => main.clone().into_any_element(),
                 (None, Some((welcome, _))) => welcome_element(welcome, cx),
-                // Before the library host runs there is nothing to show.
+                // Before the library host runs, and until the open library's window is made,
+                // there is nothing to show.
                 (None, None) => div().into_any_element(),
             },
             AppScreen::KeychainLocked { .. } => app_screen::keychain_locked(self, theme, cx),
@@ -203,11 +207,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
         if let WindowFrame::Client { resizable, .. } = &mut frame {
             *resizable &= !fixed;
         }
-        let frame = GpuiWelcomeWindow { chrome: &self.frame, frame, content }.element(
-            theme,
-            self.strings.read(cx),
-            cx,
-        );
+        let main = match &self.screen {
+            AppScreen::Home => self.main_window.clone(),
+            _ => None,
+        };
+        // The main window's title bar has the window's buttons.
+        let frame = match &main {
+            Some(_) => self.frame.bare_frame(frame, div().size_full().child(content), theme),
+            None => GpuiWelcomeWindow { chrome: &self.frame, frame, content }.element(
+                theme,
+                self.strings.read(cx),
+                cx,
+            ),
+        };
         let frame = match &self.screen {
             AppScreen::StartupFailure(failure) => {
                 frame.children(StartupFailure::overlay(failure, theme, cx))
@@ -227,6 +239,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                     window.remove_window();
                 }
             }));
+        // The menu bar's keys reach the window's root.
+        let root = match main.and_then(|main| main.read(cx).menu_bar()) {
+            Some(bar) => GpuiMenuBarContainer::listen(&bar, root, window),
+            None => root,
+        };
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         bae_gpui_bae_kit_views::shot_elements::shot_root(root, cx)
     }
@@ -505,8 +522,9 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 theme,
                 reporter: library_reporter,
                 screen: opening,
+                main_window: None,
                 welcome: None,
-                lifecycle: LibraryLifecycle::new(),
+                lifecycle: LibraryLifecycle::new(cx),
                 retry_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
                 _decoration_observer: decorations,

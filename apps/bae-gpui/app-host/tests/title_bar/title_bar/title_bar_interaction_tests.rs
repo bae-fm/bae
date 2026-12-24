@@ -196,7 +196,7 @@ impl Bar {
                 activity: followed.stores.sync_activity.clone(),
                 subsonic: cx.new(|_| SubsonicStore::default()),
                 launch: LaunchProblems::default(),
-                library_load: None,
+                library_load: cx.new(|_| None),
                 read_names: Rc::new(|_, _| Task::ready(NetworkNames(Default::default()))),
                 stack: parts.stack.clone(),
                 navigation: cx.new(|_| SettingsNavigation::default()),

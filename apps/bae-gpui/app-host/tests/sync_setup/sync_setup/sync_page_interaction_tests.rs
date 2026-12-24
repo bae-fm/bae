@@ -245,7 +245,7 @@ async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppC
         .collect();
     assert_eq!(order, ["close_library", "confirm_reset"]);
     assert!(!page.main_says("Another copy of bae replaced this computer in the library."));
-    assert!(page.app.window.visual.debug_bounds("current-profile").is_some(), "the library shows");
+    page.app.assert_library_shows();
     page.finish();
 }
 

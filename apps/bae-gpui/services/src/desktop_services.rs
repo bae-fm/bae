@@ -1,12 +1,15 @@
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
+use bae_bridge::BridgePagedList;
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeSettings,
-    BridgeSync, BridgeTransfers, BugReporter, ImportFastValueStream, TransfersFastValueStream,
+    AppHandle, BridgeCoverSelection, BridgeEditing, BridgeImportFastValueChange,
+    BridgeMoveToThisDeviceFeeds, BridgeSettings, BridgeSync, BridgeTransfers, BugReporter,
+    ImportFastValueStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_services::{
-    ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibrarySessionHandle,
-    ReleaseEditor, StorageManagerReads, StorageReads, Sync,
+    AlbumSearchOpener, CandidateIdentifyReads, ImageCore, ImportAnswer, ImportCandidateQueries,
+    ImportListHandle, InvalidCandidateQueries, LibrarySessionHandle, ReleaseEditing, ReleaseEditor,
+    StorageManagerReads, StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream};
 
@@ -28,7 +31,7 @@ use crate::{
 /// the save formats, the Automation and Subsonic servers' calls, storage setup with a provider,
 /// Save as, the import flow's calls, and the rating systems and the library name that Settings
 /// shows.
-pub trait DesktopServices: LibrarySessionHandle {
+pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     type Outputs: OutputCalls;
     type Automation: Automation;
     type SubsonicServer: SubsonicServer;
@@ -38,6 +41,7 @@ pub trait DesktopServices: LibrarySessionHandle {
     type LibraryName: LibraryNameCalls;
     type Importer: Importer;
     type ReleaseEditor: ReleaseEditor;
+    type ReleaseEditing: ReleaseEditing + 'static;
     type ImportPercents: FastStream<Change = BridgeImportFastValueChange>;
 
     /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
@@ -60,6 +64,16 @@ pub trait DesktopServices: LibrarySessionHandle {
     fn rating_systems_calls(&self) -> Arc<Self::RatingSystems>;
     fn library_name_calls(&self) -> Arc<Self::LibraryName>;
     fn importer(&self) -> Arc<Self::Importer>;
+    /// A library release editor's commands and live reads, for one editor.
+    fn release_editing(&self) -> Rc<Self::ReleaseEditing>;
+    /// The reads of a release's catalog search.
+    fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads>;
+    /// The albums that library search lists for a text, read again after each write that
+    /// changes them, as many as core's result limit allows.
+    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener;
+    fn change_cover(&self, release: String, selection: BridgeCoverSelection) -> ImportAnswer<()>;
+    /// The text of a release's document, decoded from the encoding it was written in.
+    fn read_release_document(&self, release: String, file: String) -> ImportAnswer<String>;
 }
 
 impl DesktopServices for AppHandle {
@@ -71,6 +85,7 @@ impl DesktopServices for AppHandle {
     type RatingSystems = BridgeSettings;
     type LibraryName = BridgeSettings;
     type ReleaseEditor = BridgeTransfers;
+    type ReleaseEditing = Arc<BridgeEditing>;
     type Importer = AppHandleImporter;
     type ImportPercents = ImportFastValueStream;
 
@@ -152,5 +167,30 @@ impl DesktopServices for AppHandle {
 
     fn importer(&self) -> Arc<AppHandleImporter> {
         Arc::new(AppHandleImporter::new(self.import(), AppHandle::settings(self)))
+    }
+
+    fn release_editing(&self) -> Rc<Arc<BridgeEditing>> {
+        Rc::new(self.editing())
+    }
+
+    fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {
+        Rc::new(self.import())
+    }
+
+    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {
+        let handle = self.clone();
+        Rc::new(move |query| {
+            let list = BridgePagedList::SearchAlbums { query };
+            let page = pulled!(handle.subscribe_list_page(list, 0, u64::MAX));
+            bae_gpui_bae_kit_services::album_search_rows(page, reporter.clone())
+        })
+    }
+
+    fn change_cover(&self, release: String, selection: BridgeCoverSelection) -> ImportAnswer<()> {
+        Box::pin(self.albums().change_cover(release, selection))
+    }
+
+    fn read_release_document(&self, release: String, file: String) -> ImportAnswer<String> {
+        Box::pin(self.albums().read_release_document(release, file))
     }
 }

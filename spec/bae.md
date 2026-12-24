@@ -124,7 +124,7 @@ The window centres a spinner with the translated message “Finding your librari
 While bae opens or closes a library, a spinner names the operation until a
 step arrives. The stage then shows the step's name and progress.
 The app opens the first listed library when it can open as it stands. The
-window shows the current profile's name after the library opens. With no
+main window then shows the library's albums. With no
 library open, the window shows the welcome: bae's logo, “Your music,
 everywhere” and the libraries on this computer, with **Create new library…**,
 **Scan code** and **Enter code** when it has none. The two code actions open the
@@ -8414,8 +8414,8 @@ that does not answer: "Kitchen did not answer. Check that it is on and on this
 network, then try again."
 
 A receiver that refuses fails playing on it with a line that says what is wrong and
-what to do. macOS shows it in an alert titled "Could not play on" and the
-receiver's name, with OK, wherever the person is. Android shows it in the Play on
+what to do. macOS, Windows and Linux show it in an alert titled "Could not play
+on" and the receiver's name, with OK, wherever the person is. Android shows it in the Play on
 picker while the picker is open, as a notice with the same title, and in a
 snackbar otherwise. iOS shows it in the Play on sheet while the sheet is open,
 as a notice with the same title, and in an alert with OK otherwise. The lines
@@ -8447,7 +8447,7 @@ reports that pairing failed.
 
 A receiver that forgets this device while playing ends the session on this
 device with the playback error "The AirPlay speaker no longer accepts this
-device.": on macOS and iOS in an alert titled "Could not play on the receiver",
+device.": on macOS, Windows, Linux and iOS in an alert titled "Could not play on the receiver",
 with Pair again… and Cancel, and on Android in a snackbar with Pair again…. Pair again… plays on the
 speaker again, which opens the pairing sheet. A receiver that answers the first pairing step
 with HTTP 470 asks for a PIN, and so does an AirPlay 1 receiver whose
@@ -9125,10 +9125,9 @@ read or written. A read that fails before it reads anything, as when the
 database doesn't open for it, runs again after the next write, whatever that
 write changes.
 
-The Windows and Linux app reads the current profile from the members query.
-The window says “No name” while the profile is absent, shows a translated
-cause if the read fails, and updates the name when a later answer arrives.
-Switching libraries clears the previous name as the old reads stop.
+The Windows and Linux app's title bar shows the person's picture or initials
+in the button that opens their menu, and leaves the button's place empty until
+the first read answers.
 
 A screen draws the facts its own reads give each row. No screen works out a
 fact by comparing the rows of one read with those of another: a track list
@@ -9336,7 +9335,7 @@ played. A track the library no longer holds shows as a
 removed track (§7.1).
 
 The failure notice shows wherever the person is while the row holds a failure:
-an alert on macOS and iOS, a snackbar on Android. A second failure while the notice
+an alert on macOS, Windows, Linux and iOS, a snackbar on Android. A second failure while the notice
 shows replaces the first, and the notice shows the latest. When the notice
 ends (the person presses the alert's button or the snackbar's dismiss button,
 or the snackbar times out), bae clears the row's failure, so a later failure
@@ -9908,7 +9907,7 @@ composition root work.
 | bae-gpui-settings-window | app | The settings window. |
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
-| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae" and shows the current profile name. Its `AppService` contains the kit services crate's `AppService`. |
+| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae". Its `AppService` contains the kit services crate's `AppService`. |
 | bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. The fake library also answers the desktop services. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
@@ -11211,12 +11210,12 @@ pointer, keyboard, wheel and resize input through GPUI's test window and
 closes the test windows and their sessions at the end of each case.
 
 A GPUI real-library smoke test opens an empty fixture through the debug bridge
-with an in-memory keyring. The test waits for the screen to show the first
-profile from the fixture and reports the open library's core work count and
+with an in-memory keyring. The test waits for the window to show the empty
+library and reports the open library's core work count and
 undelivered live query count for diagnosis.
 Another starts bae on a computer with no library, creates one from the welcome
 under a typed name, waits until the new library's reads have answered, and
-checks that the screen shows that name as the new library's profile.
+checks that the person's button shows that name's initials.
 The album grid has its own real-library smoke test. The test opens a library of
 six albums that have no covers, with an in-memory keyring and motion off, waits
 until no read is unanswered, and checks that no cover is loading and that the

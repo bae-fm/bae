@@ -94,7 +94,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Shows why this device's libraries could not be listed.
     fn show_list_failure(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         log_failure("Find the device's libraries", &error);
-        self.lifecycle.load_error = LoadError::list(error);
+        self.set_load_error(LoadError::list(error), cx);
         self.show_home(cx);
     }
 }

@@ -88,6 +88,7 @@ pub use bae_bridge_playback::{
     BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
     TrackBufferedStream,
 };
+pub use bae_bridge_playback::{BridgeAudioOutputProblem, BridgePlaybackErrorReason};
 pub use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackPauseReason,
     BridgePlayingTrack, BridgePreviewTimelinePoint, BridgeTimelinePoint,

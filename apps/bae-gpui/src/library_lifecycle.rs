@@ -2,6 +2,8 @@
 use std::io;
 use std::{rc::Rc, sync::Arc};
 
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+use bae_gpui_bae_kit::BridgeMembersView;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     bridge_words::{DisplayError, LocalizedFailure},
@@ -30,8 +32,8 @@ use bae_gpui_services::{
 use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
-    Task, WeakEntity, Window, WindowId,
+    AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity, Task,
+    WeakEntity, Window, WindowId,
 };
 
 use crate::{
@@ -53,6 +55,7 @@ use closing::{finish_app_quit, WindowClose};
 mod dev_reset;
 mod discovery;
 /// The windows that show the open library beside its main window.
+mod library_main_window;
 mod library_windows;
 mod setup_screens;
 mod window_limits;
@@ -202,18 +205,19 @@ pub(super) struct LibraryLifecycle<H: LibraryBootstrapHost<Handle: DesktopServic
     service: Option<AppService<H::Handle>>,
     operation: Option<LibraryOperation>,
     shutdown: LibraryShutdownCoordinator,
-    load_error: Option<LoadError>,
+    /// Why the last switch from the open library failed, which Activity follows.
+    load_error: Entity<Option<LoadError>>,
     closing_window: Option<WindowClose>,
 }
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
-    pub(super) fn new() -> Self {
+    pub(super) fn new(cx: &mut App) -> Self {
         Self {
             services: None,
             service: None,
             operation: None,
             shutdown: LibraryShutdownCoordinator::default(),
-            load_error: None,
+            load_error: cx.new(|_| None),
             closing_window: None,
         }
     }
@@ -271,24 +275,40 @@ impl RootView {
         self.lifecycle.operation = Some(LibraryOperation { key, work });
     }
 
+    /// Gives `on_initials` the initials that the person's button draws, each time core's
+    /// members read changes them. Whether a library is open to watch.
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_watch_profile(
+    pub fn smoke_watch_person(
         root: &gpui::Entity<Self>,
         cx: &mut App,
-        mut on_line: impl FnMut(String, &mut App) + 'static,
-    ) -> gpui::Result<bool> {
-        let root = root.read(cx);
+        mut on_initials: impl FnMut(String) + 'static,
+    ) -> bool {
+        let Some(service) = &root.read(cx).lifecycle.service else { return false };
+        let people = service.shared().membership_store().read(cx).people().clone();
+        let mut give = move |people: &gpui::Entity<Option<BridgeMembersView>>, cx: &mut App| {
+            let own = people.read(cx).as_ref().and_then(|people| people.own.as_ref());
+            if let Some(profile) = own.and_then(|own| own.profile.as_ref()) {
+                on_initials(profile.initials.clone());
+            }
+        };
+        give(&people, cx);
+        cx.observe(&people, move |people, cx| give(&people, cx)).detach();
+        true
+    }
+
+    /// Once the fixture's library has opened, the wait for its first reads to settle. An error
+    /// once the library cannot open.
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn smoke_library_settled(
+        &self,
+    ) -> gpui::Result<Option<impl std::future::Future<Output = ()> + use<>>> {
         let failed =
-            matches!(root.screen, AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_));
+            matches!(self.screen, AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_));
         // The welcome shows where the fixture's library was to open.
-        if failed || root.welcome.is_some() {
+        if failed || self.welcome.is_some() {
             return Err(io::Error::other("The fixture's library did not open").into());
         }
-        let Some(service) = &root.lifecycle.service else { return Ok(false) };
-        let profile = service.profile().clone();
-        on_line(profile.read(cx).line(cx), cx);
-        cx.observe(&profile, move |profile, cx| on_line(profile.read(cx).line(cx), cx)).detach();
-        Ok(true)
+        Ok(self.smoke_first_reads_settled())
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -353,8 +373,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Why the last switch from the open library failed, for Activity to show over it.
-    pub fn load_error(&self) -> Option<&LoadError> {
-        self.lifecycle.load_error.as_ref()
+    pub fn load_error<'a>(&'a self, cx: &'a App) -> Option<&'a LoadError> {
+        self.lifecycle.load_error.read(cx).as_ref()
+    }
+
+    fn set_load_error(&self, error: Option<LoadError>, cx: &mut App) {
+        self.lifecycle.load_error.update(cx, |shown, cx| {
+            *shown = error;
+            cx.notify();
+        });
     }
 
     /// Opens the locked library once more, as each sign that the person is back asks: *Try again*,
@@ -405,10 +432,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) -> Option<Result<(), FilePanelError>> {
         let service = self.lifecycle.service.as_ref()?;
         Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
-    }
-
-    pub(super) fn profile_view(&self) -> Option<AnyElement> {
-        self.lifecycle.service.as_ref().map(AppService::profile_view)
     }
 
     pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
@@ -538,7 +561,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx.defer(move |cx| {
             // A window that closed meanwhile has no size to limit.
             drop(window.update(cx, |_, window, cx| {
-                root.update(cx, |root, cx| root.follow_screen_limits(window, cx))
+                root.update(cx, |root, cx| {
+                    root.follow_screen_limits(window, cx);
+                    root.follow_main_window(window, cx);
+                })
             }));
         });
     }
@@ -610,8 +636,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             return;
         }
         if self.lifecycle.service.is_some() {
-            self.lifecycle.load_error =
+            let failed =
                 load.or_else(|| LoadError::open(id, BridgeOpenError::Failed { error: cleanup? }));
+            self.set_load_error(failed, cx);
             self.set_screen(AppScreen::Home, cx);
             return;
         }
@@ -625,7 +652,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     cx,
                 );
             }
-            load => self.lifecycle.load_error = load,
+            load => self.set_load_error(load, cx),
         }
         self.set_screen(AppScreen::Home, cx);
     }
@@ -663,7 +690,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
-        self.lifecycle.load_error = None;
+        self.set_load_error(None, cx);
         let open_id =
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()
@@ -678,7 +705,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 None
             }
             LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
-            _ => self.lifecycle.service.take(),
+            _ => {
+                // The window of a library that closes goes with it.
+                self.main_window = None;
+                self.lifecycle.service.take()
+            }
         };
         if previous.is_some() {
             self.library_changed(cx);
@@ -904,6 +935,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 service.show_error(window, warning, None, &root.strings, cx);
             }
             let mut replaced = root.lifecycle.service.take();
+            root.main_window = None;
             let released = replaced.as_mut().and_then(|old| old.release_media(cx));
             if released.is_none() {
                 service.open_media(root, cx);

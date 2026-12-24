@@ -6,6 +6,7 @@ use std::{
 };
 
 use bae_gpui::{open_window_with_host, BuildStamp, FirstRequest, RootView};
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
     configure_rust_diagnostics,
@@ -93,35 +94,30 @@ async fn drawn(
     }
 }
 
-/// The first line the open library's profile shows that names a person. `log` says what the app
-/// did, for a failure.
-async fn profile_line(
+/// The words the window paints once a library has opened and its first reads have settled.
+/// `log` says what the app did, for a failure.
+async fn settled_words(
     root: &Entity<RootView>,
+    window: &mut HarnessWindow,
     log: impl Fn() -> String,
     cx: &mut TestAppContext,
-) -> String {
-    let profile_ready = loop {
+) -> Vec<String> {
+    let settled = loop {
         let notified = root.next_notification(Duration::ZERO, cx);
-        let (sent, received) = async_channel::bounded(1);
-        let mut sent = Some(sent);
-        let watching = cx
-            .update(|cx| {
-                RootView::smoke_watch_profile(root, cx, move |line, _| {
-                    if let Some(sent) = sent.take_if(|_| line != "No name") {
-                        sent.try_send(line).expect("The test receives the profile line");
-                    }
-                })
-            })
+        let opened = root
+            .read_with(cx, |root, _| root.smoke_library_settled())
             .unwrap_or_else(|error| panic!("{error}\n{}", log()));
-        if watching {
-            break received;
+        if let Some(settled) = opened {
+            break settled;
         }
         notified.await;
     };
-    profile_ready
-        .recv()
-        .await
-        .unwrap_or_else(|error| panic!("The profile watch ended: {error}\n{}", log()))
+    settled.await;
+    window.visual.run_until_parked();
+    // A view drawn again from its cache records no words.
+    window.visual.update(|window, _| window.refresh());
+    window.visual.run_until_parked();
+    window.painted_words()
 }
 
 #[gpui::test]
@@ -151,6 +147,7 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
     click(&mut visual, "welcome-create-confirm");
 
     report_step("Wait for the new library");
+    // The welcome shows until the new library opens.
     loop {
         let notified = root.next_notification(Duration::ZERO, cx);
         if root.read_with(cx, |root, _| root.smoke_work_counts()).is_some() {
@@ -158,11 +155,18 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
         }
         notified.await;
     }
-    assert_eq!(profile_line(&root, || "The new library did not open".into(), cx).await, "Nora");
-    root.read_with(cx, |root, _| root.smoke_first_reads_settled())
-        .expect("the new library is open")
-        .await;
-    visual.run_until_parked();
+    // The person's button shows the initials of the typed name.
+    let (sent, received) = async_channel::unbounded();
+    let watched = cx.update(|cx| {
+        RootView::smoke_watch_person(&root, cx, move |initials| {
+            sent.try_send(initials).expect("the test reads the initials");
+        })
+    });
+    assert!(watched, "the new library is open");
+    assert_eq!(received.recv().await.expect("the members read answers"), "N");
+    let mut library = HarnessWindow::new(window.into(), cx);
+    settled_words(&root, &mut library, || "The new library did not open".into(), cx).await;
+    assert!(library.visual.debug_bounds("avatar-button").is_some(), "the person's button shows");
     assert!(visual.debug_bounds("welcome-create-title").is_none());
     assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0);
 
@@ -170,7 +174,7 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
+async fn real_library_settles_with_its_first_reads(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     report_step("Prepare the fixture");
     let fixture = RealLibraryFixture::empty().await.expect("prepare the real library");
@@ -180,20 +184,16 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         .await
         .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
 
-    report_step("Watch for the first profile");
+    report_step("Watch for the empty library");
     let root = window.entity(cx).unwrap();
-    let line = profile_line(&root, || fixture.log_tail(), cx).await;
+    let mut library = HarnessWindow::new(window.into(), cx);
+    let words = settled_words(&root, &mut library, || fixture.log_tail(), cx).await;
+    assert!(words.iter().any(|word| word == "No albums"), "{words:?}\n{}", fixture.log_tail());
     let (core_work, undelivered) =
         root.read_with(cx, |root, _| root.smoke_work_counts()).unwrap_or_else(|| {
-            panic!("The fixture closed before the profile check\n{}", fixture.log_tail())
+            panic!("The fixture closed before the library check\n{}", fixture.log_tail())
         });
-    assert_eq!(
-        line,
-        RealLibraryFixture::PROFILE,
-        "Core work: {core_work}, undelivered live query changes: {undelivered}\n{}",
-        fixture.log_tail()
-    );
-    eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
+    eprintln!("The library appeared with {core_work} core work and {undelivered} undelivered live query changes.");
     report_step("Wait for the first reads");
     root.read_with(cx, |root, _| root.smoke_first_reads_settled())
         .unwrap_or_else(|| {

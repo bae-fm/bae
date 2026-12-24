@@ -3,16 +3,12 @@ use std::{cell::OnceCell, future::Future, path::PathBuf, rc::Rc, sync::Arc, time
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
-    restore_preference::GpuiRestorePreference,
-    strings::Strings,
-    text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BugReporter,
+    bridge_words::DisplayError, restore_preference::GpuiRestorePreference, strings::Strings,
+    theme::GpuiWindowTheme, BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    DeviceStorageStore, ImageCore, ImageStore, Library, LibraryBootstrapHost, LibraryCalls,
-    LibrarySession, LibrarySettings, StorageManagerStore,
+    DeviceStorageStore, HistoryList, HistoryStore, ImageCore, ImageStore, Library,
+    LibraryBootstrapHost, LibraryCalls, LibrarySession, LibrarySettings, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
@@ -43,12 +39,11 @@ use bae_gpui_settings_window::{
     LibrarySettingsStores, ServerPaneStores, SettingsPaneParts, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
-use gpui::{
-    div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Task, Window, WindowId,
-};
+use gpui::{App, AppContext, BackgroundExecutor, Entity, Task, Window, WindowId};
 
 use crate::library_commands::LibraryCommands;
+
+mod main_window;
 
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
@@ -57,7 +52,6 @@ pub(super) struct AppService<H: DesktopServices> {
     browse: Entity<LibraryBrowseSession>,
     /// The library's pictures, which the shared services and the windows show.
     images: ImageStore<H>,
-    profile: Entity<CurrentProfile>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<super::media_session::DesktopSession>,
     sort_language: SortLanguage,
@@ -85,7 +79,10 @@ pub(super) struct AppService<H: DesktopServices> {
     /// The edition's preferences folder.
     preferences: PathBuf,
     import_folder_entry: ImportFolderEntry,
-    drag_session: DragSession,
+    drag_session: Rc<DragSession>,
+    /// Whose plays the History tab reads, and their list.
+    history: Entity<HistoryStore>,
+    history_list: Entity<HistoryList>,
 }
 
 impl<H: DesktopServices> AppService<H> {
@@ -171,23 +168,6 @@ impl<H: DesktopServices> AppService<H> {
             cx,
         );
         desktop_subscriptions.update(cx, |subscriptions, cx| subscriptions.start(cx));
-        let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
-            cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
-            cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
-            let store = shared.membership_store().read(cx);
-            let (people, people_error) = (store.people().clone(), store.people_error().clone());
-            cx.observe(&people, |_, _, cx| cx.notify()).detach();
-            cx.observe(&people_error, |_, _, cx| cx.notify()).detach();
-            let membership = shared.membership_store().clone();
-            CurrentProfile {
-                strings: root.strings.clone(),
-                theme: root.theme.clone(),
-                own_name: Box::new(move |cx| {
-                    membership.read(cx).self_profile(cx).map(|profile| profile.name.clone())
-                }),
-                people_error,
-            }
-        });
         // Core asks Discogs only about a key it couldn't check yet. The person didn't ask for this
         // check, so a failure of it is logged and no alert shows it.
         let mut command = unanswered.command();
@@ -205,6 +185,16 @@ impl<H: DesktopServices> AppService<H> {
             move |error, cx| report("Apply the library sort language", error, cx),
         );
         sort_language.apply(cx);
+        let (history, history_list) = {
+            let library = library.clone();
+            HistoryStore::new(
+                move |member| library.history_list(member),
+                unanswered.clone(),
+                |error| super::diagnostics::log_failure("Cancel a history read", &error),
+                cx,
+            )
+        };
+        let history = cx.new(|_| history);
         browse.update(cx, |browse, cx| browse.start(cx));
         let calls = shared.handle().library_name_calls();
         let library_name = cx.new(|_| LibraryNameStore::new(calls));
@@ -235,7 +225,6 @@ impl<H: DesktopServices> AppService<H> {
             library,
             browse,
             images,
-            profile,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
             sort_language,
@@ -257,7 +246,9 @@ impl<H: DesktopServices> AppService<H> {
             storage_manager,
             preferences,
             import_folder_entry,
-            drag_session: DragSession::default(),
+            drag_session: Rc::new(DragSession::default()),
+            history,
+            history_list,
         }
     }
 
@@ -325,15 +316,6 @@ impl<H: DesktopServices> AppService<H> {
         ui_store::show_error(&self.ui_store, strings, window, error, title, cx);
     }
 
-    #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
-    pub(super) fn profile(&self) -> &Entity<CurrentProfile> {
-        &self.profile
-    }
-
-    pub(super) fn profile_view(&self) -> AnyElement {
-        self.profile.clone().into_any_element()
-    }
-
     /// Take in the folders an open request names, showing each failure in `window`.
     pub(super) fn open_targets(&self, window: WindowId, targets: Vec<OpenTarget>, cx: &mut App) {
         self.import_folder_entry.open(window, targets, cx);
@@ -373,6 +355,9 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.import_folder_entry);
         let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
         drop(self.browse);
+        let history_ends = self.history_list.update(cx, |list, _| list.suspend());
+        drop(self.history_list);
+        drop(self.history);
         drop(self.library_name);
         drop(self.rating_systems);
         let storage_end = self.device_storage.update(cx, |storage, cx| storage.suspend(cx));
@@ -398,6 +383,9 @@ impl<H: DesktopServices> AppService<H> {
                 read.wait().await;
             }
             storage_end.wait().await;
+            for read in history_ends {
+                read.wait().await;
+            }
             shared.await
         }
     }
@@ -612,40 +600,5 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         view.update(cx, |view, cx| {
             view.open_library(manager, images, unanswered, library, window, cx)
         });
-    }
-}
-
-/// Reads the name in this device's person's profile, none until they have one.
-type OwnName = Box<dyn Fn(&App) -> Option<String>>;
-
-pub(super) struct CurrentProfile {
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-    own_name: OwnName,
-    people_error: Entity<Option<BridgeError>>,
-}
-
-impl CurrentProfile {
-    pub(super) fn line(&self, cx: &App) -> String {
-        let strings = self.strings.read(cx);
-        if let Some(error) = self.people_error.read(cx) {
-            return error.localized_line(strings).expect("a members read reports a diagnostic");
-        }
-        (self.own_name)(cx).unwrap_or_else(|| text!(strings, Person, "No name").into_owned())
-    }
-}
-
-impl Render for CurrentProfile {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let theme = self.theme.read(cx).theme();
-        let style = GpuiThemeTextStyle::BODY;
-        div()
-            .debug_selector(|| "current-profile".into())
-            .p(ThemeSpace::EDGE)
-            .font(style.font())
-            .text_size(style.size)
-            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(self.line(cx))
     }
 }
