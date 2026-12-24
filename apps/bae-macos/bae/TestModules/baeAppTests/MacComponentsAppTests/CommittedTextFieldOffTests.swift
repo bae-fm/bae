@@ -24,7 +24,10 @@ struct CommittedTextFieldOffTests {
                 placeholder: "Username",
                 value: value,
                 secret: secret,
-                onCommit: { sent.append($0) }
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
             )
             .disabled(off)
             .environment(\.debounceClock, DebounceClock(clock))
@@ -72,6 +75,7 @@ struct CommittedTextFieldOffTests {
                     sending.append(text)
                     for await _ in release { break }
                     sent.append(text)
+                    return .stored
                 }
             )
             .disabled(off)
@@ -89,13 +93,90 @@ struct CommittedTextFieldOffTests {
             }
             var sentAtReturn: [String]?
             let request = Task {
-                await commands.commitActiveEdits()
+                _ = await commands.commitActiveEdits()
                 sentAtReturn = sent
             }
             try await SnapshotTestSupport.settle(host)
             released.yield()
             await request.value
             #expect(sentAtReturn == ["typed"])
+        }
+    }
+
+    /// Core refused what the field sent, and the person left the field: the
+    /// field keeps the text, and the next request sends it again.
+    @Test
+    func aRefusedTextIsSentAgainByTheNextRequest() async throws {
+        let commands = EditingCommitCommands()
+        var sent: [String] = []
+        var refuses = true
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                editingCommands: commands,
+                onCommit: {
+                    sent.append($0)
+                    return refuses ? .notStored : .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "stored"),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            // A stored value that changes does not replace the refused text.
+            host.rootView.content = field(value: "changed")
+            try await SnapshotTestSupport.settle(host)
+            #expect(editor.stringValue == typed)
+
+            refuses = false
+            let answer = await commands.commitActiveEdits()
+
+            #expect(answer == .stored)
+            #expect(sent == [typed, typed])
+        }
+    }
+
+    /// A command that is cancelled while it waits for the field, such as one
+    /// whose view goes away, leaves the field's write running.
+    @Test
+    func aCancelledRequestLeavesTheWriteRunning() async throws {
+        let commands = EditingCommitCommands()
+        let (release, released) = AsyncStream.makeStream(of: Void.self)
+        var sending = false
+        var cancelled: Bool?
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                editingCommands: commands,
+                onCommit: { _ in
+                    sending = true
+                    for await _ in release { break }
+                    cancelled = Task.isCancelled
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            _ = try await type("typed", into: window, host)
+            let request = Task { await commands.commitActiveEdits() }
+            try await SnapshotTestSupport.untilWindows { sending }
+
+            request.cancel()
+            released.yield()
+
+            #expect(await request.value == .stored)
+            #expect(cancelled == false)
         }
     }
 

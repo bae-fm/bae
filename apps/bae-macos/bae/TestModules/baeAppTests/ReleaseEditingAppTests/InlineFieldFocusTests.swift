@@ -57,7 +57,7 @@ struct InlineFieldFocusTests {
                 placeholder: "—",
                 value: value,
                 fitsValue: true,
-                onCommit: { _ in }
+                onCommit: { _ in .stored }
             )
             .padding(.leading, Self.leading)
             .padding(.top, 15)

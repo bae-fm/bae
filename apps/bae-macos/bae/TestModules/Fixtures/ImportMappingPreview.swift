@@ -73,9 +73,9 @@ enum ImportMappingPreview {
             libraryStatus: libraryStatus,
             hasCoverOptions: true,
             coverContent: nil,
-            editActions: ReleaseFieldWriter { _, _ in },
+            editActions: ReleaseFieldWriter { _, _ in .stored },
             editingCommands: EditingCommitCommands(),
-            endEditing: {},
+            endEditing: { .stored },
             onSelectDestination: { _ in },
             mappingActions: inertMappingActions(),
             commitActions: ImportCommitActions(
@@ -118,6 +118,6 @@ func inertMappingActions() -> ImportMappingActions {
         openImages: { _ in },
         preview: { _ in },
         stopPreview: {},
-        editTrack: { _ in },
+        editTrack: { _ in .stored },
     )
 }

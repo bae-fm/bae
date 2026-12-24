@@ -13,7 +13,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     let candidate: Candidate
     /// The store the candidate comes from, which its form and picks write.
     let importStore: ImportStore
-    let endEditing: @MainActor () async -> Void
+    let endEditing: @MainActor () async -> CommitAnswer
     /// Move the pane of the candidate with this key as the person asked.
     let onMovePane: (Data, PaneMove) -> Void
 
@@ -100,7 +100,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     /// pane, from what core stored.
     private func keepOwnDraft(_ candidateKey: Data) {
         UnansweredCommand.task(counting: importer.unanswered) {
-            await endEditing()
+            guard await endEditing() == .stored else { return }
             do {
                 if try await importer.keepCandidateDraft(candidateKey) == .done
                 {
@@ -130,7 +130,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     /// failure is stated on the pane, from what core stored.
     private func linkSharedAlbum(_ candidateKey: Data) {
         UnansweredCommand.task(counting: importer.unanswered) {
-            await endEditing()
+            guard await endEditing() == .stored else { return }
             do {
                 if try await importer.linkCandidateSharedAlbum(candidateKey)
                     == .done

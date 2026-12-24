@@ -234,24 +234,30 @@ public final class ReleaseMetadataEditSession {
     var fieldWriter: ReleaseFieldWriter {
         ReleaseFieldWriter(
             setField: { [weak self] field, value in
-                await self?.write { try await $0.setField(field, value) }
+                guard let self else { return .notStored }
+                return await write { try await $0.setField(field, value) }
             },
             setLabels: { [weak self] labels in
-                await self?.write { try await $0.setLabels(labels) }
+                guard let self else { return .notStored }
+                return await write { try await $0.setLabels(labels) }
             },
             setBarcodes: { [weak self] barcodes in
-                await self?.write { try await $0.setBarcodes(barcodes) }
+                guard let self else { return .notStored }
+                return await write { try await $0.setBarcodes(barcodes) }
             },
             setPressingFact: { [weak self] fact in
-                await self?.write { try await $0.setPressingFact(fact) }
+                _ = await self?.write { try await $0.setPressingFact(fact) }
             },
             setAlbumPeople: { [weak self] assignments in
-                await self?.write { try await $0.setAlbumPeople(assignments) }
+                _ = await self?
+                    .write {
+                        try await $0.setAlbumPeople(assignments)
+                    }
             }
         )
     }
 
-    func updateTrack(_ edited: BridgeRawTrackEdit) async {
+    func updateTrack(_ edited: BridgeRawTrackEdit) async -> CommitAnswer {
         await write { try await $0.setTrack(edited) }
     }
 
@@ -262,6 +268,9 @@ public final class ReleaseMetadataEditSession {
     /// opens it as it is now. Core also refuses it when the save deletes
     /// track data and `acceptingTrackDataLoss` is false: the editor then asks
     /// the person (`asksToDeleteTrackData`) and saves again accepting.
+    ///
+    /// The save first stores the text of the field with the focus, and saves
+    /// nothing when the form does not take it.
     ///
     /// The save runs on after the editor closes. `onSuccess` runs only while
     /// `presence` still presents the editor, and `uiStore`'s alert shows why
@@ -275,7 +284,17 @@ public final class ReleaseMetadataEditSession {
         let serial = begin(.saving)
         failure = nil
         UnansweredCommand.task(counting: unanswered) { [self] in
-            await editingCommands.commitActiveEdits()
+            guard await editingCommands.commitActiveEdits() == .stored else {
+                finish(serial)
+                // The field's write states why under the action row, so only
+                // a closed editor has anything left to show.
+                if let failure = failure?
+                    .rewording({ String(localized: "Save failed: \($0)") })
+                {
+                    presence.show(failure, orAlertIn: uiStore) { _ in }
+                }
+                return
+            }
             do {
                 let saved = try await serially(
                     applying: { self.values = $0.values }
@@ -355,22 +374,27 @@ public final class ReleaseMetadataEditSession {
         following = nil
     }
 
-    /// Make one change of the form, and hold the values it leaves.
+    /// Make one change of the form, and hold the values it leaves. Answers
+    /// whether the form took the change.
     private func write(
         _ change:
             @escaping @MainActor (ReleaseEditFormCommands) async throws ->
             BridgeRawReleaseEdit
-    ) async {
+    ) async -> CommitAnswer {
         await UnansweredCommand.run(counting: unanswered) {
             do {
                 try await serially(applying: { self.values = $0 }) { [form] in
                     try await change(form)
                 }
                 failure = nil
+                return .stored
             }
-            catch is CancellationError {}
+            catch is CancellationError {
+                return .notStored
+            }
             catch {
                 failure = DisplayError(error)
+                return .notStored
             }
         }
     }
@@ -456,7 +480,8 @@ extension ReleaseMetadataEditSession {
 
     /// Run `step` on the form as `operation`, after the change made before
     /// it, first committing what the person typed in the fields when
-    /// `committingEdits`. A failure shows under the action row.
+    /// `committingEdits`, and not at all when the form does not take that. A
+    /// failure shows under the action row.
     private func run(
         _ operation: Operation,
         committingEdits: Bool,
@@ -484,8 +509,8 @@ extension ReleaseMetadataEditSession {
         failure = nil
         operationRun.replace(counting: unanswered) { [self] in
             if committingEdits {
-                await editingCommands.commitActiveEdits()
-                guard !Task.isCancelled else {
+                let answer = await editingCommands.commitActiveEdits()
+                guard !Task.isCancelled, answer == .stored else {
                     finish(serial)
                     return
                 }

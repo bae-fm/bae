@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// The release editor's track table, in the import pane and in the Edit
@@ -97,7 +98,7 @@ struct ReleaseTrackTableActions {
     let audition: TrackAuditionActions
     /// Write a row's edited title and artists onto the row that edits the
     /// track.
-    let editTrack: @MainActor (BridgeRawTrackEdit) async -> Void
+    let editTrack: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
 }
 
 /// What a row's Play button does, as its host runs it: a folder's row plays

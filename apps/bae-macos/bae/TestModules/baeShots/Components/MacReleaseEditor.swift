@@ -227,7 +227,7 @@ extension ShotScene {
             values: { values },
             pressingOffers: { draft.facts.pressingOffers },
             albumPeople: { identified ? draft.albumPeople : nil },
-            writer: ReleaseFieldWriter { _, _ in },
+            writer: ReleaseFieldWriter { _, _ in .stored },
             cover: ReleaseCover(
                 content: { art.map { .localFile($0.file) } },
                 onEdit: scanned ? {} : nil,

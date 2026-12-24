@@ -11,8 +11,9 @@ public struct ImportMappingServices {
     /// it. Nothing about the table is held here — every edit is a row core
     /// stores, and the per-candidate read redraws from it.
     let importStore: ImportStore
-    /// End the main pane's active field edit before replacing its draft.
-    let endEditing: @MainActor () async -> Void
+    /// End the main pane's active field edit before replacing its draft, and
+    /// answer whether core stored it.
+    let endEditing: @MainActor () async -> CommitAnswer
     let previewAudio: PreviewAudio
     /// Show a candidate's document (a log, a text file, a track sheet) in the
     /// viewer: the candidate's key, the file's name, then its file id.
@@ -27,7 +28,7 @@ public struct ImportMappingServices {
     public init(
         importer: Importer,
         importStore: ImportStore,
-        endEditing: @escaping @MainActor () async -> Void,
+        endEditing: @escaping @MainActor () async -> CommitAnswer,
         previewAudio: PreviewAudio,
         openDocument: @escaping (Data, String, String) -> Void,
         openImages: @escaping (Data, String) -> Void,
@@ -107,7 +108,7 @@ public enum ImportMappingFlow {
     @MainActor
     public static func unlink(key: Data, services: ImportMappingServices) {
         UnansweredCommand.task(counting: services.importer.unanswered) {
-            await services.endEditing()
+            guard await services.endEditing() == .stored else { return }
             do { _ = try await services.importer.unlinkCandidateRelease(key) }
             catch is CancellationError {}
             catch { services.importStore.reportFailure(error) }
@@ -120,7 +121,7 @@ public enum ImportMappingFlow {
         operation: @escaping @MainActor () async throws -> Void
     ) {
         UnansweredCommand.task(counting: services.importer.unanswered) {
-            await services.endEditing()
+            guard await services.endEditing() == .stored else { return }
             do {
                 try await operation()
             }
@@ -231,7 +232,7 @@ extension ImportMappingFlow {
         audioFileId: String?,
         services: ImportMappingServices
     ) async {
-        await services.endEditing()
+        guard await services.endEditing() == .stored else { return }
         do {
             try await services.importer.setSheetBinding(
                 key,
@@ -270,7 +271,7 @@ extension ImportMappingFlow {
         place: BridgeSheetPlace,
         services: ImportMappingServices
     ) async {
-        await services.endEditing()
+        guard await services.endEditing() == .stored else { return }
         do {
             try await services.importer.setSheetPlace(key, sheetFileId, place)
         }

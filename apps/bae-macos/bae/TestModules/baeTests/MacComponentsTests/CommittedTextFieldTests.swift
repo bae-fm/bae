@@ -24,14 +24,17 @@ struct CommittedTextFieldTests {
         let field = CommittedTextField(
             placeholder: "Album title",
             value: "Album Title",
-            onCommit: { sent.append($0) },
+            onCommit: {
+                sent.append($0)
+                return .stored
+            },
         )
 
         // Leaving the field with what it was handed is not an edit.
-        await field.commit("Album Title")
+        await field.commit("Album Title")?.value
         #expect(sent.isEmpty)
 
-        await field.commit("Album Title Two")
+        await field.commit("Album Title Two")?.value
         #expect(sent == ["Album Title Two"])
     }
 
@@ -42,10 +45,13 @@ struct CommittedTextFieldTests {
         let field = CommittedTextField(
             placeholder: "Catalog number",
             value: "CAT-1",
-            onCommit: { sent.append($0) },
+            onCommit: {
+                sent.append($0)
+                return .stored
+            },
         )
 
-        await field.commit("")
+        await field.commit("")?.value
         #expect(sent == [""])
     }
 }

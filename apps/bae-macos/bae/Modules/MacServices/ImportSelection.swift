@@ -294,19 +294,19 @@ public final class ImportSelection {
     }
 
     /// Run `action` over every selected row the list shows that offers it,
-    /// in the order the list shows them, after `before`. Once it ends, the
-    /// app shows one error that lists every row it failed on.
+    /// in the order the list shows them, after `before`, and over none when
+    /// `before` answers that core did not store a field's text. Once it ends,
+    /// the app shows one error that lists every row it failed on.
     @discardableResult
     public func start(
         _ action: BridgeCandidateAction,
         uiStore: UiStore,
-        before: @escaping @MainActor () async -> Void
+        before: @escaping @MainActor () async -> CommitAnswer
     ) -> Task<Void, Never>? {
         guard !isRunning else { return nil }
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer { task = nil }
-            await before()
-            guard !Task.isCancelled else { return }
+            guard await before() == .stored, !Task.isCancelled else { return }
             await perform(action, uiStore: uiStore)
         }
         return task

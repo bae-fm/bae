@@ -353,7 +353,7 @@ extension ImportMappingTracksLayoutTests {
             stopPreview: {
                 MainActor.assumeIsolated { recorder.stops += 1 }
             },
-            editTrack: { _ in },
+            editTrack: { _ in .stored },
         )
     }
 }

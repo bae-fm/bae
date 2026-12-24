@@ -295,10 +295,16 @@ struct SubsonicSettingsContent: View {
         }
     }
 
-    private func save(_ save: () async throws -> Void) async {
+    private func save(_ save: () async throws -> Void) async -> CommitAnswer {
         await UnansweredCommand.run(counting: commandCount) {
-            do { try await save() }
-            catch { showError(error) }
+            do {
+                try await save()
+                return .stored
+            }
+            catch {
+                showError(error)
+                return .notStored
+            }
         }
     }
 }

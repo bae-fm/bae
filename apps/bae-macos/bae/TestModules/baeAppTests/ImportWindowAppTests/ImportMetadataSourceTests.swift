@@ -23,6 +23,8 @@ private final class MetadataSourceRecorder {
     var identifiedKeys: [Data] = []
     var automaticKeys: [Data] = []
     var errors: [DisplayError] = []
+    /// Whether core stored the text of the field a command finishes first.
+    var fieldAnswer = CommitAnswer.stored
     var trackEditsAsked = 0
     var trackEditsStored = 0
     /// Ends the wait of a track's write, as core's answer does.
@@ -68,7 +70,10 @@ private final class MetadataSourceRecorder {
         ImportMappingServices(
             importer: importer,
             importStore: store,
-            endEditing: { [self] in events.append("end editing") },
+            endEditing: { [self] in
+                events.append("end editing")
+                return fieldAnswer
+            },
             previewAudio: PreviewAudio.stub(),
             openDocument: { _, _, _ in },
             openImages: { _, _ in },
@@ -95,6 +100,27 @@ extension ImportMetadataSourceTests {
         #expect(recorder.clearedKeys == [MappingFixtures.candidateKey])
         #expect(recorder.events == ["end editing", "clear"])
         #expect(recorder.fileTagApplications.isEmpty)
+        #expect(recorder.errors.isEmpty)
+    }
+
+    @Test("Clear metadata sends nothing when the field is not stored")
+    func clearingWithAFieldThatIsNotStoredSendsNothing() async throws {
+        let recorder = MetadataSourceRecorder()
+        recorder.fieldAnswer = .notStored
+        let services = recorder.services(MappingFixtures.store(mapping: nil))
+        ImportMappingFlow.clearMetadata(
+            key: MappingFixtures.candidateKey,
+            services: services
+        )
+        try await Wait.until { recorder.events == ["end editing"] }
+        // A second press whose field is stored reaches core after anything
+        // the first one sent.
+        recorder.fieldAnswer = .stored
+        let second = Data("second".utf8)
+        ImportMappingFlow.clearMetadata(key: second, services: services)
+        try await Wait.until { !recorder.clearedKeys.isEmpty }
+
+        #expect(recorder.clearedKeys == [second])
         #expect(recorder.errors.isEmpty)
     }
 
@@ -434,7 +460,7 @@ struct ImportMetadataCardLayoutTests {
                 values: { editValues },
                 pressingOffers: { PreviewData.pressingOffers },
                 albumPeople: { nil },
-                writer: ReleaseFieldWriter { _, _ in },
+                writer: ReleaseFieldWriter { _, _ in .stored },
                 cover: ReleaseCover(
                     content: { nil },
                     onEdit: nil,

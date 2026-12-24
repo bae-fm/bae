@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import FormFields
+import MacServices
 import SwiftUI
 
 /// A port number for a server bae runs: a field five digits wide that takes
@@ -15,7 +16,7 @@ public struct MacPortField: View {
     /// Where the typed port goes.
     private enum Commit {
         /// The field edits a copy of the stored port and sends it on commit.
-        case stored(String, onCommit: @MainActor (String) async -> Void)
+        case stored(String, onCommit: @MainActor (String) async -> CommitAnswer)
         /// The field edits the caller's text.
         case draft(Binding<String>)
     }
@@ -29,7 +30,7 @@ public struct MacPortField: View {
     public init(
         value: String,
         invalid: Bool = false,
-        onCommit: @escaping @MainActor (String) async -> Void
+        onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         commit = .stored(value, onCommit: onCommit)
         self.invalid = invalid

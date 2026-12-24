@@ -12,7 +12,7 @@ extension ShotScene {
         component("mac.component.port-field.port", height: 90) {
             ShotBox {
                 LabeledContent("Port") {
-                    MacPortField(value: "4533", onCommit: { _ in })
+                    MacPortField(value: "4533", onCommit: { _ in .stored })
                 }
             }
         },
@@ -24,7 +24,7 @@ extension ShotScene {
                     MacPortField(
                         value: "4533",
                         invalid: true,
-                        onCommit: { _ in }
+                        onCommit: { _ in .stored }
                     )
                 }
             }

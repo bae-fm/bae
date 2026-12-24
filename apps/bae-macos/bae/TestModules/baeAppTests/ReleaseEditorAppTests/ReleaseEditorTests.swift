@@ -83,42 +83,11 @@ struct ReleaseEditorTests {
             release: release,
             library: library
         )
-        let size = NSSize(width: 900, height: 500)
-        try await AppHostedWindow.with(
-            ReleaseMetadataHeader(
-                values: session.values,
-                pressingOffers: release.draft.facts.pressingOffers,
-                albumPeople: release.draft.albumPeople,
-                writer: session.fieldWriter,
-                editingCommands: session.editingCommands,
-                artistSearch: { _ in .fixed([], answers: UnansweredCount()) },
-                cover: { EmptyView() },
-                audioFacts: { EmptyView() },
-                albumRow: { EmptyView() }
-            )
-            .frame(width: size.width, height: size.height),
-            in: .mainWindow,
-            size: size
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-
-            let titleField = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? NSTextField }
-                    .first { $0.stringValue == "Original title" }
-            )
-            #expect(HostedInput.focus(titleField, in: window))
-            titleField.stringValue = "Focused title"
-            titleField.delegate?.controlTextDidChange?(
-                Notification(
-                    name: NSControl.textDidChangeNotification,
-                    object: titleField
-                )
-            )
-            // The field's focus state follows the responder change a turn later;
-            // the save must see the field as focused, as a person's would.
-            try await SnapshotTestSupport.settle(host)
-
+        try await withTypedTitle(
+            "Focused title",
+            in: session,
+            of: release
+        ) {
             await withCheckedContinuation { continuation in
                 session.save(presence: ScreenPresence(), uiStore: UiStore()) {
                     _ in continuation.resume()
@@ -522,33 +491,11 @@ extension ReleaseEditorTests {
         let release = PreviewData.releaseEdit(trackCount: 1)
         let core = CoreSession(release: release)
         let library = PreviewReleaseLibrary(release: release)
-        let preview = library.commands(of: core.session)
-        let session = ReleaseMetadataEditSession(
-            releaseId: "release-test",
-            opened: OpenedReleaseEdit(
-                values: release.values,
-                facts: release.draft.facts,
-                parts: core.session.parts(),
-                form: ReleaseEditFormCommands(
-                    setField: { _, value in await core.setTitle(value) },
-                    setLabels: preview.setLabels,
-                    setBarcodes: preview.setBarcodes,
-                    setPressingFact: preview.setPressingFact,
-                    setAlbumPeople: preview.setAlbumPeople,
-                    setTrack: preview.setTrack,
-                    apply: preview.apply,
-                    applyFileTags: preview.applyFileTags,
-                    clear: preview.clear,
-                    unlink: preview.unlink,
-                    setAlbum: preview.setAlbum,
-                    setSheetPlace: preview.setSheetPlace,
-                    setSheetFile: preview.setSheetFile,
-                    facts: preview.facts,
-                    cancel: preview.cancel,
-                    save: preview.save
-                )
-            ),
-            commands: library.commands()
+        let session = editor(
+            over: release,
+            core: core.session,
+            library: library,
+            setTitle: { await core.setTitle($0) }
         )
 
         let writer = session.fieldWriter
@@ -572,5 +519,171 @@ extension ReleaseEditorTests {
         await session.fieldWriter.setField(.albumTitle, "")
         try await Wait.until { session.validationMessage != nil }
         #expect(session.facts.changed == true)
+    }
+}
+
+extension ReleaseEditorTests {
+    private static let refusal = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The title cannot be stored."
+    )
+
+    /// An editor over `core`'s form of `release`, which takes a title with
+    /// `setTitle`; `saves` counts the saves it is asked for.
+    @MainActor
+    private func editor(
+        over release: PreviewReleaseEdit,
+        core: PreviewReleaseEditSession,
+        library: PreviewReleaseLibrary,
+        saves: Recorded<Int> = Recorded(0),
+        setTitle:
+            @escaping @Sendable (String) async throws -> BridgeRawReleaseEdit
+    ) -> ReleaseMetadataEditSession {
+        let preview = library.commands(of: core)
+        return ReleaseMetadataEditSession(
+            releaseId: "release-test",
+            opened: OpenedReleaseEdit(
+                values: release.values,
+                facts: release.draft.facts,
+                parts: core.parts(),
+                form: ReleaseEditFormCommands(
+                    setField: { _, value in try await setTitle(value) },
+                    setLabels: preview.setLabels,
+                    setBarcodes: preview.setBarcodes,
+                    setPressingFact: preview.setPressingFact,
+                    setAlbumPeople: preview.setAlbumPeople,
+                    setTrack: preview.setTrack,
+                    apply: preview.apply,
+                    applyFileTags: preview.applyFileTags,
+                    clear: preview.clear,
+                    unlink: preview.unlink,
+                    setAlbum: preview.setAlbum,
+                    setSheetPlace: preview.setSheetPlace,
+                    setSheetFile: preview.setSheetFile,
+                    facts: preview.facts,
+                    cancel: preview.cancel,
+                    save: { accepting in
+                        saves.change { $0 += 1 }
+                        return try await preview.save(accepting)
+                    }
+                )
+            ),
+            commands: library.commands()
+        )
+    }
+
+    /// Mounts the editor's header over `session`, types `title` into the album
+    /// title field, which keeps the focus, and runs `body`.
+    @MainActor
+    private func withTypedTitle(
+        _ title: String,
+        in session: ReleaseMetadataEditSession,
+        of release: PreviewReleaseEdit,
+        _ body: () async throws -> Void
+    ) async throws {
+        let size = NSSize(width: 900, height: 500)
+        try await AppHostedWindow.with(
+            ReleaseMetadataHeader(
+                values: session.values,
+                pressingOffers: release.draft.facts.pressingOffers,
+                albumPeople: release.draft.albumPeople,
+                writer: session.fieldWriter,
+                editingCommands: session.editingCommands,
+                artistSearch: { _ in .fixed([], answers: UnansweredCount()) },
+                cover: { EmptyView() },
+                audioFacts: { EmptyView() },
+                albumRow: { EmptyView() }
+            )
+            .frame(width: size.width, height: size.height),
+            in: .mainWindow,
+            size: size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+
+            let titleField = try #require(
+                SnapshotTestSupport.descendants(of: host)
+                    .compactMap { $0 as? NSTextField }
+                    .first { $0.stringValue == session.values.albumTitle }
+            )
+            #expect(HostedInput.focus(titleField, in: window))
+            titleField.stringValue = title
+            titleField.delegate?.controlTextDidChange?(
+                Notification(
+                    name: NSControl.textDidChangeNotification,
+                    object: titleField
+                )
+            )
+            // The field's focus state follows the responder change a turn
+            // later; a command must see the field as focused, as a person's
+            // would.
+            try await SnapshotTestSupport.settle(host)
+
+            try await body()
+        }
+    }
+
+    @MainActor
+    @Test("A refused field text stops the save", AppHost.foreground)
+    func aRefusedFieldTextStopsTheSave() async throws {
+        var release = PreviewData.releaseEdit(trackCount: 2)
+        release.values.albumTitle = "Original title"
+        let saves = Recorded(0)
+        let session = editor(
+            over: release,
+            core: PreviewReleaseEditSession(release: release),
+            library: PreviewReleaseLibrary(release: release),
+            saves: saves,
+            setTitle: { _ in throw Self.refusal }
+        )
+        try await withTypedTitle("Refused title", in: session, of: release) {
+            session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in
+                Issue.record("The save ran without the typed title")
+            }
+            try await Wait.until { !session.isBusy }
+
+            #expect(saves.value == 0)
+            #expect(session.failure == DisplayError(Self.refusal))
+        }
+    }
+
+    @MainActor
+    @Test(
+        "A field text refused after the editor closed shows why in an alert",
+        AppHost.foreground
+    )
+    func aRefusedFieldTextAfterClosingShowsAnAlert() async throws {
+        var release = PreviewData.releaseEdit(trackCount: 2)
+        release.values.albumTitle = "Original title"
+        let (answer, answered) = AsyncStream.makeStream(of: Void.self)
+        let asked = Recorded(false)
+        let saves = Recorded(0)
+        let session = editor(
+            over: release,
+            core: PreviewReleaseEditSession(release: release),
+            library: PreviewReleaseLibrary(release: release),
+            saves: saves,
+            setTitle: { _ in
+                asked.change { $0 = true }
+                for await _ in answer { break }
+                throw Self.refusal
+            }
+        )
+        let uiStore = UiStore()
+        let refused = try #require(DisplayError(Self.refusal)).line
+        try await withTypedTitle("Refused title", in: session, of: release) {
+            session.save(presence: ScreenPresence(), uiStore: uiStore) { _ in
+                Issue.record("The save ran without the typed title")
+            }
+            try await Wait.until { asked.value }
+            session.cancelTasks()
+            answered.yield()
+            try await Wait.until { !uiStore.alert.errors.isEmpty }
+
+            #expect(saves.value == 0)
+            #expect(
+                uiStore.alert.errors.map(\.error.line)
+                    == ["Save failed: \(refused)"]
+            )
+        }
     }
 }

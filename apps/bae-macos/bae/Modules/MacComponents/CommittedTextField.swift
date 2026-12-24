@@ -6,43 +6,66 @@ import BaeKitStore
 import BaeKitViews
 import Combine
 import FormFields
+import MacServices
 import SwiftUI
 
 /// One request to finish every active field edit in a view tree; the sender
 /// waits for the writes subscribers add before replacing the values.
 @MainActor
 final class EditingCommitRequest {
-    private var writes: [@MainActor () async -> Void] = []
+    private var writes: [Task<CommitAnswer, Never>] = []
 
-    func append(_ write: @escaping @MainActor () async -> Void) {
+    func append(_ write: Task<CommitAnswer, Never>) {
         writes.append(write)
     }
 
-    func perform() async {
+    func perform() async -> CommitAnswer {
+        var answer = CommitAnswer.stored
         for write in writes {
-            await write()
+            let written = await write.value
+            if written == .notStored { answer = written }
         }
+        return answer
     }
 }
 
 /// Commits and unfocuses active fields, waiting for their writes rather than
-/// relying on SwiftUI's focus-change order.
+/// relying on SwiftUI's focus-change order, and answers whether core stored
+/// them. A cancel of the caller leaves the writes running.
 @MainActor
 public final class EditingCommitCommands {
     public init() {}
 
     fileprivate let requests = PassthroughSubject<EditingCommitRequest, Never>()
 
-    public func commitActiveEdits() async {
+    public func commitActiveEdits() async -> CommitAnswer {
         let request = EditingCommitRequest()
         requests.send(request)
-        await request.perform()
+        return await request.perform()
     }
 }
 
-/// A text field for a value stored elsewhere, whose draft exists only while
-/// focused and commits on blur, Return, or, unless it saves only when finished,
-/// a pause in typing. Turning the field off blurs it.
+/// The latest write of a committed field's text, and core's answer to it. They
+/// are outside the view's state, so that a write runs no body.
+@MainActor
+private final class FieldWrites {
+    struct Write {
+        let text: String
+        let task: Task<CommitAnswer, Never>
+        /// `nil` while core has not answered.
+        var answer: CommitAnswer?
+    }
+
+    /// The write in flight, or else the answered one.
+    var latest: Write?
+    /// A stored value that arrived while the field kept its own text.
+    var heldBack: String?
+}
+
+/// A text field for a value stored elsewhere, whose draft commits on blur,
+/// Return, or, unless it saves only when finished, a pause in typing. The field
+/// shows the stored value once it is left and core has stored its text, and
+/// keeps text that core refused. Turning the field off blurs it.
 public struct CommittedTextField: View {
     @CountsBody(CommittedTextField.self)
     private var countsBody
@@ -57,7 +80,7 @@ public struct CommittedTextField: View {
     }
 
     let placeholder: String
-    /// The stored value. Re-seeds the draft whenever the field is not focused.
+    /// The stored value.
     let value: String
     /// What assistive technology calls the field, such as the row it sits
     /// in; `nil` leaves it to the placeholder.
@@ -85,8 +108,9 @@ public struct CommittedTextField: View {
     /// Set on surfaces that can replace the stored value while this field is
     /// focused.
     var editingCommands: EditingCommitCommands?
-    /// Send the typed value to wherever it lives.
-    let onCommit: @MainActor (String) async -> Void
+    /// Send the typed value to wherever it lives, and answer whether it was
+    /// stored there.
+    let onCommit: @MainActor (String) async -> CommitAnswer
 
     public init(
         placeholder: String,
@@ -103,7 +127,7 @@ public struct CommittedTextField: View {
         savesOnlyWhenFinished: Bool = false,
         filter: @escaping @MainActor (String) -> String = { $0 },
         editingCommands: EditingCommitCommands? = nil,
-        onCommit: @escaping @MainActor (String) async -> Void
+        onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         self.placeholder = placeholder
         self.value = value
@@ -135,10 +159,11 @@ public struct CommittedTextField: View {
 
     @State
     private var draft: String
-    /// The wait for the person to stop typing, or the send of what they
-    /// typed, which the next one replaces.
+    /// The wait for the person to stop typing, which each keystroke replaces.
     @State
-    private var pending = CancellableTaskSlot()
+    private var pause = CancellableTaskSlot()
+    @State
+    private var writes = FieldWrites()
     /// Whether AppKit's field editor is in the field; setting it false ends
     /// the editing.
     @State
@@ -152,20 +177,18 @@ public struct CommittedTextField: View {
             if let editingCommands {
                 configuredField
                     .onReceive(editingCommands.requests) { request in
-                        guard focused else {
-                            // A field just left, or just turned off, may
-                            // still be sending its text.
-                            if let sending = pending.latest {
-                                request.append { await sending.value }
-                            }
+                        if focused {
+                            suppressNextBlurCommit = true
+                            focused = false
+                        }
+                        // A field without the focus takes part only while
+                        // core has not stored its text.
+                        else if writes.latest.map({ $0.answer == .stored })
+                            ?? true
+                        {
                             return
                         }
-                        let text = draft
-                        pending.cancel()
-                        suppressNextBlurCommit = true
-                        focused = false
-                        guard text != value else { return }
-                        request.append { await onCommit(text) }
+                        if let write = commit(draft) { request.append(write) }
                     }
             }
             else {
@@ -194,27 +217,19 @@ public struct CommittedTextField: View {
                     role: role,
                     textColor: textColor,
                     insets: FieldChrome.padding(of: chrome),
-                    onSubmit: { startCommit(draft) }
+                    onSubmit: { commit(draft) }
                 )
             }
             .onTurnedOff { focused = false }
-            .onAppear { draft = value }
-            .onChange(of: value) { _, next in
-                // A field being typed into owns what it shows; anything else
-                // takes the stored value as it lands.
-                if !focused { draft = next }
-            }
+            .onAppear { show(value) }
+            .onChange(of: value) { _, next in show(next) }
             .onChange(of: draft) { _, next in
                 guard focused, !savesOnlyWhenFinished else { return }
                 let clock = clock
-                pending.replace {
+                pause.replace {
                     try? await clock.sleep(for: Self.commitDelay)
                     guard !Task.isCancelled else { return }
-                    // The command counts from the end of the wait for the
-                    // person to stop typing.
-                    await UnansweredCommand.run(counting: commandCount) {
-                        await commit(next)
-                    }
+                    commit(next)
                 }
             }
             .onChange(of: focused) { _, isFocused in
@@ -223,7 +238,7 @@ public struct CommittedTextField: View {
                     suppressNextBlurCommit = false
                     return
                 }
-                startCommit(draft)
+                commit(draft)
             }
     }
 
@@ -249,17 +264,51 @@ public struct CommittedTextField: View {
         )
     }
 
-    /// Send `text` unless it is already what is stored — a focus change over
-    /// an untouched field is not an edit. The send counts from now.
-    private func startCommit(_ text: String) {
-        pending.replace(counting: commandCount) {
-            await commit(text)
+    /// Sends `text` unless it is what is stored — a focus change over an
+    /// untouched field is not an edit — or a write of it waits for core's
+    /// answer. Returns the write of `text` that core has yet to answer, if
+    /// there is one. The send counts from now.
+    @discardableResult
+    func commit(_ text: String) -> Task<CommitAnswer, Never>? {
+        pause.cancel()
+        if let write = writes.latest, write.answer == nil {
+            if write.text == text { return write.task }
+            write.task.cancel()
         }
+        else if text == value {
+            writes.latest = nil
+            writes.heldBack = nil
+            return nil
+        }
+        // What this write sends replaces a value stored before it.
+        writes.heldBack = nil
+        let task = UnansweredCommand.task(counting: commandCount) {
+            let answer = await onCommit(text)
+            // A cancelled write is one that a later write replaced.
+            if !Task.isCancelled { answered(answer) }
+            return answer
+        }
+        writes.latest = FieldWrites.Write(text: text, task: task)
+        return task
     }
 
-    func commit(_ text: String) async {
-        guard text != value else { return }
-        await onCommit(text)
+    /// Takes core's answer to the latest write, and shows a stored value that
+    /// arrived while the field waited for it.
+    private func answered(_ answer: CommitAnswer) {
+        writes.latest?.answer = answer
+        if answer == .stored, let held = writes.heldBack { show(held) }
+    }
+
+    /// Shows the stored value, unless the field has the focus or keeps text
+    /// that core has not stored.
+    private func show(_ stored: String) {
+        guard !focused else { return }
+        if let write = writes.latest, write.answer != .stored {
+            writes.heldBack = stored
+        }
+        else {
+            draft = stored
+        }
     }
 }
 

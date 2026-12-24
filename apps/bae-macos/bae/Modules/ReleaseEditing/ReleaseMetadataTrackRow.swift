@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// One release track's editable metadata columns, the four after the source
@@ -28,7 +29,7 @@ struct ReleaseMetadataTrackRow: View {
     let artistSearch: ArtistSearchOpener
     /// Whether the artist field takes artists; it is off when not.
     let artistEditable: Bool
-    let onChange: @MainActor (BridgeRawTrackEdit) async -> Void
+    let onChange: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
 
     @ViewBuilder
     var body: some View {
@@ -48,7 +49,7 @@ struct ReleaseMetadataTrackRow: View {
                 onCommit: { value in
                     var edited = track
                     edited.title = value
-                    await onChange(edited)
+                    return await onChange(edited)
                 },
             )
             .frame(maxWidth: .infinity)

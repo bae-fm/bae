@@ -16,7 +16,7 @@ extension MacImportIdentify {
     static func applyMetadata(
         importer: Importer,
         importStore: ImportStore,
-        endEditing: @escaping @MainActor () async -> Void,
+        endEditing: @escaping @MainActor () async -> CommitAnswer,
         key: Data,
         application: MetadataApplication
     ) {
@@ -40,7 +40,15 @@ extension MacImportIdentify {
 
         let task = UnansweredCommand.task(counting: importer.unanswered) {
             [weak session] in
-            await endEditing()
+            guard await endEditing() == .stored else {
+                guard let session else { return }
+                importStore.metadataApplicationFailed(
+                    key: key,
+                    session: session,
+                    error: nil
+                )
+                return
+            }
             let result: Result<BridgePaneOutcome, Error>
             do {
                 result = .success(

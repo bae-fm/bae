@@ -24,6 +24,7 @@ bae_swift_library(
         "Candidate.swift",
         "CatalogApplySource.swift",
         "CloudSyncSetup.swift",
+        "CommitAnswer.swift",
         "CoverGalleryState.swift",
         "DesktopSubscriptions.swift",
         "Discogs.swift",

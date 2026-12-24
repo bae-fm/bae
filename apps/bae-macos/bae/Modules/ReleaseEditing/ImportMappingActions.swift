@@ -1,5 +1,6 @@
 import BaeKit
 import Foundation
+import MacServices
 
 /// What the mapping table's rows call back into. One table, one set of actions:
 /// the left half's decisions about the folder, and the right half's about the
@@ -14,8 +15,8 @@ public struct ImportMappingActions {
     /// Stop whatever is auditioning.
     let stopPreview: () -> Void
     /// Write a row's edited title and artists back onto the row that commits
-    /// it, and answer once core has answered the write.
-    let editTrack: @MainActor (BridgeRawTrackEdit) async -> Void
+    /// it, and answer whether core stored it.
+    let editTrack: @MainActor (BridgeRawTrackEdit) async -> CommitAnswer
 }
 
 extension ImportMappingActions {

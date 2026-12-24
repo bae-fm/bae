@@ -98,7 +98,7 @@ extension ShotScene {
                 MacReleaseFields(
                     values: values,
                     pressingOffers: PreviewData.pressingOffers,
-                    writer: ReleaseFieldWriter { _, _ in },
+                    writer: ReleaseFieldWriter { _, _ in .stored },
                     editingCommands: EditingCommitCommands()
                 )
                 .disabled(off)

@@ -74,9 +74,10 @@ public struct MacImportWindow: View {
             }
     }
 
-    func commitAndEndEditing() async {
-        await editingCommands.commitActiveEdits()
+    func commitAndEndEditing() async -> CommitAnswer {
+        let answer = await editingCommands.commitActiveEdits()
         endEditing()
+        return answer
     }
 
     public var body: some View {

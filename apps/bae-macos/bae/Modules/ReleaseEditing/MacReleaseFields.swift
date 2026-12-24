@@ -4,6 +4,7 @@ import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// The editable release facts under a ruled Release header. Two are equal
@@ -138,7 +139,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     ) { name in
                         var next = rows.map(\.label)
                         next[index].name = name
-                        await writer.setLabels(next)
+                        return await writer.setLabels(next)
                     }
                     valueText(
                         row.label.catalogNumber,
@@ -146,7 +147,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     ) { number in
                         var next = rows.map(\.label)
                         next[index].catalogNumber = number
-                        await writer.setLabels(next)
+                        return await writer.setLabels(next)
                     }
                     MacIconButton.remove(row.removalName) {
                         var next = rows.map(\.label)
@@ -201,7 +202,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     ) { barcode in
                         var next = rows.map(\.barcode)
                         next[index] = barcode
-                        await writer.setBarcodes(next)
+                        return await writer.setBarcodes(next)
                     }
                     MacIconButton.remove(row.barcode) {
                         var next = rows.map(\.barcode)
@@ -238,7 +239,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
     private func valueText(
         _ text: String,
         name: String,
-        onCommit: @escaping @MainActor (String) async -> Void
+        onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) -> some View {
         MacInlineField(
             placeholder: FactMenuLabel.emptyMark,

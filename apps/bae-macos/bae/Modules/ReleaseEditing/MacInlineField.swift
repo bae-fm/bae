@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import FormFields
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// A text field drawn as its value, with the field's fill and edge appearing
@@ -25,8 +26,9 @@ struct MacInlineField: View {
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: CommittedTextField.PlaceholderRole = .hint
     var editingCommands: EditingCommitCommands?
-    /// Send the typed value to wherever it lives.
-    let onCommit: @MainActor (String) async -> Void
+    /// Send the typed value to wherever it lives, and answer whether it was
+    /// stored there.
+    let onCommit: @MainActor (String) async -> CommitAnswer
 
     @Environment(\.isEnabled)
     private var isEnabled

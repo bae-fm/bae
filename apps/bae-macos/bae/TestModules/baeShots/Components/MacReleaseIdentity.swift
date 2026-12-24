@@ -163,7 +163,7 @@ extension ShotScene {
             MacReleaseIdentity(
                 values: values,
                 albumPeople: artists,
-                writer: ReleaseFieldWriter { _, _ in },
+                writer: ReleaseFieldWriter { _, _ in .stored },
                 editingCommands: EditingCommitCommands(),
                 artistSearch: artistSearch(),
                 cover: { cover },

@@ -186,12 +186,12 @@ extension MacImportWindow {
                 }
             },
             setPressingFact: { fact in
-                await saveCandidateEdit {
+                _ = await saveCandidateEdit {
                     try await importer.setCandidatePressingFact(key, fact)
                 }
             },
             setAlbumPeople: { assignments in
-                await saveCandidateEdit {
+                _ = await saveCandidateEdit {
                     try await importer.setCandidateAlbumPeople(
                         key,
                         assignments
@@ -203,11 +203,14 @@ extension MacImportWindow {
 
     private func saveCandidateEdit(
         _ save: @escaping @MainActor () async throws -> Void
-    ) async {
+    ) async -> CommitAnswer {
         do {
             try await save()
+            return .stored
         }
-        catch is CancellationError {}
+        catch is CancellationError {
+            return .notStored
+        }
         catch {
             if let failure = DisplayError(error)?
                 .rewording({
@@ -216,6 +219,7 @@ extension MacImportWindow {
             {
                 uiStore.showError(failure)
             }
+            return .notStored
         }
     }
 

@@ -2,16 +2,18 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// Where one release field's settled value goes: a candidate draft persists
 /// each field, a persisted-release session updates its working form.
 public struct ReleaseFieldWriter {
-    let setField: @MainActor (BridgeCandidateEditField, String) async -> Void
+    let setField:
+        @MainActor (BridgeCandidateEditField, String) async -> CommitAnswer
     /// Every label row, after one is typed into, added or removed.
-    let setLabels: @MainActor ([BridgeRawLabelEdit]) async -> Void
+    let setLabels: @MainActor ([BridgeRawLabelEdit]) async -> CommitAnswer
     /// Every barcode row, after one is typed into, added or removed.
-    let setBarcodes: @MainActor ([String]) async -> Void
+    let setBarcodes: @MainActor ([String]) async -> CommitAnswer
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
     let setAlbumPeople: @MainActor ([BridgeCredited]) async -> Void
@@ -20,15 +22,15 @@ public struct ReleaseFieldWriter {
         setField:
             @escaping @MainActor (
                 BridgeCandidateEditField, String
-            ) async -> Void,
+            ) async -> CommitAnswer,
         setLabels:
             @escaping @MainActor (
                 [BridgeRawLabelEdit]
-            ) async -> Void = { _ in },
+            ) async -> CommitAnswer = { _ in .stored },
         setBarcodes:
             @escaping @MainActor (
                 [String]
-            ) async -> Void = { _ in },
+            ) async -> CommitAnswer = { _ in .stored },
         setPressingFact:
             @escaping @MainActor (
                 BridgePressingFactEdit

@@ -101,7 +101,7 @@ extension ShotScene {
                     ? NSColor(Theme.textTertiary) : NSColor(Theme.textPrimary),
                 placeholderRole: large || quiet ? .hint : .emptyMark,
                 editingCommands: EditingCommitCommands(),
-                onCommit: { _ in }
+                onCommit: { _ in .stored }
             )
             .frame(width: 260, alignment: .leading)
             .disabled(off)

@@ -19,7 +19,7 @@ struct InlineFieldWidthTests {
                 placeholder: "—",
                 value: value,
                 fitsValue: true,
-                onCommit: { _ in }
+                onCommit: { _ in .stored }
             )
             .frame(width: Self.columnWidth, alignment: .leading)
             .frame(

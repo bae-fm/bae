@@ -99,7 +99,7 @@ private final class Recorder {
         ImportMappingServices(
             importer: importer,
             importStore: store,
-            endEditing: {},
+            endEditing: { .stored },
             previewAudio: previewAudio,
             openDocument: { _, _, _ in },
             openImages: { _, _ in },
@@ -347,7 +347,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: {},
+            endEditing: { .stored },
             key: MappingFixtures.candidateKey,
             application: .pick(
                 BridgePressingLink(
@@ -403,10 +403,11 @@ extension MacImportFolderTests {
                     value
                 )
             }
+            return .stored
         }
 
-        await writer.setField(.albumYear, "1987")
-        await writer.setField(.pressingYear, "2011")
+        _ = await writer.setField(.albumYear, "1987")
+        _ = await writer.setField(.pressingYear, "2011")
         try await Wait.until { recorder.editFields.count == 2 }
 
         #expect(recorder.editFields.count == 2)
@@ -544,7 +545,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: {},
+            endEditing: { .stored },
             key: MappingFixtures.candidateKey,
             application: .fileTags
         )
@@ -572,7 +573,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: {},
+            endEditing: { .stored },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
