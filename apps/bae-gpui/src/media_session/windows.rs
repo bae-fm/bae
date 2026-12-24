@@ -1,6 +1,5 @@
 use std::{
     cell::RefCell,
-    io,
     rc::Rc,
     sync::{
         atomic::{AtomicU64, Ordering},
