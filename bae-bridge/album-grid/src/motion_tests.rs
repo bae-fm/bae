@@ -20,8 +20,19 @@ fn pass(
     offset: f64,
     before: Option<BridgeAlbumGridBefore>,
 ) -> BridgeAlbumGridPass {
+    pass_of(80, width, detail, offset, before)
+}
+
+/// [`pass`] of `positions` cards.
+fn pass_of(
+    positions: u64,
+    width: f64,
+    detail: Option<u64>,
+    offset: f64,
+    before: Option<BridgeAlbumGridBefore>,
+) -> BridgeAlbumGridPass {
     let metrics = BridgeAlbumGridMetrics::new(width, false);
-    let listed = BridgeAlbumGridListed::Flat { positions: 80, shows_artist_line: true };
+    let listed = BridgeAlbumGridListed::Flat { positions, shows_artist_line: true };
     BridgeAlbumGridList::new(listed, metrics).pass(
         BridgeAlbumGridMeasures {
             metrics,
@@ -196,4 +207,22 @@ fn an_open_detail_stays_in_the_motion_as_an_album_comes_before_it() {
     let left = leaving(&after, BridgeAlbumGridCell::Detail { position: 5 }).expect("it leaves");
     let now = after.laid.frame(BridgeAlbumGridCell::Detail { position: 6 });
     assert_eq!(Some(left.to), now.map(shown));
+}
+
+#[test]
+fn rows_of_an_unchanged_list_that_lose_a_drawn_card_say_so() {
+    let drawn = pass(WIDE, None, 0., None);
+    let after = pass_of(6, NARROW, None, 0., Some(before(&drawn, 0.)));
+    let motion = after.motion.as_ref().expect("a motion");
+    assert_eq!(motion.lost.first(), Some(&card(6)));
+    assert!(leaving(&after, card(6)).is_none());
+}
+
+#[test]
+fn albums_that_go_lose_no_card() {
+    let drawn = pass(WIDE, None, 0., None);
+    let gone =
+        BridgeAlbumGridBefore { change: BridgeAlbumGridChange::Albums, ..before(&drawn, 0.) };
+    let after = pass_of(6, NARROW, None, 0., Some(gone));
+    assert_eq!(after.motion.expect("a motion").lost, []);
 }

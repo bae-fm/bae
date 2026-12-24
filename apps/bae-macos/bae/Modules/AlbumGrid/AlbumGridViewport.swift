@@ -239,6 +239,12 @@ final class AlbumGridViewport {
                 ),
                 before: before
             )
+            if let lost = pass.motion?.lost, !lost.isEmpty {
+                reportBug(
+                    "move the grid's cells of an unchanged list",
+                    "the rows of the list have no place for \(lost)"
+                )
+            }
             drawn = AlbumGridDrawn(
                 metrics: metrics,
                 pass: pass,

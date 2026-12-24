@@ -2,7 +2,6 @@
 //! starts, and where the cells that leave the view go.
 
 use std::{collections::HashSet, sync::Arc};
-use tracing::error;
 
 use crate::{
     BridgeAlbumGridCell, BridgeAlbumGridChange, BridgeAlbumGridLaid, BridgeAlbumGridPlacedCell,
@@ -57,6 +56,10 @@ pub struct BridgeAlbumGridMotion {
     /// them no more, and where a drawn detail that the change takes away
     /// closes.
     pub leaving: Vec<BridgeAlbumGridLeaving>,
+    /// The drawn cards and headings that the rows of an unchanged list have no
+    /// place for, which such rows must have: any here is a bug, which the app
+    /// reports.
+    pub lost: Vec<BridgeAlbumGridCell>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
@@ -110,6 +113,16 @@ impl BridgeAlbumGridBefore {
         let staying = after.detail().filter(|_| !self.detail_switched);
         let detail_built =
             built.iter().any(|cell| matches!(cell, BridgeAlbumGridCell::Detail { .. }));
+        // The rows of an unchanged list have each drawn card and heading. One
+        // that they lack is lost.
+        let mut lost = Vec::new();
+        let mut kept = |cell| {
+            let frame = after.frame(cell);
+            if frame.is_none() {
+                lost.push(cell);
+            }
+            frame
+        };
         let leaving = self
             .laid
             .cells(self.shown)
@@ -124,7 +137,7 @@ impl BridgeAlbumGridBefore {
                         // move, and else where it stood.
                         None => {
                             let top = self
-                                .row_move(after, position)
+                                .row_move(position, &mut kept)
                                 .map_or(from.top, |by| drawn.frame.top + by);
                             let closing = BridgeAlbumGridRect { top, ..drawn.frame };
                             BridgeAlbumGridPose::closed(closing, 0.)
@@ -138,7 +151,7 @@ impl BridgeAlbumGridBefore {
                         {
                             return None;
                         }
-                        BridgeAlbumGridPose::shown(kept_frame(after, drawn.cell)?)
+                        BridgeAlbumGridPose::shown(kept(drawn.cell)?)
                     }
                 };
                 Some(BridgeAlbumGridLeaving {
@@ -148,32 +161,23 @@ impl BridgeAlbumGridBefore {
                 })
             })
             .collect();
-        Some(BridgeAlbumGridMotion { spring, scrolled, leaving })
+        Some(BridgeAlbumGridMotion { spring, scrolled, leaving, lost })
     }
 
     /// How far the change moves the row of the card at `position`, whose
     /// detail the drawn rows had; none when albums come or go or the list takes
     /// another order, since the position may then name another album, or when
-    /// `after`'s rows have no card there.
-    fn row_move(&self, after: &BridgeAlbumGridLaid, position: u64) -> Option<f64> {
+    /// the changed rows, whose frames `kept` gives, have no card there.
+    fn row_move(
+        &self,
+        position: u64,
+        kept: impl FnOnce(BridgeAlbumGridCell) -> Option<BridgeAlbumGridRect>,
+    ) -> Option<f64> {
         if self.change != BridgeAlbumGridChange::Same {
             return None;
         }
         let card = BridgeAlbumGridCell::Card { position };
-        Some(kept_frame(after, card)?.top - kept_frame(&self.laid, card)?.top)
+        let drawn = self.laid.frame(card).expect("the drawn rows have their detail's card");
+        Some(kept(card)?.top - drawn.top)
     }
-}
-
-/// Where `laid` has `cell`, which it must: the list is unchanged, so the rows
-/// drawn before the change and after it have the same cards and headings. Rows
-/// without it are a bug, which is logged.
-fn kept_frame(
-    laid: &BridgeAlbumGridLaid,
-    cell: BridgeAlbumGridCell,
-) -> Option<BridgeAlbumGridRect> {
-    let frame = laid.frame(cell);
-    if frame.is_none() {
-        error!("the album grid's rows of an unchanged list have no place for {cell:?}");
-    }
-    frame
 }
