@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    bridge_credits_after, theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
+    theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
+    BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
     BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
     BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState, BridgeTypedSearchHead,
     BridgeValidationReason,
@@ -17,6 +17,7 @@ use bae_gpui_fixtures::pressings;
 use gpui::TestAppContext;
 
 use super::{
+    host::change_album_people,
     people_fixtures::{catalogs_find, field_of, library_finds, typed},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
@@ -408,13 +409,11 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
         credited,
         Fixtures { people, pictures: Vec::new() },
         |before, edit| {
-            let FakeReleaseEdit::Change(ReleaseFormChange::AlbumPeople(edit)) = edit else {
-                panic!("the field sends an edit of the album's people, not {edit:?}");
+            let FakeReleaseEdit::Change(change) = edit else {
+                panic!("the field sends a change of the form, not {edit:?}");
             };
             let mut after = before.clone();
-            let fields = before.album_artists.iter().flat_map(|field| &field.credits);
-            let people = fields.map(|credit| credit.credited.clone()).collect();
-            after.album_artists = field_of(&bridge_credits_after(people, edit.clone()));
+            change_album_people(&mut after, change);
             after.changed_parts = [ReleaseEditPart::AlbumArtists].into();
             after.changed = true;
             Ok(after)
