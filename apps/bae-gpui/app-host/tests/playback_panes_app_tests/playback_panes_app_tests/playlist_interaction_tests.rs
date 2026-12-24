@@ -671,7 +671,7 @@ async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn dragging_an_entry_moves_it(_cx: &mut TestAppContext) {
+async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
     stage.reads.answer_entries("playlist-1", one_track_thrice([1, 2, 3]));
     stage.settle();
@@ -693,11 +693,21 @@ async fn dragging_an_entry_moves_it(_cx: &mut TestAppContext) {
     assert!(!stage.numbered("1") && !stage.numbered("2"), "{:?}", stage.words());
     assert!(!stage.marks_a_place());
     let reads = stage.reads.clone();
-    stage.window.counted(playlist_command("The write returns"), |_| {
+    line.change_on_next_write("move_entry", move || {
         reads.answer_entries("playlist-1", one_track_thrice([3, 1, 2]));
-        line.release("move_entry");
     });
-    assert!(stage.order([ENTRIES[2], ENTRIES[0], ENTRIES[1]]));
+    stage.window.counted(playlist_command("The write returns"), |window| {
+        line.release("move_entry");
+        // Whether the page draws the entry in its new place, before the write and after
+        // each answer of it.
+        let drawn = line.drawn_at_each_answer(|| {
+            window.visual.run_until_parked();
+            let tops = [ENTRIES[2], ENTRIES[0], ENTRIES[1]]
+                .map(|entry| window.visual.debug_bounds(entry).expect("the entry is drawn").top());
+            tops[0] < tops[1] && tops[1] < tops[2]
+        });
+        assert!(drawn.iter().all(|new_place| *new_place), "{drawn:?}");
+    });
     assert!(stage.numbered("1") && stage.numbered("2"), "{:?}", stage.words());
     stage.finish();
 }

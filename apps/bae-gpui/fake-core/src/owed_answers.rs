@@ -74,6 +74,9 @@ impl Read {
     }
 }
 
+/// What a save changes in the fake's reads.
+type Change = Box<dyn FnOnce() + Send>;
+
 struct Call {
     request: RecordedCall,
     session: Option<usize>,
@@ -90,6 +93,8 @@ struct State {
     held: BTreeSet<String>,
     /// The failure that the next write of each of these names answers.
     refused: BTreeMap<String, BridgeError>,
+    /// What the next write of each of these names changes when it succeeds.
+    changes: BTreeMap<String, Change>,
     sessions: BTreeSet<usize>,
     closed: bool,
     failure: Option<String>,
@@ -221,6 +226,12 @@ impl OwedAnswers {
         self.state.lock().unwrap().refused.insert(name.into(), error);
     }
 
+    /// Has the next write named `name` run `change` as it makes its change,
+    /// which queues the reads' new values as the bridge's save does.
+    pub fn change_on_next_write(&self, name: &str, change: impl FnOnce() + Send + 'static) {
+        self.state.lock().unwrap().changes.insert(name.into(), Box::new(change));
+    }
+
     pub fn hold(&self, name: &str) {
         self.state.lock().unwrap().held.insert(name.into());
     }
@@ -236,6 +247,17 @@ impl OwedAnswers {
     pub fn hand_on_next(&self) -> bool {
         let next = self.state.lock().unwrap().take_next();
         wake(next)
+    }
+
+    /// Hand on the owed answers one at a time until there is none. Returns what
+    /// `drawn` reads before the first answer and after each one, so `drawn`
+    /// first runs the app until it waits.
+    pub fn drawn_at_each_answer<T>(&self, mut drawn: impl FnMut() -> T) -> Vec<T> {
+        let mut steps = vec![drawn()];
+        while self.hand_on_next() {
+            steps.push(drawn());
+        }
+        steps
     }
 
     /// Hand on an answer that a read or a call of `operation` owes, ahead of
@@ -356,11 +378,18 @@ impl OwedAnswers {
         change: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
         let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
-        let refused = self.state.lock().unwrap().refused.remove(name);
+        let (refused, changes) = {
+            let mut state = self.state.lock().unwrap();
+            (state.refused.remove(name), state.changes.remove(name))
+        };
         let result = match refused {
             Some(error) => Err(error),
             None => change(),
         };
+        // Outside the lock: the change queues the reads' values on this line.
+        if let (Ok(_), Some(changes)) = (&result, changes) {
+            changes();
+        }
         let mut queued = false;
         await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
