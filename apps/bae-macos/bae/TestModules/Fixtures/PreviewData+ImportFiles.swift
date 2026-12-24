@@ -9,7 +9,7 @@ public struct PreviewPickedRelease: Sendable {
     var releaseId: String
     var source: BridgeLookupCatalog
     var title: String
-    public var defaultCover: BridgeCoverChoice?
+    public var defaultCover: BridgeCoverImageSource?
 }
 
 extension PreviewData {
@@ -160,10 +160,7 @@ extension PreviewData {
         releaseId: "rel-123",
         source: .musicBrainz,
         title: "Album Title One",
-        defaultCover: BridgeCoverChoice(
-            selection: .releaseImage(fileId: "Front.png"),
-            image: .local(file: previewArtFile("Front.png"))
-        )
+        defaultCover: .local(file: previewArtFile("Front.png"))
     )
 
     /// Editor seed for the confirming shots — the raw release edit the

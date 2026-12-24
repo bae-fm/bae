@@ -83,7 +83,7 @@ struct LibraryArtworkBrowserTests {
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.return, in: host)
                 try await Wait.until { dismissed.value }
-                #expect(saved == art.coverChoice.selection)
+                #expect(saved == art.selection)
                 #expect(lookups.count == 1, "looked up \(lookups.count) times")
             }
         )
@@ -188,16 +188,23 @@ extension LibraryArtworkBrowserTests {
     }
 
     private func remote(_ name: String, source: BridgeCatalog)
-        -> BridgeRemoteCover
+        -> BridgeReleasePicture
     {
         let image = BridgeRemoteImageSet(
             url: "https://images.example/\(name).png",
             downscaled: []
         )
-        return BridgeRemoteCover(
-            coverChoice: PreviewData.catalogCoverChoice(image, source: source),
-            sourceName: source == .discogs ? "Discogs" : "Cover Art Archive",
-            label: .lead(releaseGroup: false, pictureType: .front)
+        return BridgeReleasePicture(
+            key: .remote(url: image.url),
+            image: .remote(image: image),
+            name: .catalog(
+                label: .lead(releaseGroup: false, pictureType: .front)
+            ),
+            selection: PreviewData.catalogCoverSelection(
+                image,
+                source: source
+            ),
+            isCover: false
         )
     }
 }
@@ -245,24 +252,9 @@ extension LibraryArtworkBrowserTests {
         )
     }
 
-    private func picture(_ cover: BridgeRemoteCover) -> BridgeReleasePicture {
-        let url =
-            switch cover.coverChoice.image {
-            case .remote(let image): image.url
-            default: preconditionFailure("a catalog's cover has a remote image")
-            }
-        return BridgeReleasePicture(
-            key: .remote(url: url),
-            image: cover.coverChoice.image,
-            name: .catalog(label: cover.label),
-            selection: cover.coverChoice.selection,
-            isCover: false
-        )
-    }
-
     /// What core reads for the release: its saved cover and the Discogs
     /// pictures given.
-    private func gallery(remote covers: [BridgeRemoteCover])
+    private func gallery(remote covers: [BridgeReleasePicture])
         -> BridgeReleaseGallery
     {
         BridgeReleaseGallery(
@@ -277,7 +269,7 @@ extension LibraryArtworkBrowserTests {
                     kind: .catalog(sourceName: "Discogs"),
                     count: UInt32(covers.count),
                     waiting: false,
-                    pictures: covers.map(picture)
+                    pictures: covers
                 ),
             ],
             pending: [],

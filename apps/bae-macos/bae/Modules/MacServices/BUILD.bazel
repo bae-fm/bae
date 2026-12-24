@@ -9,7 +9,6 @@ bae_swift_library(
         "AppErrorAlert.swift",
         "Automation.swift",
         "BridgeCandidateAction+Label.swift",
-        "BridgeCoverChoice+ImageContent.swift",
         "BridgeFile+Identifiable.swift",
         "BridgeFile+Size.swift",
         "BridgeFolderCheck+Localized.swift",

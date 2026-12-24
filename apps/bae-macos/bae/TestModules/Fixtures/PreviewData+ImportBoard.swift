@@ -176,7 +176,7 @@ extension PreviewData {
     }
 
     struct FoundBoardImages {
-        let fieldRecordings: BridgeCoverChoice
+        let fieldRecordings: BridgeRemoteImageSet
         let lookup: LookupBoardImages
         let northbound: BridgeMappingImage
         let longWeekend: BridgeFileVersion
@@ -213,11 +213,10 @@ extension PreviewData {
         )
     }
 
-    static func boardCover(_ image: BridgeMappingImage) -> BridgeCoverChoice {
-        BridgeCoverChoice(
-            selection: .releaseImage(fileId: image.fileId),
-            image: .local(file: image.file)
-        )
+    static func boardCover(_ image: BridgeMappingImage)
+        -> BridgeCoverImageSource
+    {
+        .local(file: image.file)
     }
 
     // MARK: - Artists

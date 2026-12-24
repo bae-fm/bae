@@ -72,10 +72,9 @@ extension ShotScene {
             url: cover.imageUrl,
             downscaled: []
         )
-        let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
         return BridgeReleasePicture(
             key: .remote(url: image.url),
-            image: choice.image,
+            image: .remote(image: image),
             name: .catalog(
                 label: .gallery(
                     types: [cover.type],
@@ -83,7 +82,8 @@ extension ShotScene {
                 )
             ),
             selection: savedCover == .remote(url: image.url)
-                ? nil : choice.selection,
+                ? nil
+                : PreviewData.catalogCoverSelection(image, source: .discogs),
             isCover: savedCover == .remote(url: image.url)
         )
     }

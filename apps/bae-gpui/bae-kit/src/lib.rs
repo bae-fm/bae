@@ -156,7 +156,7 @@ pub use bae_bridge_editing::{
 };
 pub use bae_bridge_import::{
     BridgeAgreements, BridgeAlbumHeading, BridgeBarcodeStep, BridgeCatalogCandidate,
-    BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeCoverChoice,
+    BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing,
     BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifierKind, BridgeIsrcStep, BridgeLookupState,
     BridgeMetadataResult, BridgeNotAskedReason, BridgePressing, BridgePressingSection,
     BridgeReleaseGroup, BridgeReleaseGroupSource, BridgeRemoteCover, BridgeSearchStep,

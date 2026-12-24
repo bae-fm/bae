@@ -286,10 +286,7 @@ extension PreviewData {
             ]
         )
         return BridgeRemoteCover(
-            coverChoice: PreviewData.catalogCoverChoice(
-                image,
-                source: .musicBrainz
-            ),
+            image: image,
             sourceName: "Cover Art Archive",
             label: label
         )

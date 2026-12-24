@@ -95,7 +95,7 @@ extension PreviewData {
         lowTideHoursLive: BridgeTriageListLiveState? = nil,
         images: FoundBoardImages
     ) -> [BridgeImportListItem] {
-        groupItems(cover: images.fieldRecordings.image)
+        groupItems(cover: .remote(image: images.fieldRecordings))
             + lookupItems(
                 lowTideHoursOpen: lowTideHoursOpen,
                 lowTideHoursLive: lowTideHoursLive,

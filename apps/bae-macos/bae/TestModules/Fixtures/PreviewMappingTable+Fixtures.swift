@@ -63,7 +63,7 @@ extension CandidateDraft {
         releaseLink: BridgeReleaseLink?,
         mapping: PreviewMappingTable,
         leftOutAudio: BridgeLeftOutAudio? = nil,
-        cover: BridgeCoverChoice? = nil,
+        cover: BridgeCoverImageSource? = nil,
         records: [BridgeReleaseRecord]? = nil,
         hasCoverFiles: Bool = false,
         sourceAudio: BridgeSourceAudioSummary? = nil

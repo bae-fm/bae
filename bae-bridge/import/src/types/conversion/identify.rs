@@ -54,21 +54,9 @@ impl BridgeRemoteCover {
             standing: _,
         } = c;
         BridgeRemoteCover {
-            cover_choice: BridgeCoverChoice::from_core(bae_import::CoverChoice::Remote {
-                image,
-                source,
-            }),
+            image: BridgeRemoteImageSet::from_core(image),
             source_name: source.cover_source_name().to_string(),
             label: BridgeCoverLabel::from_core(label),
-        }
-    }
-}
-
-impl BridgeCoverChoice {
-    pub(crate) fn from_core(choice: bae_import::CoverChoice) -> Self {
-        Self {
-            selection: BridgeCoverSelection::from_core(choice.selection()),
-            image: BridgeCoverImageSource::from_core(choice.into_image()),
         }
     }
 }

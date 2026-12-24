@@ -234,7 +234,7 @@ extension PreviewData {
             // The catalog serves the cover as a file the scene's image store
             // reads, so the card draws it as the board does.
             coverArt: BridgeRemoteCover(
-                coverChoice: try catalogCover(named: "Low Tide Hours"),
+                image: try catalogCover(named: "Low Tide Hours"),
                 sourceName: "Cover Art Archive",
                 label: .lead(releaseGroup: true, pictureType: .front)
             ),

@@ -143,7 +143,9 @@ extension PreviewData {
         case .lowTideHours:
             fixture = lowTideHoursCandidate(cover: images.lookup.lowTideHours)
         case .fieldRecordings:
-            fixture = fieldRecordingsCandidate(cover: images.fieldRecordings)
+            fixture = fieldRecordingsCandidate(
+                cover: .remote(image: images.fieldRecordings)
+            )
         case .untitled07:
             fixture = untitledCandidate()
         case .copperSky:

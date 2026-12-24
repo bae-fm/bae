@@ -80,7 +80,7 @@ private func reads(
     watchedFolderPath: Data,
     name: String,
     skipped: Bool = false,
-    cover: BridgeCoverChoice? = nil,
+    cover: BridgeCoverImageSource? = nil,
     presentation: BridgeMetadataPresentation = .draft
 ) -> MappingFixtures.CandidateReads {
     MappingFixtures.CandidateReads(
@@ -311,19 +311,18 @@ struct ImportStoreSidebarCoverTests {
         let path = "/w/subject"
         let key = Data(path.utf8)
         let remoteCover = try #require(PreviewData.remoteCovers.last)
-        let localChoice = BridgeCoverChoice(
-            selection: .releaseImage(fileId: "cover.jpg"),
-            image: .local(file: PreviewData.previewArtFile("cover.jpg"))
-        )
-        let choices = [remoteCover.coverChoice, localChoice]
-        for choice in choices {
+        let covers: [BridgeCoverImageSource] = [
+            .remote(image: remoteCover.image),
+            .local(file: PreviewData.previewArtFile("cover.jpg")),
+        ]
+        for cover in covers {
             let row = identifiedRow(
                 path,
                 title: "Subject",
                 album: BridgeAlbumLine.titleAlone(
                     title: "Applied Draft"
                 ),
-                cover: choice.image
+                cover: cover
             )
             store.showCandidate(
                 key: key,
@@ -331,14 +330,14 @@ struct ImportStoreSidebarCoverTests {
                     folderPath: key,
                     watchedFolderPath: Data("/w".utf8),
                     name: "Subject",
-                    cover: choice
+                    cover: cover
                 )
             )
             store.selectedCandidates.removeValue(forKey: key)
 
             #expect(
                 store.sidebarCover(for: row)
-                    == ImageContent(bridge: choice.image)
+                    == ImageContent(bridge: cover)
             )
         }
     }

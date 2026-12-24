@@ -484,6 +484,6 @@ struct ImportSearchFlowCoverSelectionTests {
         let seeded = try #require(
             store.candidate(forKey: MappingFixtures.candidateKey)
         )
-        #expect(seeded.cover == cover)
+        #expect(seeded.cover == ImageContent(bridge: cover))
     }
 }

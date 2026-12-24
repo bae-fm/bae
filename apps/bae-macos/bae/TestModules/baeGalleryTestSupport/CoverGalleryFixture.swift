@@ -108,13 +108,14 @@ struct CoverGalleryFixture: View {
     static func remote(_ name: String, isCover: Bool = false) -> GalleryPicture
     {
         let image = remoteImage(name)
-        let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
         return GalleryPicture(
             id: .remote(url: image.url),
-            image: ImageContent(bridge: choice.image),
+            image: .remote(image),
             label: name,
             countLine: nil,
-            selection: isCover ? nil : choice.selection,
+            selection: isCover
+                ? nil
+                : PreviewData.catalogCoverSelection(image, source: .discogs),
             isCover: isCover,
             sourceLabel: "Discogs"
         )

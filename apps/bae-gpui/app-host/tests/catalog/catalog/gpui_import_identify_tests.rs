@@ -4,9 +4,9 @@
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    theme::AccentChoice, BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeCoverChoice,
-    BridgeCoverImageSource, BridgeCoverSelection, BridgeImageRef, BridgeLibraryImageType,
-    BridgePressingFacts, BridgePressingOffers, BridgeRawPressingEdit, BridgeRawReleaseEdit,
+    theme::AccentChoice, BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeCoverImageSource,
+    BridgeImageRef, BridgeLibraryImageType, BridgePressingFacts, BridgePressingOffers,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -93,15 +93,12 @@ async fn opening_the_discogs_key_selects_the_import_pane_before_presentation(
     fixture.finish();
 }
 
-fn cover() -> BridgeCoverChoice {
-    BridgeCoverChoice {
-        selection: BridgeCoverSelection::ReleaseImage { file_id: "front".into() },
-        image: BridgeCoverImageSource::Library {
-            image: BridgeImageRef {
-                id: "front".into(),
-                version: "1".into(),
-                image_type: BridgeLibraryImageType::Cover,
-            },
+fn cover() -> BridgeCoverImageSource {
+    BridgeCoverImageSource::Library {
+        image: BridgeImageRef {
+            id: "front".into(),
+            version: "1".into(),
+            image_type: BridgeLibraryImageType::Cover,
         },
     }
 }
@@ -154,9 +151,7 @@ fn a_picked_candidate_shows_its_cover(cx: &mut TestAppContext) {
 
     test.pane.read_with(cx, |pane, cx| {
         let summary = pane.shown(cx).unwrap().summary.read(cx).as_ref().unwrap();
-        let shown = summary.cover.as_ref().unwrap();
-        assert_eq!(shown.selection, cover().selection);
-        assert_eq!(shown.image, cover().image);
+        assert_eq!(summary.cover, Some(cover()));
     });
 }
 

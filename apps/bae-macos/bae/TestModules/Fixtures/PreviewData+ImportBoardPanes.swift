@@ -540,26 +540,27 @@ extension PreviewData {
 
     /// The catalog supplies the cover because the scanned folder has no image files.
     static func fieldRecordingsCatalogCover() throws
-        -> BridgeCoverChoice
+        -> BridgeRemoteImageSet
     {
         try catalogCover(named: "Field Recordings")
     }
 
     /// The cover the catalog serves for the album `name`, a file the scene's
     /// image store reads.
-    static func catalogCover(named name: String) throws -> BridgeCoverChoice {
-        let cover = BridgeRemoteImageSet(
+    static func catalogCover(named name: String) throws
+        -> BridgeRemoteImageSet
+    {
+        BridgeRemoteImageSet(
             url: try BoardArtwork.fileURL(named: name).path,
             downscaled: []
         )
-        return PreviewData.catalogCoverChoice(cover, source: .musicBrainz)
     }
 
     /// Field Recordings: two CD sheets, the first bound to its audio and
     /// carving three tracks, the second waiting for the audio it names. The
     /// release lists no tracks.
     @MainActor
-    static func fieldRecordingsCandidate(cover: BridgeCoverChoice)
+    static func fieldRecordingsCandidate(cover: BridgeCoverImageSource)
         -> ImportPaneFixture
     {
         let sheetOne = fieldRecordingsSheet(
@@ -825,7 +826,7 @@ extension PreviewData {
             // The catalog serves the cover as a file the scene's image store
             // reads, so the card draws it as the board does.
             coverArt: BridgeRemoteCover(
-                coverChoice: try catalogCover(named: copperSky.album),
+                image: try catalogCover(named: copperSky.album),
                 sourceName: "Cover Art Archive",
                 label: .lead(releaseGroup: true, pictureType: .front)
             ),

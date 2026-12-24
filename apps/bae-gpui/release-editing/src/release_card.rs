@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     theme::{
         AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
-    BridgeCatalog, BridgeRemoteCover, ImageTurn,
+    BridgeCatalog, BridgeCoverImageSource, BridgeRemoteCover, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider};
@@ -54,7 +54,9 @@ impl GpuiReleaseCard {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let source = cover.map(|cover| ImageContent::from(cover.cover_choice.image.clone()));
+        let source = cover.map(|cover| {
+            ImageContent::from(BridgeCoverImageSource::Remote { image: cover.image.clone() })
+        });
         Self::artwork(theme).load(id, source, ImageTurn::Visible, images, strings, window, cx)
     }
 

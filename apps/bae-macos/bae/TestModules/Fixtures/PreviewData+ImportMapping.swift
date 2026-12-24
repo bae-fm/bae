@@ -388,7 +388,7 @@ extension PreviewData {
         releaseLines: BridgeDraftReleaseLines? = nil,
         mapping: PreviewMappingTable,
         leftOutAudio: BridgeLeftOutAudio? = nil,
-        cover: BridgeCoverChoice? = nil,
+        cover: BridgeCoverImageSource? = nil,
         failure: BridgeError? = nil,
         session: CandidatePaneState = CandidatePaneState(),
         placement: BridgeCandidatePanePlacement = .pending(folderCheck: nil),

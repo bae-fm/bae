@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 
 // MARK: - CandidateSource
@@ -435,9 +436,9 @@ public struct Candidate: Equatable, Identifiable, Sendable {
         return draft.images?.images
     }
 
-    /// The cover this candidate commits with.
-    public var cover: BridgeCoverChoice? {
-        draft.summary?.cover
+    /// The picture of the cover this candidate commits with.
+    public var cover: ImageContent? {
+        draft.summary?.cover.map(ImageContent.init(bridge:))
     }
 
     /// The last import of this candidate that failed, as it survives a

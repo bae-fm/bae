@@ -41,7 +41,7 @@ extension ImportPaneLookupTests {
                 }
                 #expect(
                     run.calls("import.setCandidateCover") == [
-                        "\(ImportPaneFixture.encodedKey), \(Self.back.choice.selection)"
+                        "\(ImportPaneFixture.encodedKey), \(Self.back.selection)"
                     ]
                 )
                 #expect(
@@ -182,7 +182,7 @@ extension ImportPaneLookupTests {
                 var candidate = try #require(
                     importing.candidates.candidates.value[ImportPaneFixture.key]
                 )
-                candidate.summary?.cover = Self.back.choice
+                candidate.summary?.cover = Self.back.picture.image
                 importing.candidates.deliver(
                     candidate,
                     for: ImportPaneFixture.key
@@ -241,7 +241,7 @@ extension ImportPaneLookupTests {
         fetch: BridgeCoverFetch
     ) {
         fake.candidates.candidates.change {
-            $0[ImportPaneFixture.key]?.summary?.cover = front.choice
+            $0[ImportPaneFixture.key]?.summary?.cover = front.picture.image
         }
         fake.candidates.gallery.change {
             $0 = { request, candidate in
@@ -250,10 +250,10 @@ extension ImportPaneLookupTests {
         }
         fake.candidates.write.change {
             $0 = { command, candidate in
-                guard case .setCover(back.choice.selection) = command
+                guard case .setCover(back.selection) = command
                 else { throw unexpected(command) }
                 var after = candidate
-                after.summary?.cover = back.choice
+                after.summary?.cover = back.picture.image
                 return after
             }
         }
@@ -263,7 +263,7 @@ extension ImportPaneLookupTests {
     struct FolderCover {
         let name: String
         let picture: BridgeGalleryCover
-        let choice: BridgeCoverChoice
+        let selection: BridgeCoverSelection
     }
 
     nonisolated static let front = cover("front")
@@ -288,7 +288,7 @@ extension ImportPaneLookupTests {
                 selection: selection,
                 isCover: false
             ),
-            choice: BridgeCoverChoice(selection: selection, image: image)
+            selection: selection
         )
     }
 
@@ -299,21 +299,21 @@ extension ImportPaneLookupTests {
         of candidate: FakeImportCandidates.Candidate,
         fetch: BridgeCoverFetch
     ) -> BridgeCoverGallery {
-        let saved = candidate.summary?.cover?.selection
+        let saved = candidate.summary?.cover
         let covers = [front, back]
             .map { cover in
                 var picture = cover.picture
-                picture.isCover = cover.choice.selection == saved
+                picture.isCover = cover.picture.image == saved
                 if picture.isCover { picture.selection = nil }
                 return FolderCover(
                     name: cover.name,
                     picture: picture,
-                    choice: cover.choice
+                    selection: cover.selection
                 )
             }
         let shown =
             covers.firstIndex { $0.picture.key == request.focus }
-            ?? covers.firstIndex { $0.choice.selection == saved } ?? 0
+            ?? covers.firstIndex { $0.picture.image == saved } ?? 0
         let other = covers[1 - shown].picture.key
         return BridgeCoverGallery(
             fetch: fetch,
@@ -343,7 +343,7 @@ extension ImportPaneLookupTests {
         -> Int
     {
         run.calls("picture")
-            .filter { $0.hasPrefix("\(cover.choice.image), ") }
+            .filter { $0.hasPrefix("\(cover.picture.image), ") }
             .count
     }
 }

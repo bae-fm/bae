@@ -185,15 +185,14 @@ extension ShotScene {
         source: BridgeCatalog,
         cover: BridgeCoverKey
     ) -> BridgeReleasePicture {
-        let choice = PreviewData.catalogCoverChoice(
-            BridgeRemoteImageSet(url: url, downscaled: []),
-            source: source
-        )
+        let image = BridgeRemoteImageSet(url: url, downscaled: [])
         return BridgeReleasePicture(
             key: .remote(url: url),
-            image: choice.image,
+            image: .remote(image: image),
             name: .catalog(label: .gallery(types: [type], comment: "")),
-            selection: cover == .remote(url: url) ? nil : choice.selection,
+            selection: cover == .remote(url: url)
+                ? nil
+                : PreviewData.catalogCoverSelection(image, source: source),
             isCover: cover == .remote(url: url)
         )
     }

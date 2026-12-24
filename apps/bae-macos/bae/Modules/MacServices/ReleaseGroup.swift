@@ -36,7 +36,7 @@ public struct ReleaseGroup: Equatable, Identifiable, Sendable {
     }
 
     public var coverImageContent: ImageContent? {
-        coverArt?.coverChoice.imageContent
+        coverArt.map { .remote($0.image) }
     }
 
     public init(bridge: BridgeReleaseGroup) {

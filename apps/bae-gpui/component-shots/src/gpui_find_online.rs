@@ -5,12 +5,13 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     theme::ThemeRadius, BridgeAgreements, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
     BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogFailure, BridgeCatalogStep, BridgeChipLook,
-    BridgeCoverChoice, BridgeCoverImageType, BridgeCoverLabel, BridgeCoverSelection,
-    BridgeDiscIdRow, BridgeDiscIdStep, BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind,
+    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverLabel, BridgeDiscIdRow,
+    BridgeDiscIdStep, BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind,
     BridgeIdentifyRun, BridgeIdentifyState, BridgeInternalFailure, BridgeLookupFailure,
     BridgeLookupState, BridgeMedium, BridgeNeedsYouReason, BridgePressing, BridgeRegion,
-    BridgeReleaseArea, BridgeRemoteCover, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
-    BridgeSearchStep, BridgeShownIdentifyState, BridgeSignals, BridgeTextSignal,
+    BridgeReleaseArea, BridgeRemoteCover, BridgeRemoteImageSet, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchSources, BridgeSearchStep, BridgeShownIdentifyState,
+    BridgeSignals, BridgeTextSignal,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
@@ -27,7 +28,7 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, AppContext, ParentElement, Styled, Window};
 
 use crate::{
-    gpui_cover_tile::{release_file, Pictures},
+    gpui_cover_tile::Pictures,
     gpui_identifier_band::{band_window, chip, silent, value_row},
     scenes::{component, preview, ComponentDraw},
 };
@@ -44,10 +45,7 @@ struct Board {
 /// The album's cover, whose picture the fake library answers with the board's.
 fn cover() -> BridgeRemoteCover {
     BridgeRemoteCover {
-        cover_choice: BridgeCoverChoice {
-            selection: BridgeCoverSelection::ReleaseImage { file_id: "front".into() },
-            image: release_file("front"),
-        },
+        image: BridgeRemoteImageSet { url: "front".into(), downscaled: Vec::new() },
         source_name: "Cover Art Archive".into(),
         label: BridgeCoverLabel::Lead {
             release_group: false,
@@ -476,7 +474,7 @@ fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut A
         let alert = cx.new(AppErrorAlert::new);
         let pictures = Pictures::install(cx);
         let art = GpuiReleaseCard::artwork(BaeShotLook::COMPONENT.theme());
-        let content = cover().cover_choice.image.into();
+        let content = BridgeCoverImageSource::Remote { image: cover().image }.into();
         pictures.answer(&content, "Low Tide Hours", art.decode_side(), window);
         let window_parts = FindOnlineWindow::new(
             pictures.images(),

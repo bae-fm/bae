@@ -85,7 +85,7 @@ extension MacImportWindow {
             MacImportFolderImporting(
                 candidate: candidate,
                 step: step,
-                coverContent: candidate.cover?.imageContent
+                coverContent: candidate.cover
             )
         case .error, nil:
             preparingMappingPane(for: candidate)
@@ -101,7 +101,7 @@ extension MacImportWindow {
             ),
             libraryStatus: candidate.pickedLibraryStatus,
             hasCoverOptions: hasCoverOptions(candidate),
-            coverContent: candidate.cover?.imageContent,
+            coverContent: candidate.cover,
             editActions: editActions(for: candidate),
             editingCommands: editingCommands,
             endEditing: commitAndEndEditing,
