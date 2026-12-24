@@ -202,43 +202,39 @@ public struct AlbumDetailView: View, Equatable {
         }
         .macAlert(item: $releaseIdPendingDelete) { releaseId in
             DeleteReleaseConfirmation.alert {
-                let releaseEditor = releaseEditor
-                let albumId = albumId
-                let uiStore = uiStore
-                // Close the detail only once the delete succeeds: a failure keeps
-                // the release in view and surfaces the error, rather than closing
-                // over a release that is still there. The person may have opened
-                // another album by then, which stays open.
-                UnansweredCommand.task(counting: commandCount) {
-                    do {
-                        try await releaseEditor.deleteRelease(releaseId)
-                        uiStore.closeAlbumDetail(ifSelected: albumId)
-                    }
-                    catch {
-                        uiStore.showDeleteFailure(error)
-                    }
-                }
+                let deleteRelease = releaseEditor.deleteRelease
+                delete { try await deleteRelease(releaseId) }
             }
         }
         .deleteAlbumConfirmation(albumId: $albumIdPendingDelete) { albumId in
-            let library = library
-            let uiStore = uiStore
-            // A failure keeps the album in view with the error; once the
-            // delete succeeds, the grid closes the detail as the album
-            // leaves its list.
-            UnansweredCommand.task(counting: commandCount) {
-                do {
-                    try await library.albumWrites.deleteAlbum(albumId)
-                }
-                catch {
-                    uiStore.showDeleteFailure(error)
-                }
-            }
+            let deleteAlbum = library.albumWrites.deleteAlbum
+            delete { try await deleteAlbum(albumId) }
         }
         .countsLayout(countsBody)
     }
 
     // MARK: - Data helpers
+
+    /// Delete the album or its shown release through `write`. The detail
+    /// closes once the delete succeeds, unless the person opened another
+    /// album by then. A failed delete keeps it open and says why.
+    private func delete(
+        _ write: @escaping @Sendable () async throws -> Void
+    ) {
+        let pageReader = pageReader
+        let albumId = albumId
+        let uiStore = uiStore
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await pageReader.delete(write) {
+                    uiStore.closeAlbumDetail(ifSelected: albumId)
+                }
+            }
+            catch {
+                uiStore.showDeleteFailure(error)
+            }
+        }
+    }
 
     /// The error and Retry when the page has no value to show.
     @ViewBuilder

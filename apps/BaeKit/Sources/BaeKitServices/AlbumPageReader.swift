@@ -9,7 +9,8 @@ import Observation
 /// the head, another release only the choices, the release and the tracks.
 /// The page's state is worked out from the four answers each time one
 /// arrives, and holds a page only while all four answer what the page shows
-/// now.
+/// now. While a delete that the page asked for is unanswered, the state stays
+/// as it was.
 @MainActor
 @Observable
 public final class AlbumPageReader {
@@ -45,6 +46,9 @@ public final class AlbumPageReader {
     /// Why a read failed, until the next `show` or `retry`.
     @ObservationIgnored
     private var failure: DisplayError?
+    /// Whether a delete that the page asked for is unanswered.
+    @ObservationIgnored
+    private var deleting = false
     @ObservationIgnored
     private var headReader: DetailReader<BridgeAlbumHead>?
     @ObservationIgnored
@@ -137,8 +141,33 @@ public final class AlbumPageReader {
         refresh()
     }
 
+    /// Runs `write`, which deletes the album or the release that the page
+    /// shows. The reads answer with what the delete leaves before `write`
+    /// returns, so the page keeps what it showed until then. A delete that
+    /// succeeds ends the reads and calls `closePage`, unless `close()` ran
+    /// first. One that fails shows what the reads answered, and throws.
+    public func delete(
+        _ write: @Sendable () async throws -> Void,
+        closingPage closePage: () -> Void
+    ) async throws {
+        deleting = true
+        do {
+            try await write()
+        }
+        catch {
+            deleting = false
+            refresh()
+            throw error
+        }
+        // `close()` ran while the delete was unanswered: the page is gone.
+        guard deleting else { return }
+        close()
+        closePage()
+    }
+
     /// Ends the live reads. The last answer can still draw a closing detail.
     public func close() {
+        deleting = false
         onFirstAnswer = nil
         suspend()
         request = nil
@@ -186,6 +215,7 @@ public final class AlbumPageReader {
     /// equal to the one the page shows, as reads opened again answer after a
     /// cover closes, leaves the page as it is.
     private func refresh() {
+        guard !deleting else { return }
         if let next = LibraryProjectionState.settled(
             failure: failure,
             answered: answeredPage()
