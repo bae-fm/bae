@@ -22,7 +22,7 @@ body{margin:0;background:var(--background)}
     <x-import component-from-global-scope="Bae.GpuiSortCriteria" criteria="Date added:down"></x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiNotice" layout="centered" quiet="{{yes}}" tone="danger" title="Could not read your library" secondary="Details" action="Retry"></x-import>
-  <x-import component-from-global-scope="Bae.GpuiAlert" title="Could not read your library" details="SqliteFailure(DatabaseBusy)&#10;database is locked">
+  <x-import component-from-global-scope="Bae.GpuiAlert" title="Could not read your library" details="Something went wrong reading your library.&#10;SqliteFailure(DatabaseBusy)&#10;database is locked">
     <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">OK</x-import>
   </x-import>
 </x-import>
