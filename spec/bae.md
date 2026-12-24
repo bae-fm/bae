@@ -8915,7 +8915,11 @@ which is the welcome, a locked keychain, a reset, an unfinished restore or a
 failed start, keeps the window at 690 × 600 with *Maximize* off, and keeps its
 top left corner where the platform lets an app place a window. A loading screen
 keeps the size and limits the window has. A library that opens after a setup
-screen takes the size a library opens at on the window's display.
+screen takes the size a library opens at on the window's display. Where bae
+can't read the desktop's displays, the window opens at 1350 × 850 logical points
+in no place bae chose, or, as a library opens after a setup screen, keeps its
+size within the library's limits, and an alert says that bae could not use the
+window position.
 
 ### 9.2 Reading and watching
 

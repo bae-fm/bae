@@ -305,7 +305,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         build,
         first,
     );
-    cx.open_window(main_window::options(cx), root)
+    main_window::open(cx, root)
 }
 
 fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
@@ -319,7 +319,7 @@ fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     start: impl FnOnce(&mut RootView<H>, &mut Window, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = window_root(cx, preferences, bugs, reporter, fonts, alert, window_theme, start);
-    cx.open_window(main_window::options(cx), root)
+    main_window::open(cx, root)
 }
 
 #[cfg(any(test, feature = "test-utils"))]

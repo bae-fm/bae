@@ -207,17 +207,12 @@ impl WindowFrameAutosave {
 pub(super) fn usable_display(
     window: Option<&Window>,
     cx: &App,
-) -> Option<(Bounds<Pixels>, Option<DisplayId>)> {
-    let displays = platform::displays(cx, window).unwrap_or_else(|error| {
-        crate::diagnostics::log_failure("Read the desktop's displays", &error);
-        platform::gpui_displays(cx)
-    });
+) -> Result<Option<(Bounds<Pixels>, Option<DisplayId>)>, WindowPlacementError> {
+    let displays = platform::displays(cx, window)?;
     let shown =
         window.and_then(|window| platform::find_display(cx, &displays, window, window.bounds()));
-    shown
-        .or_else(|| displays.iter().find(|display| display.primary))
-        .or_else(|| displays.first())
-        .map(|display| (display.usable, display.gpui_id))
+    Ok(placement::Display::preferred_or_primary(&displays, shown)
+        .map(|display| (display.usable, display.gpui_id)))
 }
 
 pub(super) fn toggle_maximize(window: &Window) {

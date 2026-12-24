@@ -1,12 +1,13 @@
 //! The main window's sizes and size limits. The window takes them from what it shows, never
 //! from its content's measured sizes.
 
+use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{
-    bounds, point, px, size, App, Bounds, DisplayId, Pixels, Size, Window, WindowBounds,
-    WindowOptions,
+    bounds, point, px, size, App, Bounds, DisplayId, Entity, Pixels, Point, Size, Task, Window,
+    WindowBounds, WindowHandle, WindowOptions,
 };
 
-use crate::window_frame;
+use crate::{window_frame, LibraryBootstrapHost, RootView, WindowPlacementError};
 
 /// The main window's sizes while a library is open.
 pub struct MainWindow;
@@ -84,25 +85,52 @@ fn opening_size(display: Option<(Bounds<Pixels>, Option<DisplayId>)>) -> Size<Pi
 }
 
 /// Gives `window`, which shows a setup screen as a library opens, the library's limits and
-/// the size a library opens at on its display.
-pub(crate) fn open_library_size(window: &mut Window, cx: &App) {
-    let size = opening_size(window_frame::usable_display(Some(window), cx));
-    window.set_size_limits(MainWindow::MIN_SIZE, None);
-    window.resize(size);
+/// the size a library opens at on its display. Where the desktop's displays can't be read, the
+/// window takes the limits and keeps its size within them.
+pub(crate) fn open_library_size(window: &mut Window, cx: &App) -> Result<(), WindowPlacementError> {
+    match window_frame::usable_display(Some(window), cx) {
+        Ok(display) => {
+            window.set_size_limits(MainWindow::MIN_SIZE, None);
+            window.resize(opening_size(display));
+            Ok(())
+        }
+        Err(error) => {
+            MainWindowLimits::Library.apply(window);
+            Err(error)
+        }
+    }
 }
 
 /// The options the main window opens with: the size a library opens at, in the middle of the
-/// primary display.
-pub(crate) fn options(cx: &App) -> WindowOptions {
+/// primary display. Where the desktop's displays can't be read, the window opens at its default
+/// size, and the failure comes with the options.
+fn options(cx: &App) -> (WindowOptions, Option<WindowPlacementError>) {
     let mut options = window_frame::primary_options();
-    let display = window_frame::usable_display(None, cx);
+    let (display, unplaced) = match window_frame::usable_display(None, cx) {
+        Ok(display) => (display, None),
+        Err(error) => (None, Some(error)),
+    };
     let size = opening_size(display);
-    if let Some((area, id)) = display {
+    let origin = display.map_or_else(Point::default, |(area, _)| {
         let centre = area.center();
-        let origin = point(centre.x - size.width / 2., centre.y - size.height / 2.);
-        options.window_bounds =
-            Some(WindowBounds::Windowed(bounds(origin.max(&area.origin), size)));
-        options.display_id = id;
-    }
-    options
+        point(centre.x - size.width / 2., centre.y - size.height / 2.).max(&area.origin)
+    });
+    options.window_bounds = Some(WindowBounds::Windowed(bounds(origin, size)));
+    options.display_id = display.and_then(|(_, id)| id);
+    (options, unplaced)
+}
+
+/// Opens the main window over `root`, whose alert says when the window could not be placed.
+pub(crate) fn open<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    cx: &mut App,
+    root: impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> + 'static,
+) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
+    let (options, unplaced) = options(cx);
+    let opening = cx.open_window(options, root);
+    let Some(error) = unplaced else { return opening };
+    cx.spawn(async move |cx| {
+        let opened = opening.await?;
+        opened.update(cx, |root, window, cx| root.report_placement_failure(&error, window, cx))?;
+        Ok(opened)
+    })
 }

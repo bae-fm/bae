@@ -55,6 +55,16 @@ pub(super) struct Display {
 }
 
 impl Display {
+    /// `preferred`, or else the primary display, or else the first.
+    pub(super) fn preferred_or_primary<'a>(
+        displays: &'a [Self],
+        preferred: Option<&'a Self>,
+    ) -> Option<&'a Self> {
+        preferred
+            .or_else(|| displays.iter().find(|display| display.primary))
+            .or_else(|| displays.first())
+    }
+
     pub(super) fn most_overlapped(displays: &[Self], window: Bounds<Pixels>) -> Option<&Self> {
         displays
             .iter()
@@ -95,12 +105,8 @@ impl CompanionWindow {
                 .find(|display| display.key.as_ref() == Some(&anchor.display))
                 .map(|display| (display, anchor))
         });
-        let Some(display) = matching
-            .map(|(display, _)| display)
-            .or(preferred)
-            .or_else(|| displays.iter().find(|display| display.primary))
-            .or_else(|| displays.first())
-        else {
+        let chosen = matching.map(|(display, _)| display).or(preferred);
+        let Some(display) = Display::preferred_or_primary(displays, chosen) else {
             return (bounds(Point::default(), desired), None);
         };
         let room = display.usable;
