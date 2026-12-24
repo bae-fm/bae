@@ -93,20 +93,22 @@ fn main() -> io::Result<ExitCode> {
         }
     };
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let updater = bae_gpui::updates::ReleaseBuild::from_launch(
-        cfg!(bae_release),
-        edition,
-        option_env!("BAE_VERSION"),
-        option_env!("BAE_UPDATE_PUBLIC_KEY"),
-    )
-    .and_then(|build| {
-        bae_gpui::updates::UpdateService::prepare(build).unwrap_or_else(|error| {
-            diagnostics::log_failure("Configure release updates", &error);
-            None
-        })
-    });
+    let updater =
+        bae_gpui::updates::UpdateSupport::detect(bae_gpui::updates::ReleaseBuild::from_launch(
+            cfg!(bae_release),
+            edition,
+            option_env!("BAE_VERSION"),
+            option_env!("BAE_UPDATE_PUBLIC_KEY"),
+        ));
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let update_service = updater.clone();
+    let update_service = match &updater {
+        bae_gpui::updates::UpdateSupport::Installed(service) => Some(service.clone()),
+        bae_gpui::updates::UpdateSupport::Off
+        | bae_gpui::updates::UpdateSupport::ReleasePage(_) => None,
+    };
+    // The installer's taskbar identity, which the window takes.
+    #[cfg(windows)]
+    let installed_id = update_service.as_ref().map(|updater| updater.application_id());
     let preferences = match load_appearance(edition) {
         Ok(preferences) => preferences,
         Err(error) => {
@@ -143,17 +145,13 @@ fn main() -> io::Result<ExitCode> {
         reporter,
         move |cx, services, reporter, alert| {
             #[cfg(windows)]
-            let installed_id = updater.as_ref().map(|updater| updater.application_id());
-            #[cfg(windows)]
             let app_id = installed_id.as_deref().unwrap_or_else(|| edition.app_id());
             #[cfg(not(windows))]
             let app_id = edition.app_id();
             cx.set_app_identity(app_id, edition.name());
             cx.set_global(preferences);
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            if let Some(updater) = updater {
-                cx.set_global(updater);
-            }
+            updater.install(reporter.clone(), cx);
             bae_gpui::open_window(cx, fonts, reporter, services, alert, first)
         },
     );

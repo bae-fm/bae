@@ -1,8 +1,9 @@
 //! The Sync page that *Sync* opens in the Settings window's Library pane.
 
-use std::{sync::Arc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
-use bae_gpui::RootView;
+use bae_gpui::{updates::install_release_page_for_test, RootView};
+use bae_gpui_app_host::component_window::tab_to;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
@@ -42,7 +43,11 @@ struct Page {
 impl Page {
     /// The Library pane over `host`'s library.
     async fn library(host: FakeBridgeHost) -> Self {
-        let mut app = FakeApp::open(host).await;
+        Self::over(FakeApp::open(host).await)
+    }
+
+    /// [`Self::library`] in `app`.
+    fn over(mut app: FakeApp) -> Self {
         app.settle().expect("the library opens");
         let mut window = app.open_companion(RootView::show_settings);
         window.click("settings-pane-1");
@@ -104,6 +109,14 @@ impl Page {
     /// Whether the main window paints `words`.
     fn main_says(&mut self, words: &str) -> bool {
         self.app.window.painted_words().iter().any(|painted| painted == words)
+    }
+
+    /// Whether the control named `label` takes input.
+    fn enabled(&mut self, label: &str) -> bool {
+        let painted = self.window.painted_semantics();
+        let control =
+            painted.into_iter().find(|(semantics, _)| semantics.label.as_deref() == Some(label));
+        control.unwrap_or_else(|| panic!("the window draws {label}")).0.enabled
     }
 
     fn says(&mut self, words: &str) -> bool {
@@ -202,6 +215,37 @@ async fn show_shows_the_restore_code(_cx: &mut TestAppContext) {
 
     assert_eq!(calls, []);
     assert!(page.says(RESTORE_CODE));
+    page.finish();
+}
+
+#[gpui::test]
+async fn update_is_off_in_a_development_build(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::newer_library()).await;
+
+    assert!(page.says("Another device uses a newer bae. Update this one to keep syncing with it."));
+    assert!(!page.enabled("Update…"));
+    page.finish();
+}
+
+#[gpui::test]
+async fn update_checks_for_updates_by_press_and_keyboard(_cx: &mut TestAppContext) {
+    let opened = Rc::new(RefCell::new(Vec::new()));
+    let recorded = opened.clone();
+    let app = FakeApp::open_updating(fixture::newer_library(), |cx| {
+        install_release_page_for_test(recorded, cx)
+    })
+    .await;
+    let mut page = Page::over(app);
+    page.click("library-sync");
+
+    let calls = page.press(budgets::sync_page_update(), "sync-fix");
+
+    assert_eq!(calls, []);
+    assert_eq!(opened.borrow().len(), 1);
+    page.window.visual.update(|window, _| window.activate_window());
+    tab_to(&mut page.app, &mut page.window, "Update…");
+    page.app.counted(budgets::sync_page_update(), |_| page.window.press_space());
+    assert_eq!(opened.borrow().len(), 2);
     page.finish();
 }
 

@@ -2,7 +2,7 @@ use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
-    updates::UpdateService,
+    updates::{install_service_for_test, restart_for_test, UpdateService},
     QuitChange,
 };
 use bae_gpui_bae_kit::{
@@ -719,4 +719,31 @@ async fn library_session_fails_with_the_settings_and_the_close_failures(cx: &mut
     };
     assert_eq!((error, cleanup), (settings, Some(close)));
     assert_eq!(calls, ["open_library", "close_library"]);
+}
+
+#[gpui::test]
+async fn restart_waits_for_playback_and_close(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("kept"));
+    let service = UpdateService::unchecked_for_test();
+    let installed = service.clone();
+    let mut app = FakeApp::open_updating(host, |cx| install_service_for_test(installed, cx)).await;
+    app.settle().unwrap();
+
+    app.counted(WorkBudget::discrete("Restart for an update"), |app| {
+        app.host.line.hold("save_playback");
+        app.cx.update(restart_for_test);
+        app.cx.run_until_parked();
+        assert_eq!(app.cx.windows().len(), 1, "playback saves before the window closes");
+        app.host.line.release("save_playback");
+    });
+
+    assert!(app.cx.windows().is_empty());
+    assert!(service.restarts_after_quit());
+    let calls = app.host.line.calls();
+    let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
+    let saved = names.iter().position(|name| *name == "save_playback").expect("playback saved");
+    let closed =
+        names.iter().position(|name| *name == "close_library").expect("the library closed");
+    assert!(saved < closed, "{names:?}");
+    app.finish();
 }

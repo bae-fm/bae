@@ -18,7 +18,8 @@ const PAGE_SIZE: usize = 100;
 const MAX_PAGES: usize = 40;
 const MAX_PAGE_BYTES: u64 = 8 * 1024 * 1024;
 
-pub(super) trait ReleaseSource {
+/// Where releases come from: GitHub, or a test's fixtures.
+pub(super) trait ReleaseSource: Send + Sync {
     fn releases(&self, cancelled: &AtomicBool) -> Result<Vec<Release>, UpdateError>;
     fn assets(
         &self,
@@ -30,7 +31,7 @@ pub(super) trait ReleaseSource {
         release: &Release,
         asset: &GithubAsset,
         cancelled: &AtomicBool,
-    ) -> Result<impl Read, UpdateError>;
+    ) -> Result<Box<dyn Read + '_>, UpdateError>;
 }
 
 #[derive(Clone)]
@@ -116,7 +117,7 @@ impl ReleaseSource for Github {
         release: &Release,
         asset: &GithubAsset,
         cancelled: &AtomicBool,
-    ) -> Result<impl Read, UpdateError> {
+    ) -> Result<Box<dyn Read + '_>, UpdateError> {
         check_cancelled(cancelled)?;
         let response = self
             .client
@@ -136,7 +137,7 @@ impl ReleaseSource for Github {
                 asset.name
             )));
         }
-        Ok(response)
+        Ok(Box::new(response))
     }
 }
 

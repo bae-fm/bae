@@ -303,7 +303,7 @@ impl NoticeCopy {
     }
 }
 
-fn error_causes(error: &dyn Error) -> SharedString {
+pub(crate) fn error_causes(error: &dyn Error) -> SharedString {
     let mut lines = Vec::new();
     let mut current = Some(error);
     while let Some(cause) = current {
@@ -392,6 +392,7 @@ impl Render for LaunchNotice {
                     theme,
                     title: self.copy.title.clone(),
                     message: Some(self.copy.recovery.clone()),
+                    spinner: false,
                     details,
                     suppression: None,
                     actions,

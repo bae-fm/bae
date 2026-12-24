@@ -204,7 +204,8 @@ impl FakeApp {
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover).await
+        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {})
+            .await
     }
 
     /// [`Self::open_in`] as the build that `build` names.
@@ -214,7 +215,14 @@ impl FakeApp {
         build: BuildStamp,
     ) -> Self {
         let settings = crate::settings_directory();
-        Self::open_over(host, language, settings, build, FirstRequest::Discover).await
+        Self::open_over(host, language, settings, build, FirstRequest::Discover, |_| {}).await
+    }
+
+    /// [`Self::open`] in an app that `prepare` gave what `main` gives it before its window.
+    pub async fn open_updating(host: FakeBridgeHost, prepare: impl FnOnce(&mut App)) -> Self {
+        let settings = crate::settings_directory();
+        let first = FirstRequest::Discover;
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, prepare).await
     }
 
     /// [`Self::open`] as a `--dev-reset <profile>` launch opens.
@@ -222,7 +230,7 @@ impl FakeApp {
     pub async fn open_dev_reset(host: FakeBridgeHost, profile: &str) -> Self {
         let first = FirstRequest::DevReset { profile: profile.into() };
         let settings = crate::settings_directory();
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first, |_| {}).await
     }
 
     /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
@@ -232,7 +240,8 @@ impl FakeApp {
     ) -> Self {
         let settings = crate::settings_directory();
         prepare(settings.path());
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover, |_| {})
+            .await
     }
 
     /// The folder this computer keeps the app's preferences in.
@@ -246,6 +255,7 @@ impl FakeApp {
         settings: tempfile::TempDir,
         build: BuildStamp,
         first: FirstRequest,
+        prepare_app: impl FnOnce(&mut App),
     ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
@@ -263,6 +273,7 @@ impl FakeApp {
             cx.set_global(GpuiAppearancePreferences::open(settings.path()));
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, host.line.clone());
+            prepare_app(cx);
             let theme = GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light);
             let opening = open_window_with_host(
                 cx,

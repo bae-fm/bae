@@ -24,6 +24,20 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
     )
 }
 
+/// Move the keyboard with Tab to the control that a screen reader names `label`.
+pub fn tab_to(app: &mut FakeApp, window: &mut HarnessWindow, label: &str) {
+    window.activate_accessibility();
+    app.settle().unwrap();
+    for _ in 0..window.read_in_order().len() {
+        window.shortcut("tab");
+        app.settle().unwrap();
+        if window.focused_aria()["label"] == label {
+            return;
+        }
+    }
+    panic!("Tab does not reach {label}");
+}
+
 /// What each field with a value shows, as a screen reader reads them.
 pub fn field_values(app: &mut FakeApp, window: &mut HarnessWindow) -> Vec<String> {
     window.activate_accessibility();

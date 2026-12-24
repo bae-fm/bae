@@ -467,6 +467,8 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         }
         cx.new(|cx: &mut Context<RootView<H>>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            updates::AppUpdates::follow_window(window, cx, RootView::restart_for_update);
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {

@@ -34,13 +34,21 @@ pub(super) enum Location {
 
 impl Installation {
     #[expect(clippy::disallowed_methods, reason = "the executable is outside the music library")]
-    pub(super) fn locate(build: ReleaseBuild) -> Result<Location, UpdateError> {
-        let distribution = Distribution { edition: build.edition, target: compiled_target()? };
+    pub(super) fn locate(
+        build: ReleaseBuild,
+        os: &str,
+        cpu: &str,
+    ) -> Result<Location, UpdateError> {
+        // A release from GitHub has no update key, and the platforms it builds beyond these have no
+        // update feed.
+        let (Some(key), Some(target)) = (build.public_key, compiled_target(os, cpu)) else {
+            return Ok(Location::Manual);
+        };
+        let distribution = Distribution { edition: build.edition, target };
         let stamp = build.version.ok_or_else(|| config("The release version is missing"))?;
         let minor =
             stamp.strip_prefix("0.").ok_or_else(|| config("The release version must use 0.N"))?;
         let version = distribution.version(&format!("{}{minor}", distribution.tag_prefix()))?;
-        let key = build.public_key.ok_or_else(|| config("The release update key is missing"))?;
         let mut raw = [0; 32];
         hex::decode_to_slice(key, &mut raw)
             .map_err(|error| config(format!("Invalid release update key. {error}")))?;
@@ -139,12 +147,12 @@ pub(super) fn check_manifest(
     Ok(())
 }
 
-fn compiled_target() -> Result<Target, UpdateError> {
-    match (env::consts::OS, env::consts::ARCH) {
-        ("windows", "x86_64") => Ok(Target::WindowsX64),
-        ("windows", "aarch64") => Ok(Target::WindowsArm64),
-        ("linux", "x86_64") => Ok(Target::LinuxX64),
-        _ => Err(config("This platform has no release update channel")),
+fn compiled_target(os: &str, cpu: &str) -> Option<Target> {
+    match (os, cpu) {
+        ("windows", "x86_64") => Some(Target::WindowsX64),
+        ("windows", "aarch64") => Some(Target::WindowsArm64),
+        ("linux", "x86_64") => Some(Target::LinuxX64),
+        _ => None,
     }
 }
 

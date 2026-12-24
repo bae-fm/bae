@@ -43,6 +43,8 @@ pub struct SyncFixActions {
     pub restore_from_code: WindowAction,
     /// Closes the open library, which the welcome then offers to remove.
     pub remove_library: WindowAction,
+    /// Checks for an update, none in a build that has no updates.
+    pub check_for_updates: Option<WindowAction>,
 }
 
 /// What a fix calls and reads.
@@ -134,8 +136,10 @@ where
             BridgeSyncFix::Reconnect => {
                 text!(strings, Core, "core.pending.action.reconnect").into_owned()
             }
-            // The app has no update command.
-            BridgeSyncFix::CheckForUpdates | BridgeSyncFix::OpenSystemSettings => return None,
+            BridgeSyncFix::CheckForUpdates => {
+                text!(strings, Core, "ui.gpui.sync.update").into_owned()
+            }
+            BridgeSyncFix::OpenSystemSettings => return None,
             BridgeSyncFix::SignIn { provider } => {
                 let provider = provider.display_name(strings).into_owned();
                 text!(strings, Localizable, "Sign in to %@…", provider).into_owned()
@@ -188,7 +192,11 @@ where
                     page.open(&folder.web_url, &bugs, &open_page, window, cx)
                 });
             }
-            BridgeSyncFix::CheckForUpdates | BridgeSyncFix::OpenSystemSettings => {
+            BridgeSyncFix::CheckForUpdates => {
+                let check = self.of.actions.check_for_updates.as_ref();
+                check.expect("the button is off with no update check")(window, cx);
+            }
+            BridgeSyncFix::OpenSystemSettings => {
                 unreachable!("a fix with no button is not pressed")
             }
         }
@@ -244,7 +252,9 @@ where
             .or_else(|| self.folder.read(cx).failure_line(strings).map(DisplayError::new));
         let button = title.map(|title| {
             let button = cx.weak_entity();
-            let enabled = !self.of.sign_in.read(cx).is_running(cx);
+            let checks = self.fix != BridgeSyncFix::CheckForUpdates
+                || self.of.actions.check_for_updates.is_some();
+            let enabled = checks && !self.of.sign_in.read(cx).is_running(cx);
             div().flex().child(
                 GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
                     Control::new("sync-fix", title, &self.focus).enabled(enabled),

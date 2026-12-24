@@ -154,6 +154,7 @@ impl StartupFailure {
                 theme,
                 title: self.title(cx).into(),
                 message: Some(self.category_line(cx).into()),
+                spinner: false,
                 details: Some(GpuiErrorDetails::new(
                     self.causes.clone().into(),
                     None,

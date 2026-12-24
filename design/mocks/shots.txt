@@ -335,6 +335,12 @@ gpui.storage.window.pinning
 gpui.storage.window.upload-queued
 gpui.storage.window.upload-waiting
 gpui.storage.window.uploading-inspector
+gpui.updates.checking
+gpui.updates.downloading
+gpui.updates.current
+gpui.updates.ready
+gpui.updates.failed
+gpui.updates.release-page
 ios.album.credits
 ios.album.page.upload-missing-original
 ios.album.page.upload-queued

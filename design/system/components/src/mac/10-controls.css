@@ -56,6 +56,8 @@
 .bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; text-wrap: pretty; }
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
+.bae-m-alert-spinner { display: flex; }
+.bae-m-alert-centred .bae-m-alert-spinner { justify-content: center; }
 .bae-m-alert-extra { display: flex; margin: var(--space-edge) var(--space-compact) 0; }
 /* NSAlert gives its accessory view its own width less 20 points a side. */
 .bae-m-alert-details { margin-inline: var(--space-inline); }

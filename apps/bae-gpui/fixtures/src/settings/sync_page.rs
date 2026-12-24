@@ -185,6 +185,20 @@ pub fn new_restore_code() -> FakeBridgeHost {
     stopped("core.sync.status.new_restore_code", BridgeSyncFix::EnterRestoreCode)
 }
 
+/// A library that another device's newer bae stopped.
+pub fn newer_library() -> FakeBridgeHost {
+    let cause = BridgeSyncCause::Message {
+        message: BridgeMessage { key: "core.sync.cause.update_bae".into(), args: Vec::new() },
+        countdown: None,
+    };
+    let shown = BridgeSyncShown {
+        cause: Some(cause),
+        fix: Some(BridgeSyncFix::CheckForUpdates),
+        ..sync_shown("core.sync.status.update_needed", BridgeSyncTone::Warning)
+    };
+    stored(Some(s3_location()), Some(s3_key()), shown)
+}
+
 /// A library that could not reach its storage, which the person can try again.
 pub fn offline() -> FakeBridgeHost {
     let shown = BridgeSyncShown {

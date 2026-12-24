@@ -213,7 +213,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         let library = || self.parts.library.as_ref();
         let opens = || self.parts.handlers.opens_libraries().is_some();
         match command {
-            MenuCommand::Settings
+            MenuCommand::CheckForUpdates
+            | MenuCommand::Settings
             | MenuCommand::Quit
             | MenuCommand::About
             | MenuCommand::NewLibrary
@@ -296,7 +297,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 };
                 self.open_library(id, window, cx);
             }
-            MenuCommand::Settings
+            MenuCommand::CheckForUpdates
+            | MenuCommand::Settings
             | MenuCommand::Quit
             | MenuCommand::About
             | MenuCommand::NewLibrary
@@ -367,7 +369,13 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         // A line with a check mark asks for the opposite of the mark it shows.
         let unchecked = |command: Command| !self.command_state(&command, window, cx).checked;
         match menu {
-            Menu::Bae => vec![Line(Command::Settings), Divider, Line(Command::Quit)],
+            Menu::Bae => vec![
+                Line(Command::CheckForUpdates),
+                Divider,
+                Line(Command::Settings),
+                Divider,
+                Line(Command::Quit),
+            ],
             Menu::File => vec![
                 Line(Command::NewLibrary),
                 Line(Command::ScanCode),

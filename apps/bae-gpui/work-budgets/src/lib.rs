@@ -137,6 +137,7 @@ mod storage;
 mod sync_page;
 #[cfg(debug_assertions)]
 mod title_bar;
+mod updates;
 
 #[cfg(debug_assertions)]
 pub use activity::*;
@@ -170,3 +171,4 @@ pub use storage::*;
 pub use sync_page::*;
 #[cfg(debug_assertions)]
 pub use title_bar::*;
+pub use updates::*;

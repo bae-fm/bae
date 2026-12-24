@@ -1,6 +1,8 @@
 //! The Settings window over the fake core.
 
-use bae_gpui::RootView;
+use std::{cell::RefCell, rc::Rc};
+
+use bae_gpui::{updates::install_release_page_for_test, RootView};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_settings_window::BuildStamp;
@@ -35,6 +37,18 @@ impl Settings {
         let app = FakeApp::open_built(host, "en-US", build).await;
         app.settle().expect("the library opens");
         Self::over(app)
+    }
+
+    /// [`Self::open`] in a release that bae cannot replace, and the addresses that its update
+    /// controls open.
+    async fn open_updating(library: FakeLibrary) -> (Self, Rc<RefCell<Vec<String>>>) {
+        let opened = Rc::new(RefCell::new(Vec::new()));
+        let recorded = opened.clone();
+        let host = FakeBridgeHost::with_library(library);
+        let app =
+            FakeApp::open_updating(host, |cx| install_release_page_for_test(recorded, cx)).await;
+        app.settle().expect("the library opens");
+        (Self::over(app), opened)
     }
 
     /// The Settings window over `app`, whose library is open.

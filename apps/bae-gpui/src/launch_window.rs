@@ -79,11 +79,7 @@ pub fn run(
                 return;
             }
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            cx.update(|cx| {
-                if let Some(updates) = cx.try_global::<crate::updates::UpdateService>().cloned() {
-                    updates.start(cx, reporter.clone());
-                }
-            });
+            cx.update(crate::updates::AppUpdates::check_at_launch);
             let received =
                 receive_launches(cx, &primary, edition, services, &reporter, alert).await;
             if let Err(error) = received {

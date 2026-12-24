@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    FloatingLogo, GpuiButton, LogoSlot,
+    FloatingLogo, GpuiButton, LogoSlot, WindowAction,
 };
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
@@ -32,12 +32,19 @@ pub(crate) struct GpuiSettingsAbout {
     /// Where the pane leaves room for the logo that `logo` draws.
     logo_slot: Rc<LogoSlot>,
     logo: Entity<FloatingLogo>,
+    /// Checks for an update, none in a build that has no updates.
+    check_for_updates: Option<WindowAction>,
     check_focus: FocusHandle,
     _subscriptions: [Subscription; 2],
 }
 
 impl GpuiSettingsAbout {
-    pub(crate) fn new(parts: SettingsPaneParts, build: BuildStamp, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(
+        parts: SettingsPaneParts,
+        build: BuildStamp,
+        check_for_updates: Option<WindowAction>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
@@ -50,6 +57,7 @@ impl GpuiSettingsAbout {
             build,
             logo_slot,
             logo,
+            check_for_updates,
             check_focus: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
@@ -81,12 +89,17 @@ impl Render for GpuiSettingsAbout {
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
                 .child(shot_text(revision, cx))
         });
-        // The updater is not connected, so the button is off.
+        let action = self.check_for_updates.clone();
         let check = GpuiButton::default().element(
-            Control::new("settings-check-for-updates", check, &self.check_focus).enabled(false),
+            Control::new("settings-check-for-updates", check, &self.check_focus)
+                .enabled(action.is_some()),
             theme,
             ButtonAction::Press,
-            |_, _| (),
+            move |window, cx| {
+                if let Some(action) = &action {
+                    action(window, cx);
+                }
+            },
             cx,
         );
         div()

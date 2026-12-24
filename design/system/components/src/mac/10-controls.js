@@ -328,7 +328,9 @@
           h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: P.appIcon, size: P.alertIconSize, shadow: true }))),
           h('div', { ref: text, className: 'bae-m-alert-text' },
             h('div', { className: 'bae-m-alert-title' }, props.title),
-            props.message ? h('div', { className: 'bae-m-alert-message' }, breakAfterSlashes(props.message)) : null),
+            props.message ? h('div', { className: 'bae-m-alert-message' }, breakAfterSlashes(props.message)) : null,
+            // The title says what the spinner waits on, so a screen reader reads no spinner.
+            props.spinner ? h('div', { className: 'bae-m-alert-spinner', 'aria-hidden': true }, h(P.Spinner)) : null),
           props.details ? h('div', { className: 'bae-m-alert-extra bae-m-alert-details' }, h(P.ErrorDetails, { details: props.details })) : null,
           props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(P.Checkbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
           // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.

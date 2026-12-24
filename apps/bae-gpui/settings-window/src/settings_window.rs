@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    focus, shot_elements, view_work_counter::ViewWorkCounter, Presentations,
+    focus, shot_elements, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
@@ -154,6 +154,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     downloads: Entity<DownloadStore>,
     storage: Entity<DeviceStorageStore>,
     build: BuildStamp,
+    check_for_updates: Option<WindowAction>,
     servers: ServerPaneStores<H>,
     config: ConfigStore,
     import: ImportPaneCalls<H>,
@@ -244,7 +245,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
             Some(Pane::Titled(pane.into()))
         }
         SettingsPage::About => {
-            let pane = cx.new(|cx| GpuiSettingsAbout::new(parts.clone(), build, cx));
+            let check = check_for_updates.clone();
+            let pane = cx.new(|cx| GpuiSettingsAbout::new(parts.clone(), build, check, cx));
             let logo = pane.read(cx).logo();
             Some(Pane::UnderLogo(pane.into(), logo.into()))
         }
@@ -402,6 +404,7 @@ impl GpuiSettingsWindow {
             servers.reporter.clone(),
             print.clone(),
         );
+        let check_for_updates = sync_page.actions.check_for_updates.clone();
         let sync_page = sync_page_maker(SyncPageSources {
             parts: parts.clone(),
             library: library.clone(),
@@ -426,6 +429,7 @@ impl GpuiSettingsWindow {
             stores.download_store().clone(),
             device_storage,
             build,
+            check_for_updates,
             servers,
             stores.config_store().clone(),
             import,

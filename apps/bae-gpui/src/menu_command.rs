@@ -9,6 +9,7 @@ use gpui::{Action, App, KeyBinding, KeyBindingContextPredicate, SharedString};
 /// One command of the app's menus.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MenuCommand {
+    CheckForUpdates,
     Settings,
     Quit,
     NewLibrary,
@@ -179,6 +180,7 @@ impl MenuCommand {
     /// The command's words.
     pub(crate) fn title(&self, strings: &Strings) -> SharedString {
         let words = match self {
+            Self::CheckForUpdates => text!(strings, Localizable, "Check for updates…"),
             Self::Settings => text!(strings, Localizable, "Settings…"),
             Self::Quit => text!(strings, Localizable, "Quit bae"),
             Self::NewLibrary => text!(strings, Core, "ui.gpui.menu.new_library"),

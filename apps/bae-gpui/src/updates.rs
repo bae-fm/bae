@@ -1,6 +1,8 @@
 //! Verified release updates for the Windows and Linux player.
 
+mod app_updates;
 mod installation;
+mod notice;
 mod release;
 mod stage;
 mod transport;
@@ -10,7 +12,12 @@ mod tests;
 
 use std::{fmt, io};
 
-use crate::instance::Edition;
+use crate::{diagnostics, instance::Edition, release_stamps};
+
+pub(crate) use app_updates::AppUpdates;
+pub(crate) use notice::NoticeLook;
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+pub use notice::{update_notice_for_shot, ShotUpdateNotice};
 
 #[derive(thiserror::Error)]
 pub enum UpdateError {
@@ -62,7 +69,108 @@ impl ReleaseBuild {
         version: Option<&'static str>,
         public_key: Option<&'static str>,
     ) -> Option<Self> {
-        release.then_some(Self { edition, version, public_key })
+        release.then_some(Self {
+            edition,
+            version: release_stamps::stamped(version),
+            public_key: release_stamps::stamped(public_key),
+        })
+    }
+}
+
+/// What kind of copy of bae runs, which says what the update controls do.
+pub enum UpdateSupport {
+    /// A development build, optimized or not: the controls are off.
+    Off,
+    /// A release that bae cannot replace, which opens the release page on request.
+    ReleasePage(ReleaseCopy),
+    /// A release that bae updates.
+    Installed(UpdateService),
+}
+
+/// The download of a release that the person takes by hand.
+#[derive(Clone, Copy)]
+pub struct ReleaseCopy {
+    pub edition: Edition,
+    /// The system and the CPU of the build, as `std::env::consts` names them.
+    os: &'static str,
+    cpu: &'static str,
+}
+
+/// Gives the app the update check of a release that bae cannot replace, as a test's controls find
+/// it. Each release page that the check opens goes to `opened`.
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+pub fn install_release_page_for_test(opened: Rc<RefCell<Vec<String>>>, cx: &mut App) {
+    let open_page: OpenPage = Rc::new(move |url, _, _| {
+        opened.borrow_mut().push(url.to_string());
+        gpui::Task::ready(Ok(()))
+    });
+    let copy = RunningCopy::ReleasePage(ReleaseCopy::linux(Edition::Bae));
+    AppUpdates::install(copy, diagnostics::Reporter::new(None), open_page, cx);
+}
+
+/// Gives the app the update check of the installed release that `service` is, as a test of a
+/// restart does.
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+pub fn install_service_for_test(service: UpdateService, cx: &mut App) {
+    UpdateSupport::Installed(service).install(diagnostics::Reporter::new(None), cx);
+}
+
+/// Has the app restart for an update, as *Restart now* does.
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+pub fn restart_for_test(cx: &mut App) {
+    AppUpdates::installed(cx).update(cx, |updates, cx| updates.restart(cx));
+}
+
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+impl ReleaseCopy {
+    /// The copy that a shot or a test draws.
+    fn linux(edition: Edition) -> Self {
+        Self { edition, os: "linux", cpu: "x86_64" }
+    }
+}
+
+impl UpdateSupport {
+    /// The kind of the copy that runs, from what the build stamped. A copy whose installation
+    /// fails its checks is one that the person updates by hand.
+    pub fn detect(build: Option<ReleaseBuild>) -> Self {
+        Self::detect_on(build, std::env::consts::OS, std::env::consts::ARCH)
+    }
+
+    fn detect_on(build: Option<ReleaseBuild>, os: &'static str, cpu: &'static str) -> Self {
+        let Some(build) = build else { return Self::Off };
+        let copy = ReleaseCopy { edition: build.edition, os, cpu };
+        Self::installed_at(copy, Installation::locate(build, os, cpu))
+    }
+
+    fn installed_at(copy: ReleaseCopy, located: Result<Location, UpdateError>) -> Self {
+        let service = located.and_then(|location| match location {
+            Location::Automatic(installation) => {
+                let github = transport::Github::new()?;
+                Ok(Some(UpdateService::new(installation, Arc::new(github))))
+            }
+            Location::Manual => Ok(None),
+        });
+        match service {
+            Ok(Some(service)) => Self::Installed(service),
+            Ok(None) => Self::ReleasePage(copy),
+            Err(error) => {
+                diagnostics::log_failure("Configure release updates", &error);
+                Self::ReleasePage(copy)
+            }
+        }
+    }
+
+    /// Give the app the one check that its update controls run.
+    pub fn install(self, reporter: diagnostics::Reporter, cx: &mut App) {
+        let copy = match self {
+            Self::Off => return,
+            Self::ReleasePage(copy) => RunningCopy::ReleasePage(copy),
+            Self::Installed(service) => {
+                cx.set_global(service.clone());
+                RunningCopy::Installed(service)
+            }
+        };
+        AppUpdates::install(copy, reporter, Rc::new(open_website), cx);
     }
 }
 
@@ -121,13 +229,17 @@ use std::{
     },
 };
 
-use gpui::{App, AppContext, Global};
-
-use crate::{diagnostics, launch_notice};
+use bae_gpui_services::web_links::open_website;
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+use bae_gpui_services::web_links::OpenPage;
+use gpui::{App, Global};
+use semver::Version;
 
 use self::{
+    app_updates::RunningCopy,
     installation::{Installation, Location},
-    stage::{Check, FailedAttempt, StagedUpdate},
+    stage::{FailedAttempt, StagedUpdate},
+    transport::ReleaseSource,
 };
 
 /// The elected player's update check and staged package.
@@ -138,33 +250,28 @@ impl Global for UpdateService {}
 
 struct Service {
     installation: Installation,
-    github: transport::Github,
+    source: Arc<dyn ReleaseSource>,
     failed_attempt: Option<FailedAttempt>,
     staged: Option<StagedUpdate>,
     active: Option<Arc<AtomicBool>>,
     quitting: bool,
     apply_on_exit: bool,
+    /// Whether the installer opens bae again once it has installed.
+    restart: bool,
 }
 
 impl UpdateService {
-    /// Prepare the release installation before creating the player window.
-    pub fn prepare(build: ReleaseBuild) -> Result<Option<Self>, UpdateError> {
-        let Location::Automatic(installation) = Installation::locate(build)? else {
-            return Ok(None);
-        };
-        Ok(Some(Self::new(installation, transport::Github::new()?)))
-    }
-
     /// The service before its first update check.
-    fn new(installation: Installation, github: transport::Github) -> Self {
+    fn new(installation: Installation, source: Arc<dyn ReleaseSource>) -> Self {
         Self(Rc::new(RefCell::new(Service {
             installation,
-            github,
+            source,
             failed_attempt: None,
             staged: None,
             active: None,
             quitting: false,
             apply_on_exit: false,
+            restart: false,
         })))
     }
 
@@ -190,7 +297,14 @@ impl UpdateService {
             #[cfg(windows)]
             application_id: String::new(),
         };
-        Self::new(installation, transport::Github::new().expect("the client of the tests starts"))
+        let github = transport::Github::new().expect("the client of the tests starts");
+        Self::new(installation, Arc::new(github))
+    }
+
+    /// Whether a quit that is running will open bae again once it has installed the update.
+    #[cfg(all(debug_assertions, feature = "test-utils"))]
+    pub fn restarts_after_quit(&self) -> bool {
+        self.0.borrow().restart
     }
 
     /// Use the installer’s taskbar identity for this process.
@@ -199,11 +313,27 @@ impl UpdateService {
         self.0.borrow().installation.application_id.clone()
     }
 
-    /// Return the verified version that bae can install at quit.
-    pub fn ready_version(&self) -> Option<String> {
-        self.0.borrow().staged.as_ref().map(|staged| staged.version().to_string())
+    /// The verified version that bae can install at quit.
+    fn staged_version(&self) -> Option<Version> {
+        self.0.borrow().staged.as_ref().map(|staged| staged.version().clone())
     }
 
+    /// The version that runs.
+    fn installed_version(&self) -> Version {
+        self.0.borrow().installation.version.clone()
+    }
+
+    fn edition(&self) -> Edition {
+        self.0.borrow().installation.distribution.edition
+    }
+
+    /// What a check reads.
+    fn check_parts(&self) -> (Installation, Arc<dyn ReleaseSource>) {
+        let state = self.0.borrow();
+        (state.installation.clone(), state.source.clone())
+    }
+
+    /// Start a check, unless one runs or bae quits. The token cancels it.
     fn begin_check(&self) -> Option<Arc<AtomicBool>> {
         let mut state = self.0.borrow_mut();
         if state.active.is_some() || state.quitting {
@@ -214,73 +344,9 @@ impl UpdateService {
         Some(cancelled)
     }
 
-    pub(crate) fn start(&self, cx: &mut App, reporter: diagnostics::Reporter) {
-        let Some(cancelled) = self.begin_check() else { return };
-        let (installation, github) = {
-            let state = self.0.borrow();
-            (state.installation.clone(), state.github.clone())
-        };
-        let service = self.clone();
-        cx.spawn(async move |cx| {
-            let installed = installation.clone();
-            let recovery = cx.background_spawn(async move {
-                stage::clean_obsolete(&installed)?;
-                stage::previous_attempt(&installed)
-            }).await;
-
-            let blocked = match recovery {
-                Ok(failure) => {
-                    let blocked = failure.as_ref().map(|failure| failure.version().clone());
-                    let visible = failure.as_ref().filter(|failure| failure.visible())
-                        .map(|failure| failure.version().to_string());
-                    if cancelled.load(Ordering::Relaxed) {
-                        return;
-                    }
-                    service.0.borrow_mut().failed_attempt = failure;
-                    if let Some(version) = visible {
-                        let service = service.clone();
-                        cx.update(|cx| launch_notice::show_update_failure(
-                            cx, installation.distribution.edition, &reporter, version,
-                            move || service.dismiss_failure(),
-                        ));
-                    }
-                    blocked
-                }
-                Err(error) => {
-                    if service.finish(&cancelled, None) {
-                        diagnostics::log_failure("Read the previous update attempt", &error);
-                    }
-                    return;
-                }
-            };
-            let token = cancelled.clone();
-            let result = cx.background_spawn(async move {
-                stage::stage(&installation, &github, blocked.as_ref(), &token)
-            }).await;
-            match result {
-                Ok(Check::Ready(staged)) => {
-                    if service.finish(&cancelled, Some(staged)) {
-                        let state = service.0.borrow();
-                        if let Some(staged) = &state.staged {
-                            tracing::info!(version = %staged.version(), "The update is ready to install at quit");
-                        }
-                    }
-                }
-                Ok(Check::Suppressed(version)) => {
-                    if service.finish(&cancelled, None) {
-                        tracing::debug!(%version, "Skipped an update that previously failed to install");
-                    }
-                }
-                Ok(Check::Current) | Err(UpdateError::Cancelled) => {
-                    service.finish(&cancelled, None);
-                }
-                Err(error) => {
-                    if service.finish(&cancelled, None) {
-                        diagnostics::log_failure("Check for an app update", &error);
-                    }
-                }
-            }
-        }).detach();
+    /// Keep the install that failed, which the notice can dismiss.
+    fn keep_failed_attempt(&self, failure: Option<FailedAttempt>) {
+        self.0.borrow_mut().failed_attempt = failure;
     }
 
     fn dismiss_failure(&self) -> bool {
@@ -294,6 +360,7 @@ impl UpdateService {
         true
     }
 
+    /// End the check of `token`. False when a quit cancelled it.
     fn finish(&self, token: &Arc<AtomicBool>, staged: Option<StagedUpdate>) -> bool {
         let mut state = self.0.borrow_mut();
         if state.active.as_ref().is_some_and(|active| Arc::ptr_eq(active, token)) {
@@ -314,11 +381,18 @@ impl UpdateService {
     }
 
     pub(crate) fn cancel_quit(&self) {
-        self.0.borrow_mut().quitting = false;
+        let mut state = self.0.borrow_mut();
+        state.quitting = false;
+        state.restart = false;
     }
 
     pub(crate) fn finish_quit(&self) {
         self.0.borrow_mut().apply_on_exit = true;
+    }
+
+    /// Have the installer open bae again, when the quit that is about to start installs.
+    pub(crate) fn request_restart(&self) {
+        self.0.borrow_mut().restart = true;
     }
 
     /// Run after the event loop and diagnostics finish.
@@ -328,12 +402,12 @@ impl UpdateService {
 
     fn apply_pending(
         &self,
-        apply: impl FnOnce(StagedUpdate, &Installation) -> Result<(), UpdateError>,
+        apply: impl FnOnce(StagedUpdate, &Installation, bool) -> Result<(), UpdateError>,
     ) -> Result<(), UpdateError> {
         let mut state = self.0.borrow_mut();
         if state.apply_on_exit {
             if let Some(staged) = state.staged.take() {
-                apply(staged, &state.installation)?;
+                apply(staged, &state.installation, state.restart)?;
             }
         }
         Ok(())

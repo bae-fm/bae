@@ -127,9 +127,10 @@ pub(super) enum Check {
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 pub(super) fn stage(
     installation: &Installation,
-    source: &impl ReleaseSource,
+    source: &dyn ReleaseSource,
     blocked: Option<&Version>,
     cancelled: &AtomicBool,
+    downloading: impl FnOnce(&Version),
 ) -> Result<Check, UpdateError> {
     let distribution = installation.distribution;
     let release = newest_release(distribution, source.releases(cancelled)?)?;
@@ -169,6 +170,7 @@ pub(super) fn stage(
         ));
     }
 
+    downloading(&version);
     let source_dir = tempfile::tempdir_in(&installation.storage)?;
     let source_file = source_dir.path().join(&asset.name);
     let mut reader = source.download(&release, asset, cancelled)?.take(asset.size + 1);
@@ -244,13 +246,18 @@ impl StagedUpdate {
         &self.version
     }
 
-    pub(super) fn apply(self, installation: &Installation) -> Result<(), UpdateError> {
+    /// Start the installer, which opens bae again once it has installed when `restart` says so.
+    pub(super) fn apply(
+        self,
+        installation: &Installation,
+        restart: bool,
+    ) -> Result<(), UpdateError> {
         let mut locator = installation.locator.clone();
         locator.PackagesDir = self.packages.path().to_owned();
         let manager = UpdateManager::new(velopack::sources::NoneSource {}, None, Some(locator))?;
         self.apply_with(installation, |asset| {
             manager
-                .wait_exit_then_apply_updates(asset, true, false, std::iter::empty::<OsString>())
+                .wait_exit_then_apply_updates(asset, true, restart, std::iter::empty::<OsString>())
                 .map_err(UpdateError::Spawn)
         })
     }

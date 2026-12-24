@@ -10401,6 +10401,54 @@
    "w": 1400,
    "x": 4960,
    "y": 6240
+  },
+  "gpui.updates.checking.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update check",
+   "w": 480,
+   "x": 0,
+   "y": 8360
+  },
+  "gpui.updates.downloading.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update download",
+   "w": 480,
+   "x": 560,
+   "y": 8360
+  },
+  "gpui.updates.current.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux up to date",
+   "w": 480,
+   "x": 1120,
+   "y": 8360
+  },
+  "gpui.updates.ready.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update ready",
+   "w": 480,
+   "x": 1680,
+   "y": 8360
+  },
+  "gpui.updates.failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update check failed",
+   "w": 480,
+   "x": 2240,
+   "y": 8360
+  },
+  "gpui.updates.release-page.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux download by hand",
+   "w": 480,
+   "x": 2800,
+   "y": 8360
   }
  },
  "createdOnFiles": {
@@ -10697,7 +10745,8 @@
   "row-gpui-import-identify",
   "row-gpui-import-states",
   "row-gpui-import-matches",
-  "row-gpui-import-narrow"
+  "row-gpui-import-narrow",
+  "gpui-updates-title"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -13232,6 +13281,15 @@
    "w": 240,
    "x": 0,
    "y": 6000
+  },
+  "gpui-updates-title": {
+   "kind": "title1",
+   "maxW": 3280,
+   "page": "gpui-welcome",
+   "text": "Check for updates",
+   "w": 240,
+   "x": 0,
+   "y": 8120
   }
  },
  "order": [
@@ -14278,6 +14336,12 @@
   "gpui.welcome.opening.launch-details.dc.html",
   "gpui.welcome.opening.update-failed.dc.html",
   "gpui.welcome.opening.update-failed-details.dc.html",
+  "gpui.updates.checking.dc.html",
+  "gpui.updates.downloading.dc.html",
+  "gpui.updates.current.dc.html",
+  "gpui.updates.ready.dc.html",
+  "gpui.updates.failed.dc.html",
+  "gpui.updates.release-page.dc.html",
   "gpui.welcome.opening.steps.dc.html",
   "gpui.welcome.opening.uncounted.dc.html",
   "gpui.welcome.opening.library-locked.dc.html",

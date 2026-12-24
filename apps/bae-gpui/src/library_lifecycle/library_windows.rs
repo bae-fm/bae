@@ -16,6 +16,8 @@ use bae_gpui_welcome_screen::ResetCause;
 use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window};
 
 use super::{panel_openers, AfterClose, LibraryChanged, LibraryRequest};
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use crate::updates::{AppUpdates, NoticeLook};
 use crate::{app_screen::AppScreen, companion_root::CompanionContent, CompanionWindow, RootView};
 
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
@@ -93,6 +95,21 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.settings_window_choosing(theme, choose_picture, window, cx)
     }
 
+    /// The command of the update controls, none where the app has no update check.
+    pub(crate) fn update_action(&self, cx: &App) -> Option<WindowAction> {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        {
+            let look =
+                NoticeLook { strings: self.strings.clone(), bundled_fonts: self.bundled_fonts };
+            AppUpdates::command(look, cx)
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        {
+            let _ = cx;
+            None
+        }
+    }
+
     /// What the Sync page's fixes do to the open library, which the main window shows.
     fn sync_fix_actions(&self, cx: &Context<Self>) -> SyncFixActions {
         let fix = |run: fn(&mut Self, String, &mut Context<Self>)| -> WindowAction {
@@ -101,6 +118,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let root = cx.weak_entity();
         SyncFixActions {
+            check_for_updates: self.update_action(cx),
             reset_device: Rc::new(move |cause, window, cx| {
                 Self::fix_open_library(&root, window, cx, |root, library_id, cx| {
                     root.set_load_error(None, cx);

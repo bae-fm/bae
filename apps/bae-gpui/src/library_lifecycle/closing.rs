@@ -4,6 +4,8 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
 use bae_gpui_services::desktop_services::DesktopServices;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use gpui::Window;
 use gpui::{AnyWindowHandle, App, Context, Task};
 
 use super::{LibraryOperation, LibraryRequest, QuitChange};
@@ -78,6 +80,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             result
         });
         self.lifecycle.shutdown.begin(close)
+    }
+
+    /// Closes the window as its own close does, then has the installer open bae again.
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    pub(crate) fn restart_for_update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A file panel keeps the window open, and a close that runs has its own end.
+        if !self.file_panels.can_close() || self.lifecycle.closing_window.is_some() {
+            return;
+        }
+        cx.global::<crate::updates::UpdateService>().request_restart();
+        if self.should_close(window.window_handle(), cx) {
+            window.remove_window();
+        }
     }
 
     pub(crate) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {

@@ -36,6 +36,7 @@ impl Render for AlertFixture {
             theme: GpuiTheme::resolve(Default::default(), window.appearance()),
             title: "Error".into(),
             message: Some("Something went wrong.".into()),
+            spinner: false,
             details: None,
             suppression: None,
             actions: vec![

@@ -14,7 +14,7 @@ use crate::{
 const TITLE: &str = "Remove Home music from this computer?";
 const MESSAGE: &str = "The library will remain in the cloud and on your other devices.";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
     component("gpui.component.alert.two-buttons", |_, cx| {
         alert(TITLE, MESSAGE, choices(cx), true, None, None, cx)
     }),
@@ -69,6 +69,21 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         );
         alert(TITLE, MESSAGE, choices(cx), true, Some(details), None, cx)
     }),
+    component("gpui.component.alert.spinner", |_, cx| {
+        preview_window(cx)
+            .child(GpuiAlert {
+                theme: BaeShotLook::COMPONENT.theme(),
+                title: "Checking for updates…".into(),
+                message: None,
+                spinner: true,
+                details: None,
+                suppression: None,
+                actions: vec![button("close", "Close", AlertButtonRole::Action, cx)],
+                bundled_fonts: true,
+                dimmed: true,
+            })
+            .into_any_element()
+    }),
     component("gpui.component.alert.over-a-sheet", |_, cx| {
         let theme = BaeShotLook::COMPONENT.theme();
         let sheet = GpuiSheet {
@@ -86,6 +101,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
                 title: TITLE.into(),
                 message: Some(MESSAGE.into()),
                 actions: choices(cx),
+                spinner: false,
                 details: None,
                 suppression: None,
                 bundled_fonts: true,
@@ -129,6 +145,7 @@ fn alert(
             theme: BaeShotLook::COMPONENT.theme(),
             title: title.into(),
             message: Some(message.into()),
+            spinner: false,
             details,
             suppression,
             actions,

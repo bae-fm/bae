@@ -1,8 +1,10 @@
 use std::time::Duration;
 
+use bae_gpui_app_host::component_window::tab_to;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_settings_window::BuildStamp;
+use bae_gpui_work_budgets as budgets;
 use gpui::TestAppContext;
 
 use super::Settings;
@@ -16,13 +18,33 @@ async fn about() -> Settings {
 }
 
 #[gpui::test]
-async fn about_names_the_version_and_offers_no_update_check(_cx: &mut TestAppContext) {
+async fn about_names_the_version_and_offers_no_update_check_in_a_development_build(
+    _cx: &mut TestAppContext,
+) {
     let mut settings = about().await;
 
     let texts = settings.texts();
     assert!(texts.contains(&"Version 1.2.3".to_string()), "{texts:?}");
     assert!(texts.contains(&"0a1b2c3".to_string()), "{texts:?}");
     assert!(!settings.enabled("Check for updates…"));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn about_checks_for_updates_by_press_and_keyboard(_cx: &mut TestAppContext) {
+    let (mut settings, opened) = Settings::open_updating(FakeLibrary::new("library-1")).await;
+    settings.show_page("settings-pane-9");
+    assert!(settings.enabled("Check for updates…"));
+
+    settings.interaction(budgets::check_for_updates(), |window| {
+        window.click("settings-check-for-updates")
+    });
+    assert_eq!(opened.borrow().len(), 1);
+
+    settings.window.visual.update(|window, _| window.activate_window());
+    tab_to(&mut settings.app, &mut settings.window, "Check for updates…");
+    settings.interaction(budgets::check_for_updates(), |window| window.press_space());
+    assert_eq!(opened.borrow().len(), 2);
     settings.finish();
 }
 

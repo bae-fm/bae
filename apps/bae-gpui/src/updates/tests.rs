@@ -1,9 +1,21 @@
 use std::{
+    cell::RefCell,
     ffi::OsString,
     fs::{self, File},
     io::{self, Cursor, Read, Write},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
+    rc::Rc,
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
+};
+
+use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
+use bae_gpui_services::web_links::OpenPage;
+use gpui::{
+    div, AppContext, Context, Entity, IntoElement, Modifiers, QuitMode, Render, Task,
+    TestAppContext, VisualTestContext, Window, WindowHandle,
 };
 
 use ed25519_dalek::{Signer, SigningKey};
@@ -13,13 +25,14 @@ use tempfile::TempDir;
 use velopack::locator::VelopackLocatorConfig;
 
 use super::{
+    app_updates::{AppUpdates, RunningCopy, UpdateStatus},
     installation::{Installation, Location},
     release::{Distribution, GithubAsset, Release, Target, VerifiedFeed},
     stage::{self, Check},
     transport::ReleaseSource,
-    ReleaseBuild, UpdateError, UpdateService,
+    NoticeLook, ReleaseBuild, ReleaseCopy, UpdateError, UpdateService, UpdateSupport,
 };
-use crate::instance::Edition;
+use crate::{diagnostics, instance::Edition, tests::install_test_appearance};
 
 const TAG: &str = "linux-v0.10";
 const PACKAGE: &str = "bae-0.10.0-linux-x64-full.nupkg";
@@ -153,12 +166,16 @@ struct FixtureSource {
     signature: Vec<u8>,
     package: Vec<u8>,
     package_size: u64,
-    on_package_read: Option<Box<dyn Fn()>>,
+    on_package_read: Option<Box<dyn Fn() + Send + Sync>>,
+    /// How many checks asked for the releases.
+    checks: Arc<AtomicUsize>,
+    /// Why GitHub does not answer the next check, for a check that fails.
+    offline: bool,
 }
 
 struct FixtureDownload<'a> {
     bytes: Cursor<&'a [u8]>,
-    on_read: Option<&'a dyn Fn()>,
+    on_read: Option<&'a (dyn Fn() + Send + Sync)>,
 }
 
 impl Read for FixtureDownload<'_> {
@@ -173,6 +190,10 @@ impl Read for FixtureDownload<'_> {
 
 impl ReleaseSource for FixtureSource {
     fn releases(&self, _: &AtomicBool) -> Result<Vec<Release>, UpdateError> {
+        self.checks.fetch_add(1, Ordering::SeqCst);
+        if self.offline {
+            return Err(UpdateError::NetworkBody(io::Error::other("connection reset")));
+        }
         let prefix = self.distribution.tag_prefix();
         Ok(vec![release(&format!("{prefix}2")), release(&format!("{prefix}10"))])
     }
@@ -191,7 +212,7 @@ impl ReleaseSource for FixtureSource {
         _: &Release,
         asset: &GithubAsset,
         _: &AtomicBool,
-    ) -> Result<impl std::io::Read, UpdateError> {
+    ) -> Result<Box<dyn std::io::Read + '_>, UpdateError> {
         let feed_name = self.distribution.feed_name();
         let (bytes, on_read) = if asset.name == self.package_name {
             (&self.package, self.on_package_read.as_deref())
@@ -201,7 +222,7 @@ impl ReleaseSource for FixtureSource {
             assert_eq!(asset.name, format!("{feed_name}.sig"));
             (&self.signature, None)
         };
-        Ok(FixtureDownload { bytes: Cursor::new(bytes.as_slice()), on_read })
+        Ok(Box::new(FixtureDownload { bytes: Cursor::new(bytes.as_slice()), on_read }))
     }
 }
 
@@ -231,6 +252,8 @@ fn package_source(distribution: Distribution, package_manifest: &str) -> Fixture
         package_size: package.len() as u64,
         package,
         on_package_read: None,
+        checks: Arc::default(),
+        offline: false,
     }
 }
 
@@ -295,7 +318,8 @@ fn update_service(
     installation: Installation,
     staged: Option<stage::StagedUpdate>,
 ) -> UpdateService {
-    let service = UpdateService::new(installation, super::transport::Github::new().unwrap());
+    let github = super::transport::Github::new().unwrap();
+    let service = UpdateService::new(installation, Arc::new(github));
     service.0.borrow_mut().staged = staged;
     service
 }
@@ -327,7 +351,7 @@ fn windows_installed_copy_stages_and_portable_copy_uses_manual_downloads() {
     };
     let source = package_source(distribution, &manifest(distribution, UPDATE));
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)).unwrap(),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap(),
         Check::Ready(_)
     ));
 
@@ -361,7 +385,7 @@ fn appimage_stages_in_private_storage_when_replaceable() {
     assert_eq!(installation.locator.PackagesDir, root.path().join("updates"));
     let source = package_source(distribution, &manifest(distribution, UPDATE));
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)).unwrap(),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap(),
         Check::Ready(_)
     ));
 
@@ -407,23 +431,25 @@ fn appimage_location_requires_the_image_and_packaged_layout() {
 fn update_helper_starts_after_successful_close() {
     let (_root, mut installation, source) = fixture();
     let cancelled = AtomicBool::new(false);
-    let Check::Ready(update) = stage::stage(&installation, &source, None, &cancelled).unwrap()
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &cancelled, |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
     let service = update_service(installation.clone(), Some(update));
-    assert_eq!(service.ready_version().as_deref(), Some("0.10.0"));
-    let refuse_spawn = |_, _: &Installation| panic!("quit has not completed");
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+    let refuse_spawn = |_, _: &Installation, _| panic!("quit has not completed");
     service.begin_quit();
     service.apply_pending(refuse_spawn).unwrap();
     service.cancel_quit();
     service.apply_pending(refuse_spawn).unwrap();
-    assert_eq!(service.ready_version().as_deref(), Some(UPDATE));
+    assert_eq!(service.staged_version(), Some(Version::parse(UPDATE).unwrap()));
     service.begin_quit();
     service.finish_quit();
     let mut spawns = 0;
     service
-        .apply_pending(|update, installation| {
+        .apply_pending(|update, installation, restart| {
+            assert!(!restart, "a plain quit installs with no restart");
             update.apply_with(installation, |asset| {
                 spawns += 1;
                 assert_eq!(asset.FileName, PACKAGE);
@@ -440,7 +466,7 @@ fn update_helper_starts_after_successful_close() {
     failure.dismiss().unwrap();
     assert!(!stage::previous_attempt(&installation).unwrap().unwrap().visible());
     assert!(matches!(
-        stage::stage(&installation, &source, Some(failure.version()), &cancelled).unwrap(),
+        stage::stage(&installation, &source, Some(failure.version()), &cancelled, |_| {}).unwrap(),
         Check::Suppressed(_)
     ));
     installation.version = Version::new(0, 10, 0);
@@ -455,13 +481,13 @@ fn stage_rejects_tampered_or_truncated_packages_without_retaining_files() {
     let (_root, installation, mut source) = fixture();
     source.package[0] ^= 1;
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
         Err(UpdateError::Package(_))
     ));
     source.package[0] ^= 1;
     source.package.pop().unwrap();
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
         Err(UpdateError::Package(_))
     ));
     assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
@@ -474,7 +500,7 @@ fn stage_refuses_a_package_for_the_wrong_cpu() {
         .replace("<machineArchitecture>x64", "<machineArchitecture>arm64");
     let source = package_source(distribution(), &wrong_cpu);
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
         Err(UpdateError::Package(message)) if message.contains("manifest differs")
     ));
 }
@@ -487,17 +513,19 @@ fn repeated_update_requests_share_the_active_check_and_quit_cancels_the_download
     let token = service.begin_check().unwrap();
     assert!(service.begin_check().is_none());
     source.on_package_read = Some(Box::new({
-        let service = service.clone();
-        move || service.begin_quit()
+        let token = token.clone();
+        move || token.store(true, Ordering::Relaxed)
     }));
     assert!(matches!(
-        stage::stage(&installation, &source, None, &token),
+        stage::stage(&installation, &source, None, &token, |_| {}),
         Err(UpdateError::Cancelled)
     ));
-    assert!(token.load(Ordering::Relaxed));
+    service.cancel_quit();
+    assert!(service.begin_check().is_none(), "the cancelled check still runs");
+    service.begin_quit();
     assert!(service.begin_check().is_none());
     assert!(!service.finish(&token, None));
-    assert!(service.ready_version().is_none());
+    assert!(service.staged_version().is_none());
     assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
 }
 
@@ -506,14 +534,16 @@ fn a_verified_package_that_finishes_after_quit_began_cannot_be_applied() {
     let (_root, installation, source) = fixture();
     let service = update_service(installation.clone(), None);
     let token = service.begin_check().unwrap();
-    let Check::Ready(update) = stage::stage(&installation, &source, None, &token).unwrap() else {
+    let Check::Ready(update) = stage::stage(&installation, &source, None, &token, |_| {}).unwrap()
+    else {
         panic!("expected a staged package");
     };
     service.begin_quit();
+    assert!(token.load(Ordering::Relaxed));
     assert!(!service.finish(&token, Some(update)));
-    assert!(service.ready_version().is_none());
+    assert!(service.staged_version().is_none());
     service.finish_quit();
-    service.apply_pending(|_, _| panic!("quit discarded the late result")).unwrap();
+    service.apply_pending(|_, _, _| panic!("quit discarded the late result")).unwrap();
 }
 
 #[test]
@@ -521,7 +551,7 @@ fn a_verified_package_that_finishes_after_quit_began_cannot_be_applied() {
 fn an_update_that_changes_after_staging_never_spawns_the_helper() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -545,7 +575,7 @@ fn stage_ignores_a_package_left_by_an_earlier_attempt() {
     fs::write(stale.join(PACKAGE), b"stale").unwrap();
 
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -557,7 +587,7 @@ fn stage_ignores_a_package_left_by_an_earlier_attempt() {
 fn update_spawn_failure_is_available_at_the_next_launch() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false)).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -570,4 +600,310 @@ fn update_spawn_failure_is_available_at_the_next_launch() {
     let failure = stage::previous_attempt(&installation).unwrap().unwrap();
     assert!(failure.visible());
     assert_eq!(failure.version(), &Version::new(0, 10, 0));
+}
+
+struct Blank;
+
+impl Render for Blank {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
+        div()
+    }
+}
+
+/// An app with the update check of `copy`, and a window whose controls ask for it.
+struct Asking {
+    updates: Entity<AppUpdates>,
+    look: NoticeLook,
+    window: WindowHandle<Blank>,
+    /// The addresses that the check asked a browser to open.
+    opened: Rc<RefCell<Vec<String>>>,
+    _appearance: TempDir,
+}
+
+fn asking(copy: RunningCopy, cx: &mut TestAppContext) -> Asking {
+    let appearance = install_test_appearance(cx);
+    let opened = Rc::new(RefCell::new(Vec::new()));
+    let open_page: OpenPage = Rc::new({
+        let opened = opened.clone();
+        move |url: reqwest::Url, _: &mut Window, _: &mut gpui::App| {
+            opened.borrow_mut().push(url.to_string());
+            Task::ready(Ok(()))
+        }
+    });
+    let (updates, look, window) = cx.update(|cx| {
+        cx.set_quit_mode(QuitMode::Explicit);
+        cx.set_reduce_motion(true);
+        AppUpdates::install(copy, diagnostics::Reporter::new(None), open_page, cx);
+        let locales = LocalePreferences::default().resolve();
+        let bugs = MessageBugs::new(|detail| panic!("{detail}"));
+        let strings = cx.new(|_| Strings::new(locales, bugs));
+        let look = NoticeLook { strings, bundled_fonts: false };
+        let window = cx.open_window(Default::default(), |_, cx| cx.new(|_| Blank));
+        (AppUpdates::installed(cx), look, window)
+    });
+    cx.run_until_parked();
+    let window = cx.foreground_executor().block_on(window).unwrap();
+    Asking { updates, look, window, opened, _appearance: appearance }
+}
+
+impl Asking {
+    /// What a press of one of the three controls runs.
+    fn request(&self, cx: &mut TestAppContext) {
+        let (updates, look) = (self.updates.clone(), self.look.clone());
+        self.window
+            .update(cx, |_, window, cx| {
+                updates.update(cx, |updates, cx| updates.request(look, window, cx))
+            })
+            .unwrap();
+    }
+
+    fn status(&self, cx: &mut TestAppContext) -> Option<UpdateStatus> {
+        cx.read(|cx| self.updates.read(cx).status().cloned())
+    }
+
+    /// The windows beside the one that asks.
+    fn notices(&self, cx: &mut TestAppContext) -> Vec<VisualTestContext> {
+        let asking = self.window.window_id();
+        let windows = cx.update(|cx| cx.windows());
+        windows
+            .into_iter()
+            .filter(|window| window.window_id() != asking)
+            .map(|window| VisualTestContext::from_window(window, cx))
+            .collect()
+    }
+
+    fn notice(&self, cx: &mut TestAppContext) -> VisualTestContext {
+        let mut notices = self.notices(cx);
+        assert_eq!(notices.len(), 1, "one notice shows");
+        notices.remove(0)
+    }
+}
+
+/// The role, name and description of the notice's alert, as a screen reader has them.
+fn heard(notice: &mut VisualTestContext) -> (String, Option<String>) {
+    notice.simulate_accessibility_activation();
+    notice.run_until_parked();
+    let tree = notice.update(|window, _| window.debug_a11y_tree_json().unwrap());
+    let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+    let alert = tree["nodes"]
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|node| node["aria"]["role"] == "AlertDialog")
+        .expect("the notice is an alert");
+    let text = |key: &str| alert["aria"][key].as_str().map(str::to_owned);
+    (text("label").unwrap(), text("description"))
+}
+
+fn press(notice: &mut VisualTestContext, control: &'static str) {
+    let position = notice.debug_bounds(control).expect("the button shows").center();
+    notice.simulate_click(position, Modifiers::none());
+    notice.run_until_parked();
+}
+
+/// An installed copy whose next check reads `source`, and how many checks asked for releases.
+fn installed(
+    installation: Installation,
+    source: FixtureSource,
+) -> (UpdateService, Arc<AtomicUsize>) {
+    let checks = source.checks.clone();
+    (UpdateService::new(installation, Arc::new(source)), checks)
+}
+
+#[gpui::test]
+fn update_commands_share_one_check(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    let (service, checks) = installed(installation, source);
+    let app = asking(RunningCopy::Installed(service.clone()), cx);
+    cx.update(AppUpdates::check_at_launch);
+    app.request(cx);
+    app.request(cx);
+    cx.run_until_parked();
+    assert_eq!(checks.load(Ordering::SeqCst), 1);
+    assert!(matches!(app.status(cx), Some(UpdateStatus::Ready(_))));
+    assert_eq!(app.notices(cx).len(), 1);
+
+    // A request with an update staged shows it and starts no check.
+    app.request(cx);
+    cx.run_until_parked();
+    assert_eq!(checks.load(Ordering::SeqCst), 1);
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}
+
+#[gpui::test]
+fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    update.apply_with(&installation, |_| Ok(())).unwrap();
+    source.checks.store(0, Ordering::SeqCst);
+    let (service, checks) = installed(installation, source);
+    let app = asking(RunningCopy::Installed(service.clone()), cx);
+    cx.update(AppUpdates::check_at_launch);
+    app.request(cx);
+    cx.run_until_parked();
+    assert_eq!(checks.load(Ordering::SeqCst), 2);
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}
+
+#[test]
+fn restart_waits_for_the_quit_to_end() {
+    let (_root, installation, source) = fixture();
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    let service = update_service(installation, Some(update));
+    service.request_restart();
+    service.begin_quit();
+    service.apply_pending(|_, _, _| panic!("quit has not completed")).unwrap();
+    service.finish_quit();
+    let mut restarts = Vec::new();
+    for _ in 0..2 {
+        service
+            .apply_pending(|_, _, restart| {
+                restarts.push(restart);
+                Ok(())
+            })
+            .unwrap();
+    }
+    assert_eq!(restarts, [true]);
+}
+
+#[test]
+fn a_cancelled_quit_clears_the_restart() {
+    let (_root, installation, source) = fixture();
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    let service = update_service(installation, Some(update));
+    service.request_restart();
+    service.begin_quit();
+    service.cancel_quit();
+    service.begin_quit();
+    service.finish_quit();
+    let mut restarts = Vec::new();
+    service
+        .apply_pending(|_, _, restart| {
+            restarts.push(restart);
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(restarts, [false]);
+}
+
+#[gpui::test]
+fn a_failed_check_offers_retry_for_a_network_failure(cx: &mut TestAppContext) {
+    let (_root, installation, mut source) = fixture();
+    source.offline = true;
+    let (service, checks) = installed(installation, source);
+    let app = asking(RunningCopy::Installed(service), cx);
+    app.request(cx);
+    cx.run_until_parked();
+    let mut notice = app.notice(cx);
+    assert_eq!(
+        heard(&mut notice),
+        (
+            "Could not check for updates".to_owned(),
+            Some("Could not read an update response from GitHub".to_owned()),
+        )
+    );
+    press(&mut notice, "update-retry");
+    assert_eq!(checks.load(Ordering::SeqCst), 2);
+}
+
+#[gpui::test]
+fn a_bad_signature_offers_no_retry(cx: &mut TestAppContext) {
+    let (_root, installation, mut source) = fixture();
+    source.signature = vec![0; 64];
+    let (service, _) = installed(installation, source);
+    let app = asking(RunningCopy::Installed(service), cx);
+    app.request(cx);
+    cx.run_until_parked();
+    let mut notice = app.notice(cx);
+    assert!(notice.debug_bounds("update-retry").is_none());
+    assert!(notice.debug_bounds("update-details").is_some());
+    press(&mut notice, "update-details");
+    assert!(notice.debug_bounds("update-details").is_none(), "the causes show");
+}
+
+#[gpui::test]
+fn a_second_request_shows_the_same_notice_and_later_keeps_the_update(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    let (service, _) = installed(installation, source);
+    let app = asking(RunningCopy::Installed(service.clone()), cx);
+    app.request(cx);
+    cx.run_until_parked();
+    app.request(cx);
+    cx.run_until_parked();
+    let mut notice = app.notice(cx);
+    assert_eq!(
+        heard(&mut notice),
+        (
+            "bae 0.10 is ready to install".to_owned(),
+            Some("bae installs it when you quit.".to_owned()),
+        )
+    );
+    press(&mut notice, "update-later");
+    assert!(app.notices(cx).is_empty());
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}
+
+#[gpui::test]
+fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
+    cx: &mut TestAppContext,
+) {
+    let copy = ReleaseCopy { edition: Edition::Baeium, os: "linux", cpu: "aarch64" };
+    let app = asking(RunningCopy::ReleasePage(copy), cx);
+    app.request(cx);
+    cx.run_until_parked();
+    assert_eq!(*app.opened.borrow(), ["https://github.com/bae-fm/bae/releases?q=gpui-linux-v"]);
+    assert_eq!(
+        heard(&mut app.notice(cx)),
+        (
+            "Download the new version".to_owned(),
+            Some("Choose the baeium download for Linux, arm64.".to_owned()),
+        )
+    );
+}
+
+#[test]
+fn a_release_bae_cannot_replace_opens_the_release_page() {
+    let build = ReleaseBuild { edition: Edition::Bae, version: Some("0.9"), public_key: None };
+    assert!(matches!(
+        UpdateSupport::detect_on(Some(build), "linux", "x86_64"),
+        UpdateSupport::ReleasePage(_)
+    ));
+    let keyed = ReleaseBuild { public_key: Some("fixture"), ..build };
+    assert!(matches!(
+        UpdateSupport::detect_on(Some(keyed), "linux", "aarch64"),
+        UpdateSupport::ReleasePage(_)
+    ));
+    let copy = ReleaseCopy { edition: Edition::Bae, os: "windows", cpu: "x86_64" };
+    assert!(matches!(
+        UpdateSupport::installed_at(copy, Ok(Location::Manual)),
+        UpdateSupport::ReleasePage(_)
+    ));
+    assert!(matches!(UpdateSupport::detect_on(None, "linux", "x86_64"), UpdateSupport::Off));
+}
+
+#[test]
+fn each_system_release_page_has_its_own_tag() {
+    let linux = ReleaseCopy { edition: Edition::Bae, os: "linux", cpu: "x86_64" };
+    let windows = ReleaseCopy { os: "windows", ..linux };
+    assert_eq!(
+        windows.release_page().as_str(),
+        "https://github.com/bae-fm/bae/releases?q=gpui-windows-v"
+    );
+    assert_eq!(
+        linux.release_page().as_str(),
+        "https://github.com/bae-fm/bae/releases?q=gpui-linux-v"
+    );
 }

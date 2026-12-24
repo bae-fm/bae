@@ -1,8 +1,9 @@
 //! F10 opens the bar, the arrows move across its menus and Escape gives the keys back.
 
+use bae_gpui::{MenuCommand, MenuHandlers};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{Modifiers, TestAppContext};
 
 use super::{handlers, open_menu_bar, Handled, MenuWindow};
 use crate::FakeApp;
@@ -59,5 +60,42 @@ async fn menu_bar_keys_move_across_the_menus(_cx: &mut TestAppContext) {
     assert_eq!(settings["aria"]["selected"].as_bool(), Some(true), "{settings}");
     menu.input.shortcut("escape");
     app.settle().unwrap();
+    app.finish();
+}
+
+#[gpui::test]
+async fn check_for_updates_is_off_without_an_update_check(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let menu = open_menu_bar(&mut app, MenuHandlers::default()).await;
+
+    assert!(!menu.state(&mut app, MenuCommand::CheckForUpdates).enabled);
+    app.finish();
+}
+
+#[gpui::test]
+async fn check_for_updates_runs_by_press_and_keyboard(_cx: &mut TestAppContext) {
+    let handled = Handled::default();
+    let recorded = handled.clone();
+    let handlers = MenuHandlers::default().on(MenuCommand::CheckForUpdates, move |_, _| {
+        recorded.borrow_mut().push("check".to_owned())
+    });
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let mut menu = open_menu_bar(&mut app, handlers).await;
+
+    // F10 highlights the menu's first line.
+    app.counted(WorkBudget::discrete("Open the menu bar"), |_| menu.input.shortcut("f10"));
+    app.counted(WorkBudget::discrete("Choose Check for updates"), |_| menu.input.shortcut("enter"));
+    assert_eq!(*handled.borrow(), ["check"]);
+
+    app.counted(WorkBudget::discrete("Open the menu bar"), |_| menu.input.click("menu-title-0"));
+    let line =
+        menu.input.painted_texts().into_iter().find(|(words, _)| words == "Check for updates…");
+    let line = line.expect("the menu names the command").1.center();
+    app.counted(WorkBudget::discrete("Press Check for updates"), |_| {
+        menu.input.visual.simulate_click(line, Modifiers::none())
+    });
+    assert_eq!(*handled.borrow(), ["check", "check"]);
     app.finish();
 }

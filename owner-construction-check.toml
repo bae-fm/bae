@@ -1097,6 +1097,10 @@ task_types = [
     "bae_gpui_storage_manager::transfer_queue_rate::GpuiTransferQueueRate",
     # The title bar's Activity button, the panel it opens and the panel's lines are built over
     # the open library's stores and writes for as long as they show.
+    # The update check's notice window, opening or open, and the view in it, for as long as it
+    # shows.
+    "bae_gpui::updates::app_updates::Notice",
+    "bae_gpui::updates::notice::UpdateNotice",
     "bae_gpui::activity_button::GpuiActivityButton",
     "bae_gpui::activity::GpuiActivity",
     "bae_gpui::transfer_line::GpuiTransferLine",
@@ -1735,7 +1739,14 @@ task_types = [
 # The desktop startup election starts the local listener before opening a library.
 "apps/bae-gpui/src/instance.rs" = ["launch", "launch_in", "elect"]
 # The elected release process constructs its updater before opening the window.
-"apps/bae-gpui/src/updates.rs" = ["UpdateService::prepare", "UpdateService::new"]
+"apps/bae-gpui/src/updates.rs" = [
+    "UpdateSupport::detect",
+    "UpdateSupport::detect_on",
+    "UpdateSupport::installed_at",
+    "UpdateSupport::install",
+    "UpdateService::new",
+]
+"apps/bae-gpui/src/updates/app_updates.rs" = ["AppUpdates::install"]
 "apps/bae-gpui/src/updates/transport.rs" = ["Github::new"]
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.

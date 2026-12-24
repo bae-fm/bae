@@ -752,6 +752,7 @@ impl Presentations {
             theme,
             title: request.title.clone(),
             message: request.message.clone(),
+            spinner: false,
             details,
             suppression,
             actions,

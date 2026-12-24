@@ -13,6 +13,7 @@ use super::HostServices;
 use crate::{
     diagnostics::log_failure,
     menu_bar::{GpuiMenuBarContainer, MenuBarParts},
+    menu_command::MenuCommand,
     menu_handlers::MenuHandlers,
     open_library_menu::OpenLibraryMenu,
     RootView,
@@ -69,6 +70,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 })
                 .detach();
             })
+        };
+        let handlers = match self.update_action(cx) {
+            Some(check) => {
+                handlers.on(MenuCommand::CheckForUpdates, move |window, cx| check(window, cx))
+            }
+            None => handlers,
         };
         let parts = MenuBarParts::new(
             self.lifecycle

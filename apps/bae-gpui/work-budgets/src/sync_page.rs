@@ -20,6 +20,14 @@ pub fn sync_page_late_restore_code() -> WorkBudget {
         .allow_draws(0, "the left page has no view to draw")
 }
 
+/// *Update…* on the Sync page, which opens the notice.
+pub fn sync_page_update() -> WorkBudget {
+    WorkBudget::discrete("Check for updates from Sync").allow_draws(
+        4,
+        "GPUI draws the press, the release, and the new notice as it opens and takes the keys",
+    )
+}
+
 /// Core refusing the S3 key, which brings the sheet's fields back.
 pub fn sync_page_key_refused() -> WorkBudget {
     WorkBudget::discrete("Core refuses the S3 key").allow_draws(1, "GPUI draws the fields once")

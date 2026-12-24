@@ -16,7 +16,7 @@ use crate::{
     modal_overlay::{face_shadow, modal_overlay},
     shaped_width,
     shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
-    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails, GpuiSpinner,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
@@ -74,6 +74,8 @@ pub struct GpuiAlert {
     pub theme: GpuiTheme,
     pub title: SharedString,
     pub message: Option<SharedString>,
+    /// A spinner under the words, for what the app is still doing.
+    pub spinner: bool,
     pub details: Option<GpuiErrorDetails>,
     pub suppression: Option<AnyElement>,
     /// List the default first and Cancel last.
@@ -162,7 +164,15 @@ impl RenderOnce for GpuiAlert {
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
                     .child(strong.styled_div(self.bundled_fonts).child(shot_text(title, cx)))
-                    .children(self.message.map(|message| shot_text(message, cx))),
+                    .children(self.message.map(|message| shot_text(message, cx)))
+                    .when(self.spinner, |text| {
+                        text.child(
+                            div()
+                                .flex()
+                                .when(centered, |row| row.justify_center())
+                                .child(GpuiSpinner::unread(theme)),
+                        )
+                    }),
             )
             .children(details)
             .children(suppression)

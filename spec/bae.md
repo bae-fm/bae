@@ -360,8 +360,9 @@ The Windows and Linux app shows a menu bar in the window under the caption:
 *bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
 *bae* menu, Left and Right move across the menus and wrap at the ends, and
 Escape closes the menu and gives the keys back to the control that had them.
-The menus offer the macOS app's commands with these differences. *Settings…*
-and *Quit bae* are under *bae*, and *About bae* is under *Help*. No menu offers
+The menus offer the macOS app's commands with these differences. *Check for
+updates…*, *Settings…* and *Quit bae* are under *bae*, and *About bae* is under
+*Help*. No menu offers
 Services or Hide commands, a help book, or the *Edit* menu's Find, spelling,
 substitution, transformation and speech submenus. *File* offers *Open library
 folder* where the Mac reveals the library in Finder. *Window* offers
@@ -12038,12 +12039,27 @@ update did not install, bae explains where to download the update. Dismissing
 the notice silences it and skips automatic installation of that version. A
 manual check can retry the version.
 
+A check that the person asks for shows its notice in a window of its own, and
+a second request brings that window to the front. A request while a check runs
+joins it, and a request with an update downloaded shows that update and starts
+no check. The notice says that bae is checking or downloading, that bae is up
+to date, that a version is ready to install, or that the check failed. A ready
+version offers *Restart now* and *Later*. *Restart now* quits as closing the main
+window does, then installs the update and opens bae again. *Later* leaves the
+update for the next quit. A failed check shows the first line of the cause,
+offers *Details*, and offers *Retry* when bae could not reach GitHub or read its
+answer. Closing the notice leaves a check or a download running. The check at
+launch shows no notice.
+
 GitHub's release for Windows or Linux (§11.10) is a folder with no installer,
 no update feed and no update key. bae checks for no update in such a copy, and
-the person updates it by downloading a newer release.
+the person updates it by downloading a newer release. A request in such a copy
+opens the release page, as in the portable copies below, and the notice names
+the edition, the system and the CPU to download.
 
 When the person requests an update for a portable Windows copy or a Linux
-AppImage that bae cannot replace, bae opens the release page for that platform.
+AppImage that bae cannot replace, bae opens the release page for that platform,
+and the notice names the edition, the system and the CPU to download.
 Development builds, including optimized development builds, skip the launch
 check and disable the three controls. Tests and screenshot builds skip update
 checks. Windows and Linux release builds ignore `--dev-reset`. A Linux dev
