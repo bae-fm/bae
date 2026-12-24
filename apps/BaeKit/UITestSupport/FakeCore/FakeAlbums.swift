@@ -667,15 +667,23 @@
         public override func deleteAlbum(albumId: String) async throws {
             try await line.writeOnMainActor("deleteAlbum", albumId) {
                 if case .refuseDelete(let error) = change { throw error }
-                removeFromList(albumId)
-                missingAlbums.change { $0.insert(albumId) }
-                pages.change { $0.removeAll { $0.album.id == albumId } }
-                refreshPage(albumId)
+                removeFromLibrary(albumId)
             }
         }
     }
 
     extension FakeAlbums {
+        /// Takes the album `albumId` from the library, as a delete or a merge
+        /// does on any device: the list's reads and the page's reads answer
+        /// without it.
+        @MainActor
+        public func removeFromLibrary(_ albumId: String) {
+            removeFromList(albumId)
+            missingAlbums.change { $0.insert(albumId) }
+            pages.change { $0.removeAll { $0.album.id == albumId } }
+            refreshPage(albumId)
+        }
+
         func changedRating(
             target: BridgeRatingTarget,
             playlists: FakePlaylistState?

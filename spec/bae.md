@@ -652,6 +652,9 @@ page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. While a delete
 from a desktop's album page runs, the page keeps showing what it showed. On
+desktops, an album's page whose album leaves the library, through *Delete
+album…* on its card, or through a delete or a merge on another device, keeps
+showing the album until it closes. On
 desktops, when a
 delete from the album's page or from a grid card's menu fails, an alert titled
 *Delete failed* shows the error, also after the person closed the page. A

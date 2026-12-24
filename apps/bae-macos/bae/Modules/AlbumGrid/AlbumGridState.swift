@@ -97,23 +97,26 @@ public final class AlbumGridState {
             return
         }
         cancelUnplacedDetail()
-        let reader = AlbumPageReader(library: library) {
-            [weak self] answered, reader in
-            guard let self, let opening = self.opening,
-                opening.request == answered
-            else { return }
-            if let reader {
-                self.opening = nil
-                self.readyPage = Page(request: answered, reader: reader)
-            }
-            else {
-                self.cancelOpening()
-                albumGridStateLogger.info(
-                    "The read found no page for album \(answered.albumId)"
-                )
-                onMissing(answered.albumId)
-            }
-        }
+        let reader = AlbumPageReader(
+            library: library,
+            onFirstAnswer: { [weak self] answered, reader in
+                guard let self, let opening = self.opening,
+                    opening.request == answered
+                else { return }
+                if let reader {
+                    self.opening = nil
+                    self.readyPage = Page(request: answered, reader: reader)
+                }
+                else {
+                    self.cancelOpening()
+                    albumGridStateLogger.info(
+                        "The read found no page for album \(answered.albumId)"
+                    )
+                    onMissing(answered.albumId)
+                }
+            },
+            onMissing: onMissing
+        )
         opening = Page(request: request, reader: reader)
         reader.show(request)
     }

@@ -62,6 +62,35 @@ struct AlbumLeavesTheListTests {
         }
     }
 
+    @Test("The open album's detail keeps its page while it closes")
+    func theOpenAlbumsDetailKeepsItsPage() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                change: .delete
+            )
+        ) { run in
+            let title = try #require(run.recording.cardRows().first?.first)
+                .title
+            _ = try await run.click(card: title, then: .open)
+            let track = "\(title) Track 1"
+            #expect(try run.lists(track))
+            let albumId = try run.albumId(of: title)
+            let albums = try #require(run.handle.albumArea)
+
+            albums.removeFromLibrary(albumId)
+            try await run.handOnAlbumPageReads(keeping: track)
+            try await run.settled("the detail to close") {
+                run.showsDetail(of: nil)
+            }
+
+            #expect(run.calls("deleteAlbum").isEmpty)
+            #expect(run.target.uiStore.selectedAlbumId == nil)
+        }
+    }
+
     /// The reads of a grouped grid that say the grid is empty, which answer
     /// apart.
     enum First: String, CaseIterable, CustomTestStringConvertible {

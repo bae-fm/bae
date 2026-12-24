@@ -453,6 +453,7 @@ extension WorkBudgets {
         // AppKit can lay out the controls again as the sheet takes focus.
         .askToDeleteAlbumFromCardMenu: 32,
         .deleteAlbum: 80,
+        .deleteOpenAlbum: 0,
         .failDeleteAlbum: 0,
         .focusSearchFromViewMenu: 106,
         // Repeats count 92 or 104: in some, the field lays out once more as it takes the keyboard.

@@ -60,6 +60,58 @@ struct DeleteAlbumInteractionTests {
         }
     }
 
+    @Test("Deleting the open album keeps its page until its detail closes")
+    func deletingTheOpenAlbumKeepsItsPage() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                change: .delete
+            )
+        ) { run in
+            let title = try #require(run.recording.cardRows().first?.first)
+                .title
+            let id = try run.albumId(of: title)
+            _ = try await run.click(card: title, then: .open)
+            let track = "\(title) Track 1"
+            #expect(try run.lists(track))
+            let line = try #require(run.fake).line
+            line.hold(call: "deleteAlbum")
+            // The question takes the Mac's key focus.
+            try await run.withKeyFocus {
+                try run.chooseFromCardMenu("Delete album…", of: title)
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let delete = try run.button(
+                    "Delete",
+                    of: try #require(run.questionPanel)
+                )
+                let over = try await run.overBudget(
+                    .deleteOpenAlbum,
+                    settling: "the album to leave the grid",
+                    until: {
+                        run.showsDetail(of: nil)
+                            && run.recording.card(title) == nil
+                    }
+                ) {
+                    HostedInput.press(delete)
+                    try await run.settled("core to receive the delete") {
+                        run.questionPanel == nil
+                            && run.calls("deleteAlbum") == [id]
+                    }
+                    try #require(line.handOnHeld(call: "deleteAlbum"))
+                    try await Wait.untilTaken(window: run.window, fake: line)
+                    try await run.handOnAlbumPageReads(keeping: track)
+                }
+
+                #expect(run.calls("deleteAlbum") == [id])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("A delete that fails shows the alert titled Delete failed")
     func failedDeleteSaysDeleteFailed() async throws {
         let failure = BridgeError.Diagnostic(

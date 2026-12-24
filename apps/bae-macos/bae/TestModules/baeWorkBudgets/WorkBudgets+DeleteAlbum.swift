@@ -18,4 +18,16 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let deleteOpenAlbumExceptions = exceptions(
+        of: .deleteOpenAlbum,
+        [
+            (
+                "The grid draws as the album's detail starts and ends closing, and as the album leaves the list and the replacement list answers.",
+                [
+                    "MacAlbumGrid": [.body: 4]
+                ]
+            )
+        ]
+    )
 }

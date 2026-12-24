@@ -107,6 +107,24 @@ extension GridWindow {
         )
     }
 
+    /// Hands on the answers of the open album page's four reads one at a
+    /// time, after the album left the library, until its detail is closed,
+    /// which ends the reads. Checks after each that the detail still draws
+    /// `track` or is closed.
+    func handOnAlbumPageReads(keeping track: String) async throws {
+        for read in [
+            "AlbumHeadSubscription", "AlbumReleaseChoicesSubscription",
+            "AlbumReleaseSubscription", "AlbumTrackListSubscription",
+        ] {
+            try await handOn(read: read)
+            #expect(
+                try lists(track) || showsDetail(of: nil),
+                "after \(read), \(detailState())"
+            )
+            if showsDetail(of: nil) { break }
+        }
+    }
+
     /// Runs `change` and waits until the grid's last pass satisfies `done`
     /// with no motion running, for a change that has no event of its own;
     /// returns what the app recorded from the start.

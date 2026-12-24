@@ -261,6 +261,9 @@ enum Interaction: Hashable, Sendable {
     case askToDeleteAlbumFromCardMenu
     /// Delete on that question deletes the album.
     case deleteAlbum
+    /// Delete on that question while the album's detail is open deletes the
+    /// album and closes its detail.
+    case deleteOpenAlbum
     /// Delete on that question, which core refuses.
     case failDeleteAlbum
     /// *Search* in the View menu gives the search field the keyboard.
@@ -829,6 +832,7 @@ extension WorkBudgets {
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,
         deleteAlbumExceptions,
+        deleteOpenAlbumExceptions,
         groupAlbumsByArtistExceptions,
         openArtistFromGridHeadingExceptions,
         openArtistFromPinnedStripExceptions,

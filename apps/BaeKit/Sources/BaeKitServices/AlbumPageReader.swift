@@ -10,7 +10,8 @@ import Observation
 /// The page's state is worked out from the four answers each time one
 /// arrives, and holds a page only while all four answer what the page shows
 /// now. While a delete that the page asked for is unanswered, the state stays
-/// as it was.
+/// as it was. It also stays when the answers say that the shown album is gone
+/// and the reader has an `onMissing` to close the page.
 @MainActor
 @Observable
 public final class AlbumPageReader {
@@ -18,9 +19,10 @@ public final class AlbumPageReader {
         case page
     }
 
-    /// What the page shows, once all four reads answered it; `nil` before, and
-    /// while the album is missing. Another release of the album keeps the last
-    /// page until the new one is read.
+    /// What the page shows, once all four reads answered it; `nil` before.
+    /// While the album is missing it is `nil`, except that a reader with
+    /// `onMissing` keeps the page it showed. Another release of the album
+    /// keeps the last page until the new one is read.
     public private(set) var state = LibraryProjectionState<AlbumPageValue>()
 
     /// Whether the detail has a page or an error to draw.
@@ -33,6 +35,8 @@ public final class AlbumPageReader {
     @ObservationIgnored
     private var onFirstAnswer:
         ((BridgeAlbumDetailRequest, AlbumPageReader?) -> Void)?
+    @ObservationIgnored
+    private let onMissing: ((String) -> Void)?
     /// Each read's last answer, with the item it answered.
     @ObservationIgnored
     private var head: DetailDelivery<BridgeAlbumHead>?
@@ -67,13 +71,17 @@ public final class AlbumPageReader {
         KeyedDetailReader<BridgeAlbumTrackList, BridgeAlbumDetailRequest>?
 
     /// `onFirstAnswer` runs on the first page, error, or missing page.
+    /// `onMissing` runs with the album's id when the answers say that the
+    /// album of a shown page is gone, so that its caller closes the page.
     public init(
         library: Library,
         onFirstAnswer: ((BridgeAlbumDetailRequest, AlbumPageReader?) -> Void)? =
-            nil
+            nil,
+        onMissing: ((String) -> Void)? = nil
     ) {
         self.library = library
         self.onFirstAnswer = onFirstAnswer
+        self.onMissing = onMissing
     }
 
     /// Show the album and release `request` names, opening the reads on first
@@ -215,9 +223,15 @@ public final class AlbumPageReader {
     /// equal to the one the page shows, as reads opened again answer after a
     /// cover closes, leaves the page as it is.
     private func settle() {
-        if let next = LibraryProjectionState.settled(
+        let answered = answeredPage()
+        if let onMissing, let request, state.value != nil,
+            case .some(.none) = answered
+        {
+            onMissing(request.albumId)
+        }
+        else if let next = LibraryProjectionState.settled(
             failure: failure,
-            answered: answeredPage()
+            answered: answered
         ) {
             if next != state { state = next }
             if let onFirstAnswer, let request {
