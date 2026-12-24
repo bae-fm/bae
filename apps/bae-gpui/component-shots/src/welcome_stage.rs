@@ -5,22 +5,19 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{strings::Strings, BridgeLibrary};
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::BaeShotLook;
-use bae_gpui_welcome_screen::WelcomeChoose;
-use gpui::{div, App, Div, Entity, IntoElement, ParentElement, Styled, Tiling, Window};
+use bae_gpui_welcome_screen::{GpuiWelcomeWindow, WelcomeChoose};
+use gpui::{App, Div, Entity, IntoElement, Tiling, Window};
 
 /// The welcome window around `content`, whose title bar shows no name.
 pub(super) fn welcome_window(content: impl IntoElement, cx: &App) -> Div {
     let look = BaeShotLook::COMPONENT;
-    let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
-    GpuiWindow::new(cx).frame(
-        WindowFrame::Client {
-            maximized: false,
-            tiling: Tiling::default(),
-            resizable: true,
-            minimizable: true,
-        },
-        body,
-        None,
+    let frame = WindowFrame::Client {
+        maximized: false,
+        tiling: Tiling::default(),
+        resizable: true,
+        minimizable: true,
+    };
+    GpuiWelcomeWindow { chrome: &GpuiWindow::new(cx), frame, content }.element(
         look.theme(),
         &look.strings(),
         cx,

@@ -64,7 +64,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
 };
-use bae_gpui_welcome_screen::{welcome_element, GpuiWelcome, ResetPrompt};
+use bae_gpui_welcome_screen::{welcome_element, GpuiWelcome, GpuiWelcomeWindow, ResetPrompt};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -157,11 +157,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 welcome_element(welcome, cx)
             }
         };
-        let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
-        let frame = self.frame.frame(
-            WindowFrame::for_window(window),
-            body,
-            None,
+        let frame = WindowFrame::for_window(window);
+        let frame = GpuiWelcomeWindow { chrome: &self.frame, frame, content }.element(
             theme,
             self.strings.read(cx),
             cx,
