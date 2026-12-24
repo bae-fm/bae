@@ -106,6 +106,11 @@ impl BridgeAlbumGridLaid {
             from: None,
         }))
     }
+
+    /// The open album's detail at its place, none when the rows have none.
+    pub(crate) fn detail(&self) -> Option<BridgeAlbumGridPlacedCell> {
+        self.row_cells(self.rows.detail_index()?).next()
+    }
 }
 
 #[uniffi::export]

@@ -109,7 +109,7 @@ impl BridgeAlbumGridBefore {
         let built: HashSet<_> = cells.iter().map(|placed| placed.cell).collect();
         // The open detail stays the same one through a change that switches no
         // detail, whatever position its card has.
-        let detail_stays = !self.detail_switched && after.rows.detail_index().is_some();
+        let staying = after.detail().filter(|_| !self.detail_switched);
         let detail_built =
             built.iter().any(|cell| matches!(cell, BridgeAlbumGridCell::Detail { .. }));
         let leaving = self
@@ -119,18 +119,18 @@ impl BridgeAlbumGridBefore {
             .filter_map(|drawn| {
                 let from = moved(drawn.frame);
                 let to = match drawn.cell {
-                    BridgeAlbumGridCell::Detail { .. } if detail_stays => {
-                        if detail_built {
-                            return None;
-                        }
-                        BridgeAlbumGridPose::shown(after.frame(drawn.cell)?)
-                    }
-                    BridgeAlbumGridCell::Detail { .. } => {
+                    BridgeAlbumGridCell::Detail { .. } => match staying {
+                        Some(_) if detail_built => return None,
+                        Some(now) => BridgeAlbumGridPose::shown(now.frame),
                         // The detail closes under its card's row, which may
                         // move, and else where it stood.
-                        let top = self.row_move(after).map_or(from.top, |by| drawn.frame.top + by);
-                        BridgeAlbumGridPose::closed(BridgeAlbumGridRect { top, ..drawn.frame }, 0.)
-                    }
+                        None => {
+                            let top =
+                                self.row_move(after).map_or(from.top, |by| drawn.frame.top + by);
+                            let closing = BridgeAlbumGridRect { top, ..drawn.frame };
+                            BridgeAlbumGridPose::closed(closing, 0.)
+                        }
+                    },
                     BridgeAlbumGridCell::Card { .. } | BridgeAlbumGridCell::Heading { .. } => {
                         // A place names the same album or artist only while
                         // the list is unchanged. Albums that come or go move

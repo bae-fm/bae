@@ -184,3 +184,14 @@ fn an_open_detail_that_stays_leaves_the_view_for_its_new_place() {
     let left = leaving(&after, cell).expect("the detail leaves");
     assert_eq!(Some(left.to), after.laid.frame(cell).map(shown));
 }
+
+#[test]
+fn an_open_detail_stays_in_the_motion_as_an_album_comes_before_it() {
+    let drawn = pass(WIDE, Some(5), 0., None);
+    let grown =
+        BridgeAlbumGridBefore { change: BridgeAlbumGridChange::Albums, ..before(&drawn, 0.) };
+    let after = pass(NARROW, Some(6), 0., Some(grown));
+    let left = leaving(&after, BridgeAlbumGridCell::Detail { position: 5 }).expect("it leaves");
+    let now = after.laid.frame(BridgeAlbumGridCell::Detail { position: 6 });
+    assert_eq!(Some(left.to), now.map(shown));
+}
