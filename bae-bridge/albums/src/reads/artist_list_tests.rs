@@ -322,14 +322,12 @@ async fn artist_window_reads_its_rows_and_their_images() {
     );
 }
 
-/// Windows of the artist list and the list's count run as separate live
-/// queries. A write that adds a row at or before a full window's last row
-/// reruns that window and the count, since the row lands in the window or
-/// moves where it starts; a row after a full window's last row leaves that
-/// window alone, and a row anywhere after the start of a window that reaches
-/// the list's end reruns that window.
-#[tokio::test]
-async fn an_artist_write_reruns_the_windows_it_lands_in_or_before() {
+/// Writes one artist named `name` into a list of the artists A, C, E, G and I
+/// whose three windows and count run as separate live queries: the first
+/// window holds A, the second C and E, and the third G and I, which reaches
+/// the list's end. Asserts that the write marks the count for a rerun, and
+/// each window `reruns` names.
+async fn assert_an_artist_write_reruns(name: &str, reruns: [bool; 3]) {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let mut library = RecordsFixture::new();
     for (at, name) in ["A", "C", "E", "G", "I"].into_iter().enumerate() {
@@ -342,7 +340,6 @@ async fn an_artist_write_reruns_the_windows_it_lands_in_or_before() {
     library.write(&test_records(&db)).await;
     let second = artist_key_at(&db, &[], 1).await.unwrap().expect("a row there");
     let fourth = artist_key_at(&db, &[], 3).await.unwrap().expect("a row there");
-    // A, then C and E, then G and I.
     let windows = [
         ListWindow::top(1),
         ListWindow { from: Some(second), limit: 2 },
@@ -361,31 +358,37 @@ async fn an_artist_write_reruns_the_windows_it_lands_in_or_before() {
     }
     count.next_inline().await.expect("the query stays open").unwrap();
 
-    // "D" sorts between the second row and the fourth: the second window
-    // takes it, and the third starts after it. "B" sorts after the first
-    // window's row and before the second's start, which it moves, as it does
-    // the third's. "Z" sorts after every row: only the window that reaches
-    // the end reruns.
-    let writes = [
-        (5, "D", [false, true, true]),
-        (6, "B", [false, true, true]),
-        (7, "Z", [false, false, true]),
-    ];
-    for (at, name, expected) in writes {
-        let (artist, album) = (person_id(at), album_id(at));
-        RecordsFixture::new()
-            .artist(&artist, &format!("Artist Name {name}"))
-            .album(&album, &format!("Album {name}"), None, &[&artist])
-            .release(&album, &release_id(at))
-            .write(&test_records(&db))
-            .await;
-        let marked: Vec<bool> = live.iter().map(|query| query.is_marked_for_rerun()).collect();
-        assert_eq!(marked, expected, "Artist Name {name}");
-        assert!(count.is_marked_for_rerun());
-        for (query, _) in live.iter_mut().zip(expected).filter(|(_, reruns)| *reruns) {
-            tokio::time::timeout(HANG_GUARD, query.next_inline()).await.unwrap().unwrap();
-        }
-    }
+    let (artist, album) = (person_id(5), album_id(5));
+    RecordsFixture::new()
+        .artist(&artist, &format!("Artist Name {name}"))
+        .album(&album, &format!("Album {name}"), None, &[&artist])
+        .release(&album, &release_id(5))
+        .write(&test_records(&db))
+        .await;
+    let marked: Vec<bool> = live.iter().map(|query| query.is_marked_for_rerun()).collect();
+    assert_eq!(marked, reruns);
+    assert!(count.is_marked_for_rerun());
+}
+
+/// "D" sorts before the second window's last row, so the second window takes
+/// it, and the third starts after it.
+#[tokio::test]
+async fn an_artist_written_into_a_window_reruns_it_and_each_window_after_it() {
+    assert_an_artist_write_reruns("D", [false, true, true]).await;
+}
+
+/// "B" sorts after the first window's row and before the second's start, which
+/// it moves, as it does the third's.
+#[tokio::test]
+async fn an_artist_written_before_a_window_reruns_it_since_its_start_moves() {
+    assert_an_artist_write_reruns("B", [false, true, true]).await;
+}
+
+/// "Z" sorts after every row, so only the window that reaches the list's end
+/// takes it.
+#[tokio::test]
+async fn an_artist_written_after_every_row_reruns_only_the_window_at_the_end() {
+    assert_an_artist_write_reruns("Z", [false, false, true]).await;
 }
 
 fn person_id(at: usize) -> String {
