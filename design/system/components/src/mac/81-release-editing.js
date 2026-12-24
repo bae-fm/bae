@@ -3,8 +3,15 @@
     var mac = P === MAC;
     // The release a folder holds, as the import pane shows it beside its cover: the title (`placeholder` when the draft has none yet, in secondary text), the artist, then the release lines: the edition line (`edition`), the copy line (`copy`) and the audio line (`audio`, written with plain spaces and hyphens, as VoiceOver speaks it; the component draws it with no-break ones, as the app does, and gives the plain words as the line's aria-label).
     function ImportReleaseSummary(props) {
+      var stack = useStackFit(), fit = stack.fit('title');
+      var title = props.placeholder ? 'Album title' : props.title;
+      var titleClass = cx('bae-m-isummary-title', props.placeholder && 'bae-muted');
       return h('div', { className: 'bae-m-isummary' },
-        h('div', { className: cx('bae-m-isummary-title', props.placeholder && 'bae-muted') }, props.placeholder ? 'Album title' : props.title),
+        // A title cut as CSS cuts it keeps a space before the ellipsis, which GPUI drops.
+        P.trimsEndCut
+          ? h('div', { ref: stack.ref, 'data-stack': true, className: titleClass },
+            h('span', { 'data-cut': 'tail', 'data-cut-trim': true, 'data-key': 'title', style: { display: 'block', overflow: 'hidden', whiteSpace: 'pre', width: fit ? fit.width : null } }, h(CutWords, { text: title, cut: fit && fit.cut })))
+          : h('div', { className: titleClass }, title),
         props.artist ? h('div', { className: 'bae-m-isummary-artist' }, props.artist) : null,
         props.edition ? h('div', { className: 'bae-m-isummary-facts' }, props.edition) : null,
         props.copy ? h('div', { className: 'bae-m-isummary-audio' }, props.copy) : null,
@@ -36,7 +43,7 @@
         h('button', { type: 'button', className: 'bae-plainbtn bae-m-ifl-tab' }, h(StatusChip, { tone: 'accent' }, props.tab || 'Found')),
         h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', className: 'bae-m-tertiary' }),
         h(Glyph, { set: P.glyphs, name: 'folder', size: 'medium', className: 'bae-muted', button: P.revealFolder }),
-        middleName(stack, props.folder, 'bae-strong bae-m-ifl-name'));
+        middleName(stack, props.folder, 'bae-strong bae-m-ifl-name', P.middleCutStart));
     }
     // Where an import goes, the local device or Cloud, as the person last chose. One stored choice, shown wherever Import is (the draft card, the bulk pane's Import row) and in Settings → Import, so changing it in one place changes it in all.
     function ImportDestination(props) { return h(P.PopUpButton, { label: 'Import to', value: props.to, off: props.off }); }
@@ -215,7 +222,7 @@
       var kind = props.kind || 'opens', opens = kind === 'opens' && !props.damaged;
       var stack = useStackFit(), name = stack.fit('name');
       return h(opens ? 'button' : 'div', { ref: stack.ref, 'data-stack': true, type: opens ? 'button' : null, className: cx(opens && 'bae-plainbtn', 'bae-m-ifile'), 'aria-label': opens ? props.name : null },
-        h('span', { className: 'bae-mono bae-m-ifile-name', 'data-cut': 'middle', 'data-key': 'name', style: name ? { width: name.width } : null }, h(CutWords, { text: props.name, cut: name && name.cut })),
+        h('span', { className: 'bae-mono bae-m-ifile-name', 'data-cut': 'middle', 'data-cut-start': P.middleCutStart, 'data-key': 'name', style: name ? { width: name.width } : null }, h(CutWords, { text: props.name, cut: name && name.cut })),
         props.damaged ? h('span', { className: 'bae-m-ifile-damaged' }, h(StatusGlyph, { tone: 'warning', set: P.glyphs, size: 'small', weight: 'semibold' }), props.damaged) : null,
         h('span', { 'aria-hidden': true }),
         kind === 'audio' && !props.damaged ? h(Glyph, { set: P.glyphs, name: 'play', size: 'chip', weight: 'bold', frame: [10, null], className: 'bae-muted bae-m-ifile-play', button: 'Play' }) : null,
@@ -246,7 +253,7 @@
     function ImportTrackRow(props) {
       var source = useStackFit();
       return h('div', { className: cx('bae-m-itable-row', 'bae-m-itable-track', props.playing && 'bae-m-itable-playing') },
-        h('span', { ref: source.ref, 'data-stack': true, className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: P.glyphs, name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : middleName(source, props.file, 'bae-mono')),
+        h('span', { ref: source.ref, 'data-stack': true, className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: P.glyphs, name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : middleName(source, props.file, 'bae-mono', P.middleCutStart)),
         h('span', { className: 'bae-num' }, props.position),
         h('span', { className: 'bae-m-itable-cell' }, h(P.InlineField, { label: 'Title', value: props.title, placeholder: 'Untitled' })),
         h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true, off: props.added })),
@@ -254,7 +261,7 @@
     }
     function OmittedFileName(props) {
       var stack = useStackFit();
-      return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-omitted-file' }, middleName(stack, props.name, 'bae-mono'));
+      return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-omitted-file' }, middleName(stack, props.name, 'bae-mono', P.middleCutStart));
     }
     function omittedAudioAdvice(count) {
       if (mac) {
@@ -276,7 +283,7 @@
     function ImportSheetCaption(props) {
       var stack = useStackFit(), bound = props.bound || 'Choose audio…';
       // A name draws as `stackFit` cuts it, and its whole text names it.
-      var name = function (key) { var f = stack.fit(key); return { 'data-cut': 'middle', 'data-key': key, style: { flex: 'none', overflow: 'hidden', whiteSpace: 'pre', width: f ? f.width : null } }; };
+      var name = function (key) { var f = stack.fit(key); return { 'data-cut': 'middle', 'data-cut-start': P.middleCutStart, 'data-key': key, style: { flex: 'none', overflow: 'hidden', whiteSpace: 'pre', width: f ? f.width : null } }; };
       var words = function (key, text) { var f = stack.fit(key); return h(CutWords, { text: text, cut: f && f.cut }); };
       return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-icue' },
         h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: P.glyphs, name: 'down', size: 'badge' })),

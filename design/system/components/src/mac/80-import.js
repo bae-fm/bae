@@ -173,7 +173,7 @@
       if (!text) return { cut: null, width: offer };
       var original = text.data;
       var segments = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(original), function (part) { return part.segment; });
-      var middle = el.getAttribute('data-cut') === 'middle';
+      var middle = el.getAttribute('data-cut') === 'middle', trim = el.hasAttribute('data-cut-trim');
       var words, width;
       var measured = function (run) {
         text.data = run;
@@ -201,16 +201,18 @@
           head--;
           tail++;
         }
-        words = segments.slice(0, head).join('') + '…' + segments.slice(segments.length - tail).join('');
+        var start = segments.slice(0, head).join('');
+        if (trim) start = start.replace(/[\s!-\/:-@\[-`{-~]+$/, '');
+        words = start + '…' + segments.slice(segments.length - tail).join('');
         width = measured(words);
         if (width <= offer) break;
       }
       text.data = original;
-      return { cut: words, width: width };
+      return { cut: words, width: share ? offer : width };
     };
     return { key: el.getAttribute('data-key'), width: whole, flex: whole, cut: cut };
   }
-  // A row of texts laid out as SwiftUI's HStack lays it out, for a board row whose app cuts its texts. The row (`data-stack`) offers its children the room its gaps leave, in turn, the least flexible first, each an equal share of what is left, and each takes what it needs of its share. A text (`data-cut`: `tail`, or `middle` for a file name) takes its whole width when it fits; otherwise AppKit cuts it to the most characters that fit with an ellipsis, at the end, or in the middle with half from each end and the end taking the odd one, and the text takes the width it then draws. A row inside the row (`data-stack`) takes what its own children take, and any other child keeps its own width.
+  // A row of texts laid out as SwiftUI's HStack lays it out, for a board row whose app cuts its texts. The row (`data-stack`) offers its children the room its gaps leave, in turn, the least flexible first, each an equal share of what is left, and each takes what it needs of its share. A text (`data-cut`: `tail`, or `middle` for a file name) takes its whole width when it fits; otherwise AppKit cuts it to the most characters that fit with an ellipsis, at the end, or in the middle with half from each end and the end taking the odd one, and the text takes the width it then draws. GPUI cuts two ways of its own: its middle cut (`data-cut-start`) keeps that share of the room at the start, and the text keeps the whole room, which GPUI's layout gives its box before it cuts; its end cut (`data-cut-trim`) drops the spaces and punctuation before the ellipsis. A row inside the row (`data-stack`) takes what its own children take, and any other child keeps its own width.
   // `fit(key)` gives the text whose `data-key` is key its width and the cut words to draw, nil while the row draws every text whole to measure it: at first, and again once the page's fonts load.
   function useStackFit() {
     var row = React.useRef(null), fit = React.useState(null);
