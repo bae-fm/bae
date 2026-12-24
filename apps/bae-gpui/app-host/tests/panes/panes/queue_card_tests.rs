@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState};
 use bae_gpui_fake_core::fake_current_track;
-use gpui::TestAppContext;
+use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::queue_window::{entries, QueueWindow};
 
@@ -26,6 +26,23 @@ async fn the_cards_pause_pauses_and_goes_nowhere(_cx: &mut TestAppContext) {
     queue.press("Pause");
     assert_eq!(queue.window.calls("pause").len(), 1);
     assert_eq!(queue.went.get(), 0);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_right_click_on_the_card_opens_the_tracks_menu(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(Vec::new(), None).await;
+    queue.plays("Current song");
+    let at = queue.button("Go to now playing").expect("the card shows");
+    let visual = &mut queue.window.input.visual;
+    visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+    visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    queue.settle();
+    let words = queue.words();
+    assert!(words.contains(&"Play next".into()), "{words:?}");
+    assert_eq!(queue.went.get(), 0);
+    queue.window.input.shortcut("escape");
+    queue.settle();
     queue.finish();
 }
 

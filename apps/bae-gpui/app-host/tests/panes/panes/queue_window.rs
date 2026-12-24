@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackSourceKind,
     BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
+    BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -21,33 +22,51 @@ use bae_gpui_fake_core::{
     fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
     FakeLibrary, FakeOutputs,
 };
-use bae_gpui_library_kit::QueueActions;
+use bae_gpui_library_kit::{QueueActions, TrackDrag};
 use bae_gpui_playback_panes::GpuiPlaybackQueue;
+use bae_gpui_services::{app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
-    MouseButton, ParentElement, Pixels, Point, Render, Styled, Window, WindowAppearance,
+    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
+    StatefulInteractiveElement, Styled, Window, WindowAppearance,
 };
 
 use crate::{
     component_window::ComponentWindow, test_strings::english, track_actions::TrackActionsFixture,
 };
 
+/// The tracks that are dragged in from elsewhere.
+const ELSEWHERE: [&str; 2] = ["x", "y"];
+
 type Queue = GpuiPlaybackQueue<FakeAppHandle, FakeOutputs, FakeAlbumCommands, FakeImages>;
 
-/// The window's root: the queue under the window's stack of menus.
+/// The window's root: the queue under the window's stack of menus, and two
+/// tracks to drag into the queue from elsewhere.
 pub(super) struct Pane {
     root: FocusHandle,
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     queue: Option<Entity<Queue>>,
+    tracks: Option<TrackDrag>,
 }
 
 impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let pane = div().size_full().children(self.queue.clone());
-        let content = div().size_full().relative().child(pane).child(self.stack.clone());
+        let tracks = self.tracks.clone().map(|tracks| {
+            div()
+                .id("tracks-elsewhere")
+                .debug_selector(|| "tracks-elsewhere".into())
+                .absolute()
+                .bottom_0()
+                .right_0()
+                .size(px(30.))
+                .on_drag(tracks, |_, _, _, cx| cx.new(|_| gpui::Empty))
+        });
+        let content =
+            div().size_full().relative().child(pane).children(tracks).child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
@@ -58,6 +77,8 @@ pub(super) struct QueueWindow {
     pub store: Entity<PlaybackStore>,
     /// How many times the card asked to go to the playing track.
     pub went: Rc<Cell<usize>>,
+    /// The alert that shows a failed call's error.
+    pub alert: Entity<AppErrorAlert>,
 }
 
 /// The playing state of a track titled `title`.
@@ -112,6 +133,15 @@ impl QueueWindow {
         up_next: Vec<BridgeQueueEntry>,
         upcoming: Option<Vec<BridgeQueueEntry>>,
     ) -> Self {
+        Self::open_with(up_next, upcoming, |_| {}).await
+    }
+
+    /// [`Self::open`] over the fake library as `change` leaves it.
+    pub(super) async fn open_with(
+        up_next: Vec<BridgeQueueEntry>,
+        upcoming: Option<Vec<BridgeQueueEntry>>,
+        change: impl FnOnce(&mut FakeLibrary),
+    ) -> Self {
         let window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             cx.set_reduce_motion(true);
@@ -124,7 +154,7 @@ impl QueueWindow {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            Pane { root, stack, theme, queue: None }
+            Pane { root, stack, theme, queue: None, tracks: None }
         })
         .await;
         let mut fake = FakeLibrary::new("queue");
@@ -134,6 +164,8 @@ impl QueueWindow {
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
         let has_context = upcoming.is_some();
         fake.upcoming = upcoming;
+        fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
+        change(&mut fake);
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let host = window.app.host.clone();
@@ -166,6 +198,7 @@ impl QueueWindow {
                         actions.unanswered.clone(),
                     ));
                     let store = actions.playback_store.clone();
+                    let alert = actions.alert.clone();
                     let images = ImageStore::new(images, cx.background_executor().clone());
                     let now: LineNow = Rc::new(|| 0);
                     let report = Rc::new(|bug: &str| panic!("{bug}"));
@@ -181,14 +214,18 @@ impl QueueWindow {
                             cx,
                         )
                     }));
+                    let tracks = ELSEWHERE.map(str::to_owned).to_vec();
+                    pane.tracks =
+                        TrackDragPayload::new(&actions.drags, tracks, BridgeTrackList::Release)
+                            .map(Rc::new);
                     pane.root.focus(window, cx);
                     cx.notify();
-                    *shown.borrow_mut() = Some(store);
+                    *shown.borrow_mut() = Some((store, alert));
                 })
             })
             .unwrap();
-        let store = made.borrow_mut().take().expect("the queue was made");
-        let mut queue = Self { window, store, went };
+        let (store, alert) = made.borrow_mut().take().expect("the queue was made");
+        let mut queue = Self { window, store, went, alert };
         queue.status(up_next, has_context);
         queue
     }
@@ -291,6 +328,21 @@ impl QueueWindow {
         visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
         self.settle();
         end
+    }
+
+    /// Drag the tracks from elsewhere to `end` and let go.
+    pub(super) fn drop_tracks(&mut self, end: Point<Pixels>) {
+        let visual = &mut self.window.input.visual;
+        let start = visual.debug_bounds("tracks-elsewhere").expect("the tracks show").center();
+        visual.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(
+            start - point(px(8.), px(0.)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+        self.settle();
+        self.release(end);
     }
 
     pub(super) fn release(&mut self, at: Point<Pixels>) {
