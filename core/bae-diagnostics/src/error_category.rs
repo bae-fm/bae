@@ -288,9 +288,10 @@ pub fn creation_category(error: &coven::StoreCreationError) -> C {
             | coven::CovenError::Bug(_),
         ) => C::Internal,
         E::Store(coven::CovenError::DeviceLocked { .. }) | E::DeviceLocked { .. } => {
-            // bae chooses no file protection class, so coven can't find the
-            // device lock keeping a store's files closed: a DeviceLocked means
-            // coven or bae went wrong.
+            // coven reports DeviceLocked only for what the device lock closes:
+            // files of Apple's Complete or CompleteUnlessOpen class. bae gives
+            // its files CompleteUntilFirstUserAuthentication on the iPhone and
+            // chooses no class elsewhere, so coven or bae went wrong.
             C::Internal
         }
         E::Store(error) => database_category(error),
@@ -353,9 +354,10 @@ pub fn bootstrap_category(error: &coven::BootstrapError) -> C {
             | coven::CovenError::Bug(_),
         ) => C::Internal,
         E::Store(coven::CovenError::DeviceLocked { .. }) | E::DeviceLocked { .. } => {
-            // bae chooses no file protection class, so coven can't find the
-            // device lock keeping a store's files closed: a DeviceLocked means
-            // coven or bae went wrong.
+            // coven reports DeviceLocked only for what the device lock closes:
+            // files of Apple's Complete or CompleteUnlessOpen class. bae gives
+            // its files CompleteUntilFirstUserAuthentication on the iPhone and
+            // chooses no class elsewhere, so coven or bae went wrong.
             C::Internal
         }
         E::Store(error) => database_category(error),
@@ -434,8 +436,9 @@ fn file_change_category(error: &coven::FileError) -> C {
             C::Storage(coven::StorageFailure::File)
         }
         E::Cleanup { operation, .. } => file_change_category(operation),
-        // bae chooses no file protection class, the runtime is shutting down
-        // under the work, or the work panicked.
+        // bae gives no file a class the device lock closes (see
+        // `creation_category`), the runtime is shutting down under the work,
+        // or the work panicked.
         E::DeviceLocked { .. } | E::Shutdown(_) | E::Bug(_) => C::Internal,
     }
 }
@@ -484,9 +487,8 @@ fn write_category(error: &coven::CovenError) -> C {
         // Only opening reads coven's build, and a binary linked without a
         // build id is the app's packaging.
         E::BuildIdentity(_) => C::Internal,
-        // bae chooses no file protection class, so coven can't find the
-        // device lock keeping a store's files closed: a DeviceLocked means
-        // coven or bae went wrong.
+        // bae gives no file a class the device lock closes (see
+        // `creation_category`), so coven or bae went wrong.
         E::DeviceLocked { .. } => C::Internal,
     }
 }

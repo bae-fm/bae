@@ -8481,6 +8481,13 @@ for a storage setup or for adding a device, that rule holds instead.
 bae keeps its own directory, `~/.bae` under the person's home, and registers
 each library there by id.
 
+On the iPhone, bae gives the files in each library's directory Apple's file
+protection class *complete until first user authentication*, and does not rely
+on Apple's default, which is the same class today. Once the person has unlocked
+the iPhone after a restart, bae can read and write these files while the iPhone
+is locked, whatever Apple's default becomes, so playing and syncing while the
+iPhone is locked do not depend on that default.
+
 Creating a library registers this device under the device name the person
 gives it and gives the creator their profile, under the name they typed, in
 the same step (§5.4). Given no library name, bae names the library itself. A

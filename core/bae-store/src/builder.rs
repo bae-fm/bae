@@ -15,5 +15,11 @@ pub fn store_builder(
     clock: coven::ClockRef,
     ids: coven::IdSourceRef,
 ) -> coven::CovenBuilder {
-    installation.builder().clock(clock).id_source(ids)
+    let builder = installation.builder().clock(clock).id_source(ids);
+    // Apple's default for an app's files, stated so that they stay readable
+    // and writable while the phone is locked, whatever the default becomes.
+    #[cfg(target_os = "ios")]
+    let builder =
+        builder.file_protection(coven::FileProtection::CompleteUntilFirstUserAuthentication);
+    builder
 }
