@@ -1,6 +1,6 @@
 use std::{future::Future, sync::Arc};
 
-use bae_bridge_playback::{BridgePlayback, BridgeRepeatMode};
+use bae_bridge_playback::{BridgePlayback, BridgePlaybackValueState, BridgeRepeatMode};
 use bae_bridge_shared::{BridgePlayOutcome, BridgeTrackList};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeLoudness, BridgePlaylists, BridgeSettings, BridgeSidePauseCountdown,
@@ -83,13 +83,13 @@ pub trait Playback: Send + Sync + 'static {
         self: Arc<Self>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
 
-    /// Send the transport command that brings playback to the wanted state: resume to play,
-    /// else pause.
-    fn set_playing(&self, playing: bool) {
-        if playing {
-            self.resume();
-        } else {
-            self.pause();
+    /// Send the transport command that brings `now_playing` to the wanted state: resume to
+    /// play, else pause, and nothing while stopped, where a resume would still end a file preview.
+    fn set_playing(&self, now_playing: &BridgePlaybackValueState, playing: bool) {
+        match now_playing {
+            BridgePlaybackValueState::Stopped => {}
+            _ if playing => self.resume(),
+            _ => self.pause(),
         }
     }
 

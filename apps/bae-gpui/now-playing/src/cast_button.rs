@@ -103,6 +103,8 @@ impl<C: Cast> CastButton<C> {
     fn new(controls: CastControls<C>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(controls.store.status(), |_, _, cx| cx.notify()).detach();
         cx.observe(&controls.start, |_, _, cx| cx.notify()).detach();
+        cx.observe(&controls.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&controls.strings, |_, _, cx| cx.notify()).detach();
         cx.on_release_in(window, |button, window, cx| {
             if let Some(picker) = button.picker.take() {
                 button.controls.stack.update(cx, |stack, cx| stack.withdraw(picker, window, cx));

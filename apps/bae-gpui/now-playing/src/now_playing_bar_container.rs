@@ -11,14 +11,14 @@ use bae_gpui_bae_kit_services::{
     Cast, CastStore, ImageCore, ImageStore, Playback, PlaybackStore, Queue,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
 use bae_gpui_services::{
     now_playing_navigation_action::NowPlayingNavigationAction,
     ui_store::{self, UiStore},
 };
 use gpui::{
-    div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    StyleRefinement, Styled, Window, WindowId,
+    px, App, AppContext, Context, Entity, IntoElement, Pixels, Render, StyleRefinement, Styled,
+    Window, WindowId,
 };
 
 use crate::{
@@ -26,7 +26,7 @@ use crate::{
     queue_button::{DropOnQueue, GpuiQueueButton},
     track_button::{PlayingTrackMenu, TrackButton},
     transport_controls::{TransportActions, TransportControls},
-    volume_slider::{receiver_volume_line, volume_controls_width},
+    volume_slider::volume_controls_width,
     CastControls, GpuiCastButton, GpuiPlaybackProgress, GpuiVolumeSlider,
 };
 
@@ -38,8 +38,12 @@ const SEEK_HEIGHT: Pixels = px(20.);
 #[derive(PartialEq)]
 struct Shown {
     casting_enabled: bool,
-    /// The receiver playback is on when it takes no volume from bae.
-    receiver_without_volume: Option<String>,
+    /// Whether playback is on a receiver that takes no volume from bae, whose line is as wide
+    /// as its name.
+    volume_on_receiver: bool,
+    /// Whether the read of playback failed, whose notice in the track's place is as tall as
+    /// its words.
+    read_failed: bool,
 }
 
 pub struct GpuiNowPlayingBarContainer<P: Playback, C: Cast, H: ImageCore> {
@@ -51,8 +55,8 @@ pub struct GpuiNowPlayingBarContainer<P: Playback, C: Cast, H: ImageCore> {
     cast: CastControls<C>,
     cast_store: CastStore,
     config: Entity<BridgeConfig>,
+    store: Entity<PlaybackStore>,
     shown: Shown,
-    strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
 }
 
@@ -77,14 +81,16 @@ impl Calls {
 }
 
 impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
-    /// The bar over the stores it reads and the services it calls. `cast` is the Play on
-    /// control's sources, `track_menu` adds the playing track's menu to its button,
+    /// The bar over the stores it reads and the services it calls. `stack` is the window's,
+    /// `cast` is the Play on control's sources, `track_menu` adds the playing track's menu to its
+    /// button,
     /// `on_drop_on_queue` queues what was dropped on the Queue button, and `now` is the time the
     /// seek bar's lines are read at.
     pub fn new<Q: Queue>(
         store: Entity<PlaybackStore>,
         config: Entity<BridgeConfig>,
         ui: Entity<UiStore>,
+        stack: Entity<Presentations>,
         cast_store: CastStore,
         cast: CastControls<C>,
         images: ImageStore<H>,
@@ -115,20 +121,26 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                 bugs.clone(),
             );
             let window = calls.window;
-            let open: WindowAction = Rc::new(move |_, cx| navigation.perform(window, cx));
+            // A removed track still plays, and has no album to open.
+            let open: WindowAction = Rc::new(move |_, cx| {
+                if navigation.is_enabled(cx) {
+                    navigation.perform(window, cx);
+                }
+            });
             cx.new(|cx| {
                 TrackButton::new(
                     store.clone(),
                     images,
                     track_menu,
                     open,
+                    stack,
                     strings.clone(),
                     theme.clone(),
                     cx,
                 )
             })
         };
-        let actions = transport_actions(&playback, queue, &calls);
+        let actions = transport_actions(&store, &playback, queue, &calls);
         let transport = cx.new(|cx| {
             TransportControls::new(store.clone(), actions, strings.clone(), theme.clone(), cx)
         });
@@ -180,9 +192,10 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
 
         cx.observe(&config, |bar, _, cx| bar.follow(cx)).detach();
         cx.observe(cast_store.status(), |bar, _, cx| bar.follow(cx)).detach();
+        let failure = store.read(cx).values_read_failure().clone();
+        cx.observe(&failure, |bar, _, cx| bar.follow(cx)).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-        let shown = Shown::read(&config, &cast_store, cx);
+        let shown = Shown::read(&config, &cast_store, &store, cx);
         Self {
             track,
             transport,
@@ -192,14 +205,14 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
             cast,
             cast_store,
             config,
+            store,
             shown,
-            strings,
             theme,
         }
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        let shown = Shown::read(&self.config, &self.cast_store, cx);
+        let shown = Shown::read(&self.config, &self.cast_store, &self.store, cx);
         if self.shown != shown {
             self.shown = shown;
             cx.notify();
@@ -208,15 +221,22 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
 }
 
 impl Shown {
-    fn read(config: &Entity<BridgeConfig>, cast: &CastStore, cx: &App) -> Self {
+    fn read(
+        config: &Entity<BridgeConfig>,
+        cast: &CastStore,
+        store: &Entity<PlaybackStore>,
+        cx: &App,
+    ) -> Self {
         Self {
+            read_failed: store.read(cx).values_read_failure().read(cx).is_some(),
             casting_enabled: config.read(cx).cast_enabled,
-            receiver_without_volume: cast.receiver_without_volume(cx).map(str::to_owned),
+            volume_on_receiver: cast.receiver_without_volume(cx).is_some(),
         }
     }
 }
 
 fn transport_actions<P: Playback, Q: Queue>(
+    store: &Entity<PlaybackStore>,
     playback: &Arc<P>,
     queue: Arc<Q>,
     calls: &Calls,
@@ -224,8 +244,11 @@ fn transport_actions<P: Playback, Q: Queue>(
     let (playing, next, previous, repeat) =
         (playback.clone(), playback.clone(), playback.clone(), playback.clone());
     let (shuffle_calls, repeat_calls) = (calls.clone(), calls.clone());
+    let store = store.clone();
     TransportActions {
-        on_set_playing: Rc::new(move |wanted, _, _| playing.set_playing(wanted)),
+        on_set_playing: Rc::new(move |wanted, _, cx| {
+            playing.set_playing(store.read(cx).now_playing().read(cx), wanted)
+        }),
         on_next: Rc::new(move |_, _| next.next_track()),
         on_previous: Rc::new(move |_, _| previous.previous_track()),
         on_set_shuffle: Rc::new(move |on, _, cx| {
@@ -248,13 +271,10 @@ impl<P: Playback, C: Cast, H: ImageCore> Render for GpuiNowPlayingBarContainer<P
             .shown
             .casting_enabled
             .then(|| GpuiCastButton::new(self.cast.clone()).into_any_element());
-        let volume = match &self.shown.receiver_without_volume {
-            Some(name) => div()
-                .flex_none()
-                .child(receiver_volume_line(name, theme, self.strings.read(cx), cx))
-                .into_any_element(),
-            None => self
-                .volume
+        let volume = if self.shown.volume_on_receiver {
+            self.volume.clone().into_any_element()
+        } else {
+            self.volume
                 .clone()
                 .cached(
                     StyleRefinement::default()
@@ -262,14 +282,18 @@ impl<P: Playback, C: Cast, H: ImageCore> Render for GpuiNowPlayingBarContainer<P
                         .w(volume_controls_width())
                         .h(ThemeSize::HIT_TARGET),
                 )
-                .into_any_element(),
+                .into_any_element()
         };
-        GpuiNowPlayingBar {
-            track: self
-                .track
+        let track = if self.shown.read_failed {
+            self.track.clone().into_any_element()
+        } else {
+            self.track
                 .clone()
                 .cached(StyleRefinement::default().w_full().h(ThemeSize::BAR_ARTWORK))
-                .into_any_element(),
+                .into_any_element()
+        };
+        GpuiNowPlayingBar {
+            track,
             transport: self
                 .transport
                 .clone()

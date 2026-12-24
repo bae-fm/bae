@@ -1,24 +1,13 @@
 use bae_gpui_app_host::now_playing_window::{
     line_of_track, paused_track, playback_values, playing_track, BarSetup, BarWindow, PLAYING_TRACK,
 };
-use bae_gpui_bae_kit::{BridgeAlbumDetailRequest, BridgePlaybackValueState};
-use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_fake_core::RecordedCall;
+use bae_gpui_bae_kit::{
+    BridgeAlbumDetailRequest, BridgeNowPlayingDisplay, BridgePlaybackValueState,
+};
+use bae_gpui_fake_core::{fake_current_track, RecordedCall};
 use bae_gpui_services::ui_store::MainSection;
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{point, Modifiers, MouseButton, TestAppContext};
-
-/// The words the window paints, and each control's name.
-fn shown(stage: &mut BarWindow) -> (Vec<String>, Vec<String>) {
-    let (mut words, mut controls) = (Vec::new(), Vec::new());
-    for (semantics, _) in stage.input().painted_semantics() {
-        match semantics.role {
-            Role::Text => words.extend(semantics.label),
-            _ => controls.extend(semantics.label),
-        }
-    }
-    (words, controls)
-}
 
 /// The name of the button of the playing track `id`, which says what the bar shows of it.
 fn playing_button(id: &str) -> String {
@@ -63,9 +52,9 @@ async fn play_or_pause(
 ) {
     let mut stage = BarWindow::open(BarSetup { state: from, ..Default::default() }).await;
     press(&mut stage, "play-pause", call, Answer { state: Some(to), line: None });
-    let (_, controls) = shown(&mut stage);
-    assert!(controls.contains(&playing_button(PLAYING_TRACK)), "{controls:?}");
-    assert!(controls.iter().any(|name| name == then), "{controls:?}");
+    let shown = stage.shown();
+    assert!(shown.has(&playing_button(PLAYING_TRACK)), "{shown:?}");
+    assert!(shown.has(then), "{shown:?}");
     stage.finish();
 }
 
@@ -82,13 +71,12 @@ async fn pause_shows_play(_cx: &mut TestAppContext) {
 
 /// Press `button` near the start of a track, and check that the bar shows `to`, from its start.
 async fn step(button: &'static str, call: &str, to: &'static str) {
-    let mut stage =
-        BarWindow::open(BarSetup { position_ms: Some(1_000), ..Default::default() }).await;
+    let mut stage = BarWindow::open(BarSetup { position_ms: 1_000, ..Default::default() }).await;
     let answer = Answer { state: Some(paused_track(to)), line: Some((to, 0, 0)) };
     press(&mut stage, button, call, answer);
-    let (words, controls) = shown(&mut stage);
-    assert!(controls.contains(&playing_button(to)), "{controls:?}");
-    assert!(words.iter().any(|words| words == "0:00"), "{words:?}");
+    let shown = stage.shown();
+    assert!(shown.has(&playing_button(to)), "{shown:?}");
+    assert!(shown.words.iter().any(|words| words == "0:00"), "{shown:?}");
     stage.finish();
 }
 
@@ -105,14 +93,14 @@ async fn previous_near_start_shows_preceding_track(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn previous_restarts_the_track(_cx: &mut TestAppContext) {
     let mut stage = BarWindow::open(BarSetup::default()).await;
-    let (words, _) = shown(&mut stage);
-    assert!(words.iter().any(|words| words == "0:05"), "{words:?}");
+    let shown = stage.shown();
+    assert!(shown.words.iter().any(|words| words == "0:05"), "{shown:?}");
     let answer = Answer { state: None, line: Some((PLAYING_TRACK, 0, 0)) };
     press(&mut stage, "previous", "previous_track", answer);
-    let (words, controls) = shown(&mut stage);
-    assert!(controls.contains(&playing_button(PLAYING_TRACK)), "{controls:?}");
-    assert!(words.iter().any(|words| words == "0:00"), "{words:?}");
-    assert!(controls.iter().any(|name| name == "Play"), "{controls:?}");
+    let shown = stage.shown();
+    assert!(shown.has(&playing_button(PLAYING_TRACK)), "{shown:?}");
+    assert!(shown.words.iter().any(|words| words == "0:00"), "{shown:?}");
+    assert!(shown.has("Play"), "{shown:?}");
     stage.finish();
 }
 
@@ -143,8 +131,8 @@ async fn seek_shows_the_dropped_position(_cx: &mut TestAppContext) {
         timeline.owe(Ok(line_of_track(PLAYING_TRACK, 90_000, 1)));
         assert!(reads.hand_on("subscribe_playback_timeline"));
     });
-    let (words, _) = shown(&mut stage);
-    assert!(words.iter().any(|words| words == "1:30"), "{words:?}");
+    let shown = stage.shown();
+    assert!(shown.words.iter().any(|words| words == "1:30"), "{shown:?}");
     stage.finish();
 }
 
@@ -156,8 +144,8 @@ async fn go_to_now_playing_reveals_track(_cx: &mut TestAppContext) {
         assert_eq!(ui.read(cx).album_request(), None);
         ui.update(cx, |ui, cx| ui.switch_section(MainSection::Importing, cx));
     });
-    let (_, controls) = shown(&mut stage);
-    assert!(controls.contains(&playing_button(PLAYING_TRACK)), "{controls:?}");
+    let shown = stage.shown();
+    assert!(shown.has(&playing_button(PLAYING_TRACK)), "{shown:?}");
 
     stage.window.input("Press the playing track", |window| window.click("now-playing-track"));
 
@@ -174,5 +162,57 @@ async fn go_to_now_playing_reveals_track(_cx: &mut TestAppContext) {
         );
     });
     assert_eq!(stage.calls.calls(), []);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn play_with_no_track_asks_core_nothing(_cx: &mut TestAppContext) {
+    let state = BridgePlaybackValueState::Stopped;
+    let mut stage = BarWindow::open(BarSetup { state, ..Default::default() }).await;
+    let input = &mut stage.window.input;
+    stage.window.app.counted(answered_input("play-pause", 0), move |_| input.click("play-pause"));
+    assert_eq!(stage.calls.calls(), []);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_press_on_a_removed_track_does_nothing(_cx: &mut TestAppContext) {
+    let mut track = fake_current_track(PLAYING_TRACK);
+    track.display = BridgeNowPlayingDisplay::Removed;
+    let state = BridgePlaybackValueState::Playing { track };
+    let mut stage = BarWindow::open(BarSetup { state, ..Default::default() }).await;
+    let ui = stage.ui.clone();
+    stage
+        .window
+        .app
+        .cx
+        .update(|cx| ui.update(cx, |ui, cx| ui.switch_section(MainSection::Importing, cx)));
+    let shown = stage.shown();
+    assert!(shown.has("Removed from library"), "{shown:?}");
+
+    let input = &mut stage.window.input;
+    let budget = answered_input("now-playing-track", 0);
+    stage.window.app.counted(budget, move |_| input.click("now-playing-track"));
+
+    stage.window.app.cx.update(|cx| {
+        assert_eq!(ui.read(cx).active_section(), MainSection::Importing);
+        assert_eq!(ui.read(cx).album_request(), None);
+    });
+    assert_eq!(stage.bugs.reports(), []);
+    assert_eq!(stage.window.shown_error(&stage.alert), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_queue_button_opens_and_closes_the_side_pane(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    let ui = stage.ui.clone();
+    assert!(!stage.window.app.cx.update(|cx| ui.read(cx).side_pane().0));
+    for opens in [true, false] {
+        let input = &mut stage.window.input;
+        let budget = answered_input("queue", 0);
+        stage.window.app.counted(budget, move |_| input.click("queue"));
+        assert_eq!(stage.window.app.cx.update(|cx| ui.read(cx).side_pane().0), opens);
+    }
     stage.finish();
 }

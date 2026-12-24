@@ -185,6 +185,18 @@ pub struct Shown {
 }
 
 impl Shown {
+    /// What `window` shows now.
+    pub fn painted(window: &mut HarnessWindow) -> Self {
+        let mut shown = Self::default();
+        for (semantics, _) in window.painted_semantics() {
+            match semantics.role {
+                Role::Text => shown.words.extend(semantics.label),
+                _ => shown.controls.extend(semantics.label.map(|label| (label, semantics.value))),
+            }
+        }
+        shown
+    }
+
     pub fn percent(&self, name: &str) -> &str {
         self.controls
             .iter()
@@ -360,13 +372,7 @@ impl<View: Render> ViewStage<View> {
     /// What the window shows. Reading it draws once, which no later check counts.
     pub fn shown(&mut self) -> Shown {
         self.cx.run_until_parked();
-        let mut shown = Shown::default();
-        for (semantics, _) in self.window.painted_semantics() {
-            match semantics.role {
-                Role::Text => shown.words.extend(semantics.label),
-                _ => shown.controls.extend(semantics.label.map(|label| (label, semantics.value))),
-            }
-        }
+        let shown = Shown::painted(&mut self.window);
         self.work.take();
         shown
     }

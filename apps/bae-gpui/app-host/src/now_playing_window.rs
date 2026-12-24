@@ -4,6 +4,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeConfig, BridgeError, BridgePlaybackPauseReason, BridgePlaybackTimeline,
     BridgePlaybackValueState, BridgePlaybackValues, BridgeQueueStatus, BridgeRemotePlayback,
@@ -27,8 +28,8 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, StatefulInteractiveElement, Styled, Window,
+    div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -36,6 +37,7 @@ use crate::{
     followed_stores::{follow_playback, stopped_sources, Followed},
     test_strings::english,
     track_actions::TrackActionsFixture,
+    view_stage::Shown,
     FakeApp,
 };
 
@@ -88,8 +90,10 @@ impl Render for BarHost {
 pub struct BarSetup {
     /// What playback is doing at the first read.
     pub state: BridgePlaybackValueState,
-    /// Where the playing track is; `None` until the track reports a position.
-    pub position_ms: Option<i64>,
+    /// Where the playing track is.
+    pub position_ms: i64,
+    /// The repeat mode of the first queue status.
+    pub repeat_mode: BridgeRepeatMode,
     pub casting_enabled: bool,
     /// What playback answers each write with.
     pub write: Result<(), BridgeError>,
@@ -101,7 +105,8 @@ impl Default for BarSetup {
     fn default() -> Self {
         Self {
             state: paused_track(PLAYING_TRACK),
-            position_ms: Some(5_000),
+            position_ms: 5_000,
+            repeat_mode: BridgeRepeatMode::Off,
             casting_enabled: true,
             write: Ok(()),
             library: |_| {},
@@ -133,6 +138,19 @@ pub fn playback_values(state: BridgePlaybackValueState) -> BridgePlaybackValues 
     }
 }
 
+/// Core's queue status with `shuffled` and `repeat_mode`, over an empty queue.
+pub fn queue_status_of(shuffled: bool, repeat_mode: BridgeRepeatMode) -> BridgeQueueStatus {
+    BridgeQueueStatus {
+        context: None,
+        shuffled,
+        repeat_mode,
+        has_next: true,
+        has_previous: true,
+        up_next_count: 0,
+        is_empty: true,
+    }
+}
+
 /// The line of the track `id`, standing at `position_ms` of its three minutes.
 pub fn line_of_track(id: &str, position_ms: i64, seeks: u64) -> BridgePlaybackTimeline {
     BridgePlaybackTimeline {
@@ -160,7 +178,7 @@ pub struct BarWindow {
     pub queue_status: Arc<PullQueue<BridgeQueueStatus>>,
     pub timeline: Arc<PullQueue<BridgePlaybackTimeline>>,
     pub store: Entity<PlaybackStore>,
-    pub config: Entity<BridgeConfig>,
+    pub strings: Entity<Strings>,
     pub cast: CastStore,
     pub ui: Entity<UiStore>,
     pub alert: Entity<AppErrorAlert>,
@@ -173,26 +191,15 @@ pub struct BarWindow {
 
 impl BarWindow {
     pub async fn open(setup: BarSetup) -> Self {
-        let BarSetup { state, position_ms, casting_enabled, write, library } = setup;
+        let BarSetup { state, position_ms, repeat_mode, casting_enabled, write, library } = setup;
         let calls = OwedAnswers::default();
         let reads = OwedAnswers::default();
         let values = PullQueue::new(&reads, "subscribe_playback_values");
         values.owe(Ok(playback_values(state.clone())));
         let queue_status = PullQueue::new(&reads, "subscribe_queue_status");
-        queue_status.owe(Ok(BridgeQueueStatus {
-            context: None,
-            shuffled: false,
-            repeat_mode: BridgeRepeatMode::Off,
-            has_next: true,
-            has_previous: true,
-            up_next_count: 0,
-            is_empty: true,
-        }));
+        queue_status.owe(Ok(queue_status_of(false, repeat_mode)));
         let timeline = PullQueue::new(&reads, "subscribe_playback_timeline");
-        timeline.owe(Ok(match position_ms {
-            Some(position_ms) => line_of_track(PLAYING_TRACK, position_ms, 0),
-            None => BridgePlaybackTimeline { library: None, preview: None },
-        }));
+        timeline.owe(Ok(line_of_track(PLAYING_TRACK, position_ms, 0)));
         let sources = PlaybackSources {
             values: PulledValues::map(values.clone(), std::convert::identity),
             queue_status: PulledValues::map(queue_status.clone(), std::convert::identity),
@@ -275,11 +282,13 @@ impl BarWindow {
                 Arc::new(FakePlayback { line: commands.clone(), write: Some(write), play: None });
             let queue =
                 Arc::new(FakeQueue { line: commands, edit: Some(Ok(())), ..Default::default() });
+            let bar_strings = strings.clone();
             let bar = cx.new(|cx| {
                 Bar::new(
                     store.clone(),
-                    config.clone(),
+                    config,
                     library.ui.clone(),
+                    stack.clone(),
                     cast_store,
                     cast,
                     images,
@@ -294,7 +303,7 @@ impl BarWindow {
                         queue_actions.add_dropped(&dropped, window, cx)
                     }),
                     Rc::new(|| NOW),
-                    strings,
+                    bar_strings,
                     theme,
                     window,
                     cx,
@@ -302,7 +311,7 @@ impl BarWindow {
             });
             parts.replace(Some((
                 store,
-                config,
+                strings,
                 followed.stores.cast.clone(),
                 library.ui,
                 library.alert,
@@ -311,13 +320,17 @@ impl BarWindow {
             BarHost { bar, stack, root, _followed: followed, albums: None }
         })
         .await;
+        let mut window = window;
+        // The main window's minimum width.
+        window.input.resize(size(px(900.), px(600.)));
+        window.app.settle().expect("the window settles");
         for read in
             ["subscribe_playback_values", "subscribe_queue_status", "subscribe_playback_timeline"]
         {
             assert!(reads.hand_on(read), "{read} owes its first answer");
             window.app.settle().expect("the window settles");
         }
-        let (store, config, cast, ui, alert, drags) =
+        let (store, strings, cast, ui, alert, drags) =
             made.take().expect("the window made its parts");
         Self {
             window,
@@ -327,7 +340,7 @@ impl BarWindow {
             queue_status,
             timeline,
             store,
-            config,
+            strings,
             cast,
             ui,
             alert,
@@ -356,6 +369,36 @@ impl BarWindow {
             host.albums = Some(Rc::new(albums));
             cx.notify();
         });
+    }
+
+    /// What the window shows.
+    pub fn shown(&mut self) -> Shown {
+        Shown::painted(&mut self.window.input)
+    }
+
+    /// The window's accessibility nodes of `role`, as each one's name and value.
+    pub fn accessible(&mut self, role: &str) -> Vec<(String, Option<String>)> {
+        self.window.input.activate_accessibility();
+        self.window.app.settle().expect("the window settles");
+        let tree = self.window.input.tree();
+        tree["nodes"]
+            .as_object()
+            .expect("GPUI reports nodes")
+            .values()
+            .filter(|node| node["aria"]["role"] == role)
+            .map(|node| {
+                let name = node["aria"]["label"].as_str().expect("the node has a name").to_owned();
+                (name, node["aria"]["value"].as_str().map(str::to_owned))
+            })
+            .collect()
+    }
+
+    /// The middle of the control named `name`, where a test presses it.
+    pub fn middle_of(&mut self, name: &str) -> Point<Pixels> {
+        let painted = self.window.input.painted_semantics();
+        let named = painted.iter().find(|(semantics, _)| semantics.label.as_deref() == Some(name));
+        let (_, bounds) = named.unwrap_or_else(|| panic!("no control is named {name}"));
+        bounds.center()
     }
 
     /// The window's content to click and press in.

@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, SidePauseWords},
+    bridge_words::{BridgeText, LocalizedFailure, SidePauseWords, StatusTone},
     strings::Strings,
     text,
     theme::{
@@ -18,12 +18,13 @@ use bae_gpui_bae_kit_views::{
     control::{Control, ControlView},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiErrorLine, WindowAction,
+    AnchorBounds, GpuiNotice, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, ArtworkShadow};
 use gpui::{
-    div, prelude::FluentBuilder, App, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Render, Role, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Render, Role, SharedString, Styled, Window,
 };
 
 /// Adds the playing track's menu to the button; the track is `None` once the library no longer
@@ -32,7 +33,7 @@ pub type PlayingTrackMenu =
     Rc<dyn Fn(ControlView, Option<BridgeListedTrack>, FocusHandle, AnchorBounds) -> ControlView>;
 
 /// The cover, title and second line, which are one button that opens the playing album; nothing
-/// while no track plays. After a failed read of playback, a line says so in their place, since
+/// while no track plays. After a failed read of playback, a notice says so in their place, since
 /// what plays is not known.
 pub(crate) struct TrackButton<H: ImageCore> {
     store: Entity<PlaybackStore>,
@@ -41,6 +42,9 @@ pub(crate) struct TrackButton<H: ImageCore> {
     on_open: WindowAction,
     focus: FocusHandle,
     anchor: AnchorBounds,
+    /// The window's stack, which shows a failed read's causes.
+    stack: Entity<Presentations>,
+    details: FocusHandle,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
 }
@@ -58,18 +62,16 @@ impl<H: ImageCore> TrackButton<H> {
         images: ImageStore<H>,
         menu: PlayingTrackMenu,
         on_open: WindowAction,
+        stack: Entity<Presentations>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         cx: &mut Context<Self>,
     ) -> Self {
         let playing = store.read(cx);
         let now_playing = playing.now_playing().clone();
-        let failures =
-            [playing.values_read_failure().clone(), playing.queue_status_read_failure().clone()];
+        let failure = playing.values_read_failure().clone();
         cx.observe(&now_playing, |_, _, cx| cx.notify()).detach();
-        for failure in &failures {
-            cx.observe(failure, |_, _, cx| cx.notify()).detach();
-        }
+        cx.observe(&failure, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         Self {
@@ -79,15 +81,36 @@ impl<H: ImageCore> TrackButton<H> {
             on_open,
             focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
+            stack,
+            details: cx.focus_handle(),
             theme,
             strings,
         }
     }
 
-    fn read_failed(&self, cx: &App) -> bool {
-        let store = self.store.read(cx);
-        store.values_read_failure().read(cx).is_some()
-            || store.queue_status_read_failure().read(cx).is_some()
+    /// The notice of the failed read of playback, whose *Details* alert has its causes.
+    fn read_failure(&self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
+        let error = self.store.read(cx).values_read_failure().read(cx).as_ref()?;
+        let strings = self.strings.read(cx);
+        let title = text!(strings, Core, "ui.gpui.playback.read_failed").into_owned();
+        let title = SharedString::from(title);
+        let mut notice = GpuiNotice::new(
+            "now-playing-read-failed",
+            NoticeHeading::Line(title.clone()),
+            StatusTone::Danger,
+            // The track's place is narrow, so Details sits under the words.
+            NoticeLook::Filled(NoticeRow { buttons: NoticeButtons::Below, dismiss: None }),
+        );
+        notice.details = error.display_error(strings).and_then(|shown| {
+            NoticeDetails::alert_titled(
+                self.stack.downgrade(),
+                self.strings.clone(),
+                self.details.clone(),
+                &shown,
+                title,
+            )
+        });
+        Some(notice.element(theme, strings, cx))
     }
 
     fn shown(&self, cx: &App) -> Option<Shown> {
@@ -146,11 +169,8 @@ impl<H: ImageCore> Render for TrackButton<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        if self.read_failed(cx) {
-            let line = text!(self.strings.read(cx), Core, "ui.gpui.playback.read_failed");
-            let line = line.into_owned();
-            return GpuiErrorLine::element("now-playing-read-failed", line, theme, cx)
-                .into_any_element();
+        if let Some(notice) = self.read_failure(theme, cx) {
+            return notice;
         }
         let Some(shown) = self.shown(cx) else { return div().into_any_element() };
         let name = match &shown.second_line {

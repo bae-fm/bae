@@ -8868,11 +8868,13 @@ its count.
 On macOS, Windows and Linux the now-playing bar runs along the bottom of the
 main window. The playing track's cover, title and second line are one button,
 which a screen reader names *Now playing, <title> by <artist>*, and which opens
-the playing album at the track. A right click on the button opens the track's
-menu (§9.7). While no track plays, the bar shows no such button. When bae can't
-read what playback is doing, the bar shows *Could not read what is playing.* in
-the track's place. The queue button opens and closes the side pane, and albums
-or tracks dropped on the queue button go to the end of Up next.
+the playing album at the track. For a track the library no longer has (§7.1), a
+press on the button does nothing. A right click on the button opens the track's
+menu (§9.7). While no track is loading, playing or paused, the bar shows no such
+button, and Play does nothing. On Windows and Linux, when bae can't read what's
+playing, a notice in the track's place says *Could not read what is playing.*,
+with *Details* for the causes. The queue button opens and closes the side pane,
+and albums or tracks dropped on the queue button go to the end of Up next.
 
 Five live queries, each its own, give the apps what the queue and the
 now-playing surfaces show, so a change to one concern reruns only its query:

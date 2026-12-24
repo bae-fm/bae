@@ -1,18 +1,49 @@
-use bae_gpui_bae_kit::{BridgePlaybackValueState, BridgeRepeatMode};
-use bae_gpui_bae_kit_services::{fixed_value, PlaybackSources};
-use bae_gpui_bae_kit_views::MotionSettings;
-use bae_gpui_fake_core::OwedAnswers;
-use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, TestAppContext};
+use std::rc::Rc;
 
-use super::{nodes, open, paused, status, values, waiting, Transport};
+use bae_gpui_app_host::now_playing_window::{BarSetup, BarWindow, PLAYING_TRACK};
+use bae_gpui_bae_kit::{
+    strings::Strings, theme::GpuiTheme, BridgeLoadingTrack, BridgePlaybackValueState,
+    BridgeRepeatMode,
+};
+use bae_gpui_bae_kit_views::MotionSettings;
+use bae_gpui_fake_core::fake_current_track;
+use bae_gpui_now_playing::GpuiTransport;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{AppContext, Context, Entity, IntoElement, Render, TestAppContext, Window};
+
 use crate::{
-    followed_stores::stopped_sources,
     painted_scene::{Painted, Painter},
+    test_strings::english,
 };
 
-/// What the transport paints in `state`, under a fixed clock when `fixed`.
-fn painted(state: BridgePlaybackValueState, fixed: bool) -> Painted {
+/// The transport of a track that waits on storage, or of a paused one, which takes no press.
+struct Still {
+    waits_on_storage: bool,
+    theme: GpuiTheme,
+    strings: Entity<Strings>,
+}
+
+impl Render for Still {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        GpuiTransport {
+            is_playing: self.waits_on_storage,
+            waits_on_storage: self.waits_on_storage,
+            shuffled: false,
+            repeat_mode: Some(BridgeRepeatMode::Off),
+            on_set_playing: Rc::new(|_, _, _| {}),
+            on_next: Rc::new(|_, _| {}),
+            on_previous: Rc::new(|_, _| {}),
+            on_set_shuffle: Rc::new(|_, _, _| {}),
+            on_set_repeat_mode: Rc::new(|_, _, _| {}),
+            theme: self.theme,
+            strings: self.strings.clone(),
+        }
+    }
+}
+
+/// What the transport paints while the track waits on storage or not, under a fixed clock when
+/// `fixed`.
+fn painted(waits_on_storage: bool, fixed: bool) -> Painted {
     let mut painter = Painter::new();
     painter.cx.update(|cx| {
         cx.set_reduce_motion(false);
@@ -20,44 +51,46 @@ fn painted(state: BridgePlaybackValueState, fixed: bool) -> Painted {
         motion.set_fixed(fixed, cx);
         cx.set_global(motion);
     });
-    let sources = PlaybackSources {
-        values: fixed_value(values(state)),
-        queue_status: fixed_value(status(BridgeRepeatMode::Off)),
-        ..stopped_sources()
-    };
     painter.paint(|window, cx| {
-        cx.new(|cx| {
-            let reads = OwedAnswers::default();
-            Transport::new(sources, &reads, OwedAnswers::default(), window, cx)
-        })
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        cx.new(|cx| Still { waits_on_storage, theme, strings: cx.new(|_| english()) })
     })
+}
+
+/// The bar on a track that waits on storage.
+async fn waiting_bar() -> BarWindow {
+    let state = BridgePlaybackValueState::Loading {
+        track: BridgeLoadingTrack::Prepared { track: fake_current_track(PLAYING_TRACK) },
+        waits_on_storage: true,
+    };
+    BarWindow::open(BarSetup { state, ..Default::default() }).await
 }
 
 #[gpui::test]
 async fn wait_turns_the_arc(_cx: &mut TestAppContext) {
-    assert!(painted(waiting(), false).moves());
+    assert!(painted(true, false).moves());
 
-    let mut window = open(waiting(), BridgeRepeatMode::Off).await.window;
-    window.app.cx.update(|cx| {
+    let mut stage = waiting_bar().await;
+    stage.window.app.cx.update(|cx| {
         cx.set_reduce_motion(false);
         cx.refresh_windows();
     });
-    window.app.settle().unwrap();
+    stage.window.app.settle().unwrap();
     // The window moves the arc it painted, so a frame of the turn draws and renders nothing.
     let turning = WorkBudget::discrete("A frame of the turning arc")
         .allow_draws(0, "the window moves the painted arc");
-    let handle = window.window;
-    window.app.counted(turning, |app| {
+    let handle = stage.window.window;
+    stage.window.app.counted(turning, |app| {
         app.cx.update(|cx| {
             handle.update(cx, |_, window, cx| window.simulate_next_frame(cx)).unwrap();
         });
     });
-    window.finish();
+    stage.finish();
 
-    let mut window = open(waiting(), BridgeRepeatMode::Off).await.window;
-    let arcs = nodes(&mut window, "ProgressIndicator");
+    let mut stage = waiting_bar().await;
+    let arcs = stage.accessible("ProgressIndicator");
     assert_eq!(arcs, [("Downloading the track…".to_owned(), None)]);
-    let read = window.input.read_in_order();
+    let read = stage.window.input.read_in_order();
     let at = |label: &str| {
         read.iter()
             .position(|node| node["aria"]["label"] == label)
@@ -65,19 +98,19 @@ async fn wait_turns_the_arc(_cx: &mut TestAppContext) {
     };
     // A screen reader reads the arc before the button it turns round.
     assert!(at("Downloading the track…") < at("Pause"));
-    window.finish();
+    stage.finish();
 }
 
 #[test]
 fn a_track_that_does_not_wait_shows_no_arc() {
-    assert!(!painted(paused(), false).moves());
+    assert!(!painted(false, false).moves());
 }
 
 #[test]
 fn fixed_clock_holds_the_arc() {
-    let held = painted(waiting(), true);
+    let held = painted(true, true);
     assert!(!held.moves());
     // The arc is painted all the same: one picture more than a transport that waits on nothing.
-    let without = painted(paused(), true);
+    let without = painted(false, true);
     assert_eq!(held.sprites.len(), without.sprites.len() + 1);
 }

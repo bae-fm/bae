@@ -1,17 +1,16 @@
-//! The library reveal shared by the now playing bar, the queue's now-playing card and the menu
-//! bar: the playing track's row, on the release core says it is on. The Mac's
-//! `NowPlayingNavigationAction`.
+//! The playing track's row in the library, on the release core says it is on, which the now
+//! playing bar opens. The Mac's `NowPlayingNavigationAction`.
 
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, text, BridgeListedTrack,
+    diagnostics::report_bug, strings::Strings, BridgeError, BridgeListedTrack,
     BridgeNowPlayingDisplay, BugReporter,
 };
 use bae_gpui_bae_kit_services::{NowPlaying, PlaybackStore};
 use gpui::{App, Entity, WindowId};
 
-use crate::ui_store::UiStore;
+use crate::ui_store::{self, UiStore};
 
 #[derive(Clone)]
 pub struct NowPlayingNavigationAction {
@@ -29,6 +28,11 @@ impl NowPlayingNavigationAction {
         bugs: Arc<dyn BugReporter>,
     ) -> Self {
         Self { store, ui, strings, bugs }
+    }
+
+    /// Whether a track the library holds is loading, playing or paused.
+    pub fn is_enabled(&self, cx: &App) -> bool {
+        self.target(cx).is_some()
     }
 
     /// Show the playing track's row in the library. A state that names no track the library
@@ -62,8 +66,7 @@ impl NowPlayingNavigationAction {
         let state = self.store.read(cx).now_playing().read(cx);
         let detail = format!("Go to Now Playing ran with no library track in {state:?}");
         report_bug(self.bugs.as_ref(), "NowPlayingNavigationAction.perform", &detail, &detail);
-        let line = text!(self.strings.read(cx), Core, "core.error.category.internal");
-        let error = DisplayError::new(line.into_owned());
-        self.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+        let error = BridgeError::internal(&detail);
+        ui_store::show_error(&self.ui, &self.strings, window, &error, None, cx);
     }
 }

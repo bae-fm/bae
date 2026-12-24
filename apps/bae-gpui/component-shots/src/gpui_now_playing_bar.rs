@@ -3,11 +3,11 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeCastReceiver, BridgeConfig, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
-    BridgeImageRef, BridgeLibraryImageType, BridgeLoadingTrack, BridgeNowPlayingDisplay,
-    BridgeNowPlayingTrack, BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlayingTrack,
-    BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind, BridgeRepeatMode,
-    BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
-    RecordingBugReporter,
+    BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgeLoadingTrack,
+    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePlayingTrack, BridgeQueueStatus, BridgeRemotePlayback,
+    BridgeRendererKind, BridgeRepeatMode, BridgeTimelinePoint, BridgeTrackBuffered,
+    BridgeTrackBufferedChange, BridgeTrackSpan, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{CastStart, CastStore, ImageContent, ImageStore, PlaybackStore};
 use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
@@ -45,6 +45,8 @@ struct Row {
     /// The receiver playback is on, and whether it takes a volume.
     receiver: Option<(&'static str, bool)>,
     queue_open: bool,
+    /// Whether the read of playback failed.
+    read_failed: bool,
 }
 
 const PLAYING: Row = Row {
@@ -55,9 +57,10 @@ const PLAYING: Row = Row {
     cover: true,
     receiver: None,
     queue_open: false,
+    read_failed: false,
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.now-playing-bar.playing", |window, cx| bar(PLAYING, window, cx)),
     component("gpui.component.now-playing-bar.waiting-on-the-cloud", |window, cx| {
         bar(Row { waiting: true, held: 0.04, elapsed_ms: 5_000, ..PLAYING }, window, cx)
@@ -76,6 +79,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     }),
     component("gpui.component.now-playing-bar.queue-open", |window, cx| {
         bar(Row { queue_open: true, ..PLAYING }, window, cx)
+    }),
+    component("gpui.component.now-playing-bar.read-failed", |window, cx| {
+        bar(Row { read_failed: true, ..PLAYING }, window, cx)
     }),
 ];
 
@@ -205,6 +211,10 @@ fn build(
             );
         });
     }
+    if row.read_failed {
+        let error = BridgeError::internal("The row could not be read");
+        store.update(cx, |store, cx| store.fail_values_read(error, cx));
+    }
     if let Some((name, takes_volume)) = row.receiver {
         cast_store.apply_status(
             BridgeRemotePlayback::On {
@@ -230,13 +240,20 @@ fn build(
     let start =
         cx.new(|_| CastStart::new(cast.clone(), unanswered.clone(), |error, _| panic!("{error}")));
     let config = cx.new(|_| BridgeConfig { cast_enabled: true, ..fake_config("library") });
-    let cast_controls =
-        CastControls::new(cast, cast_store.clone(), start, stack, theme.clone(), strings.clone());
+    let cast_controls = CastControls::new(
+        cast,
+        cast_store.clone(),
+        start,
+        stack.clone(),
+        theme.clone(),
+        strings.clone(),
+    );
     let bar = cx.new(|cx| {
         Bar::new(
             store,
             config,
             ui,
+            stack,
             cast_store,
             cast_controls,
             images,

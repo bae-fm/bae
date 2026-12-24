@@ -377,13 +377,6 @@ pub fn pressing_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the one answer")
 }
 
-/// A press on a button of the transport, which core answers with one value.
-#[cfg(debug_assertions)]
-pub fn transport_press(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(3, "GPUI draws the press, the release and core's answer")
-}
-
 /// An input on the queue or the now playing bar, which core answers with `answers` values that
 /// each show apart.
 #[cfg(debug_assertions)]

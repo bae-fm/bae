@@ -4,7 +4,6 @@
 use bae_gpui_app_host::now_playing_window::{BarSetup, BarWindow};
 use bae_gpui_bae_kit::{BridgeCastReceiver, BridgeRemotePlayback, BridgeRendererKind};
 use bae_gpui_bae_kit_services::CastStore;
-use bae_gpui_bae_kit_views::shot_elements::Role;
 use gpui::TestAppContext;
 
 fn receiver(takes_volume: bool) -> BridgeRemotePlayback {
@@ -34,18 +33,6 @@ fn store_names_the_receiver_without_volume(cx: &mut TestAppContext) {
     });
 }
 
-/// The words the bar paints and each control's name.
-fn shown(stage: &mut BarWindow) -> (Vec<String>, Vec<String>) {
-    let (mut words, mut controls) = (Vec::new(), Vec::new());
-    for (semantics, _) in stage.input().painted_semantics() {
-        match semantics.role {
-            Role::Text => words.extend(semantics.label),
-            _ => controls.extend(semantics.label),
-        }
-    }
-    (words, controls)
-}
-
 /// The bar once playback is on `remote`.
 async fn bar_on(remote: BridgeRemotePlayback) -> BarWindow {
     let stage = BarWindow::open(BarSetup::default()).await;
@@ -58,18 +45,17 @@ async fn bar_on(remote: BridgeRemotePlayback) -> BarWindow {
 #[gpui::test]
 async fn line_in_place_of_mute(_cx: &mut TestAppContext) {
     let mut stage = bar_on(receiver(false)).await;
-    let (words, controls) = shown(&mut stage);
-    assert!(words.iter().any(|words| words == "Volume is set on Den"), "{words:?}");
-    assert!(!controls.iter().any(|name| name == "Mute" || name == "Volume"), "{controls:?}");
+    let shown = stage.shown();
+    assert!(shown.words.iter().any(|words| words == "Volume is set on Den"), "{shown:?}");
+    assert!(!shown.has("Mute") && !shown.has("Volume"), "{shown:?}");
     stage.finish();
 }
 
 #[gpui::test]
 async fn mute_and_slider_kept(_cx: &mut TestAppContext) {
     let mut stage = bar_on(receiver(true)).await;
-    let (words, controls) = shown(&mut stage);
-    assert!(!words.iter().any(|words| words.starts_with("Volume is set on")), "{words:?}");
-    assert!(controls.iter().any(|name| name == "Mute"), "{controls:?}");
-    assert!(controls.iter().any(|name| name == "Volume"), "{controls:?}");
+    let shown = stage.shown();
+    assert!(!shown.words.iter().any(|words| words.starts_with("Volume is set on")), "{shown:?}");
+    assert!(shown.has("Mute") && shown.has("Volume"), "{shown:?}");
     stage.finish();
 }

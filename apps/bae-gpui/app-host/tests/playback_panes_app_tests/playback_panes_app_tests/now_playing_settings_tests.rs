@@ -1,65 +1,54 @@
-//! The now playing bar's transport, volume and mute.
+//! The now playing bar's shuffle and repeat, its keyboard order, volume and mute.
 
 use std::sync::Arc;
 
+use bae_gpui_app_host::now_playing_window::{queue_status_of, BarSetup, BarWindow};
 use bae_gpui_bae_kit::{
-    BridgeCastReceiver, BridgeError, BridgeErrorCategory, BridgePlaybackValueState,
-    BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind, BridgeRepeatMode,
+    BridgeCastReceiver, BridgeError, BridgeErrorCategory, BridgeQueueStatus, BridgeRemotePlayback,
+    BridgeRendererKind, BridgeRepeatMode,
 };
 use bae_gpui_fake_core::{FakePlayback, RecordedCall};
 use bae_gpui_now_playing::GpuiVolumeSlider;
-use bae_gpui_work_budgets::{transport_press, WorkBudget};
+use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{px, TestAppContext};
 
-use super::{nodes, open, paused, playing, status, values, Stage};
 use crate::view_stage::ViewStage;
 
-/// What core answers a press with.
-enum Answer {
-    Values(BridgePlaybackValueState),
-    QueueStatus(BridgeQueueStatus),
-}
-
-/// Press `control`, check that it makes the call `asked`, have core answer with `answer`, and
-/// check that a screen reader then reads the button `named`, with `value`.
+/// Press `control` on a bar that opens on `repeat_mode`, check that it makes the call `asked`,
+/// have core answer with `answer`, and check that a screen reader then reads the button `named`,
+/// with `value`.
 async fn check_press(
-    mut stage: Stage,
+    repeat_mode: BridgeRepeatMode,
     control: &'static str,
     asked: RecordedCall,
-    answer: Answer,
+    answer: BridgeQueueStatus,
     (named, value): (&str, Option<&str>),
 ) {
+    let mut stage = BarWindow::open(BarSetup { repeat_mode, ..Default::default() }).await;
     let (calls, reads) = (stage.calls.clone(), stage.reads.clone());
-    let (playback_values, queue_status) = (stage.values.clone(), stage.queue_status.clone());
+    let queue_status = stage.queue_status.clone();
     let input = &mut stage.window.input;
-    stage.window.app.counted(transport_press(control), move |app| {
+    stage.window.app.counted(answered_input(control, 1), move |app| {
         input.click(control);
         app.cx.run_until_parked();
         assert_eq!(calls.calls(), [asked]);
-        match answer {
-            Answer::Values(state) => {
-                playback_values.owe(Ok(values(state)));
-                assert!(reads.hand_on("subscribe_playback_values"));
-            }
-            Answer::QueueStatus(status) => {
-                queue_status.owe(Ok(status));
-                assert!(reads.hand_on("subscribe_queue_status"));
-            }
-        }
+        assert!(calls.hand_on_next(), "the write owes its answer");
+        queue_status.owe(Ok(answer));
+        assert!(reads.hand_on("subscribe_queue_status"));
     });
-    let buttons = nodes(&mut stage.window, "Button");
+    let buttons = stage.accessible("Button");
     let expected = (named.to_owned(), value.map(str::to_owned));
     assert!(buttons.contains(&expected), "{buttons:?}");
-    stage.window.finish();
+    stage.finish();
 }
 
 /// Press Repeat on `from`, which asks core for `to`, and check the value the button then reads.
 async fn check_repeat(from: BridgeRepeatMode, to: BridgeRepeatMode, reading: &str) {
     check_press(
-        open(paused(), from).await,
+        from,
         "repeat",
         RecordedCall::new("set_repeat_mode", &format!("{to:?}")),
-        Answer::QueueStatus(status(to)),
+        queue_status_of(false, to),
         ("Repeat", Some(reading)),
     )
     .await;
@@ -83,60 +72,20 @@ async fn repeat_one_shows_off(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn shuffle_asks_for_shuffle_and_shows_it_on(_cx: &mut TestAppContext) {
     check_press(
-        open(paused(), BridgeRepeatMode::Off).await,
+        BridgeRepeatMode::Off,
         "shuffle",
         RecordedCall::new("set_shuffle", "true"),
-        Answer::QueueStatus(BridgeQueueStatus { shuffled: true, ..status(BridgeRepeatMode::Off) }),
+        queue_status_of(true, BridgeRepeatMode::Off),
         ("Turn off shuffle", None),
     )
     .await;
 }
 
 #[gpui::test]
-async fn play_asks_to_resume_and_shows_pause(_cx: &mut TestAppContext) {
-    check_press(
-        open(paused(), BridgeRepeatMode::Off).await,
-        "play-pause",
-        RecordedCall::new("resume", ""),
-        Answer::Values(playing()),
-        ("Pause", None),
-    )
-    .await;
-}
-
-#[gpui::test]
-async fn pause_asks_to_pause_and_shows_play(_cx: &mut TestAppContext) {
-    check_press(
-        open(playing(), BridgeRepeatMode::Off).await,
-        "play-pause",
-        RecordedCall::new("pause", ""),
-        Answer::Values(paused()),
-        ("Play", None),
-    )
-    .await;
-}
-
-/// Press `control`, which asks core for `call` and changes nothing on the transport by itself.
-async fn check_skip(control: &'static str, call: &str) {
-    let mut stage = open(paused(), BridgeRepeatMode::Off).await;
-    stage.window.input(control, |window| window.click(control));
-    assert_eq!(stage.calls.calls(), [RecordedCall::new(call, "")]);
-    stage.window.finish();
-}
-
-#[gpui::test]
-async fn previous_asks_core_for_the_previous_track(_cx: &mut TestAppContext) {
-    check_skip("previous", "previous_track").await;
-}
-
-#[gpui::test]
-async fn next_asks_core_for_the_next_track(_cx: &mut TestAppContext) {
-    check_skip("next", "next_track").await;
-}
-
-#[gpui::test]
-async fn the_keyboard_reaches_each_control_in_order(_cx: &mut TestAppContext) {
-    let mut stage = open(paused(), BridgeRepeatMode::Off).await;
+async fn the_keyboard_reaches_each_transport_control_in_order(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    // The playing track's button comes before the transport.
+    stage.window.input("Tab to the playing track", |window| window.shortcut("tab"));
     for _ in 0..5 {
         stage.window.input("Tab to the next control", |window| window.shortcut("tab"));
         stage.window.input("Press Space", |window| window.press_space());
@@ -151,7 +100,8 @@ async fn the_keyboard_reaches_each_control_in_order(_cx: &mut TestAppContext) {
             RecordedCall::new("set_repeat_mode", "Context"),
         ],
     );
-    stage.window.finish();
+    while stage.calls.hand_on_next() {}
+    stage.finish();
 }
 
 type Volume = ViewStage<GpuiVolumeSlider<FakePlayback>>;

@@ -7,9 +7,10 @@ use bae_gpui_app_host::{
         line_of_track, playing_track, BarSetup, BarWindow, ALBUMS, PLAYING_TRACK,
     },
     test_strings::english,
-    view_stage::ViewStage,
+    view_stage::{Shown, ViewStage},
 };
 use bae_gpui_bae_kit::{
+    strings::LocalePreferences,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
     BridgeSidePausePrompt, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
@@ -20,7 +21,9 @@ use bae_gpui_bae_kit_views::MotionSettings;
 use bae_gpui_fake_core::{fake_current_track, FakeLibrary};
 use bae_gpui_now_playing::GpuiQueueAddBadge;
 use bae_gpui_services::drag_payload::AlbumDragPayload;
-use bae_gpui_work_budgets::{queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget};
+use bae_gpui_work_budgets::{
+    answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
+};
 use gpui::{px, AppContext, Modifiers, MouseButton, TestAppContext};
 
 /// The tracks of the dropped albums, in the order core reads them.
@@ -98,11 +101,11 @@ async fn a_new_playback_line_renders_no_part_of_the_bar_but_the_seek_bar(_cx: &m
     stage.finish();
 }
 
-/// The queue button's badge alone, settled, with its motion on.
-async fn badge() -> ViewStage<GpuiQueueAddBadge> {
+/// The queue button's badge alone, settled, with its motion on unless `motion_off`.
+async fn badge(motion_off: bool) -> ViewStage<GpuiQueueAddBadge> {
     ViewStage::open(
         px(100.),
-        |_, cx| cx.set_global(MotionSettings::default().child(Some(false))),
+        move |_, cx| cx.set_global(MotionSettings::default().child(Some(motion_off))),
         |sources, cx| {
             let strings = cx.new(|_| english());
             let theme = GpuiTheme::resolve(Default::default(), gpui::WindowAppearance::Dark);
@@ -130,7 +133,7 @@ fn counts(stage: &mut ViewStage<GpuiQueueAddBadge>) -> Vec<String> {
 
 #[gpui::test]
 async fn the_badge_starts_again_on_a_new_number_and_goes_after_the_last(_cx: &mut TestAppContext) {
-    let mut stage = badge().await;
+    let mut stage = badge(false).await;
     add(&stage, 3);
     assert_eq!(counts(&mut stage), ["3"]);
     stage.cx.executor().advance_clock(Duration::from_millis(1_000));
@@ -141,14 +144,25 @@ async fn the_badge_starts_again_on_a_new_number_and_goes_after_the_last(_cx: &mu
     assert_eq!(counts(&mut stage), ["2"]);
     stage.cx.executor().advance_clock(Duration::from_millis(400));
     assert_eq!(counts(&mut stage), ["2"], "the badge is on its way out");
-    stage.cx.executor().advance_clock(Duration::from_millis(200));
+    stage.run_at(Duration::from_nanos(16_666_667), Duration::from_millis(300));
+    assert_eq!(counts(&mut stage), Vec::<String>::new());
+    stage.settle();
+    stage.finish();
+}
+
+#[gpui::test]
+async fn with_motion_off_the_badge_goes_when_its_time_is_up(_cx: &mut TestAppContext) {
+    let mut stage = badge(true).await;
+    add(&stage, 3);
+    assert_eq!(counts(&mut stage), ["3"]);
+    stage.cx.executor().advance_clock(Duration::from_millis(1_400));
     assert_eq!(counts(&mut stage), Vec::<String>::new());
     stage.settle();
     stage.finish();
 }
 
 async fn one_addition(frame: Duration, budget: WorkBudget) {
-    let mut stage = badge().await;
+    let mut stage = badge(false).await;
     add(&stage, 3);
     stage.run_at(frame, Duration::from_secs(2));
     stage.check(budget);
@@ -168,17 +182,6 @@ async fn one_addition_at_120_hz(_cx: &mut TestAppContext) {
     one_addition(Duration::from_nanos(8_333_333), queue_add_badge_at_120_hz()).await;
 }
 
-/// The words the window paints.
-fn words(stage: &mut BarWindow) -> Vec<String> {
-    stage.input().painted_words()
-}
-
-/// The names of the controls the window paints.
-fn controls(stage: &mut BarWindow) -> Vec<String> {
-    let painted = stage.input().painted_semantics();
-    painted.into_iter().filter_map(|(semantics, _)| semantics.label).collect()
-}
-
 #[gpui::test]
 async fn an_ended_side_shows_the_artist_until_its_prompt_closes(_cx: &mut TestAppContext) {
     let side_ended = BridgePlaybackValueState::Paused {
@@ -193,16 +196,16 @@ async fn an_ended_side_shows_the_artist_until_its_prompt_closes(_cx: &mut TestAp
     };
     let mut stage = BarWindow::open(BarSetup { state: side_ended, ..Default::default() }).await;
     let named = |line: &str| format!("Now playing, Title {PLAYING_TRACK} by {line}");
-    let before = controls(&mut stage);
-    assert!(before.contains(&named("Artist Name")), "{before:?}");
+    let before = stage.shown();
+    assert!(before.has(&named("Artist Name")), "{before:?}");
     let store = stage.store.clone();
     stage.window.app.counted(WorkBudget::discrete("Close the side's prompt"), move |app| {
         app.cx.update(|cx| {
             store.update(cx, |store, cx| store.dismiss_side_pause_prompt("side-a".into(), cx))
         });
     });
-    let after = controls(&mut stage);
-    assert!(after.contains(&named("Side A ended")), "{after:?}");
+    let after = stage.shown();
+    assert!(after.has(&named("Side A ended")), "{after:?}");
     stage.finish();
 }
 
@@ -210,9 +213,9 @@ async fn an_ended_side_shows_the_artist_until_its_prompt_closes(_cx: &mut TestAp
 async fn casting_off_in_settings_leaves_no_play_on_control(_cx: &mut TestAppContext) {
     let mut stage =
         BarWindow::open(BarSetup { casting_enabled: false, ..Default::default() }).await;
-    let controls = controls(&mut stage);
-    assert!(!controls.iter().any(|name| name.starts_with("Play on")), "{controls:?}");
-    assert!(controls.iter().any(|name| name == "Queue"), "{controls:?}");
+    let shown = stage.shown();
+    assert!(!shown.controls.iter().any(|(name, _)| name.starts_with("Play on")), "{shown:?}");
+    assert!(shown.has("Queue"), "{shown:?}");
     stage.finish();
 }
 
@@ -226,7 +229,7 @@ async fn a_right_click_opens_the_playing_tracks_menu(_cx: &mut TestAppContext) {
         window.visual.simulate_mouse_down(track, MouseButton::Right, Modifiers::none());
         window.visual.simulate_mouse_up(track, MouseButton::Right, Modifiers::none());
     });
-    let words = words(&mut stage);
+    let words = stage.shown().words;
     assert!(words.contains(&"Add to queue".to_owned()), "{words:?}");
     assert!(!words.contains(&"Play".to_owned()), "{words:?}");
     assert!(!words.contains(&"Remove from queue".to_owned()), "{words:?}");
@@ -264,10 +267,53 @@ async fn a_failed_read_of_playback_shows_in_the_tracks_place(_cx: &mut TestAppCo
         values.owe(Err(BridgeError::internal("The row could not be read")));
         assert!(reads.hand_on("subscribe_playback_values"));
     });
-    let words = words(&mut stage);
-    assert!(words.contains(&"Could not read what is playing.".to_owned()), "{words:?}");
-    let controls = controls(&mut stage);
-    assert!(!controls.iter().any(|name| name.starts_with("Now playing")), "{controls:?}");
+    let shown = stage.shown();
+    assert!(shown.words.contains(&"Could not read what is playing.".to_owned()), "{shown:?}");
+    assert!(!shown.controls.iter().any(|(name, _)| name.starts_with("Now playing")), "{shown:?}");
     assert_eq!(stage.failed_reads.borrow().len(), 1);
+
+    let details = stage.middle_of("Details");
+    let input = &mut stage.window.input;
+    let budget = answered_input("playback_read_failure_details", 0);
+    stage.window.app.counted(budget, move |_| {
+        input.visual.simulate_click(details, Modifiers::none());
+    });
+    let words = stage.shown().words;
+    let cause = "The row could not be read";
+    assert!(words.iter().any(|words| words.replace('\u{a0}', " ").contains(cause)), "{words:?}");
+    stage.window.input("Close the alert", |window| window.shortcut("escape"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_queue_status_keeps_the_playing_track(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    let (queue_status, reads) = (stage.queue_status.clone(), stage.reads.clone());
+    let budget = WorkBudget::discrete("A read of the queue's status fails")
+        .allow_draws(0, "nothing the bar shows changes");
+    stage.window.app.counted(budget, move |_| {
+        queue_status.owe(Err(BridgeError::internal("The row could not be read")));
+        assert!(reads.hand_on("subscribe_queue_status"));
+    });
+    let shown = stage.shown();
+    assert!(shown.has(&format!("Now playing, Title {PLAYING_TRACK} by Artist Name")), "{shown:?}");
+    assert_eq!(stage.failed_reads.borrow().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_new_language_renames_play_on(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    let play_on = |shown: Shown| shown.controls.iter().any(|(name, _)| name.starts_with("Play on"));
+    assert!(play_on(stage.shown()));
+    let strings = stage.strings.clone();
+    let german = LocalePreferences { languages: vec!["de-DE".into()], ..Default::default() };
+    stage
+        .window
+        .app
+        .cx
+        .update(|cx| strings.update(cx, |strings, cx| strings.refresh(german.resolve(), cx)));
+    stage.window.app.settle().expect("the window settles");
+    assert!(!play_on(stage.shown()));
     stage.finish();
 }

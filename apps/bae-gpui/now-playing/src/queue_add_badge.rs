@@ -1,20 +1,21 @@
 //! The count of the tracks just added to the queue, over the Queue button: the Mac's
 //! `QueueAddBadge`.
 
-use std::time::Duration;
+use std::{panic::Location, time::Duration};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::{PlaybackStore, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
     control::symbol, shot_elements::shot_text, view_work_counter::ViewWorkCounter, MotionSettings,
 };
 use gpui::{
-    div, ease_out_quint, px, Animation, AnimationExt, Context, ElementId, Entity,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Task, Window,
+    div, ease_out_quint, point, px, A11ySubtreeBuilder, Animation, AnimationExt, App, Bounds,
+    Context, Div, Element, ElementId, Entity, GlobalElementId, InspectorElementId,
+    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Render, Role, SharedString,
+    Stateful, StatefulInteractiveElement, Styled, Task, Window,
 };
 
 /// How long the badge stands after an addition, before it goes.
@@ -25,12 +26,12 @@ const LEAVE: Duration = Duration::from_millis(200);
 const RISE: Pixels = px(4.);
 
 /// The badge of the latest addition: it pops up with the number of tracks core took, starts again
-/// on a new number, and goes 1.4 s after the last one.
+/// on a new number, and fades 1.4 s after the last one, after which it paints nothing.
 pub struct GpuiQueueAddBadge {
     shown: Option<Shown>,
     /// How many additions the badge has shown, which names each one's motion.
     additions: u64,
-    /// Ends the shown badge; a new addition replaces it.
+    /// Starts the shown badge's exit; a new addition replaces it.
     ending: Option<Task<()>>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
@@ -39,6 +40,7 @@ pub struct GpuiQueueAddBadge {
 #[derive(Clone, Copy)]
 struct Shown {
     count: u32,
+    /// Its time is up: it fades out, and stays unseen until the next addition.
     leaving: bool,
 }
 
@@ -62,14 +64,7 @@ impl GpuiQueueAddBadge {
         self.ending = Some(cx.spawn(async move |badge, cx| {
             cx.background_executor().timer(SHOWN).await;
             // A released bar has no badge to end.
-            if badge.update(cx, |badge, cx| badge.leave(cx)).is_err() {
-                return;
-            }
-            cx.background_executor().timer(LEAVE).await;
-            drop(badge.update(cx, |badge, cx| {
-                badge.shown = None;
-                cx.notify();
-            }));
+            drop(badge.update(cx, |badge, cx| badge.leave(cx)));
         }));
         cx.notify();
     }
@@ -88,9 +83,14 @@ impl Render for GpuiQueueAddBadge {
         let Some(Shown { count, leaving }) = self.shown else {
             return div().into_any_element();
         };
+        let motion_off = MotionSettings::for_window(window, cx).is_fixed();
+        if leaving && motion_off {
+            return div().into_any_element();
+        }
         let theme = self.theme.read(cx).theme();
         let number: SharedString = self.strings.read(cx).integer(count.into()).into();
-        let ink = theme.color(GpuiThemeColor::ON_FILL);
+        let accent = theme.accent_colors();
+        let ink = accent.on_fill;
         let capsule = GpuiThemeTextStyle::CHIP
             .styled_div(true)
             .id("queue-add-badge")
@@ -101,13 +101,13 @@ impl Render for GpuiQueueAddBadge {
             .px(ThemeSpace::COMPACT)
             .py(ThemeSpace::LINE)
             .rounded(px(999.))
-            .bg(theme.accent())
+            .bg(accent.fill)
             .text_color(ink)
             .child(symbol("add.svg", GpuiThemeIcon::BADGE.symbol_size(), ink))
             .child(shot_text(number.clone(), cx));
         // A badge on its way out says nothing to a screen reader.
         let capsule = if leaving { capsule } else { capsule.role(Role::Label).aria_label(number) };
-        if MotionSettings::for_window(window, cx).is_fixed() {
+        if motion_off {
             return capsule.into_any_element();
         }
         // Each addition pops up again, and goes once.
@@ -120,13 +120,96 @@ impl Render for GpuiQueueAddBadge {
         } else {
             Animation::new(POP).with_easing(ease_out_quint())
         };
-        div()
-            .relative()
-            .child(capsule)
+        Lowered { capsule, drop: Pixels::ZERO, unseen: false }
             .with_animation(motion, animation, move |badge, delta| {
                 let shown = if leaving { 1. - delta } else { delta };
-                badge.opacity(shown).top(RISE * (1. - shown))
+                Lowered {
+                    capsule: badge.capsule.opacity(shown),
+                    drop: RISE * (1. - shown),
+                    unseen: leaving && delta >= 1.,
+                }
             })
             .into_any_element()
+    }
+}
+
+/// The capsule painted `drop` below the place it is laid out at, so that its motion moves what
+/// it paints and lays out nothing.
+struct Lowered {
+    capsule: Stateful<Div>,
+    drop: Pixels,
+    /// Its exit has ended, and it paints nothing.
+    unseen: bool,
+}
+
+impl Element for Lowered {
+    type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;
+    type PrepaintState = <Stateful<Div> as Element>::PrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        Element::id(&self.capsule)
+    }
+
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        self.capsule.source_location()
+    }
+
+    fn a11y_role(&self) -> Option<Role> {
+        self.capsule.a11y_role()
+    }
+
+    fn write_a11y_info(&self, node: &mut gpui::accesskit::Node) {
+        self.capsule.write_a11y_info(node);
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        // `StatefulInteractiveElement` has a builder of the same name.
+        Element::a11y_synthetic_children(&mut self.capsule, prepaint, builder);
+    }
+
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        self.capsule.request_layout(id, inspector, window, cx)
+    }
+
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        let drop = point(Pixels::ZERO, self.drop);
+        let capsule = &mut self.capsule;
+        window.with_element_offset(drop, |window| {
+            capsule.prepaint(id, inspector, bounds + drop, layout, window, cx)
+        })
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if !self.unseen {
+            let bounds = bounds + point(Pixels::ZERO, self.drop);
+            self.capsule.paint(id, inspector, bounds, layout, prepaint, window, cx);
+        }
     }
 }
