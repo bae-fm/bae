@@ -213,7 +213,7 @@ async fn retries_a_list_whose_first_read_failed(_cx: &mut TestAppContext) {
 
     let budget = WorkBudget::discrete("Retry the list")
         .allow_draws(4, "The press, the release, the list and its count");
-    stage.window.counted(budget, |input| input.click("storage-list-retry"));
+    stage.window.counted(budget, |input| input.click("storage-list-failure-retry"));
 
     assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
     stage.finish();

@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
+    bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
@@ -15,9 +15,7 @@ use bae_gpui_bae_kit_services::{
     StorageManagerStore, Sync,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{
-    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, Presentations,
-};
+use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations, WindowAction};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
     outputs::{OutputCalls, Outputs},
@@ -356,7 +354,7 @@ impl LibraryContent {
     /// The pane's table and footer, or what shows in their place.
     pub(super) fn list(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         if let Listing::Failed(error) = &self.listing {
-            return vec![self.failure(error, theme, strings, cx)];
+            return vec![self.failure(error, theme, cx)];
         }
         let title = match self.listing {
             Listing::NoMatches => Some(text!(strings, Localizable, "No matches")),
@@ -385,32 +383,19 @@ impl LibraryContent {
         vec![table.into_any_element(), self.footer.clone().into_any_element()]
     }
 
-    fn failure(
-        &self,
-        error: &DisplayError,
-        theme: GpuiTheme,
-        strings: &Strings,
-        cx: &App,
-    ) -> AnyElement {
-        let line: SharedString = error.line.clone().into();
-        let mut notice = GpuiNotice::new(
-            "storage-list-failure",
-            NoticeHeading::Line(line.clone()),
-            StatusTone::Danger,
-            NoticeLook::Centered(Default::default()),
-        );
+    fn failure(&self, error: &DisplayError, theme: GpuiTheme, cx: &App) -> AnyElement {
         let manager = self.manager.clone();
-        notice.action =
-            NoticeAction::retry(error, "storage-list-retry", &self.retry, strings, move |_, cx| {
-                manager.update(cx, |manager, cx| manager.retry_list(cx))
-            });
-        notice.details = NoticeDetails::alert(
-            self.presentations.downgrade(),
-            self.strings.clone(),
-            self.details.clone(),
+        let retry: WindowAction =
+            Rc::new(move |_, cx| manager.update(cx, |manager, cx| manager.retry_list(cx)));
+        FailureNotice {
+            id: "storage-list-failure",
+            title: None,
             error,
-        );
-        notice.element(theme, strings, cx)
+            look: NoticeLook::Centered(Default::default()),
+            retry: Some((retry, &self.retry)),
+            details_focus: self.details.clone(),
+        }
+        .element(self.presentations.downgrade(), &self.strings, theme, cx)
     }
 }
 
