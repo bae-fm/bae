@@ -1,9 +1,10 @@
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::BridgeHost;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibraryHost, WelcomeListings};
 use bae_gpui_bae_kit_views::{focus, Presentations};
@@ -33,12 +34,12 @@ impl Render for Bar {
     }
 }
 
-#[gpui::test]
-fn menu_and_key_use_same_target(cx: &mut TestAppContext) {
-    let runs = Rc::new(Cell::new(0));
-    let counted = runs.clone();
-    let handlers = MenuHandlers::default()
-        .on(MenuCommand::Settings, move |_, _| counted.set(counted.get() + 1));
+/// Opens a window with no title that holds a menu bar with `handlers` and no open library.
+fn open_bar(
+    cx: &mut TestAppContext,
+    handlers: MenuHandlers,
+    bugs: Arc<RecordingBugReporter>,
+) -> VisualTestContext {
     cx.update(focus::bind_keys);
     let window = cx.add_window(|window, cx| {
         let theme =
@@ -60,6 +61,7 @@ fn menu_and_key_use_same_target(cx: &mut TestAppContext) {
             presentations: presentations.clone(),
             strings,
             theme,
+            bugs,
         };
         let bar = GpuiMenuBarContainer::new(parts, window, cx);
         window.focus(&focus, cx);
@@ -68,6 +70,16 @@ fn menu_and_key_use_same_target(cx: &mut TestAppContext) {
     let mut window = VisualTestContext::from_window(window.into(), cx);
     window.update(|window, _| window.activate_window());
     window.run_until_parked();
+    window
+}
+
+#[gpui::test]
+fn menu_and_key_use_same_target(cx: &mut TestAppContext) {
+    let runs = Rc::new(Cell::new(0));
+    let counted = runs.clone();
+    let handlers = MenuHandlers::default()
+        .on(MenuCommand::Settings, move |_, _| counted.set(counted.get() + 1));
+    let mut window = open_bar(cx, handlers, Arc::default());
 
     // F10 opens the *bae* menu on *Settings*.
     window.simulate_keystrokes("f10");
@@ -78,4 +90,17 @@ fn menu_and_key_use_same_target(cx: &mut TestAppContext) {
     window.simulate_keystrokes("ctrl-,");
     window.run_until_parked();
     assert_eq!(runs.get(), 2);
+}
+
+#[gpui::test]
+fn an_open_window_without_a_title_is_reported(cx: &mut TestAppContext) {
+    let bugs = Arc::new(RecordingBugReporter::default());
+    let mut window = open_bar(cx, MenuHandlers::default(), bugs.clone());
+
+    // F10 opens the *bae* menu, and Left goes round to *Help* and then to *Window*.
+    window.simulate_keystrokes("f10 left left");
+    window.run_until_parked();
+    let operation = "List the app's windows".to_owned();
+    let detail = "An open window has no title, so the Window menu leaves it out".to_owned();
+    assert_eq!(bugs.reports(), [(operation, detail)]);
 }

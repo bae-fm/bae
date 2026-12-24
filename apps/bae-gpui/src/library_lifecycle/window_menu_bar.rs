@@ -1,6 +1,6 @@
 //! The menu bar of a window, over what the app has open.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::Presentations;
@@ -64,6 +64,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             presentations,
             self.strings.clone(),
             self.theme.clone(),
+            Arc::new(self.reporter.clone()),
         );
         Some(GpuiMenuBarContainer::new(parts, window, cx))
     }

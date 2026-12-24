@@ -1,16 +1,17 @@
 //! The menu bar, which the app draws in the window under the caption.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, Title},
+    diagnostics::report_bug,
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
-    BridgeRepeatMode,
+    BridgeRepeatMode, BugReporter,
 };
 use bae_gpui_bae_kit_services::{LibraryCalls, LibraryListing, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{
@@ -116,6 +117,7 @@ pub(crate) struct MenuBarParts<H: LibrarySessionHandle + LibraryCalls> {
     presentations: Entity<Presentations>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
+    bugs: Arc<dyn BugReporter>,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
@@ -127,8 +129,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
         presentations: Entity<Presentations>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
+        bugs: Arc<dyn BugReporter>,
     ) -> Self {
-        Self { library, handlers, libraries, refresh_libraries, presentations, strings, theme }
+        Self {
+            library,
+            handlers,
+            libraries,
+            refresh_libraries,
+            presentations,
+            strings,
+            theme,
+            bugs,
+        }
     }
 }
 
@@ -402,7 +414,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 Part::Divider => entries.push(MenuEntry::Divider),
                 Part::OpenLibrary => entries.push(self.open_library_submenu(window, cx)),
                 Part::Repeat => entries.push(self.repeat_submenu(window, cx)),
-                Part::OpenWindows => entries.extend(open_windows(window, cx)),
+                Part::OpenWindows => entries.extend(open_windows(window, &*self.parts.bugs, cx)),
             }
         }
         entries
@@ -505,13 +517,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 }
 
 /// The app's open windows, `window` checked, each of which its line brings forward.
-fn open_windows(window: &Window, cx: &App) -> Vec<MenuEntry> {
+fn open_windows(window: &Window, bugs: &dyn BugReporter, cx: &App) -> Vec<MenuEntry> {
     let current = window.window_handle();
     cx.windows()
         .into_iter()
         .filter_map(|handle| {
             let Some(title) = window_title(handle.window_id(), cx) else {
-                tracing::error!("an open window has no title, so the menu does not list it");
+                report_bug(
+                    bugs,
+                    "List the app's windows",
+                    format_args!("window {:?} has no title", handle.window_id()),
+                    "An open window has no title, so the Window menu leaves it out",
+                );
                 return None;
             };
             let item = GpuiMenuItem::new(title, move |window, cx| {
