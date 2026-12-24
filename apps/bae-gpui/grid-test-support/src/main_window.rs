@@ -1,4 +1,39 @@
 //! The main window's sizes and layout.
 
+mod library_section_switch_tests;
+mod library_side_pane_spring_tests;
+mod library_side_pane_tests;
+mod library_window_resize_tests;
 mod main_window_chrome_tests;
 mod main_window_size_tests;
+
+use bae_gpui_bae_kit::BridgeAlbumGridFrame;
+use gpui::{Bounds, Pixels};
+
+use crate::grid_fixture::{Albums, GridFixture};
+
+/// The grid of 40 albums in the main window of `size`, with its motions running at `hz`.
+async fn main_window(size: (f32, f32), hz: u32) -> GridFixture {
+    let mut fixture = GridFixture::open(Albums::flat(40)).await;
+    fixture.stand_in_main_window();
+    fixture.resize(size.0, size.1);
+    fixture.show_at(hz);
+    fixture.allow_motion();
+    fixture
+}
+
+/// Open or close the side pane, and stop at its first draw.
+fn toggle(fixture: &mut GridFixture, open: bool) {
+    fixture.show_parts(|parts| parts.side_pane_open = open);
+    fixture.answer_before_any_frame();
+}
+
+/// Where `id` stands, which a window draws.
+fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixels> {
+    fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
+}
+
+/// The left edge of the cards of the first column in `frame`.
+fn first_column(frame: &BridgeAlbumGridFrame) -> f64 {
+    frame.cards.values().map(|card| card.rect.left).fold(f64::MAX, f64::min)
+}

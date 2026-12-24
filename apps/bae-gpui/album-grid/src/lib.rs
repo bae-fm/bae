@@ -2,6 +2,7 @@
 
 mod artist_group_heading;
 mod grid;
+mod heading_beside_pane;
 mod library_heading;
 mod motion;
 mod place_reads;
@@ -12,8 +13,8 @@ pub use grid::{
     AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled, AlbumGridStores, AlbumTargets,
     GpuiAlbumGrid,
 };
+pub use heading_beside_pane::GpuiHeadingBesidePane;
 pub use library_heading::{GpuiLibraryHeading, GpuiLibraryViewTitle};
-pub use motion::spring_config;
 pub use place_reads::{AlbumOrder, AlbumPlaceAnswer, AlbumPlaceReads, AlbumPlaceRequest};
 
 mod tile;

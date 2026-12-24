@@ -7,6 +7,7 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui::MainWindowLayoutState;
 use bae_gpui_album_grid::{
     AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled, AlbumGridStores,
     GpuiAlbumGrid,
@@ -22,6 +23,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_services::{
     album_grid_selection::AlbumGridSelection, app_error_alert::AppErrorAlert,
     browse_list_slot::BrowseListSlot, drag_payload::DragSession, ui_store::UiStore,
@@ -32,18 +34,30 @@ use gpui::{
     Styled, Task, WindowAppearance, WindowHandle,
 };
 
+use crate::main_window_parts::MainWindowParts;
+
 /// A window with the grid and the stack that shows its menus.
 pub(crate) struct GridHost<I: ImageCore> {
     root: FocusHandle,
     pub(crate) grid: Entity<GpuiAlbumGrid<I>>,
     stack: Entity<Presentations>,
+    pub(crate) theme: Entity<GpuiWindowTheme>,
+    layout: Rc<MainWindowLayoutState>,
+    /// The other parts of the main window, around the grid once a test stands it in the
+    /// main window's layout.
+    pub(crate) parts: Option<MainWindowParts<I>>,
 }
 
 impl<I: ImageCore> Render for GridHost<I> {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.grid.clone()).child(self.stack.clone());
+        let shown = match &self.parts {
+            None => self.grid.clone().into_any_element(),
+            Some(parts) => {
+                parts.layout(self.layout.clone(), self.theme.read(cx).theme()).into_any_element()
+            }
+        };
+        let content = div().size_full().relative().child(shown).child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
@@ -62,6 +76,8 @@ pub(crate) struct GridReads<L: LibrarySessionHandle, I: ImageCore> {
 pub(crate) struct OpeningGrid<I: ImageCore> {
     pub(crate) ui: Entity<UiStore>,
     pub(crate) slot: Entity<AlbumGridListSlot>,
+    /// The side pane beside the grid.
+    pub(crate) side_pane: Rc<SidePaneMotion>,
     /// The offsets the grid has scrolled to, in order.
     pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
     pub(crate) window: Task<gpui::Result<WindowHandle<GridHost<I>>>>,
@@ -119,10 +135,13 @@ where
         )
     });
     let drag = Rc::new(DragSession::default());
+    let layout = Rc::new(MainWindowLayoutState::new(false));
+    let side_pane = layout.side_pane();
     let look = AlbumGridLook::new(images, strings.clone(), theme.clone());
     let offsets = Rc::new(RefCell::new(Vec::new()));
     let window = {
         let (ui, slot, scrolled) = (ui.clone(), slot.clone(), offsets.clone());
+        let (layout, side_pane) = (layout.clone(), side_pane.clone());
         cx.open_window(Default::default(), move |window, cx| {
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
@@ -130,10 +149,16 @@ where
             });
             let window_id = window.window_handle().window_id();
             alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
-            let parts =
-                GridWindowParts { ui: ui.clone(), alert, stack: stack.clone(), theme, strings };
+            let parts = GridWindowParts {
+                ui: ui.clone(),
+                alert,
+                stack: stack.clone(),
+                theme: theme.clone(),
+                strings,
+            };
             let host = host(parts);
-            let stores = AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone());
+            let stores =
+                AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone(), side_pane);
             let grid = cx
                 .new(|cx| GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx));
             cx.new(|cx| {
@@ -141,9 +166,9 @@ where
                     scrolled.borrow_mut().push(event.0);
                 })
                 .detach();
-                GridHost { root, grid, stack }
+                GridHost { root, grid, stack, theme, layout, parts: None }
             })
         })
     };
-    OpeningGrid { ui, slot, offsets, window }
+    OpeningGrid { ui, slot, side_pane, offsets, window }
 }

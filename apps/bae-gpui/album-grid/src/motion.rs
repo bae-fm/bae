@@ -1,22 +1,15 @@
 //! The springs that move the grid's slots from where they stood to where a new
 //! layout puts them.
 
-use std::{collections::HashMap, f32::consts::TAU, time::Instant};
+use std::{collections::HashMap, time::Instant};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRows,
     BridgeAlbumGridSpring,
 };
 use bae_gpui_bae_kit_services::AlbumCard;
+use bae_gpui_components::{spring_config, spring_rests};
 use gpui::{SpringConfig, SpringState};
-
-/// GPUI's spring of the response and damping ratio of `spring`.
-pub fn spring_config(spring: BridgeAlbumGridSpring) -> SpringConfig {
-    let (response, damping_ratio) = spring.response_and_damping_ratio();
-    // SwiftUI's spring of that response and damping ratio, for a mass of 1.
-    let frequency = TAU / response;
-    SpringConfig::new(frequency * frequency, 2. * damping_ratio * frequency, 1.)
-}
 
 /// A slot's left, top, width and height, in the grid's view, and its opacity.
 pub(crate) type Axes = [f32; 5];
@@ -45,6 +38,14 @@ pub(crate) enum SlotPlace {
 }
 
 impl SlotPlace {
+    /// The list position of a card.
+    pub(crate) fn card_position(self) -> Option<usize> {
+        match self {
+            Self::Card(position) => Some(position),
+            Self::Heading(_) | Self::Detail(_) => None,
+        }
+    }
+
     /// The row of `rows` that has a card or a heading. A detail has none: it
     /// opens and closes under its card's row.
     pub(crate) fn row(self, rows: &BridgeAlbumGridRows) -> Option<BridgeAlbumGridPlacedRow> {
@@ -91,6 +92,14 @@ pub(crate) struct Posed {
     pub place: SlotPlace,
     pub at: Axes,
     pub velocity: Axes,
+}
+
+impl Posed {
+    /// Whether a view of `height` shows any of the slot.
+    pub(crate) fn shows(&self, height: f64) -> bool {
+        let [_, top, _, slot, _] = self.at;
+        f64::from(top + slot) > 0. && f64::from(top) < height
+    }
 }
 
 /// How near its destination each axis of a slot is at rest, and how slow, each
@@ -167,7 +176,7 @@ impl GridMotion {
     /// What the heading has yet to go at this draw, and how fast it goes.
     pub(crate) fn pose_heading(&mut self) -> SpringState {
         self.heading = self.spring.step(self.heading_start, 0., self.elapsed);
-        if rests(self.heading, REST[1]) {
+        if spring_rests(self.heading, REST[1]) {
             self.heading = SpringState::default();
         } else {
             self.moving = true;
@@ -226,7 +235,7 @@ impl GridMotion {
             })
         });
         let left = start.map(|start| self.spring.step(start, 0., self.elapsed));
-        if left.iter().zip(REST).all(|(left, rest)| rests(*left, rest)) {
+        if left.iter().zip(REST).all(|(left, rest)| spring_rests(*left, rest)) {
             return Posed { place, at: to, velocity: [0.; 5] };
         }
         self.moving = true;
@@ -236,10 +245,4 @@ impl GridMotion {
             velocity: left.map(|left| left.velocity),
         }
     }
-}
-
-/// Whether a spring with `left` to go is within `distance` of its end and
-/// slower than `speed`.
-fn rests(left: SpringState, (distance, speed): (f32, f32)) -> bool {
-    left.position.abs() < distance && left.velocity.abs() < speed
 }

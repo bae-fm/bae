@@ -13,19 +13,19 @@ use crate::{
 /// A display, and the most draws each motion of the grid takes on it, from the
 /// input to the frame that rests it.
 #[derive(Clone, Copy)]
-struct Display {
-    hz: u32,
+pub(crate) struct Display {
+    pub(crate) hz: u32,
     open_or_switch: usize,
     replace_in_row: usize,
     close: usize,
     window_crossing: usize,
     grid_crossing: usize,
-    pane: usize,
+    pub(crate) pane: usize,
     /// The most frames that draw through the rapid sequence.
-    rapid_sequence: usize,
+    pub(crate) rapid_sequence: usize,
 }
 
-const SIXTY: Display = Display {
+pub(crate) const SIXTY: Display = Display {
     hz: 60,
     open_or_switch: 38,
     replace_in_row: 5,
@@ -36,7 +36,7 @@ const SIXTY: Display = Display {
     rapid_sequence: 53,
 };
 
-const ONE_HUNDRED_TWENTY: Display = Display {
+pub(crate) const ONE_HUNDRED_TWENTY: Display = Display {
     hz: 120,
     open_or_switch: 69,
     replace_in_row: 5,
@@ -86,7 +86,7 @@ fn frames_drawn(fixture: &mut GridFixture, display: Display, interaction: &'stat
 
 /// Take `input`'s motion, and hold its draws to `limit`. Gives how many frames
 /// drew it.
-fn motion(
+pub(crate) fn motion(
     fixture: &mut GridFixture,
     display: Display,
     limit: usize,
@@ -104,7 +104,7 @@ fn motion(
 
 /// Whether a motion of `frames` frames on `display` takes a sixth of a second,
 /// which each spring of the grid does.
-fn assert_on_a_spring(frames: usize, display: Display, interaction: &str) {
+pub(crate) fn assert_on_a_spring(frames: usize, display: Display, interaction: &str) {
     let least = display.hz as usize / 6;
     assert!(frames > least, "{interaction} draws {frames} frames, which is no spring");
 }
@@ -118,6 +118,9 @@ fn card(fixture: &mut GridFixture, row: usize, column: usize) -> &'static str {
 fn rest_open(fixture: &mut GridFixture, card: &'static str) {
     fixture.click_to_first_draw(card);
     fixture.motion();
+    // The motion's reads of the rows on their way out of view are answered before what
+    // follows is counted.
+    fixture.settle();
 }
 
 /// Hold the click on `card` to a motion of at most `limit` draws on a spring.

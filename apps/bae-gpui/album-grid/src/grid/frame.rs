@@ -353,6 +353,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let width = f64::from(f32::from(size.width));
         let height = f64::from(f32::from(size.height));
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
+        let relaid = self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -408,7 +409,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 | BridgeAlbumGridCarry::Move(_)
                 | BridgeAlbumGridCarry::Release => {
                     let cards = BTreeMap::new();
-                    let side_pane_open = self.side_pane_open;
+                    let side_pane_open = self.stores.side_pane.is_open();
                     self.frame = Some(Frame {
                         listed,
                         rows,
@@ -451,7 +452,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.settle(height, detail.as_ref());
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
-        frame.side_pane_open = self.side_pane_open;
+        frame.side_pane_open = self.stores.side_pane.is_open();
         let visible = wanted_rows.or_else(|| {
             let visible = frame.rows.visible_positions(self.offset..self.offset + height);
             // The grid follows a detail on top by its card, whose row stays
@@ -468,7 +469,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // rows' positions would take the list off the rows the anchor asked
         // for, which the next draw asks for again.
         if let Some(visible) = visible.filter(|_| !awaits_detail) {
-            self.report(visible, cx);
+            // While the cards move, the list keeps the rows of those the draw before showed,
+            // which may be on their way out of view.
+            let moves = relaid || self.motion.as_ref().is_some_and(|m| m.springs.is_moving());
+            let kept = self
+                .posed
+                .values()
+                .filter(|posed| moves && posed.shows(height))
+                .filter_map(|posed| posed.place.card_position())
+                .fold(visible, |kept, position| {
+                    kept.start.min(position)..kept.end.max(position + 1)
+                });
+            self.report(kept, cx);
         }
         detail
     }

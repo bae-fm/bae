@@ -68,11 +68,9 @@ impl<H: ImageCore> Element for GridElement<H> {
         cx: &mut App,
     ) -> Built {
         let drawn = self.grid.update(cx, |grid, cx| grid.draw(bounds.size, window, cx));
+        let right = bounds.right() + self.grid.read(cx).uncovered(cx);
         let view = |top: Pixels| {
-            Bounds::from_corners(
-                point(bounds.origin.x, top),
-                point(bounds.right(), bounds.bottom()),
-            )
+            Bounds::from_corners(point(bounds.origin.x, top), point(right, bounds.bottom()))
         };
         // The rows reach over the heading above by an open card's ring, and
         // stop under the pinned strip.

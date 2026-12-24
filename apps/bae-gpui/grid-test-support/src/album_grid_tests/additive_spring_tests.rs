@@ -1,5 +1,5 @@
-use bae_gpui_album_grid::spring_config;
 use bae_gpui_bae_kit::BridgeAlbumGridSpring;
+use bae_gpui_components::spring_config;
 use gpui::SpringState;
 
 /// The grid's spring stands where SwiftUI's spring of response 0.30 s and

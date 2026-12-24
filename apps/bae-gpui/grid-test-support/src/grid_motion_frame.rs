@@ -4,11 +4,11 @@
 
 use std::{cmp::Ordering, collections::HashMap};
 
-use bae_gpui_album_grid::spring_config;
 use bae_gpui_bae_kit::{
     frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
     BridgeAlbumGridSpring,
 };
+use bae_gpui_components::spring_config;
 use gpui::{Bounds, Pixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
@@ -124,8 +124,14 @@ impl GridFixture {
         }
         let detail = self.bounds("album-detail");
         let closing = self.bounds("album-detail-closing");
-        let (view, quads) =
+        let (viewport, quads) =
             self.window.visual.update(|window, _| (window.viewport_size(), window.painted_quads()));
+        // The record's places are in the grid's view, which is the window unless the grid
+        // stands in the main window's layout.
+        let view =
+            self.bounds("grid-view").unwrap_or_else(|| Bounds::new(Default::default(), viewport));
+        let in_view =
+            |bounds: Bounds<Pixels>| rect(Bounds::new(bounds.origin - view.origin, bounds.size));
         let painted: Vec<_> = quads
             .iter()
             .filter_map(|quad| {
@@ -160,7 +166,7 @@ impl GridFixture {
                     .filter(|(quad, _)| scaled.contains(&quad.center()))
                     .fold(0., |most: f32, (_, alpha)| most.max(*alpha));
                 let card =
-                    BridgeAlbumGridFrameCard { rect: rect(bounds), opacity: f64::from(opacity) };
+                    BridgeAlbumGridFrameCard { rect: in_view(bounds), opacity: f64::from(opacity) };
                 (id.to_owned(), card)
             })
             .collect();
@@ -169,12 +175,12 @@ impl GridFixture {
         BridgeAlbumGridFrame {
             offset,
             content_height,
-            view_width: f64::from(f32::from(view.width)),
-            view_height: f64::from(f32::from(view.height)),
+            view_width: f64::from(f32::from(view.size.width)),
+            view_height: f64::from(f32::from(view.size.height)),
             cards,
-            detail: detail.map(rect),
-            closing: closing.map(rect),
-            // The fixture's window draws no library heading.
+            detail: detail.map(in_view),
+            closing: closing.map(in_view),
+            // The grid's frame checks read no library heading from a GPUI frame.
             heading: None,
         }
     }

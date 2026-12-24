@@ -1055,6 +1055,22 @@ opens. A pane that opens from closed builds its content once the window has
 sent the slide's first frame to the screen, so that the first frame waits for no
 part of the pane: until then the pane slides in as its plain surface.
 
+On Windows and Linux the main window lays the title bar across the top, the
+section and the side pane side by side under it, and the playback bar under
+both, and screen readers read them in that order. The pane is 420 points wide
+and moves on a spring of 0.24 s with a bounce of 0.12. The album grid works out
+its new places once for a toggle, and its cards, its open album and the
+library's heading move from the time the pane does, on the pane's spring, the
+heading's left edge in line with the cards of the first column on every frame. A
+card on its way out of view shows until it arrives. Any other section takes the
+width the pane leaves it on each frame, so Import's divider keeps its distance
+to its list. A second toggle turns the pane and the cards from where they
+stand, with the speed they have. A pane that opens from closed shows its plain
+surface in the first frame and its content after it. A closed pane leaves the
+window, and takes no pointer while it moves out. A change of section fades the
+section that leaves over 200 ms, and that section takes no pointer. With reduced
+motion the pane, the cards and the section stand at their places at once.
+
 The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's
 group. The grid uses the album's first entry if there is no grouping or the
@@ -10184,7 +10200,9 @@ another row, takes at most 38 and 69 draws, switching it within its row 5 and
 one from the full-width setting 34 and 65, and opening or closing the side pane
 28 and 53. A quick run makes six of these inputs, each before the spring before
 it rests: each input takes at most 6 draws, and the frames between and after the
-inputs take at most 53 and 102 draws in all.
+inputs take at most 53 and 102 draws in all. In the main window a toggle of
+the side pane stays within its 28 and 53 draws, and a change of section takes
+at most 14 and 26.
 
 The GPUI person and work page tests mount the pages over the fake core, under
 Back. On a person's page, a click on *See all*, or on Back over the whole list,

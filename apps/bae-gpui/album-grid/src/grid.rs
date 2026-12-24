@@ -25,6 +25,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{track_row_bounds::TrackRowBounds, Presentations};
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_services::{
     album_grid_selection::AlbumGridSelection,
     browse_list_slot::BrowseListSlot,
@@ -76,6 +77,7 @@ pub struct AlbumGridStores {
     ui: Entity<UiStore>,
     drag: Rc<DragSession>,
     stack: Entity<Presentations>,
+    side_pane: Rc<SidePaneMotion>,
 }
 
 impl AlbumGridStores {
@@ -86,8 +88,9 @@ impl AlbumGridStores {
         ui: Entity<UiStore>,
         drag: Rc<DragSession>,
         stack: Entity<Presentations>,
+        side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { list, slot, selection, ui, drag, stack }
+        Self { list, slot, selection, ui, drag, stack, side_pane }
     }
 }
 
@@ -178,8 +181,6 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// Where the last draw put each slot.
     posed: HashMap<MotionKey, Posed>,
     motion: Option<moving::Moving>,
-    /// Whether the side pane is open beside the grid.
-    side_pane_open: bool,
     hovered: Option<AlbumCard>,
     pointer_over: bool,
     /// How far below the thumb's top the pointer holds it.
@@ -296,7 +297,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             slots: HashMap::new(),
             posed: HashMap::new(),
             motion: None,
-            side_pane_open: false,
             hovered: None,
             pointer_over: false,
             thumb_grab: px(0.),
@@ -318,15 +318,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.full_width = full_width;
             cx.notify();
         }
-    }
-
-    /// Follow whether the side pane is open. When the grid's width changes
-    /// with it, the cards move to their new places on the pane's spring.
-    ///
-    /// The pane alone changes nothing the grid draws, so the next width's draw
-    /// reads it.
-    pub fn set_side_pane_open(&mut self, open: bool) {
-        self.side_pane_open = open;
     }
 
     /// Where the grid is scrolled to, and the height its last draw scrolls

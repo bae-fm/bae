@@ -21,6 +21,7 @@ use bae_gpui_bae_kit_views::{
     focus,
     view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
 };
+use bae_gpui_components::SidePaneMotion;
 use bae_gpui_fake_core::{
     FakeAlbumBrowse, FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeImages, FakeLibrary,
     OwedAnswers,
@@ -29,11 +30,12 @@ use bae_gpui_services::ui_store::{TrackFlash, UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 pub(crate) use bae_gpui_work_budgets::{spring_closing_budget, spring_opening_budget};
-use gpui::{px, size, Entity, MouseButton, Pixels};
+use gpui::{px, size, App, Entity, MouseButton, Pixels, WindowHandle};
 use tempfile::TempDir;
 
 use crate::{
-    grid_window::{open_grid, GridReads, GridWindowParts, OpeningGrid},
+    grid_window::{open_grid, GridHost, GridReads, GridWindowParts, OpeningGrid},
+    main_window_parts::MainWindowParts,
     test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT},
 };
 
@@ -148,6 +150,7 @@ const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 pub(crate) struct GridFixture {
     app: FakeApp,
     pub(crate) window: HarnessWindow,
+    host: WindowHandle<GridHost<FakeImages>>,
     pub(crate) grid: Entity<GpuiAlbumGrid<FakeImages>>,
     pub(crate) line: OwedAnswers,
     listing: FakeAlbumListing,
@@ -157,6 +160,7 @@ pub(crate) struct GridFixture {
     pub(crate) ui: Entity<UiStore>,
     grouped: Rc<Cell<bool>>,
     slot: Entity<AlbumGridListSlot>,
+    pub(crate) side_pane: Rc<SidePaneMotion>,
     pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
     commands: Rc<RefCell<Vec<AlbumCardCommand>>>,
     details: TestDetails,
@@ -351,7 +355,7 @@ impl GridFixture {
             .detach();
             (settling, counter, opening)
         });
-        let OpeningGrid { ui, slot, offsets, window: opening } = opening;
+        let OpeningGrid { ui, slot, side_pane, offsets, window: opening } = opening;
         app.cx.run_until_parked();
         let host = opening.await.unwrap();
         let grid = app.cx.read(|cx| host.read(cx).map(|host| host.grid.clone())).unwrap();
@@ -362,6 +366,7 @@ impl GridFixture {
         let fixture = Self {
             app,
             window,
+            host,
             grid,
             line,
             listing,
@@ -371,6 +376,7 @@ impl GridFixture {
             ui,
             grouped,
             slot,
+            side_pane,
             offsets,
             commands: Rc::default(),
             details: TestDetails::default(),
@@ -578,14 +584,57 @@ impl GridFixture {
         self.app.cx.update(|cx| cx.set_reduce_motion(false));
     }
 
+    /// Show the end of each motion at once from now on.
+    pub(crate) fn reduce_motion(&mut self) {
+        self.app.cx.update(|cx| cx.set_reduce_motion(true));
+    }
+
     /// Follow the library's full-width setting.
     pub(crate) fn set_full_width(&mut self, full_width: bool) {
         self.grid.update(&mut self.app.cx, |grid, cx| grid.set_full_width(full_width, cx));
     }
 
+    /// Stand the grid in the main window's layout, under the library's heading.
+    pub(crate) fn stand_in_main_window(&mut self) {
+        let (grid, side_pane) = (self.grid.clone(), self.side_pane.clone());
+        self.host
+            .update(&mut self.app.cx, |host, _, cx| {
+                let theme = host.theme.read(cx).theme();
+                host.parts = Some(MainWindowParts::new(grid, side_pane, theme, cx));
+                cx.notify();
+            })
+            .unwrap();
+        self.settle();
+    }
+
+    /// Change what the main window shows, and stop at its first draw, before any frame of a
+    /// motion.
+    pub(crate) fn show_parts(&mut self, change: impl FnOnce(&mut MainWindowParts<FakeImages>)) {
+        self.host
+            .update(&mut self.app.cx, |host, _, cx| {
+                change(host.parts.as_mut().expect("the grid stands in the main window"));
+                cx.notify();
+            })
+            .unwrap();
+        self.app.cx.run_until_parked();
+    }
+
+    /// What `read` takes of the main window's parts.
+    pub(crate) fn read_parts<T>(
+        &self,
+        read: impl FnOnce(&MainWindowParts<FakeImages>, &App) -> T,
+    ) -> T {
+        self.read(|cx| {
+            let host = self.host.read(cx).expect("the window is open");
+            read(host.parts.as_ref().expect("the grid stands in the main window"), cx)
+        })
+    }
+
     /// Tell the grid whether the side pane is open beside it.
     pub(crate) fn set_side_pane_open(&mut self, open: bool) {
-        self.grid.update(&mut self.app.cx, |grid, _| grid.set_side_pane_open(open));
+        self.app.cx.read(|cx| {
+            self.side_pane.turn(open, cx.background_executor().now(), cx.reduce_motion())
+        });
     }
 
     /// The album whose detail the app is to show.

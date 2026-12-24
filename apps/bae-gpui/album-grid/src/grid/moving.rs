@@ -7,7 +7,7 @@ use std::mem;
 use bae_gpui_bae_kit::{BridgeAlbumGridChange, BridgeAlbumGridRows, BridgeAlbumGridSpring};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::header_collapse::HeaderCollapse;
-use gpui::{px, Context, SpringState, Window};
+use gpui::{px, App, Context, Pixels, SpringState, Window};
 
 use super::{detail::ShownDetail, frame::Listed, AlbumGridScrolled, GpuiAlbumGrid};
 use crate::motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace};
@@ -26,6 +26,8 @@ pub(super) struct Moving {
     pub(super) springs: GridMotion,
     /// The details that close on it, which the rows no longer have.
     pub(super) closing: Vec<ShownDetail>,
+    /// Whether it moves with the side pane, on the pane's clock.
+    with_pane: bool,
 }
 
 impl Moving {
@@ -106,7 +108,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let position = (self.heading.min(track) - self.offset.min(track)) as f32;
         let heading = SpringState { position, velocity };
         let springs = GridMotion::new(spring, before.rows, before.offset, from, heading);
-        self.motion = Some(Moving { springs, closing });
+        let with_pane = spring == BridgeAlbumGridSpring::Pane;
+        self.motion = Some(Moving { springs, closing, with_pane });
+    }
+
+    /// How far past its right edge the grid's cards may still be on their way, where the
+    /// side pane has yet to cover.
+    pub(super) fn uncovered(&self, cx: &App) -> Pixels {
+        self.stores.side_pane.uncovered(cx.background_executor().now())
     }
 
     /// Tell the heading over the grid where this draw has it: at the grid's
@@ -134,7 +143,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// begins.
     pub(super) fn built(&mut self, cx: &mut Context<Self>) {
         if let Some(moving) = &mut self.motion {
-            moving.springs.built(cx.background_executor().now());
+            let now = cx.background_executor().now();
+            let began = if moving.with_pane { self.stores.side_pane.begin(now) } else { now };
+            moving.springs.built(began);
         }
         self.reveal_row(cx);
     }

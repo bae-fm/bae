@@ -11,6 +11,7 @@ mod library_commands;
 mod library_lifecycle;
 mod library_shutdown_coordinator;
 mod main_window;
+mod main_window_layout;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
 mod menu_bar;
@@ -38,6 +39,7 @@ pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
 pub use library_lifecycle::{FirstRequest, QuitChange, SwitchLibraryError};
 pub use main_window::{MainWindow, MainWindowLimits, WelcomeWindow};
+pub use main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection};
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
