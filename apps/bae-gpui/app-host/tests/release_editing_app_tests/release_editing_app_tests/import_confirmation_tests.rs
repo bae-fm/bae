@@ -4,8 +4,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeCandidateImportStatus, BridgeError, BridgeErrorCategory,
-    BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus,
+    bridge_words::DisplayError, theme::ThemeSpace, BridgeCandidateImportStatus, BridgeError,
+    BridgeErrorCategory, BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus,
 };
 use bae_gpui_bae_kit_views::focus;
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -50,12 +50,13 @@ impl Banners {
                 view: focus::kept_focus("view-focus", window, cx),
                 retry: focus::kept_focus("retry-focus", window, cx),
                 details: focus::kept_focus("details-focus", window, cx),
+                error_details: focus::kept_focus("error-details-focus", window, cx),
             };
             let (retried, viewed) = (drawn.clone(), drawn.clone());
             let banners = ImportConfirmationBanners {
                 library_status: shown.library_status.clone(),
                 import_status: shown.import_status.clone(),
-                error: shown.error.map(Into::into),
+                error: shown.error.map(|line| DisplayError::new(line.into())),
                 failure: shown.failure.clone(),
                 can_edit: shown.can_edit,
                 retry: Rc::new(move |_, _| retried.borrow_mut().push("retry".into())),

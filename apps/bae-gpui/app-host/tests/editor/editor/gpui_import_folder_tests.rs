@@ -1,11 +1,12 @@
 //! What a person does in a found folder's pane, over a fake core.
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateImportStatus, BridgeCandidateStage, BridgeCandidateTracks, BridgeCoverFetch,
-    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDurationClock, BridgeError,
-    BridgeErrorCategory, BridgeMappingImage, BridgeMetadataPresentation, BridgeSheetBindingOffer,
-    BridgeSheetGroup, BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_words::PaneFailureLine, BridgeCandidateImportStatus, BridgeCandidateStage,
+    BridgeCandidateTracks, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
+    BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeImportCandidateHead,
+    BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand, BridgePaneFailure,
+    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{pressing_answer, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -15,6 +16,7 @@ use super::{
     release_table_fixtures::{assert_focus_order, named, one_side, owned, preview, track_row},
     sheet_caption_part::{container, offer, one_line_sheet},
 };
+use crate::test_strings::strings_in;
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
@@ -394,6 +396,60 @@ async fn leaving_the_folder_while_the_field_is_stored_imports_nothing(_cx: &mut 
     store_the_field(&mut stage);
 
     assert!(stage.imported.borrow().is_empty());
+    stage.finish();
+}
+
+/// The head of the folder, whose last command in the pane failed.
+fn failed_head(opens_on: BridgeMetadataPresentation) -> BridgeImportCandidateHead {
+    let mut head = Reads::draft(FIRST, "Northern Sound", opens_on).head;
+    let BridgeCandidateStage::Drafting { pane_failure, .. } = &mut head.stage else {
+        panic!("the folder is being drafted");
+    };
+    *pane_failure = Some(pane_failure_of_the_tags());
+    head
+}
+
+fn pane_failure_of_the_tags() -> BridgePaneFailure {
+    BridgePaneFailure { command: BridgePaneCommand::ReadFileTags, error: unreadable() }
+}
+
+/// How many times the pane states why its command failed.
+fn times_stated(stage: &mut FolderStage) -> usize {
+    let line =
+        pane_failure_of_the_tags().line(&strings_in("en-US")).expect("the failure is worded");
+    let painted = stage.window.input.painted_words().into_iter();
+    painted.filter(|painted| painted.replace('\u{a0}', " ") == line).count()
+}
+
+#[gpui::test]
+async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+
+    stage.window.app.counted(WorkBudget::discrete("The command fails"), |_| {
+        let head = failed_head(BridgeMetadataPresentation::Draft);
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
+
+    assert_eq!(times_stated(&mut stage), 1);
+    assert!(stage.has("import-pane-error-details"));
+    let opening = WorkBudget::discrete("Details")
+        .allow_draws(3, "GPUI draws the press, the release and the alert");
+    stage.window.counted(opening, |input| input.click("import-pane-error-details"));
+    assert!(stage.paints("the disc would not read"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_command_is_stated_once_on_find_online(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+
+    stage.window.app.counted(WorkBudget::discrete("The command fails"), |_| {
+        let head = failed_head(BridgeMetadataPresentation::FindOnline);
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
+
+    assert_eq!(times_stated(&mut stage), 1);
+    assert!(!stage.has("import-pane-error"));
     stage.finish();
 }
 

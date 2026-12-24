@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
     BridgeCandidateImportStatus, BridgeError, BridgeLibraryAlbumLinks, BridgeLibraryStatus,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeRow, Presentations, WindowAction,
+    control::Control, FailureNotice, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
 use gpui::{AnyElement, App, Entity, FocusHandle, SharedString, Window};
 
@@ -23,7 +23,10 @@ pub type ViewInLibrary = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 pub struct ImportBannersFocus {
     pub view: FocusHandle,
     pub retry: FocusHandle,
+    /// *Details* of why the import failed.
     pub details: FocusHandle,
+    /// *Details* of why the pane could not commit the edit.
+    pub error_details: FocusHandle,
 }
 
 /// The banners above an import: what the library holds of the release, why the import failed,
@@ -32,7 +35,7 @@ pub struct ImportConfirmationBanners {
     pub library_status: Option<BridgeLibraryStatus>,
     pub import_status: Option<BridgeCandidateImportStatus>,
     /// Why the pane could not commit the edit.
-    pub error: Option<SharedString>,
+    pub error: Option<DisplayError>,
     /// The candidate's stored failure, which shows before one of the run that goes on.
     pub failure: Option<BridgeError>,
     /// Whether the person can edit, without which the failed import can't be tried again.
@@ -74,9 +77,16 @@ impl ImportConfirmationBanners {
             notice.element(self.theme, words, cx)
         });
         let failure = self.failure_notice(focus, stack, strings, cx);
-        let error = self.error.clone().map(|line| {
-            let notice = self.danger("import-pane-error", line);
-            notice.element(self.theme, words, cx)
+        let error = self.error.as_ref().map(|error| {
+            let notice = FailureNotice {
+                id: "import-pane-error",
+                title: None,
+                error,
+                look: NoticeLook::Filled(NoticeRow::default()),
+                retry: None,
+                details_focus: focus.error_details.clone(),
+            };
+            notice.element(stack.downgrade(), strings, self.theme, cx)
         });
         [library, failure, error].into_iter().flatten().collect()
     }

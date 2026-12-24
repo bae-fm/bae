@@ -5,7 +5,9 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::PaneFailureLine, strings::Strings, theme::GpuiWindowTheme,
+    bridge_words::{LocalizedFailure, PaneFailureLine},
+    strings::Strings,
+    theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
     BridgeMetadataPresentation, BridgeReleaseLink, BridgeTriageTab,
@@ -163,6 +165,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             view: cx.focus_handle(),
             retry: cx.focus_handle(),
             details: cx.focus_handle(),
+            error_details: cx.focus_handle(),
         };
         let mut folder = Self { parts, banners, shown: None, _subscriptions: subscriptions };
         folder.follow(window, cx);
@@ -656,11 +659,18 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             }
             BridgeCandidateStage::Imported { .. } => (None, None),
         };
+        // Find online states the pane's failure itself while it stands in the editor's place.
+        let searching = self.shown.as_ref().is_some_and(|shown| shown.browser.is_some());
+        let pane_failure = pane_failure.filter(|_| !searching);
         let strings = self.parts.strings.read(cx);
+        let error = pane_failure.and_then(|failure| {
+            let line = failure.line(strings)?;
+            Some(failure.error.display_error(strings)?.rewording(|_| line))
+        });
         let banners = ImportConfirmationBanners {
             library_status: self.summary(cx).and_then(|summary| summary.picked_library_status),
             import_status: head.import_status.clone(),
-            error: pane_failure.and_then(|failure| failure.line(strings)).map(Into::into),
+            error,
             failure,
             can_edit: self.editable(cx),
             retry: self.import(cx),

@@ -3745,7 +3745,9 @@ Ana clicks Import. bae:
    stored. A folder's pane also says why its last import failed, with *Retry*,
    which is off while the person cannot edit, and, where the failure has
    causes, *Details*. The pane shows that stored failure before one of the import
-   that runs, and shows an error of its own beside it.
+   that runs, and shows an error of its own beside it. On Windows and Linux
+   that error has *Details* too where it has causes, and while Find online
+   stands in the editor's place, Find online alone states it.
 7. **Writes everything in one transaction**, from the draft as it stands, read
    from no source again: the album; the release, with a fresh random id, and
    this device's record of the folder's hash it read (§2.7); its tracks, files, segments, scrub points, credits, roles, works, records,
