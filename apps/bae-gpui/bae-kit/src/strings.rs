@@ -268,6 +268,28 @@ impl Strings {
         self.list.format_to_string(items)
     }
 
+    /// Numbers from 0 to `up_to` that measure for the rest of them in a tabular font: one for
+    /// each plural form that the numbers of each count of digits take.
+    pub(crate) fn numbers_to_measure(&self, up_to: u64) -> Vec<u64> {
+        let mut numbers = Vec::new();
+        for zeros in 0..=up_to.checked_ilog10().unwrap_or(0) {
+            let first = if zeros == 0 { 0 } else { 10_u64.pow(zeros) };
+            let last = first.max(1).saturating_mul(10) - 1;
+            let mut forms = Vec::new();
+            // A whole number's plural form depends on its last two digits, apart from the
+            // smallest numbers and round millions, so the first 100 of a count of digits take
+            // each of its forms.
+            for number in first..=up_to.min(last).min(first + 99) {
+                let form = self.plurals.category_for(&Decimal::from(number));
+                if !forms.contains(&form) {
+                    forms.push(form);
+                    numbers.push(number);
+                }
+            }
+        }
+        numbers
+    }
+
     pub fn zero_digit(&self) -> String {
         self.ungrouped_integer(0)
     }

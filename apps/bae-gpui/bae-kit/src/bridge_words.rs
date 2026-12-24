@@ -61,6 +61,8 @@ mod album_rating_text_tests;
 #[cfg(test)]
 mod catalog_plural_forms_tests;
 #[cfg(test)]
+mod countdown_words_tests;
+#[cfg(test)]
 mod credit_line_text_tests;
 #[cfg(test)]
 mod credit_role_text_tests;

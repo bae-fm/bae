@@ -88,9 +88,8 @@ impl CountdownLine {
     ) -> Entity<TickingLabel> {
         let timeline = timeline.read(cx);
         let strings = strings.read(cx);
-        let words: Vec<SharedString> = (0..=timeline.seconds())
-            .map(|second| countdown.line_with_seconds(second, strings).into())
-            .collect();
+        let words = countdown.lines_to_measure(timeline.seconds(), strings);
+        let words: Vec<SharedString> = words.into_iter().map(SharedString::from).collect();
         let line: SharedString = timeline.line(strings).into();
         let align = if TextDirection::translated(strings).is_rtl() {
             TextAlign::Right

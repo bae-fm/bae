@@ -82,6 +82,9 @@ pub trait CountdownWords {
     fn seconds_left(&self, now: SystemTime) -> u64;
     fn line(&self, now: SystemTime, strings: &Strings) -> String;
     fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String;
+    /// The lines to size a countdown from `seconds` by: in a tabular font, the widest of them is
+    /// as wide as the widest line with up to that many seconds left.
+    fn lines_to_measure(&self, seconds: u64, strings: &Strings) -> Vec<String>;
 }
 
 impl CountdownWords for BridgeCountdown {
@@ -97,5 +100,10 @@ impl CountdownWords for BridgeCountdown {
 
     fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String {
         strings.core(&self.key, &[("seconds", Argument::Number(seconds.into()))]).into_owned()
+    }
+
+    fn lines_to_measure(&self, seconds: u64, strings: &Strings) -> Vec<String> {
+        let numbers = strings.numbers_to_measure(seconds).into_iter();
+        numbers.map(|number| self.line_with_seconds(number, strings)).collect()
     }
 }
