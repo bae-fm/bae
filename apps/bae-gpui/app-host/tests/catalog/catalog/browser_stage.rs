@@ -4,9 +4,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError,
-    BridgeIdentifyState, BridgeMetadataPresentation, BridgeNeedsYouReason, BridgeSearchCards,
-    BridgeSearchHead, BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearchEntry,
-    BridgeTypedSearchHead,
+    BridgeIdentifyState, BridgeImportCandidateHead, BridgeMetadataPresentation,
+    BridgeNeedsYouReason, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
+    BridgeShownIdentifyState, BridgeSourceSearchEntry, BridgeTypedSearchHead,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -179,8 +179,13 @@ impl BrowserStage {
 
     /// Answer the folder's head read with what the folder waits on the person for.
     pub(super) fn answer_head_needing(&mut self, needs_you: Option<BridgeNeedsYouReason>) {
+        self.answer_head_with(|head| head.live.needs_you = needs_you);
+    }
+
+    /// Answer the folder's head read with a drafting folder's head, as `change` leaves it.
+    pub(super) fn answer_head_with(&mut self, change: impl FnOnce(&mut BridgeImportCandidateHead)) {
         let mut head = candidate_head(KEY, "audio", BridgeMetadataPresentation::FindOnline);
-        head.live.needs_you = needs_you;
+        change(&mut head);
         self.candidates.head.answer(KEY.to_vec(), Some(head));
         self.window.app.settle().unwrap();
     }

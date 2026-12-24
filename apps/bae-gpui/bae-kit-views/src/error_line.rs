@@ -16,9 +16,12 @@ impl GpuiErrorLine {
         cx: &App,
     ) -> impl IntoElement {
         let text = text.into();
+        let id = id.into();
+        let selector = id.clone();
         GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .id(id)
+            .debug_selector(move || selector.to_string())
             .role(Role::Label)
             .aria_value(text.clone())
             .min_w_0()

@@ -30,8 +30,9 @@ use crate::{
     test_strings::english,
 };
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
-    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgeSideHeading,
+    BridgeCandidateStage, BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory,
+    BridgeIdentifyState, BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneCommand,
+    BridgePaneFailure, BridgeSideHeading,
 };
 use bae_gpui_components::ProgressStep;
 use bae_gpui_work_budgets::pressing_answer;
@@ -191,6 +192,23 @@ async fn a_pick_commits_the_focused_field_before_it_writes(_cx: &mut TestAppCont
     stage.window.app.host.line.release("end_editing");
     stage.window.app.settle().unwrap();
     assert_eq!(stage.picks_asked().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_pane_states_its_failed_command(_cx: &mut TestAppContext) {
+    let mut stage = matching_browser().await;
+
+    stage.answer_head_with(|head| {
+        let BridgeCandidateStage::Drafting { pane_failure, .. } = &mut head.stage else {
+            panic!("the folder is being drafted");
+        };
+        let error = diagnostic(BridgeErrorCategory::Database, "The lookups could not be saved");
+        *pane_failure =
+            Some(BridgePaneFailure { command: BridgePaneCommand::ChangeLookups, error });
+    });
+
+    assert!(stage.has("find-online-failure"), "the pane states the failure");
     stage.finish();
 }
 
