@@ -366,6 +366,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.removing.is_empty() && self.held.iter().all(|held| held.lane != lane)
     }
 
+    /// Up next's gap `gap`, a place among its items, as core's insert takes it:
+    /// the number of entries above it. A removed entry's item draws nothing and
+    /// counts as none, and so does a moved entry's item where the lane's rows
+    /// still have it.
+    fn up_next_position(&self, gap: usize, cx: &App) -> u32 {
+        let entries = (0..gap)
+            .filter(|at| {
+                let item = self.rows.manual.item(*at);
+                !matches!(self.shown(BridgeQueueLane::Manual, item, cx), Shown::Nothing)
+            })
+            .count();
+        u32::try_from(entries).expect("Up next's length is a u32")
+    }
+
     /// The item before whose gap a pointer at `y` is.
     fn gap_at(&self, y: Pixels) -> usize {
         let mut index = self.list.logical_scroll_top().item_ix;
@@ -411,7 +425,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             }
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
-                self.queue.insert_tracks(tracks, up_next_position(gap), window, cx);
+                self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);
             }
             Some((QueueDrop::Stay, _)) | None => {}
         }
@@ -429,7 +443,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if let Some((QueueDrop::Insert { gap }, _)) =
             self.rows.layout().drop(QueuePayload::Tracks, gap)
         {
-            self.queue.insert_dropped(&dropped, up_next_position(gap), window, cx);
+            self.queue.insert_dropped(&dropped, self.up_next_position(gap, cx), window, cx);
         }
     }
 
@@ -710,11 +724,6 @@ enum Shown {
     Placeholder,
     /// An entry that is removed, or that shows where it was moved to.
     Nothing,
-}
-
-/// An Up next gap as core's insert takes it.
-fn up_next_position(gap: usize) -> u32 {
-    u32::try_from(gap).expect("Up next's length is a u32")
 }
 
 /// The heading of what the context plays from.

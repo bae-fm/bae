@@ -226,3 +226,45 @@ async fn tracks_from_elsewhere_go_into_an_empty_queue(_cx: &mut TestAppContext) 
     assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 0"#]);
     queue.finish();
 }
+
+#[gpui::test]
+async fn tracks_dropped_during_a_move_go_where_the_line_shows(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // Move a above c, so that the rows show b, a, c, d while the write is out.
+    let end = queue.drag(1, 3);
+    queue.release(end);
+    // The gap above c, which is table item 4.
+    let row = queue.row(4);
+    let end = point(row.center().x, row.top() + px(2.));
+    queue.drag_tracks(end);
+    queue.counted(
+        queue_input("drop_tracks_into_up_next", 1),
+        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
+        |store, cx| answer(store, entries(&["b", "a", "x", "y", "c", "d"]), false, false, cx),
+    );
+    assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 2"#]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn tracks_dropped_below_a_removed_row_go_where_the_line_shows(_cx: &mut TestAppContext) {
+    let mut queue = three().await;
+    queue.window.app.host.line.hold("remove_entry");
+    queue.remove_from_menu(1);
+    // The gap above c, under the removed row's item.
+    let row = queue.row(3);
+    let end = point(row.center().x, row.top() + px(2.));
+    queue.drag_tracks(end);
+    queue.counted(
+        // Core's answer has the tracks and no removed entry, so the rows under
+        // the pointer move and take the hover once more.
+        queue_input("drop_tracks_below_a_removed_row", 2),
+        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
+        |store, cx| answer(store, entries(&["b", "x", "y", "c"]), false, false, cx),
+    );
+    assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 1"#]);
+    queue.window.app.host.line.release("remove_entry");
+    queue.finish();
+}
