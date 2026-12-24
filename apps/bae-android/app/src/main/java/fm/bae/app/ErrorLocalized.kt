@@ -88,6 +88,10 @@ private fun Context.localizedError(error: BridgeException): LocalizedError? {
             LocalizedError(coreString(key, mapOf("person" to category.person)))
         }
 
+        category is BridgeErrorCategory.CatalogLookupFailed -> {
+            LocalizedError(coreString(key, mapOf("catalog" to category.catalog)))
+        }
+
         else -> {
             LocalizedError(coreString(key))
         }

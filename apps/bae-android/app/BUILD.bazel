@@ -361,6 +361,7 @@ android_unit_tests(
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "ErrorLocalizedTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "PersonMergeDialogTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "SyncPullsTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {
