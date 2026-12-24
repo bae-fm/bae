@@ -14,11 +14,29 @@ pub enum BridgeLookupChoiceEdit {
     SetBarcodeExcluded { code: String, excluded: bool },
     /// Look one catalog number up; a number already looked up stays so.
     ChooseCatalog { number: String },
-    /// Search by these words, or by the draft's own title when both are blank.
+    /// Search by these words, or by the draft's own title when the title is blank.
     SearchBy { album: String, artist: String },
     /// Strike one catalog number out of what the folder is taken to state, or
     /// count it again.
     SetCatalogDiscounted { number: String, discounted: bool },
+}
+
+/// The words left in a title search's fields, for an app in Rust to read as core does.
+/// Mirrors `bae_identify::SearchWords`.
+#[cfg(desktop)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BridgeSearchWords {
+    pub album: String,
+    pub artist: String,
+}
+
+#[cfg(desktop)]
+impl BridgeSearchWords {
+    /// The words core searches by for these, or `None` when they name no title.
+    pub fn trimmed(self) -> Option<Self> {
+        let words = bae_identify::SearchWords { album: self.album, artist: self.artist };
+        words.trimmed().map(|words| Self { album: words.album, artist: words.artist })
+    }
 }
 
 mirror_enum! {

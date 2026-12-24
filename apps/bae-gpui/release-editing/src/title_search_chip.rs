@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeLookupChoiceEdit,
+    BridgeLookupChoiceEdit, BridgeSearchWords,
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
@@ -157,10 +157,13 @@ impl TitleSearchChip {
         if artist == self.search.artist && album == self.search.album {
             return;
         }
-        // A run trims the words it searches by, and a blank title names none, so it may
-        // answer with the words it has now. The fields go back to those until it differs.
-        let unchanged = artist.trim() == self.search.artist && album.trim() == self.search.album;
-        if unchanged || album.trim().is_empty() {
+        // Core reads the typed words as the run's own, as new ones, or as none. Words read
+        // as none leave the draft's title to search by, which the run may hold already.
+        let read = BridgeSearchWords { album: album.clone(), artist: artist.clone() }.trimmed();
+        let unchanged = read.as_ref().is_some_and(|words| {
+            words.artist == self.search.artist && words.album == self.search.album
+        });
+        if unchanged || read.is_none() {
             for (field, words) in
                 [(&self.artist, &self.search.artist), (&self.album, &self.search.album)]
             {

@@ -205,6 +205,10 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
     let search =
         BridgeLookupChoiceEdit::SearchBy { album: "Low Tide Hours".into(), artist: "J".into() };
     assert_eq!(edits.take(), [search]);
+    // The run's row still holds the old words, so the field keeps the typed ones.
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    assert_eq!(field_value(&mut window, "Artist"), "J");
     window.finish();
 }
 
@@ -222,10 +226,20 @@ async fn leaving_a_cleared_title_field_shows_the_words_searched_by(_cx: &mut Tes
     let search =
         BridgeLookupChoiceEdit::SearchBy { album: String::new(), artist: "Mara Quill".into() };
     assert_eq!(edits.take(), [search]);
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    assert_eq!(field_value(&mut window, "Title"), "Low Tide Hours");
 
+    // Spaces at a field's ends name the words searched by, so nothing is sent.
     window.input("Focus the title again", |input| input.click("identifier-title-album"));
-    window.input("Leave the title as it is", |input| input.click("identifier-title-artist"));
+    window.input("Go to the end of the title again", |input| input.shortcut("end"));
+    window.input("Type a space after the title", |input| input.type_text(" "));
+    window.counted(title_words_put_back("Leave the title with a space"), |input| {
+        input.click("identifier-title-artist");
+    });
     assert_eq!(edits.take(), []);
+    window.app.settle().unwrap();
+    assert_eq!(field_value(&mut window, "Title"), "Low Tide Hours");
 
     // What typing adds to shows what the field holds.
     window.input("Focus the title to type", |input| input.click("identifier-title-album"));
@@ -303,6 +317,17 @@ async fn an_answer_for_one_chip_renders_that_chip_and_no_other(_cx: &mut TestApp
     expected.retain(|(words, _)| words != "Searching…");
     assert_eq!(window.input.painted_texts(), expected);
     window.finish();
+}
+
+/// What a screen reader reads in the field it names `label`.
+fn field_value(window: &mut ComponentWindow<BandFixture>, label: &str) -> String {
+    window
+        .input
+        .read_in_order()
+        .into_iter()
+        .find(|node| node["aria"]["role"] == "TextInput" && node["aria"]["label"] == label)
+        .and_then(|node| node["aria"]["value"].as_str().map(str::to_owned))
+        .expect("the field is read with its value")
 }
 
 /// The role and label of each node a screen reader reads, in order.
