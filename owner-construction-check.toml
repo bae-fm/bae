@@ -1793,7 +1793,7 @@ task_types = [
 # and count the calls no shot makes.
 "apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]
 # The title bar's screenshot scenes build the bar over their own fake library's stores.
-"apps/bae-gpui/component-shots/src/gpui_title_bar.rs" = ["draw", "person"]
+"apps/bae-gpui/component-shots/src/gpui_title_bar.rs" = ["bar", "draw", "person"]
 # The cover sheet's screenshot scenes open their own picture store over a fake library, and count
 # their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_cover_gallery.rs" = ["staged"]
@@ -1955,6 +1955,8 @@ task_types = [
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
 "apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen", "RootView::take_library"]
+# The app's shutdown takes the open library's service, to close it.
+"apps/bae-gpui/src/library_lifecycle/closing.rs" = ["RootView::shutdown"]
 "apps/bae-gpui/src/library_lifecycle/setup_screens.rs" = ["RootView::make_welcome", "RootView::start_reset"]
 # A companion window's root, its content and RootView's hold on it are composed over the library
 # that is open, and the content again as that library changes.
