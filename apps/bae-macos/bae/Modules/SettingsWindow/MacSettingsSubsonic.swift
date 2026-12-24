@@ -151,7 +151,7 @@ struct SubsonicSettingsContent: View {
             }
         } control: {
             CommittedTextField(
-                placeholder: String(localized: "Username"),
+                placeholder: "",
                 value: config.username,
                 fillsWidth: true,
                 invalid: causes.contains(.missingUsername),
@@ -172,9 +172,8 @@ struct SubsonicSettingsContent: View {
         } control: {
             CommittedTextField(
                 // The dots stand for a saved password, which is never read
-                // back; with none saved the field says what goes in it.
-                placeholder: view.passwordSaved
-                    ? "••••••••" : String(localized: "Password"),
+                // back; with none saved the field is blank.
+                placeholder: view.passwordSaved ? "••••••••" : "",
                 value: "",
                 fillsWidth: true,
                 placeholderRole: view.passwordSaved ? .emptyMark : .hint,

@@ -52,6 +52,9 @@ struct ServerSettingsInteractionTests {
                     "Password",
                     role: kAXTextFieldRole
                 )
+                // The rows' titles name the fields, which stay blank.
+                #expect(username.placeholder == nil)
+                #expect(password.placeholder == nil)
                 let notes = try settings.nodes()
                     .filter {
                         $0.textWords == "Required to start the server"
