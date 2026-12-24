@@ -3,7 +3,7 @@
 mod row_menu;
 mod table_headings;
 
-use std::{collections::BTreeSet, future::Future, ops::Range, pin::Pin, rc::Rc};
+use std::{collections::BTreeSet, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -17,8 +17,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ListAnchor, StorageManagerStore};
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, ArrowPress, KeyStep, MenuEntry, MenuKind, MenuPlacement,
-    MenuRequest, PresentationId, Presentations, WindowAction,
+    key_read, view_work_counter::ViewWorkCounter, ArrowPress, KeyStep, MenuEntry, MenuKind,
+    MenuPlacement, MenuRequest, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::GpuiPlaceholderLine;
 use bae_gpui_storage_cells::{
@@ -30,7 +30,7 @@ use gpui::{
     AppContext, Bounds, Context, Div, Empty, Entity, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
     Point, Render, Role, ScrollEvent, ScrollStrategy, StatefulInteractiveElement, StyleRefinement,
-    Styled, Subscription, Task, UniformListDecoration, UniformListScrollHandle, Window,
+    Styled, Subscription, UniformListDecoration, UniformListScrollHandle, Window,
 };
 
 use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
@@ -106,13 +106,6 @@ enum KeyAnswer {
     Move(BridgeStorageListRelease),
     /// What a Shift press of an arrow key selects.
     Extend(BridgeStorageListExtension),
-}
-
-type KeyRead = Pin<Box<dyn Future<Output = Option<KeyAnswer>>>>;
-
-/// `read`, answering what `answer` makes of what it found.
-fn key_read<Found: 'static>(read: Task<Option<Found>>, answer: fn(Found) -> KeyAnswer) -> KeyRead {
-    Box::pin(async move { read.await.map(answer) })
 }
 
 /// The row of the list that shows `release`.

@@ -368,11 +368,7 @@ impl StorageManagerStore {
     /// A Shift-click reached `release`: pick it, and select the releases from the anchor to it
     /// once core lists them. While core still lists a range, the click's range waits for it.
     pub fn extend_to(&mut self, release: String, cx: &mut Context<Self>) {
-        let anchor = match &self.picked {
-            Some(picked) => picked.anchor.clone(),
-            None => release.clone(),
-        };
-        self.picked = Some(Picked { cursor: release.clone(), anchor: anchor.clone() });
+        let anchor = self.reach(release.clone());
         match &mut self.ids_read {
             Some(IdsRead::Range { next, .. }) => *next = Some(release),
             Some(IdsRead::All { .. }) | None => self.read_range(anchor, release, cx),
@@ -386,13 +382,20 @@ impl StorageManagerStore {
         extension: BridgeStorageListExtension,
         cx: &mut Context<Self>,
     ) {
-        let release = extension.release.release_id;
+        self.reach(extension.release.release_id);
+        self.ids_read = None;
+        self.set_selection(extension.range.into_iter().collect(), cx);
+    }
+
+    /// Move the release picked last to `release` for a Shift gesture, and answer the anchor its
+    /// range starts from: `release` itself when the person picked none.
+    fn reach(&mut self, release: String) -> String {
         let anchor = match self.picked.take() {
             Some(picked) => picked.anchor,
             None => release.clone(),
         };
-        let picked = Picked { cursor: release, anchor };
-        self.pick(Some(picked), extension.range.into_iter().collect(), cx);
+        self.picked = Some(Picked { cursor: release, anchor: anchor.clone() });
+        anchor
     }
 
     pub fn select_all(&mut self, cx: &Context<Self>) {

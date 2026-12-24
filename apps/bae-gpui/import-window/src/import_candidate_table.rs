@@ -9,13 +9,13 @@
 //! The table says what the person picks with a press, an arrow key or Select All, and whoever
 //! shows it edits the selection.
 
-use std::{collections::HashMap, future::Future, ops::Range, pin::Pin};
+use std::{collections::HashMap, ops::Range};
 
 use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
 use bae_gpui_bae_kit_views::{
     focus::{FocusNext, FocusPrevious},
-    resize_run,
+    key_read, resize_run,
     ring::{focus_color, Ringed},
     view_work_counter::ViewWorkCounter,
     ArrowPress, KeyStep, VisiblePositions,
@@ -79,13 +79,6 @@ enum KeyAnswer {
     Move(ImportListRelease),
     /// What a press with Shift selects.
     Extend(ImportListExtension),
-}
-
-type KeyRead = Pin<Box<dyn Future<Output = Option<KeyAnswer>>>>;
-
-/// `read`, answering what `answer` makes of what it found.
-fn key_read<Found: 'static>(read: Task<Option<Found>>, answer: fn(Found) -> KeyAnswer) -> KeyRead {
-    Box::pin(async move { read.await.map(answer) })
 }
 
 pub struct ImportCandidateTable<H> {

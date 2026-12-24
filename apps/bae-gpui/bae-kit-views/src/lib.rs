@@ -88,7 +88,7 @@ pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;
 pub use item::GpuiItem;
 pub use kept_measure::KeptMeasure;
-pub use key_step::{ArrowPress, KeyStep};
+pub use key_step::{key_read, ArrowPress, KeyStep};
 pub use list_splice::{resize_run, splice_changed};
 pub use logo::Logo;
 pub use logo_motion::LogoPose;

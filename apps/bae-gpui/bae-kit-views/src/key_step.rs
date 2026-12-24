@@ -1,5 +1,7 @@
 //! The keys that move a list's selection, each after a read that says where it goes.
 
+use std::{future::Future, pin::Pin};
+
 use gpui::Task;
 
 /// A press of the Up or Down arrow key.
@@ -8,6 +10,15 @@ pub struct ArrowPress {
     pub down: bool,
     /// Whether Shift extends the selection to the release it picks.
     pub extend: bool,
+}
+
+/// `read`, answering what `answer` makes of what it found: how a list whose keys run different
+/// reads takes each read's answer as one type.
+pub fn key_read<Found: 'static, Answer: 'static>(
+    read: Task<Option<Found>>,
+    answer: fn(Found) -> Answer,
+) -> Pin<Box<dyn Future<Output = Option<Answer>>>> {
+    Box::pin(async move { read.await.map(answer) })
 }
 
 /// A key press whose read has no answer yet. A list runs one at a time, so a held key moves as
