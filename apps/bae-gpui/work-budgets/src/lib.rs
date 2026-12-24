@@ -356,6 +356,12 @@ pub fn side_pane_card_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
 }
 
+/// Core's answer that puts a heart on a queued track in the side pane.
+#[cfg(debug_assertions)]
+pub fn side_pane_queue_heart() -> WorkBudget {
+    WorkBudget::discrete("side_pane_queue_heart").allow_draws(1, "one draw for core's answer")
+}
+
 /// A play arriving in core's history while the side pane shows the queue.
 #[cfg(debug_assertions)]
 pub fn side_pane_history_change() -> WorkBudget {

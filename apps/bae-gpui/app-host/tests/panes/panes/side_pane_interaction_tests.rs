@@ -1,18 +1,19 @@
 //! The side pane's tabs, *Close* and the queue's card, as the Mac's
 //! `SidePaneInteractionTests` states them.
 
-use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState};
+use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState, BridgeTrackRating};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::fake_current_track;
 use bae_gpui_services::ui_store::SidePaneTab;
 use bae_gpui_work_budgets::{
-    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_tab,
+    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_queue_heart,
+    side_pane_tab,
 };
 use gpui::TestAppContext;
 
 use super::{
     history_stage::{give_three, play, title, GUEST},
-    queue_window::playing,
+    queue_window::{answer, entries, playing, renders},
     side_pane_window::{SidePaneWindow, PLAYLIST},
 };
 
@@ -228,6 +229,36 @@ async fn a_change_of_history_renders_nothing_under_the_queue(_cx: &mut TestAppCo
     });
 
     assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+/// A change of one row renders that row alone only while each view above it is uncached.
+#[gpui::test]
+async fn a_heart_on_a_queued_track_renders_only_its_row(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+    let mut queued = entries(&["a", "b", "c"]);
+    for entry in &mut queued {
+        entry.track.rating = BridgeTrackRating::Heart { hearted: false };
+    }
+    let mut hearted = queued.clone();
+    hearted[1].track.rating = BridgeTrackRating::Heart { hearted: true };
+    let store = window.store.clone();
+    let give = |window: &mut SidePaneWindow, queued| {
+        window.window.app.cx.update(|cx| {
+            store.update(cx, |store, cx| answer(store, queued, false, false, cx));
+        });
+    };
+    give(&mut window, queued);
+    window.settle();
+
+    let work = window.window.app.counted(side_pane_queue_heart(), |app| {
+        app.cx.update(|cx| {
+            store.update(cx, |store, cx| answer(store, hearted, false, false, cx));
+        });
+    });
+
+    assert_eq!(renders(&work, "QueueEntryRow"), [1]);
+    assert!(window.find(Role::Image, "Hearted").is_some(), "{:?}", window.words());
     window.finish();
 }
 
