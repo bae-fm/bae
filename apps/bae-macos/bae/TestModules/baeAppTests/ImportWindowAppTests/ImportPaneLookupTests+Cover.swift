@@ -103,8 +103,11 @@ extension ImportPaneLookupTests {
             Self.offerCovers(in: fake, fetch: .unlinked)
             fake.candidateCoverRefreshFailure.change {
                 $0 = .Diagnostic(
-                    category: .databaseBusy,
-                    detail: "The lookup failed."
+                    category: .catalogLookupFailed(
+                        catalog: "Discogs",
+                        failure: .network
+                    ),
+                    detail: "offline"
                 )
             }
         } _: { run in
@@ -117,7 +120,9 @@ extension ImportPaneLookupTests {
                 let picker = try #require(run.window.attachedSheet)
                 let words = try run.layerWords(in: picker)
                 #expect(
-                    words.contains { $0.hasPrefix("Failed to load covers") },
+                    words.contains(
+                        "Failed to load covers: Could not reach Discogs."
+                    ),
                     "\(words)"
                 )
                 #expect(!words.contains("No linked release"), "\(words)")
