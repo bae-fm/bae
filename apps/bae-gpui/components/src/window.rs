@@ -125,10 +125,7 @@ impl GpuiWindow {
         strings: &Strings,
         cx: &App,
     ) -> Div {
-        let buttons = match frame {
-            WindowFrame::Server => None,
-            WindowFrame::Client { .. } => Some(self.buttons(frame, inactive, theme, strings, cx)),
-        };
+        let buttons = self.buttons(frame, inactive, theme, strings, cx);
         let client = buttons.is_some();
         let WindowToolbar { tabs, search, controls, controls_room, search_place } = toolbar;
         let trailing = TitleTrailing {
@@ -208,7 +205,7 @@ impl GpuiWindow {
 
         let buttons = self.buttons(frame, false, theme, strings, cx);
         let titled = matches!(bar, TitleBar::Titled(_));
-        let caption = title_row(bar, Some(buttons))
+        let caption = title_row(bar, buttons)
             .pr(ThemeSpace::EDGE)
             .when(titled, |caption| caption.pl(ThemeSpace::EDGE));
         let caption = if titled { caption.h(TITLED_BAR) } else { caption.py(ThemeSpace::RELATED) };
@@ -221,7 +218,8 @@ impl GpuiWindow {
             })
     }
 
-    /// Minimize, Maximize and Close, as `frame` has them.
+    /// Minimize, Maximize and Close, as `frame` has them, or none where the system draws the
+    /// window's buttons.
     fn buttons(
         &self,
         frame: WindowFrame,
@@ -229,12 +227,9 @@ impl GpuiWindow {
         theme: GpuiTheme,
         strings: &Strings,
         cx: &App,
-    ) -> Div {
-        let (maximized, resizable, minimizable) = match frame {
-            WindowFrame::Server => (false, false, false),
-            WindowFrame::Client { maximized, resizable, minimizable, .. } => {
-                (maximized, resizable, minimizable)
-            }
+    ) -> Option<Div> {
+        let WindowFrame::Client { maximized, resizable, minimizable, .. } = frame else {
+            return None;
         };
         let minimize = GpuiIconButton {
             control: Control::new(
@@ -288,7 +283,7 @@ impl GpuiWindow {
             |window, cx| window.dispatch_action(Box::new(CloseWindow), cx),
             cx,
         );
-        div().flex_none().flex().gap(ThemeSpace::INLINE).children([minimize, zoom, close])
+        Some(div().flex_none().flex().gap(ThemeSpace::INLINE).children([minimize, zoom, close]))
     }
 }
 
