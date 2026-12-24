@@ -45,6 +45,11 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseMetadataHeader<S, H> {
         Self { identity, fields }
     }
 
+    /// Draws the identity again each time `source`, which its slots read, says it changed.
+    pub(crate) fn follow_slots<T: 'static>(&self, source: &Entity<T>, cx: &mut Context<Self>) {
+        self.identity.update(cx, |_, cx| cx.observe(source, |_, _, cx| cx.notify()).detach());
+    }
+
     /// Turns the header's controls off while the form takes no change.
     pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.identity.update(cx, |identity, cx| identity.set_enabled(enabled, window, cx));

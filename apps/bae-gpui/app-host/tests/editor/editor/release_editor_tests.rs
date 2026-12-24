@@ -12,6 +12,7 @@ use gpui::{px, size, TestAppContext};
 use crate::test_strings::strings_in;
 
 use super::{
+    album_fixtures::untitled,
     release_editor_interaction_tests_pressing::field_values,
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{one_side, track_row},
@@ -79,5 +80,32 @@ async fn a_card_that_grows_moves_the_table_down(_cx: &mut TestAppContext) {
     });
 
     assert!(title(&mut window) > before);
+    window.finish();
+}
+
+/// The card is cached, so the album's row draws again by itself.
+#[gpui::test]
+async fn an_album_that_arrives_or_goes_shows_in_the_row(_cx: &mut TestAppContext) {
+    let mut window = open(one_side(vec![track_row(1)])).await;
+    // The frame as GPUI last drew it; reading the painted words would draw every view again.
+    let shows =
+        |window: &mut EditorWindow| window.input.visual.debug_bounds("album-picker").is_some();
+    assert!(!shows(&mut window));
+
+    for (name, album) in [("An album arrives", Some(untitled(None))), ("The album goes away", None)]
+    {
+        let view = window.window;
+        let shown = album.is_some();
+        window.app.counted(WorkBudget::discrete(name), |app| {
+            app.cx
+                .update(|cx| {
+                    view.update(cx, |host, _, cx| {
+                        host.part.update(cx, |editor, cx| editor.set_album(album, cx))
+                    })
+                })
+                .unwrap();
+        });
+        assert_eq!(shows(&mut window), shown, "{name}");
+    }
     window.finish();
 }

@@ -131,6 +131,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 )
             })
         };
+        header.update(cx, |header, cx| header.follow_slots(&slots, cx));
         let applying = cx.new(|cx| {
             let (strings, theme) = (strings.clone(), theme.clone());
             let idle = |_: &Strings, _: &App| Empty.into_any_element();
