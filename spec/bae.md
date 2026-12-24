@@ -351,10 +351,13 @@ Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click
 dismisses the search results and reaches the clicked control. A turn of the
 wheel outside the search results hides them and leaves the focus in the field.
-On Windows and Linux, a press on a menu of the window's menu bar leaves the
-search results and the focus as they are, so that an *Edit* command reaches the
-search field. Desktop shortcuts preserve text selection, AltGr input and system
-window shortcuts.
+A press or a turn of the wheel in a menu, popover, sheet or alert that is open
+over the window leaves the search results as they are. On Windows and Linux,
+bae also leaves them as they are for a press or a turn of the wheel anywhere
+else in the window while one of those is open. On Windows and Linux, a press on
+a menu of the window's menu bar leaves the search results and the focus as they
+are, so that an *Edit* command reaches the search field. Desktop shortcuts
+preserve text selection, AltGr input and system window shortcuts.
 
 The Windows and Linux app shows a menu bar in the window under the caption:
 *bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
