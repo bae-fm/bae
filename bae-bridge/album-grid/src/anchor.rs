@@ -98,13 +98,17 @@ pub struct BridgeAlbumGridKeptCard {
     /// Whether the row the app has loaded at the card's place has the card,
     /// none when that row has not loaded or core gives no place.
     pub loaded_at_place: Option<bool>,
+    /// The drawn rows' scroll offset, which collapses the heading over them.
+    pub offset: f64,
 }
 
 #[uniffi::export]
 impl BridgeAlbumGridList {
     /// Carry the anchor on `kept`'s card into this list's rows as `measures`
     /// lay them out, which differ from the drawn ones by `change`, as
-    /// `BridgeAlbumGridAnchor::carry` does.
+    /// `BridgeAlbumGridAnchor::carry` does. An anchor that moves keeps its
+    /// height on screen, also where the new offset collapses the heading
+    /// further or less than the drawn one.
     pub fn carry(
         &self,
         kept: BridgeAlbumGridKeptCard,
@@ -112,7 +116,13 @@ impl BridgeAlbumGridList {
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridCarry {
         let place = BridgeAlbumGridKeptPlace::of(kept.placed, |_| kept.loaded_at_place);
-        kept.anchor.carry(change, &measures.rows(self), place)
+        let rows = measures.rows(self);
+        let carried = kept.anchor.carry(change, &rows, place);
+        let BridgeAlbumGridCarry::Move(anchor) = carried else { return carried };
+        // Rows with no place for the anchor's slot keep it as it is.
+        let Some(offset) = anchor.offset(&rows) else { return carried };
+        let delta = anchor.delta + measures.area.holding(offset, kept.offset) - offset;
+        BridgeAlbumGridCarry::Move(BridgeAlbumGridAnchor { delta, ..anchor })
     }
 }
 

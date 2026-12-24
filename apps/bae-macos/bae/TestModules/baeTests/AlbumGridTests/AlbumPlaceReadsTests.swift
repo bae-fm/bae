@@ -147,11 +147,13 @@ struct AlbumPlaceReadsTests {
         let lists = AlbumGridLists()
         lists.start(drawn)
         let change = try #require(lists.change(to: next))
-        #expect(lists.opening(of: change, open: nil) == nil)
+        #expect(lists.opening(of: change, keeping: nil, open: nil) == nil)
 
         let screen = AlbumGridScreen(height: 700, rowHeight: 200, columns: 4)
         lists.measured(screen, drawing: drawn.list)
-        #expect(lists.opening(of: change, open: nil)?.screen == screen)
+        #expect(
+            lists.opening(of: change, keeping: nil, open: nil)?.screen == screen
+        )
     }
 
     @Test("A follow that joins a read that failed gets the failure")

@@ -1,11 +1,12 @@
 use crate::{
     bridge_album_grid_section_of,
     layout_tests::{HEIGHTS, PITCH},
-    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCell, BridgeAlbumGridGroupPositions,
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry, BridgeAlbumGridCell,
+    BridgeAlbumGridChange, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard,
     BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup,
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
-    BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridReach, BridgeAlbumGridRect,
-    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
+    BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridPlaced, BridgeAlbumGridReach,
+    BridgeAlbumGridRect, BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
 };
 
 /// An area that shows 700 points of the rows, under no heading.
@@ -238,4 +239,34 @@ fn rows_of_one_list_are_the_same_until_a_measure_differs() {
     let pass = twenty_rows(None, AREA, at_rest(0.));
     assert!(pass.laid.same_rows(twenty_rows(None, HEADING_AREA, at_rest(9.)).laid));
     assert!(!pass.laid.same_rows(twenty_rows(Some((5, 300.)), AREA, at_rest(0.)).laid));
+}
+
+/// How high on screen the rows' first point stands, under `HEADING_AREA`'s
+/// heading, when a list change at `offset` puts the card at `position` on top.
+fn carried_on_screen(position: u64, offset: f64) -> (f64, f64) {
+    let on_card =
+        |position| BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(position), delta: 0. };
+    let kept = BridgeAlbumGridKeptCard {
+        anchor: on_card(0),
+        placed: BridgeAlbumGridPlaced::At(position),
+        loaded_at_place: Some(true),
+        offset,
+    };
+    let measured = measures(None, HEADING_AREA);
+    let carried = flat(80).carry(kept, BridgeAlbumGridChange::Order, measured);
+    let BridgeAlbumGridCarry::Move(anchor) = carried else {
+        panic!("the carried card moves the anchor, and it gave {carried:?}");
+    };
+    let state = BridgeAlbumGridState { anchor: Some(anchor), offset };
+    let stand = twenty_rows(None, HEADING_AREA, state).anchored;
+    let row_top = (position / 4) as f64 * PITCH;
+    (stand.heading_height + row_top - stand.offset, stand.collapse)
+}
+
+#[test]
+fn a_carried_card_keeps_its_height_under_the_open_heading() {
+    // Its row is far down, so the heading collapses.
+    assert_eq!(carried_on_screen(40, 0.), (100., 1.));
+    // Its row is the first, so nothing scrolls.
+    assert_eq!(carried_on_screen(0, 0.), (100., 0.));
 }

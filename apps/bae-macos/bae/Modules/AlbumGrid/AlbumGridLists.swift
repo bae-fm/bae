@@ -130,10 +130,11 @@ final class AlbumGridLists {
     }
 
     /// Where `change`'s next list opens, once a layout pass has measured the
-    /// screen and core has placed the kept card and `open` in the list, or
-    /// could not; nil before then.
+    /// screen and core has placed `kept`, the card to keep on top, and `open`
+    /// in the list, or could not; nil before then.
     func opening(
         of change: AlbumGridListChange,
+        keeping kept: BridgeAlbumCard?,
         open: BridgeAlbumCard?
     ) -> AlbumGridOpening? {
         guard let screen else { return nil }
@@ -191,7 +192,8 @@ final class AlbumGridLists {
         in viewport: AlbumGridViewport,
         models: AlbumGridModels
     ) -> AlbumGridListCarry {
-        switch viewport.anchor?.shows {
+        // A change keeps the slot on top also before the person has scrolled.
+        switch viewport.held?.shows {
         // A slot whose row had not loaded has no card for core to place.
         case .placeholder:
             return AlbumGridListCarry(carry: .release)
@@ -269,6 +271,7 @@ final class AlbumGridLists {
         guard drawn?.list === change.drawn.list else { return }
         let next = listCarry(change, open: open, in: viewport, models: models)
         if case .wait = next.carry { return }
+        viewport.keepTopSlot()
         drawn = change.next
         switch next.carry {
         case .move(let anchor):

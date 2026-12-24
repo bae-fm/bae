@@ -986,7 +986,8 @@ When the open detail lays out at another height after it has opened, its row
 moves to the new height on the detail's spring.
 
 When the person picks another order for the album grid, or turns grouping by
-artist on or off, the grid keeps the album on top where it stands on screen.
+artist on or off, the grid keeps the album on top where it stands on screen,
+also before the person has scrolled.
 Grouped by artist, the grid keeps that album's card in the same artist's group,
 or else its first card. When the open album's detail is on top, the grid keeps
 the detail where it stands. The grid keeps drawing the old order until it can

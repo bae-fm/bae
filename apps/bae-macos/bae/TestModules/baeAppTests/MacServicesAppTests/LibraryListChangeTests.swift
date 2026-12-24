@@ -62,6 +62,15 @@ struct LibraryListChangeTests {
         try await resort(at: .middle, open: true, in: size)
     }
 
+    @Test("Grouping before the first scroll keeps the first card where it is")
+    func groupingBeforeTheFirstScroll() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let title = try #require(run.recording.cardRows().first?.first)
+                .title
+            try await Self.expectTheCardToStayThroughGrouping(title, in: run)
+        }
+    }
+
     @Test("Grouping when core can't place the card on top keeps its position")
     func groupingWhenThePlaceReadFails() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in

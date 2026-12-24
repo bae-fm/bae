@@ -185,6 +185,10 @@ final class AlbumGridViewport {
 
     var anchor: AlbumGridAnchor? { state.anchor }
 
+    /// What a change keeps where it is: the slot the grid keeps on top, and
+    /// before there is one, the slot on top.
+    var held: AlbumGridAnchor? { state.anchor ?? topSlot() }
+
     /// The height of the document the laid-out rows stand in, with the room
     /// above them for a card's ring.
     var contentHeight: CGFloat? {
@@ -366,7 +370,7 @@ final class AlbumGridViewport {
     }
 
     /// The grid draws another list: the anchor is on what `shows` names,
-    /// which keeps its distance from the view's top.
+    /// `delta` points past the view's top.
     func carryAnchor(to shows: AlbumGridAnchorSlot, delta: CGFloat) {
         awaitsInput = true
         state.anchor = AlbumGridAnchor(shows: shows, delta: delta)
@@ -454,7 +458,7 @@ extension AlbumGridViewport {
         into names: AlbumGridNames,
         placed: BridgeAlbumGridPlaced
     ) -> BridgeAlbumGridCarry? {
-        guard let anchor, let drawn,
+        guard let anchor = held, let drawn,
             let measures = measures(of: names, at: drawn.metrics)
         else { return nil }
         var loaded: Bool?
@@ -468,7 +472,8 @@ extension AlbumGridViewport {
                     delta: anchor.delta
                 ),
                 placed: placed,
-                loadedAtPlace: loaded
+                loadedAtPlace: loaded,
+                offset: state.offset
             ),
             change: .order,
             measures: measures
@@ -539,8 +544,9 @@ extension AlbumGridViewport {
         }
     }
 
-    private func keepTopSlot() {
-        if state.anchor == nil { state.anchor = topSlot() }
+    /// Keeps the slot on top from now on, when the grid keeps none.
+    func keepTopSlot() {
+        state.anchor = held
     }
 
     private func applyDuringLayout(_ change: () -> Void) {

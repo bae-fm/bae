@@ -29,8 +29,14 @@ struct AlbumGridListSwitch: ViewModifier {
 
     private var change: AlbumGridListChange? { lists.change(to: source) }
 
+    /// The card the next list keeps on top: the one the grid keeps, and
+    /// before there is one, the one on top.
+    private var kept: BridgeAlbumCard? {
+        lists.kept ?? viewport.held?.shows.card
+    }
+
     private var opening: AlbumGridOpening? {
-        change.flatMap { lists.opening(of: $0, open: open) }
+        change.flatMap { lists.opening(of: $0, keeping: kept, open: open) }
     }
 
     /// Where the anchor goes in the next list, once its reads have answered
@@ -63,8 +69,8 @@ struct AlbumGridListSwitch: ViewModifier {
             .readTask(id: carried, reads: carried != nil) {
                 if carried != nil { draw() }
             }
-            .readTask(id: placeRequest(of: lists.kept)) {
-                await follow(lists.kept, in: lists.keptPlaces)
+            .readTask(id: placeRequest(of: kept)) {
+                await follow(kept, in: lists.keptPlaces)
             }
             .readTask(id: placeRequest(of: open)) {
                 await follow(open, in: lists.openPlaces)

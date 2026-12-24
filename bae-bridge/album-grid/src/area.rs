@@ -102,6 +102,21 @@ impl BridgeAlbumGridArea {
         }
     }
 
+    /// The offset at which the rows stand as high on screen as they do at
+    /// `offset` under the heading as `drawn_offset` collapses it, with the
+    /// heading as this offset collapses it. An offset less its heading's
+    /// height, which grows with the offset, is where the rows stand on screen.
+    pub(crate) fn holding(&self, offset: f64, drawn_offset: f64) -> f64 {
+        let drawn_collapse = (drawn_offset / self.collapse_track).clamp(0., 1.);
+        let on_screen = offset - self.heading_height(drawn_collapse);
+        let collapsed = on_screen + self.heading_height(1.);
+        if collapsed >= self.collapse_track {
+            return collapsed;
+        }
+        let shrinks = (self.open_heading - self.collapsed_heading) / self.collapse_track;
+        (on_screen + self.open_heading) / (1. + shrinks)
+    }
+
     /// The span of the rows to build with the grid standing at `stand`.
     pub(crate) fn built_span(
         &self,
