@@ -175,10 +175,13 @@ async fn changing_audio_preserves_the_metadata_of_surviving_tracks() {
         stored_candidate_with_sheet(SECOND_FILE_IN_TWO).await;
     let hash = candidate.files.content_hash();
     handle.select_candidate_file_tags(key.clone()).await.unwrap();
-    let mut tracks = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
+    let tracks = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
     assert_eq!(tracks.len(), 3);
-    tracks[0].title = "Renamed".to_string();
-    handle.set_candidate_track_edit(&key, tracks[0].clone()).await.unwrap();
+    let title = crate::TrackChange::Title("Renamed".to_string());
+    handle
+        .change_candidate_track(&key, tracks[0].id.clone(), tracks[0].file.clone(), title)
+        .await
+        .unwrap();
 
     handle
         .set_sheet_place(key, "Disc.cue".to_string(), crate::folder_scanner::SheetPlace::Ignored)

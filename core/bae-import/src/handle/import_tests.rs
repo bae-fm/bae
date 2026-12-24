@@ -185,9 +185,12 @@ async fn a_tags_draft_and_a_blank_draft_import_exactly_the_draft() {
             .await
             .unwrap();
         let draft = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
-        let mut track = draft.tracks[1].clone();
-        track.title = "Typed Track".to_string();
-        handle.set_candidate_track_edit(&key, track).await.unwrap();
+        let track = &draft.tracks[1];
+        let title = crate::TrackChange::Title("Typed Track".to_string());
+        handle
+            .change_candidate_track(&key, track.id.clone(), track.file.clone(), title)
+            .await
+            .unwrap();
         let draft = pane(&handle, &key).await.draft().unwrap().metadata_draft.clone();
 
         let mut events = handle.every_event();

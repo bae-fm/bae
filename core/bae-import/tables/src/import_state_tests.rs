@@ -248,17 +248,6 @@ pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: Signals
         .unwrap()
 }
 
-pub fn edited_row(id: &str, title: &str, file: Option<AudioFile>) -> RawTrackEdit {
-    RawTrackEdit {
-        id: id.to_string(),
-        title: title.to_string(),
-        person_assignments: TrackPersonAssignments::Explicit(vec![
-            bae_import_base::Credited::plain(credit_named("Artist Name")),
-        ]),
-        file,
-    }
-}
-
 pub(crate) fn credit_named(name: &str) -> PersonAssignment {
     PersonAssignment::Credit {
         credit: ArtistCredit {
@@ -601,14 +590,38 @@ impl PaneControls {
         self.preparations.set_album_people_prepared(&self.key, &read, assignments).await
     }
 
-    /// Change one row of the mapping table to `row`.
-    pub async fn edit_track(
+    /// Type `title` into the mapping table's row `id`, which plays `file`.
+    pub async fn type_track_title(
         &self,
         content_hash: &str,
-        row: &bae_import_base::RawTrackEdit,
+        id: &str,
+        file: &AudioFile,
+        title: &str,
     ) -> Result<u64, bae_import_base::ImportError> {
         let read = self.read(content_hash).await;
-        self.preparations.set_track_edit_prepared(&self.key, &read, row).await
+        self.preparations
+            .change_track_prepared(
+                &self.key,
+                content_hash,
+                read.file_edit_revision,
+                id,
+                Some(file),
+                bae_import_base::TrackChange::Title(title.to_string()),
+            )
+            .await
+    }
+
+    /// Give the mapping table's row `id` the artists `artists`.
+    pub async fn set_track_people(
+        &self,
+        content_hash: &str,
+        id: &str,
+        artists: TrackPersonAssignments,
+    ) -> Result<u64, bae_import_base::ImportError> {
+        let read = self.read(content_hash).await;
+        self.preparations
+            .set_track_people_prepared(&self.key, &read, &[id.to_string()], &artists)
+            .await
     }
 }
 

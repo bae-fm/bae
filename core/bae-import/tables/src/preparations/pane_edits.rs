@@ -123,20 +123,6 @@ impl ImportTables {
         .await
     }
 
-    /// Store a whole mapping-table row, as a test's setup states it.
-    #[cfg(any(test, feature = "test-utils"))]
-    pub async fn set_track_edit_prepared(
-        &self,
-        candidate_path: &bae_import_base::CandidateKey,
-        read: &CandidateAsRead,
-        row: &bae_import_base::RawTrackEdit,
-    ) -> Result<u64, bae_import_base::ImportError> {
-        self.edit_read_candidate(candidate_path, read, |prep| {
-            apply_track_edit(&mut prep.metadata.draft, row)
-        })
-        .await
-    }
-
     pub async fn set_track_people_prepared(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
@@ -244,24 +230,6 @@ fn apply_track_change(
         return Err(TrackEditRefusal::AudioChanged(id.to_string()).into());
     }
     change.apply(&mut track.edit);
-    Ok(())
-}
-
-#[cfg(any(test, feature = "test-utils"))]
-fn apply_track_edit(
-    draft: &mut CandidateDraft,
-    row: &bae_import_base::RawTrackEdit,
-) -> Result<(), bae_import_base::ImportError> {
-    let track = draft
-        .tracks
-        .iter_mut()
-        .find(|track| track.edit.id == row.id)
-        .ok_or_else(|| TrackEditRefusal::NotARow(row.id.clone()))?;
-    if row.file.as_ref() != Some(&track.edit.file) {
-        return Err(TrackEditRefusal::AudioChanged(row.id.clone()).into());
-    }
-    track.edit.title.clone_from(&row.title);
-    track.edit.person_assignments.clone_from(&row.person_assignments);
     Ok(())
 }
 

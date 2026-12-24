@@ -273,27 +273,6 @@ impl ImportServiceHandle {
         })
         .await
     }
-
-    /// Store `track` as a mapping-table row.
-    pub async fn set_candidate_track_edit(
-        &self,
-        candidate_key: &crate::CandidateKey,
-        mut track: crate::RawTrackEdit,
-    ) -> Result<(), crate::ImportError> {
-        let this = self.clone();
-        let candidate_key = candidate_key.clone();
-        self.committed(async move {
-            track.person_assignments.normalize();
-            let base = this.draft_edit_base(&candidate_key).await?;
-            let _commit = this.services.folder_state_commit.lock("edit a track").await;
-            this.services
-                .tables
-                .set_track_edit_prepared(&base.candidate_path, &base.candidate, &track)
-                .await?;
-            Ok(())
-        })
-        .await
-    }
 }
 
 #[cfg(test)]

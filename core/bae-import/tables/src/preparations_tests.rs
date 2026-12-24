@@ -478,17 +478,14 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
         )
         .await
         .unwrap();
-    let mapping = edited_row(
-        "candidate-track-0",
-        "Track Title",
-        Some(
-            tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.tracks[0]
-                .edit
-                .file
-                .clone(),
-        ),
-    );
-    PaneControls::of_pane_candidate(&db).edit_track(&hash, &mapping).await.unwrap();
+    let file = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.tracks[0]
+        .edit
+        .file
+        .clone();
+    PaneControls::of_pane_candidate(&db)
+        .type_track_title(&hash, "candidate-track-0", &file, "Track Title")
+        .await
+        .unwrap();
 
     let new_draft = metadata_draft("New album", "New Artist");
     let applied_revision = crate::ImportTables::new(db.clone())
@@ -503,7 +500,7 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
         .unwrap();
     let applied = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
     let mut expected = new_draft;
-    expected.tracks[0].file = mapping.file.clone();
+    expected.tracks[0].file = Some(file.clone());
     assert_eq!(
         applied.draft.release_edit(),
         expected,
@@ -536,7 +533,7 @@ async fn metadata_apply_and_clear_preserve_every_physical_decision() {
         .unwrap();
     let cleared = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
     assert!(cleared.draft.release_edit().is_blank());
-    assert_eq!(Some(cleared.draft.tracks[0].edit.file.clone()), mapping.file);
+    assert_eq!(cleared.draft.tracks[0].edit.file, file);
     assert_eq!(cleared_revision, 6);
     assert_eq!(
         cleared.cover,
@@ -642,18 +639,13 @@ async fn a_file_decision_clears_what_the_reshaped_folder_invalidates() {
         .and_then(crate::CandidatePreparationRead::stored)
         .expect("the candidate has a stored preparation");
     crate::ImportTables::new(db.clone())
-        .set_track_edit_prepared(
+        .change_track_prepared(
             &pane_candidate_key(),
-            &crate::preparations::CandidateAsRead {
-                content_hash: hash.clone(),
-                file_edit_revision: preparation.file_edits.revision,
-                metadata_revision: preparation.metadata_revision,
-            },
-            &edited_row(
-                "candidate-track-0",
-                "Track Title",
-                Some(preparation.metadata.draft.tracks[0].edit.file.clone()),
-            ),
+            &hash,
+            preparation.file_edits.revision,
+            "candidate-track-0",
+            Some(&preparation.metadata.draft.tracks[0].edit.file),
+            bae_import_base::TrackChange::Title("Track Title".to_string()),
         )
         .await
         .unwrap();

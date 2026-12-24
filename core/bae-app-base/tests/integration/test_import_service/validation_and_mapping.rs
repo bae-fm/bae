@@ -488,10 +488,14 @@ async fn the_commit_binds_each_track_to_the_audio_in_its_place() {
 
     let (candidate_key, pane) = pick_release_for_folder(&f, &collection, &album_dir, &mb_id).await;
 
-    let mut tracks = bae_import::mapping_tracks(&pane.draft().unwrap().mapping);
+    let tracks = bae_import::mapping_tracks(&pane.draft().unwrap().mapping);
     assert_eq!(tracks.len(), 3);
-    tracks[0].file = tracks[1].file.clone();
-    assert!(f.handle.set_candidate_track_edit(&candidate_key, tracks[0].clone()).await.is_err());
+    let title = bae_import::TrackChange::Title("Another Track".to_string());
+    let refused = f
+        .handle
+        .change_candidate_track(&candidate_key, tracks[0].id.clone(), tracks[1].file.clone(), title)
+        .await;
+    assert!(matches!(refused, Err(bae_import::ImportError::TrackEdit(_))), "{refused:?}");
     let import_id = f.handle.start_import(&candidate_key).await.unwrap().expect_queued();
     let mut rx = f.handle.subscribe_import(import_id);
     let (release_id, _album_id) = bae_import::test_imports::wait_for_import_complete(&mut rx).await;

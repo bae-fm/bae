@@ -38,10 +38,13 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
             .await
             .expect_err("a field with nothing picked"),
         crate::ImportTables::new(db.clone())
-            .set_track_edit_prepared(
+            .change_track_prepared(
                 &pane_candidate_key(),
-                &as_read(&hash, 0),
-                &edited_row("import-track-0", "Track Title", None),
+                &hash,
+                0,
+                "import-track-0",
+                None,
+                bae_import_base::TrackChange::Title("Track Title".to_string()),
             )
             .await
             .expect_err("a row with nothing picked"),
@@ -222,13 +225,11 @@ async fn metadata_revision_advances_for_every_draft_and_cover_mutation() {
     );
     assert_eq!(
         PaneControls::of_pane_candidate(&db)
-            .edit_track(
+            .type_track_title(
                 &hash,
-                &edited_row(
-                    "candidate-track-0",
-                    "Changed title",
-                    Some(AudioFile::Standalone { file_id: "01.flac".into() })
-                ),
+                "candidate-track-0",
+                &AudioFile::Standalone { file_id: "01.flac".into() },
+                "Changed title",
             )
             .await
             .unwrap(),

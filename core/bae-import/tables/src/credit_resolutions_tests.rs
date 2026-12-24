@@ -10,7 +10,6 @@ use crate::ImportTables;
 use bae_catalogs::credits::ArtistCredit;
 use bae_import_base::Credited;
 use bae_import_base::PersonAssignment;
-use bae_import_base::RawTrackEdit;
 use bae_import_base::TrackPersonAssignments;
 use bae_records::{DbPerson, ExistingPerson};
 use bae_store::test_fixtures::fixed_now;
@@ -199,21 +198,11 @@ async fn answers_after(
 async fn set_track_credits(db: &Store, hash: &str, credits: &[ArtistCredit]) {
     let stored = ImportTables::new(db.clone()).load_import_candidate_pane_rows(hash).await.unwrap();
     let track = &stored.draft.tracks[0].edit;
-    PaneControls::of_pane_candidate(db)
-        .edit_track(
-            hash,
-            &RawTrackEdit {
-                id: track.id.clone(),
-                title: track.title.clone(),
-                person_assignments: match credits {
-                    [] => TrackPersonAssignments::AlbumPeople,
-                    credits => TrackPersonAssignments::Explicit(credited(credits)),
-                },
-                file: Some(track.file.clone()),
-            },
-        )
-        .await
-        .unwrap();
+    let artists = match credits {
+        [] => TrackPersonAssignments::AlbumPeople,
+        credits => TrackPersonAssignments::Explicit(credited(credits)),
+    };
+    PaneControls::of_pane_candidate(db).set_track_people(hash, &track.id, artists).await.unwrap();
 }
 
 #[tokio::test]

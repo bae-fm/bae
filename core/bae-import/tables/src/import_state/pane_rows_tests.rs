@@ -3,7 +3,6 @@
 use crate::import_state::tests::*;
 use bae_catalogs::credits::ArtistCredit;
 use bae_import_base::PersonAssignment;
-use bae_import_base::RawTrackEdit;
 use bae_import_base::TrackPersonAssignments;
 use bae_records::ExistingPerson;
 use bae_store::test_fixtures::empty_db;
@@ -34,13 +33,11 @@ async fn picked_artist_assignments_resolve_the_canonical_artist_row() {
     let stored = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
     assert_eq!(stored.draft.album_person_assignments, assignments);
 
-    let explicit_empty = RawTrackEdit {
-        id: "candidate-track-0".to_string(),
-        title: "Track Title".to_string(),
-        person_assignments: TrackPersonAssignments::Explicit(Vec::new()),
-        file: Some(stored.draft.tracks[0].edit.file.clone()),
-    };
-    PaneControls::of_pane_candidate(&db).edit_track(&hash, &explicit_empty).await.unwrap();
+    let explicit_empty = TrackPersonAssignments::Explicit(Vec::new());
+    PaneControls::of_pane_candidate(&db)
+        .set_track_people(&hash, "candidate-track-0", explicit_empty)
+        .await
+        .unwrap();
     assert_eq!(
         tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft.tracks[0]
             .edit
@@ -92,17 +89,16 @@ async fn a_track_row_round_trips_metadata_and_mapping() {
         .await
         .unwrap();
     let before = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
-    let edit = edited_row(
-        "candidate-track-0",
-        "Edited title",
-        Some(before.draft.tracks[0].edit.file.clone()),
-    );
-    PaneControls::of_pane_candidate(&db).edit_track(&hash, &edit).await.unwrap();
+    let file = &before.draft.tracks[0].edit.file;
+    PaneControls::of_pane_candidate(&db)
+        .type_track_title(&hash, "candidate-track-0", file, "Edited title")
+        .await
+        .unwrap();
 
     let stored = tables.load_import_candidate_pane_rows(&hash).await.unwrap();
     assert_eq!(stored.draft.tracks.len(), 1);
     assert_eq!(stored.draft.tracks[0].edit.title, "Edited title");
-    assert_eq!(Some(stored.draft.tracks[0].edit.file.clone()), edit.file);
+    assert_eq!(&stored.draft.tracks[0].edit.file, file);
 }
 
 /// A track length a catalog states past what SQLite stores fails the

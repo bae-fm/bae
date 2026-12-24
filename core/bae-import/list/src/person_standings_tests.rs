@@ -7,7 +7,6 @@ use bae_import_base::Credited;
 use bae_import_base::PeopleStanding;
 use bae_import_base::PersonAssignment;
 use bae_import_base::PersonStanding;
-use bae_import_base::RawTrackEdit;
 use bae_import_base::StandingCredit;
 use bae_import_base::SuggestedPerson;
 use bae_import_base::TrackPersonAssignments;
@@ -220,21 +219,11 @@ async fn a_track_s_own_artists_stand_apart_from_the_album_s() {
         .unwrap();
     let stored =
         ImportTables::new(db.clone()).load_import_candidate_pane_rows(&hash).await.unwrap();
-    controls
-        .edit_track(
-            &hash,
-            &RawTrackEdit {
-                id: stored.draft.tracks[0].edit.id.clone(),
-                title: stored.draft.tracks[0].edit.title.clone(),
-                person_assignments: TrackPersonAssignments::Explicit(Credited::plain_list([
-                    PersonAssignment::named("Guest One"),
-                    PersonAssignment::named("Guest Two"),
-                ])),
-                file: Some(stored.draft.tracks[0].edit.file.clone()),
-            },
-        )
-        .await
-        .unwrap();
+    let guests = TrackPersonAssignments::Explicit(Credited::plain_list([
+        PersonAssignment::named("Guest One"),
+        PersonAssignment::named("Guest Two"),
+    ]));
+    controls.set_track_people(&hash, &stored.draft.tracks[0].edit.id, guests).await.unwrap();
 
     let (album, track) = fields_of(&db).await;
     let named = |name: &str| Credited::plain(PersonAssignment::named(name));

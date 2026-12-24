@@ -552,19 +552,16 @@ async fn an_edited_track_row_redraws_alone() {
     let first = before.first().expect("the folder names tracks").clone();
     let untouched = before[1].title.clone();
 
-    handle
-        .set_candidate_track_edit(
-            &key,
-            crate::RawTrackEdit {
-                title: "Renamed".to_string(),
-                person_assignments: crate::TrackPersonAssignments::Explicit(vec![
-                    crate::Credited::plain(crate::PersonAssignment::named("Someone")),
-                ]),
-                ..first.clone()
-            },
-        )
-        .await
-        .unwrap();
+    let someone = crate::Credited::plain(crate::PersonAssignment::named("Someone"));
+    for change in [
+        crate::TrackChange::Title("Renamed".to_string()),
+        crate::TrackChange::Artists(crate::CreditsEdit::Add(someone)),
+    ] {
+        handle
+            .change_candidate_track(&key, first.id.clone(), first.file.clone(), change)
+            .await
+            .unwrap();
+    }
 
     let after = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
     assert_eq!(after.len(), before.len());
