@@ -1,6 +1,7 @@
 //! The person editor, which *Edit…* opens as a sheet over the window.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, cell::Cell, rc::Rc};
+
 use bae_gpui_bae_kit::{
     bridge_words::{comma_line, SourceNamed},
     diagnostics::error_failed_call,
@@ -17,11 +18,12 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     focus::ConfirmControl,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, GpuiButton, WindowAction,
+    ButtonAction, ButtonKind, EntitySheet, GpuiButton, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{
     GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment, SheetLayout,
 };
+use bae_gpui_picture_gallery::{GpuiPictureSections, KeptPictures};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
@@ -34,14 +36,19 @@ use crate::{
     other_names::OtherNameChange,
     source_field::GpuiSourceField,
     source_field_menu::{GpuiSourceFieldMenu, SourcePicked, SourceValue},
-    GpuiOtherNames, LibraryPageServices, PersonField, PersonHeadReader, PersonPageCore,
+    GpuiKeptPictures, GpuiOtherNames, LibraryPageServices, PersonField, PersonHeadReader,
+    PersonPageCore,
 };
 
 const WIDTH: Pixels = px(900.);
 const HEIGHT: Pixels = px(720.);
+/// The size of the sheet of the sources' pictures.
+const PICTURES_WIDTH: Pixels = px(1100.);
+const PICTURES_HEIGHT: Pixels = px(760.);
 
-/// The editor of one person: their name, the bio and links of each library language. Save writes
-/// what the person changed in one write, which runs on after the editor closes.
+/// The editor of one person: their pictures, name, other names, and the bio and links of each
+/// library language. Save writes what the person changed in one write, which runs on after the
+/// editor closes. A picture writes as the person changes it.
 pub(crate) struct GpuiLibraryPersonEdit<S: PersonPageCore, H: ImageCore> {
     services: LibraryPageServices<S, H>,
     person_id: String,
@@ -51,6 +58,9 @@ pub(crate) struct GpuiLibraryPersonEdit<S: PersonPageCore, H: ImageCore> {
     read: KeyedDetailReader<BridgePersonEditTextRequest, BridgePersonEditText>,
     draft: PersonEditDraft,
     other_names: Entity<GpuiOtherNames>,
+    /// The kept pictures, which the editor and its sheet of the sources' pictures both show.
+    kept: Entity<KeptPictures>,
+    pictures: Entity<GpuiKeptPictures<S, H>>,
     name: Entity<GpuiSourceFieldMenu<S, H>>,
     bio: Entity<GpuiSourceFieldMenu<S, H>>,
     links: Entity<GpuiSourceFieldMenu<S, H>>,
@@ -97,6 +107,21 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             editor.change_name(change)
         })
         .detach();
+        let kept = cx.new(|cx| KeptPictures::new(&services.pictures, &person_id, window, cx));
+        let pictures = {
+            let (id, kept) = (person_id.clone(), kept.clone());
+            let editor = cx.weak_entity();
+            let browse: WindowAction = Rc::new(move |window, cx| {
+                // A released editor has closed.
+                drop(editor.update(cx, |editor, cx| editor.browse_pictures(window, cx)));
+            });
+            let (pictures, stack, dialog) = (
+                services.pictures.clone(),
+                services.stack.clone(),
+                services.picture_dialog.clone(),
+            );
+            cx.new(|cx| GpuiKeptPictures::new(pictures, id, kept, stack, dialog, browse, cx))
+        };
         let mut field = |field| {
             let (pictures, stack) = (services.pictures.clone(), services.stack.clone());
             let id = person_id.clone();
@@ -117,6 +142,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             read: KeyedDetailReader::default(),
             draft: PersonEditDraft::default(),
             other_names,
+            kept,
+            pictures,
             name,
             bio,
             links,
@@ -129,6 +156,58 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         editor.show_language(None, window, cx);
         editor.follow_names(window, cx);
         editor
+    }
+
+    /// Open the sheet of the sources' pictures over the editor.
+    fn browse_pictures(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(head) = self.head.read(cx).value() else { return };
+        let person_name = head.name.clone();
+        let presented = Rc::new(Cell::new(None));
+        let close = {
+            let (presented, stack) = (presented.clone(), self.services.stack.downgrade());
+            move |window: &mut Window, cx: &mut App| {
+                if let (Some(id), Some(stack)) = (presented.take(), stack.upgrade()) {
+                    stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+                }
+            }
+        };
+        let cancel: WindowAction = Rc::new(close.clone());
+        let (pictures, kept, dialog, person_id) = (
+            self.services.pictures.clone(),
+            self.kept.clone(),
+            self.services.picture_dialog.clone(),
+            self.person_id.clone(),
+        );
+        let theme = pictures.theme().clone();
+        let strings = pictures.strings().clone();
+        let sections = cx.new(|cx| {
+            GpuiPictureSections::new(
+                pictures,
+                kept,
+                person_id,
+                person_name,
+                dialog,
+                close,
+                window,
+                cx,
+            )
+        });
+        let focus = sections.read(cx).first_focus();
+        let face: SheetFace = Rc::new(move |covered, _, cx| {
+            let name = text!(strings.read(cx), Localizable, "Pictures").into_owned();
+            GpuiSheet {
+                width: PICTURES_WIDTH,
+                layout: SheetLayout::Fixed { height: PICTURES_HEIGHT, name: Some(name.into()) },
+                content: sections.clone().into_any_element(),
+                footer: None,
+                theme: theme.read(cx).theme(),
+                dimmed: covered,
+            }
+            .into_any_element()
+        });
+        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+        let id = self.services.stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
+        presented.set(Some(id));
     }
 
     /// Show the person's name and other names as the head has them.
@@ -436,6 +515,9 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiLibraryPersonEdit<S, H> {
         };
         let mut rows = Vec::new();
         if let Some(name) = name {
+            let title = text!(self.strings(cx), Localizable, "Pictures").into_owned();
+            rows.push(section(title, theme));
+            rows.push(self.pictures.clone().into_any_element());
             rows.extend(self.fields(&name, theme, window, cx));
             let title = text!(self.strings(cx), Localizable, "Other names").into_owned();
             rows.push(section(title, theme));

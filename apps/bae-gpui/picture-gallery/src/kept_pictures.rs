@@ -61,7 +61,7 @@ impl KeptPictures {
 
 /// The kept picture `picture` in `style`, its thumbnail under the element `id` and loaded as
 /// `turn` says.
-pub(crate) fn kept_face<S, H: ImageCore>(
+pub fn kept_face<S, H: ImageCore>(
     services: &PictureServices<S, H>,
     id: impl Into<ElementId>,
     picture: &BridgePersonPicture,

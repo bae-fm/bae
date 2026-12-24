@@ -3,8 +3,8 @@
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeEditLanguage, BridgeError, BridgeLinksMenu,
     BridgeOtherName, BridgePersonBio, BridgePersonEditText, BridgePersonEditTextRequest,
-    BridgePersonHead, BridgePersonSource, BridgePersonSourceMenus, BridgeTextMenu,
-    BridgeTextMenuRow, BridgeTextRowState,
+    BridgePersonHead, BridgePersonPicture, BridgePersonPictures, BridgePersonSource,
+    BridgePersonSourceMenus, BridgeTextMenu, BridgeTextMenuRow, BridgeTextRowState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -71,6 +71,14 @@ pub(super) fn editor_fixtures() -> FakePeopleFixtures {
     let mut fixtures = FakePeopleFixtures::default();
     add_person(&mut fixtures, PERSON, "Person Name", Vec::new(), Vec::new());
     fixtures.head.set(PERSON.into(), vec![Ok(Some(editor_head()))]);
+    let kept = BridgePersonPicture {
+        picture_id: "kept-1".into(),
+        image: None,
+        is_main: true,
+        origin_url: None,
+    };
+    let pictures = BridgePersonPictures { pictures: vec![kept], count: 1 };
+    fixtures.editor.pictures.set(PERSON.into(), vec![Ok(pictures)]);
     fixtures.editor.text.set(request(None), vec![Ok(Some(text("en", "An English bio.")))]);
     fixtures.editor.text.set(request(Some("sv")), vec![Ok(Some(text("sv", "En svensk bio.")))]);
     fixtures

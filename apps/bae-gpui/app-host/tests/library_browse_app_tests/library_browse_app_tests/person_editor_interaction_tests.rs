@@ -1,8 +1,11 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
-use bae_gpui_bae_kit::BridgePersonSource;
+use bae_gpui_bae_kit::{
+    BridgeFetchedSource, BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePictureSectionState,
+};
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_work_budgets::{person_edit_menu, person_edit_press};
+use bae_gpui_work_budgets::{person_edit_press, person_edit_read};
 use gpui::TestAppContext;
 
 use super::{
@@ -102,7 +105,7 @@ fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext)
     fixtures.editor.edit.set(PERSON.into(), vec![Ok(editor_head())]);
     let mut stage = PersonStage::open(fixtures, cx);
     open_editor(&mut stage, cx);
-    stage.click_within(Role::Text, "Wikipedia", person_edit_menu(), cx);
+    stage.click_within(Role::Text, "Wikipedia", person_edit_read("person-source-menu"), cx);
 
     let choice = (Role::Text, "A bio from Discogs.");
     stage.click_within(choice.0, choice.1, person_edit_press("person-source-pick"), cx);
@@ -114,6 +117,62 @@ fn a_picked_source_fills_the_field_and_is_saved_with_it(cx: &mut TestAppContext)
     let bio = edits[0].texts[0].bio.as_ref().expect("the bio is saved");
     assert_eq!(bio.text, "A bio from Discogs.");
     assert_eq!(bio.picked, Some(BridgePersonSource::Discogs));
+    stage.close();
+}
+
+#[gpui::test]
+fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
+    // Discogs has answered that it needs a key, and Wikimedia Commons is still asked.
+    let mut fixtures = editor_fixtures();
+    let sources = BridgePersonSourcePictures {
+        sections: vec![BridgePictureSection {
+            source: BridgeFetchedSource::Discogs,
+            state: BridgePictureSectionState::NeedsKey,
+        }],
+        asking: Some(vec![BridgeFetchedSource::Commons]),
+        unreachable: None,
+    };
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sources)]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+
+    let browse = (Role::Button, "Browse sources…");
+    stage.click_within(browse.0, browse.1, person_edit_read("person-browse-sources"), cx);
+
+    // The call that opens the read, and the read it answers with.
+    let asked = format!("{PERSON:?}");
+    assert_eq!(stage.calls("subscribe_source_pictures"), [asked.clone(), asked]);
+    let words = stage.words();
+    let at = |start: &str| words.iter().position(|painted| painted.starts_with(start));
+    for word in ["Pictures", "Done", "Kept"] {
+        assert!(at(word).is_some(), "{word} is not in {words:?}");
+    }
+    // The line that names the sources still asked is under the sections of those that answered.
+    let needs = at("Needs a key").expect("Discogs needs a key");
+    let fetching = at("Fetching pictures from").expect("a source is still asked");
+    assert!(needs < fetching, "{words:?}");
+    stage.close();
+}
+
+/// A picture is kept as the person adds it, so *Cancel* leaves it kept.
+#[gpui::test]
+fn cancel_after_add_picture_leaves_the_picture_kept(cx: &mut TestAppContext) {
+    let mut fixtures = editor_fixtures();
+    let bytes = b"picture".to_vec();
+    let key = (PERSON.into(), bytes.clone());
+    fixtures.editor.keep_picture.set(key, vec![Ok("kept-2".into())]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    open_editor(&mut stage, cx);
+    stage.press(Role::Button, "Add picture", cx);
+    let answer = stage.chosen.borrow_mut().pop().expect("the dialog is open");
+    stage.window.visual.update(|window, cx| answer(Ok(Some(bytes)), window, cx));
+    stage.settle(cx);
+
+    stage.press(Role::Button, "Cancel", cx);
+
+    assert_eq!(stage.calls("keep_person_picture").len(), 1);
+    assert!(stage.calls("edit_person").is_empty());
+    assert!(!editing(&mut stage));
     stage.close();
 }
 

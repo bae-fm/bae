@@ -30,7 +30,7 @@ use bae_gpui_library_browse::{
     PersonPageActions, PersonToMerge,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
-use bae_gpui_picture_gallery::PictureServices;
+use bae_gpui_picture_gallery::{PictureChosen, PictureServices};
 use bae_gpui_services::{
     header_collapse::HeaderCollapse,
     ui_store::{LibraryBrowserMode, LibraryPage, UiStore},
@@ -128,6 +128,8 @@ pub(super) struct PersonStage {
     store: ImageStore<FakeImages>,
     pub(super) work: ViewWorkCounter,
     pub(super) asked: Rc<RefCell<Vec<Asked>>>,
+    /// The answers of the picture dialogs still open.
+    pub(super) chosen: Rc<RefCell<Vec<PictureChosen>>>,
     /// The addresses the browser was asked to open, each once its start is over.
     pub(super) opened: Rc<RefCell<Vec<String>>>,
     /// Whether the browser fails to start.
@@ -202,6 +204,8 @@ impl PersonStage {
         let store = ImageStore::new(images.clone(), cx.executor());
         let people = Arc::new(FakePeople::new(browse.line.clone(), fixtures.clone()));
         let asked = Rc::<RefCell<Vec<Asked>>>::default();
+        let chosen = Rc::<RefCell<Vec<PictureChosen>>>::default();
+        let dialogs = chosen.clone();
         let opened = Rc::<RefCell<Vec<String>>>::default();
         let refuses = Rc::new(Cell::new(false));
         let takes = Rc::new(Cell::new(Duration::ZERO));
@@ -267,6 +271,10 @@ impl PersonStage {
                         }
                         Ok(())
                     })
+                }),
+                Rc::new(move |answer, _, _| {
+                    dialogs.borrow_mut().push(answer);
+                    Ok(())
                 }),
             );
             let actions = PersonPageActions {
@@ -352,6 +360,7 @@ impl PersonStage {
             store,
             work,
             asked,
+            chosen,
             opened,
             refuses,
             takes,

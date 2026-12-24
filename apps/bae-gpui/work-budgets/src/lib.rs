@@ -260,11 +260,14 @@ pub fn person_drag(steps: usize, answers: usize) -> WorkBudget {
     )
 }
 
-/// *Edit…* on a person's page: the menu's choice opens the editor, whose text read answers.
+/// *Edit…* on a person's page: the menu's choice opens the editor, whose text and kept pictures
+/// reads answer.
 #[cfg(debug_assertions)]
 pub fn person_edit_open() -> WorkBudget {
-    WorkBudget::discrete("person-edit-open")
-        .allow_draws(3, "GPUI draws the press, the editor it opens and the text read's answer")
+    WorkBudget::discrete("person-edit-open").allow_draws(
+        4,
+        "GPUI draws the press, the editor it opens, and the answers of the text and the pictures",
+    )
 }
 
 /// A press in the person editor that no read answers.
@@ -274,11 +277,11 @@ pub fn person_edit_press(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and what the press changed")
 }
 
-/// A press on a source pop-up of the person editor, whose menu the sources' read then fills.
+/// A press in the person editor that opens a menu or a sheet, which a read then fills.
 #[cfg(debug_assertions)]
-pub fn person_edit_menu() -> WorkBudget {
-    WorkBudget::discrete("person-source-menu")
-        .allow_draws(3, "GPUI draws the press, the menu and the sources' answer")
+pub fn person_edit_read(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, what it opens and the read's answer")
 }
 
 /// *Save* in the person editor: the write closes the editor and publishes the person's head.

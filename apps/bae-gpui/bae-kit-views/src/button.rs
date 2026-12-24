@@ -72,6 +72,9 @@ pub struct GpuiButton {
     /// What the button does, said under a resting pointer and to assistive technology, where its
     /// label alone does not.
     pub help: Option<SharedString>,
+    /// The words the button paints where they are shorter than its name, as *+ Add* stands for
+    /// *Add picture*.
+    pub words: Option<SharedString>,
 }
 
 impl GpuiButton {
@@ -145,6 +148,7 @@ impl GpuiButton {
             ButtonSize::Alert => (ThemeSpace::EDGE, px(999.), GpuiThemeTextStyle::BODY),
         };
         let height = self.size.height();
+        let words = self.words.unwrap_or_else(|| control.label.clone());
         let mut view = text
             .styled_div(true)
             .flex()
@@ -165,13 +169,11 @@ impl GpuiButton {
                 .h(ThemeSize::FIELD)
                 .px(padding - px(1.))
                 .rounded(ThemeRadius::FIELD)
-                .child(shot_text(control.label.clone(), cx)),
-            ButtonKind::Plain => view.child(shot_text(control.label.clone(), cx)),
-            _ => view
-                .h(height)
-                .px(padding - px(1.))
-                .whitespace_nowrap()
-                .child(shot_text(control.label.clone(), cx)),
+                .child(shot_text(words, cx)),
+            ButtonKind::Plain => view.child(shot_text(words, cx)),
+            _ => {
+                view.h(height).px(padding - px(1.)).whitespace_nowrap().child(shot_text(words, cx))
+            }
         };
         view = view
             .when(self.fills_width || matches!(self.size, ButtonSize::Alert), |view| view.flex_1());

@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
 use gpui::{App, Entity, WindowId};
 
-pub use kept_pictures::KeptPictures;
+pub use kept_pictures::{kept_face, KeptPictures};
 pub use picture_sections::GpuiPictureSections;
 pub use picture_viewer::{GpuiPictureViewer, PicturePick};
 pub use picture_writer::{PictureChosen, PictureDialog, PictureWriter};

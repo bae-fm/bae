@@ -4,7 +4,7 @@ use bae_gpui_bae_kit_services::{PersonEditorReads, PersonReads, PersonSources, P
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_library_kit::LibraryBrowseSession;
 use bae_gpui_page_heading::LibraryPageScrolls;
-use bae_gpui_picture_gallery::PictureServices;
+use bae_gpui_picture_gallery::{PictureDialog, PictureServices};
 use bae_gpui_services::web_links::OpenPage;
 use gpui::Entity;
 
@@ -15,6 +15,7 @@ mod browse_split;
 mod cut_text;
 mod edit_form;
 mod edit_section;
+mod kept_pictures;
 mod library_page;
 mod library_people;
 mod list_heading;
@@ -35,6 +36,7 @@ pub use artist_album_grid::GpuiArtistAlbumGrid;
 pub use artist_album_tile::GpuiArtistAlbumTile;
 pub use edit_form::GpuiEditForm;
 pub use edit_section::{EditSectionOpening, GpuiEditSection};
+pub use kept_pictures::GpuiKeptPictures;
 pub use library_page::{GpuiLibraryPage, LibraryPagePlace};
 pub use library_people::{
     BrowseSummaryDisplay, GpuiLibraryPeople, LibraryPeopleHost, LibraryPeopleLook,
@@ -62,18 +64,22 @@ pub struct LibraryPageServices<S, H> {
     scrolls: Entity<LibraryPageScrolls>,
     stack: Entity<Presentations>,
     open_page: OpenPage,
+    /// Opens the picture dialog, which the person editor adds a picture with.
+    picture_dialog: PictureDialog,
 }
 
 impl<S, H> LibraryPageServices<S, H> {
-    /// `scrolls` follows the Library's page, and `stack` presents the window's menus and alerts.
+    /// `scrolls` follows the Library's page, `stack` presents the window's menus, sheets and
+    /// alerts, and `picture_dialog` asks the desktop for a picture file.
     pub fn new(
         pictures: PictureServices<S, H>,
         browse: Entity<LibraryBrowseSession>,
         scrolls: Entity<LibraryPageScrolls>,
         stack: Entity<Presentations>,
         open_page: OpenPage,
+        picture_dialog: PictureDialog,
     ) -> Self {
-        Self { pictures, browse, scrolls, stack, open_page }
+        Self { pictures, browse, scrolls, stack, open_page, picture_dialog }
     }
 }
 
@@ -85,6 +91,7 @@ impl<S, H> Clone for LibraryPageServices<S, H> {
             scrolls: self.scrolls.clone(),
             stack: self.stack.clone(),
             open_page: self.open_page.clone(),
+            picture_dialog: self.picture_dialog.clone(),
         }
     }
 }

@@ -169,6 +169,7 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
         cx.new(|_| LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))),
         stack.clone(),
         Rc::new(|_, _, _| unreachable!("a shot opens no page")),
+        Rc::new(|_, _, _| unreachable!("a shot opens no picture dialog")),
     );
     let actions = PersonPageActions { merge: Box::new(|_, _, _| {}) };
     let page = cx.new(|cx| {

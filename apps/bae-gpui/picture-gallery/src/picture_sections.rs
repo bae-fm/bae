@@ -150,6 +150,11 @@ where
         }
     }
 
+    /// The control that takes the keys as the sheet opens.
+    pub fn first_focus(&self) -> FocusHandle {
+        self.done_focus.clone()
+    }
+
     /// Show `pick` in the viewer and ring its tile.
     pub fn pick(&mut self, pick: PicturePick, window: &mut Window, cx: &mut Context<Self>) {
         self.pick = Some(pick.clone());
@@ -454,7 +459,9 @@ where
         self.rows.lay_out(rows);
         let loaded = self.kept.read(cx).pictures().is_some();
         let header = self.header(theme, cx);
-        div().w(width).h(HEIGHT.min(viewport.height)).flex().flex_col().child(header).child(
+        // A sheet that a short window makes shorter keeps the sections inside it.
+        let height = HEIGHT.min(viewport.height);
+        div().w(width).h(height).max_h_full().flex().flex_col().child(header).child(
             div().flex_1().min_h_0().flex().when(loaded, |body| {
                 body.child(
                     div().flex_1().min_w_0().h_full().child(
