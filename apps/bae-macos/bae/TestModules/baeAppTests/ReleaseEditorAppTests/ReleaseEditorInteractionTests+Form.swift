@@ -505,19 +505,10 @@ extension ReleaseEditorInteractionTests {
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
             var track = EditorFixture.tracks[0]
-            let field = try #require(
-                try AccessibilityTree.layerNodes(in: sheet)
-                    .first { node in
-                        guard case .text(let value) = node.value else {
-                            return false
-                        }
-                        return node.role == "AXTextField"
-                            && value == track.title
-                    }
-            )
+            let field = try textField(showing: track.title, in: sheet)
             try EditorFixture.type(
                 EditorFixture.editedTrack,
-                into: LayerControl(window: sheet, node: field),
+                into: field,
                 in: run
             )
             let over = try await run.overBudget(
@@ -527,16 +518,7 @@ extension ReleaseEditorInteractionTests {
             }
             track.title = EditorFixture.editedTrack
             #expect(run.calls("releaseEdit.withTrack") == ["\(track)"])
-            #expect(
-                try AccessibilityTree.layerNodes(in: sheet)
-                    .contains { node in
-                        guard case .text(let value) = node.value else {
-                            return false
-                        }
-                        return node.role == "AXTextField"
-                            && value == track.title
-                    }
-            )
+            _ = try textField(showing: track.title, in: sheet)
             #expect(try run.layerWords(in: sheet).contains("Track 1.flac"))
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -679,18 +661,9 @@ extension ReleaseEditorInteractionTests {
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
-            let nodes = try AccessibilityTree.layerNodes(in: sheet)
-            let entry = try #require(
-                nodes.first { node in
-                    guard case .text(let text) = node.value else {
-                        return false
-                    }
-                    return node.role == "AXTextField" && text == old
-                }
-            )
             try EditorFixture.type(
                 year,
-                into: LayerControl(window: sheet, node: entry),
+                into: try textField(showing: old, in: sheet),
                 in: run
             )
             let over = try await run.overBudget(interaction) {
