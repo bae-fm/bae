@@ -1,9 +1,11 @@
 //! The import tab's list as it crosses: one window of items at a time, plus
 //! the chrome around them.
 //!
-//! Mirrors `bae_import::list` field for field and decides nothing. Which
-//! items exist, in what order, under which header and in which tab is core's;
-//! a UI iterates a window and formats it for its locale.
+//! These types decide nothing. Core's types give the list's items and request,
+//! and the crate's reads build a reveal, a view change and the release beside
+//! the selected ones. Which items exist, in what order, under which header and
+//! in which tab is core's; a UI iterates a window and formats it for its
+//! locale.
 
 use super::super::*;
 
