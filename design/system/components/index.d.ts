@@ -228,7 +228,7 @@ export declare function Artwork(props: ArtworkProps): React.ReactElement;
 export interface NowPlayingProps { trackTitle?: string; trackArtist?: string; trackAlbum?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; casting?: string }
 export interface MacMainWindowProps extends NowPlayingProps { section?: 'Library' | 'Import'; search?: string; searchFocused?: boolean; sync?: 'moving' | 'attention' | 'paused'; shuffle?: boolean; queueOpen?: boolean; inactive?: boolean; width?: number; height?: number; children?: React.ReactNode }
 export declare function MacMainWindow(props: MacMainWindowProps): React.ReactElement;
-export interface MacNowPlayingBarProps { title?: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; shuffle?: boolean; repeat?: boolean; casting?: string; queueOpen?: boolean; volume?: number; noCover?: boolean }
+export interface MacNowPlayingBarProps { title?: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; shuffle?: boolean; repeat?: boolean; casting?: string; queueOpen?: boolean; volume?: number; noCover?: boolean; /** Windows and Linux: why bae can't read what plays, in the track's place. */ error?: string }
 export declare function MacNowPlayingBar(props: MacNowPlayingBarProps): React.ReactElement;
 export interface SeekBarProps { position?: number; held?: number | string; elapsed?: string; duration?: string; off?: boolean; large?: boolean }
 export declare function MacSeekBar(props: SeekBarProps): React.ReactElement;

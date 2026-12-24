@@ -68,7 +68,8 @@
       var none = !props.title;
       return h('div', { className: 'bae-m-npbar' },
         // The playing track: one button, its cover beside its title and artist, named as VoiceOver reads the merged track.
-        h('div', { className: 'bae-m-np-left' }, none ? null : h('button', { type: 'button', className: 'bae-plainbtn bae-m-nptrack', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title },
+        // `error`, when bae can't read what plays, stands in the track's place with its causes behind Details.
+        h('div', { className: 'bae-m-np-left' }, props.error ? h('div', { style: { width: '100%' } }, h(P.Notice, { tone: 'danger', title: props.error, secondary: 'Details', buttons: 'below' })) : none ? null : h('button', { type: 'button', className: 'bae-plainbtn bae-m-nptrack', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title },
           h(Artwork, { title: props.album || props.title, size: 'size-bar-artwork', radius: 'radius-artwork', shadow: 'bar', missing: props.noCover }),
           h('div', { className: 'bae-m-np-text', 'aria-hidden': true }, h('div', { className: 'bae-m-np-title' }, props.title), h('div', { className: 'bae-m-np-sub' }, props.artist)))),
         h('div', { className: 'bae-m-np-center' },
