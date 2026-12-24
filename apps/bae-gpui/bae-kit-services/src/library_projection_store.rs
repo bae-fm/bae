@@ -56,14 +56,27 @@ struct Playlists {
     shown: Option<String>,
     head_read: DetailReader<BridgePlaylistHead>,
     entries_read: DetailReader<Vec<BridgePlaylistEntryRow>>,
+    page: PlaylistPage,
+    /// The playlists whose delete has not answered, one entry for each delete.
+    deleting: Vec<String>,
+    /// What the page's reads answered that the page does not show while its playlist's delete
+    /// is unanswered.
+    held: PlaylistPage,
+}
+
+/// What a playlist page's two reads answered.
+#[derive(Default)]
+struct PlaylistPage {
     head: LibraryProjectionState<BridgePlaylistHead>,
     entries: LibraryProjectionState<Vec<BridgePlaylistEntryRow>>,
-    /// The playlists whose delete has not answered, one entry for each delete. The page of one
-    /// stays as it is until then.
-    deleting: Vec<String>,
-    /// What the page's reads answered while its playlist's delete was unanswered.
-    held_head: LibraryProjectionState<BridgePlaylistHead>,
-    held_entries: LibraryProjectionState<Vec<BridgePlaylistEntryRow>>,
+}
+
+impl PlaylistPage {
+    /// Take what the reads answered into `held` while this page stayed as it was.
+    fn catch_up(&mut self, held: Self) {
+        self.head.catch_up(held.head);
+        self.entries.catch_up(held.entries);
+    }
 }
 
 impl Playlists {
@@ -79,11 +92,9 @@ impl Playlists {
             shown: None,
             head_read: DetailReader::default(),
             entries_read: DetailReader::default(),
-            head: LibraryProjectionState::default(),
-            entries: LibraryProjectionState::default(),
+            page: PlaylistPage::default(),
             deleting: Vec::new(),
-            held_head: LibraryProjectionState::default(),
-            held_entries: LibraryProjectionState::default(),
+            held: PlaylistPage::default(),
         }
     }
 }
@@ -332,11 +343,11 @@ playlist_states! {
 
 impl LibraryProjectionStore {
     pub fn playlist_head(&self) -> &LibraryProjectionState<BridgePlaylistHead> {
-        &self.playlists.head
+        &self.playlists.page.head
     }
 
     pub fn playlist_entries(&self) -> &LibraryProjectionState<Vec<BridgePlaylistEntryRow>> {
-        &self.playlists.entries
+        &self.playlists.page.entries
     }
 
     pub fn show_playlist(
@@ -375,14 +386,12 @@ impl LibraryProjectionStore {
     }
 
     fn clear_playlist_page(&mut self) {
-        self.playlists.head = LibraryProjectionState::default();
-        self.playlists.entries = LibraryProjectionState::default();
-        self.playlists.held_head = LibraryProjectionState::default();
-        self.playlists.held_entries = LibraryProjectionState::default();
+        self.playlists.page = PlaylistPage::default();
+        self.playlists.held = PlaylistPage::default();
     }
 
     /// Run `write`, which deletes the playlist `id`, and give `answered` what it returns. Until
-    /// then the playlist's page shows what it showed, and after it what the page's reads
+    /// then what the playlist's page showed stays, and after it the page shows what its reads
     /// answered meanwhile.
     pub fn delete_playlist(
         &mut self,
@@ -404,15 +413,14 @@ impl LibraryProjectionStore {
         playlists.deleting.remove(at.expect("a delete is listed until it answers"));
         let shown = playlists.shown.as_deref() == Some(id);
         if shown && !playlists.deleting.iter().any(|deleting| deleting == id) {
-            playlists.head.catch_up(std::mem::take(&mut playlists.held_head));
-            playlists.entries.catch_up(std::mem::take(&mut playlists.held_entries));
+            playlists.page.catch_up(std::mem::take(&mut playlists.held));
             cx.notify();
         }
     }
 }
 
 macro_rules! playlist_page_read {
-    ($show:ident, $read:ident, $state:ident, $held:ident, $value:ty) => {
+    ($show:ident, $read:ident, $state:ident, $value:ty) => {
         impl LibraryProjectionStore {
             fn $show(
                 &mut self,
@@ -431,31 +439,27 @@ macro_rules! playlist_page_read {
                             tracing::error!(?error, "a playlist page read failed");
                         }
                         let playlists = &mut store.playlists;
-                        if playlists.deleting.contains(&id) {
-                            apply(&mut playlists.$held, value, &store.strings);
+                        // A read with no answer on the page yet has nothing to keep.
+                        let shown = playlists.page.$state.answer().is_some();
+                        if shown && playlists.deleting.contains(&id) {
+                            apply(&mut playlists.held.$state, value, &store.strings);
                             return Delivery::Unchanged;
                         }
-                        apply(&mut playlists.$state, value, &store.strings)
+                        apply(&mut playlists.page.$state, value, &store.strings)
                     },
                     move |error| cancel_error(error),
                 );
                 if let Err(error) = opened {
                     tracing::error!(?error, "a playlist page read did not open");
-                    apply(&mut self.playlists.$state, Err(error), &self.strings);
+                    apply(&mut self.playlists.page.$state, Err(error), &self.strings);
                 }
             }
         }
     };
 }
 
-playlist_page_read!(show_playlist_head, head_read, head, held_head, BridgePlaylistHead);
-playlist_page_read!(
-    show_playlist_entries,
-    entries_read,
-    entries,
-    held_entries,
-    Vec<BridgePlaylistEntryRow>
-);
+playlist_page_read!(show_playlist_head, head_read, head, BridgePlaylistHead);
+playlist_page_read!(show_playlist_entries, entries_read, entries, Vec<BridgePlaylistEntryRow>);
 
 fn apply<V: PartialEq>(
     state: &mut LibraryProjectionState<V>,
