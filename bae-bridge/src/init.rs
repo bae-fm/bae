@@ -114,6 +114,12 @@ impl BridgeDiagnostics {
         self.panic_reports.as_ref().map_or(Ok(()), |reports| reports.flush(timeout))
     }
 
+    /// Send the telemetry still buffered before the process exits, blocking no longer than
+    /// `timeout`.
+    pub fn flush_telemetry(&self, timeout: Duration) -> std::io::Result<()> {
+        self.inner.flush_blocking(timeout)
+    }
+
     /// Core's sink, which this object carries across to the app: the host the
     /// app builds on it reports through it.
     pub(crate) fn core(&self) -> &Diagnostics {

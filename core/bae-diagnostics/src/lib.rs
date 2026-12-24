@@ -414,12 +414,32 @@ impl Diagnostics {
         tx.send(WorkerMessage::Flush(reply_tx)).map_err(|_| DiagnosticsError::WorkerStopped)?;
         reply_rx.await.map_err(|_| DiagnosticsError::WorkerStopped)?
     }
+
+    /// [`Self::flush`] for a thread on no runtime, such as one about to exit the process: blocks
+    /// it no longer than `timeout`.
+    #[expect(
+        clippy::map_err_ignore,
+        reason = "a closed worker channel says only that the worker stopped"
+    )]
+    pub fn flush_blocking(&self, timeout: Duration) -> std::io::Result<()> {
+        let DiagnosticsInner::Worker { tx, .. } = self.inner.as_ref() else {
+            return Ok(());
+        };
+        let (reply_tx, reply_rx) = std::sync::mpsc::sync_channel(1);
+        tx.send(WorkerMessage::FlushBlocking(reply_tx))
+            .map_err(|_| std::io::Error::other(DiagnosticsError::WorkerStopped))?;
+        reply_rx
+            .recv_timeout(timeout)
+            .map_err(std::io::Error::other)?
+            .map_err(std::io::Error::other)
+    }
 }
 
 enum WorkerMessage {
     Event(DiagnosticEvent),
     SetDeviceId(String),
     Flush(oneshot::Sender<Result<(), DiagnosticsError>>),
+    FlushBlocking(std::sync::mpsc::SyncSender<Result<(), DiagnosticsError>>),
 }
 
 struct DiagnosticsWorker {
@@ -486,6 +506,12 @@ impl DiagnosticsWorker {
                 }
             }
             WorkerMessage::Flush(reply) => {
+                let result = self.flush_buffer().await;
+                if reply.send(result).is_err() {
+                    tracing::debug!("diagnostics flush receiver dropped");
+                }
+            }
+            WorkerMessage::FlushBlocking(reply) => {
                 let result = self.flush_buffer().await;
                 if reply.send(result).is_err() {
                     tracing::debug!("diagnostics flush receiver dropped");

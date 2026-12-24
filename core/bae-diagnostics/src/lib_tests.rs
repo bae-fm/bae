@@ -173,6 +173,20 @@ async fn batching_flushes_events_through_transport() {
     assert_eq!(body[0]["name"], "app_started");
 }
 
+#[test]
+fn a_blocking_flush_sends_the_buffered_events() {
+    let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));
+    // The clock never moves, so the worker's periodic flush never comes due.
+    let diagnostics =
+        Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
+            .expect("diagnostics starts");
+    diagnostics.event(TelemetryEvent::AppStarted {});
+
+    diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD).expect("flush succeeds");
+
+    assert_eq!(transport.requests().len(), 1);
+}
+
 #[tokio::test]
 async fn events_carry_device_and_session_ids() {
     let transport = Arc::new(RecordingTransport::new(vec![Ok(())]));

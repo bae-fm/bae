@@ -149,12 +149,17 @@ pub struct ProcessDiagnostics {
 
 impl ProcessDiagnostics {
     /// Flush and close diagnostics before the installer starts.
-    pub fn finish(mut self) {
-        self.flush_and_close();
+    pub fn finish(self) {
+        drop(self);
     }
+}
 
-    fn flush_and_close(&mut self) {
-        if std::mem::take(&mut self.capturing) {
+impl Drop for ProcessDiagnostics {
+    fn drop(&mut self) {
+        if let Err(error) = self.bridge.flush_telemetry(Duration::from_secs(1)) {
+            log_failure("Send pending telemetry", &error);
+        }
+        if self.capturing {
             if let Err(error) = self.bridge.flush_panics(Duration::from_secs(1)) {
                 log_failure("Drain pending panic reports", &error);
             }
@@ -162,12 +167,6 @@ impl ProcessDiagnostics {
         if let Err(error) = self.reporter.close() {
             log_failure("Close crash reporting", &error);
         }
-    }
-}
-
-impl Drop for ProcessDiagnostics {
-    fn drop(&mut self) {
-        self.flush_and_close();
     }
 }
 
