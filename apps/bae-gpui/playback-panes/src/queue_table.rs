@@ -3,6 +3,7 @@
 
 use std::{
     cell::Cell,
+    cmp::Ordering,
     collections::{BTreeSet, HashMap},
     ops::Range,
     rc::Rc,
@@ -38,9 +39,7 @@ use crate::{
     list_anchor::{keep_anchor, top_anchor},
     queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_shifted_item::{RowsShift, ShiftedItem},
-    queue_table_layout::{
-        place_before_move, ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows,
-    },
+    queue_table_layout::{ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows},
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
 
@@ -50,16 +49,22 @@ pub(crate) const PITCH: Pixels = px(53.);
 /// How long a removed row's place takes to close.
 const MOTION: Duration = Duration::from_millis(200);
 
-/// A reorder whose write has not returned. Its lane shows the rows as the drop
-/// left them.
+/// A reorder whose write has not returned. Its lane shows the rows it had at the
+/// drop, and the dragged entry where the person dropped it.
 struct Held {
     lane: BridgeQueueLane,
-    /// How many entries the lane had at the drop.
+    /// The dragged entry's id.
+    entry_id: String,
+    /// The place where the drop put the dragged entry. A row of that entry at
+    /// another place draws nothing.
+    place: usize,
+    /// How many places the lane has: one for each entry it had at the drop, and
+    /// one for the drop.
     count: usize,
     /// The place of the first of `rows`.
     first: usize,
-    /// The lane's rows around the screen in the order the drop made, each an
-    /// entry, or none where the lane had not read it.
+    /// The places around the screen, each an entry, or none where the lane had
+    /// not read it.
     rows: Vec<Option<BridgeQueueEntry>>,
     /// The entries whose removal returned while the move was out, which `rows`
     /// still have.
@@ -282,7 +287,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.rows = rows;
         // This is for tracks that core's reads show as come or gone above the
         // screen. A held move's rows are the ones the drop left, whatever core
-        // reads, and `reorder` moves the scroll for the drop itself.
+        // reads, and `reorder` moves the scroll for the move once its write
+        // returns.
         if track_at_top && self.held_move(BridgeQueueLane::Context).is_none() {
             let anchor = self.store.read(cx).upcoming_anchor_position(cx);
             if let (Some(anchor), Some((start, _))) = (anchor, self.rows.layout().context) {
@@ -301,19 +307,23 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// What the lane's row at `place` shows: an entry, a placeholder while the
-    /// entry has not arrived, or nothing for a removed entry.
+    /// entry has not arrived, or nothing for a removed entry and for the row a
+    /// held move's entry was dragged from.
     fn shown(&self, lane: BridgeQueueLane, place: usize, cx: &App) -> Shown {
         let held = self.held_move(lane);
         let entry = match held {
             Some(held) => held.entry(place).cloned(),
             None => self.entry_at(lane, place, cx),
         };
-        let removed = |entry: &BridgeQueueEntry| {
+        let gone = |entry: &BridgeQueueEntry| {
             self.removing.contains(&entry.entry_id)
-                || held.is_some_and(|held| held.removed.contains(&entry.entry_id))
+                || held.is_some_and(|held| {
+                    held.removed.contains(&entry.entry_id)
+                        || (held.entry_id == entry.entry_id && held.place != place)
+                })
         };
         match entry {
-            Some(entry) if removed(&entry) => Shown::Nothing,
+            Some(entry) if gone(&entry) => Shown::Nothing,
             Some(entry) => Shown::Entry(entry),
             None => Shown::Placeholder,
         }
@@ -433,26 +443,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Ask core to move the dragged entry to index `to` of its lane, and show
-    /// the move as made until the write returns.
+    /// it above the list's item `line`, where the person dropped it, until the
+    /// write returns. Core moves nothing for an entry that has left the lane.
     fn reorder(
         &mut self,
         drag: &QueueEntryDrag,
         to: usize,
+        line: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let (lane, from) = (drag.lane, drag.from.get());
         let (start, count) =
             self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
-        let held = self.keep(&drag.entry, lane, (start, count), from, to, cx);
-        // When the entry's old row is above the screen and the entry lands on
-        // it, each row from the top of the screen to the drop takes the place
-        // above its own, and the scroll moves up with them. An entry that lands
-        // above the screen leaves the screen's rows at their places.
-        let top = self.list.logical_scroll_top();
-        if start + from < top.item_ix && top.item_ix <= start + to + 1 {
-            self.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
-        }
+        let held = self.keep(&drag.entry, lane, (start, count), line - start, cx);
         self.held.push(held);
         self.sync(cx);
         self.follow_rows(cx);
@@ -461,6 +465,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let entry_id = drag.entry.entry_id.clone();
         self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |cx| {
             table.update(cx, |table, cx| {
+                // When the entry's old row is above the screen and the drop is
+                // not, the stored order has each row from the top of the screen
+                // to the drop one place higher, and the scroll moves up with
+                // them.
+                let top = table.list.logical_scroll_top();
+                if start + from < top.item_ix && top.item_ix <= line {
+                    table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
+                }
                 table.held.retain(|held| held.lane != lane);
                 table.sync(cx);
                 table.follow_rows(cx);
@@ -469,30 +481,29 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         });
     }
 
-    /// The rows of `lane` around the screen as a move of `entry` from place
-    /// `from` to place `to` leaves them: the screen's, and as many again above
-    /// and below. The lane's `count` rows start at item `start`.
+    /// The places of `lane` around the screen as a drop of `entry` at `place`
+    /// leaves them: the screen's, and as many again above and below. The lane's
+    /// `count` rows start at item `start`, and the drop adds a place to them.
     fn keep(
         &self,
         entry: &BridgeQueueEntry,
         lane: BridgeQueueLane,
         (start, count): (usize, usize),
-        from: usize,
-        to: usize,
+        place: usize,
         cx: &App,
     ) -> Held {
+        let count = count + 1;
         let screen = self.painted.len();
         let first = self.painted.start.saturating_sub(screen).max(start) - start;
         let end = (self.painted.end + screen).min(start + count).saturating_sub(start);
-        let row = |place| {
-            if place == to {
-                Some(entry.clone())
-            } else {
-                self.entry_at(lane, place_before_move(place, from, to), cx)
-            }
+        let row = |at: usize| match at.cmp(&place) {
+            Ordering::Less => self.entry_at(lane, at, cx),
+            Ordering::Equal => Some(entry.clone()),
+            Ordering::Greater => self.entry_at(lane, at - 1, cx),
         };
         let rows = (first..end).map(row).collect();
-        Held { lane, count, first, rows, removed: BTreeSet::new() }
+        let entry_id = entry.entry_id.clone();
+        Held { lane, entry_id, place, count, first, rows, removed: BTreeSet::new() }
     }
 
     /// Whether a row of `lane` may start a drag: while a reorder of the lane or
@@ -568,7 +579,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
         let gap = self.gap_at(window.mouse_position().y);
         match self.drop_at(payload, gap) {
-            Some((QueueDrop::Reorder { to }, _)) => self.reorder(drag, to, window, cx),
+            Some((QueueDrop::Reorder { to }, line)) => self.reorder(drag, to, line, window, cx),
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
                 self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);

@@ -152,17 +152,3 @@ impl QueueTableLayout {
         }
     }
 }
-
-/// The place that the row at place `after` had before a move of one row from
-/// place `from` to place `to`.
-pub(crate) fn place_before_move(after: usize, from: usize, to: usize) -> usize {
-    if after == to {
-        from
-    } else if (from..to).contains(&after) {
-        after + 1
-    } else if to < after && after <= from {
-        after - 1
-    } else {
-        after
-    }
-}
