@@ -18,7 +18,7 @@ body{margin:0;background:var(--background)}
 <x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Save as" title="Save as" height="830">
   <x-import component-from-global-scope="Bae.GpuiSection" title="Formats">
     <x-import component-from-global-scope="Bae.GpuiBox">
-      <x-import component-from-global-scope="Bae.GpuiRow" label="FLAC">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="FLAC" button="{{ true }}">
         <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
       </x-import>
     </x-import>
@@ -45,7 +45,7 @@ body{margin:0;background:var(--background)}
       </x-import>
     </x-import>
   </x-import>
-  <div style="position: absolute; top: 162px; right: 30px; z-index: 5">
+  <div style="position: absolute; top: 161px; right: 32px; z-index: 5">
     <x-import component-from-global-scope="Bae.GpuiMenu">
       <x-import component-from-global-scope="Bae.GpuiMenuItem">Edit…</x-import>
       <x-import component-from-global-scope="Bae.GpuiMenuItem" off="{{ true }}">Delete…</x-import>
