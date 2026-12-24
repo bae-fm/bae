@@ -71,8 +71,6 @@ enum AlbumGridEvent: Equatable {
     case scrolled(offset: CGFloat)
     /// A reveal or a click names the slot to keep, `delta` points past its top.
     case anchored(AlbumGridAnchorSlot, delta: CGFloat)
-    /// The rows have another column count: the anchor goes on top.
-    case columnsChanged
     /// A new list holds no slot the anchor names.
     case released
     /// Core places `card` at `position`, in the group of the artist
@@ -245,8 +243,6 @@ enum AlbumGridPlace {
             }
         case .anchored(let shows, let delta):
             next.anchor = AlbumGridAnchor(shows: shows, delta: delta)
-        case .columnsChanged:
-            next.anchor?.delta = 0
         case .released:
             next.anchor = nil
         case .albumMoved(let card, let position, let sectionId, let takes):

@@ -368,23 +368,6 @@ struct AlbumGridAnchorTests {
         #expect(abs(last - end) < 0.01)
     }
 
-    @Test("a new column count puts the anchor on top")
-    func columnChangePutsOnTop() {
-        let (rows, layout) = rows()
-        let state = AlbumGridScrollState(
-            anchor: AlbumGridAnchor(shows: album(at: 3 * columns), delta: 10),
-            offset: 0
-        )
-        let next = AlbumGridPlace.step(
-            state,
-            .columnsChanged,
-            rows: rows,
-            layout: layout
-        )
-        #expect(next.anchor?.delta == 0)
-        #expect(next.anchor?.shows == state.anchor?.shows)
-    }
-
     @Test("the open album's detail can be the anchor")
     func detailAnchor() {
         let viewport = viewport(open: 2 * columns)
