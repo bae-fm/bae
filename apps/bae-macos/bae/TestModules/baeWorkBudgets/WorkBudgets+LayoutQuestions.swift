@@ -41,6 +41,9 @@ extension WorkBudgets {
         .releaseEditor(.refuseToSaveClearedRelease): 0,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseStaleReleaseSave): 242,
+        // Repeats give 288 or 169: the editor's disabled and enabled states
+        // lay out in one run-loop turn or two.
+        .releaseEditor(.refuseSaveOverRefusedTrackTitle): 288,
         .releaseEditor(.pickNewAlbumForRelease): 144,
         // The picker measures the selected album's title and credit line.
         .releaseEditor(.pickExistingAlbumForRelease): 144,
@@ -522,12 +525,12 @@ extension WorkBudgets {
         // The Details button's error box answers as it opens the alert.
         .importPane(.openDraftFailureDetails): 8,
         .importPane(.openFindOnlineFailureDetails): 8,
-        .importPane(.importOverTypedLabel): 0,
-        .importPane(.removeLabelWithRefusedText): 44,
         .importPane(.importOverTypedTitle): 34,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,
+        .importPane(.importOverTypedLabel): 0,
+        .importPane(.removeLabelWithRefusedText): 44,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,
         .importList(.showIdentifiedFound): 178,

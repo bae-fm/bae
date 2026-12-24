@@ -338,7 +338,26 @@
         public override func withTrack(track: BridgeRawTrackEdit) throws
             -> BridgeReleaseEditForm
         {
-            replacing("withTrack", "\(track)", .track(track))
+            // Core can refuse a track's row, so a `BridgeError` the test
+            // throws for the change is its refusal.
+            line.record("releaseEdit.withTrack", "\(track)")
+            do {
+                return FakeReleaseEditForm(
+                    line: line,
+                    releaseId: id,
+                    snapshot: try change(snapshot, .track(track)),
+                    change: change
+                )
+            }
+            catch let refusal as BridgeError {
+                throw refusal
+            }
+            catch {
+                line.fail(
+                    "The fake editor could not answer withTrack: \(error)"
+                )
+                return self
+            }
         }
 
         public override func withSheetPlace(

@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import FakeCore
 import Testing
 
@@ -540,6 +541,91 @@ extension ReleaseEditorInteractionTests {
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    @Test("Save keeps the form and says why a track title was refused")
+    func refusesToSaveOverRefusedTrackTitle() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "The second title cannot be stored."
+        )
+        let (first, second) = (
+            EditorFixture.tracks[0], EditorFixture.tracks[1]
+        )
+        // Core refuses the first track's title once, and the second's each
+        // time, so Save sends both and only the first is stored.
+        let firstRefused = Recorded(false)
+        let handle = EditorFixture.handle(change: { before, edit in
+            if case .track(let track) = edit {
+                if track.id == second.id { throw refusal }
+                if !firstRefused.value {
+                    firstRefused.change { $0 = true }
+                    throw refusal
+                }
+            }
+            return try EditorFixture.change(before, edit)
+        })
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            try EditorFixture.type(
+                EditorFixture.editedTrack,
+                into: try textField(showing: first.title, in: sheet),
+                in: run
+            )
+            // A field's focus follows the responder a turn later, and one
+            // that has not taken it sends nothing as it loses it.
+            try await run.settled()
+            // The second title takes the focus, which sends the first.
+            let typed = "Second Edited Title"
+            try EditorFixture.type(
+                typed,
+                into: try textField(showing: second.title, in: sheet),
+                in: run
+            )
+            try await run.settled("core to refuse the first title") {
+                run.calls("releaseEdit.withTrack").count == 1
+            }
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save button"
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.refuseSaveOverRefusedTrackTitle)
+            ) {
+                try run.press(save)
+            }
+            #expect(run.calls("releaseEdit.withTrack").count == 3)
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(run.window.attachedSheet === sheet)
+            let line = try #require(DisplayError(refusal)).line
+            #expect(
+                try run.layerWords(in: sheet).contains { $0.contains(line) }
+            )
+            _ = try textField(showing: EditorFixture.editedTrack, in: sheet)
+            _ = try textField(showing: typed, in: sheet)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The text field in `sheet` that shows `value`.
+    private func textField(showing value: String, in sheet: NSWindow) throws
+        -> LayerControl
+    {
+        let node = try #require(
+            try AccessibilityTree.layerNodes(in: sheet)
+                .first { node in
+                    guard case .text(let text) = node.value else {
+                        return false
+                    }
+                    return node.role == "AXTextField" && text == value
+                },
+            "no field shows \(value)"
+        )
+        return LayerControl(window: sheet, node: node)
     }
 
     private func searchForAlbum(

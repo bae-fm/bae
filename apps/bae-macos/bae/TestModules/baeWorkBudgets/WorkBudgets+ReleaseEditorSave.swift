@@ -35,6 +35,23 @@ extension WorkBudgets {
         ]
     )
 
+    static let refuseSaveOverRefusedTrackTitleExceptions = exceptions(
+        of: .releaseEditor(.refuseSaveOverRefusedTrackTitle),
+        [
+            (
+                "Save takes the focus from the second title and disables the editor while it sends both titles, and the editor enables again with the refusal in the error row.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 17],
+                    "MacInlineField": [.body: 21],
+                    "ReleaseEditControls": [.body: 8],
+                    "SaveRowControls": [.body: 8],
+                    "SaveRowNotices": [.body: 4],
+                ]
+            )
+        ]
+    )
+
     static let refuseToSaveClearedReleaseExceptions = exceptions(
         of: .releaseEditor(.refuseToSaveClearedRelease),
         [

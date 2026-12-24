@@ -623,35 +623,13 @@ extension ReleaseEditorTests {
     }
 
     @MainActor
-    @Test("A refused field text stops the save", AppHost.foreground)
-    func aRefusedFieldTextStopsTheSave() async throws {
-        var release = PreviewData.releaseEdit(trackCount: 2)
-        release.values.albumTitle = "Original title"
-        let saves = Recorded(0)
-        let session = editor(
-            over: release,
-            core: PreviewReleaseEditSession(release: release),
-            library: PreviewReleaseLibrary(release: release),
-            saves: saves,
-            setTitle: { _ in throw Self.refusal }
-        )
-        try await withTypedTitle("Refused title", in: session, of: release) {
-            session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in
-                Issue.record("The save ran without the typed title")
-            }
-            try await Wait.until { !session.isBusy }
-
-            #expect(saves.value == 0)
-            #expect(session.failure == DisplayError(Self.refusal))
-        }
-    }
-
-    @MainActor
     @Test(
         "A field text refused after the editor closed shows why in an alert",
         AppHost.foreground
     )
     func aRefusedFieldTextAfterClosingShowsAnAlert() async throws {
+        // No click reaches this: core's form answers a field's write before a
+        // person can close the editor, so the test holds that answer.
         var release = PreviewData.releaseEdit(trackCount: 2)
         release.values.albumTitle = "Original title"
         let (answer, answered) = AsyncStream.makeStream(of: Void.self)

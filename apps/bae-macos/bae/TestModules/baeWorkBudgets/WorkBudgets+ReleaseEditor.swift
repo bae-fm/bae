@@ -35,6 +35,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case pickCoverWhileAnEarlierPickSaves
     /// Save shows the stale-release error and keeps the edited form open.
     case refuseStaleReleaseSave
+    /// Save while core refuses the track title typed before the year.
+    case refuseSaveOverRefusedTrackTitle
     /// The album pop-up files the release under a new album after Save.
     case pickNewAlbumForRelease
     /// Choosing a search result files the release under the library album.
@@ -128,6 +130,7 @@ extension WorkBudgets {
         searchCatalogTurns,
         identifyReleaseAutomaticallyTurns,
         pickReleasePressingTurns,
+        refuseSaveOverRefusedTrackTitleTurns,
     ]
 
     static let releaseEditorExceptions: [[Exception]] = [
@@ -173,6 +176,7 @@ extension WorkBudgets {
         refuseToSaveClearedReleaseExceptions,
         refuseToResetReleaseFileTagsExceptions,
         refuseStaleReleaseSaveExceptions,
+        refuseSaveOverRefusedTrackTitleExceptions,
         editReleaseLabelExceptions,
         editReleaseBarcodeExceptions,
         editReleaseAlbumYearExceptions,
@@ -458,6 +462,13 @@ extension WorkBudgets {
                 ]
             )
         ]
+    )
+
+    static let refuseSaveOverRefusedTrackTitleTurns = TurnException(
+        interaction: .releaseEditor(.refuseSaveOverRefusedTrackTitle),
+        turns: 3,
+        reason:
+            "The window lays out the disabled editor, then the enabled one and the error row's refusal."
     )
 
     static let openLibraryReleaseEditorTurns = TurnException(

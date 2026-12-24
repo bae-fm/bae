@@ -299,7 +299,12 @@ extension EditorFixture {
         else {
             artist = .albumArtist
         }
-        return trackTable([(request, artist), (tracks[1], .albumArtist)])
+        return trackTable(
+            tracks.map { track in
+                track.id == request.id
+                    ? (request, artist) : (track, .albumArtist)
+            }
+        )
     }
 
     private static func trackTable(

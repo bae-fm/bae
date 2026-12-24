@@ -382,11 +382,14 @@ public final class ReleaseMetadataEditSession {
             BridgeRawReleaseEdit
     ) async -> CommitAnswer {
         await UnansweredCommand.run(counting: unanswered) {
+            // A failure shown is that of an earlier edit. Cleared as the write
+            // starts, so that another write of the same commit request that
+            // is stored leaves a refused one's failure shown.
+            failure = nil
             do {
                 try await serially(applying: { self.values = $0 }) { [form] in
                     try await change(form)
                 }
-                failure = nil
                 return .stored
             }
             catch is CancellationError {
