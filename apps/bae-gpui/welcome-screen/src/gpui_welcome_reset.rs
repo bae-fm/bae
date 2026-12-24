@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_recovery_lines, bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme,
-    BridgeMessage,
+    BridgeMessage, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, AlertAnswer, AlertButtonRole, AlertRequest, ButtonAction,
@@ -32,10 +32,8 @@ pub enum ResetPrompt {
 pub enum ResetCause {
     /// It did not open.
     Damaged,
-    /// Another copy of bae replaced this computer in the library.
-    Replaced,
-    /// A change from another device is damaged, so sync cannot apply it.
-    DataDamaged,
+    /// Sync stopped on it, for the cause the Sync page's fix carries.
+    Sync(BridgeSyncResetCause),
 }
 
 /// What the person chose on the reset screen.
@@ -104,11 +102,11 @@ impl GpuiWelcomeReset {
             ResetCause::Damaged => {
                 (LoadStep::open_title(strings).into_owned(), damaged_library_line(strings))
             }
-            ResetCause::Replaced => (
+            ResetCause::Sync(BridgeSyncResetCause::Replaced) => (
                 text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
                 text!(strings, Core, "ui.gpui.sync.replaced_computer").into_owned(),
             ),
-            ResetCause::DataDamaged => (
+            ResetCause::Sync(BridgeSyncResetCause::DataDamaged) => (
                 text!(strings, Core, "core.sync.status.device_needs_reset").into_owned(),
                 text!(strings, Core, "core.sync.cause.data_damaged").into_owned(),
             ),

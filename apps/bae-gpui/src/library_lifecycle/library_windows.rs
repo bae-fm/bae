@@ -2,7 +2,6 @@ use std::{path::Path, rc::Rc};
 
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
-    BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
@@ -117,10 +116,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             reset_device: Rc::new(move |cause, window, cx| {
                 Self::fix_open_library(&root, window, cx, |root, library_id, cx| {
                     root.lifecycle.load_error = None;
-                    let cause = match cause {
-                        BridgeSyncResetCause::Replaced => ResetCause::Replaced,
-                        BridgeSyncResetCause::DataDamaged => ResetCause::DataDamaged,
-                    };
+                    let cause = ResetCause::Sync(cause);
                     root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
                 })
             }),
