@@ -29,7 +29,7 @@ use crate::{
 
 /// The page of the person with the member id it was opened for. It reads them while it shows.
 pub(crate) struct GpuiSettingsPerson<H: LibrarySessionHandle> {
-    pub(crate) member_id: String,
+    member_id: String,
     membership: Entity<MembershipStore<H::MembershipReads>>,
     admin_changes: Entity<AdminChangesSection<H>>,
     devices: Entity<GpuiSettingsDevices<H>>,
@@ -70,6 +70,10 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
             remove: cx.focus_handle(),
             _subscriptions: subscriptions,
         }
+    }
+
+    pub(crate) fn member_id(&self) -> &str {
+        &self.member_id
     }
 
     /// The person, none before their read answers.

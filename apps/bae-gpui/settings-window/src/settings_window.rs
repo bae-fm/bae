@@ -341,13 +341,13 @@ impl GpuiSettingsWindow {
             stores.sync_status_store().clone(),
             stores.config_store().clone(),
         );
-        let people_stores = PeoplePageStores {
-            membership: stores.membership_store().clone(),
-            sync_status: stores.sync_status_store().clone(),
-            config: stores.config_store().clone(),
+        let people_stores = PeoplePageStores::new(
+            stores.membership_store().clone(),
+            stores.sync_status_store().clone(),
+            stores.config_store().clone(),
             images,
             choose_picture,
-        };
+        );
         let playback_stores = PlaybackPaneStores::new(
             restore,
             stores.cast_store().clone(),

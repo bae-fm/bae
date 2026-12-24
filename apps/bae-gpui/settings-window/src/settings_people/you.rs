@@ -3,12 +3,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    bridge_words::Label,
-    text,
-    theme::GpuiTheme,
-    BridgeHistorySharing,
-};
+use bae_gpui_bae_kit::{bridge_words::Label, text, theme::GpuiTheme, BridgeHistorySharing};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_bae_kit_views::{control::Control, GpuiButton, GpuiRow, GpuiSection};
 use bae_gpui_components::{BoxRow, GpuiNote};

@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeAdminChangePlace, BridgeInvite, BridgeInviteEntry, BridgeInviteProgress,
     BridgeInviteShown, BridgeLibraryMember, BridgeMember, BridgeMemberRole, BridgeMessage,
-    BridgeRefusedInvite, ImageTurn,
+    BridgeRefusedInvite, BridgeStorageLocation, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, InviteStorage, Library, LibraryCalls, LibrarySessionHandle,
@@ -55,11 +55,23 @@ const PICTURE_SIDE: f32 = 28.;
 /// The stores of the open library that People and devices reads, and what it asks the app's
 /// window to do.
 pub struct PeoplePageStores<H: LibrarySessionHandle> {
-    pub membership: Entity<MembershipStore<H::MembershipReads>>,
-    pub sync_status: SyncStatusStore,
-    pub config: ConfigStore,
-    pub images: ImageStore<H>,
-    pub choose_picture: ChoosePicture,
+    membership: Entity<MembershipStore<H::MembershipReads>>,
+    sync_status: SyncStatusStore,
+    config: ConfigStore,
+    images: ImageStore<H>,
+    choose_picture: ChoosePicture,
+}
+
+impl<H: LibrarySessionHandle> PeoplePageStores<H> {
+    pub fn new(
+        membership: Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: SyncStatusStore,
+        config: ConfigStore,
+        images: ImageStore<H>,
+        choose_picture: ChoosePicture,
+    ) -> Self {
+        Self { membership, sync_status, config, images, choose_picture }
+    }
 }
 
 impl<H: LibrarySessionHandle> Clone for PeoplePageStores<H> {
@@ -78,6 +90,12 @@ impl<H: LibrarySessionHandle> Clone for PeoplePageStores<H> {
 pub struct LibraryBack {
     pub focus: FocusHandle,
     pub back: WindowAction,
+}
+
+/// The invite sheet that the page opens.
+enum Sheet {
+    NewInvite(InviteStorage),
+    Code { invite_id: String, location: BridgeStorageLocation },
 }
 
 /// The page that shows.
@@ -236,9 +254,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let row = match &self.subpage {
             Subpage::People { .. } => return,
             Subpage::Person(person) => {
-                let id = person.member_id.clone();
+                let row = self.person_rows.get(person.member_id()).cloned();
                 self.stores.membership.update(cx, |membership, cx| membership.hide_person(cx));
-                self.person_rows.get(&id).cloned()
+                row
             }
             Subpage::Devices(_) => Some(self.focuses.devices.clone()),
         };
@@ -256,7 +274,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             let shown = self.stores.membership.read(cx).person().read(cx);
             let left = shown
                 .as_ref()
-                .is_some_and(|shown| shown.key == person.member_id && shown.value.is_none());
+                .is_some_and(|shown| shown.key == person.member_id() && shown.value.is_none());
             if left {
                 self.close_subpage(window, cx);
             }
@@ -264,8 +282,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         cx.notify();
     }
 
-    fn invite_parts(&self) -> GpuiInviteParts<impl Sync + use<H>, H::MembershipReads> {
-        GpuiInviteParts::new(
+    /// Opens one of the invite sheets over the page's window.
+    fn open_sheet(&self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) {
+        let parts = GpuiInviteParts::new(
             self.library.sync(),
             self.stores.membership.clone(),
             self.stores.sync_status.clone(),
@@ -275,7 +294,24 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             self.parts.presentations.downgrade(),
             self.parts.theme.clone(),
             self.parts.strings.clone(),
-        )
+        );
+        let page = cx.weak_entity();
+        match sheet {
+            Sheet::NewInvite(storage) => {
+                let created = move |invite_id: String, window: &mut Window, cx: &mut App| {
+                    // A released page shows no code.
+                    drop(page.update(cx, |page, cx| page.open_code(invite_id, window, cx)));
+                };
+                GpuiSettingsInvite::open(parts, storage, created, window, cx);
+            }
+            Sheet::Code { invite_id, location } => {
+                let dismissed = move |undecided: Option<String>, _: &mut Window, cx: &mut App| {
+                    // A released page reads no request.
+                    drop(page.update(cx, |page, cx| page.code_dismissed(undecided, cx)));
+                };
+                GpuiSettingsInviteCode::open(parts, invite_id, location, dismissed, window, cx);
+            }
+        }
     }
 
     /// Opens the form of a new invite, whose code shows once it is made.
@@ -289,25 +325,14 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 return;
             }
         };
-        let page = cx.weak_entity();
-        let created = move |invite_id: String, window: &mut Window, cx: &mut App| {
-            // A released page shows no code.
-            drop(page.update(cx, |page, cx| page.open_code(invite_id, window, cx)));
-        };
-        GpuiSettingsInvite::open(self.invite_parts(), storage, created, window, cx);
+        self.open_sheet(Sheet::NewInvite(storage), window, cx);
     }
 
     /// Opens the sheet of the invite `invite_id`: its code, or its request to decide.
     fn open_code(&mut self, invite_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some(location) = self.stores.config.storage(cx).cloned() else { return };
         self.sheet_invite = Some(invite_id.clone());
-        let page = cx.weak_entity();
-        let dismissed = move |undecided: Option<String>, _: &mut Window, cx: &mut App| {
-            // A released page reads no request.
-            drop(page.update(cx, |page, cx| page.code_dismissed(undecided, cx)));
-        };
-        let parts = self.invite_parts();
-        GpuiSettingsInviteCode::open(parts, invite_id, location, dismissed, window, cx);
+        self.open_sheet(Sheet::Code { invite_id, location }, window, cx);
     }
 
     /// The code's sheet closed, over the invite `undecided` when its request still waits.
