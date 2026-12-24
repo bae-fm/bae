@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
+import fm.bae.app.data.answeredMissing
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidNotice
@@ -38,7 +39,7 @@ fun albumDetailPlaceholder(
 ): AlbumDetailPlaceholder =
     when {
         loadError != null -> AlbumDetailPlaceholder.Failed(loadError)
-        query is LiveQueryState.Answered && query.value == null -> AlbumDetailPlaceholder.NotInLibrary
+        query.answeredMissing -> AlbumDetailPlaceholder.NotInLibrary
         else -> AlbumDetailPlaceholder.Loading
     }
 

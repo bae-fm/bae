@@ -26,6 +26,7 @@ import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.data.answer
+import fm.bae.app.data.answeredMissing
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.displayError
 import fm.bae.app.factsLine
@@ -129,10 +130,6 @@ fun AndroidPlaylistsPlaylist(
         }
     }
 }
-
-/** Whether the read answered that the library holds no such item. */
-private val LiveQueryState<Any?>.answeredMissing: Boolean
-    get() = this is LiveQueryState.Answered && value == null
 
 /** The playlist's menu in the page's bar: Shuffle for everyone, and Edit and Delete when the person owns it. */
 @Composable

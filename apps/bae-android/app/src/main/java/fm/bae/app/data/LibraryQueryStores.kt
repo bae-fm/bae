@@ -63,6 +63,10 @@ sealed interface LiveQueryState<out Value> {
 val <Value> LiveQueryState<Value>.answer: Value?
     get() = (this as? LiveQueryState.Answered)?.value
 
+/** Whether the read answered that the library holds no such item. */
+val LiveQueryState<Any?>.answeredMissing: Boolean
+    get() = this is LiveQueryState.Answered && value == null
+
 /**
  * Where a detail read stands: the item it reads, none while it is closed, and that item's answer. Only [shownFor]
  * gives the answer, so a screen names the item it draws and gets no other item's.
