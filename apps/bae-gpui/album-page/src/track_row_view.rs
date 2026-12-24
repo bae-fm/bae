@@ -19,6 +19,14 @@ const HOVER_DELAY: Duration = Duration::from_millis(50);
 /// How long a flash takes to fade out.
 const FLASH: Duration = Duration::from_secs(3);
 
+/// A flash that fills the row, until it has faded.
+struct Flash {
+    /// The opacity of the accent that fills the row now.
+    opacity: f32,
+    /// Steps the opacity down until the flash is gone.
+    _fading: Task<()>,
+}
+
 /// Whether the pointer has rested on a row. GPUI keeps the row's hover only
 /// while frames draw the row, so a row that a scroll takes out of the drawn rows
 /// hears no leave: this is kept as element state, for as long as GPUI's.
@@ -66,10 +74,7 @@ pub(crate) struct TrackRowView<H: LibrarySessionHandle, C: OutputCalls, E: Track
     picked: bool,
     /// The rating the row drew last.
     rating: BridgeTrackRating,
-    /// The opacity of the accent that a flash fills the row with now.
-    flash: Option<f32>,
-    /// Steps the flash down until it is gone.
-    fading: Option<Task<()>>,
+    flash: Option<Flash>,
     focus: FocusHandle,
     play_focus: FocusHandle,
     anchor: AnchorBounds,
@@ -113,7 +118,6 @@ where
             picked,
             rating,
             flash: None,
-            fading: None,
             focus: cx.focus_handle(),
             play_focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
@@ -158,11 +162,12 @@ where
         }
         let strong = ThemeOpacity::TINT_STRONG;
         // The fill steps down a 255th of the accent at a time, the least a pixel
-        // shows, so the row draws once for each step and no oftener.
+        // shows, so the row draws once for each step and no oftener. The row
+        // draws the fill itself: GPUI renders each view above a changed one, so a
+        // view of the fill's own inside the row would render the row too.
         let steps = (strong * 255.).round() as u16;
         let began = cx.background_executor().now();
-        self.flash = Some(strong);
-        self.fading = Some(cx.spawn(async move |row, cx| {
+        let fading = cx.spawn(async move |row, cx| {
             for step in (0..steps).rev() {
                 // The fill's opacity is `strong * left²`, so it reaches this
                 // step when the part of the flash left is the step's root.
@@ -172,12 +177,16 @@ where
                 cx.background_executor().timer(wait).await;
                 // A row whose list has gone fades nothing.
                 row.update(cx, |row, cx| {
-                    row.flash = (step > 0).then_some(strong * share);
+                    match &mut row.flash {
+                        Some(flash) if step > 0 => flash.opacity = strong * share,
+                        _ => row.flash = None,
+                    }
                     cx.notify();
                 })
                 .ok();
             }
-        }));
+        });
+        self.flash = Some(Flash { opacity: strong, _fading: fading });
         cx.notify();
     }
 
@@ -223,7 +232,7 @@ where
             row.hover = hover;
             row.picked = self.picked;
             row.rating = self.rating;
-            row.flash = self.flash;
+            row.flash = self.flash.as_ref().map(|flash| flash.opacity);
             row.album_element(theme, strings, window, cx)
         });
         let debug = id.clone();
