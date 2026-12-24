@@ -13,7 +13,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use gpui::{
-    div, AnyView, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
+    StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -221,13 +222,26 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
     }
 }
 
+impl<S: PersonSources, H: ImageCore> GpuiReleaseEditor<S, H> {
+    /// The card, which GPUI keeps as it drew it while another part changes.
+    fn card(&self, cx: &App) -> AnyElement {
+        match self.card.read(cx).height() {
+            Some(height) => {
+                let room = StyleRefinement::default().w_full().flex_none().h(height);
+                AnyView::from(self.card.clone()).cached(room).into_any_element()
+            }
+            None => self.card.clone().into_any_element(),
+        }
+    }
+}
+
 impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseEditor<S, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let top = match &self.search {
             Some(search) => search.clone().into_any_element(),
-            None => self.card.clone().into_any_element(),
+            None => self.card(cx),
         };
         let images = self.images.clone().map(|images| {
             GpuiImportImages::new(images, self.setup.images.clone(), self.strings.clone(), theme)

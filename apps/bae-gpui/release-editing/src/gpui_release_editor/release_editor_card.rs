@@ -1,7 +1,7 @@
 //! The editor's card: the identify bar with the action row, their notices, the release's header
 //! and the catalog records with *Unlink*.
 
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FolderCheckWords, StatusTone},
@@ -26,9 +26,9 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    canvas, div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity,
+    FocusHandle, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 use super::ReleaseEditorSetup;
@@ -88,6 +88,8 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     /// The step of the catalog apply that runs.
     applying: Entity<GpuiProgressContainer>,
     editable: bool,
+    /// The height the card last laid out at.
+    height: Rc<Cell<Option<Pixels>>>,
     unlink_focus: FocusHandle,
     destination_focus: FocusHandle,
     notice_focus: FocusHandle,
@@ -141,6 +143,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             actions: content.actions,
             applying,
             editable: true,
+            height: Rc::default(),
             unlink_focus: cx.focus_handle(),
             destination_focus: cx.focus_handle(),
             notice_focus: cx.focus_handle(),
@@ -148,6 +151,11 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         };
         card.show_step(FastValueArrival::Current, cx);
         card
+    }
+
+    /// The height to give the card's cached view; `None` before its first layout.
+    pub(crate) fn height(&self) -> Option<Pixels> {
+        self.height.get()
     }
 
     pub(crate) fn set_values(
@@ -431,6 +439,17 @@ impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
         let notices = self.notices(cx);
         let records = self.records_line(window, cx);
         let theme = self.theme.read(cx).theme();
+        // A cached view takes its height from its parent, so the card says what it laid out at
+        // and draws again when that changes, as when a title wraps to a second line.
+        let (height, card) = (self.height.clone(), cx.entity_id());
+        let measure = canvas(
+            move |bounds, window, cx| {
+                if height.replace(Some(bounds.size.height)) != Some(bounds.size.height) {
+                    window.defer(cx, move |_, cx| cx.notify(card));
+                }
+            },
+            |_, _, _, _| {},
+        );
         div()
             .w_full()
             .flex()
@@ -445,6 +464,7 @@ impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
             .children(notices)
             .child(self.header.clone())
             .when_some(records, |card, records| card.child(records))
+            .child(measure.absolute().inset_0())
     }
 }
 
