@@ -6,6 +6,10 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+# What the grid's tests read of the grid beside what it draws.
+test-utils = []
+
 [lib]
 test = false
 

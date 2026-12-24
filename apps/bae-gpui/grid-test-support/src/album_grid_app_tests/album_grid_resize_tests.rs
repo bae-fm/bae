@@ -1,6 +1,10 @@
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR, WIDTH};
+use crate::{
+    grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR, WIDTH},
+    grid_motion_frame::{holds, shares},
+};
+use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The card on top stays where it stands when the columns change, and a width
@@ -123,6 +127,11 @@ async fn side_pane_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
         fixture.set_side_pane_open(true);
         fixture.resize_to_first_draw(WIDTH);
         assert_eq!(fixture.bounds(CARD).unwrap(), narrow);
+        let before = fixture.shown();
+        let frames = fixture.motion();
+        let after = frames.last().expect("the spring has frames");
+        let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
+        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
         fixture.settle();
     });
     assert_eq!(fixture.bounds(CARD).unwrap(), wide);

@@ -1,7 +1,9 @@
-use gpui::{px, TestAppContext};
+use bae_gpui_bae_kit::frame_checks;
+use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{Albums, GridFixture},
+    grid_motion_frame::holds,
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -28,12 +30,9 @@ async fn closes_on_the_spring_as_its_album_leaves(count: usize) {
     left.flat.remove(0);
     fixture.change_to_first_draw(left);
     assert_eq!(fixture.open_album(), None);
-    let frames = fixture.motion_frames(&["album-detail-closing"]);
-    let shrinking = frames
-        .iter()
-        .filter(|frame| frame[0].is_some_and(|panel| panel.size.height < px(DETAIL_HEIGHT)));
-    assert!(shrinking.count() > 3, "the detail shrinks on the spring");
-    assert_eq!(frames.last(), Some(&vec![None]));
+    let frames = fixture.motion();
+    holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
+    assert_eq!(frames.last().expect("the spring has frames").closing, None);
     fixture.finish();
 }
 

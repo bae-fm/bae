@@ -1,12 +1,13 @@
 //! Each motion of the grid draws on each display frame until it rests, within
 //! its draw limit, on displays of 60 and 120 Hz.
 
+use bae_gpui_bae_kit::frame_checks;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{grouping_budget, Albums, GridFixture},
-    grid_motion_frame::{in_both_windows, TALL, WIDE},
+    grid_motion_frame::{holds, in_both_windows, TALL, WIDE},
 };
 
 /// A display, and the most draws each motion of the grid takes on it, from the
@@ -110,7 +111,7 @@ fn assert_on_a_spring(frames: usize, display: Display, interaction: &str) {
 
 /// The card at `row` and `column` of the cards in view.
 fn card(fixture: &mut GridFixture, row: usize, column: usize) -> &'static str {
-    fixture.shown().rows()[row][column]
+    fixture.rows()[row][column]
 }
 
 /// Open the detail of the album on `card` and let it rest.
@@ -213,15 +214,16 @@ async fn regroups(size: (f32, f32), display: Display) {
     fixture.resize(size.0, size.1);
     fixture.show_at(display.hz);
     fixture.allow_motion();
+    let before = fixture.shown();
     fixture.within(grouping_budget(), |fixture| {
         fixture.group_by_artist_to_first_draw();
         let landed = fixture.shown();
         // The second artist's albums start a row under their heading.
-        assert_eq!(landed.rows()[1][0], "album-card-album-4-artist-2");
+        assert_eq!(fixture.rows_of(&landed)[1][0], "album-card-album-4-artist-2");
         fixture.top_of("artist-group-heading-artist-2");
-        for frame in fixture.motion() {
-            assert_eq!(frame.cards, landed.cards, "the regroup moves a card");
-        }
+        let mut frames = vec![landed.clone()];
+        frames.extend(fixture.motion());
+        holds(frame_checks::regroup_shows_one_grid(&frames, &before, &landed));
     });
     fixture.finish();
 }
@@ -256,14 +258,14 @@ mod full_width {
 
     async fn crosses(display: Display) {
         let mut fixture = grid(WIDE, display).await;
-        let columns = fixture.shown().rows()[0].len();
+        let columns = fixture.rows()[0].len();
         let interaction = "Turn on full width";
         let frames = motion(&mut fixture, display, display.grid_crossing, interaction, |fixture| {
             fixture.set_full_width(true);
             fixture.answer_before_any_frame();
         });
         assert_on_a_spring(frames, display, interaction);
-        assert!(fixture.shown().rows()[0].len() > columns);
+        assert!(fixture.rows()[0].len() > columns);
         fixture.finish();
     }
 
@@ -288,7 +290,7 @@ mod rapid_sequence {
 
     async fn stays_within_its_draws(display: Display) {
         let mut fixture = grid(TALL, display).await;
-        let rows = fixture.shown().rows();
+        let rows = fixture.rows();
         let (first, below) = (rows[0][0], rows[1][0]);
         let inputs: [&dyn Fn(&mut GridFixture); 6] = [
             &|fixture| fixture.click_to_first_draw(first),

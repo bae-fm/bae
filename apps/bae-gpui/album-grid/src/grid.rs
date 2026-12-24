@@ -320,6 +320,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.side_pane_open = open;
     }
 
+    /// Where the grid is scrolled to, and the height its last draw scrolls
+    /// over.
+    #[cfg(feature = "test-utils")]
+    pub fn scroll_place(&self) -> Option<(f64, f64)> {
+        Some((self.offset, self.frame.as_ref()?.content_height()))
+    }
+
     fn redraw_words(&mut self, cx: &mut Context<Self>) {
         for slot in self.slots.values_mut() {
             slot.forget_words();

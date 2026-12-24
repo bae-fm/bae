@@ -48,12 +48,22 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//bazel/config:gpui_windows": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
         "//bazel/config:gpui_linux_release": [],

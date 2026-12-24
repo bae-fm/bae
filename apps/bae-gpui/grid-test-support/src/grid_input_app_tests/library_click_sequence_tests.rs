@@ -8,8 +8,9 @@ use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{assert_stacked, assert_steady, in_both_windows, GridMotionFrame},
+    grid_motion_frame::{holds, in_both_windows},
 };
+use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The frames at 60 Hz within which a detail's spring comes to rest.
@@ -46,7 +47,7 @@ fn click_again_and_again(
     fixture: &mut GridFixture,
     card: &'static str,
     gaps: [u32; 2],
-) -> Vec<GridMotionFrame> {
+) -> Vec<BridgeAlbumGridFrame> {
     fixture.click_to_first_draw(card);
     let mut frames = vec![fixture.shown()];
     for gap in gaps {
@@ -65,14 +66,14 @@ fn click_again_and_again(
 /// leave its detail open.
 fn click_three_times(fixture: &mut GridFixture, gaps: [u32; 2]) -> &'static str {
     let before = fixture.shown();
-    let card = before.rows()[0][0];
+    let card = fixture.rows_of(&before)[0][0];
     fixture.within(sequence_budget(gaps), |fixture| {
         let frames = click_again_and_again(fixture, card, gaps);
-        assert_stacked(&frames);
-        assert_steady(&frames, card, &before, &before);
+        holds(frame_checks::scroll_inside_content(&frames));
+        holds(frame_checks::cards_in_own_rows(&frames));
+        holds(frame_checks::held_card_stays(&frames, card, &before, &before));
     });
     fixture.assert_shows_open(&[card]);
-    fixture.assert_scroll_inside_content();
     card
 }
 
@@ -109,7 +110,8 @@ async fn rests_as_after_slow_clicks(size: (f32, f32), gaps: [u32; 2]) {
 async fn opens_the_card_beside_mid_spring(size: (f32, f32)) {
     let mut fixture = grid(size).await;
     let before = fixture.shown();
-    let (first, beside) = (before.rows()[0][0], before.rows()[0][1]);
+    let rows = fixture.rows_of(&before);
+    let (first, beside) = (rows[0][0], rows[0][1]);
     let budget = spring_opening_budget("Press the card beside one that opens")
         .allow_draws(6 + 1 + 6 + SPRING as usize, "two presses with their reads and one spring");
     fixture.within(budget, |fixture| {
@@ -120,10 +122,10 @@ async fn opens_the_card_beside_mid_spring(size: (f32, f32)) {
         fixture.click_to_first_draw(beside);
         frames.push(fixture.shown());
         frames.extend(fixture.motion());
-        assert_stacked(&frames);
-        assert_steady(&frames, beside, &before, &before);
+        holds(frame_checks::scroll_inside_content(&frames));
+        holds(frame_checks::cards_in_own_rows(&frames));
+        holds(frame_checks::held_card_stays(&frames, beside, &before, &before));
     });
     fixture.assert_shows_open(&[beside]);
-    fixture.assert_scroll_inside_content();
     fixture.finish();
 }

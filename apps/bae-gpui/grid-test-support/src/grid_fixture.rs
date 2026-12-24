@@ -146,7 +146,7 @@ const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 pub(crate) struct GridFixture {
     app: FakeApp,
     pub(crate) window: HarnessWindow,
-    grid: Entity<GpuiAlbumGrid<FakeImages>>,
+    pub(crate) grid: Entity<GpuiAlbumGrid<FakeImages>>,
     pub(crate) line: OwedAnswers,
     listing: FakeAlbumListing,
     settling: Settling,

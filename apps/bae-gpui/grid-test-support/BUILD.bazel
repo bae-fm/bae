@@ -224,22 +224,27 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "@crates//:tempfile-3.27.0",
         ],

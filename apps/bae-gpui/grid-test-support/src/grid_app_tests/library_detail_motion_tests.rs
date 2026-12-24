@@ -2,14 +2,12 @@
 //! the list, for an album of the last row in view and one of the first, in the
 //! Mac tests' two window sizes.
 
-use gpui::{px, TestAppContext};
+use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
+use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{
-        assert_arrivals_move_up, assert_keeps_detail, assert_moves_its_height, assert_on_their_way,
-        assert_stacked, assert_steady, in_both_windows, FAR,
-    },
+    grid_motion_frame::{detail_in_view, holds, in_both_windows, shares, FAR},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -66,7 +64,7 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
     let mut fixture = scrolled_to(size, place).await;
     // A row with a card beside the opened one: the last row of the list can
     // have one card.
-    let rows: Vec<_> = fixture.shown().rows().into_iter().filter(|row| row.len() >= 2).collect();
+    let rows: Vec<_> = fixture.rows().into_iter().filter(|row| row.len() >= 2).collect();
     let cards = match row {
         Row::First => rows.first(),
         Row::Last => rows.last(),
@@ -79,27 +77,26 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         fixture.click_to_first_draw(opened);
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
-        assert_stacked(&frames);
-        assert_steady(&frames, opened, &before, after);
-        assert_on_their_way(&frames, opened, &before, after);
+        holds(frame_checks::cards_in_own_rows(&frames));
+        holds(frame_checks::held_card_stays(&frames, opened, &before, after));
+        let shares = shares(BridgeAlbumGridSpring::Grid, frames.len());
+        holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
         // In the last row of the view the detail opens below the view, and the
         // grid draws none of it.
-        if after.detail_in_view() {
-            assert_moves_its_height(&frames, px(DETAIL_HEIGHT));
+        if detail_in_view(after) {
+            holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
         }
     });
-    fixture.assert_scroll_inside_content();
 
     let before = fixture.shown();
     fixture.within(spring_opening_budget("Press the card beside the open one"), |fixture| {
         fixture.click_to_first_draw(beside);
         let frames = fixture.motion();
-        assert_stacked(&frames);
-        if before.detail_in_view() {
-            assert_keeps_detail(&frames, &before);
+        holds(frame_checks::cards_in_own_rows(&frames));
+        if detail_in_view(&before) {
+            holds(frame_checks::detail_stays(&frames, &before));
         }
     });
-    fixture.assert_scroll_inside_content();
 
     let before = fixture.shown();
     fixture.within(spring_closing_budget("Close a detail on the spring"), |fixture| {
@@ -107,15 +104,14 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
         assert!(after.detail.is_none() && after.closing.is_none());
-        assert_stacked(&frames);
-        assert_steady(&frames, beside, &before, after);
+        holds(frame_checks::cards_in_own_rows(&frames));
+        holds(frame_checks::held_card_stays(&frames, beside, &before, after));
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.
-        if before.detail_in_view() {
-            assert_moves_its_height(&frames, px(DETAIL_HEIGHT));
+        if detail_in_view(&before) {
+            holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
         }
     });
-    fixture.assert_scroll_inside_content();
     fixture.finish();
 }
 
@@ -123,7 +119,7 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
 /// from where the old rows put them.
 async fn arrivals_move_up(size: (f32, f32)) {
     let mut fixture = scrolled_to(size, Place::Top).await;
-    let opened = fixture.shown().rows()[0][0];
+    let opened = fixture.rows()[0][0];
     fixture.click_to_first_draw(opened);
     fixture.motion();
     let before = fixture.shown();
@@ -131,7 +127,7 @@ async fn arrivals_move_up(size: (f32, f32)) {
         fixture.click_to_first_draw(opened);
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
-        assert_arrivals_move_up(&frames, &before, after);
+        holds(frame_checks::arrivals_move_up(&frames, &before, after));
     });
     assert!(fixture.bounds("test-detail-album-1").is_none());
     fixture.finish();

@@ -72,7 +72,51 @@ rust_library(
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
-    crate_features = [],
+    crate_features = select({
+        "//bazel/config:dev": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_windows": [],
+        "//bazel/config:dev_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_linux_release": [],
+        "//bazel/config:gpui_linux_baeium_release": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:macos": [],
+        "//bazel/config:macos_opt": [],
+        "//bazel/config:macos_release": [],
+        "//bazel/config:macos_baeium_release": [],
+        "//bazel/config:macos_release_exports": [],
+        "//bazel/config:macos_baeium_release_exports": [],
+        "//bazel/config:ios": [],
+        "//bazel/config:ios_opt": [],
+        "//bazel/config:android": [],
+        "//bazel/config:android_opt": [],
+        "//bazel/config:android_baeium_opt": [],
+        "//bazel/config:phone_host": [],
+        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:app_lint": [
+            "test-hooks",
+        ],
+        "//conditions:default": [],
+    }),
     deps = select({
         "//bazel/config:dev": [
             "@crates//:tracing-0.1.44",
@@ -189,11 +233,21 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-bridge-album-grid",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:dev_windows": [],
-        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:dev": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
+        ],
         "//conditions:default": [],
     }),
     deps = select({

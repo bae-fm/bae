@@ -2,12 +2,14 @@
 //! does.
 
 use bae_gpui_album_grid::{AlbumCardCommand, AlbumOrder, AlbumTargets};
+use bae_gpui_bae_kit::frame_checks;
 use bae_gpui_bae_kit_services::AlbumGrouping;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, TestAppContext};
+use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{press_budget, spring_closing_budget, Albums, GridFixture},
+    grid_motion_frame::holds,
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -19,12 +21,9 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
     fixture.within(spring_closing_budget("Press the detail's close button"), |fixture| {
         fixture.click_to_first_draw("test-detail-close-album-1");
         assert_eq!(fixture.open_album(), None);
-        let frames = fixture.motion_frames(&["album-detail-closing"]);
-        let shrinking = frames
-            .iter()
-            .filter(|frame| frame[0].is_some_and(|panel| panel.size.height < px(DETAIL_HEIGHT)));
-        assert!(shrinking.count() > 3, "the detail shrinks on the spring");
-        assert_eq!(frames.last(), Some(&vec![None]));
+        let frames = fixture.motion();
+        holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
+        assert_eq!(frames.last().expect("the spring has frames").closing, None);
     });
     // The button had the focus, which went back to the card: Space opens it.
     fixture.press_space();

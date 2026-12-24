@@ -6,8 +6,8 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
     BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
-    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
+    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Pixels, Size, Window};
@@ -92,7 +92,7 @@ impl Frame {
         Some(self.listed.card(position, self.cards.get(&position)?))
     }
 
-    fn content_height(&self) -> f64 {
+    pub(super) fn content_height(&self) -> f64 {
         self.rows.height() + BOTTOM_PADDING
     }
 

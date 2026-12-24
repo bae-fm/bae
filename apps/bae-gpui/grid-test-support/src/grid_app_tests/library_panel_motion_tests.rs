@@ -1,8 +1,12 @@
 //! The panel stays at the top of its row as it opens and closes.
 
+use bae_gpui_bae_kit::frame_checks;
 use gpui::{px, TestAppContext};
 
-use crate::grid_fixture::{Albums, GridFixture};
+use crate::{
+    grid_fixture::{Albums, GridFixture},
+    grid_motion_frame::holds,
+};
 
 /// The space between a card and the detail under it.
 const DETAIL_GAP: f32 = 16.;
@@ -13,22 +17,18 @@ async fn panel_stays_at_the_top_of_its_row_as_it_opens_and_closes(_cx: &mut Test
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.allow_motion();
     let top = fixture.bounds(CARD).expect("the card is in view").bottom() + px(DETAIL_GAP);
-    let stays = |panel: &Option<gpui::Bounds<gpui::Pixels>>| {
-        let panel = panel.expect("the panel shows");
-        assert!((panel.origin.y - top).abs() <= px(1.), "the panel is at {}", panel.origin.y);
-    };
     fixture.click_to_first_draw(CARD);
-    stays(&fixture.bounds("album-detail"));
-    for frame in fixture.motion_frames(&["album-detail"]) {
-        stays(&frame[0]);
-    }
+    let opening = fixture.shown();
+    let panel = fixture.bounds("album-detail").expect("the panel shows");
+    assert!((panel.origin.y - top).abs() <= px(1.), "the panel is at {}", panel.origin.y);
+    holds(frame_checks::detail_stays(&fixture.motion(), &opening));
     fixture.click_to_first_draw(CARD);
-    stays(&fixture.bounds("album-detail-closing"));
-    let frames = fixture.motion_frames(&["album-detail-closing"]);
+    holds(frame_checks::detail_stays(&[fixture.shown()], &opening));
+    let frames = fixture.motion();
     // The panel shows until it has closed, and then not again.
-    let closing = frames.iter().take_while(|frame| frame[0].is_some()).count();
+    let closing = frames.iter().take_while(|frame| frame.closing.is_some()).count();
     assert!(closing > 3, "{closing} frames show the panel on its way shut");
-    frames[..closing].iter().for_each(|frame| stays(&frame[0]));
-    assert!(frames[closing..].iter().all(|frame| frame[0].is_none()));
+    holds(frame_checks::detail_stays(&frames[..closing], &opening));
+    assert!(frames[closing..].iter().all(|frame| frame.closing.is_none()));
     fixture.finish();
 }

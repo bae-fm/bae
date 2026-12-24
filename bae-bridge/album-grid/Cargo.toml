@@ -5,6 +5,11 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+# The frame record and the checks that the apps' motion tests share. No release
+# turns it on.
+test-hooks = []
+
 [dependencies]
 tracing = { workspace = true }
 uniffi = { workspace = true }
