@@ -235,6 +235,20 @@ fn a_read_that_took_its_first_answer_hides_no_read_outside_the_fake() {
 }
 
 #[test]
+fn a_picture_that_never_arrives_leaves_the_app_settled() {
+    let line = OwedAnswers::default();
+    let count = UnansweredCount::default();
+    let _asked = count.begin();
+    let mut picture = Box::pin(line.unanswered_image::<()>("picture", ""));
+    assert!(poll(&mut picture).is_pending());
+
+    assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Settled));
+    assert!(poll(&mut picture).is_pending());
+    line.close();
+    assert_eq!(poll(&mut picture), Poll::Ready(Err(BridgeError::Cancelled)));
+}
+
+#[test]
 fn a_read_that_moves_waits_in_the_fake_for_a_first_answer_again() {
     let line = OwedAnswers::default();
     let count = UnansweredCount::default();

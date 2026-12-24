@@ -4,11 +4,12 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCountdown, BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeListedTrack,
-    BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext, BridgePlaybackPauseReason,
-    BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry, BridgeRendererKind,
-    BridgeSideHeading, BridgeSidePausePrompt, BridgeStars, BridgeTrackBuffered,
-    BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackSpan,
+    BridgeCountdown, BridgeCoverImageSource, BridgeDurationClock, BridgeError, BridgeErrorCategory,
+    BridgeListedTrack, BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext,
+    BridgePlaybackPauseReason, BridgePlaybackSourceKind, BridgePlaybackValueState,
+    BridgeQueueEntry, BridgeRendererKind, BridgeSideHeading, BridgeSidePausePrompt, BridgeStars,
+    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeTrackSpan,
 };
 use bae_gpui_fake_core::{fake_now, FakeLibrary, FakeUpcomingAnswer};
 
@@ -152,7 +153,8 @@ pub fn queue() -> FakeLibrary {
     let mut library = library();
     for album in ["Northbound", "Driftwood"] {
         let picture = board_picture_bytes(album);
-        library.images.answer_library_image_at_every_size(&cover(album), picture);
+        let source = BridgeCoverImageSource::Library { image: cover(album) };
+        library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
     }
     library.playing_from = Some(BridgePlaybackContext {
         kind: BridgePlaybackSourceKind::Release,

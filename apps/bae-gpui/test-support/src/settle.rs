@@ -124,9 +124,8 @@ impl Settling {
                 SettleStep::Settled if self.work_is_quiet(&pending, until) => {
                     // Test mode flushes its dirty windows at the end of App::update.
                     if !executor.tick()
-                        && app(false) == 0
+                        && self.line.settle_step(false, app(false))? == SettleStep::Settled
                         && self.work_is_quiet(&self.pending.pending(), until)
-                        && self.line.settle_step(false, 0)? == SettleStep::Settled
                     {
                         return Ok(());
                     }
@@ -145,7 +144,7 @@ impl Settling {
             }
             let fake = self.line.snapshot();
             let outside_fake = unanswered + pictures
-                > fake.first_answers_awaited + fake.images_owed
+                > fake.first_answers_awaited + fake.images_owed + fake.images_unanswered
                 || (pending.iter().any(|(_, work)| *work == Work::Command)
                     && fake.pending_calls.is_empty()
                     && fake.in_flight == 0

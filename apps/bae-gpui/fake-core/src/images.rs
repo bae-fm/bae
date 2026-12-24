@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex},
 };
 
@@ -18,8 +18,10 @@ type Levels = Result<BridgePictureTiles, BridgeError>;
 #[derive(Default)]
 struct Answers {
     bytes: BTreeMap<RecordedCall, Bytes>,
-    /// Library pictures answered at whatever size a view asks, by the picture's reference.
-    at_every_size: BTreeMap<String, Vec<u8>>,
+    /// What a picture answers at a size that `bytes` has no answer for, by its source.
+    at_every_size: BTreeMap<String, Bytes>,
+    /// The catalogs' pictures that never arrive.
+    never_arriving: BTreeSet<String>,
     levels: BTreeMap<RecordedCall, Levels>,
     turns: BTreeMap<RecordedCall, Arc<BridgePictureTurnSignal>>,
 }
@@ -50,10 +52,17 @@ impl FakeImages {
         self.answers.lock().unwrap().bytes.insert(call, answer);
     }
 
-    /// Answers the library picture `image` with `bytes` at each size a view asks for, for a
-    /// screen whose layout sets its pictures' sizes.
-    pub fn answer_library_image_at_every_size(&self, image: &BridgeImageRef, bytes: Vec<u8>) {
-        self.answers.lock().unwrap().at_every_size.insert(format!("{image:?}"), bytes);
+    /// Answers the picture `source` with `answer` at each size a view asks for and
+    /// [`Self::answer_picture`] gave no answer for, for a screen whose layout sets its
+    /// pictures' sizes.
+    pub fn answer_picture_at_every_size(&self, source: &BridgeCoverImageSource, answer: Bytes) {
+        self.answers.lock().unwrap().at_every_size.insert(format!("{source:?}"), answer);
+    }
+
+    /// Never answers the reads of the catalog's picture `image`, which the app then shows as
+    /// still arriving.
+    pub fn never_answer_remote_picture(&self, image: &BridgeRemoteImageSet) {
+        self.answers.lock().unwrap().never_arriving.insert(format!("{image:?}"));
     }
 
     pub fn answer_picture(
@@ -98,9 +107,23 @@ impl FakeImages {
             .await
     }
 
-    async fn picture_bytes(&self, call: RecordedCall) -> Result<Vec<u8>, BridgeError> {
-        self.bytes(call).await.map(|bytes| bytes.expect("this image call returns bytes"))
+    /// The picture `source` at `slot`'s size.
+    async fn sized(&self, source: BridgeCoverImageSource, slot: BridgePictureSlot) -> Bytes {
+        let every_size =
+            self.answers.lock().unwrap().at_every_size.get(&format!("{source:?}")).cloned();
+        let call = image_call(&source.into(), slot);
+        self.line
+            .image(&call.name, &call.arguments, || {
+                let answer = self.answers.lock().unwrap().bytes.get(&call).cloned();
+                answer.or(every_size).unwrap_or_else(|| self.line.unexpected(call.clone()))
+            })
+            .await
     }
+}
+
+/// The bytes of a read that has no answer without them.
+fn returned(bytes: Bytes) -> Result<Vec<u8>, BridgeError> {
+    bytes.map(|bytes| bytes.expect("this image call returns bytes"))
 }
 
 fn image_call(content: &ImageContent, slot: BridgePictureSlot) -> RecordedCall {
@@ -137,13 +160,7 @@ impl ImageCore for FakeImages {
         image: BridgeImageRef,
         slot: BridgePictureSlot,
     ) -> Bytes {
-        let at_every_size =
-            self.answers.lock().unwrap().at_every_size.get(&format!("{image:?}")).cloned();
-        let call = image_call(&BridgeCoverImageSource::Library { image }.into(), slot);
-        match at_every_size {
-            Some(bytes) => self.line.image(&call.name, &call.arguments, || Ok(Some(bytes))).await,
-            None => self.bytes(call).await,
-        }
+        self.sized(BridgeCoverImageSource::Library { image }, slot).await
     }
 
     async fn fetch_release_image_bytes(
@@ -152,11 +169,8 @@ impl ImageCore for FakeImages {
         source: BridgeGallerySource,
         slot: BridgePictureSlot,
     ) -> Result<Vec<u8>, BridgeError> {
-        self.picture_bytes(image_call(
-            &BridgeCoverImageSource::ReleaseImage { release_id, source }.into(),
-            slot,
-        ))
-        .await
+        let source = BridgeCoverImageSource::ReleaseImage { release_id, source };
+        returned(self.sized(source, slot).await)
     }
 
     async fn fetch_remote_image_bytes(
@@ -164,7 +178,13 @@ impl ImageCore for FakeImages {
         image: BridgeRemoteImageSet,
         slot: BridgePictureSlot,
     ) -> Bytes {
-        self.bytes(image_call(&BridgeCoverImageSource::Remote { image }.into(), slot)).await
+        let never = self.answers.lock().unwrap().never_arriving.contains(&format!("{image:?}"));
+        let source = BridgeCoverImageSource::Remote { image };
+        if never {
+            let call = image_call(&source.into(), slot);
+            return self.line.unanswered_image(&call.name, &call.arguments).await;
+        }
+        self.sized(source, slot).await
     }
 
     async fn picture(
@@ -173,9 +193,9 @@ impl ImageCore for FakeImages {
         slot: BridgePictureSlot,
         turn: Arc<BridgePictureTurnSignal>,
     ) -> Result<Vec<u8>, BridgeError> {
-        let call = image_call(&source.into(), slot);
-        self.answers.lock().unwrap().turns.insert(call.clone(), turn);
-        self.picture_bytes(call).await
+        let call = image_call(&source.clone().into(), slot);
+        self.answers.lock().unwrap().turns.insert(call, turn);
+        returned(self.sized(source, slot).await)
     }
 
     async fn fetch_avatar_bytes(self: &Arc<Self>, member: String) -> Bytes {
@@ -199,6 +219,6 @@ impl ImageCore for FakeImages {
         x: u32,
         y: u32,
     ) -> Result<Vec<u8>, BridgeError> {
-        self.picture_bytes(tile_call(&source, PictureTileKey { level, x, y })).await
+        returned(self.bytes(tile_call(&source, PictureTileKey { level, x, y })).await)
     }
 }

@@ -38,6 +38,8 @@ pub struct FakeSettling {
     pub pending_calls: Vec<RecordedCall>,
     pub first_answers_awaited: usize,
     pub images_owed: usize,
+    /// The pictures asked for that the fake never answers.
+    pub images_unanswered: usize,
     pub owed: usize,
     pub in_flight: usize,
 }
@@ -77,10 +79,18 @@ impl Read {
 /// What a save changes in the fake's reads.
 type Change = Box<dyn FnOnce() + Send>;
 
+#[derive(Clone, Copy, PartialEq)]
+enum CallKind {
+    Command,
+    Picture,
+    /// A picture that never arrives, which the app settles around.
+    UnansweredPicture,
+}
+
 struct Call {
     request: RecordedCall,
     session: Option<usize>,
-    image: bool,
+    kind: CallKind,
     // The test takes the waker when it releases the answer.
     waiting: Option<Waker>,
 }
@@ -119,7 +129,9 @@ impl State {
     }
 
     fn eligible(&self, call: &Call) -> bool {
-        call.waiting.is_some() && !self.held.contains(&call.request.name)
+        call.waiting.is_some()
+            && call.kind != CallKind::UnansweredPicture
+            && !self.held.contains(&call.request.name)
     }
 
     fn snapshot(&self) -> FakeSettling {
@@ -144,8 +156,9 @@ impl State {
             }
             if self.eligible(call) {
                 snapshot.owed += 1;
-                snapshot.images_owed += usize::from(call.image);
+                snapshot.images_owed += usize::from(call.kind == CallKind::Picture);
             }
+            snapshot.images_unanswered += usize::from(call.kind == CallKind::UnansweredPicture);
         }
         snapshot
     }
@@ -272,7 +285,8 @@ impl OwedAnswers {
     }
 
     /// After draining the window, release one turn when the app's first reads
-    /// and images have reached the fake. Idle subscriptions can stay open.
+    /// and images have reached the fake. Idle subscriptions can stay open, and so
+    /// can the pictures the fake never answers.
     pub fn settle_step(&self, window_busy: bool, unanswered: usize) -> Result<SettleStep, String> {
         let next = {
             let mut state = self.state.lock().unwrap();
@@ -282,7 +296,7 @@ impl OwedAnswers {
             let now = state.snapshot();
             if window_busy
                 || now.in_flight > 0
-                || unanswered > now.first_answers_awaited + now.images_owed
+                || unanswered > now.first_answers_awaited + now.images_owed + now.images_unanswered
             {
                 return Ok(SettleStep::Waiting);
             }
@@ -291,7 +305,7 @@ impl OwedAnswers {
         if let Some(waker) = next {
             waker.wake();
             Ok(SettleStep::Delivered)
-        } else if unanswered > 0 {
+        } else if unanswered > self.snapshot().images_unanswered {
             Ok(SettleStep::Waiting)
         } else {
             Ok(SettleStep::Settled)
@@ -365,7 +379,8 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        let _ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
+        let _ticket =
+            self.wait_for_answer(RecordedCall::new(name, arguments), CallKind::Command).await?;
         answer()
     }
 
@@ -377,7 +392,8 @@ impl OwedAnswers {
         arguments: &str,
         change: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
+        let ticket =
+            self.wait_for_answer(RecordedCall::new(name, arguments), CallKind::Command).await?;
         let (refused, changes) = {
             let mut state = self.state.lock().unwrap();
             (state.refused.remove(name), state.changes.remove(name))
@@ -418,12 +434,24 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        let _ticket = self.wait_for_answer(RecordedCall::new(name, arguments), true).await?;
+        let _ticket =
+            self.wait_for_answer(RecordedCall::new(name, arguments), CallKind::Picture).await?;
         answer()
     }
 
+    /// A read of a picture that never arrives: it ends when the fake closes.
+    pub(super) async fn unanswered_image<T>(
+        &self,
+        name: &str,
+        arguments: &str,
+    ) -> Result<T, BridgeError> {
+        let request = RecordedCall::new(name, arguments);
+        let _ticket = self.wait_for_answer(request, CallKind::UnansweredPicture).await?;
+        unreachable!("the fake offers this call no answer")
+    }
+
     pub(super) async fn answer_open(&self, request: RecordedCall) -> Result<Self, BridgeError> {
-        let ticket = self.wait_for_answer(request, false).await?;
+        let ticket = self.wait_for_answer(request, CallKind::Command).await?;
         let mut state = self.state.lock().unwrap();
         if state.closed {
             return Err(BridgeError::Cancelled);
@@ -435,7 +463,7 @@ impl OwedAnswers {
     async fn wait_for_answer(
         &self,
         request: RecordedCall,
-        image: bool,
+        kind: CallKind,
     ) -> Result<Ticket<'_>, BridgeError> {
         let mut ticket = None;
         await_answer(poll_fn(|cx| {
@@ -455,7 +483,7 @@ impl OwedAnswers {
                     Call {
                         request: request.clone(),
                         session: self.session,
-                        image,
+                        kind,
                         waiting: Some(cx.waker().clone()),
                     },
                 );

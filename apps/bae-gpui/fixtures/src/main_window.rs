@@ -4,12 +4,13 @@
 use std::time::UNIX_EPOCH;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeCreditedName, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
-    BridgeListedTrack, BridgeMemberRef, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
-    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlayingTrack, BridgeRendererKind,
-    BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay,
-    BridgeTrackRating, BridgeTrackSpan,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
+    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDurationClock,
+    BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack, BridgeMemberRef,
+    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePlayingTrack, BridgeRendererKind, BridgeTimelinePoint,
+    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeTrackSpan,
 };
 use bae_gpui_fake_core::{
     fake_alone, fake_now, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
@@ -99,7 +100,8 @@ pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridRow]) {
     library.browse = FakeAlbumBrowse::new(OwedAnswers::default(), listed, Vec::new());
     for &(_, _, title, ..) in albums {
         let picture = board_picture_bytes(title);
-        library.images.answer_library_image_at_every_size(&cover(title), picture);
+        let source = BridgeCoverImageSource::Library { image: cover(title) };
+        library.images.answer_picture_at_every_size(&source, Ok(Some(picture)));
     }
 }
 
