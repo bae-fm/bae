@@ -15,7 +15,7 @@ load("//bazel/macos:release.bzl", "release_info_plist")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
-load("//bazel/deps:third_party_notices.bzl", "third_party_notices")
+load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
 
 # The iPhone app, the shots host and the bundles of tests.
 #
@@ -544,6 +544,15 @@ ios_unit_test(
     test_host = ":baeShotsHost",
     deps = ["//apps/bae-ios/bae/TestModules/baeShots"],
     target_compatible_with = ON_SIMULATOR,
+)
+
+# Fails bae's checks when a dependency of a release has no licence text.
+third_party_notices_test(
+    name = "third_party_notices_test",
+    size = "small",
+    notices = ":third_party_notices",
+    platform = "@apple_support//platforms:ios_arm64",
+    tags = ["check"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

@@ -11301,7 +11301,8 @@ its licence, source and licence text, and says which packages bae changed. It
 also has `rust-standard-library.html`, the Rust project's notices for its
 standard library. These files are in English in each language of the app.
 
-A release whose app lacks one of the libraries' texts fails.
+A release whose app lacks one of these files or one of the libraries' texts
+fails, and bae's checks fail when a package of an app has no licence text.
 
 bae publishes a Mac, iPhone, Android or Windows release once the platform's
 tests pass. Each release has its build log attached, which shows what GitHub

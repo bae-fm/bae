@@ -11,6 +11,7 @@ nothing.
 
 load("@rules_license//rules:providers.bzl", "LicenseInfo", "PackageInfo")
 load("@rules_rust//rust:rust_common.bzl", "BuildInfo", "CrateInfo")
+load("//bazel:release.bzl", "EDITION", "KIND")
 load(":third_party_texts.bzl", "FONTS", "is_licence_file")
 
 _NoticesInfo = provider(
@@ -308,5 +309,72 @@ third_party_fonts = rule(
     attrs = {
         "fonts": attr.label_list(allow_files = True, mandatory = True),
         "licences": attr.label_list(allow_files = True, mandatory = True),
+    },
+)
+
+# The settings that pick an app's crates and libraries.
+_PLATFORMS = "//command_line_option:platforms"
+_BRIDGE = "//bazel/config:bridge"
+_RUST_EXEC = "//bazel/rust:rust_exec"
+
+def _releases_transition_impl(settings, attr):
+    return {
+        edition: {
+            _BRIDGE: bridge or settings[_BRIDGE],
+            _PLATFORMS: [str(attr.platform)],
+            _RUST_EXEC: attr.rust_exec or settings[_RUST_EXEC],
+            EDITION: edition,
+            KIND: "release",
+        }
+        for edition, bridge in attr.editions.items()
+    }
+
+# A split over the editions, each with the settings of its release but the
+# compiler's: the notices compile nothing.
+_releases_transition = transition(
+    implementation = _releases_transition_impl,
+    inputs = [_BRIDGE, _RUST_EXEC],
+    outputs = [_BRIDGE, _PLATFORMS, _RUST_EXEC, EDITION, KIND],
+)
+
+def _third_party_notices_test_impl(ctx):
+    # Each edition's file has a path of its own, under the edition's name.
+    files = []
+    for edition, target in ctx.split_attr.notices.items():
+        for file in target[DefaultInfo].files.to_list():
+            link = ctx.actions.declare_file("%s/%s/%s" % (ctx.label.name, edition, file.basename))
+            ctx.actions.symlink(output = link, target_file = file)
+            files.append(link)
+
+    # The build of the notices is the check.
+    script = ctx.actions.declare_file(ctx.label.name + ".sh")
+    ctx.actions.write(script, "#!/bin/sh\n", is_executable = True)
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files))]
+
+third_party_notices_test = rule(
+    doc = """Builds an app's notices as each edition's release has them, so a
+dependency with no licence text fails bae's checks before a release does.""",
+    implementation = _third_party_notices_test_impl,
+    test = True,
+    attrs = {
+        "editions": attr.string_dict(
+            doc = "Each edition, with the //bazel/config:bridge configuration that its release sets, or \"\" when the app's own rules set it.",
+            default = {"bae": "", "baeium": ""},
+        ),
+        "notices": attr.label(
+            doc = "The app's third_party_notices target.",
+            cfg = _releases_transition,
+            mandatory = True,
+        ),
+        "platform": attr.label(
+            doc = "The platform of the app's release.",
+            mandatory = True,
+        ),
+        "rust_exec": attr.string(
+            doc = "The //bazel/rust:rust_exec whose toolchains have the platform, or \"\" for the command's.",
+        ),
+        "_allowlist_function_transition": attr.label(
+            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+        ),
     },
 )

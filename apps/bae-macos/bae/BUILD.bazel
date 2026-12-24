@@ -19,7 +19,7 @@ load("//bazel/macos:swift_outputs.bzl", "swift_index_stores", "swift_localized_s
 load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
 load("//scripts:checks.bzl", "files_under")
-load("//bazel/deps:third_party_notices.bzl", "third_party_notices")
+load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
 
 # Gazelle writes the BUILD file of each folder of Swift files below this one
 # (`builds bazel run //:swift_gazelle`): one module for each folder, named for
@@ -814,6 +814,15 @@ mac_sh_test(
         "@swiftui_environment_audit//:swiftui-environment-audit",
     ],
     tags = ["check", "compiles"],
+)
+
+# Fails bae's checks when a dependency of a release has no licence text.
+third_party_notices_test(
+    name = "third_party_notices_test",
+    size = "small",
+    notices = ":third_party_notices",
+    platform = "@apple_support//platforms:macos_arm64",
+    tags = ["check"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

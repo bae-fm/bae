@@ -2,8 +2,8 @@
 """check-bundled-licenses.py PLATFORM APP
 
 Fails unless the finished app of PLATFORM has the licence text of each library
-that bundled_libraries.bzl names for the platform, and the list of them, none of
-them empty. APP is the app's `.app` or folder, or a zip of it: an `.apk`, or the
+that bundled_libraries.bzl names for the platform, the list of them, and the
+notices of the other third-party code, none of them empty. APP is the app's `.app` or folder, or a zip of it: an `.apk`, or the
 Mac release's archive.
 
 check-bundled-libraries.py checks what a finished app loads. This check is its
@@ -18,6 +18,9 @@ import zipfile
 
 TABLE = runpy.run_path(
     str(Path(__file__).absolute().parent.parent / "bazel/deps/bundled_libraries.bzl"))
+
+# The notices of the other third-party code (bazel/deps/third_party_notices.bzl).
+NOTICES = ["third-party-notices.txt", "rust-standard-library.html"]
 
 # The licenses folder in each platform's app.
 FOLDERS = {
@@ -47,7 +50,7 @@ def sizes(app):
 
 def problems(platform, app):
     found = sizes(app)
-    names = [TABLE["OVERVIEW"]] + [
+    names = [TABLE["OVERVIEW"]] + NOTICES + [
         TABLE["text_name"](library) for library in TABLE["libraries_of"](platform)
     ]
     for name in names:
@@ -69,7 +72,7 @@ def main():
         print(problem, file=sys.stderr)
     if found:
         return 1
-    print(f"{args.app} has the licence text of each library it bundles")
+    print(f"{args.app} has its licence texts and third-party notices")
     return 0
 
 

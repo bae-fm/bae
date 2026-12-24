@@ -28,9 +28,13 @@ APPS = [
 ]
 
 
+# The notices of the other third-party code, which each app has too.
+NOTICES = ["third-party-notices.txt", "rust-standard-library.html"]
+
+
 def texts(platform):
     """The files of the platform's licenses folder."""
-    return [TABLE["OVERVIEW"]] + [
+    return [TABLE["OVERVIEW"]] + NOTICES + [
         TABLE["text_name"](library) for library in TABLE["libraries_of"](platform)
     ]
 
@@ -68,6 +72,17 @@ class CheckTest(unittest.TestCase):
             with self.subTest(platform=platform, app=app):
                 result = self.check(platform, app, self.folder(folder, platform))
                 self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_an_app_without_third_party_notices_fails(self):
+        for platform, app, folder in APPS:
+            with self.subTest(platform=platform, app=app):
+                files = self.folder(folder, platform)
+                for name in NOTICES:
+                    del files[f"{folder}/{name}"]
+                result = self.check(platform, app, files)
+                self.assertEqual(result.returncode, 1)
+                for name in NOTICES:
+                    self.assertIn(name, result.stderr)
 
     def test_a_missing_text_is_named(self):
         files = self.folder("licenses", "linux")

@@ -4,6 +4,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load(
     "//bazel/deps:third_party_notices.bzl",
     "third_party_notices",
+    "third_party_notices_test",
     "third_party_package",
 )
 load(":release.bzl", "gpui_release")
@@ -105,6 +106,34 @@ third_party_notices(
         ("baeium", "gpui_linux_baeium_release", "windows_baeium", None),
     ]
 ]
+
+# Fail bae's checks when a dependency of a release has no licence text.
+third_party_notices_test(
+    name = "third_party_notices_test",
+    size = "small",
+    editions = {
+        "bae": "gpui_linux_release",
+        "baeium": "gpui_linux_baeium_release",
+    },
+    notices = ":third_party_notices",
+    platform = "//bazel/platforms:linux_x86_64",
+    tags = ["check"],
+)
+
+third_party_notices_test(
+    name = "third_party_notices_windows_test",
+    size = "small",
+    editions = {
+        "bae": "windows",
+        "baeium": "windows_baeium",
+    },
+    notices = ":third_party_notices",
+    platform = "//bazel/platforms:windows_x86_64",
+    # Only a Mac's compilers have the Windows target beside Windows'. The
+    # notices compile nothing with them.
+    rust_exec = "macos",
+    tags = ["check"],
+)
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

@@ -11,7 +11,7 @@ load("//bazel/android:app_identity.bzl", "app_identity")
 load("//bazel/android:release.bzl", "release_apk")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
 load("//bazel/deps:bundled_licenses.bzl", "bundled_licenses")
-load("//bazel/deps:third_party_notices.bzl", "third_party_notices")
+load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
 
 # The manifest's placeholders and versions, as build.gradle.kts sets them for
 # the full edition's local builds.
@@ -462,4 +462,13 @@ filegroup(
     name = "shots_declared",
     srcs = glob(["src/test/java/fm/bae/app/shots/**"]),
     visibility = ["//:__pkg__"],
+)
+
+# Fails bae's checks when a dependency of a release has no licence text.
+third_party_notices_test(
+    name = "third_party_notices_test",
+    size = "small",
+    notices = ":third_party_notices",
+    platform = "//bazel/platforms:android_arm64",
+    tags = ["check"],
 )
