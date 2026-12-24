@@ -41,48 +41,61 @@ mkdir -m 700 "$BAE_SMOKE_HOME"
 mkfifo "$BAE_SMOKE_READY"
 
 # The child keeps a write end open so an early exit gives the reader EOF.
-printf 'The launch runner is waiting for the app to report its first draw.\n' >&2
+printf 'The launch runner is waiting for the empty library to show.\n' >&2
 "$binary" --exact native_app_child --ignored --nocapture >"$private/bae.log" 2>&1 3>"$BAE_SMOKE_READY" &
 app=$!
 exec {app_signals}<"$BAE_SMOKE_READY"
-if ! read -r ready <&"$app_signals" || [[ $ready != ready ]]; then
-    echo "The app exited before it reported its first draw." >&2
-    exit 1
-fi
 
-printf 'The app reported its first draw. The launch runner is requesting window focus.\n' >&2
+# Reads the app's next report, which must be `$1`. Sets `rest` to what follows it.
+expect_report() {
+    local report
+    if ! read -r report rest <&"$app_signals" || [[ $report != "$1" ]]; then
+        printf 'The app exited before it reported %s.\n' "$1" >&2
+        exit 1
+    fi
+    printf 'The app reported %s.\n' "$1" >&2
+}
+
+# The empty library shows. The report says where the Import tab is in the window.
+expect_report library
+read -r tab_x tab_y <<<"$rest"
+
 case "$BAE_SMOKE_BACKEND" in
 x11)
     id=$(xdotool search --sync --onlyvisible --pid "$app" --name '^bae$')
     xdotool windowactivate --sync "$id"
     [[ $(xdotool getwindowfocus) == "$id" ]]
-    printf 'The launch runner confirmed X11 window focus and is sending Ctrl+W.\n' >&2
-    xdotool key --clearmodifiers ctrl+w
+    xdotool mousemove --sync --window "$id" "$tab_x" "$tab_y" click 1
+    expect_report import
+    xdotool key --clearmodifiers slash
+    xdotool type --clearmodifiers Album
+    expect_report search
+    xdotool key --clearmodifiers ctrl+q
     ;;
 wayland)
     swaymsg "[pid=$app] focus"
     swaymsg --raw -t get_tree | jq -e --argjson pid "$app" \
         'recurse(.nodes[]?, .floating_nodes[]?) | select(.pid == $pid and .focused == true)' >/dev/null
-    printf 'Sway focused the window. The launch runner is waiting for the app to receive keyboard focus.\n' >&2
-    # Sway can focus the window before GPUI has bound a keyboard. wtype creates
-    # the virtual keyboard before reading stdin and sends the shortcut at EOF.
+    # Sway can focus the window before GPUI has bound a keyboard. This virtual
+    # keyboard stays for the whole launch, so the app keeps the one it binds.
     mkfifo "$private/keyboard"
-    wtype - -M ctrl -P w -p w -m ctrl <"$private/keyboard" &
+    wtype - <"$private/keyboard" &
     keyboard=$!
     exec {keyboard_input}>"$private/keyboard"
-    if ! read -r focused <&"$app_signals" || [[ $focused != focused ]]; then
-        printf 'The app exited before it reported Wayland keyboard focus.\n' >&2
-        exit 1
-    fi
-    printf 'The app received Wayland keyboard focus. The launch runner is sending Ctrl+W.\n' >&2
-    exec {keyboard_input}>&-
-    wait "$keyboard"
-    keyboard=
+    expect_report focused
+    # The headless compositor has a keyboard and no pointer, so the Import
+    # section's key stands for a press on its tab.
+    wtype -M ctrl -k 2 -m ctrl
+    expect_report import
+    wtype -k slash
+    wtype Album
+    expect_report search
+    wtype -M ctrl -P q -p q -m ctrl
     ;;
 esac
 exec {app_signals}<&-
 
-printf 'The launch runner sent Ctrl+W and is waiting for the app to exit.\n' >&2
+printf 'The launch runner sent Ctrl+Q and is waiting for the app to exit.\n' >&2
 wait "$app"
 app=
 printf 'The app exited.\n' >&2

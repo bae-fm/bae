@@ -2,11 +2,10 @@
 
 use std::{env, fs, path::PathBuf, process::Command, rc::Rc};
 
-use bae_gpui::RootView;
 use bae_gpui::{
     diagnostics,
     instance::{launch_in_test_home, Edition, Launch},
-    open_window_with_host, ApplicationServices, BuildStamp, FirstRequest,
+    open_window_with_host, ApplicationServices, BuildStamp, FirstRequest, RootView,
 };
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences,
@@ -16,16 +15,17 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgeDiagnosticsConfig,
 };
+use bae_gpui_bae_kit_views::shot_elements::{Paint, PaintedElement, Role, ShotPaint};
 use bae_gpui_fixtures::RealLibraryFixture;
 use bae_gpui_services::this_computer::ThisComputer;
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use gpui::{
-    App, Application, Entity, GraphicalEnvironment, QuitMode, WindowAppearance, WindowHandle,
+    App, Application, GraphicalEnvironment, Pixels, Point, QuitMode, WindowAppearance,
     WindowingRequest,
 };
 
 #[test]
-fn launch_and_quit() {
+fn launches_opens_its_library_takes_the_oss_input_and_quits() {
     let runner =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("tests/launch_display.sh");
     let status = Command::new("bash")
@@ -81,6 +81,13 @@ fn native_app_child() {
         updates,
         move |cx, _, _, _, _| {
             cx.set_global(appearance);
+            let mut steps = Steps::new(ready_pipe.clone());
+            cx.set_global(ShotPaint::new(move |paint| {
+                if let Paint::Element(element) = paint {
+                    steps.observe(element);
+                }
+                None
+            }));
             let opening = open_window_with_host(
                 cx,
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
@@ -102,81 +109,96 @@ fn native_app_child() {
                 None,
             );
 
-            let ready_pipe = ready_pipe.clone();
-            cx.spawn(async move |cx| {
-                let window = opening.await?;
-                let root = window.entity(cx)?;
-                cx.update(|cx| {
-                    if !watch_library(&root, window, &ready_pipe, wayland, cx) {
-                        let mut ready = Some(ready_pipe);
-                        cx.observe(&root, move |root, cx| {
-                            if let Some(pipe) = ready.as_ref() {
-                                if watch_library(&root, window, pipe, wayland, cx) {
-                                    ready = None;
-                                }
-                            }
-                        })
-                        .detach();
-                    }
-                });
-                Ok(window)
-            })
+            if wayland {
+                report_keyboard_focus(ready_pipe.clone(), cx);
+            }
+            opening
         },
     );
     assert_eq!(status, 0, "{}", fixture.log_tail());
 }
 
-/// Signals the runner once the open library's first reads have settled and the window has
-/// drawn them. Whether the library has opened.
-fn watch_library(
-    root: &Entity<RootView>,
-    window: WindowHandle<RootView>,
-    ready: &std::path::Path,
-    wayland: bool,
-    cx: &mut App,
-) -> bool {
-    let Some(settled) = root.read(cx).smoke_library_settled().unwrap() else { return false };
-    let ready = ready.to_path_buf();
-    cx.spawn(async move |cx| {
-        settled.await;
-        cx.update(|cx| signal_after_draw(window, ready, wayland, cx));
-    })
-    .detach();
-    true
+/// What the runner waits for next, as the window paints it.
+enum Step {
+    /// The empty library, over which the runner presses *Import*.
+    Library {
+        import_tab: Option<Point<Pixels>>,
+    },
+    /// The empty Import section, where the runner types in the search field.
+    Import,
+    /// The search field with the typed text, after which the runner quits.
+    Search,
+    Done,
+}
+
+/// Tells the runner through its FIFO that each step shows.
+struct Steps {
+    pipe: PathBuf,
+    step: Step,
+}
+
+impl Steps {
+    fn new(pipe: PathBuf) -> Self {
+        Self { pipe, step: Step::Library { import_tab: None } }
+    }
+
+    fn observe(&mut self, element: PaintedElement) {
+        let PaintedElement { semantics, bounds, .. } = element;
+        let label = semantics.label.as_deref();
+        match &mut self.step {
+            Step::Library { import_tab } => {
+                if semantics.role == Role::Tab && label == Some("Import") {
+                    *import_tab = Some(bounds.center());
+                }
+                if label == Some("No albums") {
+                    let tab = import_tab.expect("the title bar paints its tabs before the grid");
+                    report(
+                        &self.pipe,
+                        &format!("library {:.0} {:.0}", f32::from(tab.x), f32::from(tab.y)),
+                    );
+                    self.step = Step::Import;
+                }
+            }
+            Step::Import => {
+                if label == Some("Add a folder to import music from") {
+                    report(&self.pipe, "import");
+                    self.step = Step::Search;
+                }
+            }
+            Step::Search => {
+                if semantics.role == Role::Field
+                    && label == Some("Search")
+                    && semantics.focused == Some(true)
+                    && semantics.value.as_deref() == Some("Album")
+                {
+                    report(&self.pipe, "search");
+                    self.step = Step::Done;
+                }
+            }
+            Step::Done => {}
+        }
+    }
 }
 
 #[expect(clippy::disallowed_methods, reason = "Signal the launch runner through its private FIFO")]
-fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, wayland: bool, cx: &mut App) {
-    window
-        .update(cx, |_, window, _| {
-            window.on_next_frame(move |window, _| {
-                window.on_next_frame(move |window, cx| {
-                    let root = window.root::<RootView>().flatten().expect("the app has a root view");
-                    let (core_work, undelivered) = root
-                        .read(cx)
-                        .smoke_work_counts()
-                        .expect("the fixture stays open through the first draw");
-                    eprintln!("The library drew with {core_work} core work and {undelivered} undelivered live query changes.");
-                    fs::write(&pipe, "ready\n").unwrap();
-                    if wayland {
-                        if window.is_window_active() {
-                            fs::write(pipe, "focused\n").unwrap();
-                        } else {
-                            root.update(cx, |_, cx| {
-                                let mut pending = Some(pipe);
-                                cx.observe_window_activation(window, move |_, window, _| {
-                                    if window.is_window_active() {
-                                        if let Some(pipe) = pending.take() {
-                                            fs::write(pipe, "focused\n").unwrap();
-                                        }
-                                    }
-                                })
-                                .detach();
-                            });
-                        }
-                    }
-                });
-            });
+fn report(pipe: &std::path::Path, line: &str) {
+    fs::write(pipe, format!("{line}\n")).unwrap();
+}
+
+/// Tells the runner once the window has the keyboard, which a Wayland compositor gives after it
+/// focuses the window.
+fn report_keyboard_focus(pipe: PathBuf, cx: &mut App) {
+    cx.observe_new::<RootView>(move |_, window, cx| {
+        let window = window.expect("the root view is a window's");
+        let mut pending = Some(pipe.clone());
+        cx.observe_window_activation(window, move |_, window, _| {
+            if window.is_window_active() {
+                if let Some(pipe) = pending.take() {
+                    report(&pipe, "focused");
+                }
+            }
         })
-        .unwrap();
+        .detach();
+    })
+    .detach();
 }

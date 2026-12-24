@@ -11293,9 +11293,12 @@ grid shows the newest albums' titles. The test counts no work.
 The launch test starts the app in a child process on the Linux display
 supplied by its runner. It selects X11 when the runner sets `DISPLAY` and
 Wayland when the runner sets `WAYLAND_DISPLAY`. Each launch has a private
-home, fixture and log. After the first library result draws,
-the runner verifies OS focus, sends Ctrl+W through the display server and
-checks that the process exits. A launch failure prints that launch's log tail.
+home, fixture and log. The app reports each step through a pipe as its window
+paints it. Once the empty library shows, the runner verifies OS focus and, through
+the display server, presses *Import*, presses / and types a search, and quits
+with Ctrl+Q. The headless Wayland display has no pointer, so the runner sends the
+*Import* section's key there. The runner checks that the process exits. A launch
+failure prints that launch's log tail.
 
 GPUI shots open an offscreen window at the preview's logical size. They load
 the bundled Inter Variable faces and their ordered fallbacks, fix the locale and
