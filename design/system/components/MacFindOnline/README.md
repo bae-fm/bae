@@ -4,6 +4,8 @@ Identify: the Back button and Identify, the Discogs bar, a `MacNotice` with Open
 
 `commandFailure` is why the pane's last command failed: a danger `MacNotice` with Details, under the Discogs bar and above the two sections. The notice has no Retry.
 
+`runFailure`, `matchesFailure` and `searchFailure` are why a read failed: a danger `MacNotice` with Details and no Retry, in that read's place. `runFailure` fills Automatic, `matchesFailure` stands where the children of a `found` run go, and `searchFailure` follows the children of Search.
+
 Automatic draws itself from its run's state (`automatic`), as the app's MacFindOnline draws from the run:
 
 | `automatic` | Header | Section |
