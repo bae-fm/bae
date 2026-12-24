@@ -247,7 +247,9 @@ extension ShotScene {
         for case let cell as QueueRowCell
             in SnapshotTestSupport.descendants(of: host)
         {
-            if case .entry(.manual, 1, .some, _) = cell.shown?.content {
+            if case .entry(.manual, let item?)? = cell.shown?.content,
+                item.id == manualQueue[1].id
+            {
                 cell.host.setPointerInside(true)
                 return true
             }
