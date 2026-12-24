@@ -124,6 +124,7 @@ struct LibrarySidePaneTests {
                 let colour = try #require(
                     GridMotionChecks.coverColour(
                         of: key,
+                        in: pass,
                         titles: run.recorder.titles
                     ),
                     "the grid drew no known title for \(key)"

@@ -299,10 +299,10 @@ pub fn heading_follows_card(
         .collect()
 }
 
-/// No card moves as the motion comes to rest: the last frame that shows it
-/// short of its place has it within two points of it, one that the spring has
-/// still to go and one that rounding to pixels adds.
-#[uniffi::export(name = "bridge_album_grid_rest_moves_nothing")]
+/// No card moves as the motion comes to rest, judged on frames one display
+/// frame apart: the last frame that shows a card short of its place has it
+/// within two points of it, one that the spring has still to go and one that
+/// rounding to pixels adds.
 pub fn rest_moves_nothing(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
     let Some(rest) = frames.last() else {
         return vec!["the motion has no frames".into()];

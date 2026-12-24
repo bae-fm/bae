@@ -42,12 +42,6 @@ enum GridMotionChecks {
         facts.slots.filter { $0.key.hasPrefix("album(") }
     }
 
-    /// The name a frame record gives the card of the album slot `key`: the
-    /// album's id.
-    static func cardName(ofSlot key: String) -> String {
-        String(key.split(separator: "\"")[1])
-    }
-
     /// The frame of the slot `key` names in `facts`, a pass or a sample: an album's card is the
     /// same card whichever section it stands in.
     static func slot(_ key: String, in facts: some GridFacts) -> CGRect? {

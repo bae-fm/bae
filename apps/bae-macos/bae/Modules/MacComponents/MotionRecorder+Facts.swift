@@ -39,10 +39,44 @@
     }
 
     extension GridFacts {
+        /// The frame record's name of each card that has a place, by the name
+        /// of its slot: its album's id. A grid grouped by artist shows an
+        /// album under each artist that the album's credits name, and each
+        /// further card of one album, from the top, adds its number.
+        private var cardNames: [String: String] {
+            let placed =
+                albums.compactMap { slot, albumId in
+                    slots[slot]
+                        .map { (slot: slot, albumId: albumId, place: $0) }
+                }
+                .sorted {
+                    ($0.place.minY, $0.place.minX)
+                        < ($1.place.minY, $1.place.minX)
+                }
+            var counts: [String: Int] = [:]
+            var names: [String: String] = [:]
+            for card in placed {
+                let number = counts[card.albumId, default: 0] + 1
+                counts[card.albumId] = number
+                names[card.slot] =
+                    number == 1 ? card.albumId : "\(card.albumId) \(number)"
+            }
+            return names
+        }
+
+        /// The frame record's name of the card in the slot `slot`, which
+        /// these facts place.
+        public func cardName(ofSlot slot: String) -> String {
+            guard let name = cardNames[slot] else {
+                preconditionFailure("\(slot) is no card that has a place")
+            }
+            return name
+        }
+
         /// The record of these facts that the grid model's frame checks
-        /// judge: each card in the visible area by its album's id, the open
-        /// album's detail, the tallest detail that closes and still paints,
-        /// and the heading, from the visible area's top left.
+        /// judge: each card in the visible area by its name (`cardNames`),
+        /// the open album's detail, the tallest detail that closes and still
+        /// paints, and the heading, from the visible area's top left.
         public var frame: BridgeAlbumGridFrame {
             func rect(_ place: CGRect) -> BridgeAlbumGridRect {
                 BridgeAlbumGridRect(
@@ -52,14 +86,14 @@
                     height: place.height
                 )
             }
-            let cards = albums.compactMap {
-                name,
-                albumId -> (String, BridgeAlbumGridFrameCard)? in
-                guard let place = slots[name], place.intersects(visible),
-                    let opacity = opacities[name]
+            let cards = cardNames.compactMap {
+                slot,
+                name -> (String, BridgeAlbumGridFrameCard)? in
+                guard let place = slots[slot], place.intersects(visible),
+                    let opacity = opacities[slot]
                 else { return nil }
                 return (
-                    albumId,
+                    name,
                     BridgeAlbumGridFrameCard(
                         rect: rect(place),
                         opacity: opacity

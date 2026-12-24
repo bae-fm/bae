@@ -216,7 +216,7 @@ struct Switch {
         guard let before else { return ["no pass ran before the click"] }
         return bridgeAlbumGridHeldCardStays(
             frames: samples.frames,
-            held: GridMotionChecks.cardName(ofSlot: clickedKey),
+            held: before.cardName(ofSlot: clickedKey),
             before: before.frame,
             after: before.frame
         )

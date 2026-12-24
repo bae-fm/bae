@@ -81,10 +81,8 @@ extension MotionRecording {
         let titleOf = recorder.titles
         let cards = pass.slots
             .compactMap { key, frame -> Card? in
-                // An album's slot is named `album("<id>", sectionId: nil)`.
-                let parts = key.split(separator: "\"")
-                guard key.hasPrefix("album("), parts.count > 1,
-                    let title = titleOf[String(parts[1])],
+                guard let albumId = pass.albums[key],
+                    let title = titleOf[albumId],
                     pass.visible.contains(frame)
                 else { return nil }
                 return Card(title: title, frame: frame)

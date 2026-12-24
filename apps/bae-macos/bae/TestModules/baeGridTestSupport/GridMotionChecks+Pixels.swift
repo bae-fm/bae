@@ -35,16 +35,17 @@ extension GridMotionChecks {
             .prefix(2).joined(separator: "\"")
     }
 
-    /// The colour of the cover of the album the slot `key` draws, by the
-    /// titles the grid has drawn (`titles` gives each album's title by its
-    /// id); nil for an album with no title drawn or another title.
-    static func coverColour(of key: String, titles: [String: String])
-        -> [UInt8]?
-    {
-        let parts = key.split(separator: "\"")
-        guard parts.count > 1, let title = titles[String(parts[1])] else {
-            return nil
-        }
+    /// The colour of the cover of the album the slot `key` of `facts`
+    /// draws, by the titles the grid has drawn (`titles` gives each album's
+    /// title by its id); nil for a slot that draws no album, or an album with
+    /// no title drawn or another title.
+    static func coverColour(
+        of key: String,
+        in facts: some GridFacts,
+        titles: [String: String]
+    ) -> [UInt8]? {
+        guard let albumId = facts.albums[key], let title = titles[albumId]
+        else { return nil }
         return fixtureColour(ofTitle: title)
     }
 
@@ -74,7 +75,8 @@ extension GridMotionChecks {
         guard cards.count >= 2 else { return false }
         return cards.allSatisfy { key, card in
             let middle = coverRect(in: card)
-            guard let colour = coverColour(of: key, titles: titles) else {
+            guard let colour = coverColour(of: key, in: pass, titles: titles)
+            else {
                 return false
             }
             return MotionRecording.Pixels.similar(
@@ -362,7 +364,9 @@ extension GridMotionChecks {
         var found: [String] = []
         let all = cards(sample)
         for (key, card) in all where sample.visible.contains(card) {
-            guard let colour = coverColour(of: key, titles: titles) else {
+            guard
+                let colour = coverColour(of: key, in: sample, titles: titles)
+            else {
                 found.append("the grid drew no known title for \(key)")
                 continue
             }
@@ -516,7 +520,12 @@ extension GridMotionChecks {
             guard let detail = sample.detail else { return [] }
             return cards(sample)
                 .compactMap { key, card -> String? in
-                    guard let colour = coverColour(of: key, titles: titles)
+                    guard
+                        let colour = coverColour(
+                            of: key,
+                            in: sample,
+                            titles: titles
+                        )
                     else { return "the grid drew no known title for \(key)" }
                     let over = overlap(of: card, in: sample)
                     let cover = coverRect(in: card)

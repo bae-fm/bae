@@ -7,14 +7,6 @@ private let paneCheckLogger = Logger.bae("SidePaneCheck")
 /// The rules the grid's samples and the window's pictures keep while the
 /// side pane opens or closes (`GridMotionChecks`).
 extension GridMotionChecks {
-    /// A card that a slide of the side pane moves, with its place before and
-    /// after.
-    struct MovingCard {
-        let key: String
-        let start: CGRect
-        let end: CGRect
-    }
-
     /// One slide of the side pane: the grid at rest before and after it, and
     /// the pane's spring.
     struct PaneSlide {
@@ -27,16 +19,14 @@ extension GridMotionChecks {
             after.visible.width - before.visible.width
         }
 
-        /// The cards that have a slot before and after the slide and that it
-        /// moves more than 2 points.
-        var movingCards: [MovingCard] {
+        /// How many cards have a slot before and after the slide and the
+        /// slide moves more than 2 points.
+        var movingCardCount: Int {
             cards(before)
-                .compactMap { key, start in
-                    guard let end = after.slots[key],
-                        distance(start, end) > 2
-                    else { return nil }
-                    return MovingCard(key: key, start: start, end: end)
+                .filter { key, start in
+                    after.slots[key].map { distance(start, $0) > 2 } == true
                 }
+                .count
         }
 
         /// How far along its way `sample` shows the pane: as far as the
@@ -81,7 +71,7 @@ extension GridMotionChecks {
         guard abs(slide.widthChange) > 1 else {
             return ["the grid's width did not change with the side pane"]
         }
-        let moving = slide.movingCards.count
+        let moving = slide.movingCardCount
         guard moving > 0 else {
             return [
                 "the side pane moved no card that has a slot before and after"
@@ -143,13 +133,13 @@ extension GridMotionChecks {
             guard let left = cards.values.map(\.minX).min() else { return [] }
             return Set(cards.filter { $0.value.minX < left + 1 }.keys)
         }
-        guard after.heading != nil,
+        guard
             let key = firstColumn(before).intersection(firstColumn(after))
                 .sorted().first
         else { return [] }
         return bridgeAlbumGridHeadingFollowsCard(
             frames: samples.frames,
-            card: cardName(ofSlot: key),
+            card: after.cardName(ofSlot: key),
             after: after.frame
         )
     }

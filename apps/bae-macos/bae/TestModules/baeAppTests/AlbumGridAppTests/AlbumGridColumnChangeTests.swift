@@ -14,10 +14,10 @@ import Testing
 /// running app, read from the app's own recording of its grid
 /// (`MotionRecording`). At two scroll places and both window sizes:
 /// - the column change runs on its spring until the spring settles, and every
-///   frame shows each card in view before and after the change on the straight
-///   path between its places, as far along it as the spring has come;
+///   frame, the frames at rest included, shows each card in view before and
+///   after the change on the straight path between its places, as far along it
+///   as the spring has come;
 /// - the card on top stays at its place on screen, where the content allows;
-/// - no card moves more than two points as the motion comes to rest;
 /// - a change that comes while a slide still runs starts from where the cards
 ///   stand: no card jumps.
 ///
@@ -108,9 +108,6 @@ struct AlbumGridColumnChangeTests {
             if place == .middle {
                 found += Self.topCardStays(before, after)
             }
-            found += bridgeAlbumGridRestMovesNothing(
-                frames: change.samples.frames
-            )
             found += bridgeAlbumGridScrollInsideContent(
                 frames: change.samples.frames
             )

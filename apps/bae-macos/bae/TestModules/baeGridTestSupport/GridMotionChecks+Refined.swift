@@ -398,7 +398,7 @@ extension GridMotionChecks {
             slots: slots,
             opacities: near.opacities,
             stack: near.stack,
-            albums: near.albums,
+            albums: a.albums.merging(b.albums) { album, _ in album },
             openDetail: near.openDetail
         )
     }

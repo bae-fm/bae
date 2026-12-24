@@ -124,7 +124,7 @@ struct GroupedGridInteractionTests {
 
             let moved = bridgeAlbumGridHeldCardStays(
                 frames: change.passes.frames,
-                held: GridMotionChecks.cardName(ofSlot: top.key),
+                held: before.cardName(ofSlot: top.key),
                 before: before.frame,
                 after: before.frame
             )

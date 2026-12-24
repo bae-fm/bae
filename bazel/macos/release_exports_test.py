@@ -33,7 +33,6 @@ DEV_ONLY = [
     "bridgeAlbumGridDetailStays",
     "bridgeAlbumGridArrivalsMoveUp",
     "bridgeAlbumGridHeadingFollowsCard",
-    "bridgeAlbumGridRestMovesNothing",
     "bridgeAlbumGridRegroupShowsOneGrid",
 ]
 
