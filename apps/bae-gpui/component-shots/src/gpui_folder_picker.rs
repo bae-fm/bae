@@ -1,11 +1,9 @@
-use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
-    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
-};
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeStorageFailure};
 use bae_gpui_bae_kit_services::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fixtures::settings::sync_setup::{dropbox_folder, one_drive_folder, refusal};
 use bae_gpui_settings_window::GpuiFolderPicker;
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
@@ -71,8 +69,14 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         let theme = GpuiWindowTheme::fixed(look.theme(), cx);
         let strings = cx.new(|_| look.strings());
         let picker = cx.new(|cx| {
-            let mut picker =
-                GpuiFolderPicker::new(browser.clone(), stack, theme, strings, window, cx);
+            let mut picker = GpuiFolderPicker::new(
+                browser.clone(),
+                stack.downgrade(),
+                theme,
+                strings,
+                window,
+                cx,
+            );
             if matches!(state, State::Naming | State::NameTaken | State::Made) {
                 picker.start_naming(window, cx);
             }
@@ -99,8 +103,8 @@ fn choose(
     cx: &mut gpui::Context<StorageFolderBrowser>,
 ) {
     let chosen = match state {
-        State::List | State::NotEmpty => dropbox("Music"),
-        State::OneDrive => one_drive("Albums"),
+        State::List | State::NotEmpty => dropbox_folder("Music"),
+        State::OneDrive => one_drive_folder("Albums"),
         State::Naming | State::NameTaken | State::Made | State::Empty => return,
     };
     browser.select(chosen, cx);
@@ -124,11 +128,11 @@ fn browser(state: State) -> StorageFolderBrowser {
         top: Box::new(move || {
             let (path, folders) = match state {
                 State::OneDrive => (
-                    vec![one_drive("OneDrive"), one_drive("Music")],
-                    ["Live", "Albums", "Mixes"].map(one_drive).to_vec(),
+                    vec![one_drive_folder("OneDrive"), one_drive_folder("Music")],
+                    ["Live", "Albums", "Mixes"].map(one_drive_folder).to_vec(),
                 ),
                 State::Empty => (Vec::new(), Vec::new()),
-                _ => (Vec::new(), ["Family", "Music", "Photos"].map(dropbox).to_vec()),
+                _ => (Vec::new(), ["Family", "Music", "Photos"].map(dropbox_folder).to_vec()),
             };
             Box::pin(async move { Ok(StorageFolderListing { path, folders }) })
         }),
@@ -137,37 +141,10 @@ fn browser(state: State) -> StorageFolderBrowser {
                 if name == "Music" {
                     Err(refusal(BridgeStorageFailure::AlreadyExists))
                 } else {
-                    Ok(dropbox(&name))
+                    Ok(dropbox_folder(&name))
                 }
             })
         }),
     };
     StorageFolderBrowser::new(operations, UnansweredCount::default())
-}
-
-fn refusal(failure: BridgeStorageFailure) -> BridgeError {
-    BridgeError::diagnostic(BridgeErrorCategory::Storage { failure }, "The fixture refused")
-}
-
-fn dropbox(name: &str) -> BridgeStorageFolder {
-    BridgeStorageFolder {
-        name: name.into(),
-        location: BridgeStorageLocation::Dropbox {
-            location: BridgeDropboxLocation::SharedFolder { namespace_id: name.into() },
-            account_label: None,
-            folder_label: None,
-        },
-    }
-}
-
-fn one_drive(name: &str) -> BridgeStorageFolder {
-    BridgeStorageFolder {
-        name: name.into(),
-        location: BridgeStorageLocation::OneDrive {
-            drive_id: "shot-drive".into(),
-            folder_id: name.into(),
-            account_label: None,
-            folder_label: None,
-        },
-    }
 }

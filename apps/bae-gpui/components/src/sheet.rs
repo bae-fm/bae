@@ -7,9 +7,9 @@ use bae_gpui_bae_kit_views::{
     shot_elements::{shot_text, Role as ShotRole, Semantics},
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement,
+    Styled, Window,
 };
 
 pub struct SheetHeading {
@@ -17,9 +17,38 @@ pub struct SheetHeading {
     pub message: Option<SharedString>,
 }
 
+impl SheetHeading {
+    /// The heading of a sheet: its title and, under it, its message.
+    pub fn element(&self, theme: GpuiTheme, cx: &App) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .child(
+                GpuiThemeTextStyle::STRONG
+                    .styled_div(true)
+                    .pb(ThemeSpace::LINE)
+                    .child(shot_text(self.title.clone(), cx)),
+            )
+            .children(self.message.clone().map(|message| {
+                div()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(message, cx))
+            }))
+    }
+}
+
 pub enum SheetLayout {
     Content(Option<SheetHeading>),
-    Fixed { height: Pixels, name: Option<SharedString> },
+    /// Content that draws its own [`SheetHeading`], in the padding of a titled sheet, under the
+    /// name `name`.
+    Headed {
+        name: SharedString,
+    },
+    Fixed {
+        height: Pixels,
+        name: Option<SharedString>,
+    },
 }
 
 /// The opaque face for a task presented inside the current window.
@@ -51,31 +80,25 @@ impl RenderOnce for GpuiSheet {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .text_left()
             .shadow(face_shadow(theme));
+        let titled = |panel: Stateful<Div>, top: Pixels| {
+            panel
+                .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+                .px(ThemeSpace::EDGE)
+                .pt(top)
+                .pb(ThemeSpace::EDGE)
+        };
         let (panel, name) = match self.layout {
             SheetLayout::Content(heading) => {
-                let (title, message) =
-                    heading.map_or((None, None), |heading| (Some(heading.title), heading.message));
-                let panel = panel
-                    .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
-                    .px(ThemeSpace::EDGE)
-                    .pt(if title.is_some() {
-                        ThemeSpace::EDGE + ThemeSpace::LINE
-                    } else {
-                        ThemeSpace::GROUP
-                    })
-                    .pb(ThemeSpace::EDGE)
-                    .children(title.as_ref().map(|title| {
-                        GpuiThemeTextStyle::STRONG
-                            .styled_div(true)
-                            .pb(ThemeSpace::LINE)
-                            .child(shot_text(title.clone(), cx))
-                    }))
-                    .children(message.map(|message| {
-                        div()
-                            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(message, cx))
-                    }));
-                (panel, title)
+                let top = if heading.is_some() {
+                    ThemeSpace::EDGE + ThemeSpace::LINE
+                } else {
+                    ThemeSpace::GROUP
+                };
+                let shown = heading.as_ref().map(|heading| heading.element(theme, cx));
+                (titled(panel, top).children(shown), heading.map(|heading| heading.title))
+            }
+            SheetLayout::Headed { name } => {
+                (titled(panel, ThemeSpace::EDGE + ThemeSpace::LINE), Some(name))
             }
             SheetLayout::Fixed { height, name } => {
                 let margin = ThemeSpace::EDGE * 2. + ThemeSpace::RELATED;

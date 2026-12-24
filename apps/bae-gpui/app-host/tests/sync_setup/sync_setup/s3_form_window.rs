@@ -44,7 +44,7 @@ impl S3FormWindow {
                     fields,
                     Rc::new(move |config, _, _| asked.borrow_mut().push(values(config))),
                     Rc::new(move |_, _| *left.borrow_mut() += 1),
-                    parts.stack.clone(),
+                    parts.stack.downgrade(),
                     parts.theme.clone(),
                     parts.strings.clone(),
                     window,

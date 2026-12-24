@@ -156,7 +156,7 @@ pub use settings_sync::{
 #[cfg(any(test, feature = "test-utils"))]
 mod sync;
 #[cfg(any(test, feature = "test-utils"))]
-pub use sync::{sync_shown, FakeAppHandleSync, FakeSync, FakeSyncReplies};
+pub use sync::{sync_shown, FakeAppHandleSync, FakeSetupReport, FakeSync, FakeSyncReplies};
 
 #[cfg(test)]
 mod settings_sync_tests;

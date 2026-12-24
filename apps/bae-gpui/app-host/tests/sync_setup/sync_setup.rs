@@ -1,7 +1,11 @@
+mod cloud_home_setup_interaction_tests;
 mod folder_picker_window;
 mod gpui_folder_picker_accessibility_tests;
 mod gpui_folder_picker_interaction_tests;
+mod gpui_library_avatar_menu_no_cloud_home_tests;
 mod gpui_s3_form_accessibility_tests;
 mod gpui_s3_form_interaction_tests;
 mod hosted;
 mod s3_form_window;
+mod stack;
+mod storage_setup_run_tests;

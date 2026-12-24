@@ -700,6 +700,18 @@ impl FakeApp {
         self.counter.take()
     }
 
+    /// Closes each window beside the main one. The Settings window has no question to ask
+    /// before it closes.
+    pub fn close_windows_beside_the_main_one(&mut self) {
+        let main = self.root.window_id();
+        for window in self.cx.windows() {
+            if window.window_id() != main {
+                let closed = window.update(&mut self.cx, |_, window, _| window.remove_window());
+                closed.expect("the window is open");
+            }
+        }
+    }
+
     pub fn finish(self) {
         for handle in self.cx.windows().into_iter().rev() {
             let mut window = VisualTestContext::from_window(handle, &self.cx);

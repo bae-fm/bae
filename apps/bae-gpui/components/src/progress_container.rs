@@ -3,6 +3,7 @@ use std::{any::Any, borrow::Cow};
 use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
     strings::Strings,
+    text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCandidateAction, BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
@@ -36,6 +37,8 @@ pub enum StepLabel {
         action: BridgeCandidateAction,
         total: Option<u64>,
     },
+    /// A storage setup checking that the folder the person chose holds nothing else.
+    CheckingFolder(String),
 }
 
 impl StepLabel {
@@ -46,6 +49,9 @@ impl StepLabel {
                 action.label_with_count(*total, strings)
             }
             Self::SelectionAction { action, total: None } => action.label(strings),
+            Self::CheckingFolder(folder) => {
+                text!(strings, Localizable, "Checking the folder %@…", folder).into_owned()
+            }
         }
     }
 }

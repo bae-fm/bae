@@ -172,7 +172,9 @@ pub use storage_manager::{
     StorageQueues, StorageSelectionQuery,
 };
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
-pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
+pub use storage_setup::{
+    StorageSetupEnd, StorageSetupFollowing, StorageSetupRun, StorageSetupRunner,
+};
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
 pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue, WorkReadFailed};
 

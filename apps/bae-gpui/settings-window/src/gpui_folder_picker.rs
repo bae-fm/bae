@@ -23,7 +23,7 @@ use gpui::{
     div, uniform_list, AnyElement, App, Context, ElementId, Entity, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ListSizingBehavior, ParentElement, Render, Role,
     ScrollStrategy, SharedString, StatefulInteractiveElement, Styled, Subscription,
-    UniformListScrollHandle, Window,
+    UniformListScrollHandle, WeakEntity, Window,
 };
 
 /// The rows the list shows at once, past which it scrolls.
@@ -40,7 +40,7 @@ pub struct GpuiFolderPicker {
     /// The name field of a new folder, while the person names one.
     naming: Option<Naming>,
     scroll: UniformListScrollHandle,
-    presentations: Entity<Presentations>,
+    presentations: WeakEntity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     /// The picker's own focus, which takes the keys as the name field leaves.
@@ -60,7 +60,7 @@ struct Naming {
 impl GpuiFolderPicker {
     pub fn new(
         browser: Entity<StorageFolderBrowser>,
-        presentations: Entity<Presentations>,
+        presentations: WeakEntity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         window: &mut Window,
@@ -361,7 +361,7 @@ impl GpuiFolderPicker {
                 retry: None,
                 details_focus: self.details_focus.clone(),
             };
-            let presentations = self.presentations.downgrade();
+            let presentations = self.presentations.clone();
             notices.push(notice.element(presentations, &self.strings, theme, cx));
         }
         notices

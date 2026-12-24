@@ -131,14 +131,7 @@ impl Settings {
     }
 
     fn finish(mut self) {
-        // The Settings window has no question to ask before it closes.
-        let main = self.app.root.window_id();
-        for window in self.app.cx.windows() {
-            if window.window_id() != main {
-                let closed = window.update(&mut self.app.cx, |_, window, _| window.remove_window());
-                closed.expect("the Settings window is open");
-            }
-        }
+        self.app.close_windows_beside_the_main_one();
         self.app.finish();
     }
 }

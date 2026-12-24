@@ -25,7 +25,7 @@ use bae_gpui_settings_window::{
     FolderOpener, GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
     MakeLibraryPage, OpenFolder, SettingsPaneParts,
 };
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::{
     div, App, AppContext, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled, Task,
     TestAppContext, Window, WindowHandle,
@@ -86,6 +86,17 @@ async fn open_pane(library: FakeLibrary) -> Settings {
 /// How often the fake core was asked for `name`.
 fn asked(settings: &Settings, name: &str) -> usize {
     settings.writes(name).len()
+}
+
+#[gpui::test]
+async fn set_up_cloud_home_opens_the_sheet(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(library()).await;
+
+    let budget = budgets::person_press("set_up_cloud_home_opens_the_sheet");
+    settings.interaction(budget, |window| window.click("library-set-up-cloud-home"));
+
+    assert!(settings.texts().contains(&"Set up a cloud home".to_string()));
+    assert_eq!(settings.node("Dialog", "Set up a cloud home")["aria"]["role"], "Dialog");
 }
 
 #[gpui::test]

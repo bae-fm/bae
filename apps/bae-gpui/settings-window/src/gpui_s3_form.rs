@@ -24,7 +24,7 @@ use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, Te
 use gpui::{
     div, AnyElement, App, Context, Entity, FocusHandle, Focusable, InteractiveElement, IntoElement,
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription,
-    Window,
+    WeakEntity, Window,
 };
 
 /// Sets up S3 storage with what the person typed.
@@ -47,7 +47,7 @@ pub struct GpuiS3Form {
     refusal: Option<BridgeError>,
     set_up: SetUpS3,
     cancel: WindowAction,
-    presentations: Entity<Presentations>,
+    presentations: WeakEntity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     cancel_focus: FocusHandle,
@@ -62,7 +62,7 @@ impl GpuiS3Form {
         fields: S3SetupFields,
         set_up: SetUpS3,
         cancel: WindowAction,
-        presentations: Entity<Presentations>,
+        presentations: WeakEntity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         window: &mut Window,
@@ -185,7 +185,7 @@ impl GpuiS3Form {
             retry: None,
             details_focus: self.details_focus.clone(),
         };
-        Some(notice.element(self.presentations.downgrade(), &self.strings, theme, cx))
+        Some(notice.element(self.presentations.clone(), &self.strings, theme, cx))
     }
 
     fn row(

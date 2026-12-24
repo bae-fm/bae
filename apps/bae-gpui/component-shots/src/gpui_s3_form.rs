@@ -58,7 +58,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             fields,
             Rc::new(|_, _, _| ()),
             Rc::new(|_, _| ()),
-            stack,
+            stack.downgrade(),
             theme,
             strings,
             window,

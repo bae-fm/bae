@@ -395,6 +395,14 @@ enum SetupPhase {
 }
 
 impl FakeStorageSetupRun {
+    /// Reports `step`. As core does, the run answers whether it is past its last point to stop
+    /// once it has reported a step.
+    pub fn report(&self, step: bae_gpui_bae_kit::BridgeStorageSetupProgress) {
+        let change = bae_gpui_bae_kit::BridgeStorageSetupChange { key: vec![], value: Some(step) };
+        self.steps.owe(Ok(vec![change]));
+        self.finishing.owe(Ok(false));
+    }
+
     pub fn finish_setup(&self) {
         let mut phase = self.phase.lock().unwrap();
         if matches!(*phase, SetupPhase::Checking) {

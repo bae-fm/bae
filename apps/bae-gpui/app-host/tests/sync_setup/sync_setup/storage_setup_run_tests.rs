@@ -1,33 +1,47 @@
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeSetupCancellation,
     BridgeStorageLocation, BridgeStorageSetup, BridgeStorageSetupChange,
     BridgeStorageSetupProgress, BridgeStorageSetupStep,
 };
-use bae_gpui_bae_kit_services::StorageReconnection;
+use bae_gpui_bae_kit_services::{StorageSetupEnd, StorageSetupRunner};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeStorageSetupRun, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{AppContext, Entity, Subscription, TestAppContext};
 
-struct ReconnectionTest {
-    model: Entity<StorageReconnection>,
+struct RunTest {
+    model: Entity<StorageSetupRunner>,
+    /// How each run ended, as the view that ran it hears.
+    ends: Rc<RefCell<Vec<&'static str>>>,
+    _ends: Subscription,
     line: OwedAnswers,
     settling: Settling,
     count: UnansweredCount,
     work: ViewWorkCounter,
 }
 
-impl ReconnectionTest {
+impl RunTest {
     fn new(cx: &mut TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let model = cx.new(|_| StorageReconnection::default());
-        Self { model, line, settling, count: UnansweredCount::default(), work }
+        let model = cx.new(|_| StorageSetupRunner::default());
+        let ends = Rc::new(RefCell::new(Vec::new()));
+        let heard = ends.clone();
+        let subscription = cx.update(|cx| {
+            cx.subscribe(&model, move |_, end: &StorageSetupEnd, _| {
+                heard.borrow_mut().push(match end {
+                    StorageSetupEnd::Connected(_) => "connected",
+                    StorageSetupEnd::Failed(_) => "failed",
+                });
+            })
+        });
+        let count = UnansweredCount::default();
+        Self { model, ends, _ends: subscription, line, settling, count, work }
     }
 
     fn run(
@@ -38,7 +52,7 @@ impl ReconnectionTest {
         self.run_cancelled_by(|| BridgeSetupCancellation::NoSetup, answer, cx)
     }
 
-    /// Start a reconnection whose Cancel asks `cancel` and whose sign-in waits.
+    /// Start a run whose Cancel asks `cancel` and whose sign-in waits.
     fn run_cancelled_by(
         &self,
         cancel: impl Fn() -> BridgeSetupCancellation + 'static,
@@ -91,7 +105,7 @@ fn connecting() -> BridgeStorageSetupProgress {
 
 #[gpui::test]
 fn steps_while_running(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
+    let test = RunTest::new(cx);
     let setup = test.run(
         Ok(BridgeStorageSetup {
             location: BridgeStorageLocation::Dropbox {
@@ -133,13 +147,14 @@ fn steps_while_running(cx: &mut TestAppContext) {
         assert!(!model.is_running());
         assert!(model.error().is_none());
     });
-    test.check("Show steps while storage reconnects");
+    assert_eq!(*test.ends.borrow(), ["connected"]);
+    test.check("Show steps while storage setup runs");
 }
 
 #[gpui::test]
 fn counts_from_the_press(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
-    test.run(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")), cx);
+    let test = RunTest::new(cx);
+    test.run(Err(BridgeError::Cancelled), cx);
     // The command, and the first answer of the run's finishing read.
     assert_eq!(test.count.value(), 2);
     // While the sign-in waits for core, nothing counts.
@@ -149,12 +164,13 @@ fn counts_from_the_press(cx: &mut TestAppContext) {
     assert!(test.line.hand_on_next());
     test.settling.wait(cx, |_| test.count.value()).unwrap();
     test.model.read_with(cx, |model, _| assert!(!model.is_running()));
-    test.check("Count a sign-in from its press until it ends");
+    assert!(test.ends.borrow().is_empty(), "a dropped setup reports nothing");
+    test.check("Count a storage setup from its press until it ends");
 }
 
 #[gpui::test]
 fn failure_shows(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
+    let test = RunTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     test.run(Err(error.clone()), cx);
     test.finish_sign_in(cx);
@@ -162,12 +178,12 @@ fn failure_shows(cx: &mut TestAppContext) {
         assert!(!model.is_running());
         assert_eq!(model.error(), Some(&error));
     });
-    test.check("Show a failed storage reconnection");
+    test.check("Show a failed storage setup");
 }
 
 #[gpui::test]
 fn cancel_shows_nothing(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
+    let test = RunTest::new(cx);
     test.run(Err(BridgeError::Cancelled), cx);
     test.model.update(cx, |model, cx| model.cancel(cx));
     test.settling.wait(cx, |_| test.count.value()).unwrap();
@@ -175,31 +191,34 @@ fn cancel_shows_nothing(cx: &mut TestAppContext) {
         assert!(!model.is_running());
         assert!(model.error().is_none());
     });
-    test.check("Cancel a storage reconnection");
+    test.check("Cancel a storage setup");
 }
 
 #[gpui::test]
 fn cancel_shows_under_way_until_the_call_ends(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
+    let test = RunTest::new(cx);
     test.run_cancelled_by(|| BridgeSetupCancellation::Undoing, Err(BridgeError::Cancelled), cx);
     test.model.update(cx, |model, cx| model.cancel(cx));
     test.settling.wait(cx, |_| 0).unwrap();
-    test.model.read_with(cx, |model, _| assert!(model.is_running()));
+    test.model.read_with(cx, |model, cx| {
+        assert!(model.is_cancelling());
+        assert!(!model.cancel_offered(cx));
+    });
 
     test.finish_sign_in(cx);
     test.model.read_with(cx, |model, _| {
         assert!(!model.is_running());
         assert!(model.error().is_none());
     });
-    test.check("Cancel a storage reconnection that has to undo its work");
+    test.check("Cancel a storage setup that has to undo its work");
 }
 
 #[gpui::test]
-fn finishing_is_not_cancelled(cx: &mut TestAppContext) {
-    let test = ReconnectionTest::new(cx);
+fn finishing_offers_no_cancel(cx: &mut TestAppContext) {
+    let test = RunTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     let setup = test.run_cancelled_by(
-        || panic!("A reconnection past its point of no return was cancelled"),
+        || panic!("A setup past its point of no return was cancelled"),
         Err(error.clone()),
         cx,
     );
@@ -209,10 +228,28 @@ fn finishing_is_not_cancelled(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.cancel(cx));
     test.model.read_with(cx, |model, cx| {
         assert!(model.is_running());
-        assert!(model.finishing(cx));
+        assert!(!model.cancel_offered(cx));
     });
 
     test.finish_sign_in(cx);
     test.model.read_with(cx, |model, _| assert_eq!(model.error(), Some(&error)));
-    test.check("Finish a storage reconnection past its point of no return");
+    test.check("Finish a storage setup past its point of no return");
+}
+
+#[gpui::test]
+fn leaving_during_a_cancel_reports_no_failure(cx: &mut TestAppContext) {
+    let test = RunTest::new(cx);
+    test.run_cancelled_by(|| BridgeSetupCancellation::Undoing, Err(BridgeError::Cancelled), cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+
+    test.model.update(cx, |model, cx| {
+        model.cancel(cx);
+        model.leave(cx);
+    });
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    test.settling.wait(cx, |_| test.count.value()).unwrap();
+    assert_eq!(test.count.value(), 0, "the dropped run is counted no longer");
+    test.model.read_with(cx, |model, _| assert!(model.error().is_none()));
+    assert!(test.ends.borrow().is_empty());
+    test.check("Leave a storage setup while its cancel is under way");
 }

@@ -894,6 +894,9 @@ non_owner_types = [
     # calls, the membership store the code's sheet reads through it, the count
     # of unanswered commands and the failure report. None of it ends with a sheet.
     "bae_gpui_settings_window::gpui_invite_parts::GpuiInviteParts",
+    # What the cloud home setup sheet is started with: the window's entities, the sync calls and
+    # what prints the restore code. None of it ends with the sheet.
+    "bae_gpui_settings_window::gpui_settings_sync_setup::SyncSetupParts",
     # What the Settings window takes for its Import and Library panes and for its
     # server panes, what the Import, Library and Playback panes are started with,
     # and what one press of Rename… opens the sheet with. Each shares its parts
@@ -1048,6 +1051,12 @@ task_types = [
     # The folder picker is built over the browser of one provider's folder
     # choice for as long as its caller shows the folders.
     "bae_gpui_settings_window::gpui_folder_picker::GpuiFolderPicker",
+    # The cloud home setup sheet, the screen it shows and the one that fades out keep their
+    # views, reads and setup run for as long as each shows.
+    "bae_gpui_settings_window::gpui_settings_sync_setup::GpuiSettingsSyncSetup",
+    "bae_gpui_settings_window::gpui_settings_sync_setup::Leaving",
+    "bae_gpui_settings_window::gpui_settings_sync_setup::Page",
+    "bae_gpui_settings_window::gpui_settings_sync_setup::Step",
     # A window's menu bar and the commands it runs are built over the open library's stores for
     # as long as the window shows the bar.
     "bae_gpui::library_commands::LibraryCommands",
@@ -1227,7 +1236,7 @@ task_types = [
     "bae_gpui_bae_kit_services::storage_manager::StorageManagerStore",
     "bae_gpui_bae_kit_services::storage_reads::StorageInspector",
     "bae_gpui_bae_kit_services::storage_folder_browser::StorageFolderBrowser",
-    "bae_gpui_bae_kit_services::storage_setup::StorageReconnection",
+    "bae_gpui_bae_kit_services::storage_setup::StorageSetupRunner",
     # One session read, one device pairing, and the Sync page's key replacement.
     "bae_gpui_bae_kit_services::settings_read::SettingsRead",
     "bae_gpui_bae_kit_services::add_device_pairing::AddDevicePairing",
@@ -1242,7 +1251,7 @@ task_types = [
     "bae_gpui_bae_kit_views::countdown_timeline::CountdownTimeline",
     # The state and reads of one storage setup attempt.
     "bae_gpui_bae_kit_services::storage_setup::StorageSetupFollowing",
-    "bae_gpui_bae_kit_services::storage_setup::Reconnecting",
+    "bae_gpui_bae_kit_services::storage_setup::Running",
     # The caller creates a fixed query for a shot or test and drops it when its read ends.
     "bae_gpui_bae_kit_services::fixed_queries::Requests",
     # One restore, join or reset attempt and what cancels it.
@@ -1941,8 +1950,9 @@ task_types = [
 # A Details sheet's open read closes with the sheet.
 "apps/bae-gpui/album-page/src/release_details_container.rs" = ["GpuiReleaseDetailsContainer::open"]
 # The Settings window builds the selected pane over the open library's stores and drops it when
-# another pane is selected, so the pane's reads close with it.
-"apps/bae-gpui/settings-window/src/settings_window.rs" = ["pane_maker"]
+# another pane is selected, so the pane's reads close with it. The window takes the open library's
+# cloud sign-ins as it opens, which the setup sheet of its Library pane calls.
+"apps/bae-gpui/settings-window/src/settings_window.rs" = ["GpuiSettingsWindow::new", "pane_maker"]
 "apps/bae-gpui/settings-window/src/settings_storage.rs" = ["GpuiSettingsStorage::new"]
 "apps/bae-gpui/settings-window/src/settings_transfers.rs" = ["GpuiSettingsTransfers::new"]
 # The playlist views are built over one set of the open library's services and the window's look: the

@@ -1,9 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeStorageFolder,
-    BridgeStorageLocation,
-};
+use bae_gpui_bae_kit::{BridgeCloudProvider, BridgeError, BridgeStorageFolder};
 use bae_gpui_bae_kit_services::StorageFolderBrowser;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -13,31 +10,12 @@ use bae_gpui_settings_window::GpuiFolderPicker;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity};
 
+pub(super) use bae_gpui_fixtures::settings::sync_setup::{
+    dropbox_folder as dropbox, one_drive_folder as one_drive,
+};
+
 use super::hosted::Hosted;
 use crate::{layer_window::LayerWindow, FakeApp};
-
-pub(super) fn dropbox(name: &str) -> BridgeStorageFolder {
-    BridgeStorageFolder {
-        name: name.into(),
-        location: BridgeStorageLocation::Dropbox {
-            location: BridgeDropboxLocation::SharedFolder { namespace_id: name.into() },
-            account_label: None,
-            folder_label: None,
-        },
-    }
-}
-
-pub(super) fn one_drive(name: &str) -> BridgeStorageFolder {
-    BridgeStorageFolder {
-        name: name.into(),
-        location: BridgeStorageLocation::OneDrive {
-            drive_id: "drive".into(),
-            folder_id: name.into(),
-            account_label: None,
-            folder_label: None,
-        },
-    }
-}
 
 /// The picker over its window, signed in and showing the provider's first folders.
 pub(super) struct FolderPickerWindow {
@@ -88,7 +66,7 @@ impl FolderPickerWindow {
             Hosted::new(parts, window, cx, |parts, window, cx| {
                 GpuiFolderPicker::new(
                     shown,
-                    parts.stack.clone(),
+                    parts.stack.downgrade(),
                     parts.theme.clone(),
                     parts.strings.clone(),
                     window,

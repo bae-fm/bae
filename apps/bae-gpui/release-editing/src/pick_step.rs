@@ -2,14 +2,9 @@
 
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
-    strings::Strings,
-    theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCatalogApplyStep,
-};
-use bae_gpui_bae_kit_store::FastValueArrival;
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeCatalogApplyStep};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
+use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressStep};
 use gpui::{div, App, Context, ElementId, Entity, IntoElement, Render, SharedString, Window};
 
 use crate::pressing_row::under_line;
@@ -40,25 +35,6 @@ impl GpuiPickStep {
     }
 }
 
-/// The bar of one step, which lives as long as the line names that step.
-fn step_track(
-    label: &SharedString,
-    fill: ProgressFill,
-    theme: GpuiTheme,
-    window: &mut Window,
-    cx: &mut App,
-) -> Entity<GpuiProgressTrack> {
-    let key = ElementId::NamedChild(Arc::new("pick-step".into()), label.clone());
-    let shown = label.clone();
-    let track = window.use_keyed_state(key, cx, |_, cx| {
-        let mut track = GpuiProgressTrack::new("pressing-step-track", theme, cx);
-        track.show(shown, fill, FastValueArrival::Current, cx);
-        track
-    });
-    track.update(cx, |track, cx| track.set_theme(theme, cx));
-    track
-}
-
 impl Render for GpuiPickStep {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
@@ -66,7 +42,16 @@ impl Render for GpuiPickStep {
         let step = ProgressStep::catalog(step);
         let theme = self.theme.read(cx).theme();
         let label: SharedString = step.label.text(self.strings.read(cx)).into();
-        let track = step_track(&label, step.fill, theme, window, cx);
+        let key = ElementId::NamedChild(Arc::new("pick-step".into()), label.clone());
+        let track = GpuiProgressTrack::kept(
+            key,
+            "pressing-step-track",
+            &label,
+            step.fill,
+            theme,
+            window,
+            cx,
+        );
         under_line(GpuiProgress::labelled(label, track, theme, cx).into_any_element())
     }
 }

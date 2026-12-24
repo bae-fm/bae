@@ -52,6 +52,7 @@ impl FakeSync {
             Arc::new(Mutex::new(SessionRead::new(Ok(crate::fake_seed().recorded_storage)))),
             Ok(false),
             not_synced(),
+            FakeSyncReplies::default(),
         )
     }
 
@@ -60,6 +61,7 @@ impl FakeSync {
         recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
         uploads_paused: Result<bool, BridgeError>,
         shown: BridgeSyncShown,
+        replies: FakeSyncReplies,
     ) -> Self {
         let status = PullQueue::new(line, "subscribe_sync_status");
         let current_status = BridgeSyncStatusSnapshot {
@@ -89,7 +91,7 @@ impl FakeSync {
             recorded,
             uploads_paused: Mutex::new(SessionRead::new(uploads_paused)),
             current_status: Mutex::new(current_status),
-            replies: Mutex::default(),
+            replies: Mutex::new(replies),
             setup_run: Mutex::default(),
             status,
             indicator,
@@ -114,8 +116,19 @@ impl FakeSync {
     }
 }
 
+/// What a setup run has reached.
+#[derive(Clone)]
+pub struct FakeSetupReport {
+    /// The step it reports.
+    pub progress: BridgeStorageSetupProgress,
+    /// Whether it is past its last point to stop.
+    pub past_cancel: bool,
+}
+
 pub struct FakeSyncReplies {
     pub setup: Result<(), BridgeError>,
+    /// What each setup run reports as it starts, for a run that the test keeps waiting.
+    pub setup_report: Option<FakeSetupReport>,
     pub retry: Result<BridgeSyncRetryOutcome, BridgeError>,
     pub reconnect: Result<(), BridgeError>,
     pub outbox: Result<(), BridgeError>,
@@ -135,6 +148,7 @@ impl Default for FakeSyncReplies {
     fn default() -> Self {
         Self {
             setup: Ok(()),
+            setup_report: None,
             retry: Ok(BridgeSyncRetryOutcome::Synced),
             reconnect: Ok(()),
             outbox: Ok(()),
@@ -234,7 +248,14 @@ impl FakeSync {
     }
 
     pub fn new_storage_setup_run(&self) -> Arc<FakeStorageSetupRun> {
-        FakeStorageSetupRun::new(&self.line)
+        let run = FakeStorageSetupRun::new(&self.line);
+        if let Some(report) = self.replies.lock().unwrap().setup_report.clone() {
+            run.report(report.progress);
+            if report.past_cancel {
+                run.finish_setup();
+            }
+        }
+        run
     }
 
     pub async fn use_access_key(

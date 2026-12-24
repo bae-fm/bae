@@ -1,14 +1,15 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeSetupCancellation, BridgeStorageSetup, BridgeStorageSetupChange,
-    BridgeStorageSetupProgress, BridgeStorageSetupRun, BridgeStorageSetupStream,
+    diagnostics::error_failed_call, BridgeError, BridgeSetupCancellation, BridgeStorageSetup,
+    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupRun,
+    BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
     UnansweredCount,
 };
-use gpui::{App, AppContext, Context, Entity, Subscription, Task};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription, Task};
 
 pub trait StorageSetupRun: Send + Sync + 'static {
     type Steps: FastStream<Change = BridgeStorageSetupChange>;
@@ -84,37 +85,61 @@ impl StorageSetupFollowing {
     }
 }
 
-struct Reconnecting {
+struct Running {
     following: Entity<StorageSetupFollowing>,
     cancel: Box<dyn Fn() -> BridgeSetupCancellation>,
+    /// Whether the person cancelled the run, which core is undoing.
+    cancelling: bool,
     _task: Task<()>,
     _finishing: Subscription,
 }
 
+/// How a storage setup that a view ran ended. A run that the person cancelled or left ends with
+/// neither.
+pub enum StorageSetupEnd {
+    Connected(BridgeStorageSetup),
+    Failed(BridgeError),
+}
+
+/// One storage setup that a view runs: its steps while it runs, the person's Cancel of it, and
+/// its failure after. Before its point of no return a cancel undoes the setup, and the run goes on
+/// as cancelling until the setup's call ends. Past that point the setup finishes.
 #[derive(Default)]
-pub struct StorageReconnection {
-    reconnecting: Option<Reconnecting>,
+pub struct StorageSetupRunner {
+    running: Option<Running>,
     error: Option<BridgeError>,
 }
 
-impl StorageReconnection {
+impl EventEmitter<StorageSetupEnd> for StorageSetupRunner {}
+
+impl StorageSetupRunner {
     pub fn is_running(&self) -> bool {
-        self.reconnecting.is_some()
+        self.running.is_some()
     }
 
-    pub fn finishing(&self, cx: &App) -> bool {
-        self.reconnecting.as_ref().is_some_and(|running| running.following.read(cx).finishing())
+    /// Whether the person cancelled the running setup, which core is undoing.
+    pub fn is_cancelling(&self) -> bool {
+        self.running.as_ref().is_some_and(|running| running.cancelling)
     }
 
-    /// The step of the reconnect that runs.
+    /// Whether Cancel can stop the running setup: until it is past its point of no return, and
+    /// not once the person has cancelled it.
+    pub fn cancel_offered(&self, cx: &App) -> bool {
+        self.running
+            .as_ref()
+            .is_some_and(|running| !running.cancelling && !running.following.read(cx).finishing())
+    }
+
+    /// The step the setup runs.
     pub fn steps(&self, cx: &App) -> Option<LatestSource<BridgeStorageSetupProgress>> {
-        Some(self.reconnecting.as_ref()?.following.read(cx).steps())
+        Some(self.running.as_ref()?.following.read(cx).steps())
     }
 
     pub fn error(&self) -> Option<&BridgeError> {
         self.error.as_ref()
     }
 
+    /// Run `operation` on the setup that `make_run` makes, unless a setup already runs.
     pub fn run<R, Operation>(
         &mut self,
         make_run: impl FnOnce() -> Arc<R>,
@@ -127,7 +152,7 @@ impl StorageReconnection {
         R: StorageSetupRun,
         Operation: Future<Output = Result<BridgeStorageSetup, BridgeError>> + 'static,
     {
-        if self.reconnecting.is_some() {
+        if self.running.is_some() {
             return;
         }
         self.error = None;
@@ -138,35 +163,59 @@ impl StorageReconnection {
         let mut command = unanswered.command();
         let operation = operation(run);
         let task = cx.spawn(async move |owner, cx| {
-            let error = match command.run(operation).await {
-                Ok(_) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-                Err(error) => Some(error),
-            };
-            drop(owner.update(cx, |state, cx| {
-                state.reconnecting = None;
-                state.error = error;
-                cx.notify();
-            }));
+            let answer = command.run(operation).await;
+            drop(owner.update(cx, |runner, cx| runner.ended(answer, cx)));
             drop(command);
         });
-        self.reconnecting = Some(Reconnecting {
+        self.running = Some(Running {
             following,
             cancel: Box::new(cancel),
+            cancelling: false,
             _task: task,
             _finishing: finishing,
         });
         cx.notify();
     }
 
+    fn ended(&mut self, answer: Result<BridgeStorageSetup, BridgeError>, cx: &mut Context<Self>) {
+        let cancelling = self.running.take().is_some_and(|running| running.cancelling);
+        match answer {
+            Ok(setup) => cx.emit(StorageSetupEnd::Connected(setup)),
+            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+            // The person cancelled, so nothing says how the call ended.
+            Err(error) if cancelling => {
+                tracing::debug!(?error, "A cancelled storage setup failed");
+            }
+            Err(error) => {
+                error_failed_call("Set up storage", &error);
+                self.error = Some(error.clone());
+                cx.emit(StorageSetupEnd::Failed(error));
+            }
+        }
+        cx.notify();
+    }
+
+    /// The person's Cancel. Before the point of no return core undoes the setup and its call
+    /// ends cancelled. A setup that core isn't running yet is dropped with its call. Past the
+    /// point the setup finishes.
     pub fn cancel(&mut self, cx: &mut Context<Self>) {
-        if let Some(reconnecting) = &self.reconnecting {
-            if reconnecting.following.read(cx).finishing() {
-                return;
-            }
-            if matches!((reconnecting.cancel)(), BridgeSetupCancellation::NoSetup) {
-                self.reconnecting = None;
-                cx.notify();
-            }
+        if !self.cancel_offered(cx) {
+            return;
+        }
+        let Some(running) = &mut self.running else { return };
+        match (running.cancel)() {
+            BridgeSetupCancellation::Undoing => running.cancelling = true,
+            BridgeSetupCancellation::NoSetup => self.running = None,
+            BridgeSetupCancellation::Finishing => return,
+        }
+        cx.notify();
+    }
+
+    /// Drop the running setup with its call, as the view that ran it goes away: nothing hears how
+    /// it ends.
+    pub fn leave(&mut self, cx: &mut Context<Self>) {
+        if self.running.take().is_some() {
+            cx.notify();
         }
     }
 }

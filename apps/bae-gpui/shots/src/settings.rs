@@ -11,6 +11,7 @@ mod playback;
 mod save_as;
 mod storage;
 mod subsonic;
+mod sync_setup;
 mod transfers;
 
 use bae_gpui_app_host::FakeApp;
@@ -33,6 +34,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &save_as::SCENES,
     &storage::SCENES,
     &subsonic::SCENES,
+    &sync_setup::SCENES,
     &transfers::SCENES,
 ];
 

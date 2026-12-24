@@ -3,21 +3,23 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    available_cloud_providers,
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BugReporter,
+    BridgeCloudProvider, BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AppService, ConfigStore, DeviceStorageStore, ImageCore, ImageStore, Library, LibraryCalls,
+    AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore, ImageStore, Library,
+    LibraryCalls,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     shot_elements,
     view_work_counter::ViewWorkCounter,
-    Presentations,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
@@ -26,6 +28,7 @@ use bae_gpui_services::{
     file_manager::open_in_file_manager,
     network_names::ReadNetworkNames,
     outputs::Outputs,
+    restore_code_printing::RestoreCodePrinting,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
@@ -37,6 +40,7 @@ use gpui::{
 };
 
 use crate::{
+    gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts},
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
     settings_automation::GpuiSettingsAutomation,
@@ -96,6 +100,45 @@ enum Pane {
 /// Makes the view of a page's pane.
 type MakePane = Box<dyn Fn(SettingsPage, &mut Window, &mut App) -> Option<Pane>>;
 
+/// Opens the sheet that sets up the library's cloud home.
+fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
+    parts: SettingsPaneParts,
+    library: Rc<Library<H>>,
+    calls: Arc<H::CloudSyncSetup>,
+    reporter: Arc<dyn BugReporter>,
+    zone: Entity<DeviceTimeZone>,
+) -> WindowAction {
+    let printing = RestoreCodePrinting::system(reporter.clone());
+    let strings = parts.strings.clone();
+    let print: PrintRestoreCode = Rc::new(move |code, location, window, cx| {
+        let zone = zone.read(cx).snapshot();
+        strings.update(cx, |strings, cx| {
+            printing.print(code, location, zone.as_ref(), strings, window, cx)
+        })
+    });
+    Rc::new(move |window, cx| {
+        let providers = available_cloud_providers()
+            .into_iter()
+            // These desktops have no iCloud.
+            .filter(|provider| *provider != BridgeCloudProvider::CloudKit)
+            .collect();
+        let setup = SyncSetupParts::new(
+            library.sync(),
+            calls.clone(),
+            providers,
+            print.clone(),
+            parts.presentations.downgrade(),
+            parts.ui.clone(),
+            reporter.clone(),
+            parts.unanswered().clone(),
+            parts.theme.clone(),
+            parts.strings.clone(),
+        );
+        // The Sync page is not built, so finishing setup leaves the pane as it is.
+        GpuiSettingsSyncSetup::open(setup, |_, _| (), window, cx)
+    })
+}
+
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.
 #[expect(clippy::too_many_arguments, reason = "each is one thing a pane reads")]
@@ -106,6 +149,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     people_stores: PeoplePageStores<H>,
     playback_stores: PlaybackPaneStores,
     folders: Entity<FolderOpener>,
+    set_up_cloud_home: WindowAction,
     outbox: Entity<OutboxStore>,
     downloads: Entity<DownloadStore>,
     storage: Entity<DeviceStorageStore>,
@@ -125,8 +169,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     });
     let caller = LibraryPaneCaller {
         sync_page: unbuilt.clone(),
-        // The cloud home's setup sheet is not built.
-        set_up_cloud_home: Rc::new(|_, _| ()),
+        set_up_cloud_home,
         people_page,
         folders,
     };
@@ -354,6 +397,13 @@ impl GpuiSettingsWindow {
             stores.cast_start().clone(),
         );
         let folders = cx.new(|_| FolderOpener::new(Rc::new(open_in_file_manager)));
+        let set_up_cloud_home = cloud_home_setup(
+            parts.clone(),
+            library.clone(),
+            stores.handle().cloud_sync_setup(),
+            servers.reporter.clone(),
+            stores.device_time_zone().clone(),
+        );
         let make_pane = pane_maker(
             parts,
             library,
@@ -361,6 +411,7 @@ impl GpuiSettingsWindow {
             people_stores,
             playback_stores,
             folders,
+            set_up_cloud_home,
             stores.outbox_store().clone(),
             stores.download_store().clone(),
             device_storage,

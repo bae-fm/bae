@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide};
 use bae_gpui_bae_kit_views::MotionSettings;
 use gpui::{
-    AnyWindowHandle, App, Context, ElementId, IntoElement, Pixels, Render, SharedString,
+    AnyWindowHandle, App, Context, ElementId, Entity, IntoElement, Pixels, Render, SharedString,
     WeakEntity, Window,
 };
 
@@ -39,6 +39,26 @@ pub struct GpuiProgressTrack {
 }
 
 impl GpuiProgressTrack {
+    /// The bar of one step, which lives as long as the window draws it under `key`.
+    pub fn kept(
+        key: ElementId,
+        id: &'static str,
+        label: &SharedString,
+        fill: ProgressFill,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let shown = label.clone();
+        let track = window.use_keyed_state(key, cx, |_, cx| {
+            let mut track = Self::new(id, theme, cx);
+            track.show(shown, fill, FastValueArrival::Current, cx);
+            track
+        });
+        track.update(cx, |track, cx| track.set_theme(theme, cx));
+        track
+    }
+
     pub fn new(id: impl Into<ElementId>, theme: GpuiTheme, cx: &App) -> Self {
         Self {
             id: id.into(),

@@ -72,6 +72,7 @@ impl FakeSettings {
                     self.recorded_storage.clone(),
                     self.seed().map(|seed| seed.uploads_paused),
                     self.library.sync_shown.clone(),
+                    std::mem::take(&mut *self.library.sync_replies.lock().unwrap()),
                 ))
             })
             .clone()

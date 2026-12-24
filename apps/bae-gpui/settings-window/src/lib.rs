@@ -8,11 +8,13 @@ mod gpui_folder_picker;
 mod gpui_invite;
 mod gpui_invite_fields;
 mod gpui_invite_parts;
+mod gpui_library_avatar_menu_no_cloud_home;
 mod gpui_qr_scanner;
 mod gpui_s3_form;
 mod gpui_settings_invite;
 mod gpui_settings_invite_code;
 mod gpui_settings_invite_request;
+mod gpui_settings_sync_setup;
 mod gpui_welcome_add_code_scanning;
 mod info_tip;
 mod library_rename;
@@ -55,10 +57,14 @@ pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
 pub use gpui_folder_picker::GpuiFolderPicker;
 pub use gpui_invite_fields::{GpuiInviteFields, InviteAccessFields, InviteChoice};
 pub use gpui_invite_parts::GpuiInviteParts;
+pub use gpui_library_avatar_menu_no_cloud_home::{
+    GpuiLibraryAvatarMenuNoCloudHome, NoCloudHomeReason,
+};
 pub use gpui_qr_scanner::{GpuiQrScanner, QrScannerState};
 pub use gpui_s3_form::{GpuiS3Form, SetUpS3};
 pub use gpui_settings_invite::GpuiSettingsInvite;
 pub use gpui_settings_invite_code::GpuiSettingsInviteCode;
+pub use gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts};
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
 pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;

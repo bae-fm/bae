@@ -219,6 +219,8 @@ pub struct FakeLibrary {
     pub standing: Result<BridgeLibraryStanding, BridgeError>,
     /// What the sync status read answers first.
     pub sync_shown: BridgeSyncShown,
+    /// What the library's sync answers, which its sync takes when it is made.
+    pub sync_replies: Mutex<crate::FakeSyncReplies>,
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
@@ -336,6 +338,7 @@ impl FakeLibrary {
             library: fake_library(id),
             standing: Ok(crate::library_setup::local_standing()),
             sync_shown: crate::sync::not_synced(),
+            sync_replies: Mutex::default(),
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             config_refusals: Arc::default(),

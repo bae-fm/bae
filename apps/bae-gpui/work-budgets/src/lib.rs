@@ -277,6 +277,35 @@ pub fn person_press(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and what the press changed")
 }
 
+/// Core connecting a new cloud home's storage, which fades the setup sheet to the restore code.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_connected() -> WorkBudget {
+    WorkBudget::discrete("Core connects the cloud home").allow_draws(
+        3,
+        "GPUI draws the storage the library records, its sync status and the restore code's screen",
+    )
+}
+
+/// Core answering with the restore code that the setup sheet waits for.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_restore_code() -> WorkBudget {
+    WorkBudget::discrete("Core answers with the restore code")
+        .allow_draws(1, "GPUI draws the code once")
+}
+
+/// Core ending a cancelled setup, which brings the step's fields back.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_cancelled() -> WorkBudget {
+    WorkBudget::discrete("Core ends the cancelled setup").allow_draws(1, "GPUI draws the form once")
+}
+
+/// An answer that core gives after the setup sheet closed.
+#[cfg(debug_assertions)]
+pub fn cloud_home_setup_late_answer() -> WorkBudget {
+    WorkBudget::discrete("Core answers a closed setup sheet")
+        .allow_draws(0, "the closed sheet has no view to draw")
+}
+
 /// A press on Retry under a section whose first read failed: the list's count and rows answer,
 /// and the rows the view then shows answer again.
 #[cfg(debug_assertions)]

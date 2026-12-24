@@ -6702,29 +6702,35 @@ still record the key. The page says *Could not use this key* and gives the
 reason until the person dismisses the message.
 The words for the place are always "S3 storage", never "bucket".
 
-**Choosing where, on macOS.** *Set up a cloud home…* opens a sheet that lists the
-providers this build offers, in the order iCloud, Dropbox, OneDrive and
-S3-compatible, one row each with a line saying what it is (iCloud
-uses the Apple Account the Mac is signed in to; Dropbox, a shared folder in the
-person's Dropbox; OneDrive, a folder in their OneDrive; S3, S3 storage they
-manage), and choosing a row only selects it. *Continue* opens the selected
-provider's screen: the S3 form, iCloud's one line, or, for Dropbox and OneDrive,
-the browser's sign-in, which opens as that screen does and has no button of its
-own to press. Every screen has *Cancel* and no Back: on the list it closes the
-sheet, and on a provider's screen it goes back one screen, to the list. A
-screen that waits says what it waits on, in place of the form: signing in to
-the provider in the browser, with a line saying to finish there and come back,
-reading the folders, or progress for the current setup step. *Cancel*
-remains available while the screen waits. Setting up is the form's one action, *Set up*. A build that
+**Choosing where, on macOS, Windows and Linux.** *Set up a cloud home…* opens a
+sheet that lists the providers this build offers, in the order iCloud (on a Mac
+alone), Dropbox, OneDrive and S3-compatible, one row each with a line saying
+what it is (iCloud uses the Apple Account the Mac is signed in to; Dropbox, a
+shared folder in the person's Dropbox; OneDrive, a folder in their OneDrive; S3,
+S3 storage they manage). The first provider starts chosen, and choosing a row
+only selects it. *Continue* opens the selected provider's screen: the S3 form,
+iCloud's one line, or, for Dropbox and OneDrive, the browser's sign-in, which
+opens as that screen does and has no button of its own to press. Every screen
+has *Cancel* and no Back: on the list it closes the sheet, and on a provider's
+screen it goes back one screen, to the list. On Windows and Linux, Escape does
+what the screen's *Cancel* does. A screen that waits says what it waits on, in
+place of the form: signing in to the provider in the browser, with a line saying
+to finish there and come back, reading the folders, or progress for the current
+setup step. *Cancel* remains available while the screen waits. While core ends a
+cancelled setup, the screen says *Cancelling…*, and then the form or the folders
+come back; once a setup is past its last point to stop, the screen offers no
+*Cancel*. A change of screen fades over 150 ms, and reduced motion shows the new
+screen at once. Setting up is the form's one action, *Set up*. A build that
 offers one provider, as baeium offers S3, has no list: the sheet opens on that
 provider's screen, and *Cancel* closes it.
 
-Setup ends on the library's restore code, for every provider, because bae
-can't tell whether the Mac's keychain carries the code anywhere else, and
-losing the Mac could otherwise lose the library. Once the storage is connected
+Setup ends on the library's restore code, for every provider, because bae can't
+tell whether the computer's keychain carries the code anywhere else, and losing
+the computer could otherwise lose the library. Once the storage is connected
 the sheet shows the code masked, as Settings does, with Show, Copy and Print…
 and *Done*, which lands on the Sync page, whose Restore code section holds the
-same code, which Settings keeps there alone.
+same code, which Settings keeps there alone. Escape does nothing on this
+screen.
 
 **What setup shows while it runs.** Setting storage up, or reconnecting
 it after signing in again, waits on the provider, at

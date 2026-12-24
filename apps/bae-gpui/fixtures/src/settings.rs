@@ -11,6 +11,7 @@ pub mod playback;
 pub mod save_as;
 pub mod storage;
 pub mod subsonic;
+pub mod sync_setup;
 pub mod transfers;
 
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
