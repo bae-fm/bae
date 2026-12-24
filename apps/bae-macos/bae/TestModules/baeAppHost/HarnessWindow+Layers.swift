@@ -83,8 +83,12 @@ extension HarnessWindow {
             }
             return nil
         }
-        try await settled("a layer to show \(words)") { try found() != nil }
-        return try #require(try found())
+        var control: LayerControl?
+        try await settled("a layer to show \(words)") {
+            control = try found()
+            return control != nil
+        }
+        return try #require(control)
     }
 
     /// Waits for a button of a layer that one of its names is `name`.
@@ -105,8 +109,12 @@ extension HarnessWindow {
         _ what: String,
         where matches: @escaping (String) -> Bool
     ) async throws -> LayerControl {
-        try await settled(what) { try layerButton(where: matches) != nil }
-        return try #require(try layerButton(where: matches))
+        var control: LayerControl?
+        try await settled(what) {
+            control = try layerButton(where: matches)
+            return control != nil
+        }
+        return try #require(control)
     }
 
     /// Clicks `control`, in its panel, at `spot`.
