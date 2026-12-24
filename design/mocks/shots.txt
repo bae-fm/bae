@@ -660,6 +660,7 @@ mac.welcome.remove.unsent-changes
 mac.welcome.reset.confirm
 mac.welcome.reset.failed
 mac.welcome.reset.offered
+mac.welcome.reset.sign-in-refused
 mac.welcome.reset.unfinished
 mac.welcome.saved-code.delete
 mac.library.person.link-ask

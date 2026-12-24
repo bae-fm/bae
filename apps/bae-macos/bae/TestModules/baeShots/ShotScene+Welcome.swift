@@ -372,6 +372,28 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.welcome.reset.sign-in-refused",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ShotStage(
+                ShotScenes.deviceReset(
+                    error: LoadError(
+                        .deviceReset(
+                            libraryId: PreviewData.homeMusic.id,
+                            notice: nil,
+                            offersSignIn: true
+                        ),
+                        DisplayError(
+                            line: "Signed out of Dropbox",
+                            detail:
+                                "Dropbox refused the sign-in this Mac kept for the library"
+                        )
+                    )
+                )
+            )
+        },
+        ShotScene(
             id: "mac.welcome.reset.unfinished",
             size: WelcomeWindow.size,
             frame: .window(title: "bae", titleBar: .hidden)

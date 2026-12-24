@@ -2450,6 +2450,14 @@
    "x": 0,
    "y": 21964
   },
+  "mac.welcome.reset.sign-in-refused.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: reset needs a sign-in",
+   "w": 690,
+   "x": 6860,
+   "y": 21964
+  },
   "mac.welcome.reset.unfinished.dc.html": {
    "h": 600,
    "page": "welcome",
@@ -13673,6 +13681,7 @@
   "mac.welcome.reset.confirm.dc.html",
   "mac.welcome.opening.resetting.dc.html",
   "mac.welcome.reset.failed.dc.html",
+  "mac.welcome.reset.sign-in-refused.dc.html",
   "mac.welcome.reset.unfinished.dc.html",
   "mac.welcome.reset.unfinished-failed.dc.html",
   "mac.welcome.reset.unfinished-sign-in-refused.dc.html",

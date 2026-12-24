@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Waits, notices and errors" height=1000 -->
+<!-- @dsCard section="macOS" group="Waits, notices and errors" height=1130 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacNotice</title></head>
@@ -23,6 +23,7 @@
     W('Danger, quiet, with ×', h(N, { quiet: true, dismiss: true, tone: 'danger', title: 'Could not close the library' })),
     W('Danger, quiet, opens its details, ×', h(N, { quiet: true, dismiss: true, opens: true, tone: 'danger', title: 'Could not close the library' })),
     W('Danger, centred (a failed view)', h(N, { layout: 'centered', quiet: true, tone: 'danger', title: 'Could not read your library', secondary: 'Details', action: 'Retry' })),
+    W('Danger, centred with a subtitle and Cancel', h(N, { layout: 'centered', quiet: true, tone: 'danger', title: 'Could not reset from cloud', subtitle: 'Signed out of Dropbox', leave: 'Cancel', secondary: 'Details', action: 'Sign in again…' })),
     W('Stage', h('div', { style: { background: 'var(--backdrop)' } }, h(N, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not read your library', secondary: 'Details', action: 'Retry' })))));
 </script>
 </body>
