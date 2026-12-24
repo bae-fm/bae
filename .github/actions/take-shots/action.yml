@@ -46,11 +46,12 @@ runs:
         # shellcheck disable=SC2086 # The flags are words.
         bae-bazel test ${{ inputs.flags }} --nozip_undeclared_test_outputs --test_output=errors \
           --test_summary=detailed "$TARGET" || status=$?
-        # Each shard writes a folder of its own.
+        # Each shard writes a folder of its own, with Xcode's result bundle beside
+        # the shots.
         logs="$(bae-bazel info bazel-testlogs)"
         logs="$logs/$(sed 's|^//||; s|:|/|' <<< "$TARGET")"
         mkdir -p "$RUNNER_TEMP/shots-taken"
-        find "$logs" -path '*/test.outputs/*' -type f -exec cp {} "$RUNNER_TEMP/shots-taken" \;
+        find "$logs" -name '*.xcresult' -prune -o -path '*/test.outputs/*' -type f -exec cp {} "$RUNNER_TEMP/shots-taken" \;
         ls "$RUNNER_TEMP/shots-taken"
         exit "$status"
 
