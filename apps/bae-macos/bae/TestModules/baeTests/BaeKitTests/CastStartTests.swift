@@ -232,6 +232,38 @@ struct CastStartTests {
         #expect(start.refusal == nil)
     }
 
+    @Test("a cast counts except while its sheet waits for the person")
+    func doesNotCountWhileTheSheetWaits() async throws {
+        let line = OwedAnswers()
+        let request = pinRequest()
+        let wrong = pinRequest(.wrongCode)
+        let cast = Cast(castTo: { _, prompt in
+            _ = await prompt.code(request: request)
+            _ = await prompt.code(request: wrong)
+            throw CancellationError()
+        })
+        let start = CastStart(
+            cast: cast,
+            counting: line.unanswered,
+            report: { Issue.record("a cancelled cast reported \($0)") }
+        )
+
+        start.cast(to: receiver("kitchen"))
+        try await Wait.until { start.codeSheet != nil }
+        #expect(line.unanswered.commandsRunning == 0)
+
+        // Counted in the press's turn, before core takes the code.
+        start.pair(code: "0482")
+        #expect(line.unanswered.commandsRunning == 1)
+
+        try await Wait.until { start.codeSheet?.request == wrong }
+        #expect(line.unanswered.commandsRunning == 0)
+
+        start.cancelCode()
+        #expect(line.unanswered.commandsRunning == 1)
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+    }
+
     @Test("a cast counts from the press until its end shows")
     func countsFromThePress() async throws {
         let line = OwedAnswers()

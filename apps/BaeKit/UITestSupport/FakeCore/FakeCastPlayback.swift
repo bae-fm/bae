@@ -120,18 +120,12 @@
             prompt: any AirPlayCodePromptCallback
         ) async throws {
             let stopsAtStart = stops.value
-            let command = UnansweredCommand.current
             for request in codeRequests.value[deviceId] ?? [] {
                 try await line.waitToSend(
                     PlaybackCommand.castTo.rawValue,
                     deviceId
                 )
-                // The command waits for the person now, so it doesn't count,
-                // as while a call of it waits in the line.
-                command?.changeWaits(by: 1)
-                let answer = await prompt.code(request: request)
-                command?.changeWaits(by: -1)
-                switch answer {
+                switch await prompt.code(request: request) {
                 case .entered(let code): codesEntered.record(code)
                 case .cancelled: throw BridgeError.Cancelled
                 }

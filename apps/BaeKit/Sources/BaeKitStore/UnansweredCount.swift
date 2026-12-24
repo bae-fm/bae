@@ -68,13 +68,14 @@ public final class UnansweredCount: Sendable {
 /// A command the app sends core, such as a press's play or a change of an
 /// open form, which runs after the press returns. In a debug build it counts
 /// in the count its owner was given, from the press until it ends, except
-/// while a call it made waits in a fake core for its answer and while it waits
-/// its turn behind an earlier write (`SerialCommands`), so that a test's
-/// settle waits for the command to end. A command that another command starts
-/// is part of that one: the two count once, and not while a call of either
-/// waits in the fake, since the one that waits for the other would keep the
-/// settle from handing on the answer both need. Without a count, a command
-/// counts in the process's total.
+/// while a call it made waits in a fake core for its answer, while it waits
+/// its turn behind an earlier write (`SerialCommands`) and while it waits for
+/// the person to answer what it shows them (`CastStart`), so that a test's
+/// settle waits until the command ends or needs the test's next action. A
+/// command that another command starts is part of that one: the two count
+/// once, and not while a call of either waits in the fake, since the one that
+/// waits for the other would keep the settle from handing on the answer both
+/// need. Without a count, a command counts in the process's total.
 public final class UnansweredCommand: Sendable {
     #if DEBUG
         // periphery:ignore - the fake core reads it, which the app scan does
@@ -83,8 +84,9 @@ public final class UnansweredCommand: Sendable {
         @TaskLocal
         public static var current: UnansweredCommand?
         private let count: UnansweredCount
-        /// What the command waits for that another count covers: calls it
-        /// made that wait in a fake core, and turns behind earlier writes.
+        /// What the command waits for, meanwhile not counting: calls it made
+        /// that wait in a fake core, turns behind earlier writes, and the
+        /// person's answers.
         private let waits = Recorded(0)
     #endif
 
@@ -197,11 +199,12 @@ public final class UnansweredCommand: Sendable {
             self.count === count
         }
 
-        /// The command starts or stops waiting for what another count covers:
-        /// the answer of a call that waits in a fake core, which the fake's
-        /// own count covers, or its turn behind an earlier write, which that
-        /// write's command covers. The command counts only while it waits for
-        /// neither.
+        /// The command starts or stops waiting for what a settle must not
+        /// wait out: the answer of a call that waits in a fake core, which the
+        /// fake's own count covers, its turn behind an earlier write, which
+        /// that write's command covers, or the person's answer, which only the
+        /// test's next action gives. The command counts only while it waits
+        /// for none of them.
         public func changeWaits(by delta: Int) {
             let (before, after) = waits.change { waits in
                 defer { waits += delta }

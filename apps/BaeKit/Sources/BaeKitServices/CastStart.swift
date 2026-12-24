@@ -104,12 +104,9 @@ public final class CastStart {
 
     /// Where the open sheet is.
     private enum CodeState {
-        /// The sheet waits for the person's code, which `answer` takes to
+        /// The sheet waits for the person's code, which `reply` takes to
         /// core.
-        case asking(
-            Asked,
-            answer: CheckedContinuation<BridgeAirPlayCodeAnswer, Never>
-        )
+        case asking(Asked, reply: CodeReply)
         /// The person's code is out, and the sheet shows Pairing… until core
         /// asks again or the cast ends.
         case pairing(Asked)
@@ -118,6 +115,33 @@ public final class CastStart {
             switch self {
             case .asking(let asked, _), .pairing(let asked): asked
             }
+        }
+    }
+
+    /// What takes the answer to a shown request back to core. The cast's
+    /// command waits for the person from when the request is shown until
+    /// `send`, and doesn't count meanwhile (`UnansweredCommand`), so that a
+    /// test's settle ends with the sheet open and then waits for what the
+    /// person's answer does.
+    private struct CodeReply {
+        private let answer: CheckedContinuation<BridgeAirPlayCodeAnswer, Never>
+        #if DEBUG
+            /// The command of the cast that asked.
+            private let command = UnansweredCommand.current
+        #endif
+
+        init(_ answer: CheckedContinuation<BridgeAirPlayCodeAnswer, Never>) {
+            self.answer = answer
+            #if DEBUG
+                command?.changeWaits(by: 1)
+            #endif
+        }
+
+        func send(_ value: BridgeAirPlayCodeAnswer) {
+            #if DEBUG
+                command?.changeWaits(by: -1)
+            #endif
+            answer.resume(returning: value)
         }
     }
 
@@ -154,12 +178,14 @@ public final class CastStart {
         // the end of the channel this start reads its requests from.
         let (asks, asker) = AsyncStream.makeStream(of: CodeAsk.self)
         let prompt = CastCodePrompt(asks: asker)
-        let showing = Task {
-            for await ask in asks {
-                take(ask, receiver: receiver, attempt: attempt)
-            }
-        }
         task.replace(counting: commandCount) { [self] in
+            // Made inside the cast's command, so that the command `take`
+            // shows a request in is the one that waits for the person.
+            let showing = Task {
+                for await ask in asks {
+                    take(ask, receiver: receiver, attempt: attempt)
+                }
+            }
             let outcome: Result<Void, any Error>
             do {
                 try await cast.castTo(receiver.id, prompt)
@@ -180,9 +206,9 @@ public final class CastStart {
     /// Hand core the code the person entered in the open sheet. The sheet
     /// shows Pairing… until core asks again or the cast ends.
     public func pair(code entered: String) {
-        guard case .asking(let asked, let answer) = code else { return }
+        guard case .asking(let asked, let reply) = code else { return }
         code = .pairing(asked)
-        answer.resume(returning: .entered(code: entered))
+        reply.send(.entered(code: entered))
     }
 
     /// The person cancelled the open sheet: close it and call off the cast
@@ -213,11 +239,11 @@ public final class CastStart {
                 return
             }
             if case .asking(_, let unanswered) = code {
-                unanswered.resume(returning: .cancelled)
+                unanswered.send(.cancelled)
             }
             code = .asking(
                 Asked(receiver: receiver, request: request, attempt: attempt),
-                answer: answer
+                reply: CodeReply(answer)
             )
         case .ownerDeciding(let deciding):
             // A cast another start replaced tells nothing more.
@@ -234,8 +260,8 @@ public final class CastStart {
         guard let open = code else { return }
         if let attempt, open.asked.attempt != attempt { return }
         code = nil
-        if case .asking(_, let answer) = open {
-            answer.resume(returning: .cancelled)
+        if case .asking(_, let reply) = open {
+            reply.send(.cancelled)
         }
     }
 
