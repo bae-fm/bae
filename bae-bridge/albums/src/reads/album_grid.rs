@@ -4,11 +4,11 @@
 use crate::types::{
     BridgeAlbum, BridgeAlbumPlace, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
-use bae_bridge_shared::lists::values::{MarkedWindow, RowsBefore};
+use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_bridge_shared::reads::album_card::{album_of, AlbumGridCard};
 use bae_bridge_shared::BridgeAlbumAppearance;
 use bae_store::list_windows::OrderKey;
-use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store};
+use bae_store::{DbError, ListPage, ListWindow, ReadContext, Store};
 use std::collections::BTreeSet;
 
 mod key_reads;
@@ -24,7 +24,7 @@ mod window_reads;
 pub use list::AlbumWindowRead;
 use list::{
     album_key_at_on, album_page_read, album_tracks_in_order_on, album_window_of, album_window_read,
-    albums_before_read, subscribe_album_counts, subscribe_sections, unshown_albums_read,
+    subscribe_album_counts, subscribe_sections, unshown_albums_read,
 };
 use order::AlbumOrder;
 pub use place::{album_ids_between, subscribe_album_place, AlbumCard};
@@ -118,21 +118,6 @@ pub fn subscribe_album_count(
     group_by_artist: bool,
 ) -> coven::LiveQuery<AlbumCounts, DbError> {
     subscribe_album_counts(store, group_by_artist)
-}
-
-/// Follow how many rows of the album grid come before the row at a key, and
-/// grouped by artist before its artist's group, counts over index ranges; a
-/// new key changes this query's request instead of opening another query.
-pub fn subscribe_album_position(
-    store: &Store,
-    sort: &[BridgeSortCriterion],
-    group_by_artist: bool,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, RowsBefore, DbError> {
-    let order = AlbumOrder::new(sort, group_by_artist);
-    store
-        .subscribe_reconfigurable(initial, move |key| albums_before_read(&order, key))
-        .process(|_, before| exactly_one::<coven::ReadAs<RowsBefore>, _>(before))
 }
 
 /// The key of the row at `position` of the album grid, or of its last row

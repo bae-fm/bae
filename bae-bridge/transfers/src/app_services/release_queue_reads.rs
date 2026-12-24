@@ -4,7 +4,7 @@
 //! entries are in each phase; and how far the active entry has got, which
 //! travels apart, keyed by release.
 
-use super::list_reads::{list_position, list_reads, list_rows, list_window};
+use super::list_reads::{list_reads, list_rows, list_window};
 use super::*;
 
 impl TransfersServices {
@@ -13,7 +13,6 @@ impl TransfersServices {
         list_reads(
             self,
             |services, window| services.subscribe_download_window(window),
-            |services, key| services.subscribe_download_position(key),
             |services, position| async move {
                 crate::reads::download_queue::download_key_at(services.library.store(), position)
                     .await
@@ -48,17 +47,6 @@ impl TransfersServices {
         list_rows(
             self.library.manager(),
             crate::reads::download_queue::subscribe_download_row_count(self.library.store()),
-        )
-    }
-
-    /// How many downloads come before the row at `key`.
-    pub fn subscribe_download_position(
-        &self,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::download_queue::subscribe_download_position(self.library.store(), key),
         )
     }
 

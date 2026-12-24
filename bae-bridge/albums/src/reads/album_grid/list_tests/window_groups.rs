@@ -3,7 +3,7 @@
 
 use super::*;
 use bae_bridge_album_grid::BridgeAlbumGridWindowGroup;
-use bae_bridge_shared::lists::values::RowsBefore;
+use bae_store::list_windows::RowsBefore;
 
 fn by_artist(direction: BridgeSortDirection) -> [BridgeSortCriterion; 1] {
     [BridgeSortCriterion { field: BridgeSortField::Artist, direction }]
@@ -19,28 +19,14 @@ async fn read_of(db: &Store, sort: &[BridgeSortCriterion], window: ListWindow) -
         .unwrap()
 }
 
-/// What the position's live query of the grouped grid first delivers for
-/// `key`.
-async fn before(db: &Store, sort: &[BridgeSortCriterion], key: OrderKey) -> RowsBefore {
-    subscribe_album_position(db, sort, true, key)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap()
-}
-
-/// The groups of `window`, placed by the position of its key.
+/// The groups of `window`, placed by the rows its read counted before it.
 async fn groups_of(
     db: &Store,
     sort: &[BridgeSortCriterion],
     window: ListWindow,
 ) -> Vec<BridgeAlbumGridWindowGroup> {
-    let before = match window.from.clone() {
-        None => RowsBefore { row: 0, group: 0 },
-        Some(key) => before(db, sort, key).await,
-    };
-    read_of(db, sort, window).await.groups.listed(before)
+    let read = read_of(db, sort, window).await;
+    read.groups.listed(read.read.before)
 }
 
 /// The groups of `sections` as a window's rows name them.

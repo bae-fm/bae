@@ -5,7 +5,7 @@
 use super::*;
 use crate::track_lists::track_ids;
 use bae_members::profiles::fragments::ProfileRow;
-use bae_store::list_windows::{sql_bound, Keyed, SortValue};
+use bae_store::list_windows::{sql_bound, window_with_start, Keyed, SortValue, WindowWithStart};
 use bae_store::statement_optional;
 
 /// One play as History lists it.
@@ -338,10 +338,20 @@ fn listed_play(
     Ok((row, key_of(play.started_at, play.id)))
 }
 
-/// The read of History's `window` under `filter`: its plays from the window's
-/// key on, or from its newest play for a window from the top, each with its
-/// key.
+/// The read of History's `window` under `filter`: its plays, and how many
+/// plays come before its key.
 fn history_window_read(
+    filter: &HistoryFilter,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<ListedPlay>>, DbError> {
+    let plays = history_plays_read(filter, window)?;
+    window_with_start(window, plays, |key| history_rows_before_read(filter, key))
+}
+
+/// The read of the plays in History's `window` under `filter`: from the
+/// window's key on, or from its newest play for a window from the top, each
+/// with its key.
+fn history_plays_read(
     filter: &HistoryFilter,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<ListedPlay>, DbError> {
@@ -459,7 +469,8 @@ impl LibraryViews {
     }
 
     /// Follow one window of History's plays under `filter`: a range of its
-    /// order, which coven reruns for a write inside it alone.
+    /// order with the position of its first play, which coven reruns for a
+    /// write inside the range or before it.
     pub fn subscribe_history_window(
         &self,
         filter: HistoryFilter,
@@ -468,10 +479,7 @@ impl LibraryViews {
     {
         self.store
             .subscribe_reconfigurable(initial, move |window| history_window_read(&filter, window))
-            .process(|window, plays| {
-                let rows = plays.into_iter().map(listed_play).collect::<Result<_, DbError>>()?;
-                Ok(WindowRead { window: window.clone(), rows })
-            })
+            .process(|window, read| WindowRead::of(window, read, listed_play))
     }
 
     /// Follow how many plays History shows under `filter`, with its menu of
@@ -483,18 +491,6 @@ impl LibraryViews {
         self.store
             .subscribe_row(HistoryTotalsParams { member: filter })
             .process(move |totals| history_count_of(&filter, totals))
-    }
-
-    /// Follow how many plays History shows under `filter` before the row at
-    /// a key; the caller changes the key on the same query.
-    pub fn subscribe_history_position(
-        &self,
-        filter: HistoryFilter,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-        self.store
-            .subscribe_reconfigurable(initial, move |key| history_rows_before_read(&filter, key))
-            .process(|_, before| exactly_one::<coven::ReadAs<u64>, _>(before))
     }
 
     /// The key of the play at `position` of History under `filter`, or of

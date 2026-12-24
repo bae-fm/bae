@@ -1,8 +1,7 @@
 //! The Storage Manager's live reads on [`TransfersServices`]: its list's window,
-//! its count, the position of a key in it, its selection and the transfer
-//! queues are reads of their own.
+//! its count, its selection and the transfer queues are reads of their own.
 
-use super::list_reads::{list_position, list_reads, list_window};
+use super::list_reads::{list_reads, list_window};
 use super::*;
 
 impl TransfersServices {
@@ -15,14 +14,10 @@ impl TransfersServices {
         search: String,
     ) -> crate::lists::ListReads {
         let (window_sort, window_search) = (sort, search.clone());
-        let (position_sort, position_search) = (sort, search.clone());
         list_reads(
             self,
             move |services, window| {
                 services.subscribe_storage_window(&window_sort, filter, &window_search, window)
-            },
-            move |services, key| {
-                services.subscribe_storage_position(&position_sort, filter, &position_search, key)
             },
             move |services, position| {
                 let search = search.clone();
@@ -76,27 +71,6 @@ impl TransfersServices {
                 search,
             )
             .process(|counts| Ok(crate::lists::resolve_storage_count(counts))),
-        )
-    }
-
-    /// How many releases of the Storage Manager list come before the row at
-    /// `key`.
-    pub fn subscribe_storage_position(
-        &self,
-        sort: &crate::types::BridgeStorageSort,
-        filter: crate::types::BridgeStorageFilter,
-        search: &str,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::storage_list::subscribe_storage_position(
-                self.library.store(),
-                sort,
-                filter,
-                search,
-                key,
-            ),
         )
     }
 
@@ -162,7 +136,6 @@ impl TransfersServices {
         list_reads(
             self,
             move |services, window| services.subscribe_phone_release_window(filter, window),
-            move |services, key| services.subscribe_phone_release_position(filter, key),
             move |services, position| async move {
                 crate::reads::phone_releases::phone_release_key_at(
                     services.library.store(),
@@ -207,23 +180,6 @@ impl TransfersServices {
                 filter,
             )
             .process(|counts| Ok(crate::lists::resolve_phone_release_count(counts))),
-        )
-    }
-
-    /// How many releases of the phones' Releases page under `filter` come
-    /// before the row at `key`.
-    pub fn subscribe_phone_release_position(
-        &self,
-        filter: crate::screens::BridgePhoneReleaseFilter,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::phone_releases::subscribe_phone_release_position(
-                self.library.store(),
-                filter,
-                key,
-            ),
         )
     }
 

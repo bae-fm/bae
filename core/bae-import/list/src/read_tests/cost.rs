@@ -6,9 +6,8 @@
 use super::*;
 
 /// The reads of the import list's Found tab at each measured offset, in each
-/// order: a window scrolled to, read from the key at the offset (`scroll`);
-/// and the rows before the key at the offset (`position`), the count the
-/// screen follows to place a window.
+/// order: a window scrolled to, read from the key at the offset with the rows
+/// before the key (`scroll`).
 async fn measure_import_list(db: &Store, n: u64) {
     measure_view(db, n, "import_list", "", String::new(), crate::PendingFilter::All).await;
 }
@@ -38,7 +37,6 @@ async fn measure_view(
             let key = key_at(&import_list, &list, offset).await.expect("the list has rows");
             let range = ListWindow { from: Some(key.clone()), limit: LIMIT };
             let mut scroll = Vec::with_capacity(RUNS);
-            let mut position = Vec::with_capacity(RUNS);
             let mut rows = 0;
             for _ in 0..RUNS {
                 let started = Instant::now();
@@ -49,21 +47,9 @@ async fn measure_view(
                     .rows
                     .len();
                 scroll.push(started.elapsed());
-
-                let started = Instant::now();
-                import_list
-                    .subscribe_import_position(list.clone(), key.clone())
-                    .next_inline()
-                    .await
-                    .unwrap()
-                    .result
-                    .unwrap();
-                position.push(started.elapsed());
             }
-            for (reach, mut runs) in [("scroll", scroll), ("position", position)] {
-                runs.sort();
-                report(name, &order_name, reach, at, offset, n, (runs[RUNS / 2], rows));
-            }
+            scroll.sort();
+            report(name, &order_name, "scroll", at, offset, n, (scroll[RUNS / 2], rows));
         }
     }
 }

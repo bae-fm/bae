@@ -18,18 +18,21 @@
 //! one that reads from a key (`window_reads`), and one with no key that reads
 //! from the order's first row, for a window from the list's top
 //! (`top_reads`). Each statement writes
-//! the order over the list table's own columns, and what coven reruns a window
-//! or a count for depends on the term the sort leads with. Under an ascending
-//! one, only a write on their side of the key reruns them, and a full window
-//! only for a write at or before its last row. coven narrows a WHERE by stored
-//! columns alone, so under a descending count, whose column is generated, a
-//! write before a window's start reruns it too, and any write reruns the
-//! count. Under the name descending, whose generated column is in a collation
-//! of its own, coven narrows neither bound, so any write to the list reruns
-//! them. No index covers the terms after the first, so SQLite sorts the rows
-//! that tie on the first term, and a window reads all of them: few when the
-//! sort leads with the name, and every composer with one count when it leads
-//! with a count.
+//! the order over the list table's own columns.
+//!
+//! A window's live query reads the window's rows and, for a window that starts
+//! at a key, counts the rows before the key, and coven reruns both statements
+//! for a write that either one reads. What each reads depends on the term the
+//! sort leads with. Under an ascending one, each reads its own side of the key,
+//! and a full window's rows only up to its last row. coven narrows a WHERE by
+//! stored columns alone, so under a descending count, whose column is
+//! generated, the rows' statement reads the rows before the window's start too,
+//! and the count reads the whole list. Under the name descending, whose
+//! generated column is in a collation of its own, coven narrows neither bound,
+//! so any write to the list reruns a window's query. No index covers the terms
+//! after the first, so SQLite sorts the rows that tie on the first term, and a
+//! window reads all of them: few when the sort leads with the name, and every
+//! composer with one count when it leads with a count.
 
 use super::top_reads::{
     ComposerTopByNameDescendingParams, ComposerTopByNameParams,
@@ -44,7 +47,9 @@ use super::window_reads::{
 use super::*;
 use crate::reads::list_sort::{ListSort, ListSortField};
 use bae_bridge_shared::reads::person_rows::ComposerRow;
-use bae_store::list_windows::{key, key_values, sql_bound, SortValue};
+use bae_store::list_windows::{
+    key, key_values, sql_bound, window_with_start, RowsWithStart, SortValue, WindowWithStart,
+};
 use bae_store::statement_optional;
 
 impl ListSortField for BridgeComposerSortField {
@@ -204,7 +209,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -230,7 +235,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -256,7 +261,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -282,7 +287,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -308,7 +313,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -334,7 +339,7 @@ coven::read!(
         key_5: SortValue,
         key_name: SortValue,
         key_id: String
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::fragments::ComposerListing AS listing
@@ -575,21 +580,27 @@ pub(crate) fn composer_window_on(
     composer_window_of(window, sql.reads(&composer_window_read(sort, window)?)?)
 }
 
-/// The composer list's `window` from the rows its read returned.
+/// The composer list's `window` from what its read returned.
 pub(crate) fn composer_window_of(
     window: &ListWindow,
-    rows: Vec<bae_store::list_windows::Keyed<ComposerRow>>,
+    read: RowsWithStart<bae_store::list_windows::Keyed<ComposerRow>>,
 ) -> Result<WindowRead<BridgeComposerSummary>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(shown, key)| Ok((shown.record()?, key)))
-        .collect::<Result<_, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))
 }
 
-/// The read of the composer list's `window` under `sort`, each row with its
-/// key.
+/// The read of the composer list's `window` under `sort`: its rows, and how
+/// many composers come before its key.
 pub(crate) fn composer_window_read(
+    sort: &ListSort<BridgeComposerSortField, 3>,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<bae_store::list_windows::Keyed<ComposerRow>>>, DbError> {
+    let rows = composer_rows_read(sort, window)?;
+    window_with_start(window, rows, |key| composers_before_read(sort, key))
+}
+
+/// The read of the composer list's rows in `window` under `sort`, each row
+/// with its key.
+fn composer_rows_read(
     sort: &ListSort<BridgeComposerSortField, 3>,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<bae_store::list_windows::Keyed<ComposerRow>>, DbError> {
@@ -728,17 +739,14 @@ pub(crate) fn composers_before_on(
     sort: &ListSort<BridgeComposerSortField, 3>,
     at: &OrderKey,
 ) -> Result<u64, DbError> {
-    bae_store::query::to_u64(
-        exactly_one::<coven::ReadAs<i64>, _>(sql.reads(&composers_before_read(sort, at)?)?)?,
-        "a count",
-    )
+    bae_store::exactly_one::<coven::ReadAs<u64>, _>(sql.reads(&composers_before_read(sort, at)?)?)
 }
 
 /// The read of how many composers come before the row at `at` under `sort`.
 pub(crate) fn composers_before_read(
     sort: &ListSort<BridgeComposerSortField, 3>,
     at: &OrderKey,
-) -> Result<coven::ReadAs<i64>, DbError> {
+) -> Result<coven::ReadAs<u64>, DbError> {
     let ([key_1, key_2, key_3, key_4, key_5], key_name, key_id) = key_values(at)?;
     macro_rules! entries {
         ($params:ident) => {{

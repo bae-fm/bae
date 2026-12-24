@@ -266,11 +266,11 @@ async fn history_lists_plays_newest_first_under_their_days() {
     library.manager().close().await.unwrap();
 }
 
-/// A window holds its limit of plays from its key on, `history_key_at` returns
-/// the key of the play at a position, or of the last one past the end, and a
-/// key's position is the number of plays before it. A play begun before a full
-/// window's last one reruns neither that window nor the position of its key; a
-/// play begun after them reruns both.
+/// A window holds its limit of plays from its key on and starts at the number
+/// of plays before the key, and `history_key_at` returns the key of the play at
+/// a position, or of the last one past the end. A play begun before the last
+/// one of a full window reruns neither the window from the top nor one from a
+/// key; a play begun after those they hold reruns both.
 #[tokio::test]
 async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     let directory = bae_util::test_files::TestFolder::new();
@@ -324,8 +324,7 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
         let shown: Vec<_> = read.rows.iter().map(|(row, _key)| row.id).collect();
         assert_eq!(shown, newest_first[1..3].to_vec(), "{filter:?}");
         assert_eq!(read.rows[0].1, second);
-        let mut position = views.subscribe_history_position(filter, second);
-        assert_eq!(position.next_inline().await.expect("open").result.unwrap(), 1);
+        assert_eq!(read.before.row, 1, "{filter:?}");
         let last = views.history_key_at(filter, 4).await.unwrap();
         assert_eq!(views.history_key_at(filter, 99).await.unwrap(), last);
     }
@@ -335,17 +334,20 @@ async fn a_history_window_reads_from_its_key_and_reruns_for_its_own_plays() {
     for (round, filter) in [None, Some(person.id)].into_iter().enumerate() {
         let second = views.history_key_at(filter, 1).await.unwrap().expect("a play at 1");
         let mut window = views.subscribe_history_window(filter, bae_store::ListWindow::top(2));
-        let mut position = views.subscribe_history_position(filter, second);
+        let mut keyed = views.subscribe_history_window(
+            filter,
+            bae_store::ListWindow { from: Some(second), limit: 2 },
+        );
         window.next_inline().await.expect("open").result.unwrap();
-        position.next_inline().await.expect("open").result.unwrap();
+        keyed.next_inline().await.expect("open").result.unwrap();
 
         record(1 + round as u8).await;
         assert!(!window.is_marked_for_rerun(), "{filter:?}");
-        assert!(!position.is_marked_for_rerun(), "{filter:?}");
+        assert!(!keyed.is_marked_for_rerun(), "{filter:?}");
 
         record(20 + round as u8).await;
         assert!(window.is_marked_for_rerun(), "{filter:?}");
-        assert!(position.is_marked_for_rerun(), "{filter:?}");
+        assert!(keyed.is_marked_for_rerun(), "{filter:?}");
     }
     library.manager().close().await.unwrap();
 }

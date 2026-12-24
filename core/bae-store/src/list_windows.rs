@@ -1,8 +1,9 @@
 //! A paged list's window and pages. A list's screen reads one window of it:
-//! the rows from one key of the list's order on, at most a limit of them.
-//! Each list reads its window, the rows before a key and the key at a
-//! position with generated statements of its own; these types say what such a
-//! read is asked for and what it answers.
+//! the rows from one key of the list's order on, at most a limit of them, with
+//! the position of the first. Each list reads its window, the rows before a
+//! key and the key at a position with generated statements of its own; these
+//! types say what such a read is asked for and what it answers, and pair a
+//! window's rows with the count that says where they start.
 
 /// Which way a list runs its order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,7 +13,7 @@ pub enum SortDirection {
 }
 
 /// One sort value of a row: what an order term evaluates to for it.
-use crate::DbError;
+use crate::{exactly_one, DbError};
 pub use rusqlite::types::Value as SortValue;
 
 /// The values a row has for its list's order terms, which say where it sits.
@@ -93,18 +94,76 @@ impl ListWindow {
     }
 }
 
+/// How many rows of a list come before a row, and before the row's group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowsBefore {
+    /// The rows before the row.
+    pub row: u64,
+    /// The rows before the row's group: 0 in a list with no groups, which is
+    /// one group.
+    pub group: u64,
+}
+
+/// The rows before a row of a list with no groups, after `row` rows.
+impl From<u64> for RowsBefore {
+    fn from(row: u64) -> Self {
+        Self { row, group: 0 }
+    }
+}
+
 /// A window as one read found it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowRead<R> {
     /// The request this answers, so a screen that has replaced it drops the
     /// value.
     pub window: ListWindow,
+    /// The rows before the window's first row, which is that row's position,
+    /// and before the group of the window's key: none for a window from the
+    /// top.
+    pub before: RowsBefore,
     /// The window's rows in the list's order, each with its key, from which
     /// the list's screen moves the window to a row it holds.
     pub rows: Vec<Keyed<R>>,
 }
 
+/// What a list's live query reads for a window, on one snapshot: the window's
+/// rows, `Rows`, and, for a window that starts at a key, the count of the
+/// list's rows that come before the key, `Before`: the number of them, or the
+/// [`RowsBefore`] of a list with groups.
+pub type WindowWithStart<Rows, Before = u64> =
+    coven::Both<Rows, coven::Maybe<OrderKey, coven::ReadAs<Before>>>;
+
+/// What a [`WindowWithStart`] whose rows are `R` returns.
+pub type RowsWithStart<R, Before = u64> = (Vec<R>, Option<(OrderKey, Vec<Before>)>);
+
+/// The read of `window`: `rows`, the read of its rows, with `rows_before`,
+/// the read of how many rows come before its key. A window from the top has
+/// no key and counts nothing.
+pub fn window_with_start<Rows, Before>(
+    window: &ListWindow,
+    rows: Rows,
+    rows_before: impl FnOnce(&OrderKey) -> Result<coven::ReadAs<Before>, DbError>,
+) -> Result<WindowWithStart<Rows, Before>, DbError> {
+    Ok(coven::Both(rows, coven::Maybe::try_new(window.from.clone(), rows_before)?))
+}
+
 impl<R> WindowRead<R> {
+    /// The window `window` from what its [`WindowWithStart`] returned, each
+    /// row made a keyed row of the list by `keyed`, or the first error it
+    /// gives.
+    pub fn of<Row, Before: Into<RowsBefore>>(
+        window: &ListWindow,
+        (rows, rows_before): RowsWithStart<Row, Before>,
+        keyed: impl FnMut(Row) -> Result<Keyed<R>, DbError>,
+    ) -> Result<Self, DbError> {
+        let before = match rows_before {
+            Some((_, counted)) => exactly_one::<coven::ReadAs<Before>, _>(counted)?.into(),
+            None => RowsBefore::from(0),
+        };
+        let rows = rows.into_iter().map(keyed).collect::<Result<_, _>>()?;
+        Ok(Self { window: window.clone(), before, rows })
+    }
+
     /// The window with each row made into another by `convert`, or the first
     /// error it gives.
     pub fn try_map_rows<Other, E>(
@@ -113,6 +172,7 @@ impl<R> WindowRead<R> {
     ) -> Result<WindowRead<Other>, E> {
         Ok(WindowRead {
             window: self.window,
+            before: self.before,
             rows: self
                 .rows
                 .into_iter()

@@ -4,14 +4,13 @@ use crate::types::{BridgeArtistSortCriterion, BridgeArtistSortField};
 use bae_bridge_shared::{BridgeArtistSummary, BridgeSortDirection};
 use bae_store::list_windows::OrderKey;
 use bae_store::query::to_u64;
-use bae_store::{exactly_one, DbError, ListWindow, ReadContext, Store, WindowRead};
+use bae_store::{DbError, ListWindow, ReadContext, Store, WindowRead};
 
 pub(super) mod list;
 #[cfg(test)]
 use list::artist_window_on;
 use list::{
-    artist_key_at_on, artist_sort, artist_window_of, artist_window_read, artists_before_read,
-    ArtistListLengthParams,
+    artist_key_at_on, artist_sort, artist_window_of, artist_window_read, ArtistListLengthParams,
 };
 
 /// Follow one window of the artist list under `sort`: the rows from a key of
@@ -31,19 +30,6 @@ pub fn subscribe_artist_window(
 /// from the windows, because every artist added or removed changes it.
 pub fn subscribe_artist_count(store: &Store) -> coven::LiveQuery<u64, DbError> {
     store.subscribe_row(ArtistListLengthParams {}).process(|row| to_u64(row.entries, "a count"))
-}
-
-/// Follow how many artists come before the row at a key; the caller changes
-/// the key on the same query.
-pub fn subscribe_artist_position(
-    store: &Store,
-    sort: &[BridgeArtistSortCriterion],
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let sort = artist_sort(sort);
-    store
-        .subscribe_reconfigurable(initial, move |key| artists_before_read(&sort, key))
-        .process(|_, entries| to_u64(exactly_one::<coven::ReadAs<i64>, _>(entries)?, "a count"))
 }
 
 /// The key of the artist at `position`, or of the last one when the list ends

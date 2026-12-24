@@ -9195,32 +9195,33 @@ another while one of them moves can leave it moving at the earlier speed until
 it starts again.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
-page, the download queue, the Storage manager, the phones' Releases page, an
-artist picker's search, the merge finder, the queue's upcoming tracks and the
-import list each sort by terms that end with a unique one, so every row has one
-place. A list shows a placeholder at each
-place whose row it hasn't read yet. When rows come or go above the rows on
-screen, the list keeps the top row on screen where it was. When another order,
-a reopen or a jump changes the list, the list keeps drawing the rows it has
-until the new rows arrive, so the screen never empties. A list that replaces
-another opens with the screen size of the one it replaces, so the swap happens
-once the new rows fill the screen and no frame shows placeholder rows. §2.1
-(*How the album grid moves*) states how the album grid on macOS keeps its place
-as its rows change. On Windows and Linux the laid-out rows set the window's
-visible range, including partially visible rows: the album grid's range is the
-positions of its cards in view, and counts no artist heading or open album. A
-jump requests the target's
-page and keeps that request while the target is still in range and its row
-has yet to arrive. The list keeps the top row's identity and offset when rows
-shift above it. If the row disappears, the list uses the current position.
-The import list's headers and broken folders keep their positions instead (§3.2).
-Before the artists or composers list has counted its rows, it asks for the rows
-that cover its view at the scroll it keeps, and one more. It builds only the
-rows in view, and laying a row out to measure the rows asks for no picture. On
-Windows and Linux, an artists or composers list that comes back into view opens
-on the row it left at its top, though rows came or went above that row
-meanwhile. When the person changes the list's sort order, the list keeps its
-scroll offset and follows no row.
+page, the sections of a person's page, the download queue, the Storage manager,
+the phones' Releases page, an artist picker's search, the merge finder, the
+queue's upcoming tracks, History and the import list each sort by terms that
+end with a unique one, so every row has one place. A list reads its rows and
+the place of the first of them from one state of the library, so a change that
+moves rows and adds or removes others shows in one step. A list shows a
+placeholder at each place whose row it hasn't read yet. When rows come or go
+above the rows on screen, the list keeps the top row on screen where it was.
+When another order, a reopen or a jump changes the list, the list keeps drawing
+the rows it has until the new rows arrive, so the screen never empties. A list
+that replaces another opens with the screen size of the one it replaces, so the
+swap happens once the new rows fill the screen and no frame shows placeholder
+rows. §2.1 (*How the album grid moves*) states how the album grid on macOS
+keeps its place as its rows change. On Windows and Linux the laid-out rows set
+the window's visible range, including partially visible rows: the album grid's
+range is the positions of its cards in view, and counts no artist heading or
+open album. A jump requests the target's page and keeps that request while the
+target is still in range and its row has yet to arrive. The list keeps the top
+row's identity and offset when rows shift above it. If the row disappears, the
+list uses the current position. The import list's headers and broken folders
+keep their positions instead (§3.2). Before the artists or composers list has
+counted its rows, it asks for the rows that cover its view at the scroll it
+keeps, and one more. It builds only the rows in view, and laying a row out to
+measure the rows asks for no picture. On Windows and Linux, an artists or
+composers list that comes back into view opens on the row it left at its top,
+though rows came or went above that row meanwhile. When the person changes the
+list's sort order, the list keeps its scroll offset and follows no row.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
@@ -9850,7 +9851,7 @@ composition root work.
 | bae-audio-http | shared | a track's audio and a library image served over HTTP: a stored file's bytes with byte ranges, a track's stream converted to MP3, Opus or WAV on the way, and an image in its format, each from values its caller passes in (bae-types' resolved track audio and library image) and with no dependency on bae-records, which Subsonic's `stream` and `getCoverArt` and the cast session's server each call under their own URLs and credentials |
 | bae-preferences | domain | this device's preferences for a library: the `preferences` row and its save presets, the values they hold, the fragments other crates read the row and the presets through, which catalogs a lookup asks, the setters that write each preference, with the transfer concurrency they accept, and the MCP and Subsonic servers' secrets in this device's keychain |
 | bae-transfers | domain | the library's transfers: `Transfers`, which moves a selection's releases to the cloud, pins and unpins them, moves them to this device, exports and saves them, and runs the transfer queues: the download queue that keeps releases on this device or makes them local and the export and save queue, each worked through one release at a time, paused, cancelled and retried, their entries as this device's tables hold them, each ended in the write that does its work; the save encoder that writes each track in a preset's format with its tags; and the rule that says which storage actions a release offers, and the fast values of the transfers' progress: how far each file being sent or downloaded has got, and how far and how fast each release being sent goes |
-| bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, beside generated statements that count the rows before a key and read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
+| bae-store | shared | the library's store over coven, with no table: the `Store` every read, write and live query runs through, the coven calls bae makes on a library (storage setup, sync, keys, files, pins, uploads, invites, restore codes), the contexts every read, write, bulk write and schema hook runs in, which run only the statements bae's build generated (`read!`, `write!`, `fragment!`) and coven's write steps by name and take no SQL text, so that no other crate runs SQL text on the library (owner-construction-check.toml's SQL text capability refuses a SQL text call, a coven SQL context or a hand-written statement type in every crate but bae-store, tests included; the playback queue benchmark runs SQL text on its own SQLite file, which is no library), the schema's shape (each crate's parts, run in crate order as one migration, each part with the fingerprint bae's build made of it, which coven checks at open; bae-store's own part is the view of its fragment, and it creates no table) and the SQL functions and collation the parts declare, the generated `read!` statements it runs by their type in a one-shot read, a write or a live query, each with the footprint bae's build compiled for it so that no read builds one as it runs, checking that a read returns the number of rows its caller expects, live queries of two such statements, which a request becomes and which read one snapshot, the generated `write!` statements it runs by their type in a write, a bulk write or a before-commit function coven runs at the end of a write, each returning how many rows it changed, or the rows its RETURNING gives, checking that there is exactly one, or at most one, where its caller expects that, the types of list windows (each the rows from one key of a list's order on, at most a limit of them, which each list reads with a generated statement that starts at that key, in its sort's index where the list keeps an index for the sort, or, for a window from the list's top, which has no key, with a generated statement of its own that reads from the order's first row, each with the position of its first row, which a second generated statement counts on the same snapshot as the rows, beside generated statements that read the key at a position) and of list pages (each at most a limit of rows from a position in the order on), what a reader of a release file asks of the library that owns it, the file's stream and the other device that alone holds one that this device can't read (`ReleaseFileSource`, which bae-records implements), the cancellable live queries a surface pulls values from and the live reads over them, whose request the caller changes on the same query, each request saying whether a read that finished after it was replaced still answers the request now set (a read of another window or of another id does not), what each live read has yet to deliver to a screen, which a save waits for (below), what a failed database call met (busy, damaged or refused), and the names a person enters |
 | bae-records | domain | the library's records and where each release's files are: artists, albums, releases, tracks, works and labels with their files, an artist's kept pictures resized to the stored picture, the requested deletion of an album or release, the rules that resolve credits and labels and merge identities, the row writers an import and an edit call inside their own writes, the album a change of a release's records files it under, release storage, the reads of a library image's bytes, and the language this device orders names in, with the `Records` owner over them |
 | bae-members | domain | the library's members and each person's own data: who is in the library and on which devices, pairing a new device with its restore code, removing a device and confirming it cut off, cancelling an invite and where an open invite stands, the admin changes this device asked for, profiles with their avatars resized to the stored picture, plays, ratings and playlists with the position ids of their entries, with the `Membership` and `Profiles` owners |
 | bae-sync-status | domain | the sync status as the Sync page and the Activity panel show it: coven's sync state, the release file its failure is about, what a retry would do, why this device's last start failed and where its storage setup stands, the calls that set storage up on S3, an account provider or iCloud, and the check of a new S3 key, with the `SyncStatus` owner |
@@ -9950,8 +9951,8 @@ A save is a call of the apps' interface that writes the library's rows, a play
 included. A save's call returns to the app once each screen read that has yet to
 deliver a change committed before the save's work ended has delivered it: the
 app has taken the new result and has asked the read for the next one. A screen
-read is a live read that the app pulls, or the window or position read of a long
-list's view. So a control that holds the person's choice until the call returns
+read is a live read that the app pulls, or the window read of a long list's
+view. So a control that holds the person's choice until the call returns
 draws the new value as it lets go. A save does not wait for a screen read whose
 first run has not begun: that run reads what is committed, and the screen shows
 no row of the read yet. A save that fails waits the same way, since part of its

@@ -12,10 +12,10 @@ use bae_bridge_shared::reads::work_rows::{ListedTrackRow, ListedWork};
 use bae_records::records::browse_fragments::{
     AlbumRecord, PersonRecord, ReleaseRoleCredit, TrackRoleCredit,
 };
-use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
+use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
 use bae_store::{
-    exactly_one, statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
+    statement_optional, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead,
 };
 
 /// Which rows of a composer's page a read lists: the whole page, or its
@@ -197,7 +197,7 @@ coven::read!(
         order_key_6: SortValue,
         order_key_7: SortValue,
         order_key_8: SortValue
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_views::composer_detail::ComposerPageListing AS listing
@@ -247,9 +247,22 @@ fn page_key_values(key: &OrderKey) -> Result<[SortValue; 9], DbError> {
     key.values_array().ok_or_else(|| DbError::unreadable("a composer page key", key.values().len()))
 }
 
-/// The read of the `window` of `person_id`'s page, each row with its key: from
-/// the page's first row for a window from its top, else from the window's key.
+/// The read of the `window` of `person_id`'s page: its rows, and how many of
+/// the page's rows come before its key.
 fn window_read<Entry: 'static>(
+    person_id: &str,
+    parts: PageParts,
+    window: &ListWindow,
+    entry: fn(ComposerPageEntry) -> Entry,
+) -> Result<WindowWithStart<coven::ReadAs<(Entry, OrderKey)>>, DbError> {
+    let rows = window_rows_read(person_id, parts, window, entry)?;
+    window_with_start(window, rows, |key| rows_before_read(person_id, parts, key))
+}
+
+/// The read of the rows in `window` of `person_id`'s page, each with its key:
+/// from the page's first row for a window from its top, else from the
+/// window's key.
+fn window_rows_read<Entry: 'static>(
     person_id: &str,
     parts: PageParts,
     window: &ListWindow,
@@ -305,7 +318,7 @@ fn rows_before_read(
     person_id: &str,
     parts: PageParts,
     key: &OrderKey,
-) -> Result<ComposerPageRowsBeforeParams, DbError> {
+) -> Result<coven::ReadAs<u64>, DbError> {
     let [order_key_0, order_key_1, order_key_2, order_key_3, order_key_4, order_key_5, order_key_6, order_key_7, order_key_8] =
         page_key_values(key)?;
     let statement = ComposerPageRowsBeforeParams {
@@ -321,7 +334,7 @@ fn rows_before_read(
         order_key_7,
         order_key_8,
     };
-    Ok(statement)
+    Ok(coven::ReadAs::new(statement, |row| row.entries))
 }
 
 /// The key of the row at `position` of `person_id`'s page, or of its last row.
@@ -471,7 +484,7 @@ pub fn subscribe_composer_page_window(
         .subscribe_reconfigurable(initial, move |window| {
             window_read(&person_id, PageParts::Whole, window, std::convert::identity)
         })
-        .process(|window, rows| WindowRead { window: window.clone(), rows }.try_map_rows(page_row))
+        .process(|window, read| WindowRead::of(window, read, Ok)?.try_map_rows(page_row))
 }
 
 /// Follow one window of the *Works* section of `person_id`'s page: the rows at
@@ -486,8 +499,8 @@ pub(crate) fn subscribe_person_works_window(
         .subscribe_reconfigurable(initial, move |window| {
             window_read(&person_id, PageParts::WorksOnly, window, ComposerWorkEntry::from_page)
         })
-        .process(|window, rows| {
-            WindowRead { window: window.clone(), rows }.try_map_rows(ComposerWorkEntry::row)
+        .process(|window, read| {
+            WindowRead::of(window, read, Ok)?.try_map_rows(ComposerWorkEntry::row)
         })
 }
 
@@ -525,23 +538,6 @@ pub(crate) fn subscribe_composer_page_length(
                 rows: to_u64(row.entries, "a count")?,
                 works: to_u64(row.works, "a count")?,
             })
-        })
-}
-
-/// Follow how many rows of `person_id`'s page come before the row at a key;
-/// the caller changes the key on the same query.
-pub(crate) fn subscribe_composer_page_position(
-    store: &Store,
-    person_id: &str,
-    parts: PageParts,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let person_id = person_id.to_string();
-    store
-        .subscribe_reconfigurable(initial, move |key| rows_before_read(&person_id, parts, key))
-        .process(|_, rows| {
-            let entries = exactly_one::<ComposerPageRowsBeforeParams, _>(rows)?.entries;
-            to_u64(entries, "a count")
         })
 }
 

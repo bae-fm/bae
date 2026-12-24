@@ -1,5 +1,5 @@
-//! A window of the list, loaded whole in one statement: the compiled read of
-//! the list's order, which joins the placement's two sides from the window's
+//! A window of the list, its rows loaded whole in one statement: the compiled
+//! read of the list's order, which joins the placement's two sides from the window's
 //! first key on (`window_reads`), or from the order's first row for a window
 //! from the list's top (`top_reads`), and reads what each item's row shows beside
 //! its placement through the placement's row fragments (`row_fragments`), so
@@ -18,7 +18,7 @@
 //! Each member of a group reads its group's header beside its own row, and
 //! whether the list shows no member of the group after it.
 
-use super::list_items::{key_of, key_values, keyed_params, Item, ListBinding};
+use super::list_items::{key_of, key_values, keyed_params, Item, ListBinding, PositionStatement};
 use super::listed::{ListedColumns, PlacementColumns};
 use super::row_columns::{self, ReleaseColumns, ShownColumns};
 use super::top_reads::*;
@@ -36,7 +36,9 @@ use bae_import_base::ReleaseLink;
 use bae_import_tables::import_state::{claimed_records_of_json, StoredReleaseLink};
 use bae_import_tables::release_groupings::block_of;
 use bae_records::UploadProgress;
-use bae_store::list_windows::{OrderKey, WindowRead};
+use bae_store::list_windows::{
+    window_with_start, OrderKey, RowsWithStart, WindowRead, WindowWithStart,
+};
 use bae_store::ListWindow;
 use bae_types::credits::CreditLine;
 
@@ -85,9 +87,10 @@ pub(super) struct StoredRelease {
     row: String,
 }
 
-/// Reads the window `window` of the list `request` shows in one statement: the
-/// items of its range, each with its key, and each member of a group with its
-/// group's header.
+/// Reads the window `window` of the list `request` shows: the items of its
+/// range in one statement, each with its key, and each member of a group with
+/// its group's header, and, for a window from a key, how many items come
+/// before the key in another.
 #[cfg(any(test, feature = "test-utils"))]
 pub(super) fn read_window(
     sql: &ReadContext<'_>,
@@ -117,17 +120,17 @@ pub(super) enum WindowItemRow {
 pub(super) fn window_read(
     request: &ImportListRequest,
     window: &ListWindow,
-) -> Result<WindowItems, DbError> {
-    Ok(WindowStatement::of(request, window)?.reads())
+) -> Result<WindowWithStart<WindowItems>, DbError> {
+    let items = WindowStatement::of(request, window)?.reads();
+    window_with_start(window, items, |key| Ok(PositionStatement::of(request, key)?.reads()))
 }
 
 /// The window `window` as its read returned it.
 pub(super) fn window_of(
     window: &ListWindow,
-    items: Vec<WindowItemRow>,
+    read: RowsWithStart<WindowItemRow>,
 ) -> Result<WindowRows, DbError> {
-    let rows = items.into_iter().map(WindowItemRow::item).collect::<Result<_, _>>()?;
-    Ok(WindowRows { window: window.clone(), rows })
+    WindowRows::of(window, read, WindowItemRow::item)
 }
 
 /// The columns of one row of a window's read; each order's row type holds

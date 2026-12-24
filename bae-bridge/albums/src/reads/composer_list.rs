@@ -5,7 +5,7 @@ use bae_bridge_shared::reads::person_rows::ComposerRow;
 use bae_bridge_shared::{BridgeComposerSummary, BridgeSortDirection};
 use bae_store::list_windows::OrderKey;
 use bae_store::query::to_u64;
-use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
+use bae_store::{DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
 
 pub(super) mod list;
 mod top_reads;
@@ -14,7 +14,7 @@ mod window_reads;
 use list::composer_page_on;
 use list::{
     composer_key_at_on, composer_page_read, composer_sort, composer_window_of,
-    composer_window_read, composers_before_read, ComposerListLengthParams,
+    composer_window_read, ComposerListLengthParams,
 };
 
 // The composer `artist`, as the composer list shows it; no row for an artist
@@ -58,19 +58,6 @@ pub fn subscribe_composer_page(
 /// from the windows, because every composer added or removed changes it.
 pub fn subscribe_composer_count(store: &Store) -> coven::LiveQuery<u64, DbError> {
     store.subscribe_row(ComposerListLengthParams {}).process(|row| to_u64(row.entries, "a count"))
-}
-
-/// Follow how many composers come before the row at a key; the caller changes
-/// the key on the same query.
-pub fn subscribe_composer_position(
-    store: &Store,
-    sort: &[BridgeComposerSortCriterion],
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let sort = composer_sort(sort);
-    store
-        .subscribe_reconfigurable(initial, move |key| composers_before_read(&sort, key))
-        .process(|_, entries| to_u64(exactly_one::<coven::ReadAs<i64>, _>(entries)?, "a count"))
 }
 
 /// The key of the composer at `position`, or of the last one when the list

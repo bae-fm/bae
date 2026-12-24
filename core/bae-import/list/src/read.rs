@@ -1,24 +1,23 @@
 //! The reads of a list a surface follows, each its own live query over the
 //! surface's request: a window (a range of the list's order, read by its
-//! keys), how many items the list holds, where a key sits in it, Found's
-//! filter entries, and what the selected rows hold and which actions they
-//! offer. coven reruns each when a write changes what it read, so when a scan
-//! writes rows, coven reruns the count and the windows whose ranges hold those
-//! rows, and nothing else.
+//! keys, with how many items come before it), how many items the list holds,
+//! Found's filter entries, and what the selected rows hold and which actions
+//! they offer. coven reruns each when a write changes what it read, so when a
+//! scan writes rows, coven reruns the count and the windows whose ranges hold
+//! those rows or come after them, and nothing else.
 
-use super::list_items::PositionStatement;
 use super::*;
 #[cfg(test)]
 use crate::list::ImportQueueSummary;
 use crate::list::{ImportListCount, ImportWindow};
-use bae_store::list_windows::OrderKey;
 use bae_store::ListWindow;
 
 impl ImportList {
     /// One window of the list `request` shows as a live query whose request
     /// is the window, so moving its bounds reruns it on the same
-    /// subscription. It reads its own range of the list's order, so a write
-    /// reruns it only when the write is in that range.
+    /// subscription. It reads its own range of the list's order and, for a
+    /// window that starts at a key, counts the items before the key, so a
+    /// write reruns it only when the write is in that range or before it.
     pub fn subscribe_import_window(
         &self,
         request: ImportListRequest,
@@ -36,24 +35,6 @@ impl ImportList {
         request: ImportListRequest,
     ) -> coven::LiveQuery<ImportListCount, DbError> {
         summary::subscribe_count(&self.store, request)
-    }
-
-    /// How many items of the list `request` shows sit before the one at a
-    /// key, as a live query whose key the caller changes on the same query.
-    pub fn subscribe_import_position(
-        &self,
-        request: ImportListRequest,
-        initial: OrderKey,
-    ) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-        self.store
-            .subscribe_reconfigurable(initial, move |key| {
-                Ok(PositionStatement::of(&request, key)?.reads())
-            })
-            .process(|_, before| {
-                super::list_items::position_of(bae_store::exactly_one::<PositionStatement, _>(
-                    before,
-                )?)
-            })
     }
 
     /// The watched folders and whether Found has groups, live, for tests.
@@ -109,15 +90,11 @@ impl ImportList {
     pub(super) async fn import_rows_before_for_test(
         &self,
         request: ImportListRequest,
-        key: OrderKey,
+        key: bae_store::list_windows::OrderKey,
     ) -> Result<u64, DbError> {
-        let read = PositionStatement::of(&request, &key)?.reads();
+        let read = super::list_items::PositionStatement::of(&request, &key)?.reads();
         self.store
-            .read(move |sql| {
-                list_items::position_of(bae_store::exactly_one::<coven::ReadAs<i64>, _>(
-                    sql.reads(&read)?,
-                )?)
-            })
+            .read(move |sql| bae_store::exactly_one::<coven::ReadAs<u64>, _>(sql.reads(&read)?))
             .await
     }
 

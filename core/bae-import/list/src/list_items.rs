@@ -313,7 +313,7 @@ coven::read!(
         order_key_11: bae_store::list_windows::SortValue,
         order_key_12: bae_store::list_windows::SortValue,
         order_key_13: bae_store::list_windows::SortValue
-    ) { before: i64 },
+    ) { before: u64 },
     r#"
     SELECT count(*) AS before
     FROM @crate::list_items::NewestFirstItems(
@@ -378,7 +378,7 @@ coven::read!(
         order_key_11: bae_store::list_windows::SortValue,
         order_key_12: bae_store::list_windows::SortValue,
         order_key_13: bae_store::list_windows::SortValue
-    ) { before: i64 },
+    ) { before: u64 },
     r#"
     SELECT count(*) AS before
     FROM @crate::list_items::OldestFirstItems(
@@ -439,7 +439,7 @@ coven::read!(
         order_key_7: bae_store::list_windows::SortValue,
         order_key_8: bae_store::list_windows::SortValue,
         order_key_9: bae_store::list_windows::SortValue
-    ) { before: i64 },
+    ) { before: u64 },
     r#"
     SELECT count(*) AS before
     FROM @crate::list_items::PathAscendingItems(
@@ -489,7 +489,7 @@ coven::read!(
         order_key_7: bae_store::list_windows::SortValue,
         order_key_8: bae_store::list_windows::SortValue,
         order_key_9: bae_store::list_windows::SortValue
-    ) { before: i64 },
+    ) { before: u64 },
     r#"
     SELECT count(*) AS before
     FROM @crate::list_items::PathDescendingItems(
@@ -714,7 +714,7 @@ impl PositionStatement {
     }
 
     /// The read of how many items sit before the statement's key.
-    pub fn reads(self) -> coven::ReadAs<i64> {
+    pub fn reads(self) -> coven::ReadAs<u64> {
         match self {
             Self::NewestFirst(params) => coven::ReadAs::new(params, |row| row.before),
             Self::OldestFirst(params) => coven::ReadAs::new(params, |row| row.before),
@@ -722,11 +722,6 @@ impl PositionStatement {
             Self::PathDescending(params) => coven::ReadAs::new(params, |row| row.before),
         }
     }
-}
-
-/// How many items sit before a key, as a position statement's row holds it.
-pub fn position_of(before: i64) -> Result<u64, DbError> {
-    to_u64(before, "an import list position")
 }
 
 #[cfg(test)]

@@ -6,10 +6,7 @@ use bae_store::list_windows::OrderKey;
 use bae_store::live_query::{LiveRead, LiveRequest, LiveValues};
 use bae_store::{DbError, ListWindow};
 
-use super::values::{
-    ListPosition, ListWindowValue, LiveListPosition, LiveListWindow, LiveMarkedListWindow,
-    RowsBefore, ViewedWindow,
-};
+use super::values::{ListWindowValue, LiveListWindow, LiveMarkedListWindow, ViewedWindow};
 use super::view::{ListReads, ListView, ListViewHandle, Visible};
 
 /// Follow a list's count when each row represents one item.
@@ -22,13 +19,11 @@ pub fn list_row_count<Count: Clone + PartialEq + Send + Sync + 'static>(
 }
 
 /// The reads one list's view opens: `window` opens its live window, from
-/// `services`; `position` opens the live position of a key; and `key_at`
-/// reads the key at a position once. The list marks no row, so its window
-/// ignores the screen's marks.
+/// `services`, and `key_at` reads the key at a position once. The list marks
+/// no row, so its window ignores the screen's marks.
 pub fn list_reads<Services, Rows, Marks, KeyAt>(
     services: &Services,
     window: impl Fn(&Services, ListWindow) -> LiveListWindow<Rows> + Send + Sync + 'static,
-    position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
     key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
 ) -> ListReads<Rows, Marks>
 where
@@ -39,7 +34,6 @@ where
     reads_of(
         services,
         move |request, _marks| ViewedWindow::Unmarked(window(&for_window, request)),
-        position,
         key_at,
     )
 }
@@ -52,7 +46,6 @@ pub fn marking_list_reads<Services, Rows, Marks, KeyAt>(
         + Send
         + Sync
         + 'static,
-    position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
     key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
 ) -> ListReads<Rows, Marks>
 where
@@ -63,27 +56,24 @@ where
     reads_of(
         services,
         move |request, marks| ViewedWindow::Marking(window(&for_window, request, marks)),
-        position,
         key_at,
     )
 }
 
-/// The reads of a list whose view opens `window`, with its position and key
-/// reads from `services`.
+/// The reads of a list whose view opens `window`, with its key read from
+/// `services`.
 fn reads_of<Services, Rows, Marks, KeyAt>(
     services: &Services,
     window: impl Fn(ListWindow, &Marks) -> ViewedWindow<Rows, Marks> + Send + Sync + 'static,
-    position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
     key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
 ) -> ListReads<Rows, Marks>
 where
     Services: Clone + Send + Sync + 'static,
     KeyAt: Future<Output = Result<Option<OrderKey>, DbError>> + Send + 'static,
 {
-    let (for_position, for_key) = (services.clone(), services.clone());
+    let for_key = services.clone();
     ListReads {
         window: Box::new(window),
-        position: Box::new(move |key| position(&for_position, key)),
         key_at: Box::new(move |at| {
             let read = key_at(for_key.clone(), at);
             Box::pin(
@@ -138,34 +128,4 @@ where
     Rows: Send + 'static,
 {
     LiveRead::new(manager.until_closed(query), move |_read, window| Some(resolve(window)))
-}
-
-/// [`grouped_list_position`] for a list with no groups.
-pub fn list_position(
-    manager: &bae_app_base::LibraryManager,
-    query: coven::ReconfigurableLiveQuery<
-        bae_store::list_windows::OrderKey,
-        u64,
-        bae_store::DbError,
-    >,
-) -> LiveListPosition {
-    LiveListPosition::new(manager.until_closed(query), |read, row| {
-        Some(ListPosition::ungrouped(read.request.clone(), row))
-    })
-}
-
-/// How many rows of a list come before the row at a key and before that row's
-/// group, as one live query whose key the caller changes without a new
-/// subscription.
-pub fn grouped_list_position(
-    manager: &bae_app_base::LibraryManager,
-    query: coven::ReconfigurableLiveQuery<
-        bae_store::list_windows::OrderKey,
-        RowsBefore,
-        bae_store::DbError,
-    >,
-) -> LiveListPosition {
-    LiveListPosition::new(manager.until_closed(query), |read, before| {
-        Some(ListPosition { key: read.request.clone(), before })
-    })
 }

@@ -96,15 +96,9 @@ async fn assert_one_order(sort: &[BridgeArtistSortCriterion], expected: [&str; 4
         let window = ListWindow { from: Some(key.clone()), limit: 10 };
         let mut live = subscribe_artist_window(&db, sort, window);
         let held = live.next_inline().await.expect("the query stays open").result.unwrap();
+        assert_eq!(held.before.row, position as u64, "from {position}");
         let ids: Vec<String> = held.rows.into_iter().map(|(row, _key)| row.person_id).collect();
         assert_eq!(ids, expected[position..], "from {position}");
-        let before = subscribe_artist_position(&db, sort, key)
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .result
-            .unwrap();
-        assert_eq!(before, position as u64);
     }
     assert_eq!(
         artist_key_at(&db, sort, 10).await.unwrap(),
@@ -330,11 +324,12 @@ async fn artist_window_reads_its_rows_and_their_images() {
 
 /// Windows of the artist list and the list's count run as separate live
 /// queries. A write that adds a row at or before a full window's last row
-/// reruns that window and the count; a row after a full window's last row
-/// reruns no window, and a row anywhere after the start of a window that
-/// reaches the list's end reruns that window.
+/// reruns that window and the count, since the row lands in the window or
+/// moves where it starts; a row after a full window's last row leaves that
+/// window alone, and a row anywhere after the start of a window that reaches
+/// the list's end reruns that window.
 #[tokio::test]
-async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
+async fn an_artist_write_reruns_the_windows_it_lands_in_or_before() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
     let mut library = RecordsFixture::new();
     for (at, name) in ["A", "C", "E", "G", "I"].into_iter().enumerate() {
@@ -366,22 +361,17 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
     }
     count.next_inline().await.expect("the query stays open").unwrap();
 
-    // "D" sorts between the second row and the fourth.
-    let (artist, album) = (person_id(5), album_id(5));
-    RecordsFixture::new()
-        .artist(&artist, "Artist Name D")
-        .album(&album, "Album D", None, &[&artist])
-        .release(&album, &release_id(5))
-        .write(&test_records(&db))
-        .await;
-    let marked: Vec<bool> = live.iter().map(|query| query.is_marked_for_rerun()).collect();
-    assert_eq!(marked, [false, true, false]);
-    assert!(count.is_marked_for_rerun());
-    tokio::time::timeout(HANG_GUARD, live[1].next_inline()).await.unwrap().unwrap();
-
-    // "B" sorts after the first window's last row and before the second's
-    // start, "Z" after every row: only the window that reaches the end reruns.
-    for (at, name, expected) in [(6, "B", [false, false, false]), (7, "Z", [false, false, true])] {
+    // "D" sorts between the second row and the fourth: the second window
+    // takes it, and the third starts after it. "B" sorts after the first
+    // window's row and before the second's start, which it moves, as it does
+    // the third's. "Z" sorts after every row: only the window that reaches
+    // the end reruns.
+    let writes = [
+        (5, "D", [false, true, true]),
+        (6, "B", [false, true, true]),
+        (7, "Z", [false, false, true]),
+    ];
+    for (at, name, expected) in writes {
         let (artist, album) = (person_id(at), album_id(at));
         RecordsFixture::new()
             .artist(&artist, &format!("Artist Name {name}"))
@@ -391,6 +381,10 @@ async fn an_artist_write_reruns_the_window_it_lands_in_and_the_count_alone() {
             .await;
         let marked: Vec<bool> = live.iter().map(|query| query.is_marked_for_rerun()).collect();
         assert_eq!(marked, expected, "Artist Name {name}");
+        assert!(count.is_marked_for_rerun());
+        for (query, _) in live.iter_mut().zip(expected).filter(|(_, reruns)| *reruns) {
+            tokio::time::timeout(HANG_GUARD, query.next_inline()).await.unwrap().unwrap();
+        }
     }
 }
 

@@ -1,17 +1,18 @@
 //! What any list reads and delivers to its screen beside its view: the rows
-//! of a window or page and the position of a key. Each list names its own
-//! rows' type `R`.
+//! of a window or page, with the rows before a window. Each list
+//! names its own rows' type `R`.
 
-use bae_store::list_windows::OrderKey;
+use bae_store::list_windows::{OrderKey, RowsBefore};
 use bae_store::live_query::{LiveQueryError, LiveRead, LiveRequest};
 use bae_store::live_results::{Counted, ReadDelivery};
 use bae_store::{ListWindow, WindowRead};
 
-/// One delivery of a list's window: the request it answers, its rows, and
-/// each row's key, in the same order.
+/// One delivery of a list's window: the request it answers, the rows before
+/// it, its rows, and each row's key, in the same order.
 #[derive(Debug, Clone)]
 pub struct ListWindowValue<R> {
     pub window: ListWindow,
+    pub before: RowsBefore,
     pub rows: R,
     pub keys: Vec<OrderKey>,
 }
@@ -20,9 +21,9 @@ impl<R> ListWindowValue<R> {
     /// Build the value from `read`, with its rows in the variant of `R` that
     /// `rows` returns.
     pub fn of<Row>(read: WindowRead<Row>, rows: impl FnOnce(Vec<Row>) -> R) -> Self {
-        let WindowRead { window, rows: keyed } = read;
+        let WindowRead { window, before, rows: keyed } = read;
         let (read_rows, keys) = keyed.into_iter().unzip();
-        Self { window, rows: rows(read_rows), keys }
+        Self { window, before, rows: rows(read_rows), keys }
     }
 }
 
@@ -92,31 +93,3 @@ impl<R: Send + 'static, M: Clone + PartialEq + Send + Sync + 'static> ViewedWind
         }
     }
 }
-
-/// How many rows of a list come before a row, and before the row's group.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RowsBefore {
-    /// The rows before the row.
-    pub row: u64,
-    /// The rows before the row's group: 0 in a list with no groups, which is
-    /// one group.
-    pub group: u64,
-}
-
-/// Where a key sits in a list.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ListPosition {
-    pub key: OrderKey,
-    pub before: RowsBefore,
-}
-
-impl ListPosition {
-    /// The position of `key` in a list with no groups, after `row` rows.
-    pub fn ungrouped(key: OrderKey, row: u64) -> Self {
-        Self { key, before: RowsBefore { row, group: 0 } }
-    }
-}
-
-/// The position of a key read live: the caller changes the key on the same
-/// live query, and each read answers the key last set.
-pub type LiveListPosition = LiveRead<OrderKey, ListPosition>;

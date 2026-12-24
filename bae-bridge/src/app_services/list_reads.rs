@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::lists::ListReads;
-pub(super) use bae_bridge_shared::lists::reads::{list_position, list_reads, list_window};
+pub(super) use bae_bridge_shared::lists::reads::{list_reads, list_window};
 
 impl AppServices {
     /// Open the view of the list `reads` reads, with the rows `visible` on

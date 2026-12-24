@@ -12,8 +12,10 @@ use super::place::{cards_parameter, AlbumCard};
 use super::*;
 use crate::lists::WindowGroups;
 use crate::{BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumWindowRow};
-use bae_bridge_shared::lists::values::{MarkedWindow, RowsBefore};
-use bae_store::list_windows::sql_bound;
+use bae_bridge_shared::lists::values::MarkedWindow;
+use bae_store::list_windows::{
+    sql_bound, window_with_start, RowsBefore, RowsWithStart, WindowWithStart,
+};
 use bae_store::{statement_optional, statement_rows, WindowRead};
 
 use super::key_reads::*;
@@ -266,10 +268,21 @@ pub struct AlbumWindowRead {
     pub groups: WindowGroups,
 }
 
+/// The read of the grid's `window` under `order`: its rows, with which of
+/// `cards` each is, and how many rows come before its key.
+pub(crate) fn album_window_read(
+    order: &AlbumOrder,
+    window: &ListWindow,
+    cards: &[BridgeAlbumCard],
+) -> Result<WindowWithStart<coven::ReadAs<WindowRow>, RowsBefore>, DbError> {
+    let rows = album_rows_read(order, window, cards)?;
+    window_with_start(window, rows, |key| albums_before_read(order, key))
+}
+
 /// The read of the grid's rows in `window` under `order`, each with its key
 /// and with which of `cards` it is. A window from the top reads from the
 /// order's first row, and one from a key from the key's row.
-pub(crate) fn album_window_read(
+fn album_rows_read(
     order: &AlbumOrder,
     window: &ListWindow,
     cards: &[BridgeAlbumCard],
@@ -330,13 +343,14 @@ pub(crate) fn album_window_read(
     })
 }
 
-/// The rows of `request`'s window as the grid's read returned them, as the
+/// `request`'s window from what the grid's read returned, its rows as the
 /// grid shows them: grouped by artist, a card's artist line is the album's
 /// other credits.
 pub(crate) fn album_window_of(
     request: &MarkedWindow<Vec<BridgeAlbumCard>>,
-    rows: Vec<WindowRow>,
+    read: RowsWithStart<WindowRow, RowsBefore>,
 ) -> Result<AlbumWindowRead, DbError> {
+    let rows = &read.0;
     let marked_rows = request
         .marks
         .iter()
@@ -357,21 +371,18 @@ pub(crate) fn album_window_of(
             request.window.from.as_ref().is_some_and(|from| artist_of(from) == artist_of(first))
         }),
     };
-    let rows = rows
-        .into_iter()
-        .zip(0..)
-        .map(|((key, shown, group, _places), row)| {
-            let mut appearance = shown.record()?;
-            if let Some((section_id, beside)) = group {
-                appearance.display_artist_line = beside.into_line()?;
-                if groups.first_rows.last().is_none_or(|(last, _)| *last != section_id) {
-                    groups.first_rows.push((section_id, row));
-                }
+    let mut row = 0;
+    let read = WindowRead::of(&request.window, read, |(key, shown, group, _places)| {
+        let mut appearance = shown.record()?;
+        if let Some((section_id, beside)) = group {
+            appearance.display_artist_line = beside.into_line()?;
+            if groups.first_rows.last().is_none_or(|(last, _)| *last != section_id) {
+                groups.first_rows.push((section_id, row));
             }
-            Ok((appearance, key))
-        })
-        .collect::<Result<_, DbError>>()?;
-    let read = WindowRead { window: request.window.clone(), rows };
+        }
+        row += 1;
+        Ok((appearance, key))
+    })?;
     Ok(AlbumWindowRead { read, marked_rows, groups })
 }
 
@@ -403,7 +414,7 @@ pub(crate) fn albums_before_on(
     key: &OrderKey,
 ) -> Result<u64, DbError> {
     let before = sql.reads(&albums_before_read(order, key)?)?;
-    Ok(exactly_one::<coven::ReadAs<RowsBefore>, _>(before)?.row)
+    Ok(bae_store::exactly_one::<coven::ReadAs<RowsBefore>, _>(before)?.row)
 }
 
 /// The read of how many rows of the grid under `order` come before the row

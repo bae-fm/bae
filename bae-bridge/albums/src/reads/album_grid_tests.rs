@@ -197,8 +197,9 @@ async fn album_window_reads_only_the_primary_releases_cover() {
 }
 
 /// A window's request changes on the same live query, each value naming the
-/// window it answers; a write inside its range wakes it, one outside it does
-/// not, and a row whose sort values move it out of the range leaves it.
+/// window it answers; a write inside its range wakes it, and a row whose sort
+/// values move it above the window's start leaves its rows and counts in its
+/// start.
 #[tokio::test]
 async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
@@ -259,8 +260,8 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     );
 
     // A title that sorts the album above the window's start takes it out of
-    // the range: the window delivers none, and the album's edits after that
-    // are outside it.
+    // the range: the window delivers none, and starts after both albums. An
+    // edit to an album before the start reruns the window's count of them.
     records.rename_album_for_test(OTHER_ALBUM_ID, "Album Earlier Title").await.unwrap();
     let left = tokio::time::timeout(HANG_GUARD, live.next_inline())
         .await
@@ -269,11 +270,9 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
         .result
         .unwrap();
     assert!(left.read.rows.is_empty());
+    assert_eq!(left.read.before.row, 2);
     records.rename_album_for_test(OTHER_ALBUM_ID, "Album Earlier Title Again").await.unwrap();
-    assert!(
-        !live.is_marked_for_rerun(),
-        "an edit to an album that left the range does not rerun the window"
-    );
+    assert!(live.is_marked_for_rerun(), "the window counts the albums before its start");
 
     // The top of the list holds it again, first.
     requests.set(unmarked(top(50))).unwrap();

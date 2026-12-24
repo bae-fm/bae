@@ -2,6 +2,7 @@
 
 use bae_bridge_album_grid::BridgeAlbumGridWindowGroup;
 use bae_bridge_shared::lists::{values, view};
+use bae_store::list_windows::RowsBefore;
 
 pub(crate) type ListRows = BridgeAlbumsListRows;
 /// What a screen marks among the rows of a list's window: the cards of the
@@ -47,7 +48,7 @@ pub struct WindowGroups {
 impl WindowGroups {
     /// The groups at their list positions, in a window with `before` the rows
     /// before its first row and before its key's group.
-    pub(crate) fn listed(&self, before: values::RowsBefore) -> Vec<BridgeAlbumGridWindowGroup> {
+    pub(crate) fn listed(&self, before: RowsBefore) -> Vec<BridgeAlbumGridWindowGroup> {
         self.first_rows
             .iter()
             .map(|(section_id, row)| BridgeAlbumGridWindowGroup {

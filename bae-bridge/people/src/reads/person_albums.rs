@@ -4,9 +4,9 @@
 
 use crate::types::BridgeAlbumAppearance;
 use bae_bridge_shared::reads::album_card::AlbumGridCard;
-use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
+use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
-use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
+use bae_store::{statement_optional, DbError, ListWindow, Store, WindowRead};
 use bae_types::credit_role::{CreditColumns, CreditedAs};
 use bae_views::person_page::PersonSectionKind;
 
@@ -128,7 +128,7 @@ coven::read!(
         order_key_0: SortValue,
         order_key_1: SortValue,
         order_key_2: SortValue
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @crate::reads::person_albums::PersonSectionAlbum(artist: :artist, role: :role, role_words: :role_words) AS member
@@ -177,12 +177,8 @@ pub(crate) fn subscribe_person_album_window(
         .subscribe_reconfigurable(initial, move |window| {
             person_album_window_read(&artist, role.as_ref(), window)
         })
-        .process(|window, rows| {
-            let rows = rows
-                .into_iter()
-                .map(|(card, key)| Ok((card.record()?, key)))
-                .collect::<Result<_, DbError>>()?;
-            Ok(WindowRead { window: window.clone(), rows })
+        .process(|window, read| {
+            WindowRead::of(window, read, |(card, key)| Ok((card.record()?, key)))
         })
 }
 
@@ -196,34 +192,6 @@ pub fn subscribe_person_album_count(
     store
         .subscribe_row(PersonAlbumCountParams { artist: artist.to_string(), role, role_words })
         .process(|row| to_u64(row.entries, "a count"))
-}
-
-/// Follow how many albums of the section `kind` come before the row at a key;
-/// the caller changes the key on the same query.
-pub(crate) fn subscribe_person_album_position(
-    store: &Store,
-    artist: &str,
-    kind: &PersonSectionKind,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let artist = artist.to_string();
-    let role = selected_role(kind);
-    store
-        .subscribe_reconfigurable(initial, move |key| {
-            let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
-            let (role, role_words) = role_parameters(role.as_ref());
-            Ok(PersonAlbumsBeforeParams {
-                artist: artist.clone(),
-                role,
-                role_words,
-                order_key_0,
-                order_key_1,
-                order_key_2,
-            })
-        })
-        .process(|_, rows| {
-            to_u64(exactly_one::<PersonAlbumsBeforeParams, _>(rows)?.entries, "a count")
-        })
 }
 
 /// The key of the album at `position` of the section `kind`, or of its last
@@ -255,8 +223,31 @@ fn album_key_values(key: &OrderKey) -> Result<[SortValue; 3], DbError> {
         .ok_or_else(|| DbError::unreadable("a person page's album key", key.values().len()))
 }
 
-/// The read of the `window` of an album section, each card with its key.
+/// The read of the `window` of an album section: its cards, and how many of
+/// the section's albums come before its key.
 fn person_album_window_read(
+    artist: &str,
+    role: Option<&CreditColumns>,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<(AlbumGridCard, OrderKey)>>, DbError> {
+    let rows = person_album_rows_read(artist, role, window)?;
+    window_with_start(window, rows, |key| {
+        let [order_key_0, order_key_1, order_key_2] = album_key_values(key)?;
+        let (role, role_words) = role_parameters(role);
+        let statement = PersonAlbumsBeforeParams {
+            artist: artist.to_string(),
+            role,
+            role_words,
+            order_key_0,
+            order_key_1,
+            order_key_2,
+        };
+        Ok(coven::ReadAs::new(statement, |row| row.entries))
+    })
+}
+
+/// The read of the cards in `window` of an album section, each with its key.
+fn person_album_rows_read(
     artist: &str,
     role: Option<&CreditColumns>,
     window: &ListWindow,

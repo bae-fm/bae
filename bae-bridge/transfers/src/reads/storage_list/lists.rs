@@ -11,7 +11,9 @@ use super::position_reads::*;
 use super::top_reads::*;
 use super::window_reads::*;
 use crate::reads::storage_row::StorageListRow;
-use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, WindowRead};
+use bae_store::list_windows::{
+    sql_bound, window_with_start, ListWindow, OrderKey, RowsWithStart, WindowRead, WindowWithStart,
+};
 use bae_store::{statement_optional, DbError, ReadContext};
 
 /// The key a row of a read with the columns `key_0` on says it is at.
@@ -31,10 +33,20 @@ macro_rules! keyed_rows {
 /// A row of the list's window: its key and the row as read.
 pub(crate) type StorageWindowRow = (OrderKey, StorageListRow);
 
+/// The read of the list's `window`: its rows, and how many rows come before
+/// its key.
+pub(crate) fn storage_window_read(
+    list: &StorageList,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<StorageWindowRow>>, DbError> {
+    let rows = storage_window_rows_read(list, window)?;
+    window_with_start(window, rows, |key| storage_rows_before_read(list, key))
+}
+
 /// The read of the list's rows in `window`, each with its key. A window from
 /// the top reads from the order's first row, and one from a key from the
 /// key's row.
-pub(crate) fn storage_window_read(
+fn storage_window_rows_read(
     list: &StorageList,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<StorageWindowRow>, DbError> {
@@ -174,16 +186,12 @@ pub(crate) fn storage_window_read(
     })
 }
 
-/// The window `window` of the list from the rows its read returned.
+/// The window `window` of the list from what its read returned.
 pub(crate) fn storage_window_of(
     window: &ListWindow,
-    rows: Vec<StorageWindowRow>,
+    read: RowsWithStart<StorageWindowRow>,
 ) -> Result<WindowRead<crate::types::BridgeStorageRow>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(key, shown)| Ok((shown.record()?, key)))
-        .collect::<Result<Vec<_>, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    WindowRead::of(window, read, |(key, shown)| Ok((shown.record()?, key)))
 }
 
 /// The list's rows in `window`, each with its key.

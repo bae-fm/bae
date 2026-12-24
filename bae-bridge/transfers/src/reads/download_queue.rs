@@ -1,10 +1,13 @@
-//! The Downloads list's reads: its window, how many entries it has, how many
-//! come before an entry, the key of the entry at a position, and how many
-//! entries are in each phase. The list's order is the order queued, and an
-//! entry's key is its place in it.
+//! The Downloads list's reads: its window, with how many entries come before
+//! it, how many entries it has, the key of the entry at a position, and how
+//! many entries are in each phase. The list's order is the order queued, and
+//! an entry's key is its place in it.
 
 use crate::types::{BridgeDownloadOp, BridgeDownloadProgress, BridgeQueueWait};
-use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
+use bae_store::list_windows::{
+    sql_bound, window_with_start, ListWindow, OrderKey, RowsWithStart, SortValue, WindowRead,
+    WindowWithStart,
+};
 use bae_store::{statement_optional, DbError, ReadContext, Store};
 use bae_transfers::queue_counts::DownloadQueueHold;
 
@@ -120,9 +123,17 @@ fn place_of(key: &OrderKey) -> Result<i64, DbError> {
 /// entry.
 type ListedDownload = (i64, crate::reads::transfer_rows::ShownDownload);
 
+/// The read of the list's `window`: its entries, and how many come before its
+/// key.
+fn download_window_read(
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<ListedDownload>>, DbError> {
+    window_with_start(window, download_rows_read(window)?, downloads_before_read)
+}
+
 /// The read of the list's entries in `window`: from the list's top with a
 /// statement of its own, else from the window's key.
-fn download_window_read(window: &ListWindow) -> Result<coven::ReadAs<ListedDownload>, DbError> {
+fn download_rows_read(window: &ListWindow) -> Result<coven::ReadAs<ListedDownload>, DbError> {
     let limit = sql_bound(window.limit);
     Ok(match &window.from {
         None => coven::ReadAs::new(DownloadTopParams { limit }, |row| (row.position, row.shown)),
@@ -134,21 +145,18 @@ fn download_window_read(window: &ListWindow) -> Result<coven::ReadAs<ListedDownl
     })
 }
 
-/// The entries of `window` as their read returned them.
+/// `window` from what its read returned.
 fn download_window_of(
     window: &ListWindow,
-    rows: Vec<ListedDownload>,
+    read: RowsWithStart<ListedDownload>,
 ) -> Result<WindowRead<BridgeDownloadOp>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(position, shown)| Ok((shown.record()?, key_of(position))))
-        .collect::<Result<_, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    WindowRead::of(window, read, |(position, shown)| Ok((shown.record()?, key_of(position))))
 }
 
 /// The read of how many entries of the list come before the entry at `key`.
-fn downloads_before_read(key: &OrderKey) -> Result<DownloadsBeforeParams, DbError> {
-    Ok(DownloadsBeforeParams { position: place_of(key)? })
+fn downloads_before_read(key: &OrderKey) -> Result<coven::ReadAs<u64>, DbError> {
+    let statement = DownloadsBeforeParams { position: place_of(key)? };
+    Ok(coven::ReadAs::new(statement, |row| row.entries))
 }
 
 /// The key of the entry at `index`, or of the last one when the list ends
@@ -170,17 +178,6 @@ pub(crate) fn subscribe_download_window(
 /// Follow how many entries the list has, apart from its windows' rows.
 pub(crate) fn subscribe_download_row_count(store: &Store) -> coven::LiveQuery<u64, DbError> {
     store.subscribe_row(DownloadListLengthParams {}).process(|row| Ok(row.entries))
-}
-
-/// Follow how many entries come before the entry at `initial`; the caller
-/// changes the key on the same query.
-pub(crate) fn subscribe_download_position(
-    store: &Store,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    store
-        .subscribe_reconfigurable(initial, downloads_before_read)
-        .process(|_, rows| Ok(bae_store::exactly_one::<DownloadsBeforeParams, _>(rows)?.entries))
 }
 
 /// The key of the entry at `position`, or of the last one when the list ends

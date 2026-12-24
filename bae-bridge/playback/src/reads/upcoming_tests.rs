@@ -73,11 +73,10 @@ async fn the_upcoming_read_counts_places_and_follows_both_orders() {
     assert_eq!(count.next_inline().await.unwrap().unwrap(), 7);
     let last = upcoming_key_at(&store, true, 6).await.unwrap().unwrap();
     assert_eq!(upcoming_key_at(&store, true, u64::MAX).await.unwrap(), Some(last.clone()));
-    let mut position = subscribe_upcoming_position(&store, true, last.clone());
-    assert_eq!(position.next_inline().await.unwrap().result.unwrap(), 6);
     let mut window =
         subscribe_upcoming_window(&store, true, ListWindow { from: Some(last), limit: 2 });
     let read = window.next_inline().await.unwrap().result.unwrap();
+    assert_eq!(read.before.row, 6);
     assert_eq!(read.rows.len(), 1);
     assert_eq!(read.rows[0].0.track.track_id, expected[6]);
 }

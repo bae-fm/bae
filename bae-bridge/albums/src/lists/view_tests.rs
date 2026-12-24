@@ -1,17 +1,15 @@
 //! The artist list read through its view, over a library of artists named in
-//! order: the window around the rows on screen, and the position of its
-//! first row, each a live read.
+//! order: the window around the rows on screen, with the position of its
+//! first row, one live read.
 
 use std::future::Future;
 
 use crate::lists::{
     ListReads, ListRows, ListViewHandle, ListWindowValue, LiveListWindow, ViewRows,
 };
-use crate::reads::artist_list::{
-    artist_key_at, subscribe_artist_position, subscribe_artist_window,
-};
+use crate::reads::artist_list::{artist_key_at, subscribe_artist_window};
 use bae_app_base::CancellationToken;
-use bae_bridge_shared::lists::values::{ListPosition, LiveListPosition, RowsBefore, ViewedWindow};
+use bae_bridge_shared::lists::values::ViewedWindow;
 use bae_bridge_shared::lists::view::{ListView, ListViewValue, Visible};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
@@ -70,11 +68,11 @@ fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
     grouped_reads(db, closing, |_| 0)
 }
 
-/// [`reads`] with a position read that says the group of the row at position
-/// `row` starts at `group_of(row)`.
+/// [`reads`] with a window read that says the group of the window's key starts
+/// at `group_of(row)`, where `row` is the position of the window's first row.
 fn grouped_reads(db: &Store, closing: &CancellationToken, group_of: fn(u64) -> u64) -> ListReads {
-    let (for_window, for_position, for_key) = (db.clone(), db.clone(), db.clone());
-    let (window_closing, position_closing) = (closing.clone(), closing.clone());
+    let (for_window, for_key) = (db.clone(), db.clone());
+    let window_closing = closing.clone();
     ListReads {
         window: Box::new(move |window, _marks| {
             ViewedWindow::Unmarked(LiveListWindow::new(
@@ -83,25 +81,14 @@ fn grouped_reads(db: &Store, closing: &CancellationToken, group_of: fn(u64) -> u
                     &window_closing,
                     &for_window,
                 ),
-                |_, read| {
-                    Some(ListWindowValue::of(read, |rows| {
+                move |_, read| {
+                    let mut value = ListWindowValue::of(read, |rows| {
                         ViewRows::unmarked(ListRows::Artists { rows })
-                    }))
+                    });
+                    value.before.group = group_of(value.before.row);
+                    Some(value)
                 },
             ))
-        }),
-        position: Box::new(move |key| {
-            LiveListPosition::new(
-                live(
-                    subscribe_artist_position(&for_position, &[], key),
-                    &position_closing,
-                    &for_position,
-                ),
-                move |read, row| {
-                    let before = RowsBefore { row, group: group_of(row) };
-                    Some(ListPosition { key: read.request.clone(), before })
-                },
-            )
         }),
         key_at: Box::new(move |position| {
             let db = for_key.clone();
@@ -138,18 +125,58 @@ async fn value_at(view: &ListViewHandle, start: u64) -> ListViewValue<ViewRows> 
     .expect("the view delivers the window at its start")
 }
 
-/// Write an artist named `name`, with an album and its release, each id
-/// ending in `tail`.
-async fn write_person(db: &Store, tail: &str, name: &str) {
+/// `library` with an artist named `name`, with an album and its release,
+/// each id ending in `tail`.
+fn with_person(library: RecordsFixture, tail: &str, name: &str) -> RecordsFixture {
     let artist = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b5e{tail}");
     let album = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b6e{tail}");
     let release = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b7e{tail}");
-    RecordsFixture::new()
+    library
         .artist(&artist, name)
         .album(&album, "Album Title", None, &[&artist])
         .release(&album, &release)
-        .write(&test_records(db))
-        .await;
+}
+
+/// Write one artist as [`with_person`] adds it.
+async fn write_person(db: &Store, tail: &str, name: &str) {
+    with_person(RecordsFixture::new(), tail, name).write(&test_records(db)).await;
+}
+
+/// One write that adds an artist above the window and one inside it moves
+/// the window's rows and their start together: the view's next value has
+/// both.
+#[tokio::test]
+async fn rows_written_above_and_inside_the_window_arrive_with_their_start() {
+    let (db, _dir) = hundred_people().await;
+    let (view, run) = ListView::open(
+        reads(&db, &CancellationToken::new()),
+        Visible::new(50, 59),
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test joins the view's task, so a panic in it fails the test"
+    )]
+    let task = tokio::spawn(run);
+    let first = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    assert_eq!((first.before.row, names(&first)), (40, named(40..70)));
+
+    let library = with_person(RecordsFixture::new(), "fd", "Artist Name 000a");
+    with_person(library, "fc", "Artist Name 045a").write(&test_records(&db)).await;
+
+    let next = tokio::time::timeout(HANG_GUARD, view.next()).await.unwrap().unwrap();
+    let mut expected = named(40..46);
+    expected.push("Artist Name 045a".to_string());
+    expected.extend(named(46..69));
+    assert_eq!((next.before.row, names(&next)), (41, expected));
+
+    view.cancel();
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, task)
+        .await
+        .expect("the view's task ends with its handle")
+        .expect("the view's task does not panic");
 }
 
 /// The view opens its window a screen above the rows on screen, found by
@@ -220,9 +247,9 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
 }
 
 /// Each value says where the group of the window's key starts, as the
-/// position's read answered it with the position of the first row.
+/// window's read answered it with the position of the first row.
 #[tokio::test]
-async fn a_value_has_its_positions_group_start() {
+async fn a_value_has_its_windows_group_start() {
     let (db, _dir) = people(12).await;
     let (view, run) = ListView::open(
         grouped_reads(&db, &CancellationToken::new(), |row| row - row % 3),
@@ -256,9 +283,9 @@ async fn a_value_has_its_positions_group_start() {
 }
 
 /// A screen that comes to show one row more, one row further down, wants
-/// a larger window that starts at the same row: the view keeps that row's
-/// position, which its read answers once, delivers the larger window, and
-/// goes on moving it as the screen scrolls.
+/// a larger window that starts at the same row: the view delivers the larger
+/// window at that row's position, and goes on moving it as the screen
+/// scrolls.
 #[tokio::test]
 async fn a_larger_window_from_the_same_row_keeps_its_position() {
     let (db, _dir) = hundred_people().await;

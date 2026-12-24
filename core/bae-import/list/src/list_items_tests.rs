@@ -454,11 +454,12 @@ async fn positions_in_done_are_read_in_one_statement() {
     assert_eq!(log.take().len(), 1, "the count before the key");
 }
 
-/// read_import_window reads a window in one statement, whatever the window's
-/// rows hold: each member's group header
-/// and each release's rows come in the same statement as the window's keys.
+/// read_import_window reads a window's rows in one statement, whatever they
+/// hold: each member's group header and each release's rows come in the same
+/// statement as the window's keys. For a window from a key, a second statement
+/// counts the items before the key.
 #[tokio::test]
-async fn a_window_is_read_in_one_statement() {
+async fn a_window_from_a_key_reads_its_rows_in_one_statement_and_counts_in_another() {
     let lib = Library::over(crate::TEST_SCHEMA).await;
     lib.run(lib.scan("Group/One") + lib.scan("Group/Two") + lib.scan("Solo")).await;
     let import_list = lib.import_list();
@@ -469,7 +470,8 @@ async fn a_window_is_read_in_one_statement() {
         .read_import_window(list.clone(), bae_store::ListWindow { from: Some(inside), limit: 1 })
         .await
         .unwrap();
-    assert_eq!(log.take().len(), 1, "the window");
+    assert_eq!(log.take().len(), 2, "the window's rows and the count before them");
+    assert_eq!(window.before.row, 1);
     assert_eq!(items_sequence(&unkeyed(&window.rows)), ["candidate Group/One"]);
     assert!(headers(&unkeyed(&window.rows))[0].is_some(), "the member carries its header");
 }

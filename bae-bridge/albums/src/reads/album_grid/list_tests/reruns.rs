@@ -17,19 +17,19 @@ async fn three_windows(
 }
 
 /// Windows of the grid, flat or grouped by artist, each its own live query,
-/// and the grid's count its own. A write that adds a row at or before a full
-/// window's last row, and after its start, reruns that window and the count.
-/// A window reruns for no other row, unless the row ties on the grid's first
-/// sort column with the window's start or its last row.
+/// and the grid's count its own. A write that adds a row reruns the count, the
+/// window that takes the row and each window that starts after it, whose start
+/// it moves. A window reruns for no other row, unless the row ties on the
+/// grid's first sort column with the window's start or its last row.
 #[tokio::test]
-async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
-    a_write_reruns_what_holds_its_row(|_| Vec::new()).await;
+async fn a_write_reruns_the_count_and_the_windows_at_and_after_its_row() {
+    a_write_reruns_what_its_row_moves(|_| Vec::new()).await;
 }
 
 /// The same with Album B's card asked about, which marks its row.
 #[tokio::test]
 async fn a_write_reruns_the_same_with_a_card_set() {
-    a_write_reruns_what_holds_its_row(|group_by_artist| {
+    a_write_reruns_what_its_row_moves(|group_by_artist| {
         vec![BridgeAlbumCard {
             album_id: grouped_album(1),
             section_id: group_by_artist.then(|| PERSON_B.to_string()),
@@ -40,7 +40,7 @@ async fn a_write_reruns_the_same_with_a_card_set() {
 
 /// Run the writes against windows asked about `cards_of` the grid, flat or
 /// grouped.
-async fn a_write_reruns_what_holds_its_row(cards_of: fn(bool) -> Vec<BridgeAlbumCard>) {
+async fn a_write_reruns_what_its_row_moves(cards_of: fn(bool) -> Vec<BridgeAlbumCard>) {
     for group_by_artist in [false, true] {
         let (db, _dir) = grouped_library().await;
         let sort = [BridgeSortCriterion {
@@ -55,22 +55,22 @@ async fn a_write_reruns_what_holds_its_row(cards_of: fn(bool) -> Vec<BridgeAlbum
         } else {
             (PERSON_A, ("Album AA", PERSON_A))
         };
-        // Each album, by title and artist, with the windows that hold it.
+        // Each album, by title and artist, with the windows it reruns.
         let writes = [
             // B's, between Album B and Album D grouped or flat: in the
-            // second window.
-            ("Album BB", PERSON_B, [false, true, false]),
-            // First in the grid: in the first window.
-            ("Album 0", first_person, [true, false, false]),
+            // second window, and before the third's start.
+            ("Album BB", PERSON_B, [false, true, true]),
+            // First in the grid: in the first window, and before the others.
+            ("Album 0", first_person, [true, true, true]),
             // After the first window's last row, Album 0, and before the
-            // second window's first row, Album B: in no window. Grouped,
-            // the artists come first, and it ties with Album 0 on its
-            // artist, so it reruns the first window.
-            (gap.0, gap.1, [group_by_artist, false, false]),
+            // second window's first row, Album B: in no window, and before
+            // the second and third. Grouped, the artists come first, and it
+            // ties with Album 0 on its artist, so it reruns the first window.
+            (gap.0, gap.1, [group_by_artist, true, true]),
             // Last in the grid: in the last window, which reaches the end.
             ("Album Z", PERSON_A, [false, false, true]),
         ];
-        for (at, (title, artist, holds)) in writes.into_iter().enumerate() {
+        for (at, (title, artist, reruns)) in writes.into_iter().enumerate() {
             // Each write meets windows that have read the grid as it is.
             let mut live: Vec<_> = windows
                 .iter()
@@ -96,7 +96,7 @@ async fn a_write_reruns_what_holds_its_row(cards_of: fn(bool) -> Vec<BridgeAlbum
                 .write(&test_records(&db))
                 .await;
             let marked: Vec<bool> = live.iter().map(|query| query.is_marked_for_rerun()).collect();
-            assert_eq!(marked, holds, "{title} grouped {group_by_artist}");
+            assert_eq!(marked, reruns, "{title} grouped {group_by_artist}");
             assert!(count.is_marked_for_rerun(), "{title}");
         }
         let second = window_under(&db, &sort, group_by_artist, windows[1].clone()).await;
@@ -105,11 +105,11 @@ async fn a_write_reruns_what_holds_its_row(cards_of: fn(bool) -> Vec<BridgeAlbum
 }
 
 /// Whatever the grid's order, flat or grouped by artist, a write adding an
-/// album reruns the window that then holds it, and otherwise only a window
-/// whose start or full window's last row ties with it on the grid's first
-/// sort column: no window that starts after it on that column, and no full
-/// window whose last row comes before it there.
-async fn a_write_reruns_only_the_window_holding_its_row_under(
+/// album reruns the window that then holds it and each window whose start it
+/// moves, and otherwise only a window whose start or full window's last row
+/// ties with it on the grid's first sort column: no full window whose last row
+/// comes before it there.
+async fn a_write_reruns_only_the_windows_it_joins_or_moves_under(
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
 ) {
@@ -122,7 +122,9 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
             subscribe_album_window(&db, sort, group_by_artist, window.clone(), Vec::new())
         })
         .collect();
-    // Each window's last row's first sort value, when it is full.
+    // Each window's start, and its last row's first sort value when it is
+    // full.
+    let mut starts = Vec::new();
     let mut last_values = Vec::new();
     for (query, window) in live.iter_mut().zip(&windows) {
         let shown = tokio::time::timeout(HANG_GUARD, query.next_inline())
@@ -132,6 +134,7 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
             .result
             .unwrap()
             .read;
+        starts.push(shown.before.row);
         let full = shown.rows.len() as u64 == window.limit;
         last_values.push(
             full.then(|| shown.rows.last().map(|(_row, key)| key.values()[0].clone())).flatten(),
@@ -144,9 +147,11 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
         .write(&test_records(&db))
         .await;
     let mut holds = Vec::new();
-    for window in &windows {
-        let rows = window_under(&db, sort, group_by_artist, window.clone()).await.rows;
-        holds.push(rows.iter().any(|(row, _key)| row.album.id == id));
+    let mut moves = Vec::new();
+    for (window, start) in windows.iter().zip(starts) {
+        let read = window_under(&db, sort, group_by_artist, window.clone()).await;
+        holds.push(read.rows.iter().any(|(row, _key)| row.album.id == id));
+        moves.push(read.before.row != start);
     }
     // The album lands in at most one window: between the first
     // window's one row and the second's start it lands in none.
@@ -162,10 +167,11 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
     let expected: Vec<bool> = windows
         .iter()
         .zip(&last_values)
-        .zip(&holds)
-        .map(|((window, last), holds)| {
+        .zip(holds.iter().zip(&moves))
+        .map(|((window, last), (holds, moves))| {
             let start = window.from.as_ref().map(|key| &key.values()[0]);
             *holds
+                || *moves
                 || written.iter().any(|value| start == Some(value) || last.as_ref() == Some(value))
         })
         .collect();
@@ -173,7 +179,7 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
     if marked != expected {
         wrong.push(format!(
             "{sort:?} grouped {group_by_artist}: reran {marked:?}, but the album is in \
-             {holds:?}, and with ties on the first sort column {expected:?}"
+             {holds:?} and moves {moves:?}, and with ties on the first sort column {expected:?}"
         ));
     }
     assert!(wrong.is_empty(), "windows rerun by a write outside them:\n{}", wrong.join("\n"));
@@ -193,12 +199,12 @@ macro_rules! every_album_sort {
 
                 #[tokio::test]
                 async fn flat() {
-                    a_write_reruns_only_the_window_holding_its_row_under(&$sort, false).await;
+                    a_write_reruns_only_the_windows_it_joins_or_moves_under(&$sort, false).await;
                 }
 
                 #[tokio::test]
                 async fn grouped_by_artist() {
-                    a_write_reruns_only_the_window_holding_its_row_under(&$sort, true).await;
+                    a_write_reruns_only_the_windows_it_joins_or_moves_under(&$sort, true).await;
                 }
             }
         )*

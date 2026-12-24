@@ -1,14 +1,16 @@
 //! The artist picker's live search and a merge's finder over everyone bae
-//! knows: each window of what its text finds, the count of what it finds and
-//! the position of a key in it are live queries of their own; the picker opens
-//! new queries for each new text. The finder's rows show the sections a
-//! person's page has, in page order, and never a count.
+//! knows: each window of what its text finds, with the position of its first
+//! row, and the count of what it finds are live queries of their own; the
+//! picker opens new queries for each new text. The finder's rows show the
+//! sections a person's page has, in page order, and never a count.
 
 use crate::types::BridgePersonSectionKind;
 use crate::types::{BridgeCatalogSays, BridgeMergeCandidate};
 use bae_bridge_shared::BridgeExistingPerson;
 use bae_records::records::browse_fragments::PersonDescriptionRecord;
-use bae_store::list_windows::{key, key_values, sql_bound, OrderKey, SortValue};
+use bae_store::list_windows::{
+    key, key_values, sql_bound, window_with_start, OrderKey, RowsWithStart, SortValue,
+};
 use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
 use bae_util::search_text::search_pattern;
 use bae_views::person_page::SectionEntry;
@@ -269,8 +271,9 @@ coven::read!(
 );
 
 /// Follow one window of what the search finds: the artists from a key of the
-/// search's order on, each with the sections of its page. No request (a blank
-/// text) finds nothing; its window answers with no rows.
+/// search's order on, each with the sections of its page, and how many of the
+/// found come before the window's key. No request (a blank text) finds
+/// nothing; its window answers with no rows, from 0.
 pub(crate) fn subscribe_artist_search_window(
     store: &Store,
     request: Option<ArtistSearchRequest>,
@@ -279,11 +282,12 @@ pub(crate) fn subscribe_artist_search_window(
     store
         .subscribe_reconfigurable(initial, move |window| {
             coven::Maybe::try_new(request.clone(), |request| {
-                artist_search_window_read(request, window)
+                let rows = artist_search_rows_read(request, window)?;
+                window_with_start(window, rows, |key| artist_search_rows_before_read(request, key))
             })
         })
-        .process(|window, rows| {
-            artist_search_window_of(window, rows.map(|(_, rows)| rows).unwrap_or_default())
+        .process(|window, found| {
+            artist_search_window_of(window, found.map(|(_, read)| read).unwrap_or_default())
         })
 }
 
@@ -302,25 +306,6 @@ pub(crate) fn subscribe_artist_search_count(
         Some((_, rows)) => Ok(exactly_one::<ArtistSearchCountParams, _>(rows)?.artists),
         None => Ok(0),
     })
-}
-
-/// Follow how many of the artists the search finds come before the row at a
-/// key. The caller can change the key without opening a new live query.
-pub(crate) fn subscribe_artist_search_position(
-    store: &Store,
-    request: Option<ArtistSearchRequest>,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    store
-        .subscribe_reconfigurable(initial, move |key| {
-            coven::Maybe::try_new(request.clone(), |request| {
-                artist_search_rows_before_read(request, key)
-            })
-        })
-        .process(|_, rows| match rows {
-            Some((_, rows)) => Ok(exactly_one::<ArtistSearchBeforeParams, _>(rows)?.people_before),
-            None => Ok(0),
-        })
 }
 
 /// The key of the artist at `position` of what the search finds, or of the
@@ -359,7 +344,7 @@ type Found = (FoundPerson, Vec<SectionEntry>, OrderKey);
 
 /// The read of the artists `request` finds that `window` holds: from the top
 /// of what it finds with a statement of its own, else from the window's key.
-fn artist_search_window_read(
+fn artist_search_rows_read(
     request: &ArtistSearchRequest,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<Found>, DbError> {
@@ -390,19 +375,15 @@ fn artist_search_window_read(
     })
 }
 
-/// The window `window` from the rows its read returned, each with its key.
+/// The window `window` from what its read returned.
 fn artist_search_window_of(
     window: &ListWindow,
-    rows: Vec<Found>,
+    read: RowsWithStart<Found>,
 ) -> Result<WindowRead<BridgeMergeCandidate>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(found, sections, key)| {
-            let sections = sections.iter().map(section).collect::<Result<_, _>>()?;
-            Ok((BridgeMergeCandidate { found: found.record()?, sections }, key))
-        })
-        .collect::<Result<_, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    WindowRead::of(window, read, |(found, sections, key)| {
+        let sections = sections.iter().map(section).collect::<Result<_, _>>()?;
+        Ok((BridgeMergeCandidate { found: found.record()?, sections }, key))
+    })
 }
 
 /// A section of a found artist's page, as its row lists it.
@@ -419,16 +400,17 @@ fn section(entry: &SectionEntry) -> Result<BridgePersonSectionKind, DbError> {
 fn artist_search_rows_before_read(
     request: &ArtistSearchRequest,
     at: &OrderKey,
-) -> Result<ArtistSearchBeforeParams, DbError> {
+) -> Result<coven::ReadAs<u64>, DbError> {
     let ([key_rank], key_name, key_id) = key_values(at)?;
-    Ok(ArtistSearchBeforeParams {
+    let statement = ArtistSearchBeforeParams {
         text: request.text(),
         pattern: request.pattern(),
         excluding: request.excluding.clone(),
         key_rank,
         key_name,
         key_id,
-    })
+    };
+    Ok(coven::ReadAs::new(statement, |row| row.people_before))
 }
 
 #[cfg(test)]

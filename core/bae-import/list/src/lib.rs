@@ -11,7 +11,9 @@
 //! selection itself. `list_items` gives the list's items in its order to the
 //! jump, the position and the actions on the list. A search reads the rows
 //! its index (`import_list_search`) finds. SQLite places, filters, sorts and
-//! counts every row; no Rust code does. Each read is one compiled statement.
+//! counts every row; no Rust code does. Each read is one compiled statement,
+//! except a window from a key, which counts the items before the key with a
+//! second on the same snapshot.
 //! The pane reads one candidate (`pane`) from the same placement.
 //!
 //! Its schema is the SQL files beside this one, a file per family of rules:

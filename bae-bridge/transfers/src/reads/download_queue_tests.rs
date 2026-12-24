@@ -51,8 +51,8 @@ async fn queue(db: &Store, releases: &[String]) {
 /// A window holds its limit of entries from its key on, in the order the
 /// person queued them, each with its key; a separate query counts the list's
 /// entries, `key_at` returns the key of the entry at a position, or of the
-/// last one past the end, and a key's position is the number of entries
-/// before it.
+/// last one past the end, and a window from a key starts at the number of
+/// entries before the key.
 #[tokio::test]
 async fn a_window_reads_its_entries_and_the_list_length_its_own() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
@@ -68,9 +68,7 @@ async fn a_window_reads_its_entries_and_the_list_length_its_own() {
     assert_ne!(read.rows[1].1, fourth, "the window ends before the fourth entry");
     let count = subscribe_download_row_count(&db).next_inline().await.expect("open").unwrap();
     assert_eq!(count, 5);
-    let before =
-        subscribe_download_position(&db, second).next_inline().await.expect("open").result.unwrap();
-    assert_eq!(before, 1);
+    assert_eq!(read.before.row, 1);
     assert_eq!(key_at(&db, 99).await, key_at(&db, 4).await);
 }
 
@@ -167,8 +165,8 @@ async fn the_counts_say_whether_any_entry_or_failure_is_held() {
     assert_eq!(held().await, (false, false));
 }
 
-/// The window from a key and the position search the queue's own key, the
-/// window from the top reads the queue in its key's order, each window joins
+/// The window from a key and the count of the entries before it search the
+/// queue's own key, the window from the top reads the queue in its key's order, each window joins
 /// each entry to its release and its album by key, and neither they nor the
 /// jump sort anything or build a table first.
 #[tokio::test]
@@ -273,7 +271,10 @@ mod window_cost {
                     let rows = sql.reads(&download_window_read(window)?)?;
                     Ok(download_window_of(window, rows)?.rows.len())
                 },
-                |sql, key| Ok(bae_store::statement_row(sql, &downloads_before_read(key)?)?.entries),
+                |sql, key| {
+                    let counted = sql.reads(&downloads_before_read(key)?)?;
+                    bae_store::exactly_one::<coven::ReadAs<u64>, _>(counted)
+                },
             )
             .await;
         }

@@ -1299,7 +1299,6 @@ task_types = [
     # One restore, join or reset attempt and what cancels it.
     "bae_gpui_bae_kit_services::library_bootstrap::Running",
     "bae_gpui_bae_kit_services::library_bootstrap::Control",
-    "bae_bridge_shared::lists::values::LiveListPosition",
     "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
     "bae_bridge_search::screens::LiveLibrarySearch",

@@ -114,8 +114,8 @@ fn the_count_under_not_pinned_is_its_rows_count_and_size() {
     });
 }
 
-/// A window from a row's key starts at that row, the key at a position is that
-/// row's, and the rows before a key are the rows above it.
+/// A window from a row's key starts at that row, at the position after the
+/// rows above it, and the key at a position is that row's.
 #[test]
 fn a_window_from_a_key_starts_at_its_row_and_the_key_at_a_position_names_it() {
     on_uploaded_library(async |store| {
@@ -123,6 +123,7 @@ fn a_window_from_a_key_starts_at_its_row_and_the_key_at_a_position_names_it() {
         let (second, key) = &all.rows[1];
         let from = ListWindow { from: Some(key.clone()), limit: 1_000 };
         let started = window(store, BridgePhoneReleaseFilter::All, from).await;
+        assert_eq!(started.before.row, 1);
         assert_eq!(started.rows.len(), 1);
         assert_eq!(started.rows[0].0.release_id, second.release_id);
 
@@ -130,10 +131,6 @@ fn a_window_from_a_key_starts_at_its_row_and_the_key_at_a_position_names_it() {
         assert_eq!(at.as_ref(), Some(key));
         let past = phone_release_key_at(store, BridgePhoneReleaseFilter::All, 9).await.unwrap();
         assert_eq!(past.as_ref(), Some(key), "a position past the end names the last row");
-
-        let mut before =
-            subscribe_phone_release_position(store, BridgePhoneReleaseFilter::All, key.clone());
-        assert_eq!(before.next_inline().await.expect("the query stays open").result.unwrap(), 1);
     });
 }
 

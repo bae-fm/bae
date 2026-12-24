@@ -52,14 +52,6 @@ impl LiveRequest for crate::ListWindow {
     }
 }
 
-/// A read for another key answers about a list position the reader no longer
-/// asks for.
-impl LiveRequest for crate::list_windows::OrderKey {
-    fn still_answers(&self, current: &Self) -> bool {
-        self == current
-    }
-}
-
 /// The read a value came from: the request it answered and that request's
 /// revision.
 pub struct ReadFor<'a, Request> {

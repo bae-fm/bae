@@ -1,6 +1,6 @@
 use super::*;
 use crate::test_queries::AnswersOnce;
-use bae_store::list_windows::SortValue;
+use bae_store::list_windows::{RowsBefore, SortValue};
 use bae_store::live_results::{Delivered, LiveResults};
 
 /// The key of the row at `position` of a list whose rows sort by their

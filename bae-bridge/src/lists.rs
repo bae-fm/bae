@@ -1,5 +1,5 @@
 //! What a long list reads and delivers to its screen: the rows of a window or
-//! page, by the list they belong to, the list's count, the position of a key,
+//! page, by the list they belong to, the list's count,
 //! and [`view`], which keeps a list's window around the rows on screen.
 
 use bae_bridge_shared::lists::{values, view};

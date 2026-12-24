@@ -34,21 +34,6 @@ impl ImportServiceHandle {
         self.services.list.subscribe_import_count(request)
     }
 
-    /// How many items of the list `request` shows sit before the one at a
-    /// key, as a live query whose key the caller changes on the same query.
-    /// It ends when the library closes.
-    pub fn subscribe_list_position(
-        &self,
-        request: crate::ImportListRequest,
-        initial: bae_store::list_windows::OrderKey,
-    ) -> bae_store::live_query::CancellableLiveQuery<
-        bae_store::list_windows::OrderKey,
-        u64,
-        bae_store::DbError,
-    > {
-        self.until_closed(self.services.list.subscribe_import_position(request, initial))
-    }
-
     /// Every entry of Found's filter with how many of Found's rows it holds,
     /// live.
     pub fn subscribe_filter_entries(

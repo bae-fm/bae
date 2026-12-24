@@ -61,6 +61,7 @@ async fn assert_window_holds_the_rows_at(db: &Store, from: Option<OrderKey>, pos
     let sort = three_criteria();
     let mut live = subscribe_composer_window(db, &sort, ListWindow { from, limit: 50 });
     let held = live.next_inline().await.expect("the query stays open").result.unwrap();
+    assert_eq!(held.before.row, position);
     let held: Vec<BridgeComposerSummary> = held.rows.into_iter().map(|(row, _key)| row).collect();
     assert_eq!(held.len(), 50);
     assert_eq!(held, composer_page(db, &sort, position, 50).await);
@@ -72,21 +73,14 @@ async fn a_composer_window_from_the_top_under_three_criteria_holds_the_first_row
     assert_window_holds_the_rows_at(&db, None, 0).await;
 }
 
-/// The window from a key holds the rows from the key's place, and the
-/// position of the key is that place.
+/// The window from a key holds the rows from the key's place, and starts at
+/// that place.
 #[tokio::test]
 async fn a_composer_window_from_a_key_under_three_criteria_holds_the_rows_at_its_places() {
     let (db, _tmp) = library().await;
     let sort = three_criteria();
     let key = composer_key_at(&db, &sort, 150).await.unwrap().expect("a row there");
-    assert_window_holds_the_rows_at(&db, Some(key.clone()), 150).await;
-    let before = subscribe_composer_position(&db, &sort, key)
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert_eq!(before, 150);
+    assert_window_holds_the_rows_at(&db, Some(key), 150).await;
 }
 
 #[tokio::test]
@@ -204,14 +198,15 @@ async fn composer_page_sorts_names_descending_with_ids_ascending() {
     );
 }
 
-/// The composer list's windows each follow their own rows: another device
-/// naming a composer moves it in the window holding it, a write to a
-/// composer in one window reruns that window and no other, and a composer
-/// sorting after the upper window's one row and before the lower window's
-/// first reruns the count alone. By name, the second composer ("Second", then
-/// renamed) is above the first ("Third").
+/// The composer list's windows each follow their own rows and where they
+/// start: another device naming a composer moves it in the window holding it,
+/// a write to what a composer in one window shows reruns that window and no
+/// other, and a composer sorting after the upper window's one row and before
+/// the lower window's first leaves the upper window alone and moves where the
+/// lower one starts. By name, the second composer ("Second", then renamed) is
+/// above the first ("Third").
 #[test]
-fn composer_windows_follow_the_composers_in_their_ranges() {
+fn composer_windows_follow_their_rows_and_their_starts() {
     bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
         let db = devices.a();
         let records = test_records(db);
@@ -236,10 +231,10 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
             .await
             .unwrap()
             .expect("the second row is the first composer");
-        let above = ListWindow::top(1);
-        let below = ListWindow { from: Some(first_composer), limit: 50 };
-        let mut above = subscribe_composer_window(db, &sort, above);
-        let mut below = subscribe_composer_window(db, &sort, below);
+        let above_window = ListWindow::top(1);
+        let below_window = ListWindow { from: Some(first_composer), limit: 50 };
+        let mut above = subscribe_composer_window(db, &sort, above_window.clone());
+        let mut below = subscribe_composer_window(db, &sort, below_window.clone());
         let mut count = subscribe_composer_count(db);
         let id_of = |window: &WindowRead<BridgeComposerSummary>| window.rows[0].0.person_id.clone();
         let initial_above =
@@ -283,9 +278,15 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
         // file, which moves the version again. Stopping sync keeps each
         // version the one its write returned, so the events wait on writes
         // alone.
+        // The windows are subscribed again over the paused library, so neither
+        // has a rerun waiting when the next write arrives: a rerun that leaves
+        // a window as it was delivers no value to wait for.
         devices.pause().await;
-        settled(&mut above).await;
-        settled(&mut below).await;
+        let mut above = subscribe_composer_window(db, &sort, above_window);
+        let mut below = subscribe_composer_window(db, &sort, below_window);
+        above.next_inline().await.expect("the query stays open").result.unwrap();
+        let paused_below = below.next_inline().await.expect("the query stays open").result.unwrap();
+        assert_eq!(paused_below.before.row, 1);
 
         // A work credited on the composer in the lower window counts it
         // there, and the window above stays as it is.
@@ -310,7 +311,8 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
             Some(composer_image.as_str())
         );
 
-        // A composer sorting into the upper window reruns it and the count.
+        // A composer sorting into the upper window reruns it and the count,
+        // and moves where the lower window starts.
         RecordsFixture::new()
             .at("2026-01-03T00:00:00Z")
             .artist(INSERTED_COMPOSER_ID, "Composer Name Aaa Inserted")
@@ -319,8 +321,10 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
             .write(&records)
             .await;
         assert!(above.is_marked_for_rerun());
-        assert!(!below.is_marked_for_rerun());
+        assert!(below.is_marked_for_rerun());
         assert!(count.is_marked_for_rerun());
+        let pushed = below.next_inline().await.expect("the query stays open").result.unwrap();
+        assert_eq!(pushed.before.row, 2);
         let inserted = above.next_inline().await.expect("the query stays open").result.unwrap();
         assert_eq!(inserted.rows.len(), 1);
         assert_eq!(inserted.rows[0].0.person_id, INSERTED_COMPOSER_ID);
@@ -337,28 +341,11 @@ fn composer_windows_follow_the_composers_in_their_ranges() {
             .write(&records)
             .await;
         assert!(!above.is_marked_for_rerun(), "the composer sorts after the full window's row");
-        assert!(!below.is_marked_for_rerun(), "the composer sorts before the window's start");
+        assert!(below.is_marked_for_rerun(), "the composer sorts before the window's start");
+        let pushed = below.next_inline().await.expect("the query stays open").result.unwrap();
+        assert_eq!(pushed.before.row, 3);
         assert!(count.is_marked_for_rerun());
     });
-}
-
-/// Read every rerun coven has marked the window for, so the window has no
-/// rerun waiting when the next write arrives.
-async fn settled(
-    window: &mut coven::ReconfigurableLiveQuery<
-        ListWindow,
-        WindowRead<BridgeComposerSummary>,
-        bae_store::DbError,
-    >,
-) {
-    while window.is_marked_for_rerun() {
-        tokio::time::timeout(HANG_GUARD, window.next_inline())
-            .await
-            .expect("a window marked for a rerun delivers it")
-            .expect("the query stays open")
-            .result
-            .unwrap();
-    }
 }
 
 /// The composer count's next value, which changes with a write.

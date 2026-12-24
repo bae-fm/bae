@@ -2,9 +2,7 @@
 
 use super::AlbumsServices;
 use crate::lists::{ListMarks, ListReads, ViewRows};
-use bae_bridge_shared::lists::reads::{
-    grouped_list_position, list_position, list_reads, list_window, marking_list_reads,
-};
+use bae_bridge_shared::lists::reads::{list_reads, list_window, marking_list_reads};
 
 impl AlbumsServices {
     /// Open the view of the list `reads` reads, with the rows `visible` on
@@ -28,7 +26,7 @@ impl AlbumsServices {
         sort: Vec<crate::types::BridgeSortCriterion>,
         group_by_artist: bool,
     ) -> ListReads {
-        let (window_sort, position_sort) = (sort.clone(), sort.clone());
+        let window_sort = sort.clone();
         marking_list_reads(
             self,
             move |services, window, cards: &ListMarks| {
@@ -38,9 +36,6 @@ impl AlbumsServices {
                     window,
                     cards.clone(),
                 )
-            },
-            move |services, key| {
-                services.subscribe_album_position(&position_sort, group_by_artist, key)
             },
             move |services, position| {
                 let sort = sort.clone();
@@ -62,11 +57,10 @@ impl AlbumsServices {
         &self,
         sort: Vec<crate::types::BridgeArtistSortCriterion>,
     ) -> ListReads {
-        let (window_sort, position_sort) = (sort.clone(), sort.clone());
+        let window_sort = sort.clone();
         list_reads(
             self,
             move |services, window| services.subscribe_artist_window(&window_sort, window),
-            move |services, key| services.subscribe_artist_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
                 async move {
@@ -86,11 +80,10 @@ impl AlbumsServices {
         &self,
         sort: Vec<crate::types::BridgeComposerSortCriterion>,
     ) -> ListReads {
-        let (window_sort, position_sort) = (sort.clone(), sort.clone());
+        let window_sort = sort.clone();
         list_reads(
             self,
             move |services, window| services.subscribe_composer_window(&window_sort, window),
-            move |services, key| services.subscribe_composer_position(&position_sort, key),
             move |services, position| {
                 let sort = sort.clone();
                 async move {
@@ -204,24 +197,6 @@ impl AlbumsServices {
         )
     }
 
-    /// How many rows of the album grid come before the row at `key`.
-    pub fn subscribe_album_position(
-        &self,
-        sort: &[crate::types::BridgeSortCriterion],
-        group_by_artist: bool,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        grouped_list_position(
-            self.library.manager(),
-            crate::reads::album_grid::subscribe_album_position(
-                self.library.store(),
-                sort,
-                group_by_artist,
-                key,
-            ),
-        )
-    }
-
     /// One window of the artist list under `sort`.
     pub(crate) fn subscribe_artist_window(
         &self,
@@ -246,18 +221,6 @@ impl AlbumsServices {
         list_rows(
             self.library.manager(),
             crate::reads::artist_list::subscribe_artist_count(self.library.store()),
-        )
-    }
-
-    /// How many artists come before the row at `key`.
-    pub fn subscribe_artist_position(
-        &self,
-        sort: &[crate::types::BridgeArtistSortCriterion],
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::artist_list::subscribe_artist_position(self.library.store(), sort, key),
         )
     }
 
@@ -289,22 +252,6 @@ impl AlbumsServices {
         list_rows(
             self.library.manager(),
             crate::reads::composer_list::subscribe_composer_count(self.library.store()),
-        )
-    }
-
-    /// How many composers come before the row at `key`.
-    pub fn subscribe_composer_position(
-        &self,
-        sort: &[crate::types::BridgeComposerSortCriterion],
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::composer_list::subscribe_composer_position(
-                self.library.store(),
-                sort,
-                key,
-            ),
         )
     }
 

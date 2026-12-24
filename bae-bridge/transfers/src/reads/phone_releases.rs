@@ -9,7 +9,10 @@
 use crate::screens::{BridgePhoneReleaseFilter, BridgePhoneReleasePlace};
 use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
 use bae_records::records::fragments::AlbumSummary;
-use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
+use bae_store::list_windows::{
+    sql_bound, window_with_start, ListWindow, OrderKey, RowsWithStart, SortValue, WindowRead,
+    WindowWithStart,
+};
 use bae_store::{DbError, Store};
 
 impl BridgePhoneReleaseFilter {
@@ -219,9 +222,24 @@ pub(crate) fn cover(album: AlbumSummary) -> Result<Option<BridgeImageRef>, DbErr
 /// A row of the list's window as its read returns it: its key and its row.
 type ListedRow = (OrderKey, PhoneListRow);
 
+/// The read of the list's `window` under `filter`: its rows, and how many
+/// releases come before its key.
+fn phone_window_read(
+    filter: BridgePhoneReleaseFilter,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<ListedRow>>, DbError> {
+    let rows = phone_rows_read(filter, window)?;
+    window_with_start(window, rows, |key| {
+        let [key_0, key_1, key_2, key_3] = key_values(key)?;
+        let statement =
+            PhoneReleasesBeforeParams { pinned: filter.pinned(), key_0, key_1, key_2, key_3 };
+        Ok(coven::ReadAs::new(statement, |row| row.rows_before))
+    })
+}
+
 /// The read of the list's rows in `window` under `filter`, each with its key:
 /// from the order's first row for a window from the top, else from the key.
-fn phone_window_read(
+fn phone_rows_read(
     filter: BridgePhoneReleaseFilter,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<ListedRow>, DbError> {
@@ -247,16 +265,12 @@ fn key_values(key: &OrderKey) -> Result<[SortValue; 4], DbError> {
         .ok_or_else(|| DbError::unreadable("a phone release list key", key.values().len()))
 }
 
-/// The window `window` of the list from the rows its read returned.
+/// The window `window` of the list from what its read returned.
 fn phone_window_of(
     window: &ListWindow,
-    rows: Vec<ListedRow>,
+    read: RowsWithStart<ListedRow>,
 ) -> Result<WindowRead<BridgePhoneReleaseRow>, DbError> {
-    let rows = rows
-        .into_iter()
-        .map(|(key, shown)| Ok((shown.record()?, key)))
-        .collect::<Result<Vec<_>, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    WindowRead::of(window, read, |(key, shown)| Ok((shown.record()?, key)))
 }
 
 /// Follow one window of the list under `filter`: the releases from a key of
@@ -269,23 +283,6 @@ pub(crate) fn subscribe_phone_release_window(
     store
         .subscribe_reconfigurable(initial, move |window| phone_window_read(filter, window))
         .process(phone_window_of)
-}
-
-/// Follow how many releases of the list under `filter` come before the row at
-/// a key. The caller sets a new key on the same live query.
-pub(crate) fn subscribe_phone_release_position(
-    store: &Store,
-    filter: BridgePhoneReleaseFilter,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    store
-        .subscribe_reconfigurable(initial, move |key| {
-            let [key_0, key_1, key_2, key_3] = key_values(key)?;
-            let statement =
-                PhoneReleasesBeforeParams { pinned: filter.pinned(), key_0, key_1, key_2, key_3 };
-            Ok(coven::ReadAs::new(statement, |row| row.rows_before))
-        })
-        .process(|_, before| bae_store::exactly_one::<coven::ReadAs<u64>, _>(before))
 }
 
 /// The key of the release at `position` of the list under `filter`, or of its

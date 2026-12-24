@@ -2,7 +2,7 @@
 
 use super::PeopleServices;
 use crate::lists::{BridgePeopleListCount, ListReads};
-use bae_bridge_shared::lists::reads::{list_position, list_reads, list_window};
+use bae_bridge_shared::lists::reads::{list_reads, list_window};
 use bae_store::live_query::LiveValues;
 
 impl PeopleServices {
@@ -17,13 +17,10 @@ impl PeopleServices {
     /// The reads of `person_id`'s composer page.
     pub(crate) fn composer_page_list(&self, person_id: String) -> ListReads {
         let parts = crate::reads::composer_page::PageParts::Whole;
-        let (window_id, position_id) = (person_id.clone(), person_id.clone());
+        let window_id = person_id.clone();
         list_reads(
             self,
             move |services, window| services.subscribe_composer_page_window(&window_id, window),
-            move |services, key| {
-                services.subscribe_composer_page_position(&position_id, parts, key)
-            },
             move |services, position| {
                 let person_id = person_id.clone();
                 async move {
@@ -45,8 +42,8 @@ impl PeopleServices {
         person_id: String,
         kind: bae_views::person_page::PersonSectionKind,
     ) -> ListReads {
-        let (window_id, position_id) = (person_id.clone(), person_id.clone());
-        let (window_kind, position_kind) = (kind.clone(), kind.clone());
+        let window_id = person_id.clone();
+        let window_kind = kind.clone();
         match kind {
             bae_views::person_page::PersonSectionKind::Works => {
                 let parts = crate::reads::composer_page::PageParts::WorksOnly;
@@ -54,9 +51,6 @@ impl PeopleServices {
                     self,
                     move |services, window| {
                         services.subscribe_person_works_window(&window_id, window)
-                    },
-                    move |services, key| {
-                        services.subscribe_composer_page_position(&position_id, parts, key)
                     },
                     move |services, position| {
                         let person_id = person_id.clone();
@@ -75,14 +69,10 @@ impl PeopleServices {
             bae_views::person_page::PersonSectionKind::Members
             | bae_views::person_page::PersonSectionKind::MemberOf => {
                 let side = membership_side(&kind);
-                let (key_side, position_side) = (side, side);
                 list_reads(
                     self,
                     move |services, window| {
                         services.subscribe_person_member_window(&window_id, side, window)
-                    },
-                    move |services, key| {
-                        services.subscribe_person_member_position(&position_id, position_side, key)
                     },
                     move |services, position| {
                         let person_id = person_id.clone();
@@ -90,7 +80,7 @@ impl PeopleServices {
                             crate::reads::person_members::person_member_key_at(
                                 services.library.store(),
                                 &person_id,
-                                key_side,
+                                side,
                                 position,
                             )
                             .await
@@ -102,9 +92,6 @@ impl PeopleServices {
                 self,
                 move |services, window| {
                     services.subscribe_person_album_window(&window_id, &window_kind, window)
-                },
-                move |services, key| {
-                    services.subscribe_person_album_position(&position_id, &position_kind, key)
                 },
                 move |services, position| {
                     let (person_id, kind) = (person_id.clone(), kind.clone());
@@ -160,7 +147,7 @@ impl PeopleServices {
             bae_store::list_windows::WindowRead<crate::types::BridgeMergeCandidate>,
         ) -> crate::lists::ListWindowValue,
     ) -> ListReads {
-        let (window_request, position_request) = (request.clone(), request.clone());
+        let window_request = request.clone();
         list_reads(
             self,
             move |services, window| {
@@ -173,9 +160,6 @@ impl PeopleServices {
                     ),
                     resolve,
                 )
-            },
-            move |services, key| {
-                services.subscribe_artist_search_position(position_request.clone(), key)
             },
             move |services, position| {
                 let request = request.clone();
@@ -334,25 +318,6 @@ impl PeopleServices {
         )
     }
 
-    /// How many rows of `person_id`'s composer page come before the row at
-    /// `key`.
-    pub(crate) fn subscribe_composer_page_position(
-        &self,
-        person_id: &str,
-        parts: crate::reads::composer_page::PageParts,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::composer_page::subscribe_composer_page_position(
-                self.library.store(),
-                person_id,
-                parts,
-                key,
-            ),
-        )
-    }
-
     /// One window of a section of the person `person_id`'s page.
     pub(crate) fn subscribe_person_album_window(
         &self,
@@ -417,44 +382,6 @@ impl PeopleServices {
                     crate::lists::ListRows::PersonMembers { rows }
                 })
             },
-        )
-    }
-
-    /// How many people come before the row at `key` in a membership section
-    /// of the person `person_id`'s page.
-    pub(crate) fn subscribe_person_member_position(
-        &self,
-        person_id: &str,
-        side: crate::reads::person_members::MembershipSide,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::person_members::subscribe_person_member_position(
-                self.library.store(),
-                person_id,
-                side,
-                key,
-            ),
-        )
-    }
-
-    /// How many albums come before the row at `key` in a section of the
-    /// person `person_id`'s page.
-    pub(crate) fn subscribe_person_album_position(
-        &self,
-        person_id: &str,
-        kind: &bae_views::person_page::PersonSectionKind,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::person_albums::subscribe_person_album_position(
-                self.library.store(),
-                person_id,
-                kind,
-                key,
-            ),
         )
     }
 
@@ -545,22 +472,6 @@ impl PeopleServices {
             crate::reads::artist_search::subscribe_artist_search_count(
                 self.library.store(),
                 request,
-            ),
-        )
-    }
-
-    /// How many of the artists `request` finds come before the row at `key`.
-    fn subscribe_artist_search_position(
-        &self,
-        query: Option<crate::reads::artist_search::ArtistSearchRequest>,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
-            self.library.manager(),
-            crate::reads::artist_search::subscribe_artist_search_position(
-                self.library.store(),
-                query,
-                key,
             ),
         )
     }

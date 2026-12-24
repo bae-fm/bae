@@ -1,6 +1,7 @@
 //! One long list as its screen reads it: one live window of the list, which
-//! core places and sizes from the rows the screen shows, and the window's
-//! position, a live count of the rows before its first row.
+//! core places and sizes from the rows the screen shows. The window's query
+//! reads its rows and the position of its first row on one snapshot, so each
+//! answer places its own rows.
 //!
 //! The screen reports the first and last row it shows, and core keeps the
 //! window around them: the rows on screen plus about one screen above and
@@ -10,14 +11,13 @@
 //! hold, after a jump, core finds by offset once. A screen may also mark what
 //! it looks for among the window's rows ([`ListViewHandle::set_marks`]),
 //! which the view asks its window's query for with the window. The view holds
-//! the latest answer of the window's live query and of its position's, until
-//! each reruns, the rows on screen and the marks last reported, and nothing
-//! else.
+//! the latest answer of the window's live query, until it reruns, the rows on
+//! screen and the marks last reported, and nothing else.
 //!
 //! In debug builds, the store counts each value from the run of its query
 //! until the screen asks for the value after it (`Counted`), so the view
 //! passes each answer's part of the count on with the value it makes. The
-//! view reads its window and position as core's own readers, and the values it
+//! view reads its window as one of core's own readers, and the values it
 //! sends count in the screen's handle's share (spec §11.5). The view's first
 //! value counts from [`ListView::open`], and each report of the rows on screen
 //! counts until the view has placed its window for them.
@@ -26,9 +26,9 @@
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
 
-use super::values::{ListPosition, ListWindowValue, LiveListPosition, RowsBefore, ViewedWindow};
+use super::values::{ListWindowValue, ViewedWindow};
 use bae_app_base::CancellationToken;
-use bae_store::list_windows::OrderKey;
+use bae_store::list_windows::{OrderKey, RowsBefore};
 use bae_store::live_query::LiveQueryError;
 use bae_store::live_results::{Counted, Handed, ReadDelivery, Undelivered, UndeliveredChanges};
 use bae_store::ListWindow;
@@ -101,12 +101,11 @@ pub type KeyAt = Pin<Box<dyn Future<Output = Result<Option<OrderKey>, LiveQueryE
 /// Opens a list's window, asked for the screen's marks.
 pub type OpenWindow<R, M> = Box<dyn Fn(ListWindow, &M) -> ViewedWindow<R, M> + Send + Sync>;
 
-/// The reads of one list that its view opens: its window, the position of a
-/// key, and the key at a position. `M` is what the screen marks among the
-/// window's rows, nothing for a list that marks none.
+/// The reads of one list that its view opens: its window, and the key at a
+/// position. `M` is what the screen marks among the window's rows, nothing for
+/// a list that marks none.
 pub struct ListReads<R, M = ()> {
     pub window: OpenWindow<R, M>,
-    pub position: Box<dyn Fn(OrderKey) -> LiveListPosition + Send + Sync>,
     pub key_at: Box<dyn Fn(u64) -> KeyAt + Send + Sync>,
 }
 
@@ -169,12 +168,6 @@ fn start_at(position: u64, limit: u64, placed: Option<&Placed<'_>>) -> Move {
     }
 }
 
-/// What wakes the view: an answer of one of its reads.
-enum Answer<R> {
-    Window(Result<ListWindowValue<R>, LiveQueryError>),
-    Position(Result<ListPosition, LiveQueryError>),
-}
-
 /// One list read for its screen: the window core keeps around the rows on
 /// screen, with the position of its first row. The task [`ListView::open`]
 /// returns runs it; the screen's [`ListViewHandle`] reports the rows on
@@ -190,21 +183,17 @@ pub struct ListView<R, M = ()> {
     screen: ReadDelivery,
 }
 
-/// The view's reads and the latest answer of each, for the window last
+/// The view's window read and its latest answer, for the window last
 /// requested.
 struct State<R, M> {
     window: Option<ViewedWindow<R, M>>,
-    position: Option<LiveListPosition>,
     /// The window last requested.
     request: Option<ListWindow>,
     /// What the screen last marked, which each window is asked for.
     marks: M,
     /// The window's answer to `request`.
     answer: Option<ListWindowValue<R>>,
-    /// The rows before `request`'s first row and before its key's group:
-    /// none from the list's top, else the position's answer for its key.
-    before: Option<RowsBefore>,
-    /// Whether `answer` and `before` changed since the view last sent them.
+    /// Whether `answer` changed since the view last sent it.
     fresh: bool,
     /// The part of the store's count of the latest answer that no value the
     /// view sends holds yet.
@@ -219,11 +208,9 @@ impl<R, M: Default> Default for State<R, M> {
     fn default() -> Self {
         Self {
             window: None,
-            position: None,
             request: None,
             marks: M::default(),
             answer: None,
-            before: None,
             fresh: false,
             count: None,
         }
@@ -235,34 +222,31 @@ where
     R: Clone + Send + 'static,
     M: Clone + PartialEq + Send + Sync + 'static,
 {
-    /// The window's answer, placed, once both reads answer `request`.
+    /// The window's answer to `request`, placed.
     fn placed(&self) -> Option<Placed<'_>> {
         let answer = self.answer.as_ref()?;
-        Some(Placed { window: &answer.window, start: self.before?.row, keys: &answer.keys })
+        Some(Placed { window: &answer.window, start: answer.before.row, keys: &answer.keys })
     }
 
-    /// The window's rows with the position of its first row, once both
-    /// reads have answered since the view last sent them.
+    /// The window's rows with the position of its first row, once the window
+    /// has answered since the view last sent them.
     #[expect(
         clippy::read_kept_state,
-        reason = "marks the latest answers of the window's and its position's live queries as sent; a flag over the answers a long list's view holds, not rows"
+        reason = "marks the latest answer of the window's live query as sent; a flag over the answer a long list's view holds, not rows"
     )]
     fn take_fresh(&mut self) -> Option<ListViewValue<R>> {
         if !self.fresh {
             return None;
         }
-        let (Some(answer), Some(before)) = (&self.answer, self.before) else {
-            return None;
-        };
+        let answer = self.answer.as_ref()?;
         self.fresh = false;
-        Some(ListViewValue { before, rows: answer.rows.clone() })
+        Some(ListViewValue { before: answer.before, rows: answer.rows.clone() })
     }
 
-    /// Ask for `window`: the window's read moves to it, and the position's
-    /// read to its key. Both reads feed the screen read `screen`. A read answers a request equal to the one before it
-    /// no second time, so the view keeps the answer of each read it asks
-    /// nothing new of: both for the window it last asked for, and the
-    /// position for a window that starts at the same key.
+    /// Ask for `window`: the window's read moves to it, and feeds the screen
+    /// read `screen`. A read answers a request equal to the one before it no
+    /// second time, so the view keeps its answer for the window it last asked
+    /// for.
     fn request(
         &mut self,
         reads: &ListReads<R, M>,
@@ -271,35 +255,6 @@ where
     ) -> Result<(), LiveQueryError> {
         if self.request.as_ref() == Some(&window) {
             return Ok(());
-        }
-        let asked = self.request.as_ref().and_then(|request| request.from.as_ref());
-        match &window.from {
-            #[expect(
-                clippy::read_kept_state,
-                reason = "a window from the list's top starts at its first row, with no position to read"
-            )]
-            None => {
-                self.position = None;
-                self.before = Some(RowsBefore { row: 0, group: 0 });
-            }
-            Some(key) if asked == Some(key) => {}
-            #[expect(
-                clippy::read_kept_state,
-                reason = "drops the start of the window asked for before, which the position's live query reads anew for the new key"
-            )]
-            Some(key) => {
-                match &self.position {
-                    Some(position) => {
-                        position.set(key.clone())?;
-                    }
-                    None => {
-                        let position = (reads.position)(key.clone());
-                        position.delivery().feeds(screen, "position");
-                        self.position = Some(position);
-                    }
-                }
-                self.before = None;
-            }
         }
         match &self.window {
             Some(read) => read.set(window.clone(), &self.marks)?,
@@ -321,9 +276,8 @@ where
         Ok(())
     }
 
-    /// Ask the window for `marks` from now on. The window and its start
-    /// stand, and so does its last answer until the query answers for
-    /// `marks`.
+    /// Ask the window for `marks` from now on. The window stands, and so does
+    /// its last answer until the query answers for `marks`.
     fn mark(&mut self, marks: M) -> Result<(), LiveQueryError> {
         #[expect(
             clippy::read_kept_state,
@@ -339,57 +293,33 @@ where
     }
 
     /// Keep `answer` when it answers the window last requested.
-    fn take(&mut self, answer: Answer<R>) -> Result<(), LiveQueryError> {
+    fn take(
+        &mut self,
+        answer: Result<ListWindowValue<R>, LiveQueryError>,
+    ) -> Result<(), LiveQueryError> {
+        let answer = answer?;
         #[expect(
             clippy::read_kept_state,
-            reason = "keeps the latest answer of the window's live query and of its position's, when each answers the window last requested"
+            reason = "keeps the latest answer of the window's live query, when it answers the window last requested"
         )]
-        match answer {
-            Answer::Window(answer) => {
-                let answer = answer?;
-                if self.request.as_ref() == Some(&answer.window) {
-                    self.answer = Some(answer);
-                    self.fresh = true;
-                }
-            }
-            Answer::Position(position) => {
-                let position = position?;
-                let asked = self.request.as_ref().and_then(|request| request.from.as_ref());
-                if asked == Some(&position.key) {
-                    self.before = Some(position.before);
-                    self.fresh = true;
-                }
-            }
+        if self.request.as_ref() == Some(&answer.window) {
+            self.answer = Some(answer);
+            self.fresh = true;
         }
         Ok(())
     }
 
-    /// The next answer of the window's read or the position's.
-    async fn answer(&self) -> Counted<Answer<R>> {
-        let window = async {
-            match &self.window {
-                Some(read) => read.next_counted().await,
-                None => std::future::pending().await,
-            }
-        };
-        let position = async {
-            match &self.position {
-                Some(read) => read.next_counted().await,
-                None => std::future::pending().await,
-            }
-        };
-        tokio::select! {
-            answer = window => answer.map(Answer::Window),
-            position = position => position.map(Answer::Position),
+    /// The next answer of the window's read.
+    async fn answer(&self) -> Counted<Result<ListWindowValue<R>, LiveQueryError>> {
+        match &self.window {
+            Some(read) => read.next_counted().await,
+            None => std::future::pending().await,
         }
     }
 
-    /// End the view's reads.
+    /// End the view's read.
     async fn cancel(&self) {
         if let Some(read) = &self.window {
-            read.cancel().await;
-        }
-        if let Some(read) = &self.position {
             read.cancel().await;
         }
     }
@@ -450,8 +380,7 @@ where
 
     /// Keep the window around the rows on screen, `shown` at first and then as
     /// `visible` reports them, and send `values` the window's rows each time
-    /// both reads have answered: the first once both answer, then one each
-    /// time either answers again. A failed read is sent as its error, and the
+    /// the window's read answers. A failed read is sent as its error, and the
     /// view goes on. A value the screen has not taken yet gives way to a later
     /// one, and each value counts in the screen's share in place of the
     /// answers it was made from. The view ends its reads and returns once the
@@ -576,9 +505,8 @@ impl<R, M> ListViewHandle<R, M> {
         &self.screen
     }
 
-    /// The window's rows with the position of its first row: the first once
-    /// both reads answer, then one each time either answers again. A failed
-    /// read is answered as its error. Once the view has ended, or the handle
+    /// The window's rows with the position of its first row: one each time
+    /// the window's read answers. A failed read is answered as its error. Once the view has ended, or the handle
     /// is cancelled, the answer is that it was cancelled.
     pub async fn next(&self) -> Result<ListViewValue<R>, LiveQueryError> {
         self.handed().asks_again();

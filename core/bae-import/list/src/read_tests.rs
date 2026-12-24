@@ -464,8 +464,8 @@ async fn a_chain_of_windows_holds_every_item_once_across_a_scan() {
 
 /// The whole list, having checked that it counts as many items as one window
 /// over it holds, that chains of windows hold the same items, and that the
-/// key at each of a spread of positions starts a window at that item and
-/// has that position.
+/// key at each of a spread of positions starts a window at that item, which
+/// starts at that position.
 async fn every_position(
     import_list: &ImportList,
     list: &ImportListRequest,
@@ -510,8 +510,8 @@ async fn a_chain_over_a_filtered_list_holds_what_a_jump_reads() {
 }
 
 /// Check that the key at each of `offsets` in `rows`, which one window over
-/// the whole of `list` read, starts a window at that position's item and has
-/// that position.
+/// the whole of `list` read, starts a window at that position's item, and
+/// that the window starts at that position.
 async fn assert_jumps_read(
     import_list: &ImportList,
     list: &ImportListRequest,
@@ -525,14 +525,7 @@ async fn assert_jumps_read(
         let window = import_list.read_import_window(list.clone(), from(key, 10)).await.unwrap();
         let wanted: Vec<_> = rows[at..].iter().take(10).map(|(item, _key)| item.clone()).collect();
         assert_eq!(unkeyed(&window.rows), wanted, "{order:?}, a window from the key at {offset}");
-        let position = import_list
-            .subscribe_import_position(list.clone(), key.clone())
-            .next_inline()
-            .await
-            .expect("the query stays open")
-            .result
-            .unwrap();
-        assert_eq!(position, offset, "{order:?}, the position of the key at {offset}");
+        assert_eq!(window.before.row, offset, "{order:?}, where the window from the key starts");
     }
 }
 

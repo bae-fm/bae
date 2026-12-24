@@ -323,12 +323,10 @@ async fn every_storage_read_agrees_on_each_sort_s_order() {
                     .await
                     .unwrap()
                     .expect("the list holds rows");
-                let mut position =
-                    subscribe_storage_position(&db, &sort, filter, search, key.clone());
-                assert_eq!(position.next_inline().await.unwrap().result.unwrap(), 150, "{what}");
                 let mut window =
                     subscribe_storage_window(&db, &sort, filter, search, window_of_five_from(key));
                 let read = window.next_inline().await.unwrap().result.unwrap();
+                assert_eq!(read.before.row, 150, "{what}");
                 assert_eq!(ids_of(&read), all[150..155], "{what}");
                 let between = storage_ids_between(&db, &sort, filter, search, &all[40], &all[20])
                     .await

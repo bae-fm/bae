@@ -1,5 +1,5 @@
-//! The Storage Manager's list: its window, its count and total size, the
-//! position of a key in it, the key at a position and the releases a
+//! The Storage Manager's list: its window, with the position of its first
+//! row, its count and total size, the key at a position and the releases a
 //! selection takes, each a live read or a read of its own under the list's
 //! sort, filter and search.
 //!
@@ -24,7 +24,7 @@ mod reads;
 mod top_reads;
 mod window_reads;
 
-pub(crate) use lists::{storage_key_at_on, storage_rows_before_read, storage_window_read};
+pub(crate) use lists::{storage_key_at_on, storage_window_read};
 #[cfg(test)]
 pub(crate) use lists::{storage_rows_before_on, storage_window_on};
 
@@ -130,21 +130,6 @@ pub(crate) fn subscribe_storage_count(
         let (rows, total_size) = storage_totals_of(rows)?;
         Ok(StorageCounts { rows, total_size, searching })
     })
-}
-
-/// Follow how many releases of the Storage Manager list come before the row
-/// at a key. The caller sets a new key on the same live query.
-pub(crate) fn subscribe_storage_position(
-    store: &Store,
-    sort: &BridgeStorageSort,
-    filter: BridgeStorageFilter,
-    search: &str,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let list = StorageList::new(sort, filter, search);
-    store
-        .subscribe_reconfigurable(initial, move |key| storage_rows_before_read(&list, key))
-        .process(|_, before| bae_store::exactly_one::<coven::ReadAs<u64>, _>(before))
 }
 
 /// The releases the Storage Manager list under `sort`, `filter` and the

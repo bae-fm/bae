@@ -9,7 +9,6 @@ impl AppServices {
         super::list_reads::list_reads(
             self,
             move |services, window| services.subscribe_history_window(filter, window),
-            move |services, key| services.subscribe_history_position(filter, key),
             move |services, position| async move {
                 services.library.views().history_key_at(filter, position).await
             },
@@ -40,18 +39,6 @@ impl AppServices {
                 .views()
                 .subscribe_history_count(filter)
                 .process(|count| Ok(crate::lists::resolve_history_count(count))),
-        )
-    }
-
-    /// How many plays History shows under `filter` before the row at `key`.
-    pub fn subscribe_history_position(
-        &self,
-        filter: bae_views::history::HistoryFilter,
-        key: bae_store::list_windows::OrderKey,
-    ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        super::list_reads::list_position(
-            self.library.manager(),
-            self.library.views().subscribe_history_position(filter, key),
         )
     }
 }

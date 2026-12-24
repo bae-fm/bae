@@ -4,11 +4,11 @@
 use crate::reads::album_grid::tests::{listed_in_order, page_of, place_of};
 use crate::reads::album_grid::*;
 use crate::types::BridgeSortField;
-use bae_bridge_shared::BridgeSortDirection;
+use bae_bridge_shared::{BridgeAlbumAppearance, BridgeSortDirection};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
 use bae_store::test_fixtures::temp_db;
-use bae_store::ListWindow;
+use bae_store::{ListWindow, WindowRead};
 
 const PERSON_FIRST: &str = "30000000-0000-4000-8000-000000000001";
 const PERSON_SECOND: &str = "30000000-0000-4000-8000-000000000002";
@@ -143,13 +143,13 @@ async fn a_stacked_sort_orders_the_grid_by_each_sort_in_turn() {
     assert_eq!(grouped, ids_of(albums), "{stack:?} grouped");
 }
 
-/// The rows of the grid's window of `limit` rows from `window`'s key.
-async fn window_of(
+/// The grid's `window` as its query first answers it.
+async fn read_of(
     db: &Store,
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     window: ListWindow,
-) -> Vec<(String, OrderKey)> {
+) -> WindowRead<BridgeAlbumAppearance> {
     subscribe_album_window(db, sort, group_by_artist, window, Vec::new())
         .next_inline()
         .await
@@ -157,6 +157,17 @@ async fn window_of(
         .result
         .unwrap()
         .read
+}
+
+/// The albums of the grid's `window`, each with its key.
+async fn window_of(
+    db: &Store,
+    sort: &[BridgeSortCriterion],
+    group_by_artist: bool,
+    window: ListWindow,
+) -> Vec<(String, OrderKey)> {
+    read_of(db, sort, group_by_artist, window)
+        .await
         .rows
         .into_iter()
         .map(|(row, key)| (row.album.id, key))
@@ -227,19 +238,10 @@ async fn every_read_agrees_with_its_window_from_the_top(
             let key = album_key_at(&db, &sort, group_by_artist, at as u64).await.unwrap().unwrap();
             assert_eq!(key, rows[at].1, "{what} key at {at}");
             let window = ListWindow { from: Some(key.clone()), limit: 3 };
-            let held: Vec<String> = window_of(&db, &sort, group_by_artist, window)
-                .await
-                .into_iter()
-                .map(|(id, _)| id)
-                .collect();
+            let read = read_of(&db, &sort, group_by_artist, window).await;
+            assert_eq!(read.before.row, at as u64, "{what} start at {at}");
+            let held: Vec<String> = read.rows.into_iter().map(|(row, _)| row.album.id).collect();
             assert_eq!(held, ids[at..ids.len().min(at + 3)], "{what} window at {at}");
-            let before = subscribe_album_position(&db, &sort, group_by_artist, key)
-                .next_inline()
-                .await
-                .expect("the query stays open")
-                .result
-                .unwrap();
-            assert_eq!(before.row, at as u64, "{what} before {at}");
         }
         let past_end = album_key_at(&db, &sort, group_by_artist, 1000).await.unwrap();
         assert_eq!(past_end.as_ref(), rows.last().map(|(_, key)| key), "{what} past end");

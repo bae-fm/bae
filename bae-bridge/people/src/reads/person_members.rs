@@ -5,9 +5,9 @@
 //! of a page, and its length counts them.
 
 use bae_records::records::person_members::PersonMembershipEntry;
-use bae_store::list_windows::{sql_bound, OrderKey, SortValue};
+use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
-use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
+use bae_store::{statement_optional, DbError, ListWindow, Store, WindowRead};
 
 /// Which people a membership section lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +98,7 @@ coven::read!(
         as_band: bool,
         order_key_0: SortValue,
         order_key_1: SortValue
-    ) { entries: i64 },
+    ) { entries: u64 },
     r#"
     SELECT COUNT(*) AS entries
     FROM @bae_records::records::person_members::PersonMembershipEntry(artist: :artist, as_band: :as_band) AS entry
@@ -140,12 +140,8 @@ pub(crate) fn subscribe_person_member_window(
         .subscribe_reconfigurable(initial, move |window| {
             person_member_window_read(&artist, side, window)
         })
-        .process(|window, rows| {
-            let rows = rows
-                .into_iter()
-                .map(|(shown, key)| Ok((shown.record()?, key)))
-                .collect::<Result<_, DbError>>()?;
-            Ok(WindowRead { window: window.clone(), rows })
+        .process(|window, read| {
+            WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))
         })
 }
 
@@ -162,30 +158,6 @@ pub(crate) fn subscribe_person_member_count(
             as_band: side.as_band(),
         })
         .process(|row| to_u64(row.entries, "a count"))
-}
-
-/// Follow how many people of the membership section come before the row at a
-/// key; the caller changes the key on the same query.
-pub(crate) fn subscribe_person_member_position(
-    store: &Store,
-    artist: &str,
-    side: MembershipSide,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
-    let artist = artist.to_string();
-    store
-        .subscribe_reconfigurable(initial, move |key| {
-            let [order_key_0, order_key_1] = member_key_values(key)?;
-            Ok(PersonMembersBeforeParams {
-                artist: artist.clone(),
-                as_band: side.as_band(),
-                order_key_0,
-                order_key_1,
-            })
-        })
-        .process(|_, rows| {
-            to_u64(exactly_one::<PersonMembersBeforeParams, _>(rows)?.entries, "a count")
-        })
 }
 
 /// The key of the person at `position` of the membership section `side`, or of
@@ -215,9 +187,29 @@ fn member_key_values(key: &OrderKey) -> Result<[SortValue; 2], DbError> {
         .ok_or_else(|| DbError::unreadable("a person page's membership key", key.values().len()))
 }
 
-/// The read of the `window` of a membership section, each person with their
-/// key.
+/// The read of the `window` of a membership section: its people, and how many
+/// of the section's people come before its key.
 fn person_member_window_read(
+    artist: &str,
+    side: MembershipSide,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<(ListedPersonMember, OrderKey)>>, DbError> {
+    let rows = person_member_rows_read(artist, side, window)?;
+    window_with_start(window, rows, |key| {
+        let [order_key_0, order_key_1] = member_key_values(key)?;
+        let statement = PersonMembersBeforeParams {
+            artist: artist.to_string(),
+            as_band: side.as_band(),
+            order_key_0,
+            order_key_1,
+        };
+        Ok(coven::ReadAs::new(statement, |row| row.entries))
+    })
+}
+
+/// The read of the people in `window` of a membership section, each with their
+/// key.
+fn person_member_rows_read(
     artist: &str,
     side: MembershipSide,
     window: &ListWindow,

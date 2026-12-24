@@ -103,7 +103,7 @@ async fn a_member_lists_its_bands() {
 }
 
 #[tokio::test]
-async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
+async fn a_window_from_a_key_its_start_and_the_count_agree() {
     let (db, _tmp) = band().await;
     assert_eq!(
         names(&rows(&db, PERSON, MembershipSide::Members, 2).await),
@@ -117,22 +117,16 @@ async fn a_window_from_a_key_the_count_and_the_position_of_a_key_agree() {
         &db,
         PERSON,
         MembershipSide::Members,
-        ListWindow { from: Some(key.clone()), limit: 5 },
+        ListWindow { from: Some(key), limit: 5 },
     )
     .next_inline()
     .await
     .unwrap()
     .result
     .unwrap();
+    assert_eq!(from.before.row, 1);
     let from: Vec<_> = from.rows.into_iter().map(|(row, _)| row.name).collect();
     assert_eq!(from, ["Other Name", "Zed Member"]);
-    let before = subscribe_person_member_position(&db, PERSON, MembershipSide::Members, key)
-        .next_inline()
-        .await
-        .unwrap()
-        .result
-        .unwrap();
-    assert_eq!(before, 1);
     let count = subscribe_person_member_count(&db, PERSON, MembershipSide::Members)
         .next_inline()
         .await

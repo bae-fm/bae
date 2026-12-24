@@ -1,7 +1,9 @@
 //! The queue's window after the playing track, in lane order or shuffle order.
 
 use super::queue::{BridgeQueueEntry, ShownQueueEntry};
-use bae_store::list_windows::{sql_bound, ListWindow, OrderKey, SortValue, WindowRead};
+use bae_store::list_windows::{
+    sql_bound, window_with_start, ListWindow, OrderKey, SortValue, WindowRead, WindowWithStart,
+};
 use bae_store::{statement_row, DbError, Store};
 
 // Each window returns its ordering column first so coven can bound reruns at
@@ -149,7 +151,24 @@ fn place_of(key: &OrderKey) -> Result<i64, DbError> {
 /// The order key and the shown entry a window reads together.
 type UpcomingRow = (i64, ShownQueueEntry);
 
+/// The read of the upcoming list's `window`: its rows, and how many upcoming
+/// tracks come before its key.
 fn upcoming_window_read(
+    shuffled: bool,
+    window: &ListWindow,
+) -> Result<WindowWithStart<coven::ReadAs<UpcomingRow>>, DbError> {
+    let rows = upcoming_rows_read(shuffled, window)?;
+    window_with_start(window, rows, |key| {
+        let place = place_of(key)?;
+        Ok(match shuffled {
+            true => coven::ReadAs::new(CountBeforeShuffledParams { place }, |row| row.count),
+            false => coven::ReadAs::new(CountBeforeOrderedParams { place }, |row| row.count),
+        })
+    })
+}
+
+/// The read of the upcoming list's rows in `window`.
+fn upcoming_rows_read(
     shuffled: bool,
     window: &ListWindow,
 ) -> Result<coven::ReadAs<UpcomingRow>, DbError> {
@@ -176,12 +195,8 @@ pub(crate) fn subscribe_upcoming_window(
 ) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeQueueEntry>, DbError> {
     store
         .subscribe_reconfigurable(initial, move |window| upcoming_window_read(shuffled, window))
-        .process(|window, rows| {
-            let rows = rows
-                .into_iter()
-                .map(|(place, item)| Ok((item.record()?, key_of(place))))
-                .collect::<Result<_, DbError>>()?;
-            Ok(WindowRead { window: window.clone(), rows })
+        .process(|window, read| {
+            WindowRead::of(window, read, |(place, item)| Ok((item.record()?, key_of(place))))
         })
 }
 
@@ -195,25 +210,6 @@ pub(crate) fn subscribe_upcoming_count(
         true => store.subscribe_row(CountShuffledParams {}).process(|row| Ok(row.count)),
         false => store.subscribe_row(CountOrderedParams {}).process(|row| Ok(row.count)),
     }
-}
-
-/// Follow how many upcoming tracks come before the row at `initial`, a count
-/// over an index range; when the caller changes the key, the same live query
-/// counts again for the new key.
-pub(crate) fn subscribe_upcoming_position(
-    store: &Store,
-    shuffled: bool,
-    initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, bae_store::DbError> {
-    store
-        .subscribe_reconfigurable(initial, move |key| {
-            let place = place_of(key)?;
-            Ok(match shuffled {
-                true => coven::ReadAs::new(CountBeforeShuffledParams { place }, |row| row.count),
-                false => coven::ReadAs::new(CountBeforeOrderedParams { place }, |row| row.count),
-            })
-        })
-        .process(|_, counts| bae_store::exactly_one::<coven::ReadAs<u64>, _>(counts))
 }
 
 /// The key of the upcoming track at `position`, or of the last one when the

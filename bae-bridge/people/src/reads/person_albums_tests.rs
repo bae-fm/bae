@@ -49,21 +49,20 @@ async fn the_albums_window_runs_by_year_and_cuts_at_its_limit() {
 }
 
 #[tokio::test]
-async fn a_window_from_a_key_and_the_position_of_a_key_agree() {
+async fn a_window_from_a_key_starts_at_the_key_s_position() {
     let (db, _tmp) = seeded().await;
     let kind = PersonSectionKind::Albums;
     let key = person_album_key_at(&db, PERSON, &kind, 1).await.unwrap().expect("a key");
-    let from = ListWindow { from: Some(key.clone()), limit: 5 };
-    let ids: Vec<_> =
-        cards(&db, PERSON, &kind, from).await.into_iter().map(|card| card.album.id).collect();
-    assert_eq!(ids, [ALBUM_NEW]);
-    let before = subscribe_person_album_position(&db, PERSON, &kind, key)
+    let from = ListWindow { from: Some(key), limit: 5 };
+    let read = subscribe_person_album_window(&db, PERSON, &kind, from)
         .next_inline()
         .await
         .unwrap()
         .result
         .unwrap();
-    assert_eq!(before, 1);
+    assert_eq!(read.before.row, 1);
+    let ids: Vec<_> = read.rows.into_iter().map(|(card, _)| card.album.id).collect();
+    assert_eq!(ids, [ALBUM_NEW]);
 }
 
 #[tokio::test]

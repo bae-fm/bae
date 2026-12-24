@@ -1,6 +1,6 @@
-//! The artist picker's live search and a merge's finder. Each window, the
-//! count and the position of a key are separate live queries, and a write to
-//! an artist the search finds reruns them.
+//! The artist picker's live search and a merge's finder. Each window, with the
+//! position of its first row, and the count are separate live queries, and a
+//! write to an artist the search finds reruns them.
 
 use super::*;
 use bae_records::test_fixtures::library::RecordsFixture;
@@ -83,26 +83,19 @@ async fn artist_search_windows_hold_their_slices_and_the_count_its_own() {
 
     assert_eq!(ids(&found(&db, "composer").await), vec![OTHER]);
     let none = found(&db, "   ").await;
-    assert!(none.rows.is_empty());
+    assert_eq!((none.before.row, none.rows.len()), (0, 0));
     let count =
         subscribe_artist_search_count(&db, query("   ")).next_inline().await.unwrap().unwrap();
     assert_eq!(count, 0);
 }
 
-/// The position of a key in what the text finds counts the artists before it,
-/// and a key at an offset is the row there.
+/// A window from a key in what the text finds starts at how many of the found
+/// come before the key, and a key at an offset is the row there.
 #[tokio::test]
 async fn artist_search_positions_and_jumps_by_key() {
     let (db, _tmp) = seeded().await;
     let second =
         artist_search_key_at(&db, query("artist name"), 1).await.unwrap().expect("a row at 1");
-    let position = subscribe_artist_search_position(&db, query("artist name"), second.clone())
-        .next_inline()
-        .await
-        .expect("the query stays open")
-        .result
-        .unwrap();
-    assert_eq!(position, 1);
     let from_there = subscribe_artist_search_window(
         &db,
         query("artist name"),
@@ -113,6 +106,7 @@ async fn artist_search_positions_and_jumps_by_key() {
     .expect("the query stays open")
     .result
     .unwrap();
+    assert_eq!(from_there.before.row, 1);
     assert_eq!(ids(&from_there), vec![SECOND, THIRD]);
     let last = artist_search_key_at(&db, query("artist name"), 99).await.unwrap();
     assert_eq!(
