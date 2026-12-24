@@ -68,9 +68,10 @@ public final class MembershipStore {
     /// A view reads `addDeviceFace`, so it runs again only when what it
     /// shows changes.
     public private(set) var addDeviceStatus: BridgeAddDeviceStatus?
-    /// What Add device shows of that status, the code until it reports, or of
-    /// a later read of it that failed. It changes only when what a view shows
-    /// does.
+    /// Why the last read of that status failed, nil when it answered.
+    private var addDeviceReadFailure: DisplayError?
+    /// What Add device shows of that status and that failure. It changes only
+    /// when what a view shows does.
     public private(set) var addDeviceFace = AddDeviceFace.code
 
     /// Starts the membership and people subscriptions, returning what keeps
@@ -218,7 +219,8 @@ public final class MembershipStore {
 
     private func addDeviceChanged(_ status: BridgeAddDeviceStatus?) {
         addDeviceStatus = status
-        showAddDevice(status?.face ?? .code)
+        addDeviceReadFailure = nil
+        updateAddDeviceFace()
     }
 
     /// A read of the pairing's status failed, or could not start.
@@ -226,11 +228,15 @@ public final class MembershipStore {
         log(error)
         // A cancellation has no line to show.
         guard let shown = DisplayError(error) else { return }
-        let face = addDeviceStatus?.face ?? .code
-        showAddDevice(face.afterFailedRead(shown))
+        addDeviceReadFailure = shown
+        updateAddDeviceFace()
     }
 
-    private func showAddDevice(_ face: AddDeviceFace) {
+    private func updateAddDeviceFace() {
+        let face = AddDeviceFace(
+            status: addDeviceStatus,
+            readFailure: addDeviceReadFailure
+        )
         if face != addDeviceFace { addDeviceFace = face }
     }
 
@@ -610,16 +616,24 @@ public enum AddDeviceFace: Equatable, Sendable {
     /// coven no longer holds the pairing: the sheet says its code has ended,
     /// as for an expired one.
     case forgotten
-    /// The pairing's status can't be read, so no request can reach the
-    /// sheet: it says why, until a read of the status answers.
+    /// The pairing's status can't be read, so the sheet can't follow it: it
+    /// says why, until a read of the status answers.
     case unreadable(DisplayError)
 
-    /// This face once a read of the status failed for `error`, which takes the
-    /// place of the code and of a request. The steps after the answer stay.
-    func afterFailedRead(_ error: DisplayError) -> AddDeviceFace {
-        switch self {
-        case .code, .request, .unreadable: .unreadable(error)
-        case .adding, .added, .declined, .expired, .refused, .forgotten: self
+    /// What the sheet shows for the last `status` a read gave, nil before the
+    /// first, and for `readFailure`, why the read since then failed. The
+    /// failure takes the place of each step a later status can move on from.
+    init(status: BridgeAddDeviceStatus?, readFailure: DisplayError?) {
+        let face = status?.face ?? .code
+        guard let readFailure else {
+            self = face
+            return
+        }
+        switch face {
+        case .code, .request, .adding, .unreadable:
+            self = .unreadable(readFailure)
+        case .added, .declined, .expired, .refused, .forgotten:
+            self = face
         }
     }
 }

@@ -81,6 +81,10 @@ final class DeviceFlowTests: PeopleScreenTestCase {
         try await screen.gone(.button("Add"))
         try await screen.untilSettled()
 
+        try await screen.settledTap(.button("Details"))
+        _ = try await screen.element(.button("OK"))
+        try await screen.settledTap(.button("OK"))
+
         people.settings.deliverAddDeviceStatus(request())
         _ = try await screen.element(.button("Add"))
         try await screen.gone(.button("Done"))

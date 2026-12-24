@@ -90,6 +90,10 @@ struct IosSettingsAddDevice: View {
     @Environment(MembershipStore.self)
     private var store
 
+    /// The failure whose Details show.
+    @State
+    private var details: DisplayError?
+
     /// The sheet's height, as the board draws it.
     static let height: CGFloat = 520
 
@@ -101,6 +105,7 @@ struct IosSettingsAddDevice: View {
         ) {
             content
         }
+        .failureAlert($details)
         .countsLayout(countsBody)
     }
 
@@ -157,7 +162,14 @@ extension IosSettingsAddDevice {
 
     /// Why the sheet has no code to show, or can't follow it.
     private func failure(_ error: DisplayError) -> some View {
-        IosNotice(Text(verbatim: error.line), tone: .danger)
-            .padding(ThemeSpace.edge)
+        IosNotice(
+            Text(verbatim: error.line),
+            tone: .danger,
+            look: .quiet,
+            secondary: error.detail.map { _ in
+                IosNoticeButton(label: Text("Details")) { details = error }
+            }
+        )
+        .padding(ThemeSpace.edge)
     }
 }

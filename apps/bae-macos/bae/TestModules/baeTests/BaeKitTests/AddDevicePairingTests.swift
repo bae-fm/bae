@@ -65,7 +65,7 @@ struct AddDevicePairingTests {
         // It follows the pairing its code came with.
         #expect(handle.pairing == Self.adding.id)
         let statuses = try #require(handle.statuses)
-        statuses.deliver(.waiting(request: nil))
+        try await handle.handOnFirstStatus()
         try await Wait.until { store.addDeviceStatus?.face == .code }
 
         statuses.deliver(.ended(end: .added(name: "New Phone")))
@@ -95,7 +95,7 @@ struct AddDevicePairingTests {
 
         try await Wait.until { handle.statuses != nil }
         let statuses = try #require(handle.statuses)
-        statuses.deliver(.waiting(request: nil))
+        try await handle.handOnFirstStatus()
         try await Wait.until { store.addDeviceStatus?.face == .code }
 
         pairing.close()
@@ -175,9 +175,10 @@ struct AddDevicePairingTests {
     /// A pairing that follows its status, with the store that follows it and
     /// what the test answers it with.
     private struct Following {
+        let handle: PairingHandle
         let pairing: AddDevicePairing
         let store: MembershipStore
-        let statuses: PairingStatuses
+        let statuses: PullQueue<BridgeAddDeviceStatus>
     }
 
     /// A pairing whose first status the store has taken.
@@ -192,9 +193,14 @@ struct AddDevicePairingTests {
         pairing.open(sync: sync(), store: store, counting: nil)
         try await Wait.until { handle.statuses != nil }
         let statuses = try #require(handle.statuses)
-        statuses.deliver(.waiting(request: nil))
+        try await handle.handOnFirstStatus()
         try await Wait.until { store.addDeviceStatus != nil }
-        return Following(pairing: pairing, store: store, statuses: statuses)
+        return Following(
+            handle: handle,
+            pairing: pairing,
+            store: store,
+            statuses: statuses
+        )
     }
 
     private static func request() -> BridgeAddDeviceStatus {
@@ -246,8 +252,10 @@ struct AddDevicePairingTests {
         pairing.close()
     }
 
-    @Test("a failed read keeps a step that came after the answer")
-    func failedReadKeepsTheAddingStep() async throws {
+    @Test(
+        "a failed read takes the adding step's place until the status reads again"
+    )
+    func failedReadTakesTheAddingStepsPlace() async throws {
         let following = try await Self.following()
         let (pairing, store) = (following.pairing, following.store)
         let statuses = following.statuses
@@ -257,13 +265,18 @@ struct AddDevicePairingTests {
         }
 
         statuses.fail(Self.failure)
-        // The read after the failed one shows the failure was taken.
+        let unreadable = try Self.unreadable()
+        try await Wait.until { pairing.face(in: store) == unreadable }
+
         statuses.deliver(.ended(end: .added(name: "Tablet")))
-        #expect(pairing.face(in: store) == .adding(name: "Tablet"))
         try await Wait.until {
             pairing.face(in: store) == .added(name: "Tablet")
         }
-        #expect(store.error == nil)
+
+        // The last step stays through a failed read.
+        statuses.fail(Self.failure)
+        try await following.handle.readerTookEachAnswer()
+        #expect(pairing.face(in: store) == .added(name: "Tablet"))
         pairing.close()
     }
 
@@ -311,13 +324,20 @@ extension AddDevicePairing {
 }
 
 /// A handle-less `AppHandle` whose settings keep the pairing followed and the
-/// subscription they handed out, so a test delivers what the live read would,
-/// and says when the subscription ends.
+/// fake read they handed out, so a test delivers what the live read would, and
+/// says when the read ends.
 private final class PairingHandle: AppHandle, @unchecked Sendable {
     private let pairingSettings: PairingSettings
     var pairing: String? { pairingSettings.followed.value?.pairing }
-    var statuses: PairingStatuses? { pairingSettings.followed.value?.statuses }
-    var cancelled: Bool { statuses?.cancelled ?? false }
+    var statuses: PullQueue<BridgeAddDeviceStatus>? {
+        pairingSettings.followed.value?.read.values
+    }
+    /// Whether the read of the pairing's status, once made, has ended. The
+    /// count of waiting readers is what a wait observes.
+    var cancelled: Bool {
+        statuses != nil && pairingSettings.line.readersWaiting == 0
+            && pairingSettings.line.openReads.isEmpty
+    }
 
     /// With `followFailure`, the read of a pairing's status does not start.
     init(followFailure: BridgeError? = nil) {
@@ -330,11 +350,29 @@ private final class PairingHandle: AppHandle, @unchecked Sendable {
     }
 
     override func settings() -> BridgeSettings { pairingSettings }
+
+    /// Hand the reader the fake read's first answer, that no device has asked
+    /// yet, once it waits for it.
+    @MainActor
+    func handOnFirstStatus() async throws {
+        let line = pairingSettings.line
+        try await Wait.until { line.owed == 1 }
+        line.handOnNext()
+    }
+
+    /// Return once the reader has taken each answer handed to it and pulls
+    /// again.
+    @MainActor
+    func readerTookEachAnswer() async throws {
+        let line = pairingSettings.line
+        try await Wait.until { line.isSettled }
+    }
 }
 
 private final class PairingSettings: BridgeSettings, @unchecked Sendable {
+    let line = OwedAnswers()
     let followed =
-        Recorded<(pairing: String, statuses: PairingStatuses)?>(nil)
+        Recorded<(pairing: String, read: FakeAddDeviceStatus)?>(nil)
     private let followFailure: BridgeError?
 
     init(followFailure: BridgeError?) {
@@ -350,71 +388,8 @@ private final class PairingSettings: BridgeSettings, @unchecked Sendable {
         pairing: String
     ) throws -> AddDeviceStatusSubscription {
         if let followFailure { throw followFailure }
-        let statuses = PairingStatuses()
-        followed.change { $0 = (pairing, statuses) }
-        return statuses
-    }
-}
-
-/// The pairing statuses and failed reads a test hands the sheet, one per
-/// pull, which says whether it was cancelled.
-private final class PairingStatuses: AddDeviceStatusSubscription,
-    @unchecked Sendable
-{
-    private let lock = NSLock()
-    private var waiting: [Result<BridgeAddDeviceStatus, any Error>] = []
-    private var puller: CheckedContinuation<BridgeAddDeviceStatus, any Error>?
-    private let wasCancelled = Recorded(false)
-
-    var cancelled: Bool { wasCancelled.value }
-
-    init() {
-        super.init(noHandle: AddDeviceStatusSubscription.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("a fake subscription has no core object")
-    }
-
-    func deliver(_ status: BridgeAddDeviceStatus) {
-        answer(.success(status))
-    }
-
-    func fail(_ error: BridgeError) { answer(.failure(error)) }
-
-    private func answer(_ result: Result<BridgeAddDeviceStatus, any Error>) {
-        let puller = lock.withLock {
-            let puller = self.puller
-            self.puller = nil
-            if puller == nil { waiting.append(result) }
-            return puller
-        }
-        puller?.resume(with: result)
-    }
-
-    override func next() async throws -> BridgeAddDeviceStatus {
-        try await withCheckedThrowingContinuation { continuation in
-            let ready: Result<BridgeAddDeviceStatus, any Error>? = lock.withLock
-            {
-                if waiting.isEmpty {
-                    puller = continuation
-                    return nil
-                }
-                return waiting.removeFirst()
-            }
-            if let ready {
-                continuation.resume(with: ready)
-            }
-        }
-    }
-
-    override func cancel() async throws {
-        let puller = lock.withLock {
-            let puller = self.puller
-            self.puller = nil
-            return puller
-        }
-        wasCancelled.change { $0 = true }
-        puller?.resume(throwing: BridgeError.Cancelled)
+        let read = FakeAddDeviceStatus(line: line, pairing: pairing)
+        followed.change { $0 = (pairing, read) }
+        return read
     }
 }

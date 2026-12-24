@@ -157,9 +157,12 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
     fn shows(&self, cx: &App) -> Shows {
         let pairing = self.pairing.read(cx);
         let face = pairing.face(cx);
-        // A failed read of the status takes the place of the code or the prompt. The later steps
-        // stay.
-        if matches!(face, AddDeviceFace::Code | AddDeviceFace::Request { .. }) {
+        // A failed read of the status takes the place of each step a later status can move on
+        // from. The last steps stay.
+        if matches!(
+            face,
+            AddDeviceFace::Code | AddDeviceFace::Request { .. } | AddDeviceFace::Adding(_)
+        ) {
             if let Some(error) = pairing.read_error(cx) {
                 let error = error.display_error(self.parts.strings.read(cx));
                 return Shows::Step(Step::Failed(error));

@@ -6657,10 +6657,10 @@ closes, ends the pairing, which coven then forgets. The sheet keeps showing
 its last step until it closes; a
 pairing coven has forgotten while the sheet follows it says "This code has
 ended" as an expired one does. On Windows, Linux, a Mac and an iPhone, when
-bae can't read the pairing's status, the sheet says why in place of the code or
-the prompt, with **Done**, until the status reads again; on an iPhone the sheet
-returns in the alert's place. While the sheet follows it, Carol's
-device syncs every 5 seconds instead of every 30, so the request reaches her
+bae can't read the pairing's status, the sheet says why in place of the code,
+the prompt or "Adding <name>…", with **Done**, until the status reads again; on
+an iPhone the sheet returns in the alert's place. While the sheet follows it,
+Carol's device syncs every 5 seconds instead of every 30, so the request reaches her
 within seconds of being sent. A quiet sync is two requests to the storage,
 about 24 a minute, only while the sheet is open
 ([coven §6.7](https://github.com/bae-fm/coven/blob/main/spec/coven.md#67-waiting-and-retrying)).

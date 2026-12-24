@@ -67,7 +67,7 @@ async fn a_failed_read_of_the_pairing_takes_the_requests_place(_cx: &mut TestApp
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_pairing_keeps_the_adding_step(_cx: &mut TestAppContext) {
+async fn a_failed_read_of_the_pairing_takes_the_adding_steps_place(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
     let pairing = page.open.handle.settings().personal.pairing.clone();
     page.window.click("add-device-add");
@@ -77,8 +77,8 @@ async fn a_failed_read_of_the_pairing_keeps_the_adding_step(_cx: &mut TestAppCon
     page.settle();
 
     let texts = page.texts();
-    assert!(texts.contains(&"Adding Tablet…".to_string()), "{texts:?}");
-    assert!(!texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Adding Tablet…".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
 }
