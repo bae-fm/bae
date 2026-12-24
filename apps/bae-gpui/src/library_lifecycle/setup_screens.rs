@@ -1,0 +1,203 @@
+//! What the welcome screen and the reset screens ask the window for, and the resets it runs.
+
+use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeReplacedBy};
+use bae_gpui_bae_kit_services::{
+    BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
+    LibrarySetup, ResetLibrary,
+};
+use bae_gpui_services::{
+    desktop_services::DesktopServices,
+    load_error::{LoadError, LoadStep},
+};
+use bae_gpui_welcome_screen::{
+    reset_progress, GpuiWelcome, GpuiWelcomeContext, ResetChoice, ResetPrompt, WelcomeEvent,
+};
+use gpui::{AppContext, Context, Entity, Subscription};
+
+use super::{log_feed_failure, HostServices, LibraryRequest};
+use crate::{
+    app_screen::{AppScreen, LoadingWork},
+    diagnostics::log_failure,
+    RootView,
+};
+
+/// A reset running: what runs it, and where its answer arrives.
+pub(super) struct RunningReset<H: LibraryBootstrapHost> {
+    _bootstrap: Entity<LibraryBootstrap<H>>,
+    _finished: Subscription,
+    pub(super) answer: async_channel::Receiver<ResetAnswer<H>>,
+}
+
+pub(super) type ResetAnswer<H> =
+    Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
+    /// The welcome screen over the running library host, none before it runs.
+    pub(super) fn make_welcome(
+        &self,
+        finish_restore: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
+        let services = self.lifecycle.services.as_ref()?;
+        let context = GpuiWelcomeContext {
+            listings: services.library_listing.clone(),
+            launch_problems: services.launch_problems.clone(),
+            computer: services.computer.clone(),
+            load_error: self.lifecycle.load_error.clone(),
+            finish_restore,
+            feed_failed: log_feed_failure,
+            theme: self.theme.clone(),
+            strings: self.strings.clone(),
+            stack: self.presentations.clone(),
+        };
+        let (wiring, removals) = (services.wiring.clone(), services.library_removals.clone());
+        let welcome = cx.new(|cx| GpuiWelcome::new(wiring, removals, context, cx));
+        let events = cx.subscribe(&welcome, |root, _, event, cx| root.welcome_asked(event, cx));
+        Some((welcome, events))
+    }
+
+    fn welcome_asked(&mut self, event: &WelcomeEvent<H::Prepared>, cx: &mut Context<Self>) {
+        match event {
+            WelcomeEvent::Open(id) => self.request(LibraryRequest::Open(id.clone()), cx),
+            WelcomeEvent::Created(prepared, warning) => self
+                .open_prepared_library(prepared.clone(), warning.clone(), cx)
+                .expect("the welcome screen shows over a running library host"),
+            WelcomeEvent::ResetFromCloud(id) => {
+                self.lifecycle.load_error = None;
+                self.set_screen(AppScreen::ResetRequired { library_id: id.clone() }, cx);
+            }
+            WelcomeEvent::FinishReplacement(id, by) => self.finish_replacement(id.clone(), *by, cx),
+            WelcomeEvent::Left => {
+                self.lifecycle.load_error = None;
+                self.show_home(cx);
+            }
+            WelcomeEvent::Retry(load) => match &load.step {
+                LoadStep::List => self.request(LibraryRequest::Discover, cx),
+                LoadStep::Open { library_id } => {
+                    self.request(LibraryRequest::Open(library_id.clone()), cx)
+                }
+                LoadStep::Reset { .. } => unreachable!("no reset runs from the welcome screen"),
+            },
+        }
+    }
+
+    /// Finishes a reset or restore of a library's copy on this computer that stopped partway: a
+    /// reset at once, and a restore on the screen that finishes it, which begins at once.
+    pub(super) fn finish_replacement(
+        &mut self,
+        library_id: String,
+        by: BridgeReplacedBy,
+        cx: &mut Context<Self>,
+    ) {
+        match by {
+            BridgeReplacedBy::Reset => {
+                self.request(LibraryRequest::Reset(ResetLibrary::Resume { library_id }), cx)
+            }
+            BridgeReplacedBy::Restore => {
+                self.lifecycle.load_error = None;
+                self.stop_closing_window(cx);
+                self.set_screen(AppScreen::RestoreUnfinished { library_id }, cx);
+            }
+        }
+    }
+
+    /// What the person chose on the reset screen for `library_id`.
+    pub(crate) fn reset_chosen(
+        &mut self,
+        library_id: &str,
+        prompt: ResetPrompt,
+        choice: ResetChoice,
+        cx: &mut Context<Self>,
+    ) {
+        let library_id = library_id.to_owned();
+        let reset = match (choice, prompt) {
+            (ResetChoice::Leave, _) => {
+                self.lifecycle.load_error = None;
+                self.show_home(cx);
+                return;
+            }
+            (ResetChoice::SignIn, _) => ResetLibrary::ResumeSignedIn { library_id },
+            (ResetChoice::Reset, ResetPrompt::Offered) => {
+                let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
+                let device_name = services.computer.name.clone();
+                ResetLibrary::Confirm { library_id, device_name }
+            }
+            (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
+        };
+        self.request(LibraryRequest::Reset(reset), cx);
+    }
+
+    /// Runs `reset`, and shows its steps.
+    pub(super) fn start_reset(
+        &mut self,
+        services: &HostServices<H>,
+        reset: ResetLibrary,
+        cx: &mut Context<Self>,
+    ) -> RunningReset<H> {
+        let bootstrap = cx.new(|_| LibraryBootstrap::<H>::default());
+        let (answered, answer) = async_channel::bounded(1);
+        let finished = cx.subscribe(&bootstrap, move |_, bootstrap, _: &BootstrapFinished, cx| {
+            if let Some(outcome) = bootstrap.update(cx, |bootstrap, _| bootstrap.take_answer()) {
+                // A newer request leaves nothing waiting for the answer.
+                drop(answered.try_send(outcome));
+            }
+        });
+        bootstrap.update(cx, |bootstrap, cx| {
+            bootstrap.start(
+                services.host.clone(),
+                BootstrapRun::Reset(reset),
+                services.wiring.reporter().clone(),
+                services.wiring.unanswered(),
+                log_feed_failure,
+                cx,
+            )
+        });
+        let view = reset_progress(
+            &bootstrap,
+            self.theme.clone(),
+            self.strings.clone(),
+            self.presentations.clone(),
+            cx,
+        )
+        .expect("a reset that started runs");
+        self.set_screen(AppScreen::Loading(LoadingWork::Resetting(view)), cx);
+        RunningReset { _bootstrap: bootstrap, _finished: finished, answer }
+    }
+
+    /// Opens what `reset` made, or returns to the screen it was started from, with why it failed.
+    pub(super) fn reset_finished(
+        &mut self,
+        reset: ResetLibrary,
+        answer: ResetAnswer<H>,
+        cx: &mut Context<Self>,
+    ) {
+        let error = match answer {
+            Ok(BootstrapOutcome::Prepared { library, warning }) => {
+                self.open_prepared_library(library, warning, cx)
+                    .expect("a reset runs over a running library host");
+                return;
+            }
+            Ok(
+                BootstrapOutcome::Declined
+                | BootstrapOutcome::JoinRequestSent
+                | BootstrapOutcome::CallUnderWay,
+            ) => {
+                let detail = "A reset answered without a library";
+                report_bug(&self.reporter, "Reset the library from the cloud", detail, detail);
+                BridgeError::internal(detail)
+            }
+            Err(error) => error,
+        };
+        log_failure("Reset the library from the cloud", &error);
+        let library_id = reset.library_id().to_owned();
+        self.lifecycle.load_error = LoadError::reset(library_id.clone(), error);
+        let screen = match reset {
+            ResetLibrary::Confirm { .. } => AppScreen::ResetRequired { library_id },
+            ResetLibrary::Resume { .. } | ResetLibrary::ResumeSignedIn { .. } => {
+                AppScreen::ResetUnfinished { library_id }
+            }
+        };
+        self.stop_closing_window(cx);
+        self.set_screen(screen, cx);
+    }
+}
