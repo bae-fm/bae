@@ -63,3 +63,32 @@ fn a_typed_credit_is_found_by_its_name_whatever_else_it_states() {
 
     assert_eq!(credits, credited(&[]));
 }
+
+#[test]
+fn a_removal_of_a_credit_the_field_lacks_is_logged() {
+    let mut credits = credited(&["B"]);
+
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        CreditsEdit::Remove(place(0, "Gone")).apply(&mut credits);
+    });
+
+    assert!(logs.contains("Gone"), "{logs}");
+}
+
+#[test]
+fn a_replacement_of_a_credit_the_field_lacks_is_logged() {
+    let mut credits = credited(&["B"]);
+    let artist = ExistingPerson {
+        person_id: "person".to_string(),
+        name: "Picked".to_string(),
+        sort_name: None,
+        musicbrainz_artist_id: None,
+        discogs_artist_id: None,
+    };
+
+    let logs = bae_util::test_logs::capture_warn_logs(|| {
+        CreditsEdit::Replace { credit: place(0, "Gone"), artist }.apply(&mut credits);
+    });
+
+    assert!(logs.contains("Gone"), "{logs}");
+}

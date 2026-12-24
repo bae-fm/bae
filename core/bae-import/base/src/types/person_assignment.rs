@@ -124,15 +124,22 @@ impl CreditsEdit {
                     Some(at) => credits[at].artist = picked,
                     // The replaced credit is gone, and the person still asked
                     // to credit this artist.
-                    None => credits.push(Credited { artist: picked, join: None }),
+                    None => {
+                        tracing::warn!(
+                            "the field lacks the credit to replace, so the picked artist \
+                             is added: {credit:?}"
+                        );
+                        credits.push(Credited { artist: picked, join: None });
+                    }
                 }
             }
             // A credit that is gone already is what the person asked for.
-            Self::Remove(credit) => {
-                if let Some(at) = credit.position(credits) {
+            Self::Remove(credit) => match credit.position(credits) {
+                Some(at) => {
                     credits.remove(at);
                 }
-            }
+                None => tracing::warn!("the field lacks the credit to remove: {credit:?}"),
+            },
         }
     }
 }
