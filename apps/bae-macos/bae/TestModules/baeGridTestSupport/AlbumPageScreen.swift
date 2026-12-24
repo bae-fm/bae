@@ -41,7 +41,7 @@ enum AlbumPageScreen {
             configureWindow: Self.setUp,
             screen: {
                 Page(albumId: albumId, shown: shown)
-                    .newPlaylistSheet()
+                    .playlistSheets()
                     .sheetStack()
             },
             { run in

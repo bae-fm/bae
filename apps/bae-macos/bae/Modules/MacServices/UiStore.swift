@@ -74,6 +74,10 @@ public class UiStore: @unchecked Sendable {
     public var libraryBrowserMode: LibraryBrowserMode = .albums
     /// The New playlist sheet's state while it is open.
     public var newPlaylistSheet: NewPlaylistSheetState?
+    /// The Edit playlist sheet's state while it is open. It is of the open
+    /// playlist, so it closes as another playlist or none becomes the open
+    /// one.
+    public var editPlaylistSheet: EditPlaylistSheetState?
     public private(set) var selectedAlbumId: String?
     /// The pages the Library shows in place of what it showed, the first one
     /// opened first. The last one fills the Library, and Back closes it. Only
@@ -88,7 +92,11 @@ public class UiStore: @unchecked Sendable {
     /// The playlist open in the side pane's Playlists tab, which the tab
     /// shows again whenever the person comes back to it; `nil` shows the
     /// list of playlists.
-    public private(set) var openPlaylistId: String?
+    public private(set) var openPlaylistId: String? {
+        didSet {
+            if openPlaylistId != oldValue { editPlaylistSheet = nil }
+        }
+    }
     /// Whose plays History shows: a person's member id, or `nil` for
     /// everyone's. History keeps the choice while the pane shows another
     /// tab.
@@ -207,6 +215,31 @@ public class UiStore: @unchecked Sendable {
     /// `sheet` holds.
     public func presentNewPlaylist(_ sheet: NewPlaylistSheetState) {
         newPlaylistSheet = sheet
+    }
+
+    /// Open the Edit playlist sheet of the open playlist.
+    public func presentEditPlaylist(_ sheet: EditPlaylistSheetState) {
+        editPlaylistSheet = sheet
+    }
+
+    /// Close the Edit playlist sheet `sheetId`, when it is still the one up.
+    public func closeEditPlaylist(_ sheetId: UUID) {
+        if editPlaylistSheet?.id == sheetId { editPlaylistSheet = nil }
+    }
+
+    /// Show `error`, why a save from the Edit playlist sheet `sheetId` failed,
+    /// in that sheet while it is up, and in an alert once it is gone.
+    @MainActor
+    public func showEditPlaylistFailure(
+        _ error: any Error,
+        of sheetId: UUID
+    ) {
+        if editPlaylistSheet?.id == sheetId {
+            editPlaylistSheet?.error = DisplayError(error)
+        }
+        else {
+            showError(error)
+        }
     }
 
     public func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {

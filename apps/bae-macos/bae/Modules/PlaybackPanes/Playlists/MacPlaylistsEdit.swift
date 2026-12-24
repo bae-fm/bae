@@ -1,24 +1,8 @@
 import BaeKit
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
-
-/// The Edit playlist sheet's content while it is open: the playlist, its
-/// name and who sees it as saved, which the sheet's fields start from, and
-/// the error from a failed save.
-struct EditPlaylistSheetState: Identifiable {
-    let id = UUID()
-    let playlistId: String
-    let name: String
-    let sharing: BridgeSharing
-    var error: DisplayError?
-
-    init(_ playlist: BridgePlaylistSummary) {
-        playlistId = playlist.card.id
-        name = playlist.card.name
-        sharing = playlist.card.sharing
-    }
-}
 
 /// A sheet that changes a playlist's name and who sees it. It holds the
 /// name and sharing as the person changes them; the caller saves them and

@@ -302,6 +302,7 @@ final class GridWindow: HarnessWindow {
         let uiStore = target.uiStore
         uiStore.dismissAllSheets()
         uiStore.newPlaylistSheet = nil
+        uiStore.editPlaylistSheet = nil
         uiStore.closeLightbox()
         do {
             try await Wait.until(

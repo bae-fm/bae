@@ -177,11 +177,7 @@ extension PlaylistInteractionTests {
     func savingRenamesThePlaylist() async throws {
         try await openPage { run, line in
             try await run.withKeyFocus {
-                try run.click(
-                    at: try run.middle(of: "Playlist options", as: .popUpButton)
-                )
-                try await run.chooseInMenu("Edit playlist…")
-                let sheet = try await run.openSheet()
+                let sheet = try await Self.openEditor(in: run)
                 try await run.focusField(of: sheet, named: "Name")
                 let editor = try #require(sheet.firstResponder as? NSTextView)
                 editor.selectAll(nil)
@@ -304,6 +300,66 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test("A playlist that leaves the library closes its editor")
+    func aPlaylistThatLeavesClosesItsEditor() async throws {
+        try await openPage { run, _ in
+            try await run.withKeyFocus {
+                _ = try await Self.openEditor(in: run)
+                try run.window.closeSheet {
+                    run.target.uiStore.closePlaylist()
+                }
+                try await run.settled("the list to show, with no sheet") {
+                    try run.window.attachedSheet == nil
+                        && run.element(
+                            startingWith: "\(Self.name),",
+                            as: .button
+                        ) != nil
+                }
+            }
+        }
+    }
+
+    @Test("A failed edit after its playlist leaves shows in an alert")
+    func aFailedEditAfterThePlaylistLeavesShowsAnAlert() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        try await openPage(playlists: playlists) { run, line in
+            // The harness's window takes the app's alert as the main window.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                _ = try await Self.openEditor(in: run)
+                let save = try await run.layerControl(named: "Save", "Save")
+                line.hold(call: "editPlaylist")
+                try run.press(save)
+                try await run.settled("core to receive the edit") {
+                    !run.calls("editPlaylist").isEmpty
+                }
+                playlists.remove(Self.id)
+                try await run.settled("the editor to close") {
+                    run.window.attachedSheet == nil
+                }
+                playlists.refuse(.edit, with: refusal)
+                #expect(line.handOnHeld(call: "editPlaylist"))
+                try await run.settled("the alert to show") {
+                    run.window.attachedSheet != nil
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let line = try #require(DisplayError(refusal)).line
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains { $0.contains(line) }, "\(words)")
+                try run.press(
+                    try await run.layerControl(named: "OK", "the alert's OK")
+                )
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
     @Test("A double-click on an entry plays the playlist from it")
     func doubleClickPlaysFromTheEntry() async throws {
         try await openPage { run, line in
@@ -387,6 +443,17 @@ extension PlaylistInteractionTests {
                 )
             }
         }
+    }
+
+    /// Opens Edit playlist… on the open playlist's page, and returns its
+    /// sheet.
+    private static func openEditor(in run: GridWindow) async throws -> NSWindow
+    {
+        try run.click(
+            at: try run.middle(of: "Playlist options", as: .popUpButton)
+        )
+        try await run.chooseInMenu("Edit playlist…")
+        return try await run.openSheet()
     }
 
     /// The main window with the side pane on the list of the household's

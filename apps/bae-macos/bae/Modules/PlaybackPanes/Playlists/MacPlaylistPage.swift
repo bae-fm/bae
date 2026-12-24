@@ -27,8 +27,6 @@ struct MacPlaylistPage: View {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
 
-    @State
-    private var editing: EditPlaylistSheetState?
     // periphery:ignore - the alert reads it through `$deleting`, which periphery
     // does not count as a read.
     @State
@@ -44,7 +42,6 @@ struct MacPlaylistPage: View {
                 if let head {
                     MacPlaylistHeader(
                         summary: head.summary,
-                        editing: $editing,
                         deleting: $deleting
                     )
                     .equatable()
@@ -69,45 +66,12 @@ struct MacPlaylistPage: View {
         }
         .scrollIndicators(.never)
         .clearsPicksWhenShown()
-        .sheet(item: $editing) { sheet in
-            MacPlaylistsEdit(
-                // While the sheet closes, it shows the error it had before
-                // `editing` became nil.
-                state: editing ?? sheet,
-                onCancel: { editing = nil },
-                onSave: { save(sheet.playlistId, name: $0, sharing: $1) }
-            )
-        }
         .macAlert(item: $deleting) { playlist in
             DeletePlaylistConfirmation.alert(name: playlist.card.name) {
                 delete(playlist)
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// Save `name` and `sharing`, who sees it, as the playlist `playlistId`'s
-    /// in one write; when the write fails, the sheet stays open and shows the
-    /// error.
-    private func save(
-        _ playlistId: String,
-        name: String,
-        sharing: BridgeSharing
-    ) {
-        let library = library
-        UnansweredCommand.task(counting: commandCount) {
-            do {
-                try await library.playlistWrites.edit(
-                    playlistId,
-                    name,
-                    sharing
-                )
-                editing = nil
-            }
-            catch {
-                editing?.error = DisplayError(error)
-            }
-        }
     }
 
     /// Delete `playlist` and go back to the list when it is open. When the

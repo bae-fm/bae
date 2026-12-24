@@ -29,6 +29,7 @@ bae_swift_library(
         "CoverGalleryState.swift",
         "DesktopSubscriptions.swift",
         "Discogs.swift",
+        "EditPlaylistSheetState.swift",
         "FolderImagesLightbox.swift",
         "FolderImagesQuery.swift",
         "GalleryContent.swift",

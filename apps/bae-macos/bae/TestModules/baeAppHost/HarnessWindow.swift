@@ -83,7 +83,7 @@ class HarnessWindow {
     /// window gives the content it hosts, and runs `body`. `prepare` sets up
     /// the app before the screen first shows, such as the view the screen
     /// opens on. A screen that presents sheets adds `.sheetStack()` or
-    /// `.newPlaylistSheet()` itself. The screen's debounced waits run on
+    /// `.playlistSheets()` itself. The screen's debounced waits run on
     /// `debounceClock`. A screen the app shows in a window of its own, such
     /// as the Storage manager, gives that window's `bridging` and
     /// `configureWindow`, so the window shows the screen's toolbar as the
@@ -238,6 +238,7 @@ class HarnessWindow {
         let uiStore = target.uiStore
         uiStore.dismissAllSheets()
         uiStore.newPlaylistSheet = nil
+        uiStore.editPlaylistSheet = nil
         uiStore.closeLightbox()
         uiStore.dismissDocument()
         if let sheet = window.attachedSheet { window.endSheet(sheet) }

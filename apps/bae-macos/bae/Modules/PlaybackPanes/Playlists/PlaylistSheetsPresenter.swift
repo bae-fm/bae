@@ -1,0 +1,122 @@
+import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
+import BaeKitStore
+import MacServices
+import SwiftUI
+
+extension View {
+    /// Show the New playlist and Edit playlist sheets over this view while
+    /// `UiStore` holds their state.
+    public func playlistSheets() -> some View {
+        modifier(PlaylistSheetsPresenter())
+    }
+}
+
+/// The playlists' sheets over the window. New playlist comes from wherever the
+/// person asked for it, the side pane's + or a track's Add to playlist menu,
+/// and opens the playlist it makes in the side pane. Edit playlist comes from
+/// a playlist's page, which goes when its playlist does, so the window
+/// presents its sheet: SwiftUI closes a sheet inside the window's layout pass
+/// when the view that presents it goes.
+private struct PlaylistSheetsPresenter: ViewModifier {
+    @Environment(Library.self)
+    private var library
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
+
+    /// The creation Create started, which Cancel stops.
+    @State
+    private var creating = CancellableTaskSlot()
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(
+                item: Binding(
+                    get: { uiStore.newPlaylistSheet },
+                    set: { uiStore.newPlaylistSheet = $0 }
+                )
+            ) { sheet in
+                MacPlaylistsNewPlaylist(
+                    // While the sheet closes, it shows the error it had before
+                    // `newPlaylistSheet` became nil.
+                    error: (uiStore.newPlaylistSheet ?? sheet).error,
+                    onCancel: {
+                        creating.cancel()
+                        uiStore.newPlaylistSheet = nil
+                    },
+                    onCreate: { create(sheet.picked, name: $0, sharing: $1) }
+                )
+            }
+            .sheet(
+                item: Binding(
+                    get: { uiStore.editPlaylistSheet },
+                    set: { uiStore.editPlaylistSheet = $0 }
+                )
+            ) { sheet in
+                MacPlaylistsEdit(
+                    // While the sheet closes, it shows the error it had before
+                    // `editPlaylistSheet` became nil.
+                    state: uiStore.editPlaylistSheet ?? sheet,
+                    onCancel: { uiStore.editPlaylistSheet = nil },
+                    onSave: { save(sheet, name: $0, sharing: $1) }
+                )
+            }
+    }
+
+    /// Make the playlist named `name`, which `sharing` says who sees, holding
+    /// the `picked` tracks, and open its page in the side pane; a failure
+    /// stays in the sheet, which stays open.
+    private func create(
+        _ picked: DraggedTracks,
+        name: String,
+        sharing: BridgeSharing
+    ) {
+        let library = library
+        let uiStore = uiStore
+        creating.replace(counting: library.unanswered) {
+            do {
+                let playlistId = try await library.playlistWrites
+                    .createOfPicked(
+                        picked.list,
+                        name,
+                        sharing,
+                        picked.trackIds
+                    )
+                // Cancel, while the write ran, leaves the screen as it was.
+                guard !Task.isCancelled else { return }
+                uiStore.openPlaylist(playlistId)
+                uiStore.newPlaylistSheet = nil
+            }
+            catch {
+                uiStore.newPlaylistSheet?.error = DisplayError(error)
+            }
+        }
+    }
+
+    /// Save `name` and `sharing`, who sees it, as the playlist of `sheet` in
+    /// one write. Closing the sheet does not stop the write.
+    private func save(
+        _ sheet: EditPlaylistSheetState,
+        name: String,
+        sharing: BridgeSharing
+    ) {
+        let library = library
+        let uiStore = uiStore
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await library.playlistWrites.edit(
+                    sheet.playlistId,
+                    name,
+                    sharing
+                )
+                uiStore.closeEditPlaylist(sheet.id)
+            }
+            catch {
+                uiStore.showEditPlaylistFailure(error, of: sheet.id)
+            }
+        }
+    }
+}

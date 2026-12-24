@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 
 /// A playlist page's head in the side pane: the picture beside a column of the
@@ -12,21 +13,20 @@ struct MacPlaylistHeader: View, Equatable {
     private var countsBody
 
     let summary: BridgePlaylistSummary
-    /// The page's Edit playlist sheet and delete confirmation, which the ⋯
-    /// menu's commands open.
-    @Binding
-    var editing: EditPlaylistSheetState?
+    /// The page's delete confirmation, which the ⋯ menu's Delete opens.
     @Binding
     var deleting: BridgePlaylistSummary?
 
     @Environment(Playback.self)
     private var playback
+    @Environment(UiStore.self)
+    private var uiStore
 
     private static var pictureSize: CGFloat { 103 }
 
-    /// Whether the header shows what `other` shows. It opens the page's sheet
-    /// and confirmation through bindings to the page's own state and draws
-    /// neither, so the header runs no body as one of them opens or closes.
+    /// Whether the header shows what `other` shows. It opens the page's
+    /// confirmation through a binding to the page's own state and draws
+    /// nothing of it, so the header runs no body as it opens or closes.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.summary == rhs.summary
     }
@@ -58,8 +58,8 @@ struct MacPlaylistHeader: View, Equatable {
                             owner: summary.yours
                                 ? MacPlaylistsMenu.OwnerActions(
                                     edit: {
-                                        editing = EditPlaylistSheetState(
-                                            summary
+                                        uiStore.presentEditPlaylist(
+                                            EditPlaylistSheetState(summary)
                                         )
                                     },
                                     delete: { deleting = summary }

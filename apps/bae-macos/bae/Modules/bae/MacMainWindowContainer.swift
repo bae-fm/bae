@@ -249,7 +249,7 @@ struct MacMainWindowContainer: View {
             )
         }
         .castRefusalAlert(castStart)
-        .newPlaylistSheet()
+        .playlistSheets()
         .fileImporter(
             isPresented: Binding(
                 get: { uiStore.isImportFolderPickerPresented },

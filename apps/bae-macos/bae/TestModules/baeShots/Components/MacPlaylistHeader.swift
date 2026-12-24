@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
+@testable import MacServices
 @testable import Playlists
 @testable import ShotStaging
 @testable import ShotsHarness
@@ -57,10 +58,10 @@ extension ShotScene {
         component(id, width: 404, height: height, images: coverStore()) {
             MacPlaylistHeader(
                 summary: summary,
-                editing: .constant(nil),
                 deleting: .constant(nil)
             )
             .environment(Playback.stub())
+            .environment(UiStore())
             .frame(width: 404, alignment: .leading)
             .overlay(alignment: .topLeading) {
                 if optionsOpen {
