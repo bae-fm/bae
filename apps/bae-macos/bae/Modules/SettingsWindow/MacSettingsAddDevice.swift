@@ -68,7 +68,7 @@ public struct MacSettingsAddDevice: View {
 /// The sheet's face, by where the pairing is: a new device's request, to
 /// add when its screen shows the number; the name of the device that was
 /// added; or until then the code to scan or type, a spinner while it starts,
-/// or why it couldn't.
+/// why it couldn't, or why its status can't be read.
 struct MacSettingsAddDeviceContent: View {
     @CountsBody(MacSettingsAddDeviceContent.self)
     private var countsBody
@@ -133,6 +133,8 @@ struct MacSettingsAddDeviceContent: View {
             Text("Choose Add device again for a new one.")
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
+        case .unreadable(let error):
+            MacNotice(error: error, look: .quiet)
         case .refused:
             Text(
                 "The new device’s request was refused, so it was not added. Try again with a new code."

@@ -53,16 +53,39 @@ final class DeviceFlowTests: PeopleScreenTestCase {
     private func openPairingRequest() async throws -> PeopleScreenRun {
         let people = try await openDevices()
         try await people.screen.settledTap(.button("Add device"))
-        people.settings.deliverAddDeviceStatus(
-            .waiting(
-                request: FakeAddDeviceRequest(
-                    BridgeAddDeviceRequestInfo(deviceName: "Den tablet", confirmation: "041 778")
-                )
-            )
-        )
+        people.settings.deliverAddDeviceStatus(request())
         _ = try await people.screen.element(.button("Add"))
         try await people.screen.untilSettled()
         return people
+    }
+
+    private func request() -> BridgeAddDeviceStatus {
+        .waiting(
+            request: FakeAddDeviceRequest(
+                BridgeAddDeviceRequestInfo(deviceName: "Den tablet", confirmation: "041 778")
+            )
+        )
+    }
+
+    func testAFailedReadPutsTheSheetInTheRequestsPlaceUntilItReadsAgain() async throws {
+        let people = try await openPairingRequest()
+        let screen = people.screen
+        let failure = BridgeError.Diagnostic(
+            category: .database,
+            detail: "The status could not be read"
+        )
+
+        people.settings.failAddDeviceStatus(failure)
+        _ = try await screen.element(.text(try XCTUnwrap(DisplayError(failure)).line))
+        _ = try await screen.element(.button("Done"))
+        try await screen.gone(.button("Add"))
+        try await screen.untilSettled()
+
+        people.settings.deliverAddDeviceStatus(request())
+        _ = try await screen.element(.button("Add"))
+        try await screen.gone(.button("Done"))
+        try await screen.untilSettled()
+        XCTAssertFalse(people.calls.contains(RecordedCall("endAddDevice", "1")))
     }
 
     func testAddOnANewDevicesRequestApprovesIt() async throws {

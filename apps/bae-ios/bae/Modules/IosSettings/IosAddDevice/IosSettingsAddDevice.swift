@@ -79,7 +79,8 @@ private struct AddDeviceSheetModifier: ViewModifier {
 /// The Add a device sheet, with Cancel and Done, which both close Add device:
 /// a spinner while bae makes the code; then the code to scan, with Copy code and Share, which hand out the code
 /// to type; "Adding <name>…" once the person added a new device, then that
-/// it was added; or that the code ended or the request was refused.
+/// it was added; or that the code ended or the request was refused. It says
+/// why when the code can't be made or the pairing's status can't be read.
 struct IosSettingsAddDevice: View {
     @CountsBody(IosSettingsAddDevice.self)
     private var countsBody
@@ -114,6 +115,8 @@ struct IosSettingsAddDevice: View {
             IosContentUnavailable(
                 Text("This code has ended. Choose Add device again for a new one.")
             )
+        case .unreadable(let error):
+            failure(error)
         case .refused:
             IosContentUnavailable(
                 Text(
@@ -139,8 +142,7 @@ struct IosSettingsAddDevice: View {
                     .padding(.horizontal, ThemeSpace.edge)
                 }
             case .failed(let error):
-                IosNotice(Text(verbatim: error.line), tone: .danger)
-                    .padding(ThemeSpace.edge)
+                failure(error)
             }
         }
     }
@@ -151,5 +153,11 @@ extension IosSettingsAddDevice {
     private func waiting(_ words: Text) -> some View {
         IosSpinner(words)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Why the sheet has no code to show, or can't follow it.
+    private func failure(_ error: DisplayError) -> some View {
+        IosNotice(Text(verbatim: error.line), tone: .danger)
+            .padding(ThemeSpace.edge)
     }
 }

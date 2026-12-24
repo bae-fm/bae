@@ -361,6 +361,11 @@
             for read in addDeviceReadList.all { read.values.deliver(status) }
         }
 
+        /// A read of the pairing's status failed with `error`.
+        public func failAddDeviceStatus(_ error: any Error) {
+            for read in addDeviceReadList.all { read.values.fail(error) }
+        }
+
         /// The admin changes changed to `changes`, which the fake owes to each
         /// read of them.
         private func oweAdminChanges(_ changes: BridgeAdminChanges) {

@@ -11,7 +11,8 @@ import Testing
 /// Add device's pairing, which the Mac's sheet and the iPhone's show: it
 /// starts with a spinner, which gives way to the code once core makes it;
 /// then it follows the pairing's status, which says when the new device is
-/// added. Closing it stops reading the status, then ends the pairing.
+/// added, and says why while that status can't be read. Closing it stops
+/// reading the status, then ends the pairing.
 @Suite("Add device pairing", .timeLimit(.minutes(1)))
 @MainActor
 struct AddDevicePairingTests {
@@ -162,6 +163,126 @@ struct AddDevicePairingTests {
         #expect(ended.all == [Self.adding.id])
     }
 
+    /// A failed read of the pairing's status, and what the sheet shows of it.
+    private static let failure = BridgeError.Diagnostic(
+        category: .database,
+        detail: "The status could not be read"
+    )
+    private static func unreadable() throws -> AddDeviceFace {
+        .unreadable(try #require(DisplayError(failure)))
+    }
+
+    /// A pairing that follows its status, with the store that follows it and
+    /// what the test answers it with.
+    private struct Following {
+        let pairing: AddDevicePairing
+        let store: MembershipStore
+        let statuses: PairingStatuses
+    }
+
+    /// A pairing whose first status the store has taken.
+    private static func following() async throws -> Following {
+        let pairing = AddDevicePairing()
+        let handle = PairingHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        pairing.open(sync: sync(), store: store, counting: nil)
+        try await Wait.until { handle.statuses != nil }
+        let statuses = try #require(handle.statuses)
+        statuses.deliver(.waiting(request: nil))
+        try await Wait.until { store.addDeviceStatus != nil }
+        return Following(pairing: pairing, store: store, statuses: statuses)
+    }
+
+    private static func request() -> BridgeAddDeviceStatus {
+        .waiting(
+            request: FakeAddDeviceRequest(
+                BridgeAddDeviceRequestInfo(
+                    deviceName: "Tablet",
+                    confirmation: "041 778"
+                )
+            )
+        )
+    }
+
+    @Test("a failed read of the status takes the code's place")
+    func failedReadTakesTheCodesPlace() async throws {
+        let following = try await Self.following()
+        let (pairing, store) = (following.pairing, following.store)
+        let statuses = following.statuses
+
+        statuses.fail(Self.failure)
+
+        let unreadable = try Self.unreadable()
+        try await Wait.until { pairing.face(in: store) == unreadable }
+        // The page behind the sheet shows no failure of the pairing.
+        #expect(store.error == nil)
+        pairing.close()
+    }
+
+    @Test(
+        "a failed read takes the request's place until the status reads again"
+    )
+    func failedReadTakesTheRequestsPlace() async throws {
+        let following = try await Self.following()
+        let (pairing, store) = (following.pairing, following.store)
+        let statuses = following.statuses
+        let request = Self.request()
+        statuses.deliver(request)
+        try await Wait.until { pairing.face(in: store).isRequest }
+
+        statuses.fail(Self.failure)
+        let unreadable = try Self.unreadable()
+        try await Wait.until { pairing.face(in: store) == unreadable }
+
+        statuses.deliver(request)
+        try await Wait.until {
+            pairing.face(in: store)
+                == .request(deviceName: "Tablet", confirmation: "041 778")
+        }
+        pairing.close()
+    }
+
+    @Test("a failed read keeps a step that came after the answer")
+    func failedReadKeepsTheAddingStep() async throws {
+        let following = try await Self.following()
+        let (pairing, store) = (following.pairing, following.store)
+        let statuses = following.statuses
+        statuses.deliver(.approved(deviceName: "Tablet"))
+        try await Wait.until {
+            pairing.face(in: store) == .adding(name: "Tablet")
+        }
+
+        statuses.fail(Self.failure)
+        // The read after the failed one shows the failure was taken.
+        statuses.deliver(.ended(end: .added(name: "Tablet")))
+        #expect(pairing.face(in: store) == .adding(name: "Tablet"))
+        try await Wait.until {
+            pairing.face(in: store) == .added(name: "Tablet")
+        }
+        #expect(store.error == nil)
+        pairing.close()
+    }
+
+    @Test("a read of the status that can't start shows why")
+    func readThatCannotStartShowsWhy() async throws {
+        let pairing = AddDevicePairing()
+        let store = MembershipStore(
+            handle: PairingHandle(followFailure: Self.failure),
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        pairing.open(sync: Self.sync(), store: store, counting: nil)
+
+        let unreadable = try Self.unreadable()
+        try await Wait.until { pairing.face(in: store) == unreadable }
+        #expect(store.error == nil)
+        pairing.close()
+    }
+
     @Test("a declined pairing closes Add device; the others say what happened")
     func faceOfAnEndWithoutDevice() {
         #expect(BridgeAddDeviceStatus.ended(end: .declined).face == .declined)
@@ -193,12 +314,14 @@ extension AddDevicePairing {
 /// subscription they handed out, so a test delivers what the live read would,
 /// and says when the subscription ends.
 private final class PairingHandle: AppHandle, @unchecked Sendable {
-    private let pairingSettings = PairingSettings()
+    private let pairingSettings: PairingSettings
     var pairing: String? { pairingSettings.followed.value?.pairing }
     var statuses: PairingStatuses? { pairingSettings.followed.value?.statuses }
     var cancelled: Bool { statuses?.cancelled ?? false }
 
-    init() {
+    /// With `followFailure`, the read of a pairing's status does not start.
+    init(followFailure: BridgeError? = nil) {
+        pairingSettings = PairingSettings(followFailure: followFailure)
         super.init(noHandle: AppHandle.NoHandle())
     }
 
@@ -212,8 +335,10 @@ private final class PairingHandle: AppHandle, @unchecked Sendable {
 private final class PairingSettings: BridgeSettings, @unchecked Sendable {
     let followed =
         Recorded<(pairing: String, statuses: PairingStatuses)?>(nil)
+    private let followFailure: BridgeError?
 
-    init() {
+    init(followFailure: BridgeError?) {
+        self.followFailure = followFailure
         super.init(noHandle: BridgeSettings.NoHandle())
     }
 
@@ -224,19 +349,20 @@ private final class PairingSettings: BridgeSettings, @unchecked Sendable {
     override func followAddDevice(
         pairing: String
     ) throws -> AddDeviceStatusSubscription {
+        if let followFailure { throw followFailure }
         let statuses = PairingStatuses()
         followed.change { $0 = (pairing, statuses) }
         return statuses
     }
 }
 
-/// The pairing statuses a test hands the sheet, one value per pull, which
-/// says whether it was cancelled.
+/// The pairing statuses and failed reads a test hands the sheet, one per
+/// pull, which says whether it was cancelled.
 private final class PairingStatuses: AddDeviceStatusSubscription,
     @unchecked Sendable
 {
     private let lock = NSLock()
-    private var waiting: [BridgeAddDeviceStatus] = []
+    private var waiting: [Result<BridgeAddDeviceStatus, any Error>] = []
     private var puller: CheckedContinuation<BridgeAddDeviceStatus, any Error>?
     private let wasCancelled = Recorded(false)
 
@@ -251,26 +377,33 @@ private final class PairingStatuses: AddDeviceStatusSubscription,
     }
 
     func deliver(_ status: BridgeAddDeviceStatus) {
+        answer(.success(status))
+    }
+
+    func fail(_ error: BridgeError) { answer(.failure(error)) }
+
+    private func answer(_ result: Result<BridgeAddDeviceStatus, any Error>) {
         let puller = lock.withLock {
             let puller = self.puller
             self.puller = nil
-            if puller == nil { waiting.append(status) }
+            if puller == nil { waiting.append(result) }
             return puller
         }
-        puller?.resume(returning: status)
+        puller?.resume(with: result)
     }
 
     override func next() async throws -> BridgeAddDeviceStatus {
         try await withCheckedThrowingContinuation { continuation in
-            let ready: BridgeAddDeviceStatus? = lock.withLock {
+            let ready: Result<BridgeAddDeviceStatus, any Error>? = lock.withLock
+            {
                 if waiting.isEmpty {
                     puller = continuation
                     return nil
                 }
                 return waiting.removeFirst()
             }
-            if let status = ready {
-                continuation.resume(returning: status)
+            if let ready {
+                continuation.resume(with: ready)
             }
         }
     }

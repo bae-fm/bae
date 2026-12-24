@@ -170,4 +170,41 @@ struct PeoplePageInteractionTests {
             }
         }
     }
+
+    @Test("A failed read of the pairing takes the code's place, with Done")
+    func failedReadTakesTheCodesPlace() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .database,
+            detail: "The status could not be read"
+        )
+        let why = try #require(DisplayError(failure)).line
+        let instruction = "Scan or enter the code on the new device."
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                try settings.click(
+                    settings.control("Add device…", role: kAXButtonRole)
+                )
+                try await settings.settled("the sheet to open") {
+                    settings.window.attachedSheet != nil
+                }
+                try await settings.settled()
+                let sheet = try #require(settings.window.attachedSheet)
+                try settings.expectText(instruction, in: sheet)
+
+                settings.app.handle.fakeSettings.failAddDeviceStatus(failure)
+                try await settings.settled("the sheet to say why") {
+                    try settings.nodes(in: sheet)
+                        .contains { $0.textWords == why }
+                }
+                let spoken = try settings.nodes(in: sheet)
+                    .compactMap { $0.textWords ?? $0.controlName }
+                #expect(!spoken.contains(instruction))
+                _ = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+            }
+        }
+    }
 }
