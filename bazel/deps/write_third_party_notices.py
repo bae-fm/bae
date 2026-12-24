@@ -20,7 +20,7 @@ from write_bundled_licenses import comment_with
 
 # bae's own crates, which are not third-party code.
 COVEN = "https://github.com/bae-fm/coven"
-# Where bae's forks of third-party crates are.
+# Where bae's forks of third-party code are.
 FORKS = "https://github.com/bae-fm/"
 
 # The line of the SPDX MIT text that names the copyright holders.
@@ -155,7 +155,7 @@ class Writer:
         with zipfile.ZipFile(path) as archive:
             texts = list(archive_notices(archive, self.table["is_licence_file"]))
         return {"name": name, "version": version, "licence": row["licence"], "source": source,
-                "texts": texts, "row": row}
+                "changed": source.startswith(FORKS), "texts": texts, "row": row}
 
     def swift(self, entry):
         repository = entry["repository"]
@@ -175,7 +175,8 @@ class Writer:
                 text = comment_with(text, entry["comments"][path].encode(), name)
             texts.append(text)
         return {"name": entry["name"], "version": entry["version"], "licence": entry["licence"],
-                "source": entry["source"], "texts": texts, "row": None}
+                "source": entry["source"], "changed": entry["changed"], "texts": texts,
+                "row": None}
 
     def add_row_texts(self, package, packages):
         """Adds to the package's own texts what its row and its licence give."""

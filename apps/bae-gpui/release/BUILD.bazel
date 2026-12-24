@@ -21,9 +21,11 @@ _BAEIUM = [
     "//bazel/config:windows_baeium",
 ]
 
-# The crash reporter that bae's program loads, and what it compiles in.
+# The crash reporter that bae's program loads, and what it compiles in. bae's
+# build patches its sources (//apps/bae-gpui/native:private_dump.patch).
 third_party_package(
     name = "sentry_native_notice",
+    changed = True,
     comments = {
         "@sentry_native//:vendor/jsmn.h": "Copyright (c) 2010 Serge Zaitsev",
         "@sentry_native//:vendor/mpack.c": "The MIT License",

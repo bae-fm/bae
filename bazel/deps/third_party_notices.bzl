@@ -257,6 +257,7 @@ def _third_party_package_impl(ctx):
         version = ctx.attr.version,
         licence = ctx.attr.licence,
         source = ctx.attr.source,
+        changed = ctx.attr.changed,
         files = tuple([(file.short_path, file) for file in ctx.files.texts]),
         comments = tuple([
             (target.files.to_list()[0], words)
@@ -269,6 +270,7 @@ third_party_package = rule(
 third_party_notices target.""",
     implementation = _third_party_package_impl,
     attrs = {
+        "changed": attr.bool(doc = "Whether bae changed the package, as with a patch."),
         "comments": attr.label_keyed_string_dict(
             allow_files = True,
             doc = "A file of `texts` whose text is its one C comment with these words.",
@@ -298,6 +300,7 @@ def _third_party_fonts_impl(ctx):
             version = "",
             licence = licence,
             source = source,
+            changed = False,
             files = ((text.basename, text),),
             comments = (),
         ))

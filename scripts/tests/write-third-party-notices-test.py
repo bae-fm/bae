@@ -149,6 +149,36 @@ class WriterTest(unittest.TestCase):
             "bae changed this package.", notices)
         self.assertNotIn("coven", notices)
 
+    def test_an_archive_from_a_fork_of_baes_says_bae_changed_it(self):
+        aar = self.packages.directory / "rustls-platform-verifier-0.2.0.aar"
+        with zipfile.ZipFile(aar, "w") as archive:
+            archive.writestr("META-INF/LICENSE", MIT)
+        notices = self.packages.notices([{
+            "kind": "maven",
+            "coordinates": "org.rustls:rustls-platform-verifier:0.2.0",
+            "source": None,
+            "files": [[aar.name, str(aar)]],
+            "comments": {},
+        }])
+        self.assertIn(
+            "Source: https://github.com/bae-fm/rustls-platform-verifier\n"
+            "bae changed this package.", notices)
+
+    def test_a_patched_package_of_no_graph_says_bae_changed_it(self):
+        text = str(self.packages.file("reporter/LICENSE", MIT))
+        notices = self.packages.notices([{
+            "kind": "entry",
+            "name": "reporter",
+            "version": "1.0.0",
+            "licence": "MIT",
+            "source": "https://example.invalid/reporter",
+            "changed": True,
+            "files": [["LICENSE", text]],
+            "comments": {},
+        }])
+        self.assertIn(
+            "Source: https://example.invalid/reporter\nbae changed this package.", notices)
+
 
 class TableTest(unittest.TestCase):
     def test_uniffis_row_names_the_pinned_revision(self):
