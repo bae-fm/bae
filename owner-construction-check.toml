@@ -1147,6 +1147,10 @@ task_types = [
     # The import screen keeps its candidate commands while it shows, and the import pane keeps
     # its editor's services while it shows a candidate.
     "bae_gpui_import_window::import_candidate_commands::ImportCandidateCommands",
+    # The pane for several folders and its card keep the selection and config stores while the
+    # pane shows.
+    "bae_gpui_import_window::import_bulk::GpuiImportBulk",
+    "bae_gpui_import_window::import_bulk::GpuiImportBulkCard",
     "bae_gpui_release_editing::import_mapping_flow::ImportMappingServices",
     # The now playing bar's seek bar and volume slider are built over the open library's
     # playback stores and calls, and keep their reads while the bar shows them.
@@ -1657,6 +1661,8 @@ task_types = [
 # over a fake library, and count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_people_picker.rs" = ["services"]
 "apps/bae-gpui/component-shots/src/gpui_album_picker.rs" = ["picker"]
+# The pane for several folders reads its selection from the fake import list.
+"apps/bae-gpui/component-shots/src/gpui_import_bulk.rs" = ["pane"]
 # The storage cell's screenshot scenes open their own picture and transfer stores over a fake
 # library.
 "apps/bae-gpui/component-shots/src/gpui_storage_cell.rs" = ["draw"]

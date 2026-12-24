@@ -2606,6 +2606,22 @@ These gestures, Shift-click and Shift with an arrow key change selection
 among the rows the list shows and keep selected rows that left the list.
 A plain click, an arrow key and Select All replace the selection.
 
+With more than one row selected on macOS, Windows or Linux, the pane shows one
+card in its middle, which scrolls when the pane is shorter than the card. The
+card says how many are selected and that each action applies only to eligible
+selected folders, then lists what the selection offers in groups: *Import*
+(*Import*, *Cancel import of selected*, *Combine as one release*, *Keep as
+separate releases*), *Metadata* (*Identify selected*, *Stop identifying
+selected*, *Retry failed identification*, *Reset to file metadata*, *Clear
+metadata*), then *Skip selected* and *Restore to pending*, then the action that
+shows the folders (*Reveal in Finder* on macOS, *Show in file manager* on
+Windows and Linux). A group with no offer shows no heading. While the library
+syncs, *Import*'s row also shows where the import goes, as its own control, so
+choosing a destination starts no import. A screen reader hears each row as its
+name and count in one phrase, with the destination between them on *Import*'s.
+While an action runs, the rows take no press, and the action's progress and
+*Cancel*, which stops it, show under the card.
+
 Each offer shows the number of rows it runs on and whether it can run. A row's
 own offers act on that row alone and leave out Combine; each but showing the
 folder first selects that row alone. *Reset to file metadata* and *Clear
@@ -4105,7 +4121,9 @@ playback and resumes it when it ends, and in a library release's editor by
 playing the release from that track. A double-click on a Found folder's source
 cell plays the track too. While the second player holds the audio a
 Found row plays, playing or paused, the row is highlighted and its button
-stops that player. An audio file that a broken folder's pane lists shows the
+stops that player. On macOS, Windows and Linux a sheet over the window then
+shows the file's name, *Close*, *Play* or *Pause* and a seek bar. *Close*,
+Escape and a click beside the sheet stop that player. An audio file that a broken folder's pane lists shows the
 same on its own button. The track table's read reads which audio the second
 player holds from `playback_now` (§9.4) and marks that row in a column of its
 own, so the app compares nothing, and starting or stopping a preview reruns

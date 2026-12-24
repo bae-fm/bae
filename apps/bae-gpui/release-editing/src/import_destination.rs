@@ -1,6 +1,6 @@
 //! Where an import goes, as one pop-up of two choices: this computer or the cloud.
 
-use std::rc::Rc;
+use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::StorageWords, strings::Strings, text, theme::GpuiTheme, BridgeImportDestination,
@@ -29,18 +29,16 @@ impl GpuiImportDestination {
         Control::new(id, text!(strings, Localizable, "Import to"), focus)
     }
 
+    /// Where the import goes, as the pop-up shows it.
+    pub fn value(&self, strings: &Strings) -> Cow<'static, str> {
+        words(self.destination, strings)
+    }
+
     pub fn element(self, theme: GpuiTheme, strings: &Strings) -> GpuiPopUpButton {
-        let this_computer = StorageWords::destination(strings);
-        let cloud = text!(strings, Localizable, "Cloud");
         let destination = self.destination;
-        let value = match destination {
-            BridgeImportDestination::ThisDevice => this_computer.clone(),
-            BridgeImportDestination::Cloud => cloud.clone(),
-        };
-        let choices = [
-            (BridgeImportDestination::ThisDevice, this_computer),
-            (BridgeImportDestination::Cloud, cloud),
-        ];
+        let value = self.value(strings);
+        let choices = [BridgeImportDestination::ThisDevice, BridgeImportDestination::Cloud]
+            .map(|choice| (choice, words(choice, strings)));
         let select = self.select;
         GpuiPopUpButton {
             control: self.control,
@@ -60,5 +58,12 @@ impl GpuiImportDestination {
             stack: self.stack,
             theme,
         }
+    }
+}
+
+fn words(destination: BridgeImportDestination, strings: &Strings) -> Cow<'static, str> {
+    match destination {
+        BridgeImportDestination::ThisDevice => StorageWords::destination(strings),
+        BridgeImportDestination::Cloud => text!(strings, Localizable, "Cloud"),
     }
 }

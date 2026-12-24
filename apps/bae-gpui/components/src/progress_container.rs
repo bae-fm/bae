@@ -4,15 +4,16 @@ use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
     strings::Strings,
     text_direction::TextDirection,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
-    BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    BridgeCandidateAction, BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::ProgressStep as SetupStep;
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiSpinner};
+use bae_gpui_services::candidate_action_label::CandidateActionLabel;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
-    ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
+    ParentElement, Pixels, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{GpuiProgress, GpuiProgressLine, GpuiProgressTrack, ProgressFill, ProgressLineForm};
@@ -26,23 +27,55 @@ pub enum ProgressLook {
     Note,
 }
 
+/// The words over a step's bar.
+#[derive(Clone, PartialEq)]
+pub enum StepLabel {
+    Message(BridgeMessage),
+    /// A bulk action over folders, with how many it runs on once they are counted.
+    SelectionAction {
+        action: BridgeCandidateAction,
+        total: Option<u64>,
+    },
+}
+
+impl StepLabel {
+    pub fn text(&self, strings: &Strings) -> String {
+        match self {
+            Self::Message(message) => strings.message(message).into_owned(),
+            Self::SelectionAction { action, total: Some(total) } => {
+                action.label_with_count(*total, strings)
+            }
+            Self::SelectionAction { action, total: None } => action.label(strings),
+        }
+    }
+}
+
 pub struct ProgressStep {
-    pub message: BridgeMessage,
+    pub label: StepLabel,
     pub fill: ProgressFill,
 }
 
 impl ProgressStep {
     pub fn catalog(step: BridgeCatalogApplyStep) -> Self {
-        Self { message: bridge_catalog_apply_step_line(step), fill: ProgressFill::Indeterminate }
+        Self {
+            label: StepLabel::Message(bridge_catalog_apply_step_line(step)),
+            fill: ProgressFill::Indeterminate,
+        }
     }
 
     pub fn closing(progress: &BridgeClosingProgress) -> Self {
         Self {
-            message: BridgeMessage { key: progress.key.clone(), args: Vec::new() },
+            label: StepLabel::Message(BridgeMessage {
+                key: progress.key.clone(),
+                args: Vec::new(),
+            }),
             fill: ProgressFill::Indeterminate,
         }
     }
 }
+
+/// The height of a step's bar.
+const BAR_HEIGHT: Pixels = px(4.);
 
 type IdleContent = dyn Fn(&Strings, &App) -> AnyElement;
 
@@ -58,6 +91,12 @@ pub struct GpuiProgressContainer {
 }
 
 impl GpuiProgressContainer {
+    /// The height of a [`ProgressLook::Line`] that shows a step: its label's one line over its bar.
+    pub fn line_height() -> Pixels {
+        let label = GpuiThemeTextStyle::BODY.line_height.expect("the body has a line height");
+        label + ThemeSpace::RELATED + BAR_HEIGHT
+    }
+
     pub fn new(
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -125,7 +164,10 @@ impl GpuiProgressContainer {
             view,
             steps,
             |step: &S| ProgressStep {
-                message: BridgeMessage { key: step.key().to_owned(), args: Vec::new() },
+                label: StepLabel::Message(BridgeMessage {
+                    key: step.key().to_owned(),
+                    args: Vec::new(),
+                }),
                 fill: step.fraction().map_or(ProgressFill::Indeterminate, |fraction| {
                     ProgressFill::Counted(fraction as f32)
                 }),
@@ -167,13 +209,14 @@ impl GpuiProgressContainer {
         let step = move |value: Option<&V>| {
             let fill =
                 value.map_or(ProgressFill::Empty, |value| ProgressFill::Counted(share(value)));
-            Some(ProgressStep { message: message.clone(), fill })
+            Some(ProgressStep { label: StepLabel::Message(message.clone()), fill })
         };
         Self::follow_values(view, values, step, cx);
     }
 
-    /// Read the step of the source's current value before layout and subscribe to its changes.
-    fn follow_values<V: Clone + PartialEq + 'static>(
+    /// Read the step of the source's current value before layout and subscribe to its changes,
+    /// which also hears that there is none.
+    pub fn follow_values<V: Clone + PartialEq + 'static>(
         view: &Entity<Self>,
         values: &LatestSource<V>,
         step: impl Fn(Option<&V>) -> Option<ProgressStep> + Clone + 'static,
@@ -199,7 +242,7 @@ impl GpuiProgressContainer {
         cx: &mut Context<Self>,
     ) {
         let words_changed =
-            self.step.as_ref().map(|step| &step.message) != step.as_ref().map(|step| &step.message);
+            self.step.as_ref().map(|step| &step.label) != step.as_ref().map(|step| &step.label);
         if self.look != ProgressLook::Note {
             let (label, fill) = match &step {
                 Some(step) => (self.label(step, cx), step.fill),
@@ -215,7 +258,7 @@ impl GpuiProgressContainer {
     }
 
     fn label(&self, step: &ProgressStep, cx: &App) -> SharedString {
-        self.strings.read(cx).message(&step.message).into()
+        step.label.text(self.strings.read(cx)).into()
     }
 }
 
@@ -235,7 +278,9 @@ impl Render for GpuiProgressContainer {
                 let form = ProgressLineForm::Row { direction };
                 GpuiProgressLine { phase: self.label(step, cx), form }
                     .element(
-                        self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),
+                        self.track
+                            .clone()
+                            .cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
                         theme,
                         window,
                         cx,
@@ -244,7 +289,7 @@ impl Render for GpuiProgressContainer {
             }
             (Some(step), _) => GpuiProgress::labelled(
                 self.label(step, cx),
-                self.track.clone().cached(StyleRefinement::default().w_full().h(px(4.))),
+                self.track.clone().cached(StyleRefinement::default().w_full().h(BAR_HEIGHT)),
                 theme,
                 cx,
             )

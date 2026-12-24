@@ -33,6 +33,8 @@ mod gpui_back_button;
 #[cfg(target_os = "linux")]
 mod gpui_box;
 #[cfg(target_os = "linux")]
+mod gpui_bulk_action_row;
+#[cfg(target_os = "linux")]
 mod gpui_button;
 #[cfg(target_os = "linux")]
 mod gpui_cast_popover;
@@ -87,6 +89,8 @@ mod gpui_identifier_band;
 mod gpui_identifier_chip;
 #[cfg(target_os = "linux")]
 mod gpui_identify_bar;
+#[cfg(target_os = "linux")]
+mod gpui_import_bulk;
 #[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
@@ -412,6 +416,8 @@ mod scenes {
             &super::gpui_item::SCENES,
             &super::gpui_identify_bar::SCENES,
             &super::gpui_import_destination::SCENES,
+            &super::gpui_bulk_action_row::SCENES,
+            &super::gpui_import_bulk::SCENES,
             &super::gpui_import_sheet_caption::SCENES,
             &super::gpui_release_file_row::SCENES,
             &super::gpui_release_files::SCENES,
@@ -635,6 +641,8 @@ mod scenes {
             && scene.name.ends_with("hover")
         {
             super::gpui_library_row::settle_hovered
+        } else if scene.name.starts_with("gpui.component.import-bulk.") {
+            super::gpui_import_bulk::settle
         } else if scene.name.starts_with("gpui.component.seek-bar.") {
             super::gpui_seek_bar::settle
         } else if scene.name.starts_with("gpui.component.cover-gallery.") {

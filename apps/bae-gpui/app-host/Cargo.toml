@@ -54,6 +54,7 @@ bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 bae-gpui-import-confirmation = { workspace = true }
+bae-gpui-import-preview = { workspace = true }
 bae-gpui-import-window = { workspace = true }
 
 [lints]

@@ -55,6 +55,18 @@ pub fn window_root(element: Div, focus: &FocusHandle) -> Div {
         })
 }
 
+/// Keep Tab and Shift-Tab among the controls inside `scope`, as a sheet does.
+pub fn keep_tab_inside<E: InteractiveElement>(element: E, scope: &FocusHandle) -> E {
+    let (next, previous) = (scope.clone(), scope.clone());
+    element
+        .on_action(move |_: &FocusNext, window, cx| {
+            step(Window::focus_next, |to, window, _| next.contains(to, window), window, cx)
+        })
+        .on_action(move |_: &FocusPrevious, window, cx| {
+            step(Window::focus_prev, |to, window, _| previous.contains(to, window), window, cx)
+        })
+}
+
 /// Move the focus by `to_next` until it reaches a control that `takes` it.
 /// When no tab stop does, the focus stays where it was.
 pub(crate) fn step(

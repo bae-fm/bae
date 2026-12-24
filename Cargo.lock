@@ -1553,6 +1553,7 @@ dependencies = [
  "bae-gpui-fixtures",
  "bae-gpui-form-fields",
  "bae-gpui-import-confirmation",
+ "bae-gpui-import-preview",
  "bae-gpui-import-window",
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",

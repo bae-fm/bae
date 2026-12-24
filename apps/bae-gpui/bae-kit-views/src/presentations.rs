@@ -12,10 +12,9 @@ use gpui::{
 };
 
 use crate::{
-    control::Control,
-    focus::{self, FocusNext, FocusPrevious},
-    modal_overlay, popover, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiCheckbox,
-    GpuiErrorDetails, GpuiErrorDetailsText, GpuiMenu, MenuEvent, MenuRequest, PopoverPlacement,
+    control::Control, focus, modal_overlay, popover, AlertButtonRole, GpuiAlert, GpuiAlertButton,
+    GpuiCheckbox, GpuiErrorDetails, GpuiErrorDetailsText, GpuiMenu, MenuEvent, MenuRequest,
+    PopoverPlacement,
 };
 
 /// What a menu line, an alert's button or a sheet's Escape does in its window.
@@ -641,26 +640,22 @@ impl Presentations {
             Face::Sheet(request) => request.cancel.clone(),
         };
         let scope = presented.scope.clone();
-        let (next, previous) = (scope.clone(), scope.clone());
-        let layer = div()
-            .id(("presentation", presented.id.0))
-            .absolute()
-            .inset_0()
-            .track_focus(&scope)
-            // A menu, a sheet and an alert keep their keys from the window's shortcuts.
-            .when(!matches!(presented.face, Face::Popover(_)), |layer| {
-                layer.key_context(PRESENTED_CONTEXT)
-            })
-            .on_action(move |_: &FocusNext, window, cx| cycle(&next, true, window, cx))
-            .on_action(move |_: &FocusPrevious, window, cx| cycle(&previous, false, window, cx))
-            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
-                    if let Some(escape) = &escape {
-                        escape(window, cx);
-                        cx.stop_propagation();
-                    }
+        let layer = focus::keep_tab_inside(
+            div().id(("presentation", presented.id.0)).absolute().inset_0().track_focus(&scope),
+            &scope,
+        )
+        // A menu, a sheet and an alert keep their keys from the window's shortcuts.
+        .when(!matches!(presented.face, Face::Popover(_)), |layer| {
+            layer.key_context(PRESENTED_CONTEXT)
+        })
+        .on_key_down(move |event: &KeyDownEvent, window, cx| {
+            if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
+                if let Some(escape) = &escape {
+                    escape(window, cx);
+                    cx.stop_propagation();
                 }
-            });
+            }
+        });
         // A press outside a menu or popover closes it and does nothing else.
         let outside = cx.listener(move |stack, _: &gpui::MouseDownEvent, window, cx| {
             cx.stop_propagation();
@@ -686,12 +681,6 @@ impl Presentations {
             }
         }
     }
-}
-
-/// Move to the next tab stop inside `scope`.
-fn cycle(scope: &FocusHandle, forward: bool, window: &mut Window, cx: &mut App) {
-    let to_next = if forward { Window::focus_next } else { Window::focus_prev };
-    focus::step(to_next, |to, window, _| scope.contains(to, window), window, cx);
 }
 
 impl Render for Presentations {

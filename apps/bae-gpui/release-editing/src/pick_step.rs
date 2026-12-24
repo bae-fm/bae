@@ -65,7 +65,7 @@ impl Render for GpuiPickStep {
         let Some(step) = (self.step)(cx) else { return div() };
         let step = ProgressStep::catalog(step);
         let theme = self.theme.read(cx).theme();
-        let label: SharedString = self.strings.read(cx).message(&step.message).into();
+        let label: SharedString = step.label.text(self.strings.read(cx)).into();
         let track = step_track(&label, step.fill, theme, window, cx);
         under_line(GpuiProgress::labelled(label, track, theme, cx).into_any_element())
     }

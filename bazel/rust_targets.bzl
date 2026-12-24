@@ -125,6 +125,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-host/tests/image_loading/main.rs": True,
         "apps/bae-gpui/app-host/tests/import_commands/main.rs": True,
         "apps/bae-gpui/app-host/tests/import_stores/main.rs": True,
+        "apps/bae-gpui/app-host/tests/import_window/main.rs": True,
         "apps/bae-gpui/app-host/tests/library_browse_app_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/library_kit_app_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/library_kit_tests/main.rs": True,

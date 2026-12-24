@@ -30,6 +30,8 @@ pub struct Control {
     pub focus: FocusHandle,
     pub enabled: bool,
     keeps_focus: bool,
+    /// Takes no press for now, and looks and reads as it otherwise does.
+    pub held: bool,
 }
 
 impl Control {
@@ -44,6 +46,7 @@ impl Control {
             focus: focus.clone().tab_stop(true),
             enabled: true,
             keeps_focus: false,
+            held: false,
         }
     }
 
@@ -56,6 +59,11 @@ impl Control {
     /// keyboard keeps it until it is on again.
     pub fn keeps_focus(mut self) -> Self {
         self.keeps_focus = true;
+        self
+    }
+
+    pub fn held(mut self, held: bool) -> Self {
+        self.held = held;
         self
     }
 
@@ -139,6 +147,12 @@ impl Control {
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
         let press = Rc::new(OnceCell::<Rc<Press>>::new());
+        let held = self.held;
+        let action = move |window: &mut Window, cx: &mut App| {
+            if !held {
+                action(window, cx);
+            }
+        };
         let view = view.when(self.enabled, |view| {
             let pointer = press.clone();
             let keyboard = press.clone();

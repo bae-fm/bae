@@ -130,6 +130,11 @@ impl<V> Default for LatestStream<V> {
 }
 
 impl<V: Clone + PartialEq + 'static> LatestStream<V> {
+    /// Whether `other` is this stream, as each clone of it is.
+    pub fn is(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
     /// One key of the stream, for the view that draws it.
     pub fn source(&self, key: impl Into<Vec<u8>>) -> LatestSource<V> {
         LatestSource { stream: self.clone(), key: key.into() }
