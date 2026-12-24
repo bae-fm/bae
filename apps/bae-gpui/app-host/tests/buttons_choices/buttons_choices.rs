@@ -496,6 +496,7 @@ struct ColumnOfChoices;
 
 impl Render for ColumnOfChoices {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
         let segment = |id: &'static str, label: &'static str| Segment {
             choice: Choice::new(id, label),

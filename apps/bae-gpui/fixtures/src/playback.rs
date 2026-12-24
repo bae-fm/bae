@@ -139,7 +139,7 @@ fn entries(id: &str, queued: &[Queued]) -> Vec<BridgeQueueEntry> {
                 display,
                 duration_clock: BridgeDurationClock::of_length(*duration_ms),
                 duration_ms: *duration_ms,
-                rating: rating.clone(),
+                rating: *rating,
             },
         }
     };
