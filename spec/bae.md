@@ -2703,7 +2703,8 @@ These gestures, Shift-click and Shift with an arrow key change selection
 among the rows the list shows and keep selected rows that left the list.
 On macOS a Shift gesture adds the range from the release the person picked
 last without Shift to the selection, and Shift with an arrow key back toward
-that release takes out the release it leaves.
+that release takes out the release it leaves. A Shift-click that only shortens
+the selected range takes out the releases it drops.
 A plain click, an arrow key and Select All replace the selection. On Windows and
 Linux a Shift gesture selects from the release the person picked last without
 Shift, or selects only its own release when they picked none. Its range takes
@@ -9180,8 +9181,9 @@ selects the range between two releases in the list's order, including both
 ends. On macOS a Shift gesture adds its range to the selection, and Shift with
 an arrow key back toward the release picked last without Shift takes out the
 release it leaves. That press takes out none when the list doesn't show either
-of those two releases. With no release picked and none selected, a Shift-click
-selects only the release clicked. On Windows and Linux the range replaces the
+of those two releases. A Shift-click that only shortens the selected range
+takes out the releases it drops. With no release picked and none selected, a
+Shift-click selects only the release clicked. On Windows and Linux the range replaces the
 selection. Select All, Command-A on macOS and Ctrl+A on Windows and Linux,
 selects the full list. Both include releases beyond the visible rows. Choosing
 another of *All*, *Local* and *Cloud* clears the selection, and the window
