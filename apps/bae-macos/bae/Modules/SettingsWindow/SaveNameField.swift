@@ -170,6 +170,9 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
             guard let field, !field.isEditing, writes == nil else { return }
             guard pieces(in: field) != storedPieces else { return }
             field.storage.setAttributedString(text(for: storedPieces))
+            // Undo's edits are of the text that was here, and one that
+            // reaches past the end of the new text crashes the app.
+            field.undoManager?.removeAllActions(withTarget: field.storage)
         }
 
         /// The pattern the field holds now: each chip a value, each run of

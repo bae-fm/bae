@@ -189,37 +189,6 @@ struct SaveNameFieldTests {
         )
     }
 
-    @Test("Undo and Redo of a removed chip store the pattern they show")
-    func undoAndRedoStoreThePatternTheyShow() async throws {
-        let bench = Bench(Self.defaultPieces)
-        let editor = try bench.edit()
-        /// The store shows each pattern it takes.
-        func echo() async {
-            await bench.settle()
-            if let last = bench.stored.last {
-                bench.coordinator.stored(last)
-            }
-        }
-        let shortened: [BridgeSaveFilenamePiece] = [
-            .value(value: .trackNumber), .text(text: " "),
-        ]
-        editor.setSelectedRange(NSRange(location: 2, length: 1))
-        try HostedInput.keyDown(.delete, in: bench.window)
-        await echo()
-        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
-
-        try HostedInput.undo(in: bench.window)
-        await echo()
-        #expect(
-            bench.coordinator.pieces(in: bench.field) == Self.defaultPieces
-        )
-        try HostedInput.redo(in: bench.window)
-        await echo()
-        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
-
-        #expect(bench.stored == [shortened, Self.defaultPieces, shortened])
-    }
-
     @Test("a dragged chip lands as the chip where it is dropped")
     func aDraggedChipComesBackAsTheChip() async throws {
         let bench = Bench(Self.defaultPieces)
@@ -312,5 +281,62 @@ struct MacFileNameFieldLayoutTests {
                 #expect(field.isEditing)
             }
         }
+    }
+}
+
+/// Undo and Redo in the field.
+extension SaveNameFieldTests {
+    @Test("Undo and Redo of a removed chip store the pattern they show")
+    func undoAndRedoStoreThePatternTheyShow() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        /// The store shows each pattern it takes.
+        func echo() async {
+            await bench.settle()
+            if let last = bench.stored.last {
+                bench.coordinator.stored(last)
+            }
+        }
+        let shortened: [BridgeSaveFilenamePiece] = [
+            .value(value: .trackNumber), .text(text: " "),
+        ]
+        editor.setSelectedRange(NSRange(location: 2, length: 1))
+        try HostedInput.keyDown(.delete, in: bench.window)
+        await echo()
+        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
+
+        try HostedInput.undo(in: bench.window)
+        await echo()
+        #expect(
+            bench.coordinator.pieces(in: bench.field) == Self.defaultPieces
+        )
+        try HostedInput.redo(in: bench.window)
+        await echo()
+        #expect(bench.coordinator.pieces(in: bench.field) == shortened)
+
+        #expect(bench.stored == [shortened, Self.defaultPieces, shortened])
+    }
+
+    /// The field draws the stored pattern over what was typed, as after a
+    /// refused write, and Undo's edits were of the typed text.
+    @Test("Undo after the field draws another pattern leaves that pattern")
+    func undoAfterARedrawLeavesTheDrawnPattern() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        editor.setSelectedRange(
+            NSRange(location: editor.string.count, length: 0)
+        )
+        editor.insertText("  (live)", replacementRange: editor.selectedRange())
+        #expect(bench.window.makeFirstResponder(nil))
+        await bench.settle()
+        let drawn: [BridgeSaveFilenamePiece] = [.text(text: "live")]
+        bench.coordinator.stored(drawn)
+
+        _ = try bench.edit()
+        try HostedInput.undo(in: bench.window)
+        await bench.settle()
+
+        #expect(bench.coordinator.pieces(in: bench.field) == drawn)
+        #expect(bench.stored.count == 1)
     }
 }
