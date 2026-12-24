@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{over, Control},
+    control::{over, Control, OnReturn},
     css_shadow::css_shadow,
     shot_elements::{Role as ShotRole, Semantics},
 };
@@ -72,7 +72,7 @@ impl GpuiSwitch {
         semantics.enabled = control.enabled;
         semantics.value = Some(if on { "on" } else { "off" }.into());
         control
-            .action(track, false, move |window, cx| change(!on, window, cx))
+            .action(track, OnReturn::PassOn, move |window, cx| change(!on, window, cx))
             .observed(semantics, cx)
     }
 }

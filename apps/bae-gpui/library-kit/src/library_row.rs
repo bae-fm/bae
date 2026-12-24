@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control, ControlElement},
+    control::{symbol, Control, ControlElement, OnReturn},
     shot_elements::{self, shot_selected, shot_text, Semantics},
     spoken_row_name, ButtonAction, StatusChip, WindowAction,
 };
@@ -369,7 +369,12 @@ impl LibraryRowShown {
             view = view.aria_selected(true);
         }
         let perform = press.perform;
-        let button = control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+        let button = control.pressed_button(
+            view,
+            OnReturn::PassOn,
+            move |window, cx| perform(window, cx),
+            cx,
+        );
         if selected {
             shot_selected(button, cx)
         } else {

@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{shot_button, Role as ShotRole, Semantics},
     GpuiItem,
 };
@@ -73,8 +73,9 @@ impl GpuiDisclosure {
         semantics.enabled = self.control.enabled;
         semantics.value = Some(if self.expanded { "expanded" } else { "collapsed" }.into());
         let header = shot_button(
-            self.control
-                .action(header, true, move |window, cx| on_change(!self.expanded, window, cx)),
+            self.control.action(header, OnReturn::PressItself, move |window, cx| {
+                on_change(!self.expanded, window, cx)
+            }),
             semantics,
             &self.control.focus,
             cx,

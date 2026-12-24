@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::shot_text,
 };
 use gpui::{
@@ -54,7 +54,7 @@ impl GpuiNarrowedOut {
         let expanded = self.expanded;
         let button = control.pressed_button(
             view,
-            true,
+            OnReturn::PressItself,
             move |window, cx| set_expanded(!expanded, window, cx),
             cx,
         );

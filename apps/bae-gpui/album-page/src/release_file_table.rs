@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFileOrder,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
 };
@@ -197,7 +197,7 @@ impl GpuiReleaseFileTable {
             // A released table is no longer on screen.
             drop(table.update(cx, |table, cx| table.sort(sort, window, cx)));
         };
-        cell.child(control.pressed_button(view, false, press, cx)).into_any_element()
+        cell.child(control.pressed_button(view, OnReturn::PassOn, press, cx)).into_any_element()
     }
 
     fn rows(

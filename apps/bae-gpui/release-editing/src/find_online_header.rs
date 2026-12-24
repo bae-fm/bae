@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::shot_text,
     WindowAction,
 };
@@ -50,7 +50,7 @@ impl FindOnlineHeader {
                 theme,
             );
             let press = back.press;
-            control.pressed_button(view, false, move |window, cx| press(window, cx), cx)
+            control.pressed_button(view, OnReturn::PassOn, move |window, cx| press(window, cx), cx)
         });
         div()
             .relative()

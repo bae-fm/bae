@@ -49,9 +49,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
                 let text = name.read(cx).text().to_owned();
                 view.form.update(cx, |form, cx| form.set_name(text, cx));
             }
-            EditorEvent::Submitted => view.create(cx),
             EditorEvent::Escaped => view.leave(cx),
-            EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Blurred => {}
         });
         let changes = cx.observe_in(&form, window, Self::form_changed);
         let created = cx.subscribe(&form, |_, _, prepared: &Arc<_>, cx| {

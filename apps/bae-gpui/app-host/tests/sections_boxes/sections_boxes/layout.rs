@@ -7,7 +7,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus, view_work_counter::ViewWorkCounter, GpuiItem, Pasteboard,
+    control::{Control, OnReturn},
+    focus,
+    view_work_counter::ViewWorkCounter,
+    GpuiItem, Pasteboard,
 };
 use bae_gpui_components::{
     GpuiBox, GpuiCopyText, GpuiDisclosure, GpuiFact, GpuiFactsGrid, LineCut, SelectableText,
@@ -88,7 +91,7 @@ impl Render for SectionsFixture {
         .w(px(220.));
         let child = Control::new("child", "Child", &self.child);
         let child_row = child.element(div().child("Child"), gpui::Role::Button, theme);
-        let child_row = child.action(child_row, false, |_, _| {}).into_any_element();
+        let child_row = child.action(child_row, OnReturn::PassOn, |_, _| {}).into_any_element();
         let change = cx.listener(|view, expanded: &bool, _, cx| {
             view.expanded = *expanded;
             cx.notify();

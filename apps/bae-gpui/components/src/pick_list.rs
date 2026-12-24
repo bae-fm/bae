@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{self, shot_button, shot_text, Semantics},
     GpuiPopover, WindowAction,
 };
@@ -179,7 +179,7 @@ impl GpuiPickList {
             theme,
         );
         let on_add = self.on_add.clone();
-        let button = control.action(view, false, move |window, cx| on_add(window, cx));
+        let button = control.action(view, OnReturn::PassOn, move |window, cx| on_add(window, cx));
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
         semantics.label = Some(words.to_string());
         div().flex().px(ThemeSpace::RELATED).pt(ThemeSpace::RELATED).child(shot_button(

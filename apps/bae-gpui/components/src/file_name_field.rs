@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     GpuiErrorLine, WindowAction,
 };
@@ -120,6 +120,6 @@ fn chip_button(value: FileNameAdd, theme: GpuiTheme, cx: &App) -> AnyElement {
     let mut semantics = Semantics::new(ShotRole::Button, "button");
     semantics.label = Some(label.to_string());
     let focus = control.focus.clone();
-    let button = control.action(view, false, move |window, cx| add(window, cx));
+    let button = control.action(view, OnReturn::PassOn, move |window, cx| add(window, cx));
     shot_button(button, semantics, &focus, cx)
 }

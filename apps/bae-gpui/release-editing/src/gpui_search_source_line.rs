@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::shot_text,
     GpuiSpinner, StatusGlyph,
 };
@@ -79,7 +79,7 @@ impl GpuiSearchSourceLine<'_> {
                     Role::Button,
                     theme,
                 );
-                let retry = control.pressed_button(word, false, retry, cx);
+                let retry = control.pressed_button(word, OnReturn::PassOn, retry, cx);
                 line.children(failed)
                     .child(
                         detail(self.catalog)

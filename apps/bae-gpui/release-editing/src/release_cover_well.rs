@@ -9,7 +9,11 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, WindowAction};
+use bae_gpui_bae_kit_views::{
+    control::{Control, OnReturn},
+    focus::kept_focus,
+    WindowAction,
+};
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, px, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -99,7 +103,8 @@ impl ReleaseCoverWell {
         let focus = kept_focus(self.id.clone(), window, cx);
         let control = Control::new(self.id, name, &focus).enabled(enabled);
         let view = control.element(div().child(face), Role::Button, self.theme);
-        let button = control.pressed_button(view, false, move |window, cx| open(window, cx), cx);
+        let button =
+            control.pressed_button(view, OnReturn::PassOn, move |window, cx| open(window, cx), cx);
         let Some(drop_picture) = drop_picture.filter(|_| enabled) else {
             return button.into_any_element();
         };

@@ -12,7 +12,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     GpuiButton, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
     Presentations,
@@ -105,7 +105,7 @@ impl PopUpButtonFace {
         semantics.label = Some(self.control.label.to_string());
         semantics.value = Some(value.to_string());
         semantics.enabled = self.control.enabled;
-        let button = self.control.action(view, false, press);
+        let button = self.control.action(view, OnReturn::PassOn, press);
         shot_button(button.menu(true), semantics, &self.control.focus, cx).into_any_element()
     }
 }

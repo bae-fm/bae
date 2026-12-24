@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     line_width,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
@@ -112,7 +112,7 @@ impl<H: ImageCore> GpuiTable<H> {
                         if direction.is_rtl() { view.border_r_1() } else { view.border_l_1() };
                     view.border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 })
-                .child(control.pressed_button(view, false, press, cx))
+                .child(control.pressed_button(view, OnReturn::PassOn, press, cx))
                 .on_mouse_down(
                     MouseButton::Right,
                     cx.listener(|table, event: &MouseDownEvent, window, cx| {

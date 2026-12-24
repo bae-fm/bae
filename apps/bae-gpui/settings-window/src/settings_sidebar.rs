@@ -7,7 +7,10 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{control::Control, css_shadow, shot_elements, StatusChip};
+use bae_gpui_bae_kit_views::{
+    control::{Control, OnReturn},
+    css_shadow, shot_elements, StatusChip,
+};
 use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Entity, InteractiveElement, ParentElement,
@@ -121,7 +124,7 @@ impl GpuiSettingsSidebar {
                 semantics.label = Some(name.to_string());
                 semantics.selected = Some(chosen);
                 let navigation = navigation.clone();
-                let row = control.action(view, false, move |_, cx| {
+                let row = control.action(view, OnReturn::PassOn, move |_, cx| {
                     navigation.update(cx, |navigation, cx| {
                         navigation.select(page);
                         cx.notify();

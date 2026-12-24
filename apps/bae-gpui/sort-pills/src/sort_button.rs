@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{Role as ShotRole, Semantics},
     MenuEntry, MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations,
 };
@@ -33,7 +33,7 @@ impl SortButton {
             .control
             .element(face, Role::Button, self.theme)
             .tooltip(help_tip(self.help, self.theme));
-        self.control.pressed_button(view, false, press, cx)
+        self.control.pressed_button(view, OnReturn::PassOn, press, cx)
     }
 
     /// `face` as a button that opens a menu of `entries` under itself.
@@ -55,7 +55,7 @@ impl SortButton {
             .tooltip(help_tip(self.help, self.theme));
         let record = opener.anchor().record();
         let entries: Rc<[MenuEntry]> = entries.into();
-        let button = self.control.action(view, false, move |window, cx| {
+        let button = self.control.action(view, OnReturn::PassOn, move |window, cx| {
             opener.open(
                 |button, _| MenuRequest {
                     entries: entries.to_vec(),

@@ -9,7 +9,10 @@ use bae_gpui_bae_kit::{
     },
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text, StatusGlyph, WindowAction,
+    control::{Control, OnReturn},
+    focus::kept_focus,
+    shot_elements::shot_text,
+    StatusGlyph, WindowAction,
 };
 use bae_gpui_components::{cut_words, LineCut};
 use gpui::{
@@ -113,7 +116,12 @@ impl RenderOnce for GpuiReleaseFileRow {
                 let view = control
                     .element(content, Role::Button, theme)
                     .when(!enabled, |view| view.opacity(ThemeOpacity::OFF));
-                control.pressed_button(view, false, move |window, cx| open(window, cx), cx)
+                control.pressed_button(
+                    view,
+                    OnReturn::PassOn,
+                    move |window, cx| open(window, cx),
+                    cx,
+                )
             }
         }
     }

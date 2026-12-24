@@ -14,7 +14,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     shot_elements::shot_text,
     AlertAnswer, AlertButtonRole, AlertRequest, NoticeDetails, NoticeOpening, Pasteboard,
     Presentations, WindowAction,
@@ -92,7 +92,7 @@ impl GpuiErrorDetails {
             .tooltip(help_tip(copy.label.clone(), theme));
         let button = copy.pressed_button(
             button,
-            false,
+            OnReturn::PassOn,
             move |_, cx| Pasteboard::copy(self.text.original(), cx),
             cx,
         );

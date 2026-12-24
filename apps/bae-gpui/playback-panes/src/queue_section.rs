@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeQueueLane,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     GpuiEyebrow, WindowAction,
 };
 use bae_gpui_components::GpuiInlineMenu;
@@ -120,5 +120,5 @@ fn clear_button(
     let view = GpuiEyebrow(word.into()).element(theme, cx);
     let view =
         control.element(view, Role::Button, theme).tooltip(help_tip(control.label.clone(), theme));
-    control.pressed_button(view, false, move |window, cx| clear(window, cx), cx)
+    control.pressed_button(view, OnReturn::PassOn, move |window, cx| clear(window, cx), cx)
 }

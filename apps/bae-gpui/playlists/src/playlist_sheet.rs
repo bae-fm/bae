@@ -86,16 +86,12 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             input: InputKind::Text,
         };
         let name = BoxedField::editor(options, saved, parts.theme.clone(), window, cx);
-        name.update(cx, |name, _| {
-            name.set_submit_handler();
-            name.set_escape_handler();
-        });
+        name.update(cx, |name, _| name.set_escape_handler());
         let events = cx.subscribe_in(&name, window, |sheet, _, event, window, cx| match event {
             // Create and Save are off while the name is blank.
             EditorEvent::Edited { .. } => cx.notify(),
-            EditorEvent::Submitted => sheet.save(window, cx),
             EditorEvent::Escaped => sheet.dismiss(window, cx),
-            EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Blurred => {}
         });
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();

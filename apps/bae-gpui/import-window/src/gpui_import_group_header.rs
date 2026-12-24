@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     focus::kept_focus,
     shot_elements::shot_text,
     AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, MenuLines,
@@ -46,7 +46,7 @@ impl GpuiImportGroupHeader {
         let control = Control::new(self.id.clone(), name, &focus);
         let view = control.element(line, Role::Button, theme).aria_expanded(self.expanded);
         let press = self.fold(actions);
-        let button = control.pressed_button(view, false, press, cx);
+        let button = control.pressed_button(view, OnReturn::PassOn, press, cx);
         self.with_menu(div().w_full().child(button), focus, environment, actions, window, cx)
     }
 

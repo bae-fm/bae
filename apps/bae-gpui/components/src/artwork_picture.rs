@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     rounded,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
 };
@@ -107,7 +107,7 @@ impl Artwork {
             .tooltip(help_tip(help, self.theme));
         // Enter on the focused tile retries. It does not reach a control that
         // contains the tile.
-        let button = control.action(button, true, retry);
+        let button = control.action(button, OnReturn::PressItself, retry);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());
         self.frame(shot_button(button, semantics, &control.focus, cx))

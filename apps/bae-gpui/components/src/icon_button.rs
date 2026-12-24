@@ -203,7 +203,7 @@ impl GpuiIconButton {
             IconButtonLook::Caption { area, .. } if cfg!(target_os = "windows") => {
                 control.native_caption_action(view, area, action)
             }
-            _ => control.action(view, matches!(activation, ButtonAction::Default), action),
+            _ => control.action(view, activation.on_return(), action),
         };
         button.menu(menu).observed(semantics, cx)
     }

@@ -13,8 +13,10 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus, view_work_counter::ViewWorkCounter, PresentationId, Presentations,
-    SheetRequest,
+    control::{Control, OnReturn},
+    focus,
+    view_work_counter::ViewWorkCounter,
+    PresentationId, Presentations, SheetRequest,
 };
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{fake_album_page, FakeAlbumBrowse, FakeAppHandle, FakeLibrary};
@@ -89,7 +91,7 @@ impl Render for MenuStage {
         let control = Control::new("stage-button", "Press", &self.button);
         let button = control.action(
             control.element(div().child("Press"), Role::Button, self.theme),
-            false,
+            OnReturn::PassOn,
             move |_, _| presses.set(presses.get() + 1),
         );
         let body = div()

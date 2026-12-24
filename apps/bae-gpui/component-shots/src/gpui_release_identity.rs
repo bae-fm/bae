@@ -5,7 +5,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgePressingFacts, BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeStandingCredit,
 };
-use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{
+    control::{Control, OnReturn},
+    focus::kept_focus,
+    shot_elements::shot_text,
+};
 use bae_gpui_components::{Artwork, ArtworkMask, EditingCommitCommands};
 use bae_gpui_release_editing::{
     GpuiReleaseIdentity, OptionalReleaseSlot, ReleaseFieldWriter, ReleaseFieldsSetup,
@@ -114,7 +118,7 @@ fn slots(row: Row) -> ReleaseIdentitySlots {
         let control = Control::new("change-cover", name, &focus).enabled(!row.cover_off);
         let face = div().child(artwork.face(Some(picture), None, cx));
         let view = control.element(face, Role::Button, look.theme());
-        control.pressed_button(view, false, |_, _| {}, cx).into_any_element()
+        control.pressed_button(view, OnReturn::PassOn, |_, _| {}, cx).into_any_element()
     });
     let audio_facts: OptionalReleaseSlot = Rc::new(move |_, cx| {
         row.details.then(|| {

@@ -67,6 +67,19 @@ async fn create_new_library_asks_for_a_name(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn return_on_the_first_screen_asks_for_a_name(_cx: &mut TestAppContext) {
+    let mut app = welcome(FakeBridgeHost::empty_device()).await;
+    app.interaction(
+        WorkBudget::discrete("Press Return on the first screen")
+            .allow_draws(3, "The field takes the focus"),
+        |window| window.shortcut("enter"),
+    );
+    assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
+    assert!(calls(&app, "create_library").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
 async fn cancel_creation_returns_to_welcome(_cx: &mut TestAppContext) {
     let mut app = welcome(FakeBridgeHost::empty_device()).await;
     open_name_step(&mut app);

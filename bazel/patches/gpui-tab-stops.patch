@@ -1,0 +1,38 @@
+Let a window list its tab stops, so that Return finds a surface's default button without moving
+the focus, which redraws each cached view.
+
+diff --git a/src/tab_stop.rs b/src/tab_stop.rs
+--- a/src/tab_stop.rs
++++ b/src/tab_stop.rs
+@@ -124,6 +124,16 @@
+             .chain(self.nodes[end..].iter().rev())
+             .find(|node| node.tab_stop)?;
+         self.focus_handle_for_order(node)
++    }
++
++    /// The tab stops, in the order Tab reaches them.
++    pub fn tab_stops(&mut self) -> Vec<FocusHandle> {
++        self.ensure_sorted();
++        self.nodes
++            .iter()
++            .filter(|node| node.tab_stop)
++            .filter_map(|node| self.focus_handle_for_order(node))
++            .collect()
+     }
+ 
+     fn ensure_sorted(&mut self) {
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -3119,6 +3119,11 @@
+         }
+     }
+ 
++    /// The tab stops of the last drawn frame, in the order Tab reaches them.
++    pub fn tab_stops(&mut self) -> Vec<FocusHandle> {
++        self.rendered_frame.tab_stops.tab_stops()
++    }
++
+     /// Accessor for the text system.
+     pub fn text_system(&self) -> &Rc<WindowTextSystem> {
+         &self.text_system

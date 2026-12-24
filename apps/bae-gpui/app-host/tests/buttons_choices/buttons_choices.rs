@@ -1,6 +1,7 @@
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
+    strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{
@@ -17,16 +18,16 @@ use bae_gpui_bae_kit_views::{
     Presentations,
 };
 use bae_gpui_components::{
-    GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl, GpuiStepper,
-    IconButtonLook, Segment,
+    GpuiDisclosure, GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl,
+    GpuiStepper, IconButtonLook, Segment,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle,
-    IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ParentElement, Render, SharedString, Styled, TestAppContext, Window, WindowAppearance,
-    WindowHandle,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ParentElement, Render, SharedString, Styled, TestAppContext, Window,
+    WindowAppearance, WindowHandle,
 };
 
 use crate::painted_scene::Painter;
@@ -777,6 +778,95 @@ async fn switch_moves_once_per_activation_and_stops_requesting_frames(_cx: &mut 
     assert_eq!(painted_switch_knob(&mut input), on);
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 3);
 
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+/// A section header beside its surface's default button.
+struct HeaderBesideDefault {
+    root: FocusHandle,
+    header: FocusHandle,
+    group: FocusHandle,
+    done: FocusHandle,
+    strings: Strings,
+    theme: GpuiTheme,
+    expanded: bool,
+    presses: usize,
+}
+
+impl Render for HeaderBesideDefault {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let toggle = cx.listener(|view, expanded: &bool, _, cx| {
+            view.expanded = *expanded;
+            cx.notify();
+        });
+        let header = GpuiDisclosure {
+            control: Control::new("advanced", "Advanced", &self.header),
+            group_focus: self.group.clone(),
+            label: "Advanced".into_any_element(),
+            expanded: self.expanded,
+            direction: TextDirection::LeftToRight,
+            theme: self.theme,
+        }
+        .element(
+            &self.strings,
+            || vec![div().debug_selector(|| "advanced-row".into()).h_4().into_any_element()],
+            move |expanded, window, cx| toggle(&expanded, window, cx),
+            window,
+            cx,
+        );
+        let press = cx.listener(|view, _: &(), _, _| view.presses += 1);
+        let done = GpuiButton::default().element(
+            Control::new("done", "Done", &self.done),
+            self.theme,
+            ButtonAction::Default,
+            move |window, cx| press(&(), window, cx),
+            cx,
+        );
+        let root = focus::window_root(div().p_4(), &self.root).child(header).child(done);
+        ViewWorkCounter::root(root, cx)
+    }
+}
+
+#[gpui::test]
+async fn return_on_a_section_header_leaves_the_default_button_alone(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+    let (counter, opening) = app.cx.update(|cx| {
+        let counter = ViewWorkCounter::install(cx);
+        let opening = cx.open_window(Default::default(), move |window, cx| {
+            cx.new(|cx| {
+                let root = cx.focus_handle();
+                window.focus(&root, cx);
+                HeaderBesideDefault {
+                    root,
+                    header: cx.focus_handle(),
+                    group: cx.focus_handle(),
+                    done: cx.focus_handle(),
+                    strings: strings_in("en-US"),
+                    theme,
+                    expanded: false,
+                    presses: 0,
+                }
+            })
+        });
+        (counter, opening)
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+    input.shortcut("tab");
+    app.settle().unwrap();
+    counter.take();
+
+    input.shortcut("enter");
+    app.settle().unwrap();
+    WorkBudget::discrete("Press Return on a section header").check(&counter.take()).unwrap();
+    assert!(input.visual.debug_bounds("advanced-row").is_some());
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().presses), 0);
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }

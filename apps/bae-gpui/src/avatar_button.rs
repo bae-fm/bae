@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, SyncStatusStore};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{self, Semantics},
     view_work_counter::ViewWorkCounter,
     MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations, WindowAction,
@@ -208,7 +208,7 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
         semantics.label = Some(label);
         let record = opener.anchor().record();
         let button = cx.weak_entity();
-        let press = control.action(view, false, move |window, cx| {
+        let press = control.action(view, OnReturn::PassOn, move |window, cx| {
             // A released button opens no menu.
             drop(button.update(cx, |button, cx| button.open(has_cloud_home, &opener, window, cx)));
         });

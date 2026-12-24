@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgePressingFactEdit,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement,
@@ -206,7 +206,7 @@ impl RenderOnce for GpuiFactButton {
         semantics.label = Some(control.label.to_string());
         semantics.value = value.map(Into::into);
         semantics.enabled = control.enabled;
-        let button = control.action(view, false, move |window, cx| press(window, cx));
+        let button = control.action(view, OnReturn::PassOn, move |window, cx| press(window, cx));
         div()
             .relative()
             .flex()

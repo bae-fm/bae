@@ -15,7 +15,6 @@ use bae_gpui_bae_kit_store::Delivery;
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
-    focus::ConfirmControl,
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonKind, EntitySheet, GpuiButton, SheetFace, SheetRequest, WindowAction,
 };
@@ -589,22 +588,13 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiLibraryPersonEdit<S, H> {
             rows.extend(self.linked_records(theme, cx));
         }
         rows.push(self.footer(theme, cx));
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .track_focus(&self.focus)
-            .on_action(
-                cx.listener(|editor, _: &ConfirmControl, window, cx| editor.save(window, cx)),
-            )
-            .child(header)
-            .child(
-                div()
-                    .id("person-edit-form")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(GpuiEditForm { rows, theme }),
-            )
+        div().size_full().flex().flex_col().track_focus(&self.focus).child(header).child(
+            div()
+                .id("person-edit-form")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .child(GpuiEditForm { rows, theme }),
+        )
     }
 }

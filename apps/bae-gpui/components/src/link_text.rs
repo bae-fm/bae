@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     WindowAction,
@@ -103,7 +103,7 @@ fn words_control(
     let mut semantics = Semantics::new(shot_role, element);
     semantics.label = Some(control.label.to_string());
     shot_button(
-        control.action(view, false, move |window, cx| open(window, cx)),
+        control.action(view, OnReturn::PassOn, move |window, cx| open(window, cx)),
         semantics,
         &control.focus,
         cx,

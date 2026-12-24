@@ -305,8 +305,9 @@ On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
 
 On Windows and Linux, the opening window starts with the keyboard on the
-window background. Ctrl+W closes the window while its shortcuts are active.
-The window stays open while its file picker is open.
+window background. Return there presses the window's default button. Ctrl+W
+closes the window while its shortcuts are active. The window stays open while
+its file picker is open.
 
 In windows with controls, Tab and Shift-Tab move forward and back through
 visible, enabled controls in visual order. The focused control shows a ring.
@@ -334,13 +335,17 @@ previous surviving row, then the list itself.
 An open menu gets the first chance to handle a key. The focused editor handles
 editing keys and input method events before a sheet, the window and the app
 handle their shortcuts. A sheet keeps Tab within its controls and blocks
-pointer and accessibility actions on the covered controls. Return invokes the
-sheet's safe default when that action is enabled. Escape dismisses the top
-menu or sheet. When it closes, bae returns focus to the control that opened it.
-If that control is gone, focus moves to the next control, or to the scope
-underneath when no next control is left. On Windows and Linux, when the focused
-control of an open sheet or alert turns off, the sheet or alert keeps the
-keyboard, so that Tab, Return and Escape go on working.
+pointer and accessibility actions on the covered controls. Return presses the
+enabled default button of the window, sheet or alert that has the keyboard,
+also while another of its buttons has the focus. A focused control that
+answers Return itself, such as a menu, a section header or a search field,
+takes it first. With no enabled default button, Return does nothing. Escape
+dismisses the top menu or sheet. When it closes, bae returns focus to the
+control that opened it. If that control is gone, focus moves to the next
+control, or to the scope underneath when no next control is left. On Windows
+and Linux, when the focused control of an open sheet or alert turns off, the
+sheet or alert keeps the keyboard, so that Tab, Return and Escape go on
+working.
 
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click

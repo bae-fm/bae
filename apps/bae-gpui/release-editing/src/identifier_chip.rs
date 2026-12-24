@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeChipLook, BridgeChipTrailing, BridgeLookupChoiceEdit, BridgeLookupFailure,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     shot_elements::shot_text,
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
@@ -252,7 +252,7 @@ impl ChipTrailing {
                     .child(warning)
                     .child(control.pressed_button(
                         button,
-                        false,
+                        OnReturn::PassOn,
                         move |window, cx| retry(window, cx),
                         cx,
                     ))
@@ -462,10 +462,10 @@ impl GpuiIdentifierChipView {
             // button's face.
             true => style
                 .frame(theme)
-                .child(control.action(button, false, press))
+                .child(control.action(button, OnReturn::PassOn, press))
                 .children(trailing)
                 .into_any_element(),
-            false => control.pressed_button(button.children(trailing), false, press, cx),
+            false => control.pressed_button(button.children(trailing), OnReturn::PassOn, press, cx),
         }
     }
 
@@ -536,7 +536,7 @@ impl GpuiIdentifierChipView {
             .child(shot_text(more, cx));
         control.pressed_button(
             button,
-            false,
+            OnReturn::PassOn,
             move |window, cx| {
                 let request = PopoverRequest {
                     anchor: anchor.get(),

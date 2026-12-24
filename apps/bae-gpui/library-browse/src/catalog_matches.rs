@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeCatalogArtistMatch,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_selected, shot_text},
     spoken_row_name,
@@ -105,8 +105,12 @@ fn row(
         view = view.aria_selected(true);
     }
     let record_id = found.record_id;
-    let button =
-        control.pressed_button(view, false, move |window, cx| pick(&record_id, window, cx), cx);
+    let button = control.pressed_button(
+        view,
+        OnReturn::PassOn,
+        move |window, cx| pick(&record_id, window, cx),
+        cx,
+    );
     if selected {
         shot_selected(button, cx)
     } else {

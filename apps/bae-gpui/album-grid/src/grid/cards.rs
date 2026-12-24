@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     next_frame::on_next_frame,
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::{ElementWork, ViewWorkCounter},
@@ -794,7 +794,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         semantics.label = Some(control.label.to_string());
         let drawn = DrawnAt { position, row_top, order, picked: selected, open };
         let element = control
-            .action(view, false, move |window, cx| {
+            .action(view, OnReturn::PassOn, move |window, cx| {
                 let modifiers = window.modifiers();
                 let (card, drawn) = (card.clone(), drawn.clone());
                 drop(grid.update(cx, |grid, cx| grid.press(card, drawn, modifiers, cx)));

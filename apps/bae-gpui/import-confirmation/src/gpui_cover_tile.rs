@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     StatusChip, WindowAction,
 };
@@ -134,7 +134,7 @@ impl GpuiCoverTile {
         semantics.label = Some(control.label.to_string());
         semantics.selected = Some(selected);
         semantics.enabled = enabled;
-        shot_button(control.action(view, false, choose), semantics, &control.focus, cx)
+        shot_button(control.action(view, OnReturn::PassOn, choose), semantics, &control.focus, cx)
             .into_any_element()
     }
 }

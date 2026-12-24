@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     rounded,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
@@ -72,7 +72,7 @@ impl PictureTile {
             .element(self.frame(draw, strings, cx), Role::Button, theme)
             .aria_selected(selected)
             .when_some(value, |view, value| view.aria_value(value));
-        shot_button(control.action(view, false, action), semantics, &control.focus, cx)
+        shot_button(control.action(view, OnReturn::PassOn, action), semantics, &control.focus, cx)
     }
 
     fn frame(self, draw: impl FnOnce(Artwork) -> AnyElement, strings: &Strings, cx: &App) -> Div {

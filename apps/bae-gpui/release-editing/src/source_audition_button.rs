@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeFileAudition, BridgePreviewTarget,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     focus::kept_focus,
     WindowAction,
 };
@@ -86,6 +86,6 @@ impl RenderOnce for SourceAuditionButton {
             .when(!enabled, |view| view.opacity(ThemeOpacity::OFF))
             .tooltip(help_tip(label.into(), self.theme));
         let perform = self.audition.perform;
-        control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)
+        control.pressed_button(view, OnReturn::PassOn, move |window, cx| perform(window, cx), cx)
     }
 }

@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeTriageTab,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
     ButtonAction, StatusChip, WindowAction,
@@ -81,7 +81,8 @@ impl GpuiImportFolderLine {
                 theme,
             );
             let navigate = self.navigate.clone();
-            let button = control.action(view, false, move |window, cx| navigate(window, cx));
+            let button =
+                control.action(view, OnReturn::PassOn, move |window, cx| navigate(window, cx));
             let mut semantics = Semantics::new(ShotRole::Button, "Button");
             semantics.label = Some(label.into());
             let chevron = symbol(

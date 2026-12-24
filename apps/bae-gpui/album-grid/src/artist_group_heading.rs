@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{shot_text, Role, Semantics},
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
@@ -73,6 +73,6 @@ impl GpuiArtistGroupHeading {
         let view = control.element(view, gpui::Role::Button, theme);
         let mut semantics = Semantics::new(Role::Button, "Button");
         semantics.label = Some(name.to_string());
-        control.action(view, false, open).observed(semantics, cx)
+        control.action(view, OnReturn::PassOn, open).observed(semantics, cx)
     }
 }

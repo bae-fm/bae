@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeIdentifyState, BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{labelled_image, shot_selected},
     GpuiEyebrow, GpuiSpinner, StatusChip, StatusGlyph,
 };
@@ -183,7 +183,7 @@ impl FindOnlineSectionHeader<'_> {
         // The open section's heading answers nothing, and stays fully drawn.
         let button = control.pressed_button(
             view,
-            false,
+            OnReturn::PassOn,
             move |window, cx| {
                 if !open {
                     open_section(section, window, cx);

@@ -14,7 +14,7 @@ use gpui::{
 };
 
 use crate::{
-    focus::ConfirmControl,
+    focus::{ConfirmControl, PressDefault},
     ring::{focus_color, Ring, Ringed},
     shot_elements::{self, Semantics},
 };
@@ -22,6 +22,18 @@ use crate::{
 /// The key context of a control, which a window's shortcut names to leave the
 /// keys of a focused control to it.
 pub const CONTEXT: &str = "BaeControl";
+
+/// What Return does with a control.
+#[derive(Clone, Copy)]
+pub enum OnReturn {
+    /// The control passes Return on to its surface.
+    PassOn,
+    /// The control presses itself on Return while it has the focus.
+    PressItself,
+    /// The control is its surface's default button, which Return presses from
+    /// anywhere in the surface that does not answer Return itself.
+    SurfaceDefault,
+}
 
 /// The identity and availability of a control supplied by its view.
 pub struct Control {
@@ -105,24 +117,24 @@ impl Control {
     pub fn action(
         &self,
         view: ControlView,
-        default: bool,
+        on_return: OnReturn,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
-        self.bind_action(view, default, false, action)
+        self.bind_action(view, on_return, false, action)
     }
 
-    /// `view` as this control's button, which `press` answers. A `default` one also answers Enter.
+    /// `view` as this control's button, which `press` answers.
     pub fn pressed_button(
         &self,
         view: ControlView,
-        default: bool,
+        on_return: OnReturn,
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
         semantics.label = Some(self.label.to_string());
         semantics.enabled = self.enabled;
-        shot_elements::shot_button(self.action(view, default, press), semantics, &self.focus, cx)
+        shot_elements::shot_button(self.action(view, on_return, press), semantics, &self.focus, cx)
     }
 
     pub fn native_caption_action(
@@ -133,7 +145,7 @@ impl Control {
     ) -> ControlElement {
         self.bind_action(
             view.when(self.enabled, |view| view.window_control_area(area)),
-            false,
+            OnReturn::PassOn,
             true,
             action,
         )
@@ -142,7 +154,7 @@ impl Control {
     fn bind_action(
         &self,
         view: ControlView,
-        default: bool,
+        on_return: OnReturn,
         native_mouse: bool,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
@@ -187,11 +199,16 @@ impl Control {
                 }
             })
             .on_a11y_action(AccessibleAction::Click, move |_, window, cx| reader(window, cx))
-            .when(default, |view| {
-                view.on_action(move |_: &ConfirmControl, window, cx| {
+            .map(|view| match on_return {
+                OnReturn::PassOn => view,
+                OnReturn::PressItself => view.on_action(move |_: &ConfirmControl, window, cx| {
                     action(window, cx);
                     cx.stop_propagation();
-                })
+                }),
+                OnReturn::SurfaceDefault => view.on_action(move |_: &PressDefault, window, cx| {
+                    action(window, cx);
+                    cx.stop_propagation();
+                }),
             })
         });
         ControlElement {

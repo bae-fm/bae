@@ -10,7 +10,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
     BridgeTriageTab, BridgeTriageTabCounts,
 };
-use bae_gpui_bae_kit_views::{control::Control, shot_elements, tab_row_keys, StatusChip};
+use bae_gpui_bae_kit_views::{
+    control::{Control, OnReturn},
+    shot_elements, tab_row_keys, StatusChip,
+};
 use gpui::{
     div, prelude::FluentBuilder, App, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     Role, SharedString, StatefulInteractiveElement, Styled, Window,
@@ -125,8 +128,8 @@ impl RenderOnce for GpuiImportTabs {
                 semantics.label = Some(name.to_string());
                 semantics.selected = Some(chosen);
                 let on_select = on_select.clone();
-                let segment =
-                    control.action(view, false, move |window, cx| on_select(tab, window, cx));
+                let segment = control
+                    .action(view, OnReturn::PassOn, move |window, cx| on_select(tab, window, cx));
                 shot_elements::shot_button(segment, semantics, focus, cx)
             })
             .collect::<Vec<_>>();

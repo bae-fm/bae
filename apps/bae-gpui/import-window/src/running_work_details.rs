@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeImportCounts, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
@@ -205,7 +205,8 @@ impl RunningWorkDetails {
             .element(div().child(line), Role::Button, theme)
             .aria_description(help.clone())
             .tooltip(help_tip(help.into(), theme));
-        let line = control.pressed_button(view, false, move |window, cx| go(window, cx), cx);
+        let line =
+            control.pressed_button(view, OnReturn::PassOn, move |window, cx| go(window, cx), cx);
         let cancel = self.cancel_all(
             text!(
                 strings,

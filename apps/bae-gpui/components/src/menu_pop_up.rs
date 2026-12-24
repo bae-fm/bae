@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeOpacity};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
     MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
@@ -53,7 +53,7 @@ impl RenderOnce for GpuiMenuPopUp {
         semantics.enabled = enabled;
         semantics.value = Some(self.value.to_string());
         let (entries, record) = (self.entries, opener.anchor().record());
-        let button = control.action(view, false, move |window, cx| {
+        let button = control.action(view, OnReturn::PassOn, move |window, cx| {
             let lines = entries(cx);
             opener.open(
                 |button, _| MenuRequest {

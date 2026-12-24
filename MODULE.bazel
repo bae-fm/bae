@@ -1012,6 +1012,7 @@ crate.annotation(
             "//bazel/patches:gpui-text-width.patch",
             "//bazel/patches:gpui-text-wrap.patch",
             "//bazel/patches:gpui-size-limits.patch",
+            "//bazel/patches:gpui-tab-stops.patch",
         ]),
         ("gpui_platform_linux", [
             "//bazel/patches:gpui-motion-linux.patch",
@@ -1061,6 +1062,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
         "//bazel/patches:gpui-size-limits.patch",
+        "//bazel/patches:gpui-tab-stops.patch",
     ],
     repositories = ["crates"],
 )
@@ -1075,6 +1077,7 @@ crate.annotation(
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
         "//bazel/patches:gpui-size-limits.patch",
+        "//bazel/patches:gpui-tab-stops.patch",
     ],
     repositories = ["crates_bridge"],
 )

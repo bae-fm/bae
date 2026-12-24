@@ -12,9 +12,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::ConfirmControl, shot_elements::shot_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, FailureNotice, GpuiButton, GpuiDivider,
-    GpuiSpinner, NoticeLook, NoticeRow, PresentationId, Presentations, WindowAction,
+    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow, PresentationId,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
 use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
@@ -953,10 +953,6 @@ impl<H: ImageCore> Render for GpuiCoverGallery<H> {
                     _ => return,
                 };
                 gallery.step(forward, window, cx);
-                cx.stop_propagation();
-            }))
-            .on_action(cx.listener(|gallery, _: &ConfirmControl, window, cx| {
-                gallery.use_cover(window, cx);
                 cx.stop_propagation();
             }))
             .child(header)

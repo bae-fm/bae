@@ -76,8 +76,8 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe_in(&replacement, window, Self::replacement_changed),
-            Self::watch(&fields.access_key, window, cx),
-            Self::watch(&fields.secret_key, window, cx),
+            Self::watch(&fields.access_key, cx),
+            Self::watch(&fields.secret_key, cx),
         ];
         Self {
             parts,
@@ -93,17 +93,11 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
         }
     }
 
-    /// Follow what is typed in `field`, which *Save* waits for, and its Return.
-    fn watch(
-        field: &Entity<TextEditor>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Subscription {
-        field.update(cx, |field, _| field.set_submit_handler());
-        cx.subscribe_in(field, window, |sheet, _, event, _, cx| match event {
+    /// Follow what is typed in `field`, which *Save* waits for.
+    fn watch(field: &Entity<TextEditor>, cx: &mut Context<Self>) -> Subscription {
+        cx.subscribe(field, |_, _, event, cx| match event {
             EditorEvent::Edited { .. } => cx.notify(),
-            EditorEvent::Submitted => sheet.save(cx),
-            EditorEvent::Escaped | EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Escaped | EditorEvent::Blurred => {}
         })
     }
 

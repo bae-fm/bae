@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::cast_start::Connecting;
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     focus::kept_focus,
     shot_elements::shot_text,
     AnchorBounds, ButtonAction, ButtonKind, ButtonSize, GpuiButton, GpuiItem, GpuiMenuItem,
@@ -225,7 +225,12 @@ impl RenderOnce for GpuiCastRow {
             );
             let control = Control::new(element_id(format!("cast-{id}")), name, &focus);
             let view = control.element(view, Role::Button, theme);
-            control.pressed_button(view, true, move |window, cx| on_cast(window, cx), cx)
+            control.pressed_button(
+                view,
+                OnReturn::PressItself,
+                move |window, cx| on_cast(window, cx),
+                cx,
+            )
         };
         // The popover's rows sit in from its edges, and a settings box insets its own.
         let in_picker = |view: Div| {

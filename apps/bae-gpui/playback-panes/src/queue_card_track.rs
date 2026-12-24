@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, NowPlaying, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, WindowAction,
@@ -102,7 +102,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.anchor.clone(),
         );
         let go = self.go_to_now_playing.clone();
-        let button = control.pressed_button(view, false, move |window, cx| go(window, cx), cx);
+        let button =
+            control.pressed_button(view, OnReturn::PassOn, move |window, cx| go(window, cx), cx);
         div().absolute().inset_0().child(button)
     }
 

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ActivityProblems;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiSpinner, PopoverPlacement, PopoverRequest, PresentationId, StatusGlyph,
     WindowAction,
@@ -201,7 +201,7 @@ impl GpuiActivityButton {
         let button = cx.weak_entity();
         control.pressed_button(
             view,
-            false,
+            OnReturn::PassOn,
             move |window, cx| {
                 // A removed button opens nothing.
                 drop(button.update(cx, |button, cx| button.open(window, cx)));

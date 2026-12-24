@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     line_width,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
@@ -575,7 +575,7 @@ where
             .rounded(radius)
             .aria_selected(selected);
         let (leaf, id) = (cx.weak_entity(), item.id().clone());
-        let button = control.action(button, false, move |window, cx| {
+        let button = control.action(button, OnReturn::PassOn, move |window, cx| {
             cx.stop_propagation();
             let on_select = Self::asked(&leaf, cx, |strip| strip.on_select.clone());
             on_select(id.clone(), window, cx);

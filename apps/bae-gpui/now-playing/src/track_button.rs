@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, NowPlaying, PlaybackStore};
 use bae_gpui_bae_kit_views::{
-    control::{Control, ControlView},
+    control::{Control, ControlView, OnReturn},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiNotice, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
@@ -214,6 +214,6 @@ impl<H: ImageCore> Render for TrackButton<H> {
         let button = control.element(row, Role::Button, theme);
         let button = (self.menu)(button, shown.listed, self.focus.clone(), self.anchor.clone());
         let open = self.on_open.clone();
-        control.pressed_button(button, false, move |window, cx| open(window, cx), cx)
+        control.pressed_button(button, OnReturn::PassOn, move |window, cx| open(window, cx), cx)
     }
 }

@@ -12,7 +12,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, Logo, LogoPose,
+    control::{Control, OnReturn},
+    view_work_counter::ViewWorkCounter,
+    Logo, LogoPose,
 };
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
@@ -59,7 +61,7 @@ impl Render for CoverFixture {
         let face = control.element(div().child(picture), Role::Button, theme);
         let weak = cx.weak_entity();
         ViewWorkCounter::root(
-            div().child(control.action(face, false, move |_, cx| {
+            div().child(control.action(face, OnReturn::PassOn, move |_, cx| {
                 drop(weak.update(cx, |view, _| view.clicks += 1));
             })),
             cx,

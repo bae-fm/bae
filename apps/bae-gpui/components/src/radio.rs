@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{Role as ShotRole, Semantics},
 };
 use gpui::{
@@ -41,7 +41,7 @@ impl GpuiRadio {
         semantics.label = Some(control.label.to_string());
         semantics.selected = Some(checked);
         semantics.enabled = control.enabled;
-        control.action(view, false, choose).observed(semantics, cx)
+        control.action(view, OnReturn::PassOn, choose).observed(semantics, cx)
     }
 
     pub fn row(

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
@@ -120,7 +120,7 @@ impl GpuiArtistAlbumTile<'_> {
             .when(self.entry.primary_release_unplayable, |view| {
                 view.aria_description(text!(strings, Localizable, "Not on this device"))
             });
-        let button = self.control.action(view, true, open);
+        let button = self.control.action(view, OnReturn::PressItself, open);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(self.control.label.to_string());
         semantics.enabled = self.control.enabled;

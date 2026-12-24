@@ -151,6 +151,23 @@ async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn return_under_a_checked_code_opens_nothing(_cx: &mut TestAppContext) {
+    let mut app = enter_code(new_computer()).await;
+    type_code(&mut app, INVITE_CODE);
+    app.host.line.hold("unfinished_join_for");
+    press(&mut app, "welcome-code-continue");
+    app.interaction(WorkBudget::discrete("Press Return while the code is checked"), |window| {
+        window.shortcut("enter")
+    });
+    assert!(has(&mut app, "welcome-code-continue"));
+    assert!(!has(&mut app, "welcome-create-title"));
+    assert_eq!(calls(&app, "unfinished_join_for").len(), 1);
+    app.host.line.release("unfinished_join_for");
+    app.settle().unwrap();
+    app.finish();
+}
+
+#[gpui::test]
 async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContext) {
     let mut app = enter_code(new_computer()).await;
     app.host.line.hold("restore_from_code");

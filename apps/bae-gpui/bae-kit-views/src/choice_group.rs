@@ -10,7 +10,7 @@ use gpui::{
 };
 
 use crate::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{self, Role as ShotRole, Semantics},
 };
 
@@ -87,7 +87,7 @@ impl ChoiceGroup {
                 let change = change.clone();
                 let id = choice.id.clone();
                 control
-                    .action(view, false, move |window, cx| {
+                    .action(view, OnReturn::PassOn, move |window, cx| {
                         if !selected {
                             change(&id, window, cx);
                         }

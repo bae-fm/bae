@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeLookupRef, BridgePressing,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{labelled_image, shot_text},
     GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, StatusGlyph, WindowAction,
 };
@@ -94,7 +94,8 @@ impl GpuiPressingRow<'_> {
         let control = Control::new(id.clone(), name, &focus.pick).enabled(pickable);
         let view = control.element(line, Role::Button, theme);
         let (pick, link) = (actions.pick.clone(), pressing.pick.clone());
-        let cells = control.action(view, true, move |window, cx| pick(link.clone(), window, cx));
+        let cells = control
+            .action(view, OnReturn::PressItself, move |window, cx| pick(link.clone(), window, cx));
 
         let step = match reading {
             Some(PickReading::Followed(step)) => Some(step.clone()),

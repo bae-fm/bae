@@ -136,10 +136,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         };
         let entered = form.read(cx).code().to_owned();
         let code = BoxedField::editor(options, entered, context.theme.clone(), window, cx);
-        code.update(cx, |code, _| {
-            code.set_submit_handler();
-            code.set_escape_handler();
-        });
+        code.update(cx, |code, _| code.set_escape_handler());
         let status = cx.new(|cx| {
             GpuiWelcomeBootstrapStatus::new(
                 bootstrap.clone(),
@@ -156,9 +153,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                     let text = code.read(cx).text().to_owned();
                     view.form.update(cx, |form, cx| form.edit(text, cx));
                 }
-                EditorEvent::Submitted => view.confirm(cx),
                 EditorEvent::Escaped => view.close(window, cx),
-                EditorEvent::Blurred => {}
+                EditorEvent::Submitted | EditorEvent::Blurred => {}
             }),
             cx.observe_in(&form, window, |view, _, window, cx| view.sync(window, cx)),
             cx.subscribe_in(&form, window, |view, _, setup: &PreparedSetup<_>, window, cx| {
@@ -305,9 +301,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let name = name_editor("welcome-name", theme, &self.context.strings, window, cx);
         let events = cx.subscribe_in(&name, window, |view, _, event, window, cx| match event {
             EditorEvent::Edited { .. } => cx.notify(),
-            EditorEvent::Submitted => view.join(cx),
             EditorEvent::Escaped => view.close(window, cx),
-            EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Blurred => {}
         });
         self.step_view = StepView::Name { editor: name, _events: events };
     }
@@ -321,15 +316,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             GpuiS3KeyFields::new(String::new(), String::new(), strings, theme, window, cx)
         });
         let subscriptions = [&fields.access_key, &fields.secret_key].map(|editor| {
-            editor.update(cx, |editor, _| {
-                editor.set_submit_handler();
-                editor.set_escape_handler();
-            });
+            editor.update(cx, |editor, _| editor.set_escape_handler());
             cx.subscribe_in(editor, window, |view, _, event, window, cx| match event {
                 EditorEvent::Edited { .. } => cx.notify(),
-                EditorEvent::Submitted => view.submit_key(cx),
                 EditorEvent::Escaped => view.escape(window, cx),
-                EditorEvent::Blurred => {}
+                EditorEvent::Submitted | EditorEvent::Blurred => {}
             })
         });
         self.step_view = StepView::Key(S3Key { fields, _subscriptions: subscriptions });

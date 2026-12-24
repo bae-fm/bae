@@ -10,7 +10,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::control::{help_tip, symbol, Control};
+use crate::control::{help_tip, symbol, Control, OnReturn};
 
 /// How the play and pause button is drawn: the Mac's `PlayPauseControl.Look`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -63,6 +63,11 @@ impl PlayPauseControl<'_> {
             .when_some(fill, |view, fill| view.bg(theme.color(fill)))
             .child(symbol(icon, icon_size.symbol_size(), theme.color(glyph)));
         let view = control.element(view, Role::Button, theme).tooltip(help_tip(name, theme));
-        control.pressed_button(view, false, move |window, cx| set(!is_playing, window, cx), cx)
+        control.pressed_button(
+            view,
+            OnReturn::PassOn,
+            move |window, cx| set(!is_playing, window, cx),
+            cx,
+        )
     }
 }

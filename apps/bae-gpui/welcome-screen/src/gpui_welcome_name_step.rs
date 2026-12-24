@@ -24,7 +24,7 @@ use crate::failure_notice::FailureNotice;
 /// The width of the name's field column.
 const FIELD_WIDTH: Pixels = px(400.);
 
-/// The field for the person's name, which takes the keys. It reports Return and Escape.
+/// The field for the person's name, which takes the keys. It reports Escape.
 pub(crate) fn name_editor(
     id: &'static str,
     theme: Entity<GpuiWindowTheme>,
@@ -42,10 +42,7 @@ pub(crate) fn name_editor(
         input: InputKind::Text,
     };
     let name = BoxedField::editor(options, String::new(), theme, window, cx);
-    name.update(cx, |name, _| {
-        name.set_submit_handler();
-        name.set_escape_handler();
-    });
+    name.update(cx, |name, _| name.set_escape_handler());
     window.focus(&name.focus_handle(cx), cx);
     name
 }

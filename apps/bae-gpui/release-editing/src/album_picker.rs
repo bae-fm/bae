@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumSearchOpener, AsyncSubscriptionReader};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     focus::kept_focus,
     search_failure,
     shot_elements::{self, shot_button, shot_text, Semantics},
@@ -358,8 +358,8 @@ impl GpuiAlbumSearch {
         let control = Control::new(id, name.clone(), &focus);
         let view = control.element(words, Role::Button, theme);
         let (choose, album_id) = (self.on_choose.clone(), result.id.clone());
-        let button =
-            control.action(view, false, move |window, cx| choose(album_id.clone(), window, cx));
+        let button = control
+            .action(view, OnReturn::PassOn, move |window, cx| choose(album_id.clone(), window, cx));
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
         semantics.label = Some(name.to_string());
         shot_button(button, semantics, &focus, cx).into_any_element()

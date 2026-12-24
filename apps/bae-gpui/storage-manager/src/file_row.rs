@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageInspectorFile, BridgeUploadFileState, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{shot_selected, shot_text},
     view_work_counter::ViewWorkCounter,
     GpuiItem, StatusGlyph, WindowAction,
@@ -269,7 +269,8 @@ impl Render for GpuiFileRow {
         }
         let view = view.tooltip(help_tip(help, theme));
         let press = self.press.clone();
-        let button = control.pressed_button(view, false, move |window, cx| press(window, cx), cx);
+        let button =
+            control.pressed_button(view, OnReturn::PassOn, move |window, cx| press(window, cx), cx);
         if self.selected {
             shot_selected(button, cx)
         } else {

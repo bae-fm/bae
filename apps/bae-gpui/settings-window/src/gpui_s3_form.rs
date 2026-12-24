@@ -99,8 +99,7 @@ impl GpuiS3Form {
             (&key.secret_key, |fields| &mut fields.secret_key),
         ];
         let typing = values.map(|(editor, value)| {
-            editor.update(cx, |editor, _| editor.set_submit_handler());
-            cx.subscribe_in(editor, window, move |form, editor, event, window, cx| match event {
+            cx.subscribe(editor, move |form, editor, event, cx| match event {
                 EditorEvent::Edited { .. } => {
                     let ready = form.fields.ready();
                     *value(&mut form.fields) = editor.read(cx).text().to_owned();
@@ -108,8 +107,7 @@ impl GpuiS3Form {
                         cx.notify();
                     }
                 }
-                EditorEvent::Submitted => form.submit(window, cx),
-                EditorEvent::Escaped | EditorEvent::Blurred => {}
+                EditorEvent::Submitted | EditorEvent::Escaped | EditorEvent::Blurred => {}
             })
         });
         Self {

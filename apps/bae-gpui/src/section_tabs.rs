@@ -11,8 +11,10 @@ use bae_gpui_bae_kit::{
     },
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, css_shadow, leaf, line_width, shot_elements, tab_row_keys,
-    view_work_counter::ViewWorkCounter, MotionSettings,
+    control::{Control, OnReturn},
+    css_shadow, leaf, line_width, shot_elements, tab_row_keys,
+    view_work_counter::ViewWorkCounter,
+    MotionSettings,
 };
 use bae_gpui_services::ui_store::{MainSection, UiStore};
 use gpui::{
@@ -157,7 +159,7 @@ impl Render for GpuiSectionTabs {
                 semantics.label = Some(name.to_string());
                 semantics.selected = Some(chosen);
                 let ui = self.ui.clone();
-                let pill = control.action(view, false, move |_, cx| {
+                let pill = control.action(view, OnReturn::PassOn, move |_, cx| {
                     ui.update(cx, |ui, cx| ui.switch_section(section, cx));
                 });
                 shot_elements::shot_button(pill, semantics, focus, cx)

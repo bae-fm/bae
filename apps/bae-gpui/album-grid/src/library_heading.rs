@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{Role, Semantics},
     AnchorBounds,
 };
@@ -137,8 +137,11 @@ impl TitledParts {
         let view =
             title.control.element(button, gpui::Role::Button, theme).aria_expanded(title.menu_open);
         let record = title.anchor.record();
-        let button =
-            title.control.action(view, false, title.open_menu).menu(true).observed(semantics, cx);
+        let button = title
+            .control
+            .action(view, OnReturn::PassOn, title.open_menu)
+            .menu(true)
+            .observed(semantics, cx);
         let button = div().relative().flex().child(button).child(record);
         GpuiLibraryHeading::row(full_width)
             .pt(top)

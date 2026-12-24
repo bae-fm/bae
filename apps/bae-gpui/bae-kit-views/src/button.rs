@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{help_tip, over, symbol, Control},
+    control::{help_tip, over, symbol, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
 
@@ -58,6 +58,16 @@ pub enum ButtonAction {
     Press,
     Default,
     Menu { expanded: bool },
+}
+
+impl ButtonAction {
+    /// What Return does with a button of this action.
+    pub fn on_return(self) -> OnReturn {
+        match self {
+            Self::Default => OnReturn::SurfaceDefault,
+            Self::Press | Self::Menu { .. } => OnReturn::PassOn,
+        }
+    }
 }
 
 /// A text or glyph action in the design system's button styles.
@@ -209,7 +219,7 @@ impl GpuiButton {
         semantics.label = Some(control.label.to_string());
         semantics.enabled = control.enabled;
         shot_button(
-            control.action(view, matches!(activation, ButtonAction::Default), action).menu(menu),
+            control.action(view, activation.on_return(), action).menu(menu),
             semantics,
             &control.focus,
             cx,

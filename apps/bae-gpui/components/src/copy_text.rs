@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
 use gpui::{
@@ -62,7 +62,9 @@ impl GpuiCopyText {
         semantics.label = Some(control.label.to_string());
         let address = self.text.clone();
         let button = shot_button(
-            control.action(button, true, move |_: &mut Window, cx| copy(&address, cx)),
+            control.action(button, OnReturn::PressItself, move |_: &mut Window, cx| {
+                copy(&address, cx)
+            }),
             semantics,
             &control.focus,
             cx,

@@ -16,7 +16,7 @@ use gpui::{
 pub const ROW_HEIGHT: Pixels = px(40.);
 
 use crate::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     inks::Inks,
     rounded,
     shot_elements::{shot_selected, shot_text},
@@ -255,8 +255,12 @@ impl GpuiRow {
                 }
                 let perform = press.perform;
                 let view = view.child(words);
-                let button =
-                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+                let button = control.pressed_button(
+                    view,
+                    OnReturn::PassOn,
+                    move |window, cx| perform(window, cx),
+                    cx,
+                );
                 let button = if self.selected {
                     shot_selected(button, cx)
                 } else {
@@ -316,8 +320,12 @@ impl GpuiRow {
                 let view =
                     view.when(!self.enabled && !self.nested, |row| row.opacity(ThemeOpacity::OFF));
                 let perform = press.perform;
-                let button =
-                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx);
+                let button = control.pressed_button(
+                    view,
+                    OnReturn::PassOn,
+                    move |window, cx| perform(window, cx),
+                    cx,
+                );
                 if selected {
                     shot_selected(button, cx)
                 } else {

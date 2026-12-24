@@ -13,7 +13,6 @@ use gpui::{
 use crate::{
     control::{Control, ControlElement},
     error_details::keep_line_endings_together,
-    focus::ConfirmControl,
     modal_overlay::{face_shadow, modal_overlay},
     shaped_width,
     shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
@@ -116,11 +115,6 @@ impl RenderOnce for GpuiAlert {
         let suppression = self
             .suppression
             .map(|checkbox| div().mx(ThemeSpace::COMPACT).mt(ThemeSpace::EDGE).child(checkbox));
-        let default = self
-            .actions
-            .first()
-            .filter(|button| button.control.enabled && button.role != AlertButtonRole::Destructive)
-            .map(|button| button.press.clone());
         let cancel = self
             .actions
             .iter()
@@ -173,12 +167,6 @@ impl RenderOnce for GpuiAlert {
             .children(details)
             .children(suppression)
             .child(actions)
-            .on_action(move |_: &ConfirmControl, window, cx| {
-                if let Some(default) = &default {
-                    default(window, cx);
-                }
-                cx.stop_propagation();
-            })
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
                     if let Some(cancel) = &cancel {

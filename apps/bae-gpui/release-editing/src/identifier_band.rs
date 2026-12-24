@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeNotAskedReason, BridgeSearchStep, BridgeSignalValueRow,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     leaf,
     view_work_counter::ViewWorkCounter,
     Presentations, StatusChip, WindowAction,
@@ -437,7 +437,7 @@ impl GpuiIdentifierBand {
         let band = cx.entity();
         control.pressed_button(
             button,
-            false,
+            OnReturn::PassOn,
             move |_, cx| {
                 band.update(cx, |band, cx| band.set_lists_catalog_candidates(expands, cx));
             },

@@ -18,7 +18,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, MeasuredHeight,
@@ -419,7 +419,12 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             .child(shot_text(label, cx));
         let unlink = self.commands.unlink.clone();
         let view = control.element(words, Role::Button, theme).tooltip(help_tip(help, theme));
-        let button = control.pressed_button(view, false, move |window, cx| unlink(window, cx), cx);
+        let button = control.pressed_button(
+            view,
+            OnReturn::PassOn,
+            move |window, cx| unlink(window, cx),
+            cx,
+        );
         let links = GpuiRecordLinks { records, theme, open: self.commands.open_record.clone() };
         let row = direction
             .row(div())

@@ -132,6 +132,22 @@ async fn the_alert_holds_its_words(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn return_presses_the_default_from_cancel(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (handle, mut window, counter) = open_alert(&app, AlertButtonRole::Action, "OK").await;
+    window.shortcut("tab");
+    app.settle().unwrap();
+    counter.take();
+
+    window.shortcut("enter");
+    app.settle().unwrap();
+    WorkBudget::discrete("Press Return on Cancel").check(&counter.take()).unwrap();
+    assert_eq!(app.cx.read(|cx| handle.read(cx).unwrap().answers.clone()), ["answer"]);
+    window.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
 async fn destructive_default_does_not_answer_on_return(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (handle, mut window, counter) =

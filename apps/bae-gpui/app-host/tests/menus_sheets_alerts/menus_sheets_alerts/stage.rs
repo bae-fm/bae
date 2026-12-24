@@ -29,6 +29,8 @@ pub(super) struct Stage {
     row_anchor: AnchorBounds,
     pub(super) has_row: bool,
     pub(super) has_opener: bool,
+    /// Whether the button after the opener is the window's default button.
+    pub(super) next_is_default: bool,
     pub(super) answers: Answers,
 }
 
@@ -36,18 +38,21 @@ impl Render for Stage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-        let button = |id: &'static str, label: &'static str, focus: &FocusHandle| {
+        let button = |id: &'static str, label: &'static str, focus: &FocusHandle, action| {
             let answers = self.answers.clone();
             GpuiButton::default().element(
                 Control::new(id, label, focus),
                 theme,
-                ButtonAction::Press,
+                action,
                 move |_, _| answers.borrow_mut().push(id.to_owned()),
                 cx,
             )
         };
-        let opener = self.has_opener.then(|| button("opener", "Options", &self.opener));
-        let next = button("next", "Next", &self.next);
+        let opener =
+            self.has_opener.then(|| button("opener", "Options", &self.opener, ButtonAction::Press));
+        let next_action =
+            if self.next_is_default { ButtonAction::Default } else { ButtonAction::Press };
+        let next = button("next", "Next", &self.next, next_action);
         let row = self.has_row.then(|| {
             let answers = self.answers.clone();
             let menu = ContextMenu {
@@ -107,6 +112,7 @@ impl Fixture {
                 row_anchor: AnchorBounds::default(),
                 has_row: true,
                 has_opener: true,
+                next_is_default: false,
                 answers: seen,
             }
         })

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     },
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
@@ -184,7 +184,7 @@ fn view_button(
         .tooltip(help_tip(control.label.clone(), theme));
     let mut semantics = Semantics::new(ShotRole::Button, "Button");
     semantics.label = Some(control.label.to_string());
-    let button = control.action(button, false, move |window, cx| view(window, cx));
+    let button = control.action(button, OnReturn::PassOn, move |window, cx| view(window, cx));
     shot_button(button, semantics, &control.focus, cx).into_any_element()
 }
 

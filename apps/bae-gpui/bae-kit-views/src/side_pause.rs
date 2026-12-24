@@ -18,9 +18,7 @@ use gpui::{
 
 use crate::{
     control::Control,
-    face_shadow,
-    focus::ConfirmControl,
-    modal_overlay,
+    face_shadow, modal_overlay,
     shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest,
 };
@@ -201,10 +199,6 @@ impl GpuiSidePause {
             .bg(theme.surfaces().elevated)
             .shadow(face_shadow(theme))
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .on_action(cx.listener(|card, _: &ConfirmControl, window, cx| {
-                card.answer(true, window, cx);
-                cx.stop_propagation();
-            }))
             .on_key_down(cx.listener(|card, event: &KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     card.answer(false, window, cx);

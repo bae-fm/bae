@@ -3,7 +3,7 @@
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
 };
@@ -44,7 +44,7 @@ impl RenderOnce for GpuiInlineMenu {
         let mut semantics = Semantics::new(ShotRole::Popup, "Button");
         semantics.label = Some(self.control.label.to_string());
         let (entries, record) = (self.entries, opener.anchor().record());
-        let button = self.control.action(view, false, move |window, cx| {
+        let button = self.control.action(view, OnReturn::PassOn, move |window, cx| {
             let entries = entries.clone();
             opener.open(
                 |button, cx| MenuRequest {

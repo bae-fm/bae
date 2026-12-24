@@ -13,10 +13,8 @@ use bae_gpui_bae_kit_services::{
     ImageCore, KeyedRead, ListAnchor, LiveSearchResults, PersonEditorReads, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
-    focus::{kept_focus, ConfirmControl},
-    ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook, Presentations,
-    VisiblePositions, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, EntitySheet, FailureNotice,
+    GpuiButton, NoticeLook, Presentations, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::{GpuiRadio, GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -27,8 +25,8 @@ use bae_gpui_library_kit::{
 use bae_gpui_picture_gallery::PictureServices;
 use gpui::{
     div, px, uniform_list, AnyElement, App, AppContext, Context, ElementId, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, Pixels, ScrollStrategy,
-    SharedString, Styled, UniformListScrollHandle, Window, WindowId,
+    Focusable, IntoElement, ParentElement, Pixels, ScrollStrategy, SharedString, Styled,
+    UniformListScrollHandle, Window, WindowId,
 };
 
 use crate::{browse_list::keep_row, MergePreview, PersonHeadReader};
@@ -91,8 +89,6 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             input: InputKind::Text,
         };
         let name = BoxedField::editor(options, String::new(), pictures.theme().clone(), window, cx);
-        // Enter in the field answers as Merge… does.
-        name.update(cx, |name, _| name.set_submit_handler());
         let focus = name.focus_handle(cx);
         let sheet =
             cx.new(|cx| Self::new(person_id, head, pictures, stack.clone(), name, window, cx));
@@ -128,10 +124,9 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             search
         });
         cx.observe(&search, |sheet, _, cx| sheet.follow_search(cx)).detach();
-        cx.subscribe_in(&name, window, |sheet, _, event: &EditorEvent, window, cx| match event {
+        cx.subscribe(&name, |sheet, _, event: &EditorEvent, cx| match event {
             EditorEvent::Edited { .. } => sheet.edited(cx),
-            EditorEvent::Submitted => sheet.go_on(window, cx),
-            EditorEvent::Escaped | EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Escaped | EditorEvent::Blurred => {}
         })
         .detach();
         let preview = KeyedRead::<String, Option<BridgeMergePreview>>::new(cx);
@@ -544,7 +539,6 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             // A released sheet has closed.
             drop(sheet.update(cx, |sheet, cx| perform(sheet, window, cx)));
         });
-        let enter = perform.clone();
         let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
             confirm,
             theme,
@@ -552,12 +546,8 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             move |window, cx| perform(window, cx),
             cx,
         );
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .on_action(move |_: &ConfirmControl, window, cx| enter(window, cx))
-            .children(parts);
+        let content =
+            div().flex().flex_col().gap(ThemeSpace::RELATED + ThemeSpace::LINE).children(parts);
         let label = text!(self.pictures.strings().read(cx), Localizable, "Cancel").into_owned();
         let cancel = cancel.clone();
         let cancel = GpuiButton::default().element(

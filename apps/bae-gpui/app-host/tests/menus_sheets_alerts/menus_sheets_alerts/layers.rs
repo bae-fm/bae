@@ -18,7 +18,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
-use super::stage::{lines, Fixture};
+use super::stage::{lines, Answers, Fixture};
 use crate::component_window::takes_clicks;
 use crate::layer_window::LayerWindow;
 
@@ -110,6 +110,8 @@ struct SheetContent {
     field: Entity<GpuiSearchField>,
     off: FocusHandle,
     close: FocusHandle,
+    /// The sheet's default button, which answers into the answers, when it has one.
+    done: Option<(FocusHandle, Answers)>,
     busy: bool,
 }
 
@@ -126,6 +128,16 @@ impl Render for SheetContent {
             .child(self.field.clone())
             .child(button(Control::new("off", "Off", &self.off).enabled(false)))
             .child(button(Control::new("close", "Close", &self.close).enabled(!self.busy)))
+            .children(self.done.as_ref().map(|(done, answers)| {
+                let answers = answers.clone();
+                GpuiButton::default().element(
+                    Control::new("done", "Done", done).enabled(!self.busy),
+                    theme,
+                    ButtonAction::Default,
+                    move |_, _| answers.borrow_mut().push("done".to_owned()),
+                    cx,
+                )
+            }))
     }
 }
 
@@ -160,7 +172,7 @@ fn sheet_view(window: &mut Window, cx: &mut App) -> (Entity<SheetContent>, Focus
     let field = search_field(window, cx);
     let content = cx.new(|cx| {
         let (off, close) = (cx.focus_handle(), cx.focus_handle());
-        SheetContent { field, off, close, busy: false }
+        SheetContent { field, off, close, done: None, busy: false }
     });
     let close = content.read(cx).close.clone().tab_stop(true);
     (content, close)
@@ -299,6 +311,42 @@ async fn a_closing_alert_leaves_the_keys_in_a_sheet_whose_button_is_off(_cx: &mu
     assert_eq!(stage.answers(), ["cancel", "closed the sheet"]);
     assert!(!stage.is_open(sheet));
     assert!(stage.layers.component.input.visual.debug_bounds("open-sheet").is_none());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn return_presses_the_sheets_default_button_alone(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    stage.update(|stage, _, cx| {
+        stage.next_is_default = true;
+        cx.notify();
+    });
+    let held = Rc::new(std::cell::RefCell::new(None));
+    let view = held.clone();
+    let answers = stage.answers.clone();
+    open_sheet(&mut stage, move |window, cx| {
+        let (content, close) = sheet_view(window, cx);
+        content.update(cx, |content, cx| content.done = Some((cx.focus_handle(), answers)));
+        *view.borrow_mut() = Some(content.clone());
+        (content.into(), close)
+    });
+    let content = held.borrow().clone().expect("the sheet has its content");
+
+    stage.input("Press Return on another button", |window| window.shortcut("enter"));
+    assert_eq!(stage.answers(), ["done"]);
+
+    stage.keys("shift-tab");
+    stage.input("Press Return in a field", |window| window.shortcut("enter"));
+    assert_eq!(stage.answers(), ["done", "done"]);
+
+    stage.update(|_, _, cx| {
+        content.update(cx, |content, cx| {
+            content.busy = true;
+            cx.notify();
+        })
+    });
+    stage.input("Press Return while the default is off", |window| window.shortcut("enter"));
+    assert_eq!(stage.answers(), ["done", "done"]);
     stage.finish();
 }
 

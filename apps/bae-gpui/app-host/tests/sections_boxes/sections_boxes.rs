@@ -5,7 +5,9 @@ use std::{cell::Cell, rc::Rc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor};
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, GpuiDivider, Pasteboard,
+    control::{Control, OnReturn},
+    view_work_counter::ViewWorkCounter,
+    GpuiDivider, Pasteboard,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
@@ -30,7 +32,7 @@ impl Render for CopyControl {
         let control = Control::new("copy", "Copy", &self.focus);
         let button = control.element(div().px_2().child("Copy"), Role::Button, theme);
         let activations = self.activations.clone();
-        let button = control.action(button, false, move |_, cx| {
+        let button = control.action(button, OnReturn::PassOn, move |_, cx| {
             Pasteboard::copy(COPY_TEXT, cx);
             activations.set(activations.get() + 1);
         });

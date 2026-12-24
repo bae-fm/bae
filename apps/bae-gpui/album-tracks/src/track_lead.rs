@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeCurrentTrackState,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     line_width,
     shot_elements::{labelled_image, labelled_text},
     WindowAction,
@@ -115,7 +115,12 @@ impl GpuiTrackLead {
                 .element(div().size(side).flex_none(), Role::Button, theme)
                 .active(|style| style.opacity(0.5))
                 .child(glyph);
-            control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)
+            control.pressed_button(
+                view,
+                OnReturn::PassOn,
+                move |window, cx| perform(window, cx),
+                cx,
+            )
         } else {
             glyph.into_any_element()
         };

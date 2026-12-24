@@ -13,7 +13,7 @@ use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout}
 use bae_gpui_services::ui_store::show_reworded_error;
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, IntoElement, Render,
-    Subscription, Window,
+    Window,
 };
 
 use crate::{
@@ -39,7 +39,6 @@ pub struct GpuiSettingsInvite<S, R: MembershipReads> {
     create: FocusHandle,
     key_owner: FocusHandle,
     details: FocusHandle,
-    _submits: Vec<Subscription>,
 }
 
 impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
@@ -65,32 +64,17 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
         }
         // A released stack has closed with its window.
         let Some(stack) = parts.stack.upgrade() else { return };
-        let sheet = cx.new(|cx: &mut Context<Self>| {
-            let submits = fields
-                .editors()
-                .into_iter()
-                .map(|editor| {
-                    editor.update(cx, |editor, _| editor.set_submit_handler());
-                    cx.subscribe_in(editor, window, |sheet, _, event, window, cx| {
-                        if matches!(event, bae_gpui_form_fields::EditorEvent::Submitted) {
-                            sheet.create(window, cx);
-                        }
-                    })
-                })
-                .collect();
-            Self {
-                parts,
-                fields,
-                creating: false,
-                failure: None,
-                presented: None,
-                created: Rc::new(created),
-                cancel: cx.focus_handle().tab_stop(true),
-                create: cx.focus_handle().tab_stop(true),
-                key_owner: cx.focus_handle().tab_stop(true),
-                details: cx.focus_handle(),
-                _submits: submits,
-            }
+        let sheet = cx.new(|cx: &mut Context<Self>| Self {
+            parts,
+            fields,
+            creating: false,
+            failure: None,
+            presented: None,
+            created: Rc::new(created),
+            cancel: cx.focus_handle().tab_stop(true),
+            create: cx.focus_handle().tab_stop(true),
+            key_owner: cx.focus_handle().tab_stop(true),
+            details: cx.focus_handle(),
         });
         let presented =
             EntitySheet::open(&stack, &sheet, first, Self::face, Self::cancel, window, cx);

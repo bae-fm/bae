@@ -17,7 +17,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     inks::Inks,
     shot_elements::shot_text,
     ButtonAction, ButtonKind, ButtonTone, GpuiButton, GpuiItem, GpuiMenuItem, MenuEntry, MenuKind,
@@ -375,7 +375,12 @@ impl GpuiNotice {
                         .tab_stop(details.tab_stop);
                 let view = control.element(div().child(words), Role::Button, theme);
                 let open = details.open.clone();
-                control.pressed_button(view, false, move |window, cx| open(window, cx), cx)
+                control.pressed_button(
+                    view,
+                    OnReturn::PassOn,
+                    move |window, cx| open(window, cx),
+                    cx,
+                )
             }
             None => words,
         }
@@ -634,7 +639,7 @@ fn dismiss_button(
         )
         .tooltip(help_tip(control.label.clone(), theme));
     let press = dismiss.press;
-    control.pressed_button(view, false, move |window, cx| press(window, cx), cx)
+    control.pressed_button(view, OnReturn::PassOn, move |window, cx| press(window, cx), cx)
 }
 
 #[cfg(test)]

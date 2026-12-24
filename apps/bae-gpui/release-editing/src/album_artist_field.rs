@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources};
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{Control, OnReturn},
     shot_elements::{self, shot_button, shot_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, PopoverPlacement, PopoverRequest, PresentationId, Presentations, StatusChip,
@@ -262,7 +262,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
             Control::new("album-artist-field", name.clone(), &self.focus).enabled(self.enabled);
         let view = control.element(content, Role::Button, theme).aria_expanded(is_open);
         let field = cx.entity().downgrade();
-        let button = control.action(view, false, move |window, cx| {
+        let button = control.action(view, OnReturn::PassOn, move |window, cx| {
             field
                 .update(cx, |field, cx| field.open_picker(window, cx))
                 .expect("the pressed field is shown");

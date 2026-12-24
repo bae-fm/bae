@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{symbol, Control},
+    control::{symbol, Control, OnReturn},
     shot_elements::{Role as ShotRole, Semantics},
 };
 
@@ -73,7 +73,7 @@ impl GpuiCheckbox {
         semantics.enabled = control.enabled;
         semantics.value = Some(if checked { "on" } else { "off" }.into());
         control
-            .action(view, false, move |window, cx| change(&!checked, window, cx))
+            .action(view, OnReturn::PassOn, move |window, cx| change(&!checked, window, cx))
             .observed(semantics, cx)
     }
 }

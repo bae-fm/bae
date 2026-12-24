@@ -87,13 +87,10 @@ pub(crate) fn open_name_sheet<W, F>(
         input: InputKind::Text,
     };
     let editor = BoxedField::editor(options, current.clone(), parts.theme.clone(), window, cx);
-    // Enter in the field answers as Save does.
-    editor.update(cx, |editor, _| editor.set_submit_handler());
     let sheet = cx.new(|cx: &mut Context<NameSheet<W>>| {
-        cx.subscribe_in(&editor, window, |sheet, _, event: &EditorEvent, window, cx| match event {
+        cx.subscribe(&editor, |_, _, event: &EditorEvent, cx| match event {
             EditorEvent::Edited { .. } => cx.notify(),
-            EditorEvent::Submitted => sheet.save(window, cx),
-            EditorEvent::Escaped | EditorEvent::Blurred => {}
+            EditorEvent::Submitted | EditorEvent::Escaped | EditorEvent::Blurred => {}
         })
         .detach();
         NameSheet {

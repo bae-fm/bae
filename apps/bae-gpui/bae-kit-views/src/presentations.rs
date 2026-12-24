@@ -736,19 +736,20 @@ impl Presentations {
         let layer = focus::keep_tab_inside(
             div().id(("presentation", presented.id.0)).absolute().inset_0().track_focus(&scope),
             &scope,
-        )
-        // A menu, a sheet and an alert keep their keys from the window's shortcuts.
-        .when(!matches!(presented.face, Face::Popover(_)), |layer| {
-            layer.key_context(PRESENTED_CONTEXT)
-        })
-        .on_key_down(move |event: &KeyDownEvent, window, cx| {
-            if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
-                if let Some(escape) = &escape {
-                    escape(window, cx);
-                    cx.stop_propagation();
+        );
+        let layer = focus::press_default_on_return(layer, &scope)
+            // A menu, a sheet and an alert keep their keys from the window's shortcuts.
+            .when(!matches!(presented.face, Face::Popover(_)), |layer| {
+                layer.key_context(PRESENTED_CONTEXT)
+            })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
+                    if let Some(escape) = &escape {
+                        escape(window, cx);
+                        cx.stop_propagation();
+                    }
                 }
-            }
-        });
+            });
         // A press outside a menu or popover closes it and does nothing else.
         let outside = cx.listener(move |stack, _: &gpui::MouseDownEvent, window, cx| {
             cx.stop_propagation();

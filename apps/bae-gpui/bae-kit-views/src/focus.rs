@@ -6,7 +6,15 @@ use crate::PRESENTED_CONTEXT;
 
 actions!(
     bae,
-    [FocusNext, FocusPrevious, CloseWindow, ToggleWindowMaximized, ConfirmControl, Leaving]
+    [
+        FocusNext,
+        FocusPrevious,
+        CloseWindow,
+        ToggleWindowMaximized,
+        ConfirmControl,
+        PressDefault,
+        Leaving
+    ]
 );
 
 /// The key context of a window's root, which a window's shortcuts name.
@@ -42,9 +50,34 @@ pub(crate) fn is_leaving(control: &FocusHandle, window: &Window, cx: &App) -> bo
     window.is_action_available_in(&Leaving, control, cx)
 }
 
-/// Route Tab and Shift-Tab through the window's registered tab stops.
+/// Make Return press the default button inside `surface`, the handle of a window's
+/// root or of a layer, which `element` tracks.
+///
+/// Return reaches `element` unless a control under it answers first. It stops
+/// there, with or without a button to press, so that it never presses a button
+/// of the surface under this one.
+pub(crate) fn press_default_on_return<E: InteractiveElement>(
+    element: E,
+    surface: &FocusHandle,
+) -> E {
+    let surface = surface.clone();
+    element.on_action(move |_: &ConfirmControl, window, cx| {
+        let default = window.tab_stops().into_iter().find(|stop| {
+            surface.contains(stop, window)
+                && window.is_action_available_in(&PressDefault, stop, cx)
+                && !is_leaving(stop, window, cx)
+        });
+        if let Some(default) = default {
+            default.dispatch_action(&PressDefault, window, cx);
+        }
+        cx.stop_propagation();
+    })
+}
+
+/// Route Tab and Shift-Tab through the window's registered tab stops, and Return to
+/// the window's default button.
 pub fn window_root(element: Div, focus: &FocusHandle) -> Div {
-    element
+    press_default_on_return(element, focus)
         .track_focus(focus)
         .key_context(WINDOW)
         .on_action(|_: &FocusNext, window, cx| {

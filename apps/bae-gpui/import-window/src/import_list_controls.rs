@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeFolderScans, BridgeImportCounts, BridgePendingFilter, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{help_tip, symbol, Control, OnReturn},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, ButtonAction, GpuiSpinner, MenuKind, MenuPlacement, MenuRequest,
     PopoverPlacement, PopoverRequest, PresentationId, Presentations, WindowAction,
@@ -301,7 +301,7 @@ impl ImportListControls {
         let weak = cx.weak_entity();
         let button = control.pressed_button(
             view,
-            false,
+            OnReturn::PassOn,
             move |window, cx| {
                 // The press reaches a button that the window still draws.
                 weak.update(cx, |controls, cx| controls.open_details(work, window, cx))

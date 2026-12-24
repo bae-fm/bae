@@ -7,7 +7,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace},
     BridgeCandidateAction,
 };
-use bae_gpui_bae_kit_views::{control::Control, shot_elements::shot_text, StatusChip};
+use bae_gpui_bae_kit_views::{
+    control::{Control, OnReturn},
+    shot_elements::shot_text,
+    StatusChip,
+};
 use bae_gpui_release_editing::GpuiImportDestination;
 use bae_gpui_services::{
     candidate_action_label::CandidateActionLabel,
@@ -101,7 +105,7 @@ impl GpuiBulkActionRow {
                 } else {
                     view
                 };
-                control.pressed_button(view, false, press, cx)
+                control.pressed_button(view, OnReturn::PassOn, press, cx)
             }
             // The button holds the name alone, so that the destination is a control of its own
             // and a press on it starts no import.
@@ -113,7 +117,7 @@ impl GpuiBulkActionRow {
                     Control::new(id, spoken.into_owned(), &focus).enabled(enabled).held(running);
                 let button = control.element(div().flex().child(name), Role::Button, theme);
                 let mut surface = surface
-                    .child(control.pressed_button(button, false, press, cx))
+                    .child(control.pressed_button(button, OnReturn::PassOn, press, cx))
                     .child(div().flex_1())
                     .child(destination.element(theme, strings))
                     .child(chip);

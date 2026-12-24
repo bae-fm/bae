@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control},
+    control::{help_tip, Control, OnReturn},
     focus::kept_focus,
     line_width,
     shot_elements::shot_text,
@@ -140,7 +140,7 @@ fn sheet_name(
     let view = control
         .element(words, Role::Button, theme)
         .when(!enabled, |view| view.opacity(ThemeOpacity::OFF));
-    share.child(control.pressed_button(view, false, open, cx))
+    share.child(control.pressed_button(view, OnReturn::PassOn, open, cx))
 }
 
 /// The room of one of a caption's two names: an equal share of what the row has, up to the
