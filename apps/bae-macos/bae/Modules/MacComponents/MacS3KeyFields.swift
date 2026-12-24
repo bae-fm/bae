@@ -12,8 +12,8 @@ public struct MacS3KeyFields<Above: View>: View {
     @CountsBody(MacS3KeyFields.self)
     private var countsBody
 
-    let accessKey: EditedText
-    let secretKey: EditedText
+    let accessKey: TextEdits
+    let secretKey: TextEdits
     private let above: Above
 
     private enum Field {
@@ -29,8 +29,8 @@ public struct MacS3KeyFields<Above: View>: View {
         secretKey: Binding<String>,
         @ViewBuilder above: () -> Above = { EmptyView() }
     ) {
-        self.accessKey = EditedText(accessKey)
-        self.secretKey = EditedText(secretKey)
+        self.accessKey = TextEdits(accessKey)
+        self.secretKey = TextEdits(secretKey)
         self.above = above()
     }
 

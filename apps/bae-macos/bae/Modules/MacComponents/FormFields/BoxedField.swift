@@ -27,7 +27,7 @@ public struct BoxedField<Focus: Hashable>: View {
     }
 
     let placeholder: LocalizedStringKey?
-    let text: EditedText
+    let text: TextEdits
     let font: ThemeText
     let secret: Bool
     let invalid: Bool
@@ -86,7 +86,7 @@ public struct BoxedField<Focus: Hashable>: View {
         focusesWhenOn: Bool = false
     ) where Focus == Bool {
         self.placeholder = placeholder
-        self.text = EditedText(text)
+        self.text = TextEdits(text)
         self.font = font
         self.secret = secret
         self.invalid = invalid
@@ -104,7 +104,7 @@ public struct BoxedField<Focus: Hashable>: View {
         invalid: Bool = false
     ) {
         self.placeholder = placeholder
-        self.text = EditedText(text)
+        self.text = TextEdits(text)
         font = .body
         self.secret = secret
         self.invalid = invalid

@@ -5,9 +5,9 @@ bae_swift_library(
     srcs = [
         "AddEntryLabel.swift",
         "BoxedField.swift",
-        "EditedText.swift",
         "FieldChrome.swift",
         "FieldText.swift",
+        "TextEdits.swift",
     ],
     module_name = "FormFields",
     visibility = ["//visibility:public"],

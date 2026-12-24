@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import FormFields
 import SwiftUI
 
 /// How a `MacSearchField` is drawn.
@@ -146,19 +147,5 @@ private struct MacSearchFieldBox: ViewModifier {
         case .inline:
             content
         }
-    }
-}
-
-/// The binding a text field's typing goes to, inside a value so that SwiftUI
-/// never updates it as a binding of a view that passes it on: SwiftUI updates
-/// each binding a view holds at each change of the window's environment, such
-/// as the window becoming key, and finds a binding to a store or one made of
-/// closures changed each time. A view that shows the text reads it from
-/// `binding` in its own body, so a new text runs that view.
-public struct TextEdits {
-    public let binding: Binding<String>
-
-    public init(_ binding: Binding<String>) {
-        self.binding = binding
     }
 }
