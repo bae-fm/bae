@@ -1031,7 +1031,7 @@ task_types = [
     "bae_gpui_settings_window::settings_playback::GpuiSettingsPlayback",
     "bae_gpui_settings_window::settings_automation::GpuiSettingsAutomation",
     "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
-    "bae_gpui_settings_window::library_rename::RenameSheet",
+    "bae_gpui_settings_window::name_sheet::NameSheet",
     "bae_gpui_settings_window::settings_devices::GpuiSettingsDevices",
     "bae_gpui_settings_window::settings_add_device::GpuiSettingsAddDevice",
     "bae_gpui_settings_window::settings_save_as::GpuiSettingsSaveAs",

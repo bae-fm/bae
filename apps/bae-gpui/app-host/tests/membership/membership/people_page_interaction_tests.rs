@@ -1,9 +1,15 @@
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
-use bae_gpui_fixtures::settings::devices::{library, library_with_removed_devices, people};
+use bae_gpui_fixtures::settings::{
+    devices::{library, library_with_removed_devices, people},
+    people as household,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::Page;
+use super::{
+    settings_people::{SettingsPeople, BEN_ROW},
+    Page,
+};
 
 #[gpui::test]
 async fn removed_devices_opens_the_list(_cx: &mut TestAppContext) {
@@ -99,4 +105,71 @@ async fn a_failed_read_leaves_once_the_people_are_read(_cx: &mut TestAppContext)
     assert!(texts.contains(&"Phone".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
+}
+
+#[gpui::test]
+async fn opens_the_page(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(household::library()).await;
+    settings.click("settings-back");
+    let budget = WorkBudget::discrete("opens_the_page")
+        .allow_draws(4, "the press, the release, the page and its people");
+    settings.interaction(budget, |window| window.click("library-people"));
+
+    let texts = settings.texts();
+    for shown in ["You", "People", "Ana", "Ben", "Member · 1 device"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
+    settings.read_aloud();
+    settings.window.accessible_node("Button", "Invite…");
+
+    settings.click("settings-back");
+    let tree = settings.window.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a row takes the keyboard");
+    let element = tree["nodes"][focused]["element_id"].as_str().expect("the row has an ID");
+    assert_eq!(element, format!("{:?}", gpui::ElementId::from("library-people")), "{tree}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn invite_opens_the_sheet(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(household::library()).await;
+
+    let budget = WorkBudget::discrete("invite_opens_the_sheet")
+        .allow_draws(3, "the press, the release and the sheet opening");
+    settings.interaction(budget, |window| window.click("people-invite"));
+
+    settings.read_aloud();
+    settings.window.accessible_node("Dialog", "Invite a person");
+    settings.window.accessible_node("DefaultButton", "Create invite");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn person_row_opens_their_page(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(household::library()).await;
+
+    let budget = WorkBudget::discrete("person_row_opens_their_page")
+        .allow_draws(4, "the press, the release, the page and the person");
+    settings.interaction(budget, |window| window.click(BEN_ROW));
+
+    let texts = settings.texts();
+    for shown in ["Ben", "Make admin", "Remove from library…", "Tablet"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
+    settings.finish();
+}
+
+#[gpui::test]
+async fn devices_row_opens_the_devices(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(household::library()).await;
+
+    let budget = WorkBudget::discrete("devices_row_opens_the_devices")
+        .allow_draws(4, "the press, the release, the page and its people");
+    settings.interaction(budget, |window| window.click("you-devices"));
+
+    let texts = settings.texts();
+    for shown in ["Your devices", "This computer", "Add device…"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
+    settings.finish();
 }

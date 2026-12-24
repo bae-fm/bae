@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use crate::membership::MemberView;
 use crate::receivers::FakeReceivers;
@@ -63,6 +63,12 @@ impl FakeBridgeHost {
 
     pub fn with_library(library: FakeLibrary) -> Self {
         Self { libraries: vec![Arc::new(library)], ..Self::empty_device() }
+    }
+
+    /// The settings of the library that is open, whose answers a test sets.
+    pub fn opened_settings(&self) -> Arc<FakeSettings> {
+        let opened = |library: &Arc<FakeLibrary>| library.opened.lock().unwrap().upgrade();
+        self.libraries.iter().find_map(opened).expect("a library is open")
     }
 
     pub fn prepared(&self, library: Arc<FakeLibrary>) -> FakePreparedLibrary {
@@ -236,6 +242,8 @@ pub struct FakeLibrary {
     /// `receiver_decision` call.
     pub receiver_owner_decides: bool,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
+    /// The settings of the session that opened this library last.
+    opened: Mutex<Weak<FakeSettings>>,
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
     pub membership: Result<BridgeMembership, BridgeError>,
@@ -410,6 +418,7 @@ impl FakeLibrary {
             }),
             receivers: Mutex::default(),
             receiver_owner_decides: false,
+            opened: Mutex::default(),
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
                 Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),
@@ -456,6 +465,7 @@ impl FakeLibrary {
             return Err(error);
         }
         let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
+        *self.opened.lock().unwrap() = Arc::downgrade(&settings);
         Ok(Arc::new(FakeAppHandle {
             importer: crate::FakeImporter::for_settings(settings.clone()),
             desktop: crate::FakeDesktopReads::new(session.clone()),

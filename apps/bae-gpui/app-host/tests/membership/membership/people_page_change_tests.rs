@@ -1,9 +1,17 @@
-use bae_gpui_bae_kit::{BridgeDeviceCutOff, BridgeDeviceRemoval};
+use bae_gpui_bae_kit::{
+    BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
+    BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeInviteEntry,
+    BridgeMemberRole, BridgeRefusedInvite, BridgeSharingRefusal,
+};
 use bae_gpui_fixtures::settings::{devices::library_with_removed_devices, people};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::{leaving_a_step, settings_people::SettingsPeople, Page};
+use super::{
+    leaving_a_step,
+    settings_people::{library_with_picture, refusal, SettingsPeople},
+    Page,
+};
 
 #[gpui::test]
 async fn save_renames_the_person(_cx: &mut TestAppContext) {
@@ -21,6 +29,180 @@ async fn save_renames_the_person(_cx: &mut TestAppContext) {
     let texts = settings.texts();
     assert!(texts.contains(&"Ana Lee".to_string()), "{texts:?}");
     assert!(!texts.contains(&"Save".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_failed_rename_keeps_the_name_for_a_second_try(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    settings.members().replies.lock().unwrap().write = Err(refusal());
+    settings.click("you-rename");
+    settings.window.type_text("Ana Lee");
+    settings.settle();
+    settings.click("your-name-save");
+    let texts = settings.texts();
+    for shown in ["Save failed", "Try saving again.", "Details"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
+    settings.read_aloud();
+    assert_eq!(settings.window.accessible_node("TextInput", "Name")["aria"]["value"], "Ana Lee");
+    settings.members().replies.lock().unwrap().write = Ok(());
+
+    let budget = WorkBudget::discrete("a_failed_rename_keeps_the_name_for_a_second_try")
+        .allow_draws(5, "the press, the release, the sheet closing, the name and the main window");
+    settings.interaction(budget, |window| window.click("your-name-save"));
+
+    assert_eq!(settings.calls("rename_profile"), ["Ana Lee", "Ana Lee"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"Save failed".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn everyone_shares_the_plays(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    settings.click("you-history");
+    settings.window.shortcut("down");
+    settings.settle();
+
+    let budget = WorkBudget::discrete("everyone_shares_the_plays")
+        .allow_draws(4, "the press, the release, the write's answer and the new choice");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.calls("set_history_sharing"), ["Household"]);
+    assert!(settings.texts().contains(&"Everyone".to_string()));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_failed_picture_removal_says_so_on_the_page(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(library_with_picture()).await;
+    settings.members().replies.lock().unwrap().write = Err(refusal());
+
+    let budget = WorkBudget::discrete("a_failed_picture_removal_says_so_on_the_page")
+        .allow_draws(4, "the press, the release, the write starting and its failure");
+    settings.interaction(budget, |window| window.click("you-picture-remove"));
+
+    assert_eq!(settings.calls("set_avatar"), ["none"]);
+    let texts = settings.texts();
+    let line = "Something went wrong with your settings.";
+    assert!(texts.contains(&line.to_string()), "{texts:?}");
+    assert!(texts.contains(&"Remove".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn make_admin_changes_the_role(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library()).await;
+
+    let why = "the press, the release, the button off, the person, the people and the main window";
+    let budget = WorkBudget::discrete("make_admin_changes_the_role").allow_draws(6, why);
+    settings.interaction(budget, |window| window.click("person-role"));
+
+    assert_eq!(settings.calls("set_member_role"), [format!("{}, Admin", people::BEN)]);
+    assert!(settings.texts().contains(&"Make member".to_string()));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn remove_person_asks_first(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library_with_keys()).await;
+
+    let budget = WorkBudget::discrete("remove_person_asks_first")
+        .allow_draws(3, "the press, the release and the alert opening");
+    settings.interaction(budget, |window| window.click("person-remove"));
+
+    assert!(settings.calls("remove_member").is_empty());
+    settings.read_aloud();
+    settings.window.accessible_node("AlertDialog", "Remove Ben?");
+    let message = settings.window.alert_message().expect("the question says what goes");
+    assert!(message.contains("AKIAIOSFODNN7EXAMPLE"), "{message}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn remove_on_the_question_removes_the_person(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library()).await;
+    settings.click("person-remove");
+
+    let why = "the press, the release, the page, the person, the people and the main window";
+    let budget =
+        WorkBudget::discrete("remove_on_the_question_removes_the_person").allow_draws(6, why);
+    settings.interaction(budget, |window| window.click("alert-answer-0"));
+
+    assert_eq!(settings.calls("remove_member"), [people::BEN]);
+    let texts = settings.texts();
+    assert!(texts.contains(&"Invite…".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Ben".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_lost_admin_role_takes_the_person_pages_changes(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library()).await;
+    let mut view = people::household();
+    view.own.as_mut().expect("Ana is here").membership.role = BridgeMemberRole::Member;
+    let ben = &mut view.others[0].membership;
+    ben.can_remove = false;
+    ben.role_change = ben.role_change.take().map(|mut change| {
+        change.enabled = false;
+        change
+    });
+
+    let ben = view.others[0].clone();
+    settings.app.host.libraries[0].set_members(Ok(view));
+    settings.members().publish_member(people::BEN, Some(ben));
+    settings.settle();
+
+    let texts = settings.texts();
+    assert!(!texts.contains(&"Remove from library…".to_string()), "{texts:?}");
+    settings.click("person-role");
+    assert!(settings.calls("set_member_role").is_empty());
+    settings.finish();
+}
+
+#[gpui::test]
+async fn dismiss_acknowledges_the_change(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    let change = BridgeAdminChange {
+        operation: 12,
+        change: BridgeAdminChangeKind::RemoveDevice { device: 2, name: Some("Phone".into()) },
+        state: BridgeAdminChangeState::Done,
+    };
+    let changes = BridgeAdminChanges { changes: vec![change], any: true };
+    settings.members().publish_admin_changes(BridgeAdminChangePlace::Members, changes);
+    settings.settle();
+
+    let budget = WorkBudget::discrete("dismiss_acknowledges_the_change")
+        .allow_draws(5, "the press, the release, Dismiss off, the answer and the change leaving");
+    settings.interaction(budget, |window| window.click("admin-change-dismiss-12"));
+
+    assert_eq!(settings.calls("acknowledge_admin_change"), ["12"]);
+    settings.finish();
+}
+
+#[gpui::test]
+async fn dismiss_takes_the_refused_invite_out(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+    let refused = BridgeRefusedInvite {
+        operation: 7,
+        address: "dan@example.com".into(),
+        address_initials: "D".into(),
+        refusal: BridgeSharingRefusal::InvalidAddress,
+        reason_key: "core.invite.refused.invalid_address".into(),
+    };
+    settings.members().publish_invites(vec![BridgeInviteEntry::Refused { refused }]);
+    settings.settle();
+    let texts = settings.texts();
+    assert!(texts.iter().any(|text| text.starts_with("Could not invite: ")), "{texts:?}");
+
+    let budget = WorkBudget::discrete("dismiss_takes_the_refused_invite_out")
+        .allow_draws(5, "the press, the release, Dismiss off, the answer and the row leaving");
+    settings.interaction(budget, |window| window.click("refused-dismiss-7"));
+
+    assert_eq!(settings.calls("dismiss_refused_invite"), ["7"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"dan@example.com".to_string()), "{texts:?}");
     settings.finish();
 }
 

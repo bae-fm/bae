@@ -54,18 +54,23 @@ impl<P: ShowsChanges> PageChange<P> {
     }
 
     /// Shows why a change could not start, on the page or once it has closed in the app's
-    /// alert under `title`.
+    /// alert under `title`. The page asks while it is being updated, so it hears after.
     pub(crate) fn failed(
         &self,
         failure: DisplayError,
         title: fn(&Strings) -> String,
         cx: &mut App,
     ) {
-        let shown = self.page.update(cx, |page, cx| page.change_ended(Some(failure.clone()), cx));
-        if shown.is_err() {
-            let title = Some(title(self.strings.read(cx)));
-            self.ui.update(cx, |ui, cx| ui.show_error(self.window, failure, title, cx));
-        }
+        let change = self.clone();
+        cx.defer(move |cx| {
+            let ended = |page: &mut P, cx: &mut Context<P>| {
+                page.change_ended(Some(failure.clone()), cx);
+            };
+            if change.page.update(cx, ended).is_err() {
+                let title = Some(title(change.strings.read(cx)));
+                change.ui.update(cx, |ui, cx| ui.show_error(change.window, failure, title, cx));
+            }
+        });
     }
 
     /// Runs `call`, and hands what it answers to `done`. A failure shows on the page, or once
@@ -79,8 +84,10 @@ impl<P: ShowsChanges> PageChange<P> {
         done: impl FnOnce(T, &mut App) + 'static,
         cx: &mut App,
     ) {
-        // A page that has closed shows neither that the change runs nor how it failed.
-        drop(self.page.update(cx, |page, cx| page.change_started(cx)));
+        // The page asks while it is being updated, so it hears after. A page that has closed shows
+        // neither that the change runs nor how it failed.
+        let page = self.page.clone();
+        cx.defer(move |cx| drop(page.update(cx, |page, cx| page.change_started(cx))));
         let change = self.clone();
         let mut command = self.unanswered.command();
         cx.spawn(async move |cx| {

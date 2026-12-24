@@ -1,8 +1,9 @@
 //! Libraries whose People and devices pages shots and tests draw.
 
 use bae_gpui_bae_kit::{
-    BridgeActiveDevice, BridgeHistorySharing, BridgeLibraryMember, BridgeMember, BridgeMemberRole,
-    BridgeMemberRoleChange, BridgeMembersView, BridgeProfile, BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeActiveDevice, BridgeHistorySharing, BridgeLibraryMember, BridgeMember,
+    BridgeMemberAccess, BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeProfile,
+    BridgeSyncStatusWord, BridgeSyncTone,
 };
 use bae_gpui_fake_core::FakeLibrary;
 
@@ -60,5 +61,15 @@ pub fn household() -> BridgeMembersView {
 pub fn library() -> FakeLibrary {
     let library = super::library::synced(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success);
     library.set_members(Ok(household()));
+    library
+}
+
+/// [`library`], where Ben reaches the storage with an S3 key of his own.
+pub fn library_with_keys() -> FakeLibrary {
+    let mut view = household();
+    let access_key_id = "AKIAIOSFODNN7EXAMPLE".into();
+    view.others[0].membership.access = Some(BridgeMemberAccess::S3AccessKey { access_key_id });
+    let library = library();
+    library.set_members(Ok(view));
     library
 }

@@ -1,8 +1,17 @@
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{BridgeDeviceCutOff, BridgeError, BridgeErrorCategory};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::settings::people;
+use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::{leaving_a_step, Page};
+use super::{
+    leaving_a_step,
+    settings_people::{library_with_picture, refusal, SettingsPeople, BEN_ROW},
+    Page,
+};
 
 #[gpui::test]
 async fn confirming_a_cut_off_goes_on_after_the_pane_closes(_cx: &mut TestAppContext) {
@@ -100,4 +109,79 @@ async fn a_removal_that_fails_on_the_page_shows_there(_cx: &mut TestAppContext) 
     page.window.accessible_node("Button", "Details");
     page.close_window();
     page.finish();
+}
+
+#[gpui::test]
+async fn changing_a_role_goes_on_after_the_pane_closes(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library()).await;
+    settings.members().replies.lock().unwrap().write = Err(refusal());
+    settings.app.host.line.hold("set_member_role");
+    settings.window.click("person-role");
+    settings.app.cx.run_until_parked();
+    settings.app.select_settings_page(SettingsPage::Playback);
+    settings.app.cx.run_until_parked();
+
+    settings.app.take_work();
+    settings.app.host.line.release("set_member_role");
+    settings.settle();
+    WorkBudget::discrete("changing_a_role_goes_on_after_the_pane_closes")
+        .allow_draws(3, "the refusal and the alert opening")
+        .check(&settings.app.take_work())
+        .unwrap();
+
+    settings.read_aloud();
+    settings.window.accessible_node("AlertDialog", "Role change failed");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(library_with_picture()).await;
+    settings.app.host.line.hold("set_avatar");
+    settings.window.click("you-picture-remove");
+    settings.app.cx.run_until_parked();
+    settings.app.select_settings_page(SettingsPage::Playback);
+    settings.app.cx.run_until_parked();
+    settings.app.select_settings_page(SettingsPage::Library);
+    settings.app.cx.run_until_parked();
+    settings.window.click("library-people");
+    settings.app.cx.run_until_parked();
+    settings.window.click("you-picture-remove");
+    settings.app.cx.run_until_parked();
+    assert_eq!(settings.calls("set_avatar").len(), 1, "the second change waits for the first");
+
+    settings.app.host.line.release("set_avatar");
+    settings.settle();
+
+    assert_eq!(settings.calls("set_avatar"), ["none", "none"]);
+    settings.finish();
+}
+
+/// The Settings window keeps its page while the library closes, so the page says why.
+#[gpui::test]
+async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) {
+    let mut host = FakeBridgeHost::with_library(people::library());
+    host.libraries.push(Arc::new(FakeLibrary::new("library-2")));
+    let mut settings = SettingsPeople::open_on(host).await;
+    settings.click(BEN_ROW);
+    settings.members().replies.lock().unwrap().write = Err(refusal());
+    settings.app.host.line.hold("set_member_role");
+    settings.window.click("person-role");
+    settings.app.cx.run_until_parked();
+    settings.app.host.line.hold("close_library");
+    let root = settings.app.root;
+    let switched = root
+        .update(&mut settings.app.cx, |root, _, cx| root.switch_library("library-2".into(), cx));
+    switched.expect("the app's window is open").expect("the app can switch libraries");
+    settings.app.cx.run_until_parked();
+
+    settings.app.host.line.release("set_member_role");
+    settings.settle();
+
+    let texts = settings.texts();
+    let line = "Something went wrong with your settings.";
+    assert!(texts.contains(&line.to_string()), "{texts:?}");
+    settings.app.host.line.release("close_library");
+    settings.settle();
+    settings.finish();
 }

@@ -275,6 +275,12 @@ impl FakeMemberSettings {
         self.invitations.lock().unwrap().waiting.publish(closed, invite);
     }
 
+    /// The person with `id` changes, or leaves the library with none, as another device's write
+    /// reaches this one.
+    pub fn publish_member(&self, id: &str, member: Option<BridgeLibraryMember>) {
+        self.member_details.lock().unwrap().publish(id.to_owned(), member);
+    }
+
     pub fn publish_admin_changes(
         &self,
         place: BridgeAdminChangePlace,

@@ -5948,7 +5948,7 @@ editable by every member.
 own, with two sections. *You* shows the person's picture first, or their
 initials while they have none. On a Mac, Windows and Linux, *Choose…* opens the
 system's image picker and *Remove* clears a picture, and a picked file that the
-app cannot read shows *Save failed* with why. On Android and iOS, tapping
+app cannot read shows why above the lists. On Android and iOS, tapping
 *Picture* opens the
 system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot

@@ -117,9 +117,13 @@ fn leaving_a_step() -> BridgeDeviceRemoval {
 
 mod add_device_tests;
 
+mod gpui_settings_people_tests;
+
 mod people_page_change_tests;
 
 mod people_page_interaction_tests;
+
+mod people_page_leaving_tests;
 
 mod people_page_leaving_tests_changes;
 
