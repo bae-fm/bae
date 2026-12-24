@@ -403,7 +403,6 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
                     view.retry_locked_open(cx);
-                    view.reload_libraries(cx);
                     view.refresh_device_time_zone(cx);
                     match preferences() {
                         Ok(preferences) => {

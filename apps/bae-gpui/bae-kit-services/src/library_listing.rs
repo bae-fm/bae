@@ -16,6 +16,13 @@ pub enum LibraryListing {
     Failed(BridgeError),
 }
 
+/// What a failed read does to a list that is showing.
+#[derive(Clone, Copy)]
+enum FailedRead {
+    Shows,
+    KeepsList,
+}
+
 /// The libraries on this computer while a screen shows them. With none showing them, the list is
 /// not kept, so a screen shows no rows from before.
 pub struct WelcomeListings {
@@ -72,6 +79,27 @@ impl WelcomeListings {
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
     ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
+        self.read_again(FailedRead::Shows, host, unanswered, cx)
+    }
+
+    /// [`Self::refresh`] for a read that nobody asked for: a list that is showing stays when the
+    /// read fails.
+    pub fn reload(
+        &mut self,
+        host: Arc<impl LibraryHost>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
+        self.read_again(FailedRead::KeepsList, host, unanswered, cx)
+    }
+
+    fn read_again(
+        &mut self,
+        failed: FailedRead,
+        host: Arc<impl LibraryHost>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
         if matches!(self.state, LibraryListing::Failed(_)) {
             self.state = LibraryListing::Loading;
             cx.notify();
@@ -85,10 +113,11 @@ impl WelcomeListings {
                     CommandAnswer::Returned(listing) => Ok(listing),
                     CommandAnswer::Failed(error) => Err(error),
                 };
-                list.state = match &answer {
-                    Ok(listing) => LibraryListing::Listed(listing.clone()),
-                    Err(error) => LibraryListing::Failed(error.clone()),
-                };
+                match (&answer, failed, &list.state) {
+                    (Ok(listing), ..) => list.state = LibraryListing::Listed(listing.clone()),
+                    (Err(_), FailedRead::KeepsList, LibraryListing::Listed(_)) => {}
+                    (Err(error), ..) => list.state = LibraryListing::Failed(error.clone()),
+                }
                 cx.notify();
                 // A caller that dropped the task waits for no answer.
                 drop(reading.try_send(answer.map(|answer| answer.listing)));
@@ -96,27 +125,6 @@ impl WelcomeListings {
         });
         // A channel that closes with nothing sent is a read that ended with no answer.
         cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
-    }
-
-    /// Read the libraries again, keeping the list when the read fails.
-    pub fn reload(
-        &mut self,
-        host: Arc<impl LibraryHost>,
-        unanswered: &UnansweredCount,
-        cx: &mut Context<Self>,
-    ) {
-        let query = host.list_libraries(self.asked.clone());
-        self.read.replace(|| {
-            answer_command(unanswered, query, cx, |list, answer, cx| match answer {
-                CommandAnswer::Returned(listing) => {
-                    list.state = LibraryListing::Listed(listing);
-                    cx.notify();
-                }
-                CommandAnswer::Failed(error) => {
-                    tracing::error!(%error, "Could not read the libraries again");
-                }
-            })
-        });
     }
 
     /// A screen that showed the list is gone. A screen that replaced it may show it already.

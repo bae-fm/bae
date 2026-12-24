@@ -43,8 +43,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let (listing, host) = (listing.clone(), services.host.clone());
             let unanswered = services.wiring.unanswered().clone();
             Rc::new(move |cx: &mut App| {
-                let read = listing
-                    .update(cx, |listing, cx| listing.refresh(host.clone(), &unanswered, cx));
+                let read =
+                    listing.update(cx, |listing, cx| listing.reload(host.clone(), &unanswered, cx));
                 cx.spawn(async move |_| {
                     if let Some(Err(error)) = read.await {
                         log_failure("Find the device's libraries", &error);

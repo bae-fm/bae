@@ -289,26 +289,6 @@ async fn unlock_retries_pending_library_once(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn library_session_reads_the_libraries_again_on_activation(_cx: &mut TestAppContext) {
-    // No work budget: the window has the focus back, and no menu that shows the list is open.
-    let app_library = FakeLibrary::new("open-library");
-    let mut app = FakeApp::open(FakeBridgeHost::with_library(app_library)).await;
-    app.settle().unwrap();
-    app.window.visual.deactivate_window();
-    app.settle().unwrap();
-    let reads = |app: &FakeApp| {
-        app.host.line.calls().iter().filter(|call| call.name == "list_libraries").count()
-    };
-    let before = reads(&app);
-
-    app.window.visual.update(|window, _| window.activate_window());
-    app.settle().unwrap();
-
-    assert_eq!(reads(&app), before + 1);
-    app.finish();
-}
-
-#[gpui::test]
 async fn library_session_retries_a_locked_open_by_id(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("locked-library");
     library.open = Err(BridgeOpenError::KeychainLocked {

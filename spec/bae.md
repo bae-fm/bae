@@ -8559,8 +8559,8 @@ arrives while that open runs starts no second one, and a desktop that reports
 no unlock keeps *Try again*.
 
 On Windows and Linux, bae reads the computer's libraries again when the person
-comes back to its window with a library open, for the menu that switches
-libraries. A read that fails keeps the list it had.
+comes back to its window, for the menu that switches libraries. A read that
+fails keeps the list it had, and with no list the menu shows why.
 
 On Windows and Linux, bae checks for unfinished removals and uses the
 device's library order, which puts the active library first. When a removal

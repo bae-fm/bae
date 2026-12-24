@@ -77,6 +77,34 @@ async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn open_library_keeps_the_list_when_reading_it_again_fails(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.library.name = Some("Home".into());
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
+    menu.input.visual.deactivate_window();
+    app.settle().unwrap();
+    let reads = |app: &FakeApp| {
+        app.host.line.calls().iter().filter(|call| call.name == "list_libraries").count()
+    };
+    let before = reads(&app);
+
+    app.host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));
+    let budget = WorkBudget::discrete("Come back to the window with a library open")
+        .allow_draws(1, "The bar shows that the window is active");
+    app.counted(budget, |_| menu.input.visual.update(|window, _| window.activate_window()));
+
+    assert_eq!(reads(&app), before + 1);
+    open_submenu(&mut app, &mut menu);
+    assert!(shows(&mut menu, "Home"));
+    menu.input.shortcut("escape");
+    menu.input.shortcut("escape");
+    app.settle().unwrap();
+    app.finish();
+}
+
+#[gpui::test]
 async fn open_library_lists_none_with_no_library(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     app.settle().unwrap();

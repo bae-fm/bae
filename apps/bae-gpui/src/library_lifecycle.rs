@@ -325,16 +325,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
-    /// Reads the libraries again as the person comes back to bae, for the open library's menu.
-    pub(super) fn reload_libraries(&mut self, cx: &mut Context<Self>) {
-        if self.lifecycle.service.is_none() {
-            return;
-        }
-        let services = self.lifecycle.services.as_ref().expect("a library opens on the host");
-        let (host, unanswered) = (services.host.clone(), services.wiring.unanswered());
-        services.library_listing.update(cx, |listing, cx| listing.reload(host, unanswered, cx));
-    }
-
     /// Opens the requested library, and closes the current one once the new one has opened.
     pub fn switch_library(
         &mut self,

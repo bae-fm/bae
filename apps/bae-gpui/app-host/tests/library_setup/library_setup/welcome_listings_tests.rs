@@ -75,7 +75,7 @@ fn a_failed_reload_keeps_the_list(cx: &mut TestAppContext) {
     settling.wait(cx, |_| 0).unwrap();
 
     host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));
-    listings.update(cx, |list, cx| list.reload(host.clone(), &unanswered, cx));
+    listings.update(cx, |list, cx| list.reload(host.clone(), &unanswered, cx).detach());
     settling.wait(cx, |_| 0).unwrap();
 
     listings.read_with(cx, |list, _| {
@@ -83,6 +83,28 @@ fn a_failed_reload_keeps_the_list(cx: &mut TestAppContext) {
             panic!("the list from before the failed read stays");
         };
         assert_eq!(answer.listing.libraries.len(), 1);
+    });
+    assert_eq!(unanswered.value(), 0);
+}
+
+#[gpui::test]
+fn a_failed_reload_with_no_list_shows_the_failure(cx: &mut TestAppContext) {
+    // No work budget: the model opens no window.
+    let host = Arc::new(FakeBridgeHost::device_with_a_library());
+    let unanswered = UnansweredCount::default();
+    let settling = cx.update(|cx| Settling::install(cx, host.line.clone()));
+    let listings = cx.new(|_| WelcomeListings::default());
+    host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));
+
+    // The reload replaces the read that a screen asked for.
+    listings.update(cx, |list, cx| {
+        list.refresh(host.clone(), &unanswered, cx).detach();
+        list.reload(host.clone(), &unanswered, cx).detach();
+    });
+    settling.wait(cx, |_| 0).unwrap();
+
+    listings.read_with(cx, |list, _| {
+        assert!(matches!(list.state(), LibraryListing::Failed(_)), "no list to keep");
     });
     assert_eq!(unanswered.value(), 0);
 }
