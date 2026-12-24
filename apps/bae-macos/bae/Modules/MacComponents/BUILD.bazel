@@ -60,6 +60,7 @@ bae_swift_library(
         "MacLightboxCaption.swift",
         "MacLinkText.swift",
         "MacMatchCode.swift",
+        "MacMenuEntry+Reading.swift",
         "MacModal.swift",
         "MacModalHeader.swift",
         "MacMoreMenu.swift",

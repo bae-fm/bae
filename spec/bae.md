@@ -9202,9 +9202,9 @@ finds the release for an arrow press, they wait for it, then open the menu of
 the release it picks. The app offers
 only the storage actions every selected release allows. A row's menu acts on
 the row the person clicked, or on the selection when that row is in it, and
-its *Inspect* selects the clicked release alone and opens the inspector. On
-Windows and Linux the menu of a selected row shows that it is reading until
-bae knows which actions the selection allows. A double-click on a release
+its *Inspect* selects the clicked release alone and opens the inspector. The
+menu of a selected row shows that it is reading until bae knows which actions
+the selection allows. A double-click on a release
 opens the inspector, and another one closes it. The inspector shows, and the
 storage actions act on, a selected release only while the list holds it: a
 release that finishes uploading out of the Local list, no longer matches the

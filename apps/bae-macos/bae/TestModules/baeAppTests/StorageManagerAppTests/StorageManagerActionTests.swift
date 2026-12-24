@@ -242,19 +242,60 @@ struct StorageManagerActionTests {
         }
     }
 
+    @Test("A right click before core answers keeps the selection")
+    func anEarlyRightClickKeepsTheSelection() async throws {
+        let rows =
+            StorageManagerFixture.rows + [StorageManagerFixture.secondPinned]
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 2, in: table)
+                try await run.settled("the first release to be selected") {
+                    table.selectedRowIndexes == [2]
+                }
+                try HostedInput.click(row: 4, in: table, modifiers: .command)
+                try Self.rightClick(row: 4, run, table)
+                #expect(table.selectedRowIndexes == [2, 4])
+                #expect(OpenMenu.titles() == ["Inspect", "Reading…"])
+
+                try await run.settled("the menu to offer the actions") {
+                    OpenMenu.line("Unpin") != nil
+                }
+                #expect(table.selectedRowIndexes == [2, 4])
+                #expect(OpenMenu.line("Reading…") == nil)
+                try await run.chooseInMenu("Unpin")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                #expect(
+                    try run.layerWords(in: panel).contains("Unpin 2 releases?")
+                )
+            }
+        }
+    }
+
     /// Right-clicks `row`, which opens bae's menu for the release.
     private static func openMenu(
         ofRow row: Int,
         _ run: HarnessWindow,
         _ table: StorageTable
     ) async throws {
+        try rightClick(row: row, run, table)
+        try await run.settled("the row's menu to open") {
+            OpenMenu.lines() != nil
+        }
+    }
+
+    private static func rightClick(
+        row: Int,
+        _ run: HarnessWindow,
+        _ table: StorageTable
+    ) throws {
         let rect = table.rect(ofRow: row)
         let spot = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
         try run.rightClick(
             at: CGPoint(x: spot.x, y: run.window.frame.height - spot.y)
         )
-        try await run.settled("the row's menu to open") {
-            OpenMenu.lines() != nil
-        }
     }
 }

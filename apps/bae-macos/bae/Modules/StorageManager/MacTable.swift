@@ -502,13 +502,19 @@ extension MacTable.Coordinator {
         in tableView: NSTableView,
         at event: NSEvent
     ) {
-        guard let window = tableView.window else { return }
-        MacMenus.present(
-            contextEntries(forRow: row),
+        guard let window = tableView.window, row >= 0,
+            let clicked = list.row(at: row)
+        else { return }
+        let offer = menuOffer(forClicked: clicked)
+        let menu = MacMenus.present(
+            menuEntries(inspecting: clicked.id, offering: offer),
             over: window,
             at: .atClick(event),
             appearance: appearance
         )
+        if case .reading = offer, let menu {
+            showOfferOnceAnswered(in: menu, inspecting: clicked.id)
+        }
     }
 
     /// The lines of the menu for a right click on `row`.
@@ -516,7 +522,18 @@ extension MacTable.Coordinator {
         guard clickedRow >= 0, let clicked = list.row(at: clickedRow) else {
             return []
         }
-        let clickedId = clicked.id
+        return menuEntries(
+            inspecting: clicked.id,
+            offering: menuOffer(forClicked: clicked)
+        )
+    }
+
+    /// The menu's lines: *Inspect* for the clicked release, then what
+    /// `offer` holds.
+    private func menuEntries(
+        inspecting clickedId: String,
+        offering offer: MenuOffer
+    ) -> [MacMenuEntry] {
         var entries: [MacMenuEntry] = [
             .item(
                 MacMenuItem("Inspect") { [self] in
@@ -525,12 +542,18 @@ extension MacTable.Coordinator {
             ),
             .divider,
         ]
-
-        // Right-click acts on the selection when the clicked row is part of it,
-        // otherwise on just that row (and selects it).
-        guard let targets = menuTargets(forClicked: clicked) else {
-            return entries
+        switch offer {
+        case .reading:
+            entries.append(.reading)
+        case .nothing:
+            break
+        case .actions(let targets):
+            entries.append(contentsOf: actionEntries(for: targets))
         }
+        return entries
+    }
+
+    private func actionEntries(for targets: MenuTargets) -> [MacMenuEntry] {
         let releaseIds = targets.releaseIds
 
         // A release mid-transition (uploading, pinning, or becoming local) can't
@@ -539,15 +562,15 @@ extension MacTable.Coordinator {
         // whose move failed: cancelling ends the move. Core says whether any
         // target is one.
         if targets.cancelOnly {
-            entries.append(
+            return [
                 .item(
                     MacMenuItem("Cancel") { [runner] in
                         runner.cancelTransitions(releaseIds: releaseIds)
                     }
                 )
-            )
-            return entries
+            ]
         }
+        var entries: [MacMenuEntry] = []
         for action in targets.actions {
             entries.append(
                 .item(
@@ -582,38 +605,79 @@ extension MacTable.Coordinator {
     }
 
     /// If the clicked release is in the selection, act on the releases core
-    /// answered for it, with the storage actions core says they all allow,
-    /// and on nothing when core says the list holds none of them; otherwise
-    /// act on and select that release, with its own, from the row the table
-    /// draws at the clicked position.
-    private func menuTargets(
+    /// answered for it; otherwise act on and select that release, with its
+    /// own actions, from the row the table draws at the clicked position.
+    private func menuOffer(
         forClicked clicked: BridgeStorageRow
-    ) -> MenuTargets? {
-        if let answer = storageManagerStore.answered(
-            for: selection.wrappedValue
-        ),
-            selection.wrappedValue.contains(clicked.id)
-        {
-            return answer.held.map { held in
-                MenuTargets(
-                    releaseIds: held.releaseIds,
-                    actions: held.actions,
-                    cancelOnly: held.cancelOnly,
-                    naming: held.sole.map {
-                        .release(title: $0.albumTitle)
-                    } ?? .releases(count: held.releaseCount)
+    ) -> MenuOffer {
+        if selection.wrappedValue.contains(clicked.id) {
+            guard
+                let answer = storageManagerStore.answered(
+                    for: selection.wrappedValue
                 )
-            }
+            else { return .reading }
+            return menuOffer(of: answer)
         }
         select([clicked.id])
         anchorId = clicked.id
         applySelection([clicked.id])
-        return MenuTargets(
-            releaseIds: [clicked.id],
-            actions: clicked.release.storageActions,
-            cancelOnly: clicked.cancelOnly,
-            naming: .release(title: clicked.album.title)
+        return .actions(
+            MenuTargets(
+                releaseIds: [clicked.id],
+                actions: clicked.release.storageActions,
+                cancelOnly: clicked.cancelOnly,
+                naming: .release(title: clicked.album.title)
+            )
         )
+    }
+
+    /// The releases core says the list holds among the selected ones, with
+    /// the storage actions it says they all allow, and nothing when it says
+    /// the list holds none of them.
+    private func menuOffer(of answer: BridgeStorageSelection) -> MenuOffer {
+        guard let held = answer.held else { return .nothing }
+        return .actions(
+            MenuTargets(
+                releaseIds: held.releaseIds,
+                actions: held.actions,
+                cancelOnly: held.cancelOnly,
+                naming: held.sole.map {
+                    .release(title: $0.albumTitle)
+                } ?? .releases(count: held.releaseCount)
+            )
+        )
+    }
+
+    /// Shows the selection's actions in `menu`, which says it is reading,
+    /// once core answers for the selection, unless the person closed it.
+    private func showOfferOnceAnswered(
+        in menu: MacMenuHandle,
+        inspecting clickedId: String
+    ) {
+        guard menu.isOpen else { return }
+        let answer = withObservationTracking {
+            storageManagerStore.answered(for: selection.wrappedValue)
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.showOfferOnceAnswered(in: menu, inspecting: clickedId)
+            }
+        }
+        guard let answer else { return }
+        menu.update(
+            menuEntries(
+                inspecting: clickedId,
+                offering: menuOffer(of: answer)
+            )
+        )
+    }
+
+    /// What a menu offers below *Inspect*.
+    private enum MenuOffer {
+        /// Core has not answered for the selection yet.
+        case reading
+        /// The list holds none of the selected releases.
+        case nothing
+        case actions(MenuTargets)
     }
 
     /// The releases a menu acts on, the storage actions they all allow,

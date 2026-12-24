@@ -124,7 +124,7 @@ final class CandidateListMenuController {
             lines.append(contentsOf: filterEntries.map(filterLine))
         }
         else {
-            lines.append(Self.readingLine)
+            lines.append(.reading)
         }
         lines.append(.divider)
         lines.append(.header(String(localized: "Folders")))
@@ -140,7 +140,7 @@ final class CandidateListMenuController {
             lines.append(contentsOf: folders.map(folderLine))
         }
         else {
-            lines.append(Self.readingLine)
+            lines.append(.reading)
         }
         lines.append(.divider)
         lines.append(.header(String(localized: "Groups")))
@@ -158,16 +158,6 @@ final class CandidateListMenuController {
             )
         }
         return lines
-    }
-
-    /// The line that stands for lines core has not sent.
-    private static var readingLine: MacMenuEntry {
-        .item(
-            MacMenuItem(
-                verbatim: String(localized: "Reading…"),
-                disabled: true
-            ) {}
-        )
     }
 
     private static let sortOrders: [(String, BridgeImportListOrder)] = [
