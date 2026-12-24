@@ -39,8 +39,8 @@ use bae_gpui_services::{
 use bae_gpui_settings_window::{BuildStamp, GpuiSettingsWindow, LibrarySettingsStores};
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
-    div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
-    ParentElement, Render, Styled, Task, Window, WindowId,
+    div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, InteractiveElement,
+    IntoElement, ParentElement, Render, Styled, Task, Window, WindowId,
 };
 
 use crate::library_commands::LibraryCommands;
@@ -560,6 +560,7 @@ impl Render for CurrentProfile {
         let theme = self.theme.read(cx).theme();
         let style = GpuiThemeTextStyle::BODY;
         div()
+            .debug_selector(|| "current-profile".into())
             .p(ThemeSpace::EDGE)
             .font(style.font())
             .text_size(style.size)
