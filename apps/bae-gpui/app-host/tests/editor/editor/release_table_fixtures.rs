@@ -37,7 +37,6 @@ pub(super) type HeaderWindow = ComponentWindow<EditorHost<Header>>;
 pub(super) struct TableStage {
     pub(super) table: Entity<Table>,
     pub(super) width: Pixels,
-    pub(super) height: Pixels,
     pub(super) scroll: ScrollHandle,
     /// What the rows' Play and Stop buttons asked for, in order.
     pub(super) played: Rc<RefCell<Vec<String>>>,
@@ -49,7 +48,7 @@ impl Render for TableStage {
         div()
             .id("table-page")
             .w(self.width)
-            .h(self.height)
+            .h(px(400.))
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .child(self.table.clone())
@@ -123,6 +122,14 @@ fn show_tracks(
     stage.table.update(cx, |table, cx| table.set_sides(sides, window, cx));
 }
 
+/// What the rows' Play and Stop buttons have asked for.
+pub(super) fn played(window: &mut TableWindow) -> Vec<String> {
+    let view = window.window;
+    window.app.cx.update(|cx| {
+        view.read_with(cx, |host, cx| host.part.read(cx).played.borrow().clone()).unwrap()
+    })
+}
+
 /// The table over `sides`, `width` wide, with the people picker reading `fixtures`.
 pub(super) async fn open_table(
     sides: Vec<BridgeTrackTableSide>,
@@ -160,7 +167,7 @@ pub(super) async fn open_table(
         );
         let table = cx.new(|cx| GpuiImportTable::new(table_setup, sides, window, cx));
         let scroll = ScrollHandle::new();
-        TableStage { table, width, height: px(400.), scroll, played }
+        TableStage { table, width, scroll, played }
     };
     EditorHost::open(form, change_track, build, show_tracks).await
 }

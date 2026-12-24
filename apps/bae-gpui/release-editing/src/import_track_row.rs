@@ -28,10 +28,12 @@ use gpui::{
 };
 
 use crate::{
-    track_columns::TrackColumnsLine, AlbumArtistFieldLook, AlbumArtistFieldWidth,
-    AlbumArtistPlaceholder, AuditionActions, CreditsEdit, CreditsEditAction, GpuiAlbumArtistField,
-    GpuiInlineField, InlineFieldOptions, PeoplePickerServices, ReleaseFieldWriter,
-    SheetCaptionActions, SourceAudition, SourceAuditionButton,
+    album_artist_field::{credited, own},
+    track_columns::TrackColumnsLine,
+    AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, AuditionActions,
+    CreditsEdit, CreditsEditAction, GpuiAlbumArtistField, GpuiInlineField, InlineFieldOptions,
+    PeoplePickerServices, ReleaseFieldWriter, SheetCaptionActions, SourceAudition,
+    SourceAuditionButton,
 };
 
 /// The height of a track's row, the rule over it included.
@@ -322,6 +324,8 @@ fn artist_field<S: PersonSources, H: ImageCore>(
     artist: BridgeTrackArtistDisplay,
     cx: &mut Context<GpuiImportTrackRow<S, H>>,
 ) -> Entity<GpuiAlbumArtistField<S, H>> {
+    // A track that a save adds takes only its title.
+    let added = matches!(shown.read(cx).audition, BridgeTrackAudition::Unsaved);
     let (writer, shown) = (setup.writer.clone(), shown.clone());
     let on_edit: CreditsEditAction = Rc::new(move |edit: CreditsEdit, window, cx| {
         let shown = shown.clone();
@@ -329,14 +333,7 @@ fn artist_field<S: PersonSources, H: ImageCore>(
             let row = shown.read(cx);
             // An edit builds on the track's own credits. A track that takes the album's artists,
             // or names none, has none yet.
-            let mut credits = match &row.artist {
-                BridgeTrackArtistDisplay::Own { field } => {
-                    field.credits.iter().map(|credit| credit.credited.clone()).collect()
-                }
-                BridgeTrackArtistDisplay::AlbumArtist | BridgeTrackArtistDisplay::Empty => {
-                    Vec::new()
-                }
-            };
+            let mut credits = credited(own(&row.artist));
             edit.apply(&mut credits);
             let mut track = row.track.clone();
             track.person_assignments =
@@ -351,7 +348,14 @@ fn artist_field<S: PersonSources, H: ImageCore>(
         secondary: false,
     };
     let (services, stack) = (setup.people.clone(), setup.stack.clone());
-    cx.new(|cx| GpuiAlbumArtistField::new(artist, look, services, stack, on_edit, cx))
+    cx.new(|cx| {
+        let field = GpuiAlbumArtistField::new(artist, look, services, stack, on_edit, cx);
+        if added {
+            field.disabled()
+        } else {
+            field
+        }
+    })
 }
 
 impl<S: PersonSources, H: ImageCore> Render for GpuiImportTrackRow<S, H> {

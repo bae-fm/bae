@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
+    BridgeArtistField, BridgeCredited, BridgePeopleStanding, BridgeTrackArtistDisplay,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources};
 use bae_gpui_bae_kit_views::{
@@ -66,7 +66,7 @@ impl ArtistAssignmentsSummary {
     /// `None` when the field names no artist, so the field shows its placeholder.
     pub fn new(field: Option<&BridgeArtistField>, strings: &Strings) -> Option<Self> {
         let field = field?;
-        let credits = field.credits.iter().map(|credit| credit.credited.clone()).collect();
+        let credits = credited(Some(field));
         let badge = match field.standing {
             BridgePeopleStanding::Library => None,
             BridgePeopleStanding::New => Some(text!(strings, Localizable, "New").into_owned()),
@@ -78,8 +78,17 @@ impl ArtistAssignmentsSummary {
     }
 }
 
+/// The people a field credits.
+pub(crate) fn credited(field: Option<&BridgeArtistField>) -> Vec<BridgeCredited> {
+    field
+        .into_iter()
+        .flat_map(|field| &field.credits)
+        .map(|credit| credit.credited.clone())
+        .collect()
+}
+
 /// The credits the field names itself, which its picker changes.
-fn own(shown: &BridgeTrackArtistDisplay) -> Option<&BridgeArtistField> {
+pub(crate) fn own(shown: &BridgeTrackArtistDisplay) -> Option<&BridgeArtistField> {
     match shown {
         BridgeTrackArtistDisplay::Own { field } => Some(field),
         BridgeTrackArtistDisplay::AlbumArtist | BridgeTrackArtistDisplay::Empty => None,
@@ -94,6 +103,8 @@ pub struct GpuiAlbumArtistField<S, H> {
     services: PeoplePickerServices<S, H>,
     stack: Entity<Presentations>,
     on_edit: CreditsEditAction,
+    /// Whether the field opens its picker.
+    enabled: bool,
     focus: FocusHandle,
     anchor: AnchorBounds,
     /// The dropdown the field opened last, which its popover keeps while it is open.
@@ -131,11 +142,18 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
             services,
             stack,
             on_edit,
+            enabled: true,
             focus: cx.focus_handle(),
             anchor: AnchorBounds::default(),
             open: None,
             _observe: observe,
         }
+    }
+
+    /// A field that shows its artists and opens no picker, for credits that cannot change.
+    pub(crate) fn disabled(mut self) -> Self {
+        self.enabled = false;
+        self
     }
 
     /// Takes what the field shows after a change, which its open picker shows too.
@@ -189,7 +207,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
             div().min_w_0().truncate().child(shot_text(SharedString::from(words), cx))
         };
         let chrome = FieldChrome::Inline
-            .element(theme, true, is_open, false)
+            .element(theme, self.enabled, is_open, false)
             .gap(ThemeSpace::INLINE)
             .min_w_0()
             .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.w_full())
@@ -231,7 +249,8 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
                 (chrome.child(words(summary.names.clone())).children(badge), name)
             }
         };
-        let control = Control::new("album-artist-field", name.clone(), &self.focus);
+        let control =
+            Control::new("album-artist-field", name.clone(), &self.focus).enabled(self.enabled);
         let view = control.element(content, Role::Button, theme).aria_expanded(is_open);
         let field = cx.entity().downgrade();
         let button = control.action(view, false, move |window, cx| {
@@ -241,6 +260,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         });
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
         semantics.label = Some(name);
+        semantics.enabled = self.enabled;
         // The box reaches out by the room beside its words, which keeps them on the column's
         // edge.
         GpuiThemeTextStyle::BODY

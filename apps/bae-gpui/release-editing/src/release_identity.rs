@@ -17,9 +17,9 @@ use gpui::{
 };
 
 use crate::{
-    AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, CreditsEdit,
-    CreditsEditAction, GpuiAlbumArtistField, GpuiInlineField, InlineFieldOptions,
-    PeoplePickerServices, ReleaseFieldsSetup, ReleaseMetadataLayout,
+    album_artist_field::credited, AlbumArtistFieldLook, AlbumArtistFieldWidth,
+    AlbumArtistPlaceholder, CreditsEdit, CreditsEditAction, GpuiAlbumArtistField, GpuiInlineField,
+    InlineFieldOptions, PeoplePickerServices, ReleaseFieldsSetup, ReleaseMetadataLayout,
 };
 
 /// A part of the identity that its host shows.
@@ -155,11 +155,7 @@ fn album_artists<S: PersonSources, H: ImageCore>(
     let on_edit: CreditsEditAction = Rc::new(move |edit: CreditsEdit, window, cx| {
         let album_people = album_people.clone();
         let change = move |cx: &mut App| {
-            let field = album_people.read(cx).iter();
-            let mut credits = field
-                .flat_map(|field| &field.credits)
-                .map(|credit| credit.credited.clone())
-                .collect();
+            let mut credits = credited(album_people.read(cx).as_ref());
             edit.apply(&mut credits);
             ReleaseFormChange::AlbumPeople(credits)
         };

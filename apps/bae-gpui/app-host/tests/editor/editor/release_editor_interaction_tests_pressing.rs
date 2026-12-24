@@ -151,16 +151,27 @@ fn open_menu(fields: &mut Fields, id: &'static str) {
 /// Types `value` over what the field `id` shows and presses Return, which sends `expected`.
 pub(super) async fn commits_text(id: &'static str, value: &str, expected: String) {
     let mut fields = open().await;
-    fields.input("Focus the field", |window| window.click(id));
-    fields.input("Select the field's text", |window| window.shortcut("ctrl-a"));
-    for character in value.chars() {
-        fields.input("Type a character", |window| window.type_text(&character.to_string()));
-    }
-    assert_eq!(changes(&fields), Vec::<String>::new());
-    fields.counted(release_field_change("Commit the field"), |window| window.shortcut("enter"));
-    assert_eq!(changes(&fields), [expected]);
-    assert!(field_values(&mut fields).iter().any(|shown| shown == value));
+    types_and_commits(&mut fields, id, value, expected);
     fields.finish();
+}
+
+/// Types `value` over what the field `id` of an open window shows and presses Return, which sends
+/// `expected`.
+pub(super) fn types_and_commits<View: Render>(
+    window: &mut ComponentWindow<View>,
+    id: &'static str,
+    value: &str,
+    expected: String,
+) {
+    window.input("Focus the field", |window| window.click(id));
+    window.input("Select the field's text", |window| window.shortcut("ctrl-a"));
+    for character in value.chars() {
+        window.input("Type a character", |window| window.type_text(&character.to_string()));
+    }
+    assert_eq!(window.calls("release_edit.change"), Vec::<String>::new());
+    window.counted(release_field_change("Commit the field"), |window| window.shortcut("enter"));
+    assert_eq!(window.calls("release_edit.change"), [expected]);
+    assert!(field_values(window).iter().any(|shown| shown == value));
 }
 
 fn medium(count: u32) -> BridgePressingFactEdit {

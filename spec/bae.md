@@ -4164,7 +4164,8 @@ first track sat, ahead of that track, with the tracks of its side numbered
 again from one. A sheet with several `FILE` lines adds a track for each file
 that loses all its audio, and none for a file a track that stays still plays.
 Before the save, the table shows each track the save adds, which plays
-nothing, with a title the person can edit. *Save* sends the form without the
+nothing, with a title the person can edit. The person cannot change such a
+track's artists before the save makes the track. *Save* sends the form without the
 person having accepted losing track data. When a track the save deletes has a
 rating, a play in the history or a playlist entry, the save refuses with an
 error the app recognizes (`TrackDataWouldBeLost`), writes nothing and reads no

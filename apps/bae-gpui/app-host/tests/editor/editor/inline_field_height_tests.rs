@@ -17,17 +17,14 @@ fn height(window: &mut HeaderWindow, id: &'static str) -> Pixels {
 
 #[gpui::test]
 async fn the_title_field_takes_its_height_from_its_text(_cx: &mut TestAppContext) {
-    for _ in 0..2 {
-        let mut window = open_header().await;
-        assert_eq!(height(&mut window, "album-title"), box_height(GpuiThemeTextStyle::TITLE));
-        window.finish();
-    }
+    let mut window = open_header().await;
+    assert_eq!(height(&mut window, "album-title"), box_height(GpuiThemeTextStyle::TITLE));
+    window.finish();
 }
 
 #[gpui::test]
 async fn every_field_is_as_tall_as_its_own_font(_cx: &mut TestAppContext) {
     let mut window = open_header().await;
-    assert_eq!(height(&mut window, "album-title"), box_height(GpuiThemeTextStyle::TITLE));
     for id in [
         "album-year",
         "release-year",

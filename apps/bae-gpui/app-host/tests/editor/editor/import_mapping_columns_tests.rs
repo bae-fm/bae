@@ -13,33 +13,61 @@ fn row_width(columns: TrackColumns) -> Pixels {
         + TrackColumns::SPACING * 4.
 }
 
-#[test]
-fn the_row_is_exactly_the_table_wide() {
-    let minimum = TrackColumns::minimum_table_width();
-    for width in [minimum, px(700.), px(733.5), px(800.), px(900.), px(1200.), px(1600.), px(2400.)]
-    {
-        assert_eq!(row_width(TrackColumns::resolved(width)), width);
-    }
+/// One test of `$check` for each table width, in a module of the check's name.
+macro_rules! at_widths {
+    ($check:ident: $($case:ident => $width:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[test]
+                fn $case() {
+                    super::$check($width);
+                }
+            )+
+        }
+    };
 }
 
-#[test]
-fn a_table_too_narrow_for_its_columns_is_laid_out_at_its_minimum() {
-    let minimum = TrackColumns::minimum_table_width();
-    let at_minimum = TrackColumns::resolved(minimum);
-    for width in [px(0.), minimum / 4., minimum / 2., minimum - px(1.)] {
-        let columns = TrackColumns::resolved(width);
-        assert_eq!(row_width(columns), minimum);
-        assert_eq!(columns, at_minimum);
-    }
+at_widths!(the_row_is_exactly_the_table_wide:
+    at_the_minimum => TrackColumns::minimum_table_width(),
+    at_700 => px(700.),
+    at_a_fraction_of_a_point => px(733.5),
+    at_800 => px(800.),
+    at_900 => px(900.),
+    at_1200 => px(1200.),
+    at_1600 => px(1600.),
+    at_2400 => px(2400.),
+);
+
+fn the_row_is_exactly_the_table_wide(width: Pixels) {
+    assert_eq!(row_width(TrackColumns::resolved(width)), width);
 }
 
-#[test]
-fn the_columns_share_the_rest_in_the_boards_ratio() {
-    for width in [px(900.), px(1200.), px(2400.)] {
-        let columns = TrackColumns::resolved(width);
-        assert!((columns.source - columns.title * 1.2).abs() < px(0.001));
-        assert!((columns.artist - columns.title).abs() < px(0.001));
-    }
+at_widths!(a_table_too_narrow_for_its_columns_is_laid_out_at_its_minimum:
+    at_no_width => px(0.),
+    at_a_quarter => TrackColumns::minimum_table_width() / 4.,
+    at_a_half => TrackColumns::minimum_table_width() / 2.,
+    a_point_short => TrackColumns::minimum_table_width() - px(1.),
+);
+
+fn a_table_too_narrow_for_its_columns_is_laid_out_at_its_minimum(width: Pixels) {
+    let minimum = TrackColumns::minimum_table_width();
+    let columns = TrackColumns::resolved(width);
+    assert_eq!(row_width(columns), minimum);
+    assert_eq!(columns, TrackColumns::resolved(minimum));
+}
+
+at_widths!(the_columns_share_the_rest_in_the_boards_ratio:
+    at_900 => px(900.),
+    at_1200 => px(1200.),
+    at_2400 => px(2400.),
+);
+
+fn the_columns_share_the_rest_in_the_boards_ratio(width: Pixels) {
+    let columns = TrackColumns::resolved(width);
+    assert!((columns.source - columns.title * 1.2).abs() < px(0.001));
+    assert!((columns.artist - columns.title).abs() < px(0.001));
 }
 
 #[test]

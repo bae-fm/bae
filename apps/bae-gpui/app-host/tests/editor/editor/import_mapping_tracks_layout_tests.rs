@@ -14,8 +14,8 @@ use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext};
 use super::{
     release_editor_interaction_tests_pressing::field_values,
     release_table_fixtures::{
-        assert_focus_order, assert_named_in_order, one_side, open_table, preview, track_row,
-        TableStage, TableWindow,
+        assert_focus_order, assert_named_in_order, one_side, open_table, played, preview,
+        track_row, TableStage, TableWindow,
     },
 };
 
@@ -49,41 +49,55 @@ fn stage(window: &mut TableWindow, change: impl FnOnce(&mut TableStage)) {
     });
 }
 
-fn played(window: &mut TableWindow) -> Vec<String> {
-    let view = window.window;
-    window.app.cx.update(|cx| {
-        view.read_with(cx, |host, cx| host.part.read(cx).played.borrow().clone()).unwrap()
-    })
+/// One test of `$check` for each table width, in a module of the check's name.
+macro_rules! at_widths {
+    ($check:ident: $($case:ident => $width:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[gpui::test]
+                async fn $case(_cx: &mut TestAppContext) {
+                    super::$check($width).await;
+                }
+            )+
+        }
+    };
 }
 
-#[gpui::test]
-async fn title_editor_fills_column(_cx: &mut TestAppContext) {
-    for width in [TrackColumns::minimum_table_width(), WIDE] {
-        let columns = TrackColumns::resolved(width);
-        let mut window =
-            open_table(one_side(vec![track_row(1)]), width, FakePeopleFixtures::default()).await;
-        let table = leading_edge(&mut window);
-        let field = bounds(&mut window, "track-title-track-1");
-        let leading = table + columns.source + TrackColumns::TRACK + TrackColumns::SPACING * 2.;
-        // The field's box reaches out by the room beside its words.
-        assert!((field.left() + FieldChrome::INLINE_PULL - leading).abs() < px(1.), "{field:?}");
-        assert!((field.right() - (leading + columns.title)).abs() < px(1.), "{field:?}");
-        window.finish();
-    }
+at_widths!(title_editor_fills_column:
+    at_the_minimum => TrackColumns::minimum_table_width(),
+    with_room_to_spare => WIDE,
+);
+
+async fn title_editor_fills_column(width: Pixels) {
+    let columns = TrackColumns::resolved(width);
+    let mut window =
+        open_table(one_side(vec![track_row(1)]), width, FakePeopleFixtures::default()).await;
+    let table = leading_edge(&mut window);
+    let field = bounds(&mut window, "track-title-track-1");
+    let leading = table + columns.source + TrackColumns::TRACK + TrackColumns::SPACING * 2.;
+    // The field's box reaches out by the room beside its words.
+    assert!((field.left() + FieldChrome::INLINE_PULL - leading).abs() < px(1.), "{field:?}");
+    assert!((field.right() - (leading + columns.title)).abs() < px(1.), "{field:?}");
+    window.finish();
 }
 
-#[gpui::test]
-async fn playable_source_leads_the_row(_cx: &mut TestAppContext) {
-    for width in [TrackColumns::minimum_table_width(), WIDE, px(1200.)] {
-        let mut window =
-            open_table(one_side(vec![track_row(1)]), width, FakePeopleFixtures::default()).await;
-        let table = leading_edge(&mut window);
-        let button = bounds(&mut window, "track-audition-track-1");
-        assert!((button.left() - table).abs() < px(1.), "{button:?} {table:?}");
-        click_at(&mut window, point(table + px(5.), button.center().y));
-        assert_eq!(played(&mut window), ["preview track-1.flac"]);
-        window.finish();
-    }
+at_widths!(playable_source_leads_the_row:
+    at_the_minimum => TrackColumns::minimum_table_width(),
+    with_room_to_spare => WIDE,
+    at_1200 => px(1200.),
+);
+
+async fn playable_source_leads_the_row(width: Pixels) {
+    let mut window =
+        open_table(one_side(vec![track_row(1)]), width, FakePeopleFixtures::default()).await;
+    let table = leading_edge(&mut window);
+    let button = bounds(&mut window, "track-audition-track-1");
+    assert!((button.left() - table).abs() < px(1.), "{button:?} {table:?}");
+    click_at(&mut window, point(table + px(5.), button.center().y));
+    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+    window.finish();
 }
 
 #[gpui::test]

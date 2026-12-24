@@ -9,15 +9,14 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::FakePeopleFixtures;
-use bae_gpui_work_budgets::{album_pick, credits_edit, release_field_change};
+use bae_gpui_work_budgets::{album_pick, credits_edit, WorkBudget};
 use gpui::{px, TestAppContext};
 
 use super::{
     album_fixtures::{open, untitled, AlbumFixture, FOUND_TITLE, RECORDS_TITLE},
     people_fixtures::{catalogs_find, library_finds, typed},
-    release_editor_interaction_tests::commits,
-    release_editor_interaction_tests_pressing::{commits_text, field_values, sent_field},
-    release_table_fixtures::{one_side, open_header, open_table, track_row, TableWindow},
+    release_editor_interaction_tests_pressing::{commits_text, sent_field, types_and_commits},
+    release_table_fixtures::{one_side, open_header, open_table, played, track_row, TableWindow},
 };
 
 fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str) {
@@ -81,7 +80,8 @@ async fn commits_pressing_year(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn commits_album_year(_cx: &mut TestAppContext) {
     let mut window = open_header().await;
-    commits(&mut window, "album-year", "1989", BridgeCandidateEditField::AlbumYear);
+    let sent = sent_field(BridgeCandidateEditField::AlbumYear, "1989");
+    types_and_commits(&mut window, "album-year", "1989", sent);
     window.finish();
 }
 
@@ -95,20 +95,9 @@ async fn commits_track_title(_cx: &mut TestAppContext) {
     let row = track_row(1);
     let mut window =
         open_table(one_side(vec![row.clone()]), px(560.), FakePeopleFixtures::default()).await;
-    window.input("Focus the field", |window| window.click("track-title-track-1"));
-    window.input("Select the field's text", |window| window.shortcut("ctrl-a"));
-    for character in "Harbor".chars() {
-        window.input("Type a character", |window| window.type_text(&character.to_string()));
-    }
-    assert!(changes(&window).is_empty());
-
-    window.counted(release_field_change("Commit the track's title"), |window| {
-        window.shortcut("enter")
-    });
-
     let track = BridgeRawTrackEdit { title: "Harbor".into(), ..row.track };
-    assert_eq!(changes(&window), [format!("{:?}", ReleaseFormChange::Track(track))]);
-    assert!(field_values(&mut window).iter().any(|shown| shown == "Harbor"));
+    let sent = format!("{:?}", ReleaseFormChange::Track(track));
+    types_and_commits(&mut window, "track-title-track-1", "Harbor", sent);
     window.finish();
 }
 
@@ -148,11 +137,26 @@ async fn plays_track_in_editor(_cx: &mut TestAppContext) {
 
     window.input("Play the track", |window| window.click("track-audition-track-1"));
 
-    let view = window.window;
-    let played = window.app.cx.update(|cx| {
-        view.read_with(cx, |host, cx| host.part.read(cx).played.borrow().clone()).unwrap()
-    });
-    assert_eq!(played, ["play track-1"]);
+    assert_eq!(played(&mut window), ["play track-1"]);
     assert!(changes(&window).is_empty());
     window.finish();
+}
+
+/// A track a save adds takes only its title, so its artist field opens no picker.
+#[gpui::test]
+async fn an_added_tracks_artist_opens_no_picker(_cx: &mut TestAppContext) {
+    let mut row = track_row(1);
+    row.audition = BridgeTrackAudition::Unsaved;
+    let mut window = open_table(one_side(vec![row]), px(560.), FakePeopleFixtures::default()).await;
+
+    window.counted(WorkBudget::discrete("Press the artist"), |window| {
+        window.click("album-artist-field")
+    });
+
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    let names: Vec<_> =
+        window.input.read_aria().into_iter().map(|aria| aria["label"].clone()).collect();
+    assert!(names.iter().any(|name| name == "Album artist"), "{names:?}");
+    assert!(!names.iter().any(|name| name == "Person"), "{names:?}");
 }
