@@ -407,8 +407,11 @@ impl Presentations {
     /// control that opened it. An alert that states a failure and stays over
     /// the entry keeps them until the person answers it.
     pub fn return_keys_to(&mut self, id: PresentationId, keys: &FocusHandle) {
-        if let Some(presented) = self.open.iter_mut().find(|presented| presented.id == id) {
-            presented.invoker = Some(keys.clone());
+        match self.open.iter_mut().find(|presented| presented.id == id) {
+            Some(presented) => presented.invoker = Some(keys.clone()),
+            None => diagnostics::warn_presentation(&format!(
+                "keys to give back from {id:?}, which is not open"
+            )),
         }
     }
 
