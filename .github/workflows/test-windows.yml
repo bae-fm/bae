@@ -137,9 +137,11 @@ jobs:
               raise SystemExit(f"bae did not report a visible WARP window. Output was {result.stdout!r}")
           print(f"bae opened its window with WARP and quit. {result.stdout.strip()}")
 
-      # The app build can succeed even when a test fails.
+      # The app build can succeed even when a test fails. GitHub keeps 10 GB of
+      # caches for the repository, which the jobs of main's check fill, so
+      # another branch's run reads main's cache and saves none.
       - name: Save Bazel downloads and app build outputs
-        if: ${{ !cancelled() && steps.native.outputs.staged == 'true' && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.native.outputs.staged == 'true' && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/bazel-cache
