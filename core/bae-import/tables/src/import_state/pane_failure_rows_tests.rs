@@ -81,14 +81,6 @@ fn every_failure_class_reads_back_as_itself() {
         C::AirPlayAdminsOnly { receiver: "Speaker 2.1".into() },
         C::AirPlayOwnerOnly { receiver: "Speaker 2.1".into() },
         C::PersonLookupFailed { person: "Test Person Jr.".into() },
-        C::CatalogLookupFailed {
-            catalog: "Example.com Catalog".into(),
-            failure: bae_diagnostics::LookupFailure::Provider { status: Some(503) },
-        },
-        C::CatalogLookupFailed {
-            catalog: "Discogs".into(),
-            failure: bae_diagnostics::LookupFailure::Network,
-        },
         C::ReplacementUnfinished(coven::ReplacedBy::Reset),
         C::ReplacementUnfinished(coven::ReplacedBy::Restore),
         C::RestoreRegistered,
@@ -112,5 +104,25 @@ fn every_failure_class_reads_back_as_itself() {
 #[test]
 fn the_no_catalog_asked_class_reads_back_as_itself() {
     let class = UiErrorCategory::NoCatalogAsked;
+    assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
+}
+
+/// The class keeps a catalog's name that contains the column's separator, and
+/// the status the catalog answered with.
+#[test]
+fn a_catalog_error_answer_reads_back_as_itself() {
+    let class = UiErrorCategory::CatalogLookupFailed {
+        catalog: "Example.com Catalog".into(),
+        failure: bae_diagnostics::LookupFailure::Provider { status: Some(503) },
+    };
+    assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
+}
+
+#[test]
+fn an_unreachable_catalog_reads_back_as_itself() {
+    let class = UiErrorCategory::CatalogLookupFailed {
+        catalog: "Discogs".into(),
+        failure: bae_diagnostics::LookupFailure::Network,
+    };
     assert_eq!(category_of(&category_column(class.clone())).unwrap(), class);
 }

@@ -23,6 +23,54 @@ fn a_failed_discogs_request_names_discogs() {
     );
 }
 
+#[test]
+fn a_musicbrainz_error_answer_keeps_its_status() {
+    let error = CatalogError::from(crate::musicbrainz::MusicBrainzError::Provider {
+        status: Some(500),
+        told_wait: None,
+    });
+    assert_eq!(
+        error.category(),
+        lookup_failed("MusicBrainz", LookupFailure::Provider { status: Some(500) })
+    );
+}
+
+#[test]
+fn a_release_musicbrainz_does_not_have_is_its_error_answer() {
+    let error =
+        CatalogError::from(crate::musicbrainz::MusicBrainzError::NotFound("release-1".to_string()));
+    assert_eq!(
+        error.category(),
+        lookup_failed("MusicBrainz", LookupFailure::Provider { status: Some(404) })
+    );
+}
+
+#[test]
+fn a_release_discogs_does_not_have_is_its_error_answer() {
+    let error = CatalogError::from(crate::discogs::client::DiscogsError::NotFound);
+    assert_eq!(
+        error.category(),
+        lookup_failed("Discogs", LookupFailure::Provider { status: Some(404) })
+    );
+}
+
+#[test]
+fn a_key_discogs_refuses_is_its_error_answer() {
+    let error = CatalogError::from(crate::discogs::client::DiscogsError::InvalidApiKey);
+    assert_eq!(
+        error.category(),
+        lookup_failed("Discogs", LookupFailure::Provider { status: Some(401) })
+    );
+}
+
+/// An answer from MusicBrainz that bae cannot read is no failed lookup.
+#[test]
+fn an_unreadable_musicbrainz_answer_is_unusable_data() {
+    let error =
+        CatalogError::from(crate::musicbrainz::MusicBrainzError::Other("bad json".to_string()));
+    assert_eq!(error.category(), UiErrorCategory::ImportData);
+}
+
 /// The Cover Art Archive answers for a MusicBrainz release's pictures, and
 /// its failure names the archive, not MusicBrainz.
 #[tokio::test]

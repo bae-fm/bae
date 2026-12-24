@@ -96,24 +96,21 @@ fn an_import_refusal_inside_a_library_error_crosses_as_itself() {
 }
 
 #[test]
-fn expected_provider_errors_remain_domain_failures() {
-    use bae_catalogs::{discogs::client::DiscogsError, musicbrainz::MusicBrainzError};
-    for error in [
-        ImportError::from(MusicBrainzError::NotFound("release".into())),
-        ImportError::from(MusicBrainzError::Provider { status: Some(500), told_wait: None }),
-        ImportError::from(MusicBrainzError::Timeout),
-        ImportError::from(DiscogsError::NotFound),
-        ImportError::from(DiscogsError::Provider {
-            status: 500u16.try_into().unwrap(),
-            told_wait: None,
-        }),
-        ImportError::from(DiscogsError::InvalidApiKey),
-    ] {
-        assert!(matches!(
-            BridgeError::from(error),
-            BridgeError::Diagnostic { category: BridgeErrorCategory::Import, .. }
-        ));
-    }
+fn a_failed_catalog_lookup_crosses_with_its_catalog_and_status() {
+    let error = ImportError::from(bae_catalogs::discogs::client::DiscogsError::Provider {
+        status: 500u16.try_into().unwrap(),
+        told_wait: None,
+    });
+    let BridgeError::Diagnostic { category, .. } = BridgeError::from(error) else {
+        panic!("a failed lookup is a diagnostic");
+    };
+    assert_eq!(
+        category,
+        BridgeErrorCategory::CatalogLookupFailed {
+            catalog: "Discogs".into(),
+            failure: bae_bridge_shared::BridgeLookupFailure::Provider { status: Some(500) },
+        }
+    );
 }
 
 #[test]
