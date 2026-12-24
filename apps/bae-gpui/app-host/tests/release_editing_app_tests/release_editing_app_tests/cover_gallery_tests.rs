@@ -5,7 +5,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
     BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverShown, BridgeError, BridgeErrorCategory,
-    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeReleaseGallery,
+    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgeReleaseGallery,
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
 use bae_gpui_import_confirmation::CoverSheetParts;
@@ -229,10 +229,14 @@ async fn a_failed_lookup_shows_over_no_linked_release(_cx: &mut TestAppContext) 
     assert!(sheet.shows("No linked release"));
 
     let answer = sheet.lookups.borrow_mut().pop().expect("a lookup runs");
-    let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    let unreached = BridgeErrorCategory::CatalogLookupFailed {
+        catalog: "Discogs".into(),
+        failure: BridgeLookupFailure::Network,
+    };
+    let offline = BridgeError::diagnostic(unreached, "offline");
     answer.try_send(Err(offline)).expect("the sheet waits for the lookup");
     sheet.app.settle().expect("the lookup ends");
-    assert!(sheet.says("Failed to load covers"));
+    assert!(sheet.says("Failed to load covers: Could not reach Discogs."));
     assert!(!sheet.shows("No linked release"));
     sheet.finish();
 }

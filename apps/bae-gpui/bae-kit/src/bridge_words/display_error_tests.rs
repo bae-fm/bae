@@ -1,6 +1,7 @@
 use bae_bridge_playback::BridgePlaybackErrorReason;
 use bae_bridge_shared::{
-    BridgeEntityKind, BridgeError, BridgeErrorCategory as Category, BridgeOpenError,
+    BridgeEntityKind, BridgeError, BridgeErrorCategory as Category, BridgeLookupFailure,
+    BridgeOpenError,
 };
 
 use super::{strings, BridgeErrorDetails, BridgeText, DisplayError, LocalizedFailure};
@@ -192,6 +193,21 @@ fn person_lookup_line_names_the_person() {
     assert!(displayed.line.contains("Test Person"));
     assert!(!displayed.line.contains("%@"));
     assert!(displayed.detail.expect("detail").contains("Wikipedia"));
+}
+
+#[test]
+fn catalog_lookup_line_names_the_catalog() {
+    let error = diagnostic(
+        Category::CatalogLookupFailed {
+            catalog: "Cover Art Archive".into(),
+            failure: BridgeLookupFailure::Network,
+        },
+        "Cover Art Archive request failed: dns error",
+    );
+    let displayed = error.display_error(&strings("en-US")).expect("lookup error");
+    assert_eq!(displayed.line, "Could not reach Cover Art Archive.");
+    assert!(displayed.detail.expect("detail").contains("dns error"));
+    assert!(displayed.offers_retry);
 }
 
 #[test]

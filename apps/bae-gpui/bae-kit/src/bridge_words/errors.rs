@@ -141,6 +141,9 @@ impl BridgeText for BridgeErrorCategory {
             Self::PersonLookupFailed { person } => {
                 strings.core(&key, &[("person", Argument::Text(person))])
             }
+            Self::CatalogLookupFailed { catalog, .. } => {
+                strings.core(&key, &[("catalog", Argument::Text(catalog))])
+            }
             _ => strings.core(&key, &[]),
         }
         .into_owned()

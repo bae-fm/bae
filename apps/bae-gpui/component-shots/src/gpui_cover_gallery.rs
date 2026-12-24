@@ -5,8 +5,8 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType,
     BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError, BridgeErrorCategory,
-    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource, BridgePictureName,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
+    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource, BridgeLookupFailure,
+    BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
     BridgeReleasePictureGroup, BridgeReleaseShown, BridgeRemoteCoverSelection,
     BridgeRemoteImageSet,
 };
@@ -57,7 +57,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
         draw(Sample { catalogs: Catalogs::Waiting, ..Sample::default() }, w, cx)
     }),
     component("gpui.component.cover-gallery.fetch-failed", |w, cx| {
-        draw(Sample { catalogs: Catalogs::Failed, ..Sample::default() }, w, cx)
+        draw(Sample { catalogs: Catalogs::Failed, height: px(900.), ..Sample::default() }, w, cx)
     }),
     component("gpui.component.cover-gallery.no-linked-release", |w, cx| {
         draw(Sample { catalogs: Catalogs::Unlinked, ..Sample::default() }, w, cx)
@@ -290,8 +290,11 @@ fn lookup(catalogs: Catalogs) -> ImportAnswer<()> {
     match catalogs {
         Catalogs::Awaited | Catalogs::Waiting => Box::pin(std::future::pending()),
         Catalogs::Failed => Box::pin(async {
-            // Core words a catalog's failed request with its import category.
-            Err(BridgeError::diagnostic(BridgeErrorCategory::Import, "offline"))
+            let unreached = BridgeErrorCategory::CatalogLookupFailed {
+                catalog: "Discogs".into(),
+                failure: BridgeLookupFailure::Network,
+            };
+            Err(BridgeError::diagnostic(unreached, "offline"))
         }),
         Catalogs::Listed | Catalogs::Unlinked => Box::pin(async { Ok(()) }),
     }
