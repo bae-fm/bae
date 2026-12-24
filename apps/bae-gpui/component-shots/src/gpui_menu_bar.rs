@@ -15,14 +15,18 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 /// The bar with the menu at `open` open.
 fn bar(open: Option<usize>) -> AnyElement {
+    preview(div().w_full().child(element(open))).into_any_element()
+}
+
+/// The bar with the menu at `open` open, with no menu under it.
+pub(super) fn element(open: Option<usize>) -> GpuiMenuBar {
     let titles = ["bae", "File", "Edit", "View", "Playback", "Window", "Help"];
-    let bar = GpuiMenuBar {
+    GpuiMenuBar {
         titles: titles.map(Into::into).into(),
         open,
         anchors: titles.map(|_| AnchorBounds::default()).into(),
         press: Rc::new(|_, _, _| {}),
         direction: TextDirection::LeftToRight,
         theme: BaeShotLook::COMPONENT.theme(),
-    };
-    preview(div().w_full().child(bar)).into_any_element()
+    }
 }

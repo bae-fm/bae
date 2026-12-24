@@ -35,21 +35,21 @@ const DURATION_MS: u64 = 303_000;
 
 /// What one of the preview's rows passes the bar.
 #[derive(Clone, Copy)]
-struct Row {
+pub(super) struct Row {
     /// Whether a track is playing.
-    track: bool,
-    waiting: bool,
-    held: f64,
-    elapsed_ms: i64,
-    cover: bool,
+    pub track: bool,
+    pub waiting: bool,
+    pub held: f64,
+    pub elapsed_ms: i64,
+    pub cover: bool,
     /// The receiver playback is on, and whether it takes a volume.
-    receiver: Option<(&'static str, bool)>,
-    queue_open: bool,
+    pub receiver: Option<(&'static str, bool)>,
+    pub queue_open: bool,
     /// Whether the read of playback failed.
-    read_failed: bool,
+    pub read_failed: bool,
 }
 
-const PLAYING: Row = Row {
+pub(super) const PLAYING: Row = Row {
     track: true,
     waiting: false,
     held: 0.6,
@@ -85,7 +85,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     }),
 ];
 
-type Bar = GpuiNowPlayingBarContainer<FakePlayback, FakeCast, FakeImages>;
+pub(super) type Bar = GpuiNowPlayingBarContainer<FakePlayback, FakeCast, FakeImages>;
 
 /// The fake that answers for the bar's cover and held parts.
 #[derive(Clone)]
@@ -108,9 +108,14 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 }
 
 fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
-    let shown = window.use_keyed_state("now-playing-bar", cx, |window, cx| build(row, window, cx));
-    let bar = shown.read(cx).0.clone();
+    let bar = view(row, window, cx);
     preview(div().w(px(1100.)).child(bar))
+}
+
+/// The playback bar that says `row`, which [`settle`] hands its cover and held parts.
+pub(super) fn view(row: Row, window: &mut Window, cx: &mut App) -> Entity<Bar> {
+    let shown = window.use_keyed_state("now-playing-bar", cx, |window, cx| build(row, window, cx));
+    shown.read(cx).0.clone()
 }
 
 /// The bar over stores that say `row`, and what keeps its buffered feed running.

@@ -35,27 +35,27 @@ use crate::{
 const PICTURE: &str = "Ines Hart";
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
-    component("gpui.component.title-bar.library", |w, cx| draw(Row::default(), w, cx)),
+    component("gpui.component.title-bar.library", |w, cx| draw(LIBRARY, w, cx)),
     component("gpui.component.title-bar.import", |w, cx| {
-        draw(Row { section: MainSection::Importing, ..Row::default() }, w, cx)
+        draw(Row { section: MainSection::Importing, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.searching", |w, cx| {
-        draw(Row { searching: true, ..Row::default() }, w, cx)
+        draw(Row { searching: true, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.moving", |w, cx| {
-        draw(Row { moving: true, ..Row::default() }, w, cx)
+        draw(Row { moving: true, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.attention", |w, cx| {
-        draw(Row { attention: true, ..Row::default() }, w, cx)
+        draw(Row { attention: true, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.paused", |w, cx| {
-        draw(Row { held: true, ..Row::default() }, w, cx)
+        draw(Row { held: true, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.picture", |w, cx| {
-        draw(Row { picture: true, ..Row::default() }, w, cx)
+        draw(Row { picture: true, ..LIBRARY }, w, cx)
     }),
     component("gpui.component.title-bar.inactive", |w, cx| {
-        draw(Row { inactive: true, ..Row::default() }, w, cx)
+        draw(Row { inactive: true, ..LIBRARY }, w, cx)
     }),
 ];
 
@@ -65,30 +65,28 @@ pub(super) const AVATAR_SCENES: [Scene<ComponentDraw>; 2] = [
 ];
 
 #[derive(Clone, Copy)]
-struct Row {
-    section: MainSection,
-    /// The field has the keyboard and the words the settling types.
-    searching: bool,
-    moving: bool,
-    held: bool,
-    attention: bool,
-    picture: bool,
-    inactive: bool,
+pub(super) struct Row {
+    pub section: MainSection,
+    /// The field has the keyboard and, in the title bar's own scene, the words the settling
+    /// types.
+    pub searching: bool,
+    pub moving: bool,
+    pub held: bool,
+    pub attention: bool,
+    pub picture: bool,
+    pub inactive: bool,
 }
 
-impl Default for Row {
-    fn default() -> Self {
-        Self {
-            section: MainSection::Library,
-            searching: false,
-            moving: false,
-            held: false,
-            attention: false,
-            picture: false,
-            inactive: false,
-        }
-    }
-}
+/// The bar over the library, with nothing to tell.
+pub(super) const LIBRARY: Row = Row {
+    section: MainSection::Library,
+    searching: false,
+    moving: false,
+    held: false,
+    attention: false,
+    picture: false,
+    inactive: false,
+};
 
 /// The person the boards show, Ana, with a cloud home and a picture where `picture`.
 fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeImages> {
@@ -130,6 +128,12 @@ struct Stage {
 }
 
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
+    let bar = bar(row, window, cx);
+    preview(div().w_full().child(bar))
+}
+
+/// The title bar that says `row`.
+pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let staged: Entity<Stage> = window.use_keyed_state("title-bar", cx, |window, cx| {
         let shown = Shown::new(|_, _| {}, &[], cx);
         let indicator = BridgeSyncIndicator {
@@ -186,8 +190,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         resizable: true,
         minimizable: true,
     };
-    let bar = stage.bar.element(&stage.buttons, frame, row.inactive, window, cx);
-    preview(div().w_full().child(bar))
+    stage.bar.element(&stage.buttons, frame, row.inactive, window, cx).into_any_element()
 }
 
 /// Types the words the searching row shows into the focused field, then settles.

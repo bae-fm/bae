@@ -154,6 +154,8 @@ mod gpui_list_heading;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
+mod gpui_main_window;
+#[cfg(target_os = "linux")]
 mod gpui_match_code;
 #[cfg(target_os = "linux")]
 mod gpui_menu;
@@ -521,6 +523,7 @@ mod scenes {
             &super::gpui_modal_header::SCENES,
             &super::gpui_menu::SCENES,
             &super::gpui_menu_bar::SCENES,
+            &super::gpui_main_window::SCENES,
             &super::gpui_popover::SCENES,
             &super::gpui_help_tag::SCENES,
             &super::gpui_more_menu::SCENES,
@@ -746,7 +749,9 @@ mod scenes {
             || scene.name.starts_with("gpui.component.find-online.")
         {
             super::gpui_cover_tile::settle
-        } else if scene.name.starts_with("gpui.component.now-playing-bar.") {
+        } else if scene.name.starts_with("gpui.component.now-playing-bar.")
+            || scene.name.starts_with("gpui.component.main-window.")
+        {
             super::gpui_now_playing_bar::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
