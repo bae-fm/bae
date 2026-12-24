@@ -6,17 +6,31 @@ use gpui::TestAppContext;
 use super::Settings;
 
 async fn transfers() -> Settings {
-    let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
+    pane_over(FakeLibrary::new("library-1")).await
+}
+
+/// The Transfers pane over `library`, whose uploads the person paused.
+async fn uploads_paused(mut library: FakeLibrary) -> Settings {
+    library.seed.as_mut().expect("the fake library has a seed").uploads_paused = true;
+    pane_over(library).await
+}
+
+async fn pane_over(library: FakeLibrary) -> Settings {
+    let mut settings = Settings::open(library).await;
     settings.show_page("settings-pane-3");
     settings
+}
+
+/// The arrow and the word the sidebar marks paused transfers with.
+fn badge(settings: &mut Settings) -> Option<String> {
+    settings.texts().into_iter().find(|text| text.ends_with(" Paused"))
 }
 
 #[gpui::test]
 async fn download_pause_shows_only_once_read(_cx: &mut TestAppContext) {
     let library = FakeLibrary::new("library-1");
     library.answer_download_counts(Err(BridgeError::internal("The queue cannot be read yet")));
-    let mut settings = Settings::open(library).await;
-    settings.show_page("settings-pane-3");
+    let mut settings = pane_over(library).await;
     let painted = settings.window.painted_semantics();
     let switches = painted
         .into_iter()
@@ -35,6 +49,7 @@ async fn download_pause_shows_only_once_read(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn pausing_uploads_shows_the_uploads_badge(_cx: &mut TestAppContext) {
     let mut settings = transfers().await;
+    assert_eq!(badge(&mut settings), None);
 
     let budget = WorkBudget::discrete("pausing_uploads_shows_the_uploads_badge")
         .allow_draws(3, "The click's press and release, then core's answer");
@@ -89,22 +104,27 @@ async fn changing_downloads_leaves_the_upload_limit(_cx: &mut TestAppContext) {
 /// The sidebar's arrow names which transfers are paused.
 #[gpui::test]
 async fn what_is_paused_names_its_arrow(_cx: &mut TestAppContext) {
-    let mut settings = transfers().await;
-    let badge = |settings: &mut Settings| {
-        settings.texts().into_iter().find(|text| text.ends_with(" Paused"))
-    };
-    assert_eq!(badge(&mut settings), None);
-
-    settings.window.click("settings-pause-uploads");
-    settings.app.settle().expect("the uploads pause");
+    let mut settings = uploads_paused(FakeLibrary::new("library-1")).await;
     assert_eq!(badge(&mut settings).as_deref(), Some("\u{2191} Paused"));
 
-    settings.window.click("settings-pause-downloads");
-    settings.app.settle().expect("the downloads pause");
+    settings.app.host.libraries[0].answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
+    settings.app.settle().expect("core says the downloads are paused");
     assert_eq!(badge(&mut settings).as_deref(), Some("\u{21C5} Paused"));
+    settings.finish();
+}
 
-    settings.window.click("settings-pause-uploads");
-    settings.app.settle().expect("the uploads go on");
+#[gpui::test]
+async fn resuming_uploads_leaves_the_downloads_badge(_cx: &mut TestAppContext) {
+    let library = FakeLibrary::new("library-1");
+    library.answer_download_counts(Ok(Some(BridgeQueueWait::Paused)));
+    let mut settings = uploads_paused(library).await;
+
+    let budget = WorkBudget::discrete("resuming_uploads_leaves_the_downloads_badge")
+        .allow_draws(3, "The click's press and release, then core's answer");
+    let calls = settings.calls_of(budget, |window| window.click("settings-pause-uploads"));
+    assert_eq!(calls, [RecordedCall::new("set_sync_paused", "false")]);
+    assert!(!settings.switched_on("Pause uploads"));
+    assert!(settings.switched_on("Pause downloads"));
     assert_eq!(badge(&mut settings).as_deref(), Some("\u{2193} Paused"));
     settings.finish();
 }
