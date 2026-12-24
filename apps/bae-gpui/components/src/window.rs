@@ -203,12 +203,12 @@ impl GpuiWindow {
         let WindowFrame::Client { maximized, tiling, resizable, .. } = frame else {
             return body;
         };
-        body.when(frame.rounds_corners(), |body| {
-            body.rounded(ThemeRadius::WINDOW).child(hairline(theme))
-        })
-        .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
-            body.children(resize_handles(tiling))
-        })
+        frame
+            .round(body)
+            .when(frame.rounds_corners(), |body| body.child(hairline(theme)))
+            .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
+                body.children(resize_handles(tiling))
+            })
     }
 
     /// Minimize, Maximize and Close, as `frame` has them, or none where the system draws the
