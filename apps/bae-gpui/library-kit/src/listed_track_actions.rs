@@ -189,15 +189,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
     /// The playlists a track's menu can add to, as the library last answered.
     pub fn playlist_choices(&self, cx: &App) -> TrackPlaylistChoices {
         let projections = self.parts.projections.read(cx);
-        TrackPlaylistChoices {
-            targets: projections.playlist_add_targets().answer().flatten().cloned(),
-            targets_empty: projections.playlist_add_targets_empty().answer().flatten().copied(),
-            can_create: projections
-                .can_create_playlist()
-                .answer()
-                .flatten()
-                .is_some_and(|permission| permission.can_create),
-        }
+        TrackPlaylistChoices::read(
+            projections.playlist_add_targets(),
+            projections.playlist_add_targets_empty(),
+            projections.can_create_playlist(),
+        )
     }
 
     /// Play the release from the track.

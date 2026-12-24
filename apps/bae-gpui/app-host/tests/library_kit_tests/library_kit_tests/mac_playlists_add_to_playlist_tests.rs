@@ -3,7 +3,11 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_album_tracks::{GpuiPlaylistsAddToPlaylist, TrackPlaylistChoices};
-use bae_gpui_bae_kit::{BridgeCountLabel, BridgePlaylistCard, BridgePlaylistCover, BridgeSharing};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, BridgeCanCreatePlaylist, BridgeCountLabel, BridgePlaylistCard,
+    BridgePlaylistCover, BridgeSharing,
+};
+use bae_gpui_bae_kit_services::LibraryProjectionState;
 use bae_gpui_bae_kit_views::MenuEntry;
 use gpui::TestAppContext;
 
@@ -43,28 +47,60 @@ fn items(entry: Option<MenuEntry>) -> Rc<[MenuEntry]> {
     submenu.entries
 }
 
+/// A read that answered `value`.
+fn answered<V>(value: V) -> LibraryProjectionState<V> {
+    let mut read = LibraryProjectionState::default();
+    read.apply(Ok(Some(value)));
+    read
+}
+
+/// A read that failed before it answered.
+fn failed<V>() -> LibraryProjectionState<V> {
+    let mut read = LibraryProjectionState::default();
+    read.apply(Err(DisplayError::new("database is locked".into())));
+    read
+}
+
+fn permission(can_create: bool) -> LibraryProjectionState<BridgeCanCreatePlaylist> {
+    answered(BridgeCanCreatePlaylist { can_create })
+}
+
 #[gpui::test]
 fn offers_nothing_without_playlists_or_a_profile(_cx: &mut TestAppContext) {
     let added = Rc::default();
     let started = Rc::default();
-    let unread = TrackPlaylistChoices { targets: None, targets_empty: None, can_create: true };
+    let unanswered = LibraryProjectionState::default();
+    let unread = TrackPlaylistChoices::read(&unanswered, &answered(true), &permission(true));
     assert!(entry(&unread, &added, &started).is_none());
-    let no_profile = TrackPlaylistChoices {
-        targets: Some(Vec::new()),
-        targets_empty: Some(true),
-        can_create: false,
-    };
+    let no_profile = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(false));
     assert!(entry(&no_profile, &added, &started).is_none());
+}
+
+#[gpui::test]
+fn says_that_a_first_read_failed(_cx: &mut TestAppContext) {
+    let reads = [
+        TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true)),
+        TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true)),
+        TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed()),
+    ];
+    for choices in reads {
+        let items = items(entry(&choices, &Rc::default(), &Rc::default()));
+        let [MenuEntry::Note(words)] = &*items else { panic!("the submenu holds a note alone") };
+        assert_eq!(words.as_ref(), "Could not read your library");
+    }
+    let mut kept = answered(Vec::new());
+    kept.apply(Err(DisplayError::new("database is locked".into())));
+    let choices = TrackPlaylistChoices::read(&kept, &answered(true), &permission(true));
+    assert_eq!(choices, TrackPlaylistChoices::Offered { targets: Vec::new(), targets_empty: true });
 }
 
 #[gpui::test]
 fn lists_the_playlists_then_new(cx: &mut TestAppContext) {
     let added = Rc::<RefCell<Vec<String>>>::default();
     let started = Rc::<RefCell<usize>>::default();
-    let choices = TrackPlaylistChoices {
-        targets: Some(vec![summary("Late night"), summary("Running")]),
-        targets_empty: Some(false),
-        can_create: true,
+    let choices = TrackPlaylistChoices::Offered {
+        targets: vec![summary("Late night"), summary("Running")],
+        targets_empty: false,
     };
     let items = items(entry(&choices, &added, &started));
     assert_eq!(titles(&items), ["Late night", "Running", "-", "New playlist…"]);
@@ -79,11 +115,7 @@ fn lists_the_playlists_then_new(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn offers_new_alone(_cx: &mut TestAppContext) {
-    let choices = TrackPlaylistChoices {
-        targets: Some(Vec::new()),
-        targets_empty: Some(true),
-        can_create: true,
-    };
+    let choices = TrackPlaylistChoices::Offered { targets: Vec::new(), targets_empty: true };
     let items = items(entry(&choices, &Rc::default(), &Rc::default()));
     assert_eq!(titles(&items), ["New playlist…"]);
 }

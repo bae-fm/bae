@@ -17,9 +17,13 @@ extension TrackPlaylistChoices {
         uiStore: UiStore
     ) -> TrackPlaylistChoices {
         TrackPlaylistChoices(
-            targets: projections?.playlistAddTargets.value,
-            targetsEmpty: projections?.playlistAddTargetsEmpty.value,
-            canCreate: projections?.canCreatePlaylist.value == true,
+            offer: projections.map {
+                Offer(
+                    targets: $0.playlistAddTargets,
+                    targetsEmpty: $0.playlistAddTargetsEmpty,
+                    canCreate: $0.canCreatePlaylist
+                )
+            } ?? .notOffered,
             onAdd: { trackIds, playlistId in
                 addToPlaylist(
                     trackIds: trackIds,
@@ -62,6 +66,35 @@ extension TrackPlaylistChoices {
             catch {
                 await uiStore.showError(error)
             }
+        }
+    }
+}
+
+extension TrackPlaylistChoices.Offer {
+    /// What the reads of the person's playlists, of whether they have none and
+    /// of whether they can make one give. A read that fails after it answered
+    /// keeps its last answer.
+    init(
+        targets: LibraryProjectionState<[BridgePlaylistCard]>,
+        targetsEmpty: LibraryProjectionState<Bool>,
+        canCreate: LibraryProjectionState<Bool>
+    ) {
+        func failed<Value>(_ read: LibraryProjectionState<Value>) -> Bool {
+            !read.delivered && read.error != nil
+        }
+        if canCreate.value == false {
+            self = .notOffered
+        }
+        else if canCreate.value == true, let playlists = targets.value,
+            let none = targetsEmpty.value
+        {
+            self = .offered(playlists, targetsEmpty: none)
+        }
+        else if failed(targets) || failed(targetsEmpty) || failed(canCreate) {
+            self = .unread
+        }
+        else {
+            self = .notOffered
         }
     }
 }

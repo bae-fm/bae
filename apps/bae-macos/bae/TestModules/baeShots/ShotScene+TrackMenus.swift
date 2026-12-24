@@ -197,9 +197,7 @@ extension ShotScene {
     /// The playlists a track menu offers to add its track to: none made yet,
     /// so the menu ends in New playlist….
     private static let trackMenuPlaylists = TrackPlaylistChoices(
-        targets: [],
-        targetsEmpty: true,
-        canCreate: true,
+        offer: .offered([], targetsEmpty: true),
         onAdd: { _, _ in },
         onNewPlaylist: { _ in }
     )

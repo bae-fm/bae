@@ -111,9 +111,7 @@ private struct PickedTrackMenu: View {
                     onRate: { _ in },
                     onSetHearted: { _ in },
                     playlists: TrackPlaylistChoices(
-                        targets: [],
-                        targetsEmpty: true,
-                        canCreate: true,
+                        offer: .offered([], targetsEmpty: true),
                         onAdd: { _, _ in },
                         onNewPlaylist: { _ in }
                     )
