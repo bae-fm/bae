@@ -48,7 +48,16 @@ pub use ui_error::{
     CategorizedError, GroupingBlockReason, LookupFailure, UiError, UiErrorCategory, UiErrorClass,
 };
 
-use std::{collections::VecDeque, fmt, sync::Arc, time::Duration};
+use std::{
+    collections::VecDeque,
+    fmt,
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        mpsc::RecvTimeoutError,
+        Arc,
+    },
+    time::Duration,
+};
 
 use coven::{ClockRef, IdSourceRef};
 use reqwest::{
@@ -231,6 +240,10 @@ enum DiagnosticsInner {
         clock: ClockRef,
         /// Minted once, here, per construction — one value for this launch.
         session_id: String,
+        /// How many of the events handed to the worker the intake hasn't
+        /// accepted and the full buffer hasn't dropped, which a flush that
+        /// leaves events behind reports.
+        unsent: Arc<AtomicUsize>,
     },
 }
 
@@ -286,13 +299,15 @@ impl Diagnostics {
         // One session id per construction (per launch), minted from the same
         // injected id source the worker uses for request ids.
         let session_id = ids.new_id().to_string();
-        let worker = DiagnosticsWorker::new(config, clock.clone(), ids, transport, rx);
+        let unsent = Arc::new(AtomicUsize::new(0));
+        let worker =
+            DiagnosticsWorker::new(config, clock.clone(), ids, transport, rx, unsent.clone());
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(DiagnosticsError::BuildRuntime)?;
-        let diagnostics =
-            Self { inner: Arc::new(DiagnosticsInner::Worker { tx, app, clock, session_id }), bugs };
+        let inner = DiagnosticsInner::Worker { tx, app, clock, session_id, unsent };
+        let diagnostics = Self { inner: Arc::new(inner), bugs };
         // Never joined: the worker runs for the life of the process. After a
         // panic, events are dropped with a log line saying the worker stopped.
         diagnostics
@@ -382,7 +397,8 @@ impl Diagnostics {
     /// stopped (normal at shutdown); that is logged at `debug` and the event is
     /// dropped, the same logged bail-out the old tracing layer used.
     pub fn event(&self, event: TelemetryEvent) {
-        let DiagnosticsInner::Worker { tx, app, clock, session_id } = self.inner.as_ref() else {
+        let DiagnosticsInner::Worker { tx, app, clock, session_id, unsent } = self.inner.as_ref()
+        else {
             return;
         };
         let diagnostic = DiagnosticEvent {
@@ -397,11 +413,16 @@ impl Diagnostics {
             fields: event.fields(),
             app: app.clone(),
         };
+        // Counted before the worker can take it, so the worker never counts
+        // out an event this hasn't counted in.
+        unsent.fetch_add(1, Ordering::Relaxed);
         if tx.send(WorkerMessage::Event(diagnostic)).is_err() {
             tracing::debug!("diagnostics event dropped: worker stopped");
         }
     }
 
+    /// Send what is buffered, batch after batch, until none is left or a send
+    /// fails.
     #[expect(
         clippy::map_err_ignore,
         reason = "a closed worker channel says only that the worker stopped"
@@ -411,7 +432,8 @@ impl Diagnostics {
             return Ok(());
         };
         let (reply_tx, reply_rx) = oneshot::channel();
-        tx.send(WorkerMessage::Flush(reply_tx)).map_err(|_| DiagnosticsError::WorkerStopped)?;
+        let reply = Box::new(move |result| reply_tx.send(result).is_ok());
+        tx.send(WorkerMessage::Flush(reply)).map_err(|_| DiagnosticsError::WorkerStopped)?;
         reply_rx.await.map_err(|_| DiagnosticsError::WorkerStopped)?
     }
 
@@ -422,24 +444,32 @@ impl Diagnostics {
         reason = "a closed worker channel says only that the worker stopped"
     )]
     pub fn flush_blocking(&self, timeout: Duration) -> std::io::Result<()> {
-        let DiagnosticsInner::Worker { tx, .. } = self.inner.as_ref() else {
+        let DiagnosticsInner::Worker { tx, unsent, .. } = self.inner.as_ref() else {
             return Ok(());
         };
         let (reply_tx, reply_rx) = std::sync::mpsc::sync_channel(1);
-        tx.send(WorkerMessage::FlushBlocking(reply_tx))
+        let reply = Box::new(move |result| reply_tx.send(result).is_ok());
+        tx.send(WorkerMessage::Flush(reply))
             .map_err(|_| std::io::Error::other(DiagnosticsError::WorkerStopped))?;
-        reply_rx
-            .recv_timeout(timeout)
-            .map_err(std::io::Error::other)?
-            .map_err(std::io::Error::other)
+        let result = match reply_rx.recv_timeout(timeout) {
+            Ok(result) => result,
+            Err(RecvTimeoutError::Timeout) => {
+                Err(DiagnosticsError::unsent(unsent, DiagnosticsError::FlushTimedOut))
+            }
+            Err(RecvTimeoutError::Disconnected) => Err(DiagnosticsError::WorkerStopped),
+        };
+        result.map_err(std::io::Error::other)
     }
 }
+
+/// Answers a flush's caller with its result, and says whether the caller still
+/// waited for it.
+type FlushReply = Box<dyn FnOnce(Result<(), DiagnosticsError>) -> bool + Send>;
 
 enum WorkerMessage {
     Event(DiagnosticEvent),
     SetDeviceId(String),
-    Flush(oneshot::Sender<Result<(), DiagnosticsError>>),
-    FlushBlocking(std::sync::mpsc::SyncSender<Result<(), DiagnosticsError>>),
+    Flush(FlushReply),
 }
 
 struct DiagnosticsWorker {
@@ -454,6 +484,9 @@ struct DiagnosticsWorker {
     /// The stable per-device id, absent until `set_device_id` enriches it. The
     /// worker stamps it onto each event as the event arrives.
     device_id: Option<String>,
+    /// [`DiagnosticsInner::Worker`]'s count, which the worker lowers as the
+    /// intake accepts events and as the full buffer drops them.
+    unsent: Arc<AtomicUsize>,
 }
 
 impl DiagnosticsWorker {
@@ -463,8 +496,10 @@ impl DiagnosticsWorker {
         ids: IdSourceRef,
         transport: Arc<dyn DiagnosticsTransport>,
         rx: mpsc::UnboundedReceiver<WorkerMessage>,
+        unsent: Arc<AtomicUsize>,
     ) -> Self {
-        Self { config, clock, ids, transport, rx, buffered: VecDeque::new(), device_id: None }
+        let buffered = VecDeque::new();
+        Self { config, clock, ids, transport, rx, buffered, device_id: None, unsent }
     }
 
     async fn run(mut self) {
@@ -506,14 +541,8 @@ impl DiagnosticsWorker {
                 }
             }
             WorkerMessage::Flush(reply) => {
-                let result = self.flush_buffer().await;
-                if reply.send(result).is_err() {
-                    tracing::debug!("diagnostics flush receiver dropped");
-                }
-            }
-            WorkerMessage::FlushBlocking(reply) => {
-                let result = self.flush_buffer().await;
-                if reply.send(result).is_err() {
+                let result = self.flush_all().await;
+                if !reply(result) {
                     tracing::debug!("diagnostics flush receiver dropped");
                 }
             }
@@ -523,19 +552,31 @@ impl DiagnosticsWorker {
     fn push(&mut self, event: DiagnosticEvent) {
         if self.buffered.len() == MAX_BUFFERED_EVENTS {
             self.buffered.pop_front();
+            self.unsent.fetch_sub(1, Ordering::Relaxed);
         }
         self.buffered.push_back(event);
     }
 
+    /// Send batch after batch until none is buffered or a send fails.
+    async fn flush_all(&mut self) -> Result<(), DiagnosticsError> {
+        while !self.buffered.is_empty() {
+            if let Err(error) = self.flush_batch().await {
+                return Err(DiagnosticsError::unsent(&self.unsent, error));
+            }
+        }
+        Ok(())
+    }
+
     async fn record_flush_result(&mut self) {
-        if let Err(error) = self.flush_buffer().await {
+        if let Err(error) = self.flush_batch().await {
             // The batch stays buffered for the next flush; the cause says
             // whether the intake, the network or the batch itself refused it.
             tracing::warn!("diagnostics flush failed: {error}");
         }
     }
 
-    async fn flush_buffer(&mut self) -> Result<(), DiagnosticsError> {
+    /// Send the oldest batch, if any event is buffered.
+    async fn flush_batch(&mut self) -> Result<(), DiagnosticsError> {
         if self.buffered.is_empty() {
             return Ok(());
         }
@@ -552,7 +593,10 @@ impl DiagnosticsWorker {
             };
 
         match send_with_retry(self.clock.as_ref(), self.transport.as_ref(), request).await {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                self.unsent.fetch_sub(batch.len(), Ordering::Relaxed);
+                Ok(())
+            }
             Err(e) => {
                 self.restore_front(batch);
                 Err(e)
@@ -563,9 +607,6 @@ impl DiagnosticsWorker {
     fn restore_front(&mut self, mut batch: Vec<DiagnosticEvent>) {
         while let Some(event) = batch.pop() {
             self.buffered.push_front(event);
-        }
-        while self.buffered.len() > MAX_BUFFERED_EVENTS {
-            self.buffered.pop_front();
         }
     }
 }
@@ -631,6 +672,21 @@ pub enum DiagnosticsError {
     Transport(#[source] reqwest::Error),
     #[error("diagnostics intake rejected the batch with HTTP {0}")]
     Status(StatusCode),
+    #[error("diagnostics flush timed out")]
+    FlushTimedOut,
+    /// A flush ended before the intake accepted every event. `cause` is part
+    /// of the text and no `source`, so a cause chain prints it once.
+    #[error(
+        "diagnostics events left unsent: {count}: {}",
+        bae_util::error_text::CauseChain(.cause.as_ref())
+    )]
+    Unsent { count: usize, cause: Box<DiagnosticsError> },
+}
+
+impl DiagnosticsError {
+    fn unsent(count: &AtomicUsize, cause: Self) -> Self {
+        Self::Unsent { count: count.load(Ordering::Relaxed), cause: Box::new(cause) }
+    }
 }
 
 impl fmt::Debug for DiagnosticsError {
@@ -714,7 +770,9 @@ pub fn should_retry(error: &DiagnosticsError) -> bool {
         | DiagnosticsError::InvalidSite(_)
         | DiagnosticsError::InvalidUrl { .. }
         | DiagnosticsError::InvalidHeader(_)
-        | DiagnosticsError::Serialize(_) => false,
+        | DiagnosticsError::Serialize(_)
+        | DiagnosticsError::FlushTimedOut
+        | DiagnosticsError::Unsent { .. } => false,
     }
 }
 

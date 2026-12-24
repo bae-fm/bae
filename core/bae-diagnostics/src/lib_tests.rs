@@ -414,12 +414,130 @@ async fn failed_flush_keeps_events_buffered_for_later_retry() {
             .expect("diagnostics starts");
     diagnostics.event(TelemetryEvent::AppStarted {});
 
-    assert!(matches!(
-        diagnostics.flush().await,
-        Err(DiagnosticsError::Status(StatusCode::BAD_REQUEST))
-    ));
+    let error = diagnostics.flush().await.expect_err("the intake refuses the batch");
+    assert_eq!(
+        error.to_string(),
+        "diagnostics events left unsent: 1: \
+         diagnostics intake rejected the batch with HTTP 400 Bad Request"
+    );
     diagnostics.flush().await.expect("second flush succeeds");
     assert_eq!(transport.requests().len(), 2);
+}
+
+/// More events than two batches carry.
+const BUFFERED: usize = 2 * BATCH_SIZE + 20;
+
+/// The sends the intake refused while [`BUFFERED`] events came in: the worker
+/// tries one at the event that fills a batch and at each one after it.
+const REFUSED_SENDS: usize = BUFFERED - BATCH_SIZE + 1;
+
+/// A sink that buffers [`BUFFERED`] events, because the intake refused each
+/// send the worker tried as they came in. The intake answers the later sends
+/// with `then`.
+fn buffering_after_refused_sends(
+    then: Vec<Result<(), DiagnosticsError>>,
+) -> (Diagnostics, Arc<RecordingTransport>) {
+    let refusals =
+        std::iter::repeat_with(|| Err(DiagnosticsError::Status(StatusCode::BAD_REQUEST)))
+            .take(REFUSED_SENDS);
+    let transport = Arc::new(RecordingTransport::new(refusals.chain(then).collect()));
+    let diagnostics =
+        Diagnostics::with_transport(config(), clock(), ids(), transport.clone(), None)
+            .expect("diagnostics starts");
+    for _ in 0..BUFFERED {
+        diagnostics.event(TelemetryEvent::AppStarted {});
+    }
+    (diagnostics, transport)
+}
+
+/// How many events each send after the refused ones carried.
+fn later_batch_sizes(transport: &RecordingTransport) -> Vec<usize> {
+    transport.requests()[REFUSED_SENDS..]
+        .iter()
+        .map(|request| {
+            serde_json::from_slice::<Vec<DiagnosticEvent>>(&request.body)
+                .expect("request body is a diagnostic-event array")
+                .len()
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_flush_sends_batch_after_batch() {
+    let (diagnostics, transport) = buffering_after_refused_sends(Vec::new());
+
+    diagnostics.flush().await.expect("each batch is accepted");
+
+    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, 20]);
+}
+
+#[test]
+fn a_blocking_flush_sends_batch_after_batch() {
+    let (diagnostics, transport) = buffering_after_refused_sends(Vec::new());
+
+    diagnostics
+        .flush_blocking(bae_util::test_channels::HANG_GUARD)
+        .expect("each batch is accepted");
+
+    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, 20]);
+}
+
+/// The intake accepts the first batch of a flush and refuses the second.
+fn second_batch_refused() -> Vec<Result<(), DiagnosticsError>> {
+    vec![Ok(()), Err(DiagnosticsError::Status(StatusCode::BAD_REQUEST))]
+}
+
+/// What a flush says when [`second_batch_refused`] ends it.
+const LEFT_BY_A_REFUSED_BATCH: &str = "diagnostics events left unsent: 70: \
+     diagnostics intake rejected the batch with HTTP 400 Bad Request";
+
+#[tokio::test]
+async fn a_flush_a_refused_send_ends_says_how_many_stay_unsent() {
+    let (diagnostics, transport) = buffering_after_refused_sends(second_batch_refused());
+
+    let error = diagnostics.flush().await.expect_err("the second batch is refused");
+    assert_eq!(error.to_string(), LEFT_BY_A_REFUSED_BATCH);
+    diagnostics.flush().await.expect("the intake accepts the kept events");
+
+    // The refused batch goes out again, with the events behind it.
+    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, BATCH_SIZE, 20]);
+}
+
+#[test]
+fn a_blocking_flush_a_refused_send_ends_says_how_many_stay_unsent() {
+    let (diagnostics, transport) = buffering_after_refused_sends(second_batch_refused());
+    let flush = || diagnostics.flush_blocking(bae_util::test_channels::HANG_GUARD);
+
+    let error = flush().expect_err("the second batch is refused");
+    assert_eq!(error.to_string(), LEFT_BY_A_REFUSED_BATCH);
+    flush().expect("the intake accepts the kept events");
+
+    assert_eq!(later_batch_sizes(&transport), [BATCH_SIZE, BATCH_SIZE, BATCH_SIZE, 20]);
+}
+
+/// An intake that answers no send.
+struct UnansweringTransport;
+
+#[async_trait::async_trait]
+impl DiagnosticsTransport for UnansweringTransport {
+    async fn send(&self, _request: DatadogRequest) -> Result<(), DiagnosticsError> {
+        std::future::pending().await
+    }
+}
+
+#[test]
+fn a_blocking_flush_that_times_out_says_how_many_stay_unsent() {
+    let diagnostics =
+        Diagnostics::with_transport(config(), clock(), ids(), Arc::new(UnansweringTransport), None)
+            .expect("diagnostics starts");
+    for _ in 0..3 {
+        diagnostics.event(TelemetryEvent::AppStarted {});
+    }
+
+    // The flush can't be answered, so any timeout ends it.
+    let error = diagnostics.flush_blocking(Duration::ZERO).expect_err("the flush times out");
+
+    assert_eq!(error.to_string(), "diagnostics events left unsent: 3: diagnostics flush timed out");
 }
 
 /// A batch that never reached the intake names the refused connection,
