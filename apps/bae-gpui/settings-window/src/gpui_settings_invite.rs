@@ -58,7 +58,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
             .strings
             .clone()
             .update(cx, |strings, cx| GpuiInviteFields::new(storage, strings, theme, window, cx));
-        let first = fields.editors()[0].focus_handle(cx);
+        let first = fields.first_editor().focus_handle(cx);
         if let Some(invoker) = invoker {
             window.focus(&invoker, cx);
         }

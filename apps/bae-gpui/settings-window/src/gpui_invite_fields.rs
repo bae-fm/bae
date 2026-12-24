@@ -110,11 +110,11 @@ impl GpuiInviteFields {
         }
     }
 
-    /// The fields the person types in, whether or not they show.
-    pub fn editors(&self) -> Vec<&Entity<TextEditor>> {
+    /// The first field the person types in, whether or not it shows.
+    pub fn first_editor(&self) -> &Entity<TextEditor> {
         match &self.access {
-            InviteAccessFields::Dropbox(email) | InviteAccessFields::OneDrive(email) => vec![email],
-            InviteAccessFields::S3 { keys, .. } => vec![&keys.access_key, &keys.secret_key],
+            InviteAccessFields::Dropbox(email) | InviteAccessFields::OneDrive(email) => email,
+            InviteAccessFields::S3 { keys, .. } => &keys.access_key,
         }
     }
 
