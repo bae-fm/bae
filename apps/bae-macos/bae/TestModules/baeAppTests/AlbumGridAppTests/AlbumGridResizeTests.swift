@@ -85,7 +85,7 @@ struct AlbumGridResizeTests {
             try await hosted.settle(
                 "the grid to place the slot in \(columns) columns"
             ) {
-                document.viewport?.metrics?.columnCount == columns
+                document.viewport?.metrics.map { Int($0.columns) } == columns
                     && document.builtIds.contains(slot)
             }
         }

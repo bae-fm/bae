@@ -136,7 +136,7 @@ final class AlbumGridSlotView: NSView {
     }
 
     /// Gives the slot's layer the shape, fill and border of the panel's
-    /// frame, and the plain layer of a card, heading or filler without one.
+    /// frame, and the plain layer of a card or heading without one.
     private func shapeLayer() {
         guard let layer else {
             preconditionFailure("a slot's view has no layer")

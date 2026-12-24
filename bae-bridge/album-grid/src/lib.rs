@@ -11,12 +11,16 @@
 uniffi::setup_scaffolding!();
 
 mod anchor;
+mod area;
 mod detail_place;
 #[cfg(any(test, feature = "test-hooks"))]
 mod frame;
 #[cfg(any(test, feature = "test-hooks"))]
 pub mod frame_checks;
+mod laid;
 mod layout;
+mod pass;
+mod rect;
 mod spring;
 
 #[cfg(test)]
@@ -29,19 +33,34 @@ mod detail_place_tests;
 mod frame_checks_tests;
 #[cfg(test)]
 mod layout_tests;
+#[cfg(test)]
+mod pass_tests;
 
 pub use anchor::{
     BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridKeptPlace,
     BridgeAlbumGridSlot,
+};
+pub use area::{
+    BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridSpan, BridgeAlbumGridStand,
 };
 pub use detail_place::{
     bridge_album_grid_detail_place, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
     BridgeAlbumGridPlaced, BridgeAlbumGridPositions, BridgeAlbumGridWindowMark,
 };
 #[cfg(any(test, feature = "test-hooks"))]
-pub use frame::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridFrameRect};
+pub use frame::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
+pub use laid::{
+    BridgeAlbumGridCell, BridgeAlbumGridLaid, BridgeAlbumGridPinned,
+    BridgeAlbumGridPlacedCell, BridgeAlbumGridScrolled,
+};
 pub use layout::{
-    BridgeAlbumGridGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
+    bridge_album_grid_columns, BridgeAlbumGridGroup, BridgeAlbumGridList, BridgeAlbumGridListed,
+    BridgeAlbumGridListedGroup,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
     BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,
 };
+pub use pass::{
+    BridgeAlbumGridMeasures, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridState,
+};
+pub use rect::BridgeAlbumGridRect;
 pub use spring::BridgeAlbumGridSpring;

@@ -31,8 +31,11 @@ extension ShotScene {
         artist: String? = "Mara Quill"
     ) -> ShotScene {
         // The width the album grid gives a tile in the wide column.
-        let width = AlbumGridMetrics(width: wideColumn, fullWidth: false)
-            .cardWidth
+        let width = bridgeAlbumGridColumns(
+            width: wideColumn,
+            fullWidth: false
+        )
+        .cardWidth
         return component(
             id,
             width: wideColumn,

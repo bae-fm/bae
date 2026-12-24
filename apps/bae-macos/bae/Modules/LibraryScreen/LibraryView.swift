@@ -151,7 +151,8 @@ extension LibraryView {
     /// capped column.
     private var libraryHeader: some View {
         HeadingInsetLayout(inset: { width in
-            AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
+            bridgeAlbumGridColumns(width: width, fullWidth: fullWidth)
+                .leadingInset
         }) {
             MacLibraryHeadingContainer(
                 controls: AnyView(headingControls),

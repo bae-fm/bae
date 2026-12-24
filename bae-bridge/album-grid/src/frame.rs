@@ -3,16 +3,9 @@
 
 use std::collections::BTreeMap;
 
-/// A rectangle from the view's top left corner, in logical points.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BridgeAlbumGridFrameRect {
-    pub left: f64,
-    pub top: f64,
-    pub width: f64,
-    pub height: f64,
-}
+use crate::BridgeAlbumGridRect;
 
-impl BridgeAlbumGridFrameRect {
+impl BridgeAlbumGridRect {
     pub fn bottom(self) -> f64 {
         self.top + self.height
     }
@@ -51,7 +44,7 @@ impl BridgeAlbumGridFrameRect {
 /// A card that a frame draws.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BridgeAlbumGridFrameCard {
-    pub rect: BridgeAlbumGridFrameRect,
+    pub rect: BridgeAlbumGridRect,
     /// How opaque the card paints, from 0 to 1.
     pub opacity: f64,
 }
@@ -69,20 +62,20 @@ pub struct BridgeAlbumGridFrame {
     /// card into another order of the list as a list position doesn't.
     pub cards: BTreeMap<String, BridgeAlbumGridFrameCard>,
     /// The open album's detail.
-    pub detail: Option<BridgeAlbumGridFrameRect>,
+    pub detail: Option<BridgeAlbumGridRect>,
     /// The detail that is closing.
-    pub closing: Option<BridgeAlbumGridFrameRect>,
+    pub closing: Option<BridgeAlbumGridRect>,
 }
 
 impl BridgeAlbumGridFrame {
     /// Whether the middle of `rect` is between the view's top and its foot.
-    pub fn shows_middle(&self, rect: BridgeAlbumGridFrameRect) -> bool {
+    pub fn shows_middle(&self, rect: BridgeAlbumGridRect) -> bool {
         (0. ..self.view_height).contains(&rect.middle())
     }
 
     /// Whether any part of `rect` is in the view.
-    pub fn shows(&self, rect: BridgeAlbumGridFrameRect) -> bool {
-        rect.overlaps(BridgeAlbumGridFrameRect {
+    pub fn shows(&self, rect: BridgeAlbumGridRect) -> bool {
+        rect.overlaps(BridgeAlbumGridRect {
             left: 0.,
             top: 0.,
             width: self.view_width,

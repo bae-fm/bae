@@ -19,9 +19,6 @@ use super::{
     GpuiAlbumGrid,
 };
 use crate::{AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest};
-
-/// The space below the last row.
-const BOTTOM_PADDING: f64 = 16.;
 /// The shortest the scroll bar's thumb gets.
 const THUMB_MINIMUM: f64 = 32.;
 
@@ -92,12 +89,8 @@ impl Frame {
         Some(self.listed.card(position, self.cards.get(&position)?))
     }
 
-    pub(super) fn content_height(&self) -> f64 {
-        self.rows.height() + BOTTOM_PADDING
-    }
-
     pub(super) fn max_offset(&self) -> f64 {
-        (self.content_height() - self.height).max(0.)
+        (self.rows.content_height() - self.height).max(0.)
     }
 
     /// The scroll bar's thumb at `offset`, as its top and height, when the
@@ -107,8 +100,9 @@ impl Frame {
         if max <= 0. {
             return None;
         }
-        let height =
-            (self.height * self.height / self.content_height()).max(THUMB_MINIMUM).min(self.height);
+        let height = (self.height * self.height / self.rows.content_height())
+            .max(THUMB_MINIMUM)
+            .min(self.height);
         Some((offset / max * (self.height - height), height))
     }
 
@@ -431,7 +425,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if self.frame.is_none() {
             // The list reads the rows that fit before it has answered at all.
             let card = metrics.card_width + cards::row_heights().card_text + ALBUM_GRID_ROW_GAP;
-            let fit = metrics.columns * ((height / card).ceil() as usize + 1);
+            let fit = metrics.columns as usize * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
             return None;
         }

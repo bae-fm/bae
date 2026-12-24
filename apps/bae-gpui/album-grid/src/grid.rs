@@ -324,7 +324,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// over.
     #[cfg(feature = "test-utils")]
     pub fn scroll_place(&self) -> Option<(f64, f64)> {
-        Some((self.offset, self.frame.as_ref()?.content_height()))
+        Some((self.offset, self.frame.as_ref()?.rows.content_height()))
     }
 
     fn redraw_words(&mut self, cx: &mut Context<Self>) {

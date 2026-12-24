@@ -116,13 +116,16 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
         let shown = details.shown
-        let cards = [shown.drawn?.card, shown.open?.card].compactMap { $0 }
         let delivered = list.delivered
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
             input: AlbumGridInput(
-                layout: cells(of: delivered, with: cards),
+                model: models(),
+                // The grid reads the list here, as it draws, so it draws its
+                // slots again when the next delivery arrives.
+                idAt: { delivered?.row(at: $0)?.id },
+                drawnCard: shown.drawn?.card,
                 opening: opening(of: shown),
                 fullWidth: fullWidth,
                 heading: heading,
@@ -500,31 +503,24 @@ extension MacAlbumGrid {
         }
     }
 
-    /// The grid's slots at any column count, each album read from the rows
-    /// the list's view delivered last. The grid reads the list here, as it
-    /// draws, so it draws its slots again when the next delivery arrives;
-    /// the grid's AppKit view picks the column count.
-    private func cells(
-        of delivered: ListViewDelivery<BridgeAlbumAppearance>?,
-        with opens: [AlbumGridOpenCard]
-    ) -> (_ columnCount: Int) -> AlbumGridLayout {
+    /// The list's model at any columns; the grid's AppKit view picks the
+    /// column count.
+    private func models()
+        -> (_ metrics: BridgeAlbumGridMetrics) -> AlbumGridModel
+    {
         let totalCount = list.positionCount
         let grouping = drawn.grouping
-        let shapes = held.shapes
-        return { columnCount in
-            AlbumGridLayout(
-                shape: shapes.shape(
-                    totalCount: totalCount,
-                    grouping: grouping,
-                    columnCount: columnCount
-                ),
-                idAt: { delivered?.row(at: $0)?.id },
-                opens: opens
+        let models = held.models
+        return { metrics in
+            models.model(
+                totalCount: totalCount,
+                grouping: grouping,
+                metrics: metrics
             )
         }
     }
 
-    /// What the slot of a heading's, a filler's or the detail's `cell` shows.
+    /// What the slot of a heading's or the detail's `cell` shows.
     private func slotContent(
         _ cell: AlbumGridCell,
         opening: AlbumGridState.Page?,
@@ -555,7 +551,7 @@ extension MacAlbumGrid {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 )
             }
-        case .album, .placeholder, .filler, .sectionFiller:
+        case .album, .placeholder:
             return nil
         }
     }
@@ -802,13 +798,12 @@ extension MacAlbumGrid {
     /// The open detail has changed height since the grid placed it.
     private func detailReported(_ albumId: String, height: CGFloat) {
         guard height > 0, uiStore.selectedAlbumId == albumId,
-            let layout = viewport.layout,
-            let index = layout.index(of: .detail(albumId: albumId)),
-            let key = layout.detailKey(atSlot: index),
-            let laid = viewport.heights.details[key], height != laid
+            let detail = viewport.drawn?.names.detail,
+            detail.albumId == albumId,
+            let laid = viewport.heights.details[detail.key], height != laid
         else { return }
         viewport.animated(.own, armed: true) {
-            viewport.heights.details[key] = height
+            viewport.heights.details[detail.key] = height
         }
     }
 

@@ -21,58 +21,45 @@ struct AlbumGridSpringStart {
 
     /// Where `slot` stood when the change began, in the document as the
     /// pass leaves it; nil when the old rows held no such slot.
-    func place(of slot: AlbumGridRows.Slot) throws(AlbumGridRowsMiss)
-        -> CGRect?
-    {
-        try old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
+    func place(of slot: AlbumGridPlacedCell) -> CGRect? {
+        old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
     }
 
     /// How far the change moves the row that the detail of the album
-    /// `albumId` stood under: its last slot that is no filler, the slot
-    /// before the fillers that end the row in the old rows, from where it
-    /// stood to where the new rows put it; nil when the old rows hold no
-    /// such slot, or the new rows put it out of reach. Throws when the old
-    /// rows hold no frame for that slot.
-    func moveOfRow(aboveDetailOf albumId: String) throws(AlbumGridRowsMiss)
-        -> CGFloat?
-    {
-        guard let layout = old.layout, let rows = old.rows,
-            let metrics = old.metrics,
-            var above = layout.index(of: .detail(albumId: albumId))
+    /// `albumId` stood under: its last card, from where it stood to where the
+    /// new rows put it; nil when the old rows had no such detail, or the new
+    /// rows put the card out of reach.
+    func moveOfRow(aboveDetailOf albumId: String) -> CGFloat? {
+        guard let drawn = old.drawn, drawn.names.detail?.albumId == albumId,
+            let card = drawn.laid.cardAboveDetail(),
+            let now = ends[
+                drawn.names.id(
+                    of: drawn.names.cell(.card(position: card))
+                )
+            ],
+            let was = drawn.frame(of: .card(position: card))
         else { return nil }
-        above -= 1
-        while above >= 0, case .filler = layout[above] {
-            above -= 1
-        }
-        guard above >= 0, let now = ends[layout[above].id] else { return nil }
-        let was = try old.frame(
-            ofSlot: above,
-            of: rows,
-            layout: layout,
-            metrics: metrics
-        )
-        return now.minY - was.minY - scrolled
+        return now.minY - was.inDocument.minY - scrolled
     }
 }
 
 extension AlbumGridDocumentView {
-    /// Where `rows` put each slot near the span `placed` builds, in the
-    /// document.
-    func ends(
-        of rows: AlbumGridRows,
-        fit: AlbumGridFit,
-        near placed: AlbumGridPlaced
-    ) -> [AlbumGridCell.Identity: CGRect] {
-        let span = placed.builtSpan
-        let reach = span.upperBound - span.lowerBound
-        let near = rows.slots(
-            of: fit.layout,
-            in: (span.lowerBound - reach)...(span.upperBound + reach)
+    /// Where `drawn` puts each slot near the span the grid builds, `span`,
+    /// in the document.
+    func ends(of drawn: AlbumGridDrawn, near span: BridgeAlbumGridSpan)
+        -> [AlbumGridCell.Identity: CGRect]
+    {
+        let reach = span.bottom - span.top
+        let near = drawn.named(
+            drawn.laid.cells(
+                span: BridgeAlbumGridSpan(
+                    top: span.top - reach,
+                    bottom: span.bottom + reach
+                )
+            )
         )
         return Dictionary(
-            near.map { slot in
-                (slot.id, fit.metrics.documentFrame(slot.frame))
-            },
+            near.map { ($0.id, $0.frame.inDocument) },
             uniquingKeysWith: { first, _ in first }
         )
     }
@@ -138,17 +125,14 @@ extension AlbumGridDocumentView {
     /// motion's springs; else at once.
     func place(
         _ built: AlbumGridBuiltSlot,
-        _ slot: AlbumGridRows.Slot,
+        _ slot: AlbumGridPlacedCell,
         at to: CGRect,
         isNew: Bool
     ) {
         if var start {
-            let before = reportingMiss { () throws(AlbumGridRowsMiss) in
-                try start.place(of: slot)
-            }
             if let from = AlbumGridMotion.start(
                 of: slot.id,
-                before: before,
+                before: start.place(of: slot),
                 to: to
             ) {
                 start.moves += springMoves(
@@ -163,9 +147,7 @@ extension AlbumGridDocumentView {
             }
         }
         else if isNew, let running = springs.last,
-            let from = reportingMiss({ () throws(AlbumGridRowsMiss) in
-                try running.place(of: slot)
-            })
+            let from = running.place(of: slot)
         {
             for move in springMoves(
                 of: built,
@@ -219,9 +201,7 @@ extension AlbumGridDocumentView {
                 AlbumGridMotion.collapsed(from)
                     .offsetBy(
                         dx: 0,
-                        dy: reportingMiss { () throws(AlbumGridRowsMiss) in
-                            try start.moveOfRow(aboveDetailOf: albumId)
-                        } ?? 0
+                        dy: start.moveOfRow(aboveDetailOf: albumId) ?? 0
                     ),
                 0
             )
@@ -301,24 +281,6 @@ extension AlbumGridDocumentView {
                         )
                 }
             }
-        }
-    }
-
-    /// The place `lookup` finds in the old rows, or nil when they hold
-    /// none; a layout and rows that disagree are a bug of the grid's, which
-    /// it reports, and the slot then moves from no old place.
-    func reportingMiss<Place>(
-        _ lookup: () throws(AlbumGridRowsMiss) -> Place?
-    ) -> Place? {
-        do {
-            return try lookup()
-        }
-        catch {
-            reportBug(
-                operation: "place a slot where it stood",
-                detail: "\(error)"
-            )
-            return nil
         }
     }
 

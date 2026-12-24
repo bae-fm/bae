@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The view the grid built for one slot: an album's tile, which draws in
-/// AppKit, or the hosted SwiftUI view of a heading, a filler or the detail.
+/// AppKit, or the hosted SwiftUI view of a heading or the detail.
 /// A placeholder gets no view: it draws nothing.
 enum AlbumGridBuiltSlot {
     case card(MacAlbumTile, albumId: String)

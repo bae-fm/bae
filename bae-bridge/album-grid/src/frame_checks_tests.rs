@@ -4,11 +4,11 @@ use crate::{
         detail_moves_its_height, detail_shrinks, detail_stays, held_card_stays,
         regroup_shows_one_grid, rest_moves_nothing, rows_follow_detail, scroll_inside_content,
     },
-    BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridFrameRect,
+    BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
 };
 
-fn rect(left: f64, top: f64, width: f64, height: f64) -> BridgeAlbumGridFrameRect {
-    BridgeAlbumGridFrameRect { left, top, width, height }
+fn rect(left: f64, top: f64, width: f64, height: f64) -> BridgeAlbumGridRect {
+    BridgeAlbumGridRect { left, top, width, height }
 }
 
 /// A frame of an 800 by 600 view that draws the `cards`, each a 200 point

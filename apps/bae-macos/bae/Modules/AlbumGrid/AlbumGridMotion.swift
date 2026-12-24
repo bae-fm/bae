@@ -51,9 +51,7 @@ enum AlbumGridMotion {
 /// rows: the rows and slots as they stood.
 struct AlbumGridPendingMotion {
     let kind: AlbumGridMotion.Kind
-    let rows: AlbumGridRows?
-    let layout: AlbumGridLayout?
-    let metrics: AlbumGridMetrics?
+    let drawn: AlbumGridDrawn?
     /// The scroll offset, and the part of the document the scroll view
     /// showed.
     let offset: CGFloat

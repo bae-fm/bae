@@ -21,7 +21,7 @@ impl KeptSlot {
         detail: Option<&AlbumCard>,
     ) -> Self {
         let card = match at.slot {
-            BridgeAlbumGridSlot::Card(position) => card_at(position),
+            BridgeAlbumGridSlot::Card(position) => card_at(position as usize),
             BridgeAlbumGridSlot::Detail(_) => {
                 Some(detail.expect("a detail on top has its card").clone())
             }
@@ -32,7 +32,7 @@ impl KeptSlot {
     /// The list position of the card under the detail this slot is.
     pub(super) fn detail_card_position(&self) -> Option<usize> {
         match self.at.slot {
-            BridgeAlbumGridSlot::Detail(position) => Some(position),
+            BridgeAlbumGridSlot::Detail(position) => Some(position as usize),
             BridgeAlbumGridSlot::Card(_) => None,
         }
     }

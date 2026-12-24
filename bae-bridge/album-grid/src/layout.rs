@@ -1,17 +1,25 @@
-use std::{ops::Range, rc::Rc};
+use std::{ops::Range, sync::Arc};
 
 /// The space between rows and between the cards of a row.
 pub const ALBUM_GRID_ROW_GAP: f64 = 32.;
 /// The space beside the rows, and between a card and the detail under it.
 pub(crate) const SIDE_INSET: f64 = 16.;
+/// The space under the last row.
+const BOTTOM_PADDING: f64 = 16.;
 
 /// Horizontal destinations at the available width, in logical points.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridMetrics {
     pub row_left: f64,
     pub row_width: f64,
-    pub columns: usize,
+    pub columns: u32,
     pub card_width: f64,
+}
+
+/// The columns of a view `width` wide, its scroll bar left out.
+#[uniffi::export]
+pub fn bridge_album_grid_columns(width: f64, full_width: bool) -> BridgeAlbumGridMetrics {
+    BridgeAlbumGridMetrics::new(width, full_width)
 }
 
 impl BridgeAlbumGridMetrics {
@@ -24,7 +32,7 @@ impl BridgeAlbumGridMetrics {
         Self {
             row_left: (width - content_width) / 2. + SIDE_INSET,
             row_width,
-            columns,
+            columns: columns as u32,
             card_width: (row_width - (columns - 1) as f64 * ALBUM_GRID_ROW_GAP) / columns as f64,
         }
     }
@@ -47,7 +55,7 @@ impl BridgeAlbumGridMetrics {
 }
 
 /// The measured height beyond the card width and the height of an artist heading.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridRowHeights {
     pub card_text: f64,
     pub card_text_without_artists: f64,
@@ -84,26 +92,86 @@ pub struct BridgeAlbumGridGroup<'a> {
     pub artist_lines: &'a [bool],
 }
 
-/// The destination rows of one layout. The flat grid uses arithmetic indexing.
-/// Grouped rows use section starts and the indexes of rows with artist credits.
-#[derive(Clone)]
-pub struct BridgeAlbumGridRows {
-    base: Rc<BaseRows>,
-    detail: Option<DetailRow>,
+/// An artist's group as an app in another language hands it over, which owns
+/// its artist lines.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumGridListedGroup {
+    pub first_position: u64,
+    pub album_count: u64,
+    /// Whether each of the group's cards shows an artist line, in their order.
+    pub artist_lines: Vec<bool>,
 }
 
-struct BaseRows {
-    metrics: BridgeAlbumGridMetrics,
-    heights: BridgeAlbumGridRowHeights,
+impl BridgeAlbumGridListedGroup {
+    fn group(&self) -> BridgeAlbumGridGroup<'_> {
+        BridgeAlbumGridGroup {
+            first_position: self.first_position,
+            album_count: self.album_count,
+            artist_lines: &self.artist_lines,
+        }
+    }
+}
+
+/// The list as the rows arrange it.
+#[derive(uniffi::Enum)]
+pub enum BridgeAlbumGridListed {
+    /// Every card in one group, where every card shows an artist line or none
+    /// does.
+    Flat { positions: u64, shows_artist_line: bool },
+    /// A group for each artist, none until the groups have arrived.
+    Grouped { groups: Vec<BridgeAlbumGridListedGroup> },
+}
+
+/// Which row each card of a list stands in at one column count. The flat grid
+/// uses arithmetic indexing. Grouped rows use section starts and the indexes of
+/// rows with artist credits. Making one goes over the whole list, so an app
+/// keeps it while the list and the columns stay.
+#[derive(Clone, PartialEq, uniffi::Object)]
+pub struct BridgeAlbumGridList {
+    columns: usize,
+    /// The rows, headings included.
     count: usize,
     order: GridOrder,
 }
 
-enum GridOrder {
-    Flat { positions: usize, shows_artist_line: bool },
-    Grouped(Rc<[SectionRows]>),
+/// The destination rows of one layout.
+#[derive(Clone, PartialEq)]
+pub struct BridgeAlbumGridRows {
+    base: Arc<BaseRows>,
+    detail: Option<DetailRow>,
 }
 
+#[derive(PartialEq)]
+struct BaseRows {
+    metrics: BridgeAlbumGridMetrics,
+    heights: BridgeAlbumGridRowHeights,
+    list: BridgeAlbumGridList,
+}
+
+#[derive(Clone)]
+enum GridOrder {
+    Flat { positions: usize, shows_artist_line: bool },
+    Grouped(Arc<[SectionRows]>),
+}
+
+impl PartialEq for GridOrder {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (
+                Self::Flat { positions, shows_artist_line },
+                Self::Flat { positions: other_positions, shows_artist_line: other_line },
+            ) => positions == other_positions && shows_artist_line == other_line,
+            // The rows made from one list share its groups, which compare at
+            // once.
+            (Self::Grouped(sections), Self::Grouped(others)) => {
+                Arc::ptr_eq(sections, others) || sections == others
+            }
+            (Self::Flat { .. }, Self::Grouped(_)) | (Self::Grouped(_), Self::Flat { .. }) => false,
+        }
+    }
+}
+
+#[derive(PartialEq)]
 struct SectionRows {
     positions: Range<usize>,
     first_row: usize,
@@ -114,12 +182,107 @@ struct SectionRows {
     rows_with_artist_line: Vec<usize>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct DetailRow {
     row: usize,
     position: usize,
     top: f64,
     height: f64,
+}
+
+impl BridgeAlbumGridList {
+    fn flat(columns: usize, positions: usize, shows_artist_line: bool) -> Self {
+        Self {
+            columns,
+            count: positions.div_ceil(columns),
+            order: GridOrder::Flat { positions, shows_artist_line },
+        }
+    }
+
+    fn grouped<'a>(
+        columns: usize,
+        groups: impl IntoIterator<Item = BridgeAlbumGridGroup<'a>>,
+    ) -> Self {
+        let mut count = 0;
+        let mut card_rows_before = 0;
+        let mut tall_rows_before = 0;
+        let sections = groups
+            .into_iter()
+            .map(|group| {
+                let first = group.first_position as usize;
+                let album_count = group.album_count as usize;
+                let card_rows = album_count.div_ceil(columns);
+                let rows_with_artist_line: Vec<_> = group
+                    .artist_lines
+                    .chunks(columns)
+                    .enumerate()
+                    .filter_map(|(row, lines)| lines.contains(&true).then_some(row))
+                    .collect();
+                let occupied = SectionRows {
+                    positions: first..first + album_count,
+                    first_row: count,
+                    card_rows_before,
+                    tall_rows_before,
+                    rows_with_artist_line,
+                };
+                count += 1 + card_rows;
+                card_rows_before += card_rows;
+                tall_rows_before += occupied.rows_with_artist_line.len();
+                occupied
+            })
+            .collect();
+        Self { columns, count, order: GridOrder::Grouped(sections) }
+    }
+
+    /// The list's rows at `metrics`, whose column count is the list's, with no
+    /// pass over the list and no detail.
+    pub(crate) fn rows(
+        &self,
+        metrics: BridgeAlbumGridMetrics,
+        heights: BridgeAlbumGridRowHeights,
+    ) -> BridgeAlbumGridRows {
+        assert_eq!(metrics.columns as usize, self.columns, "the metrics are of other columns");
+        let base = BaseRows { metrics, heights, list: self.clone() };
+        BridgeAlbumGridRows { base: Arc::new(base), detail: None }
+    }
+
+    /// The row of the card at `position`, among the rows with no detail.
+    fn row_for_position(&self, position: usize) -> Option<usize> {
+        match &self.order {
+            GridOrder::Flat { positions, .. } => {
+                (position < *positions).then_some(position / self.columns)
+            }
+            GridOrder::Grouped(sections) => {
+                let index = sections.partition_point(|section| section.positions.end <= position);
+                let section = sections.get(index)?;
+                section.positions.contains(&position).then(|| {
+                    section.first_row + 1 + (position - section.positions.start) / self.columns
+                })
+            }
+        }
+    }
+}
+
+#[uniffi::export]
+impl BridgeAlbumGridList {
+    #[uniffi::constructor]
+    pub fn new(listed: BridgeAlbumGridListed, metrics: BridgeAlbumGridMetrics) -> Arc<Self> {
+        let columns = metrics.columns as usize;
+        Arc::new(match listed {
+            BridgeAlbumGridListed::Flat { positions, shows_artist_line } => {
+                Self::flat(columns, positions as usize, shows_artist_line)
+            }
+            BridgeAlbumGridListed::Grouped { groups } => {
+                Self::grouped(columns, groups.iter().map(BridgeAlbumGridListedGroup::group))
+            }
+        })
+    }
+
+    /// Whether the cards at the two positions stand in one row.
+    pub fn shares_row(&self, first: u64, second: u64) -> bool {
+        let row = self.row_for_position(first as usize);
+        row.is_some() && row == self.row_for_position(second as usize)
+    }
 }
 
 impl BaseRows {
@@ -140,13 +303,14 @@ impl BaseRows {
     }
 
     fn row(&self, index: usize) -> BridgeAlbumGridPlacedRow {
-        match &self.order {
+        let columns = self.list.columns;
+        match &self.list.order {
             GridOrder::Flat { positions, shows_artist_line } => {
                 let height = self.card_height(*shows_artist_line);
-                let first = index * self.metrics.columns;
+                let first = index * columns;
                 BridgeAlbumGridPlacedRow {
                     kind: BridgeAlbumGridRow::Cards {
-                        positions: first..(first + self.metrics.columns).min(*positions),
+                        positions: first..(first + columns).min(*positions),
                         section: None,
                         shows_artist_line: *shows_artist_line,
                     },
@@ -171,11 +335,11 @@ impl BaseRows {
                     section.rows_with_artist_line.partition_point(|row| *row < card_row);
                 let shows_artist_line =
                     section.rows_with_artist_line.get(preceding_tall) == Some(&card_row);
-                let first = section.positions.start + card_row * self.metrics.columns;
+                let first = section.positions.start + card_row * columns;
                 let extra = self.heights.card_text - self.heights.card_text_without_artists;
                 BridgeAlbumGridPlacedRow {
                     kind: BridgeAlbumGridRow::Cards {
-                        positions: first..(first + self.metrics.columns).min(section.positions.end),
+                        positions: first..(first + columns).min(section.positions.end),
                         section: Some(section_index),
                         shows_artist_line,
                     },
@@ -189,23 +353,6 @@ impl BaseRows {
             }
         }
     }
-
-    fn row_for_position(&self, position: usize) -> Option<usize> {
-        let columns = self.metrics.columns;
-        match &self.order {
-            GridOrder::Flat { positions, .. } => {
-                (position < *positions).then_some(position / columns)
-            }
-            GridOrder::Grouped(sections) => {
-                let index = sections.partition_point(|section| section.positions.end <= position);
-                let section = sections.get(index)?;
-                section
-                    .positions
-                    .contains(&position)
-                    .then(|| section.first_row + 1 + (position - section.positions.start) / columns)
-            }
-        }
-    }
 }
 
 impl BridgeAlbumGridRows {
@@ -215,15 +362,8 @@ impl BridgeAlbumGridRows {
         positions: usize,
         shows_artist_line: bool,
     ) -> Self {
-        Self {
-            base: Rc::new(BaseRows {
-                metrics,
-                heights,
-                count: positions.div_ceil(metrics.columns),
-                order: GridOrder::Flat { positions, shows_artist_line },
-            }),
-            detail: None,
-        }
+        BridgeAlbumGridList::flat(metrics.columns as usize, positions, shows_artist_line)
+            .rows(metrics, heights)
     }
 
     pub fn grouped<'a>(
@@ -231,80 +371,38 @@ impl BridgeAlbumGridRows {
         heights: BridgeAlbumGridRowHeights,
         groups: impl IntoIterator<Item = BridgeAlbumGridGroup<'a>>,
     ) -> Self {
-        let mut count = 0;
-        let mut card_rows_before = 0;
-        let mut tall_rows_before = 0;
-        let sections = groups
-            .into_iter()
-            .map(|group| {
-                let first = group.first_position as usize;
-                let album_count = group.album_count as usize;
-                let card_rows = album_count.div_ceil(metrics.columns);
-                let rows_with_artist_line: Vec<_> = group
-                    .artist_lines
-                    .chunks(metrics.columns)
-                    .enumerate()
-                    .filter_map(|(row, lines)| lines.contains(&true).then_some(row))
-                    .collect();
-                let occupied = SectionRows {
-                    positions: first..first + album_count,
-                    first_row: count,
-                    card_rows_before,
-                    tall_rows_before,
-                    rows_with_artist_line,
-                };
-                count += 1 + card_rows;
-                card_rows_before += card_rows;
-                tall_rows_before += occupied.rows_with_artist_line.len();
-                occupied
-            })
-            .collect();
-        Self {
-            base: Rc::new(BaseRows {
-                metrics,
-                heights,
-                count,
-                order: GridOrder::Grouped(sections),
-            }),
-            detail: None,
-        }
+        BridgeAlbumGridList::grouped(metrics.columns as usize, groups).rows(metrics, heights)
     }
 
     /// The same rows at another width, with no pass over the list and no
     /// detail: none when that width has other columns, which place the cards
     /// in other rows.
     pub fn resized(&self, metrics: BridgeAlbumGridMetrics) -> Option<Self> {
-        if metrics.columns != self.base.metrics.columns {
-            return None;
-        }
-        let order = match &self.base.order {
-            GridOrder::Flat { positions, shows_artist_line } => {
-                GridOrder::Flat { positions: *positions, shows_artist_line: *shows_artist_line }
-            }
-            GridOrder::Grouped(sections) => GridOrder::Grouped(sections.clone()),
-        };
-        Some(Self {
-            base: Rc::new(BaseRows {
-                metrics,
-                heights: self.base.heights,
-                count: self.base.count,
-                order,
-            }),
-            detail: None,
-        })
+        (metrics.columns == self.base.metrics.columns)
+            .then(|| self.base.list.rows(metrics, self.base.heights))
     }
 
     /// The heading row of the artist group `section`.
     pub fn heading(&self, section: usize) -> Option<BridgeAlbumGridPlacedRow> {
-        let GridOrder::Grouped(sections) = &self.base.order else { return None };
+        self.row(self.heading_index(section)?)
+    }
+
+    /// The index of the heading row of the artist group `section`.
+    pub(crate) fn heading_index(&self, section: usize) -> Option<usize> {
+        let GridOrder::Grouped(sections) = &self.base.list.order else { return None };
         let first = sections.get(section)?.first_row;
         let after_detail = self.detail.as_ref().is_some_and(|detail| detail.row <= first);
-        self.row(first + usize::from(after_detail))
+        Some(first + usize::from(after_detail))
+    }
+
+    /// The index of the open album's detail row, when these rows have one.
+    pub(crate) fn detail_index(&self) -> Option<usize> {
+        self.detail.as_ref().map(|detail| detail.row)
     }
 
     /// How many artist headings start above `offset`.
     pub fn headings_above(&self, offset: f64) -> usize {
-        let GridOrder::Grouped(sections) = &self.base.order else { return 0 };
+        let GridOrder::Grouped(sections) = &self.base.list.order else { return 0 };
         partition_point(sections.len(), |section| {
             self.heading(section).is_some_and(|row| row.top < offset)
         })
@@ -315,7 +413,7 @@ impl BridgeAlbumGridRows {
     /// than zero, or with none.
     pub fn with_detail(&self, detail: Option<(usize, f64)>) -> Self {
         let detail = detail.and_then(|(position, height)| {
-            let row = self.base.row_for_position(position)?;
+            let row = self.base.list.row_for_position(position)?;
             let top = self.base.row(row).detail_top();
             Some(DetailRow { row: row + 1, position, top, height })
         });
@@ -332,11 +430,11 @@ impl BridgeAlbumGridRows {
     }
 
     pub fn len(&self) -> usize {
-        self.base.count + usize::from(self.detail.is_some())
+        self.base.list.count + usize::from(self.detail.is_some())
     }
 
     pub fn is_empty(&self) -> bool {
-        self.base.count == 0
+        self.base.list.count == 0
     }
 
     pub fn height(&self) -> f64 {
@@ -347,18 +445,23 @@ impl BridgeAlbumGridRows {
         last.top + last.height
     }
 
+    /// The height of the rows with the space under them.
+    pub fn content_height(&self) -> f64 {
+        self.height() + BOTTOM_PADDING
+    }
+
     pub fn row(&self, index: usize) -> Option<BridgeAlbumGridPlacedRow> {
         (index < self.len()).then(|| self.placed_row(index))
     }
 
     pub fn row_for_position(&self, position: usize) -> Option<usize> {
-        let index = self.base.row_for_position(position)?;
+        let index = self.base.list.row_for_position(position)?;
         Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
     }
 
     /// How many list positions the rows have a card at.
     pub fn position_count(&self) -> usize {
-        match &self.base.order {
+        match &self.base.list.order {
             GridOrder::Flat { positions, .. } => *positions,
             GridOrder::Grouped(sections) => {
                 sections.last().map_or(0, |section| section.positions.end)

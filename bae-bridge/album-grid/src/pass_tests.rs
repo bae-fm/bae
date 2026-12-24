@@ -1,0 +1,206 @@
+use crate::{
+    layout_tests::{HEIGHTS, PITCH},
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCell, BridgeAlbumGridRect,
+    BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridListedGroup, BridgeAlbumGridMeasures, BridgeAlbumGridMetrics,
+    BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridReach,
+    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
+};
+
+/// An area that shows 700 points of the rows, under no heading.
+const AREA: BridgeAlbumGridArea = BridgeAlbumGridArea {
+    height: 700.,
+    open_heading: 0.,
+    collapsed_heading: 0.,
+    collapse_track: 64.,
+    scale: None,
+};
+
+/// Under a heading 100 points tall, which collapses to 50.
+const HEADING_AREA: BridgeAlbumGridArea = BridgeAlbumGridArea {
+    height: 750.,
+    open_heading: 100.,
+    collapsed_heading: 50.,
+    collapse_track: 64.,
+    scale: Some(2.),
+};
+
+const REACH: BridgeAlbumGridReach = BridgeAlbumGridReach { step: 0.5, above: 0.75, below: 2.25 };
+
+fn measures(detail: Option<(u64, f64)>, area: BridgeAlbumGridArea) -> BridgeAlbumGridMeasures {
+    BridgeAlbumGridMeasures {
+        metrics: BridgeAlbumGridMetrics::new(1000., false),
+        heights: HEIGHTS,
+        detail: detail.map(|(position, height)| BridgeAlbumGridOpenDetail { position, height }),
+        area,
+        reach: REACH,
+    }
+}
+
+fn group(first_position: u64, artist_lines: Vec<bool>) -> BridgeAlbumGridListedGroup {
+    let album_count = artist_lines.len() as u64;
+    BridgeAlbumGridListedGroup { first_position, album_count, artist_lines }
+}
+
+fn at_rest(offset: f64) -> BridgeAlbumGridState {
+    BridgeAlbumGridState { anchor: None, takes_row_start: false, offset }
+}
+
+fn flat(positions: u64) -> std::sync::Arc<BridgeAlbumGridList> {
+    let listed = BridgeAlbumGridListed::Flat { positions, shows_artist_line: true };
+    BridgeAlbumGridList::new(listed, BridgeAlbumGridMetrics::new(1000., false))
+}
+
+/// Twenty rows of four cards.
+fn twenty_rows(
+    detail: Option<(u64, f64)>,
+    area: BridgeAlbumGridArea,
+    state: BridgeAlbumGridState,
+) -> BridgeAlbumGridPass {
+    flat(80).pass(measures(detail, area), state)
+}
+
+fn card(position: u64) -> BridgeAlbumGridCell {
+    BridgeAlbumGridCell::Card { position }
+}
+
+#[test]
+fn a_pass_stands_at_the_anchor_and_at_the_offset() {
+    let anchor = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(12), delta: 10. };
+    let state = BridgeAlbumGridState { anchor: Some(anchor), takes_row_start: false, offset: 0. };
+    let pass = twenty_rows(None, AREA, state);
+    assert_eq!(pass.anchored.offset, 3. * PITCH + 10.);
+    assert_eq!(pass.resting.offset, 0.);
+    assert_eq!(pass.anchor, Some(anchor));
+}
+
+#[test]
+fn an_anchor_that_takes_the_row_start_moves_to_its_first_card() {
+    let anchor = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(6), delta: 10. };
+    let state = BridgeAlbumGridState { anchor: Some(anchor), takes_row_start: true, offset: 0. };
+    let pass = twenty_rows(None, AREA, state);
+    let first = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(4), delta: 10. };
+    assert_eq!(pass.anchor, Some(first));
+}
+
+#[test]
+fn the_heading_collapses_with_the_first_points_of_scroll() {
+    let stand = |offset| twenty_rows(None, HEADING_AREA, at_rest(offset)).resting;
+    assert_eq!(stand(-5.).offset, 0.);
+    assert_eq!(stand(-5.).heading_height, 100.);
+    assert!((stand(16.).collapse - 0.25).abs() < 1e-6);
+    assert_eq!(stand(16.).heading_height, 87.5);
+    let end = stand(100_000.);
+    assert_eq!(end.collapse, 1.);
+    // Twenty rows and the space under them, less the 700 points the rows show
+    // in under the collapsed heading.
+    assert_eq!(end.offset, 20. * PITCH - 32. + 16. - 700.);
+}
+
+#[test]
+fn the_end_of_short_content_stops_the_heading_part_way() {
+    // Content 30 points taller than the rows show in under the open heading.
+    let area = BridgeAlbumGridArea { scale: None, ..HEADING_AREA };
+    let content = 680.;
+    let stand = area.settle(1_000., content);
+    let collapse = 30. / (64. + 50.);
+    assert!((stand.collapse - collapse).abs() < 1e-6);
+    assert!((stand.offset - 64. * collapse).abs() < 1e-4);
+}
+
+#[test]
+fn the_end_stops_a_card_short_until_its_detail_opens() {
+    let top = 19. * PITCH;
+    let closed = twenty_rows(None, AREA, at_rest(0.));
+    assert!(closed.laid.settle(top).offset < top);
+    let open = twenty_rows(Some((76, 1000.)), AREA, at_rest(0.));
+    assert_eq!(open.laid.settle(top).offset, top);
+}
+
+#[test]
+fn the_built_span_covers_the_view_with_a_margin() {
+    for step in 0..80 {
+        let offset = f64::from(step) * 37.;
+        let pass = twenty_rows(None, AREA, at_rest(offset));
+        assert!(pass.built.top <= offset - 700. * 0.75 + 0.01);
+        assert!(pass.built.bottom >= offset + 700. * 1.75 - 0.01);
+    }
+}
+
+#[test]
+fn a_grid_at_its_top_builds_from_the_step_above_it() {
+    let pass = twenty_rows(None, AREA, at_rest(0.));
+    assert_eq!(pass.built, BridgeAlbumGridSpan { top: -875., bottom: 1225. });
+}
+
+#[test]
+fn the_cells_of_a_pass_stand_in_their_columns_and_across_their_rows() {
+    let pass = flat(6).pass(measures(Some((1, 300.)), AREA), at_rest(0.));
+    let cells: Vec<_> = pass.cells.iter().map(|placed| placed.cell).collect();
+    let detail = BridgeAlbumGridCell::Detail { position: 1 };
+    assert_eq!(cells, [card(0), card(1), card(2), card(3), detail, card(4), card(5)]);
+    let height = PITCH - 32.;
+    assert_eq!(
+        pass.cells[1].frame,
+        BridgeAlbumGridRect { left: 16. + 218. + 32., top: 0., width: 218., height }
+    );
+    assert_eq!(
+        pass.cells[4].frame,
+        BridgeAlbumGridRect { left: 16., top: height + 16., width: 968., height: 300. }
+    );
+}
+
+#[test]
+fn frames_answer_for_the_places_the_rows_have() {
+    let pass = twenty_rows(Some((5, 300.)), AREA, at_rest(0.));
+    let detail = BridgeAlbumGridCell::Detail { position: 5 };
+    let other = BridgeAlbumGridCell::Detail { position: 6 };
+    let heading = BridgeAlbumGridCell::Heading { section: 0 };
+    let frames = pass.laid.frames(vec![card(9), detail, card(80), other, heading]);
+    assert_eq!(frames[0].map(|frame| frame.top), Some(2. * PITCH + 16. + 300.));
+    assert_eq!(frames[1].map(|frame| frame.top), Some(PITCH + PITCH - 32. + 16.));
+    assert_eq!(frames[2..], [None, None, None]);
+    assert_eq!(pass.laid.card_above_detail(), Some(7));
+}
+
+#[test]
+fn the_pinned_heading_is_the_last_above_the_offset() {
+    let metrics = BridgeAlbumGridMetrics::new(1000., false);
+    let groups = vec![group(0, vec![true; 2]), group(2, vec![true; 3])];
+    let list = BridgeAlbumGridList::new(BridgeAlbumGridListed::Grouped { groups }, metrics);
+    let pass = list.pass(measures(None, AREA), at_rest(0.));
+    let second = 50. + 32. + PITCH;
+    assert_eq!(pass.laid.pinned(0.), None);
+    assert_eq!(
+        pass.laid.pinned(1.),
+        Some(BridgeAlbumGridPinned { section: 0, next_top: Some(second) })
+    );
+    assert_eq!(
+        pass.laid.pinned(second + 1.),
+        Some(BridgeAlbumGridPinned { section: 1, next_top: None })
+    );
+}
+
+#[test]
+fn a_scroll_names_the_slot_on_top_and_the_rows_to_build() {
+    let pass = twenty_rows(None, HEADING_AREA, at_rest(0.));
+    let scrolled = pass.laid.scrolled(3. * PITCH + 10.);
+    let anchor = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(12), delta: 10. };
+    assert_eq!(scrolled.anchor, Some(anchor));
+    assert_eq!(scrolled.collapse, 1.);
+    assert_ne!(scrolled.built, pass.built);
+}
+
+#[test]
+fn cards_share_a_row_by_the_columns() {
+    let list = flat(6);
+    assert!(list.shares_row(0, 3));
+    assert!(!list.shares_row(3, 4));
+    assert!(!list.shares_row(6, 7));
+}
+
+#[test]
+fn rows_of_one_list_are_the_same_until_a_measure_differs() {
+    let pass = twenty_rows(None, AREA, at_rest(0.));
+    assert!(pass.laid.same_rows(twenty_rows(None, HEADING_AREA, at_rest(9.)).laid));
+    assert!(!pass.laid.same_rows(twenty_rows(Some((5, 300.)), AREA, at_rest(0.)).laid));
+}

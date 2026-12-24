@@ -3,6 +3,26 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
+/// The heights of the album grid's rows that the column widths do not give,
+/// as the grid measured them.
+struct AlbumGridRowHeights: Equatable {
+    /// A card's height past its width, the text under its cover, which is
+    /// the same at every width: a placeholder card's, which keeps a line for
+    /// each text a card shows.
+    var cardText: CGFloat?
+    /// The text under the cover of a card with no artist line: in a group
+    /// of an artist's albums, a card whose album credits that artist alone.
+    var cardTextWithoutArtists: CGFloat?
+    /// An artist heading's height. Every heading has one picture and a
+    /// single line, so every heading has this height.
+    var heading: CGFloat?
+    /// The pinned strip's height, which every artist's strip shares.
+    var pinned: CGFloat?
+    /// The height of each detail, by its key, as it was last laid out once it
+    /// had what it shows.
+    var details: [String: CGFloat] = [:]
+}
+
 /// Measures the heights of the rows that the column widths do not give, in
 /// the layout pass that needs them: a card's height past its width with and
 /// without an artist line, which every card shares, from the card's layout,

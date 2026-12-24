@@ -5,10 +5,9 @@ bae_swift_test_library(
     srcs = [
         "AdditiveSpringTests.swift",
         "AlbumCardElementTests.swift",
-        "AlbumGridCellsTests.swift",
+        "AlbumGridAnchorTests.swift",
         "AlbumGridLongListTests.swift",
         "AlbumGridPageHoldsTests.swift",
-        "AlbumGridRowsTests.swift",
         "AlbumGridViewportTests.swift",
         "AlbumPlaceReadsTests.swift",
         "LibraryModeTitleTests.swift",

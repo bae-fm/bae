@@ -5,7 +5,7 @@ use crate::{
 };
 
 fn on_card(position: usize, delta: f64) -> BridgeAlbumGridAnchor {
-    BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(position), delta }
+    BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(position as u64), delta }
 }
 
 #[test]
@@ -57,6 +57,21 @@ fn detail_stays_on_top() {
     let (rows, top) = with_an_open_row();
     let anchor = BridgeAlbumGridAnchor::on_top(&rows, top + 700.).unwrap();
     assert_eq!((anchor.slot, anchor.delta), (BridgeAlbumGridSlot::Detail(8), 700.));
+}
+
+#[test]
+fn the_gap_under_a_detail_gives_the_next_row() {
+    let (rows, top) = with_an_open_row();
+    let anchor = BridgeAlbumGridAnchor::on_top(&rows, top + 900. + 16.).unwrap();
+    assert_eq!((anchor.slot, anchor.delta), (BridgeAlbumGridSlot::Card(12), -16.));
+}
+
+#[test]
+fn the_open_row_stays_on_top_until_half_its_card_is_past() {
+    let (rows, _) = with_an_open_row();
+    let half = (PITCH - 32.) / 2.;
+    let anchor = BridgeAlbumGridAnchor::on_top(&rows, 2. * PITCH + half - 4.).unwrap();
+    assert_eq!(anchor.slot, BridgeAlbumGridSlot::Card(8));
 }
 
 #[test]

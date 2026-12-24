@@ -6,7 +6,7 @@ use std::{cmp::Ordering, collections::BTreeMap};
 
 use bae_gpui_album_grid::spring_config;
 use bae_gpui_bae_kit::{
-    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridFrameRect,
+    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
     BridgeAlbumGridSpring,
 };
 use gpui::{Bounds, Pixels, SpringState};
@@ -62,13 +62,13 @@ pub(crate) fn detail_in_view(frame: &BridgeAlbumGridFrame) -> bool {
 }
 
 /// The order of two cards from the top, then from the left.
-fn reading_order(a: BridgeAlbumGridFrameRect, b: BridgeAlbumGridFrameRect) -> Ordering {
+fn reading_order(a: BridgeAlbumGridRect, b: BridgeAlbumGridRect) -> Ordering {
     (a.top, a.left).partial_cmp(&(b.top, b.left)).expect("finite bounds")
 }
 
-fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridFrameRect {
+fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
     let points = |pixels: Pixels| f64::from(f32::from(pixels));
-    BridgeAlbumGridFrameRect {
+    BridgeAlbumGridRect {
         left: points(bounds.origin.x),
         top: points(bounds.origin.y),
         width: points(bounds.size.width),

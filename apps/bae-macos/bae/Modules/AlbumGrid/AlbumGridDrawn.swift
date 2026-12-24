@@ -1,0 +1,165 @@
+import BaeKit
+import CoreGraphics
+
+/// The names at the places of one layout's rows, which core knows only by
+/// list position: what the grid reads from the list's loaded rows.
+struct AlbumGridNames {
+    let model: AlbumGridModel
+    /// The album the list holds at a position, nil where its window holds no
+    /// row.
+    let idAt: (Int) -> String?
+    /// The card whose detail the rows have.
+    let detail: AlbumGridOpenCard?
+
+    /// The id of the section of the card at `position`; nil in the flat grid.
+    func sectionId(at position: Int) -> String? {
+        let sections = model.sections
+        return sections.group(ofPosition: position).map { sections[$0].id }
+    }
+
+    /// What shows in the place `cell` of the rows.
+    func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
+        switch cell {
+        case .card(let position):
+            let position = Int(position)
+            let sectionId = sectionId(at: position)
+            return idAt(position)
+                .map {
+                    .album(
+                        position: position,
+                        albumId: $0,
+                        sectionId: sectionId
+                    )
+                }
+                ?? .placeholder(position: position, sectionId: sectionId)
+        case .heading(let section):
+            return .heading(model.sections[Int(section)])
+        case .detail:
+            guard let detail else {
+                preconditionFailure("the rows have a detail of no card")
+            }
+            return .detail(albumId: detail.albumId)
+        }
+    }
+
+    /// The name of the slot that shows `cell`: the detail's is its key.
+    func id(of cell: AlbumGridCell) -> AlbumGridCell.Identity {
+        if case .detail = cell, let detail { return .detail(detail.key) }
+        return cell.id
+    }
+
+    /// `slot` as core names it, nil when the rows have no place for it.
+    func coreSlot(of slot: AlbumGridSlot) -> BridgeAlbumGridSlot? {
+        switch slot {
+        case .position(let position, let sectionId):
+            guard self.sectionId(at: position) == sectionId else { return nil }
+            return .card(UInt64(position))
+        case .detail(let albumId):
+            guard let detail, detail.albumId == albumId else { return nil }
+            return .detail(UInt64(detail.position))
+        }
+    }
+
+    /// The place of the rows that `slot` names, nil when no place does.
+    func place(of slot: AlbumGridSlot) -> BridgeAlbumGridCell? {
+        coreSlot(of: slot)?.cell
+    }
+
+    /// The place of the rows that shows what `cell` shows: the card or
+    /// placeholder at the same list position and section, the heading of the
+    /// same section, or the detail for the same album.
+    func place(showing cell: AlbumGridCell) -> BridgeAlbumGridCell? {
+        switch cell {
+        case .album(let position, _, let sectionId),
+            .placeholder(let position, let sectionId):
+            place(of: .position(position, sectionId: sectionId))
+        case .detail(let albumId):
+            place(of: .detail(albumId: albumId))
+        case .heading(let section):
+            model.group(of: section.id)
+                .map { .heading(section: UInt32($0)) }
+        }
+    }
+}
+
+/// A slot the grid builds, and where the rows lay it out, from the top of the
+/// first row.
+struct AlbumGridPlacedCell {
+    let cell: AlbumGridCell
+    let frame: CGRect
+    let id: AlbumGridCell.Identity
+}
+
+/// The rows of one layout pass, with the names at their places.
+struct AlbumGridDrawn {
+    let metrics: BridgeAlbumGridMetrics
+    let laid: BridgeAlbumGridLaid
+    let names: AlbumGridNames
+
+    /// Whether both lay the same rows out; two passes with no rows do.
+    static func sameRows(_ first: AlbumGridDrawn?, _ second: AlbumGridDrawn?)
+        -> Bool
+    {
+        switch (first, second) {
+        case (nil, nil): true
+        case (let first?, let second?):
+            first.laid.sameRows(other: second.laid)
+        case (_?, nil), (nil, _?): false
+        }
+    }
+
+    /// Where the rows put the place `cell`, from the top of the first row.
+    func frame(of cell: BridgeAlbumGridCell?) -> CGRect? {
+        guard let cell else { return nil }
+        return laid.frames(cells: [cell])[0]?.rect
+    }
+
+    /// Where the rows put the slot `slot`.
+    func frame(of slot: AlbumGridSlot) -> CGRect? {
+        frame(of: names.place(of: slot))
+    }
+
+    /// `cells`, each with what shows there.
+    func named(_ cells: [BridgeAlbumGridPlacedCell]) -> [AlbumGridPlacedCell] {
+        cells.map { placed in
+            let cell = names.cell(placed.cell)
+            return AlbumGridPlacedCell(
+                cell: cell,
+                frame: placed.frame.rect,
+                id: names.id(of: cell)
+            )
+        }
+    }
+
+    /// The anchor on what shows where `anchor` is.
+    func anchor(_ anchor: BridgeAlbumGridAnchor) -> AlbumGridAnchor {
+        guard let shows = AlbumGridAnchorSlot(names.cell(anchor.slot.cell))
+        else {
+            preconditionFailure("the grid keeps a heading on top")
+        }
+        return AlbumGridAnchor(shows: shows, delta: anchor.delta)
+    }
+}
+
+extension BridgeAlbumGridSlot {
+    /// The place of the rows the slot names.
+    var cell: BridgeAlbumGridCell {
+        switch self {
+        case .card(let position): .card(position: position)
+        case .detail(let position): .detail(position: position)
+        }
+    }
+}
+
+extension BridgeAlbumGridRect {
+    var rect: CGRect {
+        CGRect(x: left, y: top, width: width, height: height)
+    }
+}
+
+extension CGRect {
+    /// Where the rows' frame stands in the grid's document.
+    var inDocument: CGRect {
+        offsetBy(dx: 0, dy: albumGridRingReach)
+    }
+}

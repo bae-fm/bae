@@ -25,7 +25,7 @@ pub mod bridge_words;
 
 #[cfg(feature = "test-utils")]
 pub use bae_bridge_album_grid::{
-    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridFrameRect,
+    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
 };
 pub use bae_bridge_album_grid::{
     BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,

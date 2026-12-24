@@ -11,7 +11,7 @@ extension AlbumGridDocumentView {
     func cardView(
         for cell: AlbumGridCell,
         albumId: String,
-        metrics: AlbumGridMetrics,
+        metrics: BridgeAlbumGridMetrics,
         input: AlbumGridInput,
         redraw: Bool
     ) -> MacAlbumTile? {
@@ -92,13 +92,13 @@ extension AlbumGridDocumentView {
     }
 
     /// Holds the pages of the cards and placeholders of `built`.
-    func holdPages(of built: [AlbumGridRows.Slot], input: AlbumGridInput) {
+    func holdPages(of built: [AlbumGridPlacedCell], input: AlbumGridInput) {
         var positions: Set<Int> = []
         for slot in built {
             switch slot.cell {
             case .album(let position, _, _), .placeholder(let position, _):
                 positions.insert(position)
-            case .heading, .sectionFiller, .detail, .filler:
+            case .heading, .detail:
                 break
             }
         }

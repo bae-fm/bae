@@ -127,7 +127,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             cx.defer(move |cx| ui.update(cx, |ui, cx| ui.flash_track(track_id, cx)));
             return;
         }
-        let slot = BridgeAlbumGridSlot::Detail(shown.position());
+        let slot = BridgeAlbumGridSlot::Detail(shown.position() as u64);
         let at = BridgeAlbumGridAnchor { slot, delta: middle - detail.top };
         self.anchor = Some(KeptSlot { at, card: Some(shown.card().clone()) });
         let grid = cx.entity_id();

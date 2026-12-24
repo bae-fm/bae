@@ -11,7 +11,7 @@ import Foundation
 public enum HeaderCollapse {
     /// Scroll distance over which the heading scrubs between its end states
     /// at the top of the content.
-    static let trackDistance: Double = 64
+    public static let trackDistance: Double = 64
 
     /// How far the heading collapses with the content scrolled `offset`
     /// points from its top.

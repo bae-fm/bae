@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridFrameRect, ALBUM_GRID_ROW_GAP,
+    layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, ALBUM_GRID_ROW_GAP,
 };
 
 /// The grid never scrolls before its content's start or past its end.
@@ -30,7 +30,7 @@ pub fn cards_in_own_rows(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
         for (at, (name, card)) in cards.iter().enumerate() {
             // Two cards can touch where rounding puts them.
             let rect = card.rect;
-            let inner = BridgeAlbumGridFrameRect {
+            let inner = BridgeAlbumGridRect {
                 left: rect.left + 1.,
                 top: rect.top + 1.,
                 width: rect.width - 2.,
@@ -96,7 +96,7 @@ pub fn cards_follow_path(
                 continue;
             };
             let along = |from: f64, to: f64| from + (to - from) * share;
-            let due = BridgeAlbumGridFrameRect {
+            let due = BridgeAlbumGridRect {
                 left: along(start.rect.left, end.rect.left),
                 top: along(start.rect.top, end.rect.top),
                 width: along(start.rect.width, end.rect.width),

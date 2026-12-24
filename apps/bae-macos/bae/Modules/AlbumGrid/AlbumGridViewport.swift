@@ -1,90 +1,9 @@
 import AppKit
 import BaeKit
 import SwiftUI
+import os.log
 
-/// A grid slot the scroll can keep on top.
-enum AlbumGridSlot: Hashable {
-    /// The album slot at a list position, in the group of the artist
-    /// `sectionId` when the grid groups by artist.
-    case position(Int, sectionId: String? = nil)
-    /// The open album's detail.
-    case detail(albumId: String)
-}
-
-/// What the slot the grid keeps on top shows.
-enum AlbumGridAnchorSlot: Equatable {
-    /// The card of the album `albumId` at a list position, in the group of
-    /// the artist `sectionId` when the grid groups by artist. The grid
-    /// follows the album to its new position, as core places it, when rows
-    /// come or go above it. `takesTopSlot` names an album at its place in a
-    /// new list, where the album can stand anywhere in its row: the next keep
-    /// moves the anchor to the first slot of the row on top.
-    case album(
-        albumId: String,
-        position: Int,
-        sectionId: String?,
-        takesTopSlot: Bool = false
-    )
-    /// The placeholder at a list position, whose row has not loaded.
-    case placeholder(position: Int, sectionId: String?)
-    /// The open album's detail.
-    case detail(albumId: String)
-
-    /// What `cell` shows, when the grid can keep it on top: an album's
-    /// card, a placeholder or the detail, never a heading or a filler.
-    init?(_ cell: AlbumGridCell) {
-        switch cell {
-        case .album(let position, let albumId, let sectionId):
-            self = .album(
-                albumId: albumId,
-                position: position,
-                sectionId: sectionId
-            )
-        case .placeholder(let position, let sectionId):
-            self = .placeholder(position: position, sectionId: sectionId)
-        case .detail(let albumId):
-            self = .detail(albumId: albumId)
-        case .heading, .filler, .sectionFiller:
-            return nil
-        }
-    }
-
-    /// Whether the next keep moves the anchor to the first slot of its row.
-    var takesTopSlot: Bool {
-        if case .album(_, _, _, true) = self { return true }
-        return false
-    }
-
-    /// This slot once its row's first slot is the anchor.
-    var settled: AlbumGridAnchorSlot {
-        guard case .album(let albumId, let position, let sectionId, _) = self
-        else { return self }
-        return .album(
-            albumId: albumId,
-            position: position,
-            sectionId: sectionId
-        )
-    }
-
-    var slot: AlbumGridSlot {
-        switch self {
-        case .album(_, let position, let sectionId, _),
-            .placeholder(let position, let sectionId):
-            .position(position, sectionId: sectionId)
-        case .detail(let albumId):
-            .detail(albumId: albumId)
-        }
-    }
-}
-
-/// The slot the grid keeps where it is on screen, and how far the scroll
-/// stands past the slot's top.
-struct AlbumGridAnchor: Equatable {
-    let shows: AlbumGridAnchorSlot
-    var delta: CGFloat
-
-    var slot: AlbumGridSlot { shows.slot }
-}
+private let albumGridViewportLogger = Logger.bae("AlbumGridViewport")
 
 /// Where the grid's scroll view stands: its content offset, the height it
 /// shows, and the offsets its content scrolls between.
@@ -135,7 +54,7 @@ struct PlacedTrackRow: Equatable {
 /// the person asked to see.
 ///
 /// The grid changes its rows, its scroll offset and the heading above it in
-/// one layout pass (`layoutPass`), from `AlbumGridPlace.place`. A change of
+/// one layout pass (`layoutPass`), from the pass core lays out. A change of
 /// the grid's own, or by the side pane's toggle, sets them where the change
 /// ends, and the grid moves the cards there on Core Animation springs. The
 /// viewport reports a move of the scroll view that the grid did not make as the
@@ -146,12 +65,13 @@ struct PlacedTrackRow: Equatable {
 @MainActor
 final class AlbumGridViewport {
     private(set) var state = AlbumGridScrollState()
-    /// The rows the grid last laid out, and the slots they hold.
-    private(set) var rows: AlbumGridRows?
-    private(set) var layout: AlbumGridLayout?
+    /// The rows the grid last laid out, with the names at their places.
+    private(set) var drawn: AlbumGridDrawn?
+    /// The pass that laid them out.
+    private(set) var pass: BridgeAlbumGridPass?
     /// The grid's area, with the heading at its top, as the last layout pass
     /// had it.
-    var area: AlbumGridArea?
+    var area: BridgeAlbumGridArea?
     /// The height the scroll view shows, as its last layout pass had it.
     var visibleHeight: CGFloat = 0
     /// Where the last layout pass placed the heading: where a motion starts
@@ -183,12 +103,12 @@ final class AlbumGridViewport {
     /// change is the grid's own.
     private var writing = false
     /// The span of rows the grid last built.
-    private var builtSpan: ClosedRange<CGFloat>?
+    private var builtSpan: BridgeAlbumGridSpan?
     /// The heights of the rows that the column widths do not give, as the
     /// grid's last layout pass measured them.
     var heights = AlbumGridRowHeights()
     /// The columns the grid's last layout pass laid the rows out in.
-    private(set) var metrics: AlbumGridMetrics?
+    private(set) var metrics: BridgeAlbumGridMetrics?
 
     /// Whether the views above the grid let it animate the changes their
     /// updates bring: not while they turn animations off, as a test does. A
@@ -262,139 +182,191 @@ final class AlbumGridViewport {
 
     var anchor: AlbumGridAnchor? { state.anchor }
 
-    /// The height of the content the laid-out rows stand in.
-    var contentHeight: CGFloat? { rows?.contentHeight }
+    /// The height of the document the laid-out rows stand in, with the room
+    /// above them for a card's ring.
+    var contentHeight: CGFloat? {
+        pass.map { $0.contentHeight + albumGridRingReach }
+    }
 
     // MARK: Rows
 
-    /// Takes the rows the grid lays out and the slots they hold, as the grid
-    /// draws them, so that this layout pass and the grid's slots agree. An
-    /// anchor on a placeholder takes its album once the row has loaded, and an
-    /// anchor on `albumPlace`'s card moves to where core places that card.
+    /// How far past the view the grid builds its rows, in view heights:
+    /// whole steps of half a screen, so that the built span changes only once
+    /// the scroll has gone half a screen, and the visible area stays three
+    /// quarters of a screen inside it.
+    private static let reach = BridgeAlbumGridReach(
+        step: 0.5,
+        above: 0.75,
+        below: 2.25
+    )
+
+    /// Takes the list the grid lays out, with the names at its places, and
+    /// lays its rows out at `metrics`, so that this layout pass and the grid's
+    /// slots agree. An anchor on a placeholder takes its album once the row
+    /// has loaded, and an anchor on `albumPlace`'s card moves to where core
+    /// places that card. Until the grid has measured what its rows stand by,
+    /// it lays out none.
     func lay(
-        _ rows: AlbumGridRows?,
-        of layout: AlbumGridLayout,
+        _ names: AlbumGridNames,
+        at metrics: BridgeAlbumGridMetrics,
         albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
     ) {
-        let laid = self.rows
-        self.rows = rows
-        self.layout = layout
-        var changed = rows != laid
-        if let anchor {
-            let loaded = AlbumGridPlace.takingLoaded(anchor, layout: layout)
-            if loaded != anchor {
-                state.anchor = loaded
-                onAnchor()
-            }
-        }
+        let laid = drawn
+        var changed = false
+        takeLoaded(names)
         if let albumPlace {
             let before = state
-            state = AlbumGridPlace.step(
-                state,
-                .albumMoved(
-                    card: albumPlace.card,
-                    position: Int(albumPlace.place.position),
-                    sectionId: albumPlace.place.sectionId,
-                    takesTopSlot: false
-                ),
-                rows: rows,
-                layout: layout
+            moveAnchor(
+                on: albumPlace.card,
+                to: Int(albumPlace.place.position),
+                sectionId: albumPlace.place.sectionId,
+                takesTopSlot: false
             )
-            changed = changed || state != before
+            changed = state != before
         }
-        if let rows, let anchor, anchor.shows.takesTopSlot {
-            state.anchor = AlbumGridPlace.firstOfRow(
-                anchor,
-                rows: rows,
-                layout: layout
+        if let measures = measures(of: names, at: metrics) {
+            let pass = names.model.list.pass(
+                measures: measures,
+                state: BridgeAlbumGridState(
+                    anchor: coreAnchor(names),
+                    takesRowStart: state.anchor?.shows.takesTopSlot == true,
+                    offset: state.offset
+                )
             )
-            changed = true
+            let drawn = AlbumGridDrawn(
+                metrics: metrics,
+                laid: pass.laid,
+                names: names
+            )
+            self.pass = pass
+            self.drawn = drawn
+            if takeRowStart(pass, in: drawn) {
+                changed = true
+            }
         }
-        if changed {
+        else {
+            pass = nil
+            drawn = nil
+        }
+        if changed || !AlbumGridDrawn.sameRows(drawn, laid) {
             applyPending = true
         }
     }
 
-    /// Where the grid puts its content, its scroll and the heading above it.
-    func placed() -> AlbumGridPlaced? {
-        guard let rows, let layout, let area else { return nil }
-        return AlbumGridPlace.place(
-            state,
-            rows: rows,
-            layout: layout,
-            area: area
+    /// The anchor of a placeholder takes its album once the row has loaded,
+    /// as after a drag of the scroll bar's thumb to rows the list had yet to
+    /// read.
+    private func takeLoaded(_ names: AlbumGridNames) {
+        guard let anchor,
+            case .placeholder(let position, let sectionId) = anchor.shows,
+            names.sectionId(at: position) == sectionId,
+            let shows = AlbumGridAnchorSlot(
+                names.cell(.card(position: UInt64(position)))
+            ),
+            shows != anchor.shows
+        else { return }
+        state.anchor = AlbumGridAnchor(shows: shows, delta: anchor.delta)
+        onAnchor()
+    }
+
+    /// Moves an anchor on `card` to `position`, in the group of the artist
+    /// `sectionId`, where core places the card; it takes the first slot of its
+    /// row once the rows hold it when `takesTopSlot`. An album's card in one
+    /// artist's group is another card than its card in the next, so an anchor
+    /// on that one stays.
+    private func moveAnchor(
+        on card: BridgeAlbumCard,
+        to position: Int,
+        sectionId: String?,
+        takesTopSlot: Bool
+    ) {
+        guard let anchor,
+            case .album(card.albumId, _, card.sectionId, _) = anchor.shows
+        else { return }
+        state.anchor = AlbumGridAnchor(
+            shows: .album(
+                albumId: card.albumId,
+                position: position,
+                sectionId: sectionId,
+                takesTopSlot: takesTopSlot || anchor.shows.takesTopSlot
+            ),
+            delta: anchor.delta
         )
     }
 
-    /// The grid built `span` of its rows.
-    func drew(_ span: ClosedRange<CGFloat>) {
-        builtSpan = span
+    /// Names the anchor on an album carried into a new list at the first slot
+    /// of its row, where `pass` put it. Returns whether the anchor waited for
+    /// that.
+    private func takeRowStart(
+        _ pass: BridgeAlbumGridPass,
+        in drawn: AlbumGridDrawn
+    ) -> Bool {
+        guard let anchor, anchor.shows.takesTopSlot, let moved = pass.anchor
+        else { return false }
+        // The rows don't hold the album's position yet.
+        guard drawn.frame(of: moved.slot.cell) != nil else { return true }
+        state.anchor =
+            drawn.names.coreSlot(of: anchor.slot) == moved.slot
+            ? AlbumGridAnchor(shows: anchor.shows.settled, delta: anchor.delta)
+            : drawn.anchor(moved)
+        return true
+    }
+
+    /// Where the grid stands at rest: where the anchor is while a change waits
+    /// to set the offset, and otherwise at the offset the person left, as far
+    /// as the content's end allows with the heading collapsed as far as that
+    /// offset collapses it.
+    private func rest(_ pass: BridgeAlbumGridPass) -> BridgeAlbumGridStand {
+        applyPending ? pass.anchored : pass.resting
     }
 
     /// The top of the detail of the album `albumId` in the document, where the
     /// rows put it; nil when the rows hold none.
     func documentTop(ofDetail albumId: String) -> CGFloat? {
-        guard let rows,
-            let index = layout?.index(of: .detail(albumId: albumId)),
-            let top = rows.top(ofSlot: index)
-        else { return nil }
-        return albumGridRingReach + top
+        drawn?.frame(of: .detail(albumId: albumId))?.inDocument.minY
     }
 
     /// The offset that puts `slot`'s top `delta` points above the top, kept
     /// inside the content with the heading as far collapsed as that offset
     /// collapses it; nil when the rows hold no such slot.
     func offset(of slot: AlbumGridSlot, delta: CGFloat = 0) -> CGFloat? {
-        guard let rows, let area, let index = layout?.index(of: slot),
-            let target = rows.offset(ofSlot: index, delta: delta)
-        else { return nil }
-        return
-            AlbumGridPlace.settle(
-                target,
-                contentHeight: rows.contentHeight,
-                area: area
-            )
-            .offset
+        guard let drawn, let frame = drawn.frame(of: slot) else { return nil }
+        return drawn.laid.settle(offset: frame.minY + delta).offset
     }
 
     // MARK: Anchor
 
     /// The slot on top now, in the rows' own places.
     func topSlot() -> AlbumGridAnchor? {
-        guard let rows, let layout else { return nil }
-        return AlbumGridPlace.topSlot(
-            rows: rows,
-            layout: layout,
-            at: state.offset
-        )
+        guard let drawn else { return nil }
+        return drawn.laid.scrolled(offset: state.offset).anchor
+            .map(drawn.anchor)
     }
 
     /// Keeps `shows` where it is on screen from now on, `delta` points past
     /// the top.
     func anchor(_ shows: AlbumGridAnchorSlot, delta: CGFloat = 0) {
-        apply(.anchored(shows, delta: delta))
+        state.anchor = AlbumGridAnchor(shows: shows, delta: delta)
+        applyAndRequestLayout()
     }
 
     /// Keeps the card at `position` in the group of `sectionId`, which shows
     /// the album `albumId`, where it stands on screen now.
     func anchorCard(albumId: String, position: Int, sectionId: String?) {
-        guard let rows, let layout,
-            let index = layout.index(
+        guard let drawn,
+            let frame = drawn.frame(
                 of: .position(position, sectionId: sectionId)
-            ),
-            let top = rows.top(ofSlot: index)
-        else { return }
-        let past = state.offset - albumGridRingReach - top
-        applyAtNextLayout(
-            .anchored(
-                .album(
-                    albumId: albumId,
-                    position: position,
-                    sectionId: sectionId
-                ),
-                delta: past
             )
+        else { return }
+        state.anchor = AlbumGridAnchor(
+            shows: .album(
+                albumId: albumId,
+                position: position,
+                sectionId: sectionId
+            ),
+            delta: state.offset - frame.minY
         )
+        applyPending = true
     }
 
     /// Keeps the slot on top where it is on screen from now on.
@@ -406,7 +378,8 @@ final class AlbumGridViewport {
     /// Ends the anchor: a new list holds no slot the anchor names.
     func release() {
         awaitsInput = true
-        apply(.released)
+        state.anchor = nil
+        applyAndRequestLayout()
     }
 
     /// The album on top has left the list: the grid keeps no slot on top, and
@@ -424,14 +397,13 @@ final class AlbumGridViewport {
         sectionId: String?
     ) {
         awaitsInput = true
-        apply(
-            .albumMoved(
-                card: card,
-                position: position,
-                sectionId: sectionId,
-                takesTopSlot: true
-            )
+        moveAnchor(
+            on: card,
+            to: position,
+            sectionId: sectionId,
+            takesTopSlot: true
         )
+        applyAndRequestLayout()
     }
 
     /// Whether the anchor stands in the next list while the grid's input still
@@ -445,17 +417,63 @@ final class AlbumGridViewport {
         awaitsInput = false
     }
 
-    /// Changes the anchor by `event`, sets the scroll from the new anchor in
-    /// the next layout pass, and draws the grid again.
-    private func apply(_ event: AlbumGridEvent) {
-        applyAtNextLayout(event)
+    /// Sets the scroll from the anchor in the next layout pass, and draws the
+    /// grid again.
+    private func applyAndRequestLayout() {
+        applyPending = true
         requestLayout()
     }
+}
 
-    /// Sets the anchor for the next layout without scheduling a pass.
-    private func applyAtNextLayout(_ event: AlbumGridEvent) {
-        state = AlbumGridPlace.step(state, event, rows: rows, layout: layout)
-        applyPending = true
+/// What the grid hands core for a layout pass.
+extension AlbumGridViewport {
+    /// What core lays the rows of `names` out from, nil until the grid has
+    /// measured a card with and without its artist line, a heading when it
+    /// shows one, and the detail.
+    private func measures(
+        of names: AlbumGridNames,
+        at metrics: BridgeAlbumGridMetrics
+    ) -> BridgeAlbumGridMeasures? {
+        guard let area, let cardText = heights.cardText,
+            let cardTextWithoutArtists = heights.cardTextWithoutArtists
+        else { return nil }
+        var heading: CGFloat = 0
+        if !names.model.sections.isEmpty {
+            guard let measured = heights.heading else { return nil }
+            heading = measured
+        }
+        var detail: BridgeAlbumGridOpenDetail?
+        if let card = names.detail {
+            guard let height = heights.details[card.key] else { return nil }
+            detail = BridgeAlbumGridOpenDetail(
+                position: UInt64(card.position),
+                height: height
+            )
+        }
+        return BridgeAlbumGridMeasures(
+            metrics: metrics,
+            heights: BridgeAlbumGridRowHeights(
+                cardText: cardText,
+                cardTextWithoutArtists: cardTextWithoutArtists,
+                heading: heading
+            ),
+            detail: detail,
+            area: area,
+            reach: Self.reach
+        )
+    }
+
+    /// The anchor as core takes it, nil when `names` have no place for its
+    /// slot, which is logged.
+    private func coreAnchor(_ names: AlbumGridNames) -> BridgeAlbumGridAnchor? {
+        guard let anchor else { return nil }
+        guard let slot = names.coreSlot(of: anchor.slot) else {
+            albumGridViewportLogger.warning(
+                "The rows hold no place for the slot on top, \(String(describing: anchor.slot)); the scroll stays at its offset"
+            )
+            return nil
+        }
+        return BridgeAlbumGridAnchor(slot: slot, delta: anchor.delta)
     }
 }
 
@@ -546,17 +564,12 @@ extension AlbumGridViewport {
     /// brings the card to the top, on the opening's spring.
     private func anchorAtStop() {
         if case .toAlbum = revealScroll { return }
-        guard let rows, let layout, let anchor = state.anchor,
-            let index = layout.index(of: anchor.slot),
-            let top = rows.top(ofSlot: index),
-            abs(albumGridRingReach + top + anchor.delta - state.offset) >= 0.5
+        guard let drawn, let anchor = state.anchor,
+            let frame = drawn.frame(of: anchor.slot),
+            abs(frame.minY + anchor.delta - state.offset) >= 0.5,
+            let top = topSlot()
         else { return }
-        state = AlbumGridPlace.step(
-            state,
-            .scrolled(offset: state.offset),
-            rows: rows,
-            layout: layout
-        )
+        state.anchor = top
     }
 
     /// One layout pass of the grid, once the rows are laid (`lay`): places
@@ -565,17 +578,17 @@ extension AlbumGridViewport {
     /// animated, sets the scroll offset from where `place` puts the anchor,
     /// so that all reach the screen in the same frame.
     ///
-    /// `placeHeading` takes the collapse at which the change ends, or at
-    /// which the grid rests, places the heading where this frame shows it and
-    /// the scroll view under it, and returns that place.
-    /// `placeSlots` places the slots for `placed`; it runs once the document
-    /// has its size and before the offset is set.
+    /// `placeHeading` takes where the change ends, or where the grid rests,
+    /// nil with no rows, places the heading where this frame shows it and the
+    /// scroll view under it, and returns that place.
+    /// `placeSlots` places the slots of the pass, none with no rows; it runs
+    /// once the document has its size and before the offset is set.
     func layoutPass(
         scrollView: NSScrollView,
         document: NSView,
-        metrics: AlbumGridMetrics,
-        placeHeading: (CGFloat) -> AlbumGridHeadingPlace,
-        placeSlots: (AlbumGridPlaced) -> Void
+        metrics: BridgeAlbumGridMetrics,
+        placeHeading: (BridgeAlbumGridStand?) -> AlbumGridHeadingPlace,
+        placeSlots: (BridgeAlbumGridPass?) -> Void
     ) {
         let clip = scrollView.contentView
         self.metrics = metrics
@@ -583,7 +596,7 @@ extension AlbumGridViewport {
         // How far the scroll view lets the person scroll before the heading
         // moves it.
         let reach = max(0, document.frame.height - clip.bounds.height)
-        guard let placed = placed(), let rest = rest() else {
+        guard let pass else {
             passWithNoRows(
                 clip: clip,
                 document: document,
@@ -592,12 +605,13 @@ extension AlbumGridViewport {
             )
             return
         }
-        drew(placed.builtSpan)
-        drawnHeading = placeHeading(rest.collapse)
+        let rest = rest(pass)
+        builtSpan = pass.built
+        drawnHeading = placeHeading(rest)
         let size = clip.bounds.size
         visibleHeight = size.height
         var target: CGFloat?
-        let height = rest.contentHeight
+        let height = pass.contentHeight + albumGridRingReach
         if applyPending
             || (!bouncing(reach: reach)
                 && abs(rest.offset - state.offset) >= 0.5)
@@ -605,7 +619,7 @@ extension AlbumGridViewport {
             target = rest.offset
         }
         document.setFrameSize(NSSize(width: size.width, height: height))
-        placeSlots(placed)
+        placeSlots(pass)
         if let target {
             applyPending = false
             state.offset = target
@@ -641,37 +655,15 @@ extension AlbumGridViewport {
     private func passWithNoRows(
         clip: NSClipView,
         document: NSView,
-        placeHeading: (CGFloat) -> AlbumGridHeadingPlace,
-        placeSlots: (AlbumGridPlaced) -> Void
+        placeHeading: (BridgeAlbumGridStand?) -> AlbumGridHeadingPlace,
+        placeSlots: (BridgeAlbumGridPass?) -> Void
     ) {
-        drawnHeading = placeHeading(0)
+        drawnHeading = placeHeading(nil)
         let size = clip.bounds.size
         visibleHeight = size.height
         document.setFrameSize(NSSize(width: size.width, height: 0))
-        placeSlots(
-            AlbumGridPlaced(
-                contentHeight: 0,
-                offset: 0,
-                collapse: 0,
-                builtSpan: 0...0
-            )
-        )
+        placeSlots(nil)
         writing = false
-    }
-
-    /// Where the grid stands at rest: where `placed` puts it while a change
-    /// waits to set the offset, and otherwise at the offset
-    /// the person left, as far as the content's end allows with the heading
-    /// collapsed as far as that offset collapses it.
-    private func rest() -> AlbumGridPlaced? {
-        if applyPending { return placed() }
-        guard let rows, let layout, let area else { return nil }
-        return AlbumGridPlace.place(
-            AlbumGridScrollState(offset: state.offset),
-            rows: rows,
-            layout: layout,
-            area: area
-        )
     }
 
     /// Whether the person's scroll stands past the content's ends, which the
@@ -724,14 +716,17 @@ extension AlbumGridViewport {
     /// collapses the heading to another place, or has gone far enough to
     /// change the span of rows it builds.
     func scrolled(to offset: CGFloat) {
-        state = AlbumGridPlace.step(
-            state,
-            .scrolled(offset: offset),
-            rows: rows,
-            layout: layout
-        )
-        if rest()?.collapse != drawnHeading.collapse
-            || placed()?.builtSpan != builtSpan
+        state.offset = offset
+        guard let drawn else {
+            requestLayout()
+            return
+        }
+        let scrolled = drawn.laid.scrolled(offset: offset)
+        if let anchor = scrolled.anchor {
+            state.anchor = drawn.anchor(anchor)
+        }
+        if scrolled.collapse != drawnHeading.collapse
+            || scrolled.built != builtSpan
         {
             requestLayout()
         }
@@ -754,8 +749,8 @@ extension AlbumGridViewport {
     func scrollsToRow(at offset: CGFloat, inDetailOf albumId: String) {
         revealScroll = .toRow
         scrolled(to: offset)
-        if let top = documentTop(ofDetail: albumId) {
-            anchor(.detail(albumId: albumId), delta: offset - top)
+        if let frame = drawn?.frame(of: .detail(albumId: albumId)) {
+            anchor(.detail(albumId: albumId), delta: offset - frame.minY)
         }
         applyPending = true
         requestLayout()
@@ -774,11 +769,10 @@ extension AlbumGridViewport {
     func documentFrame(of row: PlacedRowFrame, inDetailOf albumId: String)
         -> CGRect?
     {
-        guard let rows, let top = documentTop(ofDetail: albumId) else {
-            return nil
-        }
+        guard let contentHeight, let top = documentTop(ofDetail: albumId)
+        else { return nil }
         let frame = row.frame.offsetBy(dx: 0, dy: top)
-        return frame.maxY <= rows.contentHeight + 0.5 ? frame : nil
+        return frame.maxY <= contentHeight + 0.5 ? frame : nil
     }
 
     /// Takes the revealed track's row as a layout placed it. Returns whether
@@ -793,14 +787,10 @@ extension AlbumGridViewport {
     /// Whether the detail of `albumId` stands in the span of rows the grid
     /// builds, so that it lays its rows out.
     func isBuilt(detailOf albumId: String) -> Bool {
-        guard let rows, let layout,
-            let index = layout.index(of: .detail(albumId: albumId)),
-            rows.rows.indices.contains(index / rows.columnCount),
+        guard let frame = drawn?.frame(of: .detail(albumId: albumId)),
             let span = builtSpan
         else { return false }
-        let row = rows.rows[index / rows.columnCount]
-        return row.top + row.height > span.lowerBound
-            && row.top < span.upperBound
+        return frame.maxY > span.top && frame.minY < span.bottom
     }
 
     /// The revealed album stands where the grid shows it already: the
@@ -831,8 +821,7 @@ extension AlbumGridViewport {
     func revealOffset(of card: RevealedCard)
         -> (offset: CGFloat, stopsShort: Bool)?
     {
-        guard let rows, let index = layout?.index(of: card.slot),
-            let top = rows.offset(ofSlot: index, delta: 0),
+        guard let top = drawn?.frame(of: card.slot)?.minY,
             let offset = offset(of: card.slot)
         else { return nil }
         return (offset, top - offset >= 0.5)
@@ -881,8 +870,7 @@ extension AlbumGridViewport {
         guard phase == .idle, !applyPending,
             case .toAlbum(let card, let offset, let stopsShort) = revealScroll,
             abs(offset - state.offset) < 0.5,
-            !stopsShort
-                || layout?.index(of: .detail(albumId: card.albumId)) != nil
+            !stopsShort || drawn?.names.detail?.albumId == card.albumId
         else { return false }
         revealScroll = .atAlbum
         return true
@@ -910,7 +898,7 @@ extension AlbumGridViewport {
         AlbumGridScroll(
             offset: state.offset,
             visibleHeight: visibleHeight,
-            contentHeight: rows?.contentHeight ?? 0
+            contentHeight: contentHeight ?? 0
         )
     }
 

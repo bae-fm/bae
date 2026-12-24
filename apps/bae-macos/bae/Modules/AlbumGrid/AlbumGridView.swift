@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 import os.log
 
@@ -194,16 +195,17 @@ final class AlbumGridNSView: NSView {
     /// grid took last.
     private func pass() {
         guard let input = document.input else { return }
-        let area = AlbumGridArea(
+        let area = BridgeAlbumGridArea(
             height: bounds.height,
             openHeading: heading.height(collapse: 0),
             collapsedHeading: heading.height(collapse: 1),
-            scale: window?.backingScaleFactor
+            collapseTrack: HeaderCollapse.trackDistance,
+            scale: window.map { Double($0.backingScaleFactor) }
         )
         // The window gives the grid the width it has once the side pane comes
         // to rest, so the cards take their columns as the pane starts to
         // move.
-        let metrics = AlbumGridMetrics(
+        let metrics = bridgeAlbumGridColumns(
             width: bounds.width - AlbumGridNSScrollView.scrollerWidth,
             fullWidth: input.fullWidth
         )
@@ -212,7 +214,7 @@ final class AlbumGridNSView: NSView {
                 AlbumGridScreen(
                     height: bounds.height,
                     rowHeight: metrics.rowHeight,
-                    columns: metrics.columnCount
+                    columns: Int(metrics.columns)
                 )
             )
         document.pass(
@@ -220,24 +222,28 @@ final class AlbumGridNSView: NSView {
             area: area,
             metrics: metrics,
             edges: edgeLayers
-        ) { collapse, inset in
-            placeHeading(collapse: collapse, inset: inset, in: area)
+        ) { place, height in
+            placeHeading(place, height: height, in: area)
         }
     }
 
-    /// Places the heading collapsed by `collapse`, `inset` points in from
-    /// each side, and the scroll view under it.
+    /// Places the heading collapsed and inset as `place` says, `height` high,
+    /// at its full height when there are no rows to settle it, and the scroll
+    /// view under it.
     private func placeHeading(
-        collapse: CGFloat,
-        inset: CGFloat,
-        in area: AlbumGridArea
+        _ place: AlbumGridHeadingPlace,
+        height: CGFloat?,
+        in area: BridgeAlbumGridArea
     ) {
-        let height = area.headingHeight(collapse: collapse)
-        heading.collapse = collapse
+        let height =
+            height
+            ?? CGFloat(area.openHeading)
+            .inWholePixels(at: window?.backingScaleFactor)
+        heading.collapse = place.collapse
         heading.frame = CGRect(
-            x: inset,
+            x: place.inset,
             y: 0,
-            width: max(0, bounds.width - 2 * inset),
+            width: max(0, bounds.width - 2 * place.inset),
             height: height
         )
         heading.layoutSubtreeIfNeeded()

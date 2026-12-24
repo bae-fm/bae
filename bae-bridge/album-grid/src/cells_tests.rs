@@ -10,7 +10,7 @@ use crate::{
 /// at most.
 fn metrics(columns: usize) -> BridgeAlbumGridMetrics {
     let metrics = BridgeAlbumGridMetrics::new(232. * columns as f64, false);
-    assert_eq!(metrics.columns, columns);
+    assert_eq!(metrics.columns as usize, columns);
     metrics
 }
 
