@@ -82,6 +82,7 @@ fn bridge_messages(catalog: &Catalog, path: &Path) -> Result<Table, String> {
         let source = Location { path, table: CORE, key, locale: SOURCE_LOCALE };
         source.check(validate_namespace(key))?;
         let english = source.check(parse_mf1(&message.value))?;
+        source.check(check::plural_shows_number(&english))?;
         let order = source.check(
             check::argument_order(&english, &message.args).map_err(|errors| errors.join("\n  ")),
         )?;
@@ -96,6 +97,7 @@ fn bridge_messages(catalog: &Catalog, path: &Path) -> Result<Table, String> {
         for locale in TARGET_LOCALES {
             let location = Location { locale, ..source };
             let nodes = location.check(parse_mf1(&message.translations[*locale]))?;
+            location.check(check::plural_shows_number(&nodes))?;
             location.check(
                 check::argument_order(&nodes, &message.args).map_err(|errors| errors.join("\n  ")),
             )?;

@@ -54,6 +54,39 @@ value = "{count, plural, one {#} other {#}}"
 }
 
 #[test]
+fn flags_a_plural_whose_message_never_shows_the_number() {
+    let c = cat(r#"
+[messages."ui.x"]
+args = { count = "Int" }
+value = "{count, plural, one {The release has no track that matches this file.} other {The release has no tracks that match these files.}}"
+translations = { ja = "{count, plural, other {一致するトラックがありません。}}" }
+"#);
+    let errs = validate(&c).unwrap_err();
+    assert_eq!(
+        errs,
+        [
+            "ui.x [en]: the plural over `count` never shows the number; write one message for one and another for several",
+            "ui.x [ja]: the plural over `count` never shows the number; write one message for one and another for several",
+        ]
+    );
+}
+
+#[test]
+fn accepts_a_plural_whose_message_shows_the_number() {
+    let c = cat(r#"
+[messages."ui.x"]
+args = { count = "Int" }
+value = "{count, plural, one {One file} other {# files}}"
+translations = { de = "{count, plural, one {Eine Datei} other {{count} Dateien}}" }
+
+[messages."ui.y"]
+args = { count = "Int" }
+value = "{count} new: {count, plural, one {it is} other {they are}} listed"
+"#);
+    assert_eq!(validate(&c), Ok(()));
+}
+
+#[test]
 fn flags_bad_namespace() {
     let c = cat(r#"
 [messages."misc.x"]

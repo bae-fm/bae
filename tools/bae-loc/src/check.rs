@@ -6,8 +6,8 @@
 //! malformed MF1 value, an id outside the `core.`/`ui.` namespaces, a source
 //! or translation that ends a sentence twice ("。。") or writes an ellipsis as
 //! three full stops ("..." for "…") or an apostrophe as a straight quote
-//! mark, or an English source that breaks a
-//! sentence with a dash.
+//! mark, an English source that breaks a
+//! sentence with a dash, or a plural whose message never shows the number.
 //!
 //! `locale_coverage` holds the catalog to `TARGET_LOCALES`. A message missing a
 //! target locale emits the English source under that locale (see
@@ -44,6 +44,14 @@ pub fn validate(cat: &Catalog) -> Result<(), Vec<String>> {
             errs.extend(problems.into_iter().map(|problem| format!("{id}: {problem}")));
         }
         errs.extend(punctuation_errors(id, msg));
+        if let Err(e) = plural_shows_number(&nodes) {
+            errs.push(format!("{id} [{SOURCE_LOCALE}]: {e}"));
+        }
+        for (locale, translation) in &msg.translations {
+            if let Err(e) = mf1::parse(translation).and_then(|nodes| plural_shows_number(&nodes)) {
+                errs.push(format!("{id} [{locale}]: {e}"));
+            }
+        }
     }
     if errs.is_empty() {
         Ok(())
@@ -82,6 +90,27 @@ pub(crate) fn argument_order(
     } else {
         Err(errors)
     }
+}
+
+/// Refuse a plural whose message never shows the number: no variant has `#` or
+/// the argument's name, and the text around the plural doesn't name it either.
+/// Apple's string compiler fails when a whole English message is such a plural,
+/// and text that differs by a count without showing it is two messages.
+pub(crate) fn plural_shows_number(nodes: &[Node]) -> Result<(), String> {
+    for node in nodes {
+        let Node::Plural { arg, cases } = node else { continue };
+        let names_it = |part: &Node| matches!(part, Node::Arg(name) if name == arg);
+        let mut in_variants = cases.iter().flat_map(|case| &case.message);
+        let shown = nodes.iter().any(names_it)
+            || in_variants.any(|part| *part == Node::Pound || names_it(part));
+        if !shown {
+            return Err(format!(
+                "the plural over `{arg}` never shows the number; \
+                 write one message for one and another for several"
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn punctuation_errors(id: &str, message: &Message) -> Vec<String> {

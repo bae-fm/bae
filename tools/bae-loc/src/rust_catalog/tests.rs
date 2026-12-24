@@ -190,6 +190,7 @@ fn bridge_rejects_invalid_translations() {
         "{name} {count, plural, one {#} one {#} other {#}}",
         "{name} {count, plural, =0 {none} other {#}}",
         "{name} {count, plural, one {one}}",
+        "{name} {count, plural, one {one} other {many}}",
         "{name} {count, plural, other {{count, plural, other {#}}}}",
         "{name} {count, plural, other {#}} {count, plural, other {#}}",
     ] {
