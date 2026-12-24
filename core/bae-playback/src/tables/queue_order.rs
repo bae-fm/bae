@@ -298,6 +298,15 @@ pub(super) fn reorder_on(
         warn!("reorder: entry {id} is not in the {target:?} lane the caller asked to move it in");
         return Ok(false);
     }
+    if lane == QueueLane::Context {
+        // What's playing from holds the rows after the playing one, and
+        // playback can reach a row while the person drags it.
+        let order = LaneOrder::of(lane, queue_row_on(sql)?.shuffled);
+        if order.cursor_on(sql)?.is_some_and(|cursor| moving.position <= cursor) {
+            tracing::info!("reorder: playback reached the entry {id}, so it moves nothing");
+            return Ok(false);
+        }
+    }
     let (_, entry) = row_key(&id);
     let before = entry_after_place_on(sql, lane, entry, position)?;
     match lane {
@@ -340,8 +349,8 @@ fn entry_after_place_on(
 }
 
 /// Move the entry to just before `before`, or to the end of its lane without
-/// one, in the order `order`. A context order's cursor moves so it stays on the
-/// same track or between the same two.
+/// one, in the order `order`. The entry is not the playing one. A context
+/// order's cursor moves so it stays on the same track or between the same two.
 fn move_entry_on(
     sql: &WriteContext<'_>,
     order: LaneOrder,
@@ -359,36 +368,29 @@ fn move_entry_on(
     let top = order.required_top_on(sql)?;
     let park = |place: i64| order.park_on(sql, entry, place);
     // Where the entry lands, and how a cursor between the two places moves.
-    let (landing, cursor_shift): (i64, Option<(i64, i64, i64)>) = match to {
+    // The rows between the two places shift by one, as `(low, high, delta)`.
+    let shifted: Option<(i64, i64, i64)> = match to {
         None => {
             park(top + 1)?;
-            (top + 1, None)
+            None
         }
-        Some(to) if to == from => (from, None),
+        Some(to) if to == from => None,
         Some(to) if to < from => {
             park(top + 1)?;
             shift_on(sql, order, to, from - 1, 1)?;
             park(to)?;
-            (to, Some((to, from - 1, 1)))
+            Some((to, from - 1, 1))
         }
         Some(to) => {
             park(top + 1)?;
             shift_on(sql, order, from + 1, to - 1, -1)?;
             park(to - 1)?;
-            (to - 1, Some((from + 1, to - 1, -1)))
+            Some((from + 1, to - 1, -1))
         }
     };
-    if let Some(cursor) = order.cursor_on(sql)? {
-        let moved_cursor = if cursor == from {
-            landing
-        } else {
-            match cursor_shift {
-                Some((low, high, delta)) if (low..=high).contains(&cursor) => cursor + delta,
-                _ => cursor,
-            }
-        };
-        if moved_cursor != cursor {
-            order.move_cursor_on(sql, moved_cursor)?;
+    if let (Some((low, high, delta)), Some(cursor)) = (shifted, order.cursor_on(sql)?) {
+        if (low..=high).contains(&cursor) {
+            order.move_cursor_on(sql, cursor + delta)?;
         }
     }
     Ok(())

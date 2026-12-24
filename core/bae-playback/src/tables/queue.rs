@@ -331,9 +331,8 @@ impl PlaybackQueueTables {
 
     /// Move the entry to `position` among `lane`'s rows as the screens show
     /// them, or to the lane's end when `position` is past the last row, and
-    /// answer whether it moved. Nothing moves when the entry is not in `lane`. The
-    /// context lane's playing track stays the playing track wherever it
-    /// moves.
+    /// answer whether it moved. Nothing moves when the entry is not in `lane`,
+    /// which the context lane's playing and played rows are not.
     pub async fn reorder(
         &self,
         id: QueueEntryId,
@@ -473,7 +472,7 @@ fn clear_context_on(sql: &bae_store::BulkContext<'_>) -> Result<(), DbError> {
 pub(super) struct Located {
     pub(super) entry: QueueEntry,
     pub(super) lane: QueueLane,
-    position: i64,
+    pub(super) position: i64,
 }
 
 pub(super) fn locate_on(

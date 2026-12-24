@@ -445,17 +445,20 @@ async fn test_reorder_context_tail_keeps_cursor() {
     assert_eq!(f.current(), "t1", "the playing track stays playing");
 }
 
-/// Moving the playing context row carries it: what follows it afterwards is
-/// what follows its new place.
+/// A drag can end after playback reached its row, which is then no longer in
+/// what's playing from: neither as the playing row nor as a played one.
 #[tokio::test]
-async fn test_reorder_of_the_playing_context_row_moves_the_cursor_with_it() {
+async fn test_reorder_of_a_row_playback_reached_moves_nothing() {
     let mut f = release(&["t1", "t2", "t3", "t4"]).await;
-    f.play_from("t2").await;
-    let playing = f.queue.current().unwrap().id.clone();
-    f.queue.reorder(playing, QueueLane::Context, 1).await.unwrap();
-    assert_eq!(f.context_order().await, names(&["t1", "t3", "t2", "t4"]));
+    f.play_from("t1").await;
+    let t2 = f.entry("t2").await;
+    f.next().await;
+    assert!(!f.queue.reorder(t2.clone(), QueueLane::Context, 1).await.unwrap(), "playing");
+    f.next().await;
+    assert!(!f.queue.reorder(t2, QueueLane::Context, 0).await.unwrap(), "played");
+    assert_eq!(f.context_order().await, names(&["t1", "t2", "t3", "t4"]));
+    assert_eq!(f.current(), "t3");
     assert_eq!(f.upcoming().await, names(&["t4"]));
-    assert_eq!(f.previous(1_000).await, Some("t3".into()));
 }
 
 #[tokio::test]

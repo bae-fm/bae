@@ -7766,7 +7766,8 @@ it played everything named:
 
 A reorder answers too, whether it moved its entry: one whose entry, or the
 entry it goes before, is no longer in that part moves nothing and answers that
-it moved nothing.
+it moved nothing. A track that playback has reached is no longer in what's
+playing from.
 A remove, a skip to an entry and either clear answer too: a remove or skip
 whose entry is no longer in its part changes nothing and answers that it is
 done, and a failed write answers its error. So does every other queue command:
