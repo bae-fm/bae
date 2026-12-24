@@ -1,7 +1,7 @@
 //! The playing track's row in the library, on the release core says it is on, which the now
 //! playing bar opens. The Mac's `NowPlayingNavigationAction`.
 
-use bae_gpui_bae_kit::{BridgeListedTrack, BridgeNowPlayingDisplay};
+use bae_gpui_bae_kit::{BridgeListedTrack, LibraryTrack};
 use bae_gpui_bae_kit_services::{NowPlaying, PlaybackStore};
 use gpui::{App, Entity};
 
@@ -38,9 +38,6 @@ impl NowPlayingNavigationAction {
     /// The playing track, while the library holds it.
     fn target(&self, cx: &App) -> Option<BridgeListedTrack> {
         let state = self.store.read(cx).now_playing().read(cx);
-        match state.current_track()?.display {
-            BridgeNowPlayingDisplay::Library { track } => Some(track.clone()),
-            BridgeNowPlayingDisplay::Removed => None,
-        }
+        state.current_track()?.display.library_track().cloned()
     }
 }

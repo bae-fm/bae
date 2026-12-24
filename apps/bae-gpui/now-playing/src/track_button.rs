@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSize,
         ThemeSpace,
     },
-    BridgeCoverImageSource, BridgeListedTrack, BridgeNowPlayingDisplay, BridgePlaybackPauseReason,
-    BridgePlaybackValueState, ImageTurn,
+    BridgeCoverImageSource, BridgeListedTrack, BridgePlaybackPauseReason, BridgePlaybackValueState,
+    ImageTurn, LibraryTrack,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, NowPlaying, PlaybackStore};
 use bae_gpui_bae_kit_views::{
@@ -118,10 +118,7 @@ impl<H: ImageCore> TrackButton<H> {
         let state = store.now_playing().read(cx);
         let display = state.current_track()?.display;
         let strings = self.strings.read(cx);
-        let listed = match display {
-            BridgeNowPlayingDisplay::Library { track } => Some(track.clone()),
-            BridgeNowPlayingDisplay::Removed => None,
-        };
+        let listed = display.library_track().cloned();
         let title = match &listed {
             Some(track) => track.display.title.clone(),
             None => text!(strings, Core, "core.playback.removed_track").into_owned(),

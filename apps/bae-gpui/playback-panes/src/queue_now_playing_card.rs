@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSize,
         ThemeSpace,
     },
-    BridgeCoverImageSource, BridgeListedTrack, BridgeNowPlayingDisplay, ImageTurn,
+    BridgeCoverImageSource, BridgeListedTrack, BridgeNowPlayingDisplay, ImageTurn, LibraryTrack,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, NowPlaying, PlaybackStore,
@@ -39,18 +39,9 @@ use crate::GpuiProgressStrip;
 /// The width of the card's outline.
 const BORDER: Pixels = px(1.);
 
-/// The library's track that the card shows, or `None` once the library no
-/// longer holds it.
-fn library_track(display: &BridgeNowPlayingDisplay) -> Option<&BridgeListedTrack> {
-    match display {
-        BridgeNowPlayingDisplay::Library { track } => Some(track),
-        BridgeNowPlayingDisplay::Removed => None,
-    }
-}
-
 /// The people of the track the card shows, when it names any.
 fn artist_line(display: &BridgeNowPlayingDisplay, strings: &Strings) -> Option<String> {
-    let line = library_track(display)?.display.artist_line.text(strings);
+    let line = display.library_track()?.display.artist_line.text(strings);
     Some(line).filter(|line| !line.is_empty())
 }
 
@@ -158,7 +149,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// The button under the card's content, as wide and tall as the card. It is off once the
     /// library no longer holds the track.
     fn go_button(&self, shown: &Shown, strings: &Strings, theme: GpuiTheme, cx: &App) -> Div {
-        let listed = library_track(&shown.display).cloned();
+        let listed = shown.display.library_track().cloned();
         let name: SharedString = text!(strings, Localizable, "Go to now playing").into();
         let control = Control::new("go-to-now-playing", name.clone(), &self.go_focus)
             .enabled(listed.is_some());
@@ -191,7 +182,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let image = library_track(display).and_then(|track| track.display.cover_image.clone());
+        let image = display.library_track().and_then(|track| track.display.cover_image.clone());
         let artwork = Artwork {
             mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
             shadow: Some(ArtworkShadow::Bar),

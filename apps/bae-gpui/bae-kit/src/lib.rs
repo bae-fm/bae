@@ -11,6 +11,7 @@ mod held_while_writing;
 mod image_decode_queue;
 mod image_loader;
 mod image_turn;
+mod library_track;
 pub mod line_clock;
 pub mod picture_paint;
 pub mod playback_line;
@@ -43,6 +44,7 @@ pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
 pub use image_loader::ImageLoader;
 pub use image_turn::ImageTurn;
+pub use library_track::LibraryTrack;
 pub use site_mark_kind::SiteMarkKind;
 
 pub use bae_bridge::{
