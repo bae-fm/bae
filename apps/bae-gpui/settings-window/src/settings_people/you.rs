@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_views::{control::Control, GpuiButton, GpuiRow, GpuiSection}
 use bae_gpui_components::{BoxRow, GpuiNote};
 use gpui::{App, Context, IntoElement, SharedString, Window};
 
-use super::{device_count, save_failed, GpuiSettingsPeople};
+use super::{device_count, GpuiSettingsPeople};
 use crate::{
+    page_change::save_failed,
     picture_row::{choose_picture, set_picture, PictureRow},
     row_pop_up::row_pop_up,
     setting_write::held_or,

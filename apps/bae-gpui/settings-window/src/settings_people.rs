@@ -891,7 +891,3 @@ pub(crate) fn display_name(person: &BridgeLibraryMember, strings: &Strings) -> S
 fn role_change_failed(strings: &Strings) -> String {
     text!(strings, Localizable, "Role change failed").into_owned()
 }
-
-fn save_failed(strings: &Strings) -> String {
-    text!(strings, Localizable, "Save failed").into_owned()
-}

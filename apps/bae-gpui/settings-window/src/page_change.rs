@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
     strings::Strings,
-    BridgeError,
+    text, BridgeError,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
@@ -183,4 +183,9 @@ impl<P: ShowsChanges> PageChange<P> {
         })
         .detach();
     }
+}
+
+/// Heads the alert of a change to the person's own profile that failed.
+pub(crate) fn save_failed(strings: &Strings) -> String {
+    text!(strings, Localizable, "Save failed").into_owned()
 }

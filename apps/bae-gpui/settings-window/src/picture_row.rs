@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_services::file_panels::{FilePanelError, FilePanelResult};
 use gpui::{AnyElement, App, FocusHandle, Window};
 
-use crate::page_change::{PageChange, ShowsChanges};
+use crate::page_change::{save_failed, PageChange, ShowsChanges};
 
 /// Takes the bytes of the picture the person picked.
 pub type PictureAnswer = Box<dyn FnOnce(FilePanelResult<Vec<u8>>, &mut Window, &mut App)>;
@@ -62,10 +62,6 @@ impl PictureRow<'_> {
         ));
         row
     }
-}
-
-fn save_failed(strings: &Strings) -> String {
-    text!(strings, Localizable, "Save failed").into_owned()
 }
 
 /// Sends `bytes` as this person's picture, or clears it with none.
