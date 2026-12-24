@@ -1,0 +1,84 @@
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use crate::FakeApp;
+
+fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
+    BridgeError::diagnostic(category, detail)
+}
+
+/// bae launched over one library, whose open fails with `error`.
+async fn launched(id: &str, error: BridgeOpenError) -> FakeApp {
+    let mut library = FakeLibrary::new(id);
+    library.open = Err(error);
+    let host = FakeBridgeHost::with_library(library);
+    host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network, "offline")));
+    let app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app
+}
+
+fn unfinished(by: BridgeReplacedBy, detail: &str) -> BridgeOpenError {
+    BridgeOpenError::ReplacementUnfinished {
+        by,
+        error: diagnostic(BridgeErrorCategory::ReplacementUnfinished { by }, detail),
+    }
+}
+
+fn resumed(app: &FakeApp) -> usize {
+    app.host.line.calls().iter().filter(|call| call.name == "resume_replacement").count()
+}
+
+fn has(app: &mut FakeApp, id: &'static str) -> bool {
+    app.window.visual.debug_bounds(id).is_some()
+}
+
+#[gpui::test]
+async fn unfinished_replacement_lands_on_its_call(_cx: &mut TestAppContext) {
+    // No work budget: the screens show at launch, with no input.
+    let mut restore =
+        launched("lib-01", unfinished(BridgeReplacedBy::Restore, "restore_device")).await;
+    assert!(has(&mut restore, "welcome-code-scan"));
+    assert_eq!(resumed(&restore), 1);
+    restore.finish();
+
+    let mut reset = launched("lib-02", unfinished(BridgeReplacedBy::Reset, "reset_device")).await;
+    assert!(has(&mut reset, "reset-close"));
+    assert_eq!(resumed(&reset), 1);
+    reset.finish();
+}
+
+#[gpui::test]
+async fn other_open_failures_have_no_recovery(_cx: &mut TestAppContext) {
+    // No work budget: the failure shows at launch, with no input.
+    let error = diagnostic(BridgeErrorCategory::DatabaseDamaged, "damaged database");
+    let mut app = launched("lib-01", BridgeOpenError::ResetFromCloud { error }).await;
+    assert!(has(&mut app, "open-library-lib-01"));
+    assert!(!has(&mut app, "reset-cancel"), "the reset is offered, not started");
+    assert_eq!(resumed(&app), 0);
+    app.finish();
+}
+
+#[gpui::test]
+async fn failed_open_lands_home(_cx: &mut TestAppContext) {
+    // No work budget: the failure shows at launch, with no input.
+    let error = diagnostic(BridgeErrorCategory::Network, "offline");
+    let mut app = launched("lib-02", BridgeOpenError::Failed { error }).await;
+    assert!(has(&mut app, "open-library-lib-02"));
+    assert_eq!(resumed(&app), 0);
+    app.finish();
+}
+
+#[gpui::test]
+async fn leaving_finishing_returns_to_welcome(_cx: &mut TestAppContext) {
+    let mut app =
+        launched("lib-01", unfinished(BridgeReplacedBy::Restore, "restore_device")).await;
+    app.interaction(WorkBudget::discrete("Leave the screen that finishes a restore"), |window| {
+        window.click("welcome-code-cancel")
+    });
+    assert!(has(&mut app, "open-library-lib-01"));
+    assert!(!has(&mut app, "welcome-code-scan"));
+    app.finish();
+}
