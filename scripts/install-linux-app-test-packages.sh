@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Install, in a Debian container, what the app and the scripts that open it need
+# (start-linux-app.sh, upgrade-linux-app.sh): the libraries that the app loads
+# and the image does not carry, FUSE, which mounts the image, a display with a
+# window manager, a session bus, a keyring, and the test's own tools.
+set -euo pipefail
+
+apt-get update
+apt-get install --yes --no-install-recommends \
+    libasound2t64 libfontconfig1 fonts-dejavu-core libxkbcommon-x11-0 libxcb1 libx11-xcb1 libwayland-client0 \
+    mesa-vulkan-drivers libvulkan1 \
+    fuse3 \
+    xvfb xauth x11-utils openbox wmctrl xdotool imagemagick \
+    dbus dbus-x11 gnome-keyring \
+    ca-certificates openssl python3 unzip

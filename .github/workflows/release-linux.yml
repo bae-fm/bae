@@ -16,8 +16,10 @@ name: Release Linux
 # pair of its own, keeps it as the run's artifact and stamps its public half.
 #
 # With `publish` off, as it is unless the person sets it, a run builds the app,
-# starts it on a runner of each CPU and keeps it as the run's artifacts. It
-# sends nothing to Sentry and makes no release and no tag.
+# starts its AppImage on a runner of each CPU, checks that the AppImage updates
+# itself to the next version at quit (scripts/upgrade-linux-app.sh) and keeps it
+# as the run's artifacts. It sends nothing to Sentry and makes no release and no
+# tag.
 #
 # With `publish` on, a run also sends the symbols to Sentry and makes the GitHub
 # release with the archives and their checksums. The release's tag starts with
@@ -331,9 +333,27 @@ jobs:
         path: dist/
         retention-days: 30
 
+    # The same app under the next version, for the upgrade test. The program has
+    # this version stamped, and a second build would check nothing more.
+    - name: Pack the next version
+      if: ${{ !inputs.publish }}
+      run: |
+        scripts/pack-linux-app.sh "$EDITION" "$CPU" "0.$(( ${VERSION#0.} + 1 ))" "appdir/$EDITION.AppDir" next
+        # The test installs the image inside the full package.
+        rm "next/$PRODUCT.AppImage"
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !inputs.publish }}
+      with:
+        name: ${{ env.PRODUCT }}-next
+        path: next/
+        retention-days: 7
+
+  # An AppImage mounts itself with FUSE, which a container needs the device and
+  # the right to mount for.
   start:
     name: Start Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
-    needs: build
+    needs: package
     if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
@@ -342,7 +362,9 @@ jobs:
         cpu: [x64, arm64]
     runs-on: ${{ matrix.cpu == 'x64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
     # The app runs on Debian 13 and newer (spec §11.10), and the runner is older.
-    container: debian:13
+    container:
+      image: debian:13
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
     env:
       PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
     steps:
@@ -352,22 +374,79 @@ jobs:
 
     - uses: actions/download-artifact@v8
       with:
-        name: ${{ env.PRODUCT }}
+        name: ${{ env.PRODUCT }}-appimage
 
     - name: Start the app
       run: |
-        apt-get update
-        apt-get install --yes --no-install-recommends xz-utils xvfb xauth x11-utils imagemagick \
-          dbus dbus-x11 gnome-keyring mesa-vulkan-drivers libvulkan1 libasound2t64 libfontconfig1 fonts-dejavu-core \
-          libxkbcommon-x11-0 libxcb1 libx11-xcb1 libwayland-client0
-        tar -xf "$PRODUCT.tar.xz"
-        scripts/start-linux-app.sh "$PRODUCT/bin/${{ matrix.edition }}" "$PRODUCT.png"
+        scripts/install-linux-app-test-packages.sh
+        chmod +x "$PRODUCT.AppImage"
+        scripts/start-linux-app.sh "$PRODUCT.AppImage" "$PRODUCT.png"
 
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:
         name: ${{ env.PRODUCT }}-started
         path: ${{ env.PRODUCT }}.png
+        if-no-files-found: ignore
+        retention-days: 7
+
+  # With `publish` off alone: the test signs a feed with the key that the app
+  # trusts.
+  upgrade:
+    name: Upgrade Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
+    needs: [calculate-version, package]
+    if: ${{ !cancelled() && !failure() && !inputs.publish }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    runs-on: ${{ matrix.cpu == 'x64' && 'ubuntu-latest' || 'ubuntu-24.04-arm' }}
+    container:
+      image: debian:13
+      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined
+    env:
+      PRODUCT: ${{ matrix.edition }}-linux-${{ matrix.cpu }}
+      VERSION: ${{ needs.calculate-version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}-appimage
+        path: installed
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}-next
+        path: next
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: update-key
+        path: key
+
+    - name: Install what the app and the test need
+      run: scripts/install-linux-app-test-packages.sh
+
+    - name: Update the app at quit
+      run: |
+        chmod +x "installed/$PRODUCT.AppImage"
+        scripts/upgrade-linux-app.sh accept "installed/$PRODUCT.AppImage" next \
+          "linux-v0.$(( ${VERSION#0.} + 1 ))" key/update.pem "$PRODUCT-updated.png"
+
+    - name: Refuse a changed feed
+      run: |
+        scripts/upgrade-linux-app.sh refuse "installed/$PRODUCT.AppImage" next \
+          "linux-v0.$(( ${VERSION#0.} + 1 ))" key/update.pem "$PRODUCT-refused.png"
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: ${{ env.PRODUCT }}-upgraded
+        path: ${{ env.PRODUCT }}-*.png
         if-no-files-found: ignore
         retention-days: 7
 
