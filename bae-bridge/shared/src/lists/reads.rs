@@ -8,7 +8,7 @@ use bae_store::{DbError, ListWindow};
 
 use super::values::{
     ListPosition, ListWindowValue, LiveListPosition, LiveListWindow, LiveMarkedListWindow,
-    ViewedWindow,
+    RowsBefore, ViewedWindow,
 };
 use super::view::{ListReads, ListView, ListViewHandle, Visible};
 
@@ -140,8 +140,7 @@ where
     LiveRead::new(manager.until_closed(query), move |_read, window| Some(resolve(window)))
 }
 
-/// How many rows of a list come before the row at a key, as one live query
-/// whose key the caller changes without a new subscription.
+/// [`grouped_list_position`] for a list with no groups.
 pub fn list_position(
     manager: &bae_app_base::LibraryManager,
     query: coven::ReconfigurableLiveQuery<
@@ -150,7 +149,23 @@ pub fn list_position(
         bae_store::DbError,
     >,
 ) -> LiveListPosition {
-    LiveListPosition::new(manager.until_closed(query), |read, rows_before| {
-        Some(ListPosition { key: read.request.clone(), rows_before })
+    LiveListPosition::new(manager.until_closed(query), |read, row| {
+        Some(ListPosition { key: read.request.clone(), before: RowsBefore { row, group: 0 } })
+    })
+}
+
+/// How many rows of a list come before the row at a key and before that row's
+/// group, as one live query whose key the caller changes without a new
+/// subscription.
+pub fn grouped_list_position(
+    manager: &bae_app_base::LibraryManager,
+    query: coven::ReconfigurableLiveQuery<
+        bae_store::list_windows::OrderKey,
+        RowsBefore,
+        bae_store::DbError,
+    >,
+) -> LiveListPosition {
+    LiveListPosition::new(manager.until_closed(query), |read, before| {
+        Some(ListPosition { key: read.request.clone(), before })
     })
 }

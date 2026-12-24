@@ -3,13 +3,16 @@
 use crate::lists::{
     BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumsListCount, BridgeAlbumsListRows,
 };
+use bae_bridge_album_grid::BridgeAlbumGridWindowGroup;
 
 list_view_subscription! {
     AlbumsListViewSubscription => BridgeAlbumsListView,
     handle: crate::lists::ListViewHandle,
     fields of window: crate::lists::ViewRows {
-        rows: BridgeAlbumsListRows = window.rows,
-        marked_rows: Vec<BridgeAlbumMarkedRow> = window.marked_rows,
+        rows: BridgeAlbumsListRows = window.rows.rows,
+        marked_rows: Vec<BridgeAlbumMarkedRow> = window.rows.marked_rows,
+        groups: Vec<BridgeAlbumGridWindowGroup> =
+            window.rows.groups.listed(window.start, window.group_start),
     }
 }
 

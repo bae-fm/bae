@@ -110,6 +110,28 @@ import BaeKitStore
             }
         }
 
+        /// The artists' groups the rows of `window` are in, as core's album
+        /// window names them: each of `sections` that has one of those rows.
+        public static func windowGroups(
+            of window: ListViewDelivery<BridgeAlbumAppearance>,
+            sections: [BridgeLibraryBrowseSection]
+        ) -> [BridgeAlbumGridWindowGroup] {
+            let positions = window.start..<(window.start + window.rows.count)
+            return
+                sections.filter { section in
+                    let first = Int(section.firstPosition)
+                    return positions.overlaps(
+                        first..<(first + Int(section.albumCount))
+                    )
+                }
+                .map {
+                    BridgeAlbumGridWindowGroup(
+                        sectionId: $0.id,
+                        firstPosition: $0.firstPosition
+                    )
+                }
+        }
+
         /// Which of the rows of `window` each of `cards` is, as core's album
         /// window marks them, over all of the list's `rows`: the album's card
         /// in the card's section when `sections` groups the rows and that

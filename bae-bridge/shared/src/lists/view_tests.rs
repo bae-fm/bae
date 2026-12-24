@@ -100,7 +100,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
         let (_, part) = results.next_counted().await.expect("the query answers once").into_parts();
         (results, part)
     };
-    let value = |start| Ok(ListViewValue { start, rows: () });
+    let value = |start| Ok(ListViewValue { start, group_start: 0, rows: () });
     let mut unsent = None;
 
     let (_older_read, older) = read(1).await;

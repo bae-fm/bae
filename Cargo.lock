@@ -1038,6 +1038,7 @@ name = "bae-bridge-albums"
 version = "0.1.0"
 dependencies = [
  "bae-app-base",
+ "bae-bridge-album-grid",
  "bae-bridge-shared",
  "bae-catalogs",
  "bae-desktop-cfg",

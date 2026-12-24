@@ -78,7 +78,8 @@
                         BridgeAlbumsListView(
                             start: 0,
                             rows: rows,
-                            markedRows: []
+                            markedRows: [],
+                            groups: []
                         )
                     )
                 )
@@ -88,7 +89,8 @@
             let cards = state.detailCards
             deliveries.owe(
                 Result {
-                    BridgeAlbumsListView(
+                    let sections = try sections()
+                    return BridgeAlbumsListView(
                         start: UInt64(delivery.start),
                         rows: .albums(rows: delivery.rows),
                         markedRows:
@@ -96,7 +98,12 @@
                                 for: cards,
                                 of: albums,
                                 in: delivery,
-                                sections: try sections()
+                                sections: sections
+                            ),
+                        groups:
+                            AlbumListQueries.windowGroups(
+                                of: delivery,
+                                sections: sections
                             )
                     )
                 }

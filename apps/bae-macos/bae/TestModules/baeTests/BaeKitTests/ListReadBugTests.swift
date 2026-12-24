@@ -51,7 +51,12 @@ private final class OtherAlbumsView: AlbumsListViewSubscription,
     }
 
     override func next() async throws -> BridgeAlbumsListView {
-        BridgeAlbumsListView(start: 0, rows: .artists(rows: []), markedRows: [])
+        BridgeAlbumsListView(
+            start: 0,
+            rows: .artists(rows: []),
+            markedRows: [],
+            groups: []
+        )
     }
 }
 

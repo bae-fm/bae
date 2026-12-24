@@ -33,7 +33,8 @@ coven::read!(
 );
 
 // The rows before a key in the grid grouped by artist, sorted first by the
-// artists `sort` names.
+// artists `sort` names, and those of them before the group of the key's
+// artist. The sort by artists gives each artist one value.
 coven::read!(
     GroupedBefore(
         sort: crate::reads::album_grid::order::GroupedSort,
@@ -50,10 +51,12 @@ coven::read!(
         key_6: bae_store::list_windows::SortValue,
         key_7: bae_store::list_windows::SortValue
     ) {
-        rows_before: u64
+        rows_before: u64,
+        group_start: u64
     },
     r#"
-    SELECT COUNT(*) AS rows_before
+    SELECT COUNT(*) AS rows_before,
+           COUNT(*) FILTER (WHERE entry.{sort} < :key_0) AS group_start
     FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
     WHERE (entry.{sort}, entry.second, entry.second_back,

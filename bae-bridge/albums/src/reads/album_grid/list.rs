@@ -10,8 +10,9 @@
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::place::{cards_parameter, AlbumCard};
 use super::*;
+use crate::lists::WindowGroups;
 use crate::{BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumWindowRow};
-use bae_bridge_shared::lists::values::MarkedWindow;
+use bae_bridge_shared::lists::values::{MarkedWindow, RowsBefore};
 use bae_store::list_windows::sql_bound;
 use bae_store::{statement_optional, statement_rows, WindowRead};
 
@@ -261,6 +262,8 @@ pub struct AlbumWindowRead {
     /// Each card asked about, in the order asked, with its row among the
     /// window's rows.
     pub marked_rows: Vec<BridgeAlbumMarkedRow>,
+    /// The artists' groups the window's rows are in, none in the flat grid.
+    pub groups: WindowGroups,
 }
 
 /// The read of the grid's rows in `window` under `order`, each with its key
@@ -346,18 +349,30 @@ pub(crate) fn album_window_of(
             BridgeAlbumMarkedRow { card: card.clone(), row }
         })
         .collect();
+    // A key's first value is its artist's in the grid grouped by artist.
+    let artist_of = |key: &OrderKey| key.values().first().cloned();
+    let mut groups = WindowGroups {
+        first_rows: Vec::new(),
+        begins_in_key_group: rows.first().is_some_and(|(first, ..)| {
+            request.window.from.as_ref().is_some_and(|from| artist_of(from) == artist_of(first))
+        }),
+    };
     let rows = rows
         .into_iter()
-        .map(|(key, shown, beside, _places)| {
+        .zip(0..)
+        .map(|((key, shown, group, _places), row)| {
             let mut appearance = shown.record()?;
-            if let Some((_, beside)) = beside {
+            if let Some((section_id, beside)) = group {
                 appearance.display_artist_line = beside.into_line()?;
+                if groups.first_rows.last().is_none_or(|(last, _)| *last != section_id) {
+                    groups.first_rows.push((section_id, row));
+                }
             }
             Ok((appearance, key))
         })
         .collect::<Result<_, DbError>>()?;
     let read = WindowRead { window: request.window.clone(), rows };
-    Ok(AlbumWindowRead { read, marked_rows })
+    Ok(AlbumWindowRead { read, marked_rows, groups })
 }
 
 /// The read of the cards of the flat grid sorted first by `first` under
@@ -387,20 +402,21 @@ pub(crate) fn albums_before_on(
     order: &AlbumOrder,
     key: &OrderKey,
 ) -> Result<u64, DbError> {
-    exactly_one::<coven::ReadAs<u64>, _>(sql.reads(&albums_before_read(order, key)?)?)
+    let before = sql.reads(&albums_before_read(order, key)?)?;
+    Ok(exactly_one::<coven::ReadAs<RowsBefore>, _>(before)?.row)
 }
 
 /// The read of how many rows of the grid under `order` come before the row
-/// at `key`.
+/// at `key`, and before its artist's group.
 pub(crate) fn albums_before_read(
     order: &AlbumOrder,
     key: &OrderKey,
-) -> Result<coven::ReadAs<u64>, DbError> {
+) -> Result<coven::ReadAs<RowsBefore>, DbError> {
     let values = AlbumOrder::values_of(key)?;
     let [first, second, third, fourth] = order.codes();
     let [key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7] = values;
     macro_rules! before {
-        ($params:ident, $sort:expr) => {
+        ($params:ident, $sort:expr, |$row:ident| $group:expr) => {
             coven::ReadAs::new(
                 $params {
                     sort: $sort,
@@ -417,13 +433,13 @@ pub(crate) fn albums_before_read(
                     key_6,
                     key_7,
                 },
-                |row| row.rows_before,
+                |$row| RowsBefore { row: $row.rows_before, group: $group },
             )
         };
     }
     Ok(match order.lead {
-        AlbumLead::Flat(sort) => before!(FlatBeforeParams, sort),
-        AlbumLead::Grouped(sort) => before!(GroupedBeforeParams, sort),
+        AlbumLead::Flat(sort) => before!(FlatBeforeParams, sort, |row| 0),
+        AlbumLead::Grouped(sort) => before!(GroupedBeforeParams, sort, |row| row.group_start),
     })
 }
 

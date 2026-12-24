@@ -49,7 +49,7 @@ pub use area::{
 pub use detail_place::{
     bridge_album_grid_detail_place, bridge_album_grid_window_moved, BridgeAlbumGridDetailCard,
     BridgeAlbumGridDetailPlace, BridgeAlbumGridPlaced, BridgeAlbumGridPositions,
-    BridgeAlbumGridWindowMark,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark,
 };
 #[cfg(any(test, feature = "test-hooks"))]
 pub use frame::{BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};

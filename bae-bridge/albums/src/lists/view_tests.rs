@@ -11,7 +11,7 @@ use crate::reads::artist_list::{
     artist_key_at, subscribe_artist_position, subscribe_artist_window,
 };
 use bae_app_base::CancellationToken;
-use bae_bridge_shared::lists::values::{ListPosition, LiveListPosition, ViewedWindow};
+use bae_bridge_shared::lists::values::{ListPosition, LiveListPosition, RowsBefore, ViewedWindow};
 use bae_bridge_shared::lists::view::{ListView, ListViewValue, Visible};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
@@ -67,6 +67,12 @@ where
 /// The artist list's reads under its default sort, which cancelling
 /// `closing` cancels, as closing the library cancels its reads.
 fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
+    grouped_reads(db, closing, |_| 0)
+}
+
+/// [`reads`] with a position read that says the group of the row at position
+/// `row` starts at `group_of(row)`.
+fn grouped_reads(db: &Store, closing: &CancellationToken, group_of: fn(u64) -> u64) -> ListReads {
     let (for_window, for_position, for_key) = (db.clone(), db.clone(), db.clone());
     let (window_closing, position_closing) = (closing.clone(), closing.clone());
     ListReads {
@@ -91,7 +97,10 @@ fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
                     &position_closing,
                     &for_position,
                 ),
-                |read, rows_before| Some(ListPosition { key: read.request.clone(), rows_before }),
+                move |read, row| {
+                    let before = RowsBefore { row, group: group_of(row) };
+                    Some(ListPosition { key: read.request.clone(), before })
+                },
             )
         }),
         key_at: Box::new(move |position| {
@@ -203,6 +212,42 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
 
     view.cancel();
     assert!(matches!(view.next().await, Err(LiveQueryError::Cancelled)));
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, task)
+        .await
+        .expect("the view's task ends with its handle")
+        .expect("the view's task does not panic");
+}
+
+/// Each value says where the group of the window's key starts, as the
+/// position's read answered it with the position of the first row.
+#[tokio::test]
+async fn a_value_has_its_positions_group_start() {
+    let (db, _dir) = hundred_people().await;
+    let (view, run) = ListView::open(
+        grouped_reads(&db, &CancellationToken::new(), |row| row - row % 25),
+        Visible::new(50, 59),
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test joins the view's task, so a panic in it fails the test"
+    )]
+    let task = tokio::spawn(run);
+
+    let first = value_at(&view, 40).await;
+    assert_eq!(first.group_start, 25);
+    // An artist written above the window moves its first row down one place.
+    write_person(&db, "ff", "Artist Name 000a").await;
+    let shifted = value_at(&view, 41).await;
+    assert_eq!(shifted.group_start, 25);
+
+    view.set_visible(Visible::new(0, 9));
+    let top = value_at(&view, 0).await;
+    assert_eq!(top.group_start, 0);
+
+    view.cancel();
     drop(view);
     tokio::time::timeout(HANG_GUARD, task)
         .await

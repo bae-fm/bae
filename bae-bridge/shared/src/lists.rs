@@ -36,12 +36,12 @@ macro_rules! list_view_subscription {
         $crate::list_view_subscription! {
             $subscription => $view,
             handle: $crate::lists::view::ListViewHandle<$rows>,
-            fields of window: $rows { rows: $bridge_rows = ($convert)(window) }
+            fields of window: $rows { rows: $bridge_rows = ($convert)(window.rows) }
         }
     };
     // A view whose record gives the window's rows in more than one field,
-    // over the handle `$handle`: each field is made of `$window`, the value's
-    // rows.
+    // over the handle `$handle`: each field is made of `$window`, the view's
+    // value.
     (
         $subscription:ident => $view:ident,
         handle: $handle:ty,
@@ -58,8 +58,8 @@ macro_rules! list_view_subscription {
             /// The list's window around the rows on screen, read live.
             $subscription: $handle => $view,
             converted by |value: $crate::lists::view::ListViewValue<$rows>| {
-                let $window = value.rows;
-                $view { start: value.start, $($field: $value),+ }
+                let $window = value;
+                $view { start: $window.start, $($field: $value),+ }
             },
             built by list_view
         }

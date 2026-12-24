@@ -2,7 +2,9 @@
 
 use super::AlbumsServices;
 use crate::lists::{ListMarks, ListReads, ViewRows};
-use bae_bridge_shared::lists::reads::{list_position, list_reads, list_window, marking_list_reads};
+use bae_bridge_shared::lists::reads::{
+    grouped_list_position, list_position, list_reads, list_window, marking_list_reads,
+};
 
 impl AlbumsServices {
     /// Open the view of the list `reads` reads, with the rows `visible` on
@@ -170,10 +172,11 @@ impl AlbumsServices {
                 window,
                 cards,
             ),
-            |crate::reads::album_grid::AlbumWindowRead { read, marked_rows }| {
+            |crate::reads::album_grid::AlbumWindowRead { read, marked_rows, groups }| {
                 crate::lists::ListWindowValue::of(read, |rows| ViewRows {
                     rows: crate::lists::ListRows::Albums { rows },
                     marked_rows,
+                    groups,
                 })
             },
         )
@@ -208,7 +211,7 @@ impl AlbumsServices {
         group_by_artist: bool,
         key: bae_store::list_windows::OrderKey,
     ) -> bae_bridge_shared::lists::values::LiveListPosition {
-        list_position(
+        grouped_list_position(
             self.library.manager(),
             crate::reads::album_grid::subscribe_album_position(
                 self.library.store(),

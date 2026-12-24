@@ -26,7 +26,7 @@
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
 
-use super::values::{ListPosition, ListWindowValue, LiveListPosition, ViewedWindow};
+use super::values::{ListPosition, ListWindowValue, LiveListPosition, RowsBefore, ViewedWindow};
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
@@ -61,6 +61,9 @@ impl Visible {
 #[derive(Debug, Clone)]
 pub struct ListViewValue<R> {
     pub start: u64,
+    /// The position the group of the window's key starts at: 0 from the
+    /// list's top and in a list with no groups.
+    pub group_start: u64,
     pub rows: R,
 }
 
@@ -199,9 +202,9 @@ struct State<R, M> {
     marks: M,
     /// The window's answer to `request`.
     answer: Option<ListWindowValue<R>>,
-    /// The position of `request`'s first row: 0 for the list's top, else
-    /// the position's answer for its key.
-    start: Option<u64>,
+    /// The rows before `request`'s first row and before its key's group:
+    /// none from the list's top, else the position's answer for its key.
+    start: Option<RowsBefore>,
     /// Whether `answer` and `start` changed since the view last sent them.
     fresh: bool,
     /// The part of the store's count of the latest answer that no value the
@@ -236,7 +239,7 @@ where
     /// The window's answer, placed, once both reads answer `request`.
     fn placed(&self) -> Option<Placed<'_>> {
         let answer = self.answer.as_ref()?;
-        Some(Placed { window: &answer.window, start: self.start?, keys: &answer.keys })
+        Some(Placed { window: &answer.window, start: self.start?.row, keys: &answer.keys })
     }
 
     /// The window's rows with the position of its first row, once both
@@ -253,7 +256,11 @@ where
             return None;
         };
         self.fresh = false;
-        Some(ListViewValue { start, rows: answer.rows.clone() })
+        Some(ListViewValue {
+            start: start.row,
+            group_start: start.group,
+            rows: answer.rows.clone(),
+        })
     }
 
     /// Ask for `window`: the window's read moves to it, and the position's
@@ -278,7 +285,7 @@ where
             )]
             None => {
                 self.position = None;
-                self.start = Some(0);
+                self.start = Some(RowsBefore { row: 0, group: 0 });
             }
             Some(key) if asked == Some(key) => {}
             #[expect(
@@ -354,7 +361,7 @@ where
                 let position = position?;
                 let asked = self.request.as_ref().and_then(|request| request.from.as_ref());
                 if asked == Some(&position.key) {
-                    self.start = Some(position.rows_before);
+                    self.start = Some(position.before);
                     self.fresh = true;
                 }
             }

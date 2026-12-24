@@ -1,5 +1,6 @@
 //! The album area's browse lists, their pages and what they deliver.
 
+use bae_bridge_album_grid::BridgeAlbumGridWindowGroup;
 use bae_bridge_shared::lists::{values, view};
 
 pub(crate) type ListRows = BridgeAlbumsListRows;
@@ -19,12 +20,45 @@ pub(crate) struct ViewRows {
     /// Which of `rows` are the cards the screen set, which only the album
     /// grid's window says.
     pub(crate) marked_rows: Vec<BridgeAlbumMarkedRow>,
+    /// The artists' groups `rows` are in, which only the window of the album
+    /// grid grouped by artist has.
+    pub(crate) groups: WindowGroups,
 }
 
 impl ViewRows {
-    /// The rows of a list whose window marks none.
+    /// The rows of a list whose window marks no row and has no groups.
     pub(crate) fn unmarked(rows: ListRows) -> Self {
-        Self { rows, marked_rows: Vec::new() }
+        Self { rows, marked_rows: Vec::new(), groups: WindowGroups::default() }
+    }
+}
+
+/// The artists' groups a window's rows are in, by where each starts among the
+/// window's rows.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WindowGroups {
+    /// Each group's artist with the index of its first row in the window, in
+    /// the rows' order.
+    pub(crate) first_rows: Vec<(String, u64)>,
+    /// Whether the window's first row is of the artist the window's key is of,
+    /// so that rows of its group can come before the window.
+    pub(crate) begins_in_key_group: bool,
+}
+
+impl WindowGroups {
+    /// The groups at their list positions, in a window whose first row is at
+    /// `start` and whose key's group starts at `group_start`.
+    pub(crate) fn listed(&self, start: u64, group_start: u64) -> Vec<BridgeAlbumGridWindowGroup> {
+        self.first_rows
+            .iter()
+            .map(|(section_id, row)| BridgeAlbumGridWindowGroup {
+                section_id: section_id.clone(),
+                first_position: if *row == 0 && self.begins_in_key_group {
+                    group_start
+                } else {
+                    start + row
+                },
+            })
+            .collect()
     }
 }
 

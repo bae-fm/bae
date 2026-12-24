@@ -93,11 +93,21 @@ impl<R: Send + 'static, M: Clone + PartialEq + Send + Sync + 'static> ViewedWind
     }
 }
 
-/// Where a key sits in a list: how many rows come before it.
+/// How many rows of a list come before a row, and before the row's group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowsBefore {
+    /// The rows before the row.
+    pub row: u64,
+    /// The rows before the row's group: 0 in a list with no groups, which is
+    /// one group.
+    pub group: u64,
+}
+
+/// Where a key sits in a list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListPosition {
     pub key: OrderKey,
-    pub rows_before: u64,
+    pub before: RowsBefore,
 }
 
 /// The position of a key read live: the caller changes the key on the same

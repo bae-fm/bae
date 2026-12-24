@@ -27,6 +27,8 @@ use std::collections::BTreeSet;
 mod marked_rows;
 #[path = "list_tests/reruns.rs"]
 mod reruns;
+#[path = "list_tests/window_groups.rs"]
+mod window_groups;
 
 /// The grid's album ids in `field` order, `direction`.
 async fn album_ids(

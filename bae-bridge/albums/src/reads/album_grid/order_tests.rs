@@ -239,7 +239,7 @@ async fn every_read_agrees_with_its_window_from_the_top(
                 .expect("the query stays open")
                 .result
                 .unwrap();
-            assert_eq!(before, at as u64, "{what} before {at}");
+            assert_eq!(before.row, at as u64, "{what} before {at}");
         }
         let past_end = album_key_at(&db, &sort, group_by_artist, 1000).await.unwrap();
         assert_eq!(past_end.as_ref(), rows.last().map(|(_, key)| key), "{what} past end");

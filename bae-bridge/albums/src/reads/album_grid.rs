@@ -4,7 +4,7 @@
 use crate::types::{
     BridgeAlbum, BridgeAlbumPlace, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
-use bae_bridge_shared::lists::values::MarkedWindow;
+use bae_bridge_shared::lists::values::{MarkedWindow, RowsBefore};
 use bae_bridge_shared::reads::album_card::{album_of, AlbumGridCard};
 use bae_bridge_shared::BridgeAlbumAppearance;
 use bae_store::list_windows::OrderKey;
@@ -120,19 +120,19 @@ pub fn subscribe_album_count(
     subscribe_album_counts(store, group_by_artist)
 }
 
-/// Follow how many rows of the album grid come before the row at a key, a
-/// count over index ranges; a new key changes this query's request instead of
-/// opening another query.
+/// Follow how many rows of the album grid come before the row at a key, and
+/// grouped by artist before its artist's group, counts over index ranges; a
+/// new key changes this query's request instead of opening another query.
 pub fn subscribe_album_position(
     store: &Store,
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     initial: OrderKey,
-) -> coven::ReconfigurableLiveQuery<OrderKey, u64, DbError> {
+) -> coven::ReconfigurableLiveQuery<OrderKey, RowsBefore, DbError> {
     let order = AlbumOrder::new(sort, group_by_artist);
     store
         .subscribe_reconfigurable(initial, move |key| albums_before_read(&order, key))
-        .process(|_, before| exactly_one::<coven::ReadAs<u64>, _>(before))
+        .process(|_, before| exactly_one::<coven::ReadAs<RowsBefore>, _>(before))
 }
 
 /// The key of the row at `position` of the album grid, or of its last row

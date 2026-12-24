@@ -16,6 +16,15 @@ pub enum BridgeAlbumGridPlaced {
     At(u64),
 }
 
+/// An artist's group that a window of the grid grouped by artist has rows in.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeAlbumGridWindowGroup {
+    /// The group's artist.
+    pub section_id: String,
+    /// The list position the group starts at.
+    pub first_position: u64,
+}
+
 /// What the list's latest window says of a card that its read answered for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeAlbumGridWindowMark {

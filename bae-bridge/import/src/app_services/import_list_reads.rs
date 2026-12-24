@@ -225,7 +225,10 @@ impl ImportServices {
             |read, rows_before| {
                 Some(bae_bridge_shared::lists::values::ListPosition {
                     key: read.request.clone(),
-                    rows_before,
+                    before: bae_bridge_shared::lists::values::RowsBefore {
+                        row: rows_before,
+                        group: 0,
+                    },
                 })
             },
         )

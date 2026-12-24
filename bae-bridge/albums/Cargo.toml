@@ -12,6 +12,7 @@ bae-fragments-build = { workspace = true }
 
 [dependencies]
 bae-app-base = { workspace = true }
+bae-bridge-album-grid = { workspace = true }
 bae-bridge-shared = { workspace = true }
 bae-catalogs = { workspace = true }
 bae-members = { workspace = true }

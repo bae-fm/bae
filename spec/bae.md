@@ -1108,8 +1108,10 @@ group. The grid uses the album's first entry if there is no grouping or the
 group no longer holds the album. Each window of the grid's rows also says which
 of those rows is the card of that entry, and on macOS the grid draws the detail
 under that row. The window says the same of the card of the album on top, which
-is how the grid knows where that card stands. While the rows, their count, the artists' groups and core's
-place for the card come from different states of the library, the Mac grid keeps
+is how the grid knows where that card stands. Grouped by artist, the window also
+says which artists' groups its rows are in and where each group starts. While the
+rows, their count, the artists' groups and core's place for the card come from
+different states of the library, the Mac grid keeps
 drawing the rows it has, so that the detail moves together with its rows, and an
 album that the person opens in that time shows its detail with the new rows.
 While a read of the list has failed and hasn't answered since, the grid doesn't

@@ -77,6 +77,7 @@ internal open class FakeList<Row>(
             start.toULong(),
             wrap(if (start < stop) rows.subList(start, stop) else emptyList()),
             emptyList(),
+            emptyList(),
         )
     }
 
