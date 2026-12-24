@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_views::{
@@ -156,6 +156,12 @@ impl Render for GpuiProgressStrip {
             .items_center()
             .gap(ThemeSpace::RELATED)
             .child(div().flex_1().min_w_0().child(bar))
-            .child(shot_painted_text(time, elapsed, cx))
+            .child(
+                GpuiThemeTextStyle::FINE
+                    .styled_div(true)
+                    .flex_none()
+                    .text_color(clock_color(&self.theme, cx))
+                    .child(shot_painted_text(time, elapsed, cx)),
+            )
     }
 }

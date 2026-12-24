@@ -46,7 +46,7 @@ impl GpuiPlaylistsPaneLead {
                 )
                 .enabled(can_create),
                 icon: "add.svg",
-                icon_size: GpuiThemeIcon::SMALL,
+                icon_size: GpuiThemeIcon::LARGE,
                 help: None,
                 value: None,
                 look: IconButtonLook::Hover { active: false, faint: false },
