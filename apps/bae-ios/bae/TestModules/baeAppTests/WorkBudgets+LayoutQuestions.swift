@@ -301,6 +301,7 @@ extension WorkBudgets {
         .restoreOver(.restoreUnreadableCode): 30,
         .restoreOver(.askForKey): 72,
         .restoreOver(.addKey): 102,
+        .restoreOver(.cancelKey): 0,
         .restoreOver(.cancelRestore): 68,
         .restoreOver(.followRestore): 18,
         .restoreOver(.back): 0,

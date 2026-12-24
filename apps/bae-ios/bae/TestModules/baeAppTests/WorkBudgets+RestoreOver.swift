@@ -13,6 +13,8 @@ enum RestoreOverInteraction {
     case askForKey
     /// A tap on Add on that S3 key sheet starts the restore with the key.
     case addKey
+    /// A tap on Cancel on that S3 key sheet goes back to the code.
+    case cancelKey
     /// A tap on Cancel stops the running restore.
     case cancelRestore
     /// A new state from core redraws the running restore.
