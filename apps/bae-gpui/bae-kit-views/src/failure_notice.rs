@@ -3,6 +3,7 @@
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
+    text,
     theme::GpuiTheme,
 };
 use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, WeakEntity, Window};
@@ -43,6 +44,40 @@ impl FailedReadNotice {
             error: &error,
             look,
             retry: Some((retry, &retry_focus)),
+            details_focus,
+        }
+        .element(presentations.downgrade(), strings, theme, cx)
+    }
+}
+
+/// A screen's read of the library that failed, said where its rows would be.
+pub struct LibraryReadFailure<'a> {
+    /// Names the notice.
+    pub id: &'static str,
+    pub error: &'a DisplayError,
+    /// Reads again, on a screen that can.
+    pub retry: Option<(WindowAction, &'a FocusHandle)>,
+    pub details_focus: FocusHandle,
+}
+
+impl LibraryReadFailure<'_> {
+    /// The notice, whose *Details* alert opens over `presentations`.
+    pub fn element(
+        self,
+        presentations: &Entity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> AnyElement {
+        let Self { id, error, retry, details_focus } = self;
+        let title =
+            text!(strings.read(cx), Localizable, "Could not read your library").into_owned();
+        FailureNotice {
+            id,
+            title: Some(title.into()),
+            error,
+            look: NoticeLook::Centered(Default::default()),
+            retry,
             details_focus,
         }
         .element(presentations.downgrade(), strings, theme, cx)

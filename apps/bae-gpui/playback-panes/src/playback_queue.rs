@@ -2,11 +2,13 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{line_clock::LineNow, text, theme::GpuiTheme, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, line_clock::LineNow, text, theme::GpuiTheme, BridgeError,
+};
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, LibraryReadFailure};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -15,10 +17,7 @@ use gpui::{
     Render, Styled, Window,
 };
 
-use crate::{
-    library_read_failure::LibraryReadFailure, queue_now_playing_card::GoToNowPlaying,
-    GpuiQueueNowPlayingCard, GpuiQueueTable,
-};
+use crate::{queue_now_playing_card::GoToNowPlaying, GpuiQueueNowPlayingCard, GpuiQueueTable};
 
 /// What the pane shows under the card.
 #[derive(PartialEq)]
@@ -109,13 +108,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// The notice of the queue status that core could not read.
     fn failed(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
-        LibraryReadFailure {
+        let strings = self.actions.strings();
+        let error = error.display_error(strings.read(cx))?;
+        let notice = LibraryReadFailure {
             id: "queue-status-failure",
-            error,
+            error: &error,
             retry: None,
             details_focus: self.details_focus.clone(),
-        }
-        .element(self.actions.stack(), self.actions.strings(), theme, cx)
+        };
+        Some(notice.element(self.actions.stack(), strings, theme, cx))
     }
 }
 

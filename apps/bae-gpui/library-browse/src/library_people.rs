@@ -1,9 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayName, LocalizedFailure, StatusTone},
+    bridge_words::{DisplayName, LocalizedFailure},
     strings::Strings,
-    text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError, BridgeImageRef,
@@ -11,8 +10,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, view_work_counter::ViewWorkCounter, GpuiNotice, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, Presentations,
+    focus::kept_focus, view_work_counter::ViewWorkCounter, LibraryReadFailure, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
@@ -281,43 +280,20 @@ impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
     }
 
     /// The notice of a first read that failed, in the view's place.
-    fn failure(&self, error: &BridgeError, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
-        let strings = self.strings.read(cx);
-        let title = SharedString::from(
-            text!(strings, Localizable, "Could not read your library").into_owned(),
-        );
-        let heading =
-            NoticeHeading::Titled { title: title.clone(), advice: None, listed: Vec::new() };
-        let mut notice = GpuiNotice::new(
-            "library-people-failure",
-            heading,
-            StatusTone::Danger,
-            NoticeLook::Centered(Default::default()),
-        );
-        if let Some(shown) = error.display_error(strings) {
+    fn failure(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> AnyElement {
+        let notice = error.display_error(self.strings.read(cx)).map(|error| {
             let list = self.list.clone();
-            notice.action = NoticeAction::retry(
-                &shown,
-                "library-people-retry",
-                &self.retry_focus,
-                strings,
-                move |_, cx| list.update(cx, |list, cx| list.retry(cx)),
-            );
-            notice.details = NoticeDetails::alert_titled(
-                self.stack.downgrade(),
-                self.strings.clone(),
-                self.details_focus.clone(),
-                &shown,
-                title,
-            );
-        }
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(notice.element(theme, strings, cx))
-            .into_any_element()
+            let retry: WindowAction =
+                Rc::new(move |_, cx| list.update(cx, |list, cx| list.retry(cx)));
+            LibraryReadFailure {
+                id: "library-people-failure",
+                error: &error,
+                retry: Some((retry, &self.retry_focus)),
+                details_focus: self.details_focus.clone(),
+            }
+            .element(&self.stack, &self.strings, theme, cx)
+        });
+        div().size_full().flex().flex_col().justify_center().children(notice).into_any_element()
     }
 }
 

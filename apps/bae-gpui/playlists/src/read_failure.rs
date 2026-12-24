@@ -1,7 +1,7 @@
 //! A playlist read that failed, said where its rows would be.
 
-use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text, theme::GpuiTheme};
-use bae_gpui_bae_kit_views::{FailedReadNotice, NoticeLook, Presentations, WindowAction};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, theme::GpuiTheme};
+use bae_gpui_bae_kit_views::{focus::kept_focus, LibraryReadFailure, Presentations, WindowAction};
 use gpui::{AnyElement, App, Entity, Window};
 
 /// The notice for `error`, whose Retry runs `retry`.
@@ -14,13 +14,13 @@ pub(crate) fn read_failure(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let title = text!(strings.read(cx), Localizable, "Could not read your library").into_owned();
-    FailedReadNotice {
+    let retry_focus = kept_focus("playlist-read-failure-retry", window, cx);
+    let details_focus = kept_focus("playlist-read-failure-details", window, cx);
+    LibraryReadFailure {
         id: "playlist-read-failure",
-        title: Some(title.into()),
-        look: NoticeLook::Centered(Default::default()),
-        error: error.clone(),
-        retry,
+        error,
+        retry: Some((retry, &retry_focus)),
+        details_focus,
     }
-    .element(stack, strings, theme, window, cx)
+    .element(stack, strings, theme, cx)
 }

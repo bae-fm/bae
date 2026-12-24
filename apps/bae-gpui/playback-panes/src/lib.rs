@@ -2,7 +2,6 @@
 
 mod history_page;
 mod history_row_view;
-mod library_read_failure;
 mod playback_queue;
 mod progress_strip;
 mod queue_card_play_button;

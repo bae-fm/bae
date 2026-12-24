@@ -10,6 +10,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
     line_clock::LineNow,
     strings::HistoryWords,
     text,
@@ -21,8 +22,8 @@ use bae_gpui_bae_kit_services::{
     LibraryCalls, LibrarySessionHandle, ListAnchor,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem, MenuEntry,
-    VisiblePositions, WindowAction,
+    control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem,
+    LibraryReadFailure, MenuEntry, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::{GpuiContentUnavailable, GpuiInlineMenu};
 use bae_gpui_library_kit::{clear_picks_while_shown, ListedTrackActions};
@@ -36,7 +37,6 @@ use gpui::{
 
 use crate::{
     history_row_view::{inset, HistoryRowHandles, HistoryRowView},
-    library_read_failure::LibraryReadFailure,
     queue_table::PITCH,
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
@@ -372,13 +372,16 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn failed(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> AnyElement {
         let list = self.list.clone();
         let retry: WindowAction = Rc::new(move |_, cx| list.update(cx, |list, cx| list.retry(cx)));
-        let notice = LibraryReadFailure {
-            id: "history-failure",
-            error,
-            retry: Some((retry, &self.retry_focus)),
-            details_focus: self.details_focus.clone(),
-        }
-        .element(self.actions.stack(), self.actions.strings(), theme, cx);
+        let strings = self.actions.strings();
+        let notice = error.display_error(strings.read(cx)).map(|error| {
+            LibraryReadFailure {
+                id: "history-failure",
+                error: &error,
+                retry: Some((retry, &self.retry_focus)),
+                details_focus: self.details_focus.clone(),
+            }
+            .element(self.actions.stack(), strings, theme, cx)
+        });
         div().size_full().flex().flex_col().justify_center().children(notice).into_any_element()
     }
 
