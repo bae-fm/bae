@@ -309,7 +309,7 @@ fn enqueue_export_missing_release_does_not_panic() {
 }
 
 /// A start that failed crosses as sync failed, its cause the category line
-/// the UI localizes, with Retry now while sync runs.
+/// the UI localizes, with Reconnect, which starts sync again.
 #[test]
 fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
     let snapshot = bae_sync_status::SyncStatusSnapshot {
@@ -334,7 +334,7 @@ fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
         }),
         Some("core.error.category.internal".to_string())
     );
-    assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::RetryNow));
+    assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::Reconnect));
 }
 
 /// A healthy cycle crosses as Synced, green, with nothing to say or do and no
