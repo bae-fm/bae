@@ -10,6 +10,7 @@ load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel/android:app_identity.bzl", "app_identity")
 load("//bazel/android:release.bzl", "release_apk")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
+load("//bazel/deps:bundled_licenses.bzl", "bundled_licenses")
 
 # The manifest's placeholders and versions, as build.gradle.kts sets them for
 # the full edition's local builds.
@@ -109,6 +110,29 @@ android_library(
     custom_package = "fm.bae.app",
     exports_manifest = 1,
     manifest = ":full_manifest",
+)
+
+# The licence texts of the libraries that a release's APK bundles, in its
+# assets/licenses folder. An assets folder is in its library's package, so the
+# texts are written here.
+bundled_licenses(
+    name = "licenses",
+    tags = ["manual"],
+)
+
+genrule(
+    name = "licenses_manifest",
+    outs = ["generated/licenses/AndroidManifest.xml"],
+    cmd = """echo '<manifest package="fm.bae.licenses" />' > $@""",
+)
+
+android_library(
+    name = "licenses_assets",
+    assets = [":licenses"],
+    assets_dir = "bundled",
+    custom_package = "fm.bae.licenses",
+    manifest = ":licenses_manifest",
+    tags = ["manual"],
 )
 
 # coven's Android library and the bridge's TLS verifier: the JVM halves of
@@ -296,6 +320,7 @@ android_binary(
         tags = ["manual"],
         deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + libraries + [
             ":jni_libs",
+            ":licenses_assets",
             ":res",
         ],
     )

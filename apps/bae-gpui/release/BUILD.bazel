@@ -27,7 +27,10 @@ exports_files(["stage_release.py"])
             "@platforms//os:windows": ["//bazel/deps:ffmpeg_dlls"],
             "//conditions:default": ["//bazel/deps:ffmpeg"],
         }) + ["//bazel/deps:libvips"],
-        notices = ["//apps/bae-gpui/services:artwork_model_notices"],
+        notices = [
+            "//apps/bae-gpui/services:artwork_model_notices",
+            "//bazel/deps:bundled_licenses",
+        ],
         program = "//apps/bae-gpui:bae_release",
         tags = ["manual"],
         target_compatible_with = select({

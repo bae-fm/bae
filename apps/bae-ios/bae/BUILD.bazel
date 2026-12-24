@@ -166,7 +166,10 @@ ios_application(
     infoplists = [":release_info_plist"],
     linkopts = APPLE_LINKOPTS,
     minimum_os_version = MINIMUM_OS,
-    resources = [":app_resources"],
+    resources = [
+        ":app_resources",
+        "//apps/bae-macos/bae:bundled_licenses",
+    ],
     tags = ["manual"],
     version = ":release_version",
     deps = ["//apps/bae-ios/bae/Modules/bae"],

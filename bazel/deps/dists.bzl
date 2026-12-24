@@ -8,7 +8,8 @@ which .github/workflows/release-libvips.yml builds from source.
 Windows builds libvips with the same pinned sources as Android.
 For Android, Bazel builds both from the source archives that
 `android_sources` downloads (bazel/deps/android_dists.bzl), and libvips for
-Intel Macs too (bazel/deps/macos_dists.bzl).
+Intel Macs too (bazel/deps/macos_dists.bzl). Each app's licence texts come from
+those archives too (bazel/deps/bundled_licenses.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
@@ -43,6 +44,29 @@ FFMPEG_ANDROID_SOURCES = {
     "ffmpeg/verify-dist.sh": (
         "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e/verify-dist.sh",
         "d255a9d115ac03d810a7ae0dd25cdea3b10bcc8e5c8c66f5949fe8dc05d8b715",
+    ),
+}
+
+# What bae-ffmpeg compiles into FFmpeg in the same release, for the licence
+# texts that each app has (bundled_libraries.bzl): the source archives of its
+# static libraries, at the versions of its build scripts, and the licence of the
+# mingw-w64 runtime that its llvm-mingw links into the Windows DLLs.
+FFMPEG_LIBRARY_SOURCES = {
+    "ffmpeg_libraries/lame-3.100.tar.gz": (
+        "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
+        "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e",
+    ),
+    "ffmpeg_libraries/opus-1.5.2.tar.gz": (
+        "https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz",
+        "65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1",
+    ),
+    "ffmpeg_libraries/zlib-1.3.1.tar.gz": (
+        "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+        "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+    ),
+    "ffmpeg_libraries/mingw-w64-runtime-c28e9555.txt": (
+        "https://raw.githubusercontent.com/mingw-w64/mingw-w64/c28e9555bb8800c53449f42a465ad9a5676fce88/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt",
+        "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f",
     ),
 }
 
@@ -188,6 +212,11 @@ filegroup(
 )
 
 filegroup(
+    name = "ffmpeg_libraries",
+    srcs = glob(["ffmpeg_libraries/*"], allow_empty = True),
+)
+
+filegroup(
     name = "libvips",
     srcs = glob(["libvips/**"]),
 )
@@ -211,7 +240,7 @@ def _android_sources_impl(mctx):
     _check_pin(mctx, "//scripts:bae-ffmpeg-release", FFMPEG_RELEASE)
     files = {
         path: "%s %s" % (sha256, url)
-        for path, (url, sha256) in FFMPEG_ANDROID_SOURCES.items()
+        for path, (url, sha256) in (FFMPEG_ANDROID_SOURCES | FFMPEG_LIBRARY_SOURCES).items()
     }
     files.update(_libvips_downloads(mctx, ["ninja-mac", "ninja-linux"]))
     _sources_repository(name = "android_dist_sources", files = files)

@@ -59,6 +59,15 @@ filegroup(
     visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
+# The licence texts of the libraries that an app bundles, in its licenses
+# folder, which the iPhone app's release has too.
+apple_resource_group(
+    name = "bundled_licenses",
+    structured_resources = ["//bazel/deps:bundled_licenses"],
+    strip_structured_resources_prefixes = ["bundled"],
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
+)
+
 apple_resource_group(
     name = "app_resources",
     resources = [
@@ -182,7 +191,10 @@ apple_bundle_version(
         infoplists = ["//bazel/macos:%s" % plist],
         linkopts = APPLE_LINKOPTS,
         minimum_os_version = "15.0",
-        resources = [":app_resources"],
+        resources = [
+            ":app_resources",
+            ":bundled_licenses",
+        ],
         tags = ["manual"],
         version = ":release_version",
         deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
