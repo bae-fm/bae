@@ -37,6 +37,7 @@ pub mod follows_groupings;
 pub mod follows_library;
 pub mod follows_scans;
 pub mod groups;
+pub mod identifying;
 pub mod list;
 pub mod list_items;
 pub mod listed;
@@ -58,8 +59,8 @@ use bae_import_base::TriageTab;
 use bae_import_tables::{folder_scans, import_state, release_groupings};
 use bae_store::path_column;
 use bae_store::query::*;
+use bae_store::statement_optional;
 use bae_store::*;
-use bae_store::{statement_optional, statement_row, statement_rows};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
@@ -93,9 +94,8 @@ pub use candidate_detail::{
 pub use list::{FollowedImportList, ImportListRead, ImportQueueSummary};
 pub use list::{
     ImportGroupHeader, ImportGroupMember, ImportListCount, ImportListFolds, ImportListItem,
-    ImportListOpening, ImportListOrder, ImportListRequest, ImportListReveal, ImportListView,
-    ImportListViewChange, ImportWindow, NarrowedCount, PendingFilter, PendingFilterEntry,
-    SearchText,
+    ImportListOrder, ImportListRequest, ImportListView, ImportWindow, NarrowedCount, PendingFilter,
+    PendingFilterEntry, SearchText,
 };
 
 /// The library's store, as the import list reads and writes its own tables in
@@ -155,7 +155,7 @@ fn tab_column(tab: TriageTab) -> &'static str {
     }
 }
 
-fn tab_of(column: &str) -> Result<TriageTab, DbError> {
+pub fn tab_of(column: &str) -> Result<TriageTab, DbError> {
     match column {
         "pending" => Ok(TriageTab::Pending),
         "done" => Ok(TriageTab::Done),

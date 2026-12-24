@@ -1,6 +1,6 @@
 //! The release an arrow key picks in the import list.
 
-use bae_import::import_list::list_items::{order_name, ListBinding};
+use super::shown_releases::shown_params;
 use bae_import::{CandidateKey, ImportListRequest};
 use bae_store::query::{to_i64, to_u64};
 use bae_store::DbError;
@@ -53,19 +53,13 @@ pub(crate) fn release_beside(
     top: u64,
     upward: bool,
 ) -> Result<Option<BridgeImportListRelease>, DbError> {
-    let ListBinding { tab, filter, filter_text, folds_only, folded } = ListBinding::of(request);
-    let params = ShownReleaseBesideParams {
-        list_order: order_name(request.view.order),
-        tab: Some(tab),
-        filter,
-        filter_text,
-        folds_only,
-        folded,
-        opened: None,
+    let params = shown_params!(
+        ShownReleaseBesideParams,
+        request,
         keys: bae_import::tables::key_hex_list(keys.iter()),
         top: to_i64(top, "an import list position")?,
-        upward,
-    };
+        upward: upward
+    );
     bae_store::statement_optional(sql, &params)?
         .map(|row| {
             Ok(BridgeImportListRelease {

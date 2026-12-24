@@ -1,4 +1,29 @@
-//! What the import list offers the candidate pane: where the list places a candidate and what it can do there.
+//! What the import list states for other reads: each release it places, what
+//! the candidate pane reads of a candidate's place and draft, and whether bae
+//! watches any folder and Found has any group.
+
+// Each release the list places: its key, what it is, its tab, its watched
+// folder, the folder of the group it is listed under, its row's number and the
+// commands it offers. A group's header is none.
+coven::fragment!(
+    PlacedReleases {
+        placed_key: sql,
+        placed_item: sql,
+        placed_tab: sql,
+        placed_root: sql,
+        placed_group: sql,
+        placed_entry: sql,
+        placed_actions: sql
+    },
+    r#"
+    SELECT placed.key AS placed_key, placed.item AS placed_item, placed.tab AS placed_tab,
+           placed.watched_folder_path AS placed_root, placed.group_folder AS placed_group,
+           placed.entry AS placed_entry,
+           @crate::row_fragments::ListedActions(parent: placed) AS placed_actions
+    FROM import_list_placement AS placed
+    WHERE placed.item <> 'group'
+"#
+);
 
 // Where the list places each candidate of `keys`, what it can do there, and
 // how many parts it has; no row for a key the list lists as no candidate.

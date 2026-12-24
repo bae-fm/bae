@@ -4,9 +4,25 @@
 //! and the caller hands those rows here, in the order the list shows them.
 
 use super::ImportServices;
-use bae_import::selection::SelectedRows;
 use bae_import::triage::CandidateAction;
 use bae_import::ImportError;
+
+/// One selected candidate, and the name a report of a bulk action gives it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SelectedCandidate {
+    pub candidate_key: bae_import::CandidateKey,
+    pub name: String,
+}
+
+/// Every selected row as the tables place it: the candidates, and the folders
+/// that failed validation, which the person can select to look into but which
+/// offer nothing to do.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SelectedRows {
+    pub candidates: Vec<SelectedCandidate>,
+    /// The keys of the selected folders that failed validation.
+    pub invalid: Vec<bae_import::CandidateKey>,
+}
 
 /// One selected candidate a bulk action could not run on, and why.
 #[derive(Debug)]

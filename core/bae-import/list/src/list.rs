@@ -132,7 +132,7 @@ impl ImportListRequest {
 
     /// Found's filter entry while it narrows the list: `None` on another tab,
     /// or while the entry keeps every row.
-    pub(crate) fn entry(&self) -> Option<PendingFilter> {
+    pub fn entry(&self) -> Option<PendingFilter> {
         match (self.view.tab, self.view.pending_filter) {
             (TriageTab::Done | TriageTab::Skipped, _)
             | (TriageTab::Pending, PendingFilter::All) => None,
@@ -231,16 +231,6 @@ impl ImportListItem {
     }
 }
 
-/// What revealing a candidate shows: the request on the tab its placement
-/// puts it on, with the filters cleared, its group opened and the order and
-/// the other folds of the list it was revealed from kept, and where the
-/// candidate sits in that list.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ImportListReveal {
-    pub request: ImportListRequest,
-    pub position: u64,
-}
-
 /// Whether bae watches any folder and whether Found has groups, as tests read
 /// them.
 #[cfg(any(test, feature = "test-utils"))]
@@ -266,32 +256,6 @@ pub struct ImportListCount {
     /// Every tab's count, whether or not the text filter or the filter entry
     /// narrows the list.
     pub tabs: bae_import_base::TriageTabCounts,
-}
-
-/// Where a list opens under a new request.
-#[derive(Debug, Clone, PartialEq)]
-pub enum ImportListOpening {
-    /// The list's top: another tab, filter or search shows none of the
-    /// selected rows.
-    Top,
-    /// The first selected row another tab, filter or search shows: the
-    /// position the row sits at, where the list opens.
-    At { position: u64 },
-    /// Where the person is in the list: another order or another fold moves
-    /// rows within the same view, so the list keeps the row on top on top.
-    InPlace,
-}
-
-/// What showing a list under a new request comes to: where it opens, and the
-/// selected rows it takes out of the selection.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ImportListViewChange {
-    pub opening: ImportListOpening,
-    /// The keys of the selected rows that leave the selection: on another
-    /// tab, filter or search, each selected row the new view doesn't show;
-    /// on another fold, each selected row the fold hid; and none on another
-    /// order.
-    pub left: Vec<bae_import_base::CandidateKey>,
 }
 
 /// One window of the list as it is read: its items, each with its key.

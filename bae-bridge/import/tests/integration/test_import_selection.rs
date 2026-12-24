@@ -1,14 +1,15 @@
 //! The import list's selection through the app: the surface keeps the
 //! selected keys, a view change takes out the ones the new view doesn't show,
-//! and a bulk action runs in core over the selected keys the list shows, in
-//! the order it shows them.
+//! and a bulk action runs over the selected keys the list shows, in the order
+//! it shows them.
 
 use crate::TestImport;
+use bae_bridge_import::BridgeImportListViewChange;
 use bae_import::selection::SingleSelection;
 use bae_import::{
     Admission, CandidateAction, CandidateKey, CandidateRuntimeChange, CandidateRuntimeSnapshot,
     FollowedImportList, ImportListItem, ImportListOrder, ImportListRead, ImportListRequest,
-    ImportListView, ImportListViewChange, PendingFilter, PersonAssignment, TriageTab,
+    ImportListView, PendingFilter, PersonAssignment, TriageTab,
 };
 use bae_store::ListWindow;
 use bae_util::test_channels::HANG_GUARD;
@@ -93,16 +94,16 @@ impl Followed<'_> {
     }
 
     /// The keys of every row the list shows: what Select All selects.
-    async fn keys(&self) -> Result<Vec<CandidateKey>, bae_import::ImportError> {
-        self.services.library.import().list_keys(self.request()).await
+    async fn keys(&self) -> Result<Vec<CandidateKey>, bae_store::DbError> {
+        self.services.import_list_keys(self.request()).await
     }
 
     /// The rows of `selected` the list shows, in its order.
     async fn selected(
         &self,
         selected: Vec<CandidateKey>,
-    ) -> Result<bae_import::selection::SelectedRows, bae_import::ImportError> {
-        self.services.library.import().list_selected(self.request(), selected, None).await
+    ) -> Result<bae_bridge_import::SelectedRows, bae_store::DbError> {
+        self.services.import_list_selected(self.request(), selected, None).await
     }
 
     /// Show `view`, the folds unchanged, with `selected` the keys the test
@@ -112,13 +113,11 @@ impl Followed<'_> {
         &mut self,
         view: ImportListView,
         selected: Vec<CandidateKey>,
-    ) -> Result<ImportListViewChange, bae_import::ImportError> {
+    ) -> Result<BridgeImportListViewChange, bae_store::DbError> {
         let request = ImportListRequest { view, ..self.request() };
         let change = self
             .services
-            .library
-            .import()
-            .list_view_change(self.request(), request.clone(), selected)
+            .import_list_view_change(self.request(), request.clone(), selected)
             .await?;
         self.list = self.services.library.import().follow_list(request, ListWindow::top(50));
         Ok(change)
@@ -289,7 +288,7 @@ async fn a_filter_change_keeps_only_the_selected_rows_it_shows() {
         .await
         .unwrap();
     assert_eq!(change.left.len(), 2, "the filter hides two selected rows");
-    selected.retain(|key| !change.left.contains(key));
+    selected.retain(|key| !change.left.contains(&Vec::<u8>::from(key.clone())));
     let narrowed = until(&list, &selected, |snapshot| snapshot.count.rows == 1).await;
     assert_eq!(narrowed.selection.count, 1);
     let kept = selected_keys(&list, &selected).await;

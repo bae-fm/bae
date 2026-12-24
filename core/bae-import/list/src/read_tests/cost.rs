@@ -106,7 +106,6 @@ async fn import_list_window_cost() {
         measure_import_list(&db, n).await;
         measure_import_list_narrowed(&db).await;
         measure_import_list_typed(&db).await;
-        measure_import_list_first_selected(&db).await;
     }
     measure_import_list_headers(&tmp).await;
 }
@@ -233,79 +232,6 @@ async fn measure_import_list_typed(db: &Store) {
             0,
             kept,
             (runs[RUNS / 2], LIMIT as usize),
-        );
-    }
-}
-
-/// The read of where a view opens, at its first selected row, with one row
-/// selected at the middle of the list and one at its end: the median of
-/// [`RUNS`] reads of each of two orders, reported under
-/// `import_list_first_selected`. The middle row is the first selected in
-/// ascending order and the end row in descending order, so `at` names that
-/// row and `offset` the place the read opened the view at.
-async fn measure_import_list_first_selected(db: &Store) {
-    use crate::ImportListOrder::PathAscending;
-    use crate::ImportListOrder::PathDescending;
-    use crate::PendingFilter;
-    let import_list = crate::ImportList::new(db.clone());
-    let list = crate::ImportListRequest::of(found_view("", PendingFilter::All, PathAscending));
-    let total = rows_shown(db, found_view("", PendingFilter::All, PathAscending)).await;
-    let candidates = async |offset: u64| -> Vec<bae_import_base::CandidateKey> {
-        let key = import_list.import_key_at(list.clone(), offset).await.unwrap().unwrap();
-        import_list
-            .read_import_window(list.clone(), from(&key, 10))
-            .await
-            .unwrap()
-            .rows
-            .iter()
-            .filter_map(|(item, _key)| match item {
-                crate::ImportListItem::Candidate { row, .. } => Some(row.candidate_key.clone()),
-                _ => None,
-            })
-            .collect()
-    };
-    let middle = candidates(total / 2).await.remove(0);
-    let end = candidates(total - 10).await.pop().unwrap();
-    let selected = vec![middle, end];
-    let mut runs = [Vec::with_capacity(RUNS), Vec::with_capacity(RUNS)];
-    let mut opened = [0, 0];
-    for run in 0..2 * RUNS + 2 {
-        let which = (run % 2 == 1) as usize;
-        let order = [PathDescending, PathAscending][which];
-        let started = Instant::now();
-        // Found shown in place of Done narrows the list anew, so the change
-        // reads where it opens.
-        let change = import_list
-            .import_list_view_change(
-                crate::ImportListRequest::of(crate::ImportListView {
-                    tab: bae_import_base::TriageTab::Done,
-                    ..found_view("", PendingFilter::All, order)
-                }),
-                crate::ImportListRequest::of(found_view("", PendingFilter::All, order)),
-                selected.clone(),
-            )
-            .await
-            .unwrap();
-        let took = started.elapsed();
-        if run >= 2 {
-            runs[which].push(took);
-        }
-        opened[which] = match change.opening {
-            crate::ImportListOpening::At { position, .. } => position,
-            crate::ImportListOpening::Top => 0,
-            crate::ImportListOpening::InPlace => panic!("another tab opens where it reads"),
-        };
-    }
-    for (which, order, at) in [(1, PathAscending, "middle"), (0, PathDescending, "end")] {
-        runs[which].sort();
-        report(
-            "import_list_first_selected",
-            &format!("{order:?}"),
-            "open",
-            at,
-            opened[which],
-            total,
-            (runs[which][RUNS / 2], 1),
         );
     }
 }

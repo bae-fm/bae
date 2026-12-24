@@ -1,17 +1,14 @@
 //! The reads a surface makes beside a list's windows: the tab counts and
 //! Found's filter entries, which the counts kept beside the placement
 //! (`import_list_count`) hold; and how many items the list holds and how many
-//! its filters keep (a search counts the rows its index finds). The module also holds the reads
-//! a surface makes of a list on its own: the view that reveals a candidate,
-//! where the list shows it, and which candidate bae identifies first.
+//! its filters keep (a search counts the rows its index finds).
 
-use super::list_items::{order_name, ListBinding};
+use super::list_items::ListBinding;
 use super::*;
 #[cfg(any(test, feature = "test-utils"))]
 use crate::list::ImportQueueSummary;
-use crate::list::{ImportListCount, ImportListReveal, NarrowedCount};
+use crate::list::{ImportListCount, NarrowedCount};
 use crate::PendingFilterEntry;
-use bae_import_base::CandidateKey;
 use bae_import_base::TriageTabCounts;
 
 // Every tab's count: the releases and folders that failed validation it
@@ -297,175 +294,6 @@ fn count_of(
     Ok(ImportListCount { rows: to_u64(rows, "a list's item count")?, narrowed, tabs })
 }
 
-// Where the candidate at `opened` shows once revealed: its tab, its group,
-// and how many items sit before it among its tab's, in the list's order with
-// the filters cleared and its group opened.
-coven::read!(
-    Revealed(
-        list_order: String, tab: Option<String>, filter: Option<String>,
-        filter_text: Option<String>, folds_only: bool, folded: String,
-        opened: Option<bae_import_base::CandidateKey>
-    ) { group_folder: Option<bae_import_base::RelativeFolder>, position: i64 },
-    r#"
-    WITH listed(release_key, release_position) AS (
-        SELECT shown.release_key, shown.release_position
-        FROM @crate::list_items::ShownReleases(
-            list_order: :list_order, tab: :tab, filter: :filter, filter_text: :filter_text,
-            folds_only: :folds_only, folded: :folded, opened: :opened) AS shown
-    )
-    SELECT revealed.tab, revealed.watched_folder_path, revealed.group_folder,
-        listed.release_position AS position
-    FROM import_list_placement AS revealed
-    JOIN listed ON listed.release_key = revealed.key
-    WHERE revealed.key = :opened AND revealed.item = 'candidate'
-"#
-);
-
-/// The statement revealing the candidate at `key` from the list `request`
-/// shows, whose tab is the candidate's own and whose filters are cleared.
-pub(super) fn reveal_params(request: &ImportListRequest, key: &CandidateKey) -> RevealedParams {
-    let ListBinding { folds_only, folded, .. } = ListBinding::of(request);
-    RevealedParams {
-        list_order: order_name(request.view.order),
-        tab: None,
-        filter: None,
-        filter_text: None,
-        folds_only,
-        folded,
-        opened: Some(key.clone()),
-    }
-}
-
-/// What revealing the candidate at `key` from the list `request` shows: the
-/// request on the tab its placement puts it on, the filters cleared, its
-/// group opened and the list's order and other folds kept, and where it sits
-/// there. `None` for a candidate no tab lists.
-pub(super) fn reveal(
-    sql: &impl bae_store::ReadStatements,
-    request: &ImportListRequest,
-    key: &CandidateKey,
-) -> Result<Option<ImportListReveal>, DbError> {
-    let Some(row) = statement_optional(sql, &reveal_params(request, key))? else {
-        return Ok(None);
-    };
-    let mut revealed = ImportListRequest {
-        view: crate::ImportListView {
-            tab: tab_of(&row.tab)?,
-            search: None,
-            pending_filter: PendingFilter::All,
-            order: request.view.order,
-        },
-        folds: request.folds.clone(),
-    };
-    if let Some(folder) = row.group_folder {
-        let group = bae_import_base::FolderReleaseDecisionKey {
-            watched_folder_path: path_column::decode(row.watched_folder_path)?,
-            relative_folder: folder,
-        };
-        match &mut revealed.folds {
-            ImportListFolds::Only(folded) => {
-                folded.remove(&group);
-            }
-            ImportListFolds::AllBut(open) => {
-                open.insert(group);
-            }
-        }
-    }
-    Ok(Some(ImportListReveal {
-        request: revealed,
-        position: to_u64(row.position, "a revealed candidate's position")?,
-    }))
-}
-
-// The first candidate being identified, Found's first, in the order each
-// read names, every tab's rows unfiltered and no group folded.
-coven::read!(
-    NewestFirstIdentifying { key: bae_import_base::CandidateKey },
-    r#"
-    SELECT p.key
-    FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
-    WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
-    ORDER BY CASE p.tab WHEN 'pending' THEN 0 WHEN 'done' THEN 1 ELSE 2 END,
-        u.sort_queued, u.sort_queue, u.sort_undated, u.sort_newest, u.root_position,
-        u.watched_folder_path, u.path_text, u.entry, p.sort_member, p.sort_undated,
-        p.sort_newest, p.path_text, p.key, p.entry
-    LIMIT 1
-"#
-);
-
-coven::read!(
-    OldestFirstIdentifying { key: bae_import_base::CandidateKey },
-    r#"
-    SELECT p.key
-    FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
-    WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
-    ORDER BY CASE p.tab WHEN 'pending' THEN 0 WHEN 'done' THEN 1 ELSE 2 END,
-        u.sort_queued, u.sort_queue, u.sort_undated, u.sort_oldest, u.root_position,
-        u.watched_folder_path, u.path_text, u.entry, p.sort_member, p.sort_undated,
-        p.sort_oldest, p.path_text, p.key, p.entry
-    LIMIT 1
-"#
-);
-
-coven::read!(
-    PathAscendingIdentifying { key: bae_import_base::CandidateKey },
-    r#"
-    SELECT p.key
-    FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
-    WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
-    ORDER BY CASE p.tab WHEN 'pending' THEN 0 WHEN 'done' THEN 1 ELSE 2 END,
-        u.sort_queued, u.sort_queue, u.root_position, u.watched_folder_path,
-        u.path_text, u.entry, p.sort_member, p.path_text, p.key, p.entry
-    LIMIT 1
-"#
-);
-
-coven::read!(
-    PathDescendingIdentifying { key: bae_import_base::CandidateKey },
-    r#"
-    SELECT p.key
-    FROM @bae_import_tables::import_state::listed_fragments::ListedStanding AS st
-    JOIN import_list_placement AS p ON p.key = st.standing_candidate AND p.item = 'candidate'
-    JOIN import_list_placement AS u ON u.entry = p.unit_entry
-    WHERE st.identification IN ('queued', 'running', 'finalizing', 'reading_pick')
-    ORDER BY CASE p.tab WHEN 'pending' THEN 0 WHEN 'done' THEN 1 ELSE 2 END,
-        u.sort_queued_back DESC, u.sort_queue_back DESC, u.root_position DESC,
-        u.watched_folder_path DESC, u.path_text DESC, u.entry DESC,
-        p.sort_header DESC, p.path_text DESC, p.key DESC, p.entry DESC
-    LIMIT 1
-"#
-);
-
-/// The first candidate being identified in the order `order` runs, every
-/// tab's rows unfiltered, Found's first: `None` for none.
-pub fn first_identifying(
-    sql: &impl bae_store::ReadStatements,
-    order: crate::ImportListOrder,
-) -> Result<Option<CandidateKey>, DbError> {
-    use crate::ImportListOrder as Order;
-    let key = match order {
-        Order::NewestFirst => {
-            statement_optional(sql, &NewestFirstIdentifyingParams {})?.map(|row| row.key)
-        }
-        Order::OldestFirst => {
-            statement_optional(sql, &OldestFirstIdentifyingParams {})?.map(|row| row.key)
-        }
-        Order::PathAscending => {
-            statement_optional(sql, &PathAscendingIdentifyingParams {})?.map(|row| row.key)
-        }
-        Order::PathDescending => {
-            statement_optional(sql, &PathDescendingIdentifyingParams {})?.map(|row| row.key)
-        }
-    };
-    Ok(key)
-}
-
 impl ImportList {
     /// How many entries each tab holds now.
     #[cfg(any(test, feature = "test-utils"))]
@@ -480,41 +308,6 @@ impl ImportList {
     pub fn subscribe_tab_counts(&self) -> coven::LiveQuery<TriageTabCounts, bae_store::DbError> {
         let request = ImportListRequest::of(Default::default());
         subscribe_count(&self.store, request).process(|count| Ok(count.tabs))
-    }
-
-    /// What revealing the candidate at `candidate_key` from the list
-    /// `request` shows, and where the candidate sits there; `None` when no
-    /// tab lists such a candidate.
-    pub async fn reveal_import_candidate(
-        &self,
-        request: ImportListRequest,
-        candidate_key: &bae_import_base::CandidateKey,
-    ) -> Result<Option<ImportListReveal>, DbError> {
-        let candidate_key = candidate_key.clone();
-        self.store.read(move |sql| reveal(&sql, &request, &candidate_key)).await
-    }
-
-    /// Where the candidate at `candidate_key` sits in what the list `request`
-    /// shows; `None` when it does not show it.
-    pub async fn import_candidate_position(
-        &self,
-        request: ImportListRequest,
-        candidate_key: &bae_import_base::CandidateKey,
-    ) -> Result<Option<u64>, DbError> {
-        let candidate_key = candidate_key.clone();
-        self.store
-            .read(move |sql| selected_reads::position_of(&sql, &request, &candidate_key))
-            .await
-    }
-
-    /// The first candidate in the order `order`, every tab's rows unfiltered,
-    /// whose identification is queued, running or having its answer written;
-    /// `None` when none is.
-    pub async fn first_identifying_import_candidate(
-        &self,
-        order: crate::ImportListOrder,
-    ) -> Result<Option<bae_import_base::CandidateKey>, DbError> {
-        self.store.read(move |sql| first_identifying(&sql, order)).await
     }
 }
 

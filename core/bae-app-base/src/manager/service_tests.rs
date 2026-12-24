@@ -60,20 +60,15 @@ async fn opening_a_library_keeps_its_download_queue() {
 // beside coven's upload queue, and the list's own life.
 
 /// Four releases imported from folders, so on Done — A, then C and B, each
-/// queued for upload once imported, then D, imported in that order — each
-/// listed for the folder it was imported from.
+/// queued for upload once imported, then D, imported in that order.
 ///
 /// A test of this takes the manager and the cloud connection (about 0.5 s)
 /// and the four imports, each about 0.3 to 0.6 s of reading, hashing and
 /// writing a folder. The imports run one after the other because the list's
 /// order depends on the order they finish in.
-async fn done_with_two_uploading(
-    manager: &TestManager,
-    dir: &TestFolder,
-) -> Vec<(String, bae_import::CandidateKey)> {
+async fn done_with_two_uploading(manager: &TestManager, dir: &TestFolder) {
     connect_test_cloud(manager).await;
     let import = manager.library.start_discogs_import().await;
-    let mut keys = Vec::new();
     for name in ["A", "C", "B", "D"] {
         let folder = dir.create_folder(dir.canonicalize(dir.path()).join(name));
         // Named for its folder, so that no two folders' files hash alike.
@@ -104,9 +99,7 @@ async fn done_with_two_uploading(
         if name == "C" || name == "B" {
             manager.library.transfers().upload_release(&release_id).await.unwrap();
         }
-        keys.push((name.to_string(), bae_import::CandidateKey::folder(&folder)));
     }
-    keys
 }
 
 /// The release names one read of a list shows, in order.
@@ -144,7 +137,7 @@ async fn done_runs_the_releases_still_uploading_first() {
     let (test, temp_dir) = setup_test_manager().await;
     let manager = test.library.manager();
     let tables = bae_import::import_list::ImportList::new(manager.store.clone());
-    let keys = done_with_two_uploading(&test, &temp_dir).await;
+    done_with_two_uploading(&test, &temp_dir).await;
     let done = |order| bae_import::ImportListView {
         tab: bae_import::TriageTab::Done,
         order,
@@ -177,36 +170,6 @@ async fn done_runs_the_releases_still_uploading_first() {
     assert_eq!(part(0), bae_store::list_windows::SortValue::Integer(0), "B is in the first part");
     assert_eq!(part(1), bae_store::list_windows::SortValue::Integer(1), "D is in the second");
     assert_eq!(done_names(&read_list(&manager.store, &list, 3, 5).await), ["A"]);
-    let key = |name: &str| keys.iter().find(|(key, _)| key == name).unwrap().1.clone();
-    assert_eq!(tables.import_candidate_position(list.clone(), &key("A")).await.unwrap(), Some(3));
-    let selected = vec![key("A"), key("B")];
-    let oldest_first =
-        bae_import::ImportListRequest::of(done(bae_import::ImportListOrder::OldestFirst));
-    let opening = tables
-        .import_list_view_change(
-            bae_import::ImportListRequest::of(bae_import::ImportListView::default()),
-            oldest_first.clone(),
-            selected.clone(),
-        )
-        .await
-        .unwrap()
-        .opening;
-    assert!(
-        matches!(opening, bae_import::ImportListOpening::At { position: 1, .. }),
-        "the view opens at B, still uploading, behind C: {opening:?}"
-    );
-    assert_eq!(
-        tables
-            .load_import_list_selected(oldest_first, selected, None)
-            .await
-            .unwrap()
-            .candidates
-            .into_iter()
-            .map(|candidate| candidate.name)
-            .collect::<Vec<_>>(),
-        ["B", "A"],
-        "the selected rows come in the list's order"
-    );
 }
 
 /// Each Done row's name and how its release's upload stands, in order.
@@ -286,30 +249,6 @@ async fn a_done_row_carries_its_release_upload() {
     })
     .await
     .expect("every row's files are stored");
-}
-
-/// A run of rows read on Done takes the rows between its ends across the part
-/// still uploading and the rest, both ends included.
-#[tokio::test]
-async fn extending_on_done_selects_the_run_across_its_two_parts() {
-    let (test, temp_dir) = setup_test_manager().await;
-    let manager = test.library.manager();
-    let tables = bae_import::import_list::ImportList::new(manager.store.clone());
-    let keys = done_with_two_uploading(&test, &temp_dir).await;
-    let key = |name: &str| keys.iter().find(|(key, _)| key == name).unwrap().1.clone();
-    let list = bae_import::ImportListRequest::of(bae_import::ImportListView {
-        tab: bae_import::TriageTab::Done,
-        order: bae_import::ImportListOrder::NewestFirst,
-        ..bae_import::ImportListView::default()
-    });
-    let run = tables.import_list_keys_between(list, key("A"), key("B")).await.unwrap();
-    assert_eq!(
-        run.iter()
-            .map(|run_key| keys.iter().find(|(_, key)| key == run_key).unwrap().0.clone())
-            .collect::<Vec<_>>(),
-        ["B", "D", "A"],
-        "C, B, D, A from B to A"
-    );
 }
 
 /// A window is the query's request: moving it reruns the read as a request

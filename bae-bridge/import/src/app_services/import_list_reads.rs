@@ -1,10 +1,13 @@
 //! The import list's live reads on [`ImportServices`], in the shapes every list
 //! uses: the reads a request opens (its window and a key's position) and its
 //! count, then the summary, Found's filter entries and the selection. Each read
-//! takes the request the surface shows, and ends when the library closes.
+//! takes the request the surface shows, and ends when the library closes. Then
+//! the reads a surface makes once: the rows and keys a selection takes, what a
+//! view change comes to, where a candidate shows, and which candidate bae
+//! identifies first.
 
-use super::ImportServices;
-use bae_import::ImportListRequest;
+use super::{ImportServices, SelectedRows};
+use bae_import::{CandidateAction, CandidateKey, ImportListOrder, ImportListRequest};
 use bae_store::live_query::LiveValues;
 
 impl ImportServices {
@@ -40,6 +43,106 @@ impl ImportServices {
             .read(move |sql| {
                 crate::reads::release_beside::release_beside(&sql, &request, &keys, top, upward)
             })
+            .await
+    }
+
+    /// The rows at `keys` the list `request` shows, in its order: what a bulk
+    /// action runs over. When the caller names a command in `acting`, only the
+    /// rows that offer it.
+    pub async fn import_list_selected(
+        &self,
+        request: ImportListRequest,
+        keys: Vec<CandidateKey>,
+        acting: Option<CandidateAction>,
+    ) -> Result<SelectedRows, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::selected_rows::selected(&sql, &request, &keys, acting))
+            .await
+    }
+
+    /// The keys of every release the list `request` shows, loaded by a
+    /// surface or not: what Select All selects.
+    pub async fn import_list_keys(
+        &self,
+        request: ImportListRequest,
+    ) -> Result<Vec<CandidateKey>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::shown_releases::shown_keys(&sql, &request))
+            .await
+    }
+
+    /// The releases the list `request` shows from the release `from` to the
+    /// release `to`, both included, in the list's order: what Shift-clicking
+    /// a row selects. When the list shows only one of `from` and `to`, that
+    /// release alone; when it shows neither, no keys.
+    pub(crate) async fn import_list_keys_between(
+        &self,
+        request: ImportListRequest,
+        from: CandidateKey,
+        to: CandidateKey,
+    ) -> Result<Vec<CandidateKey>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::shown_releases::keys_between(&sql, &request, &from, &to))
+            .await
+    }
+
+    /// What showing the list `after` in place of the list `before` comes to
+    /// for the keys of `selected`: where it opens, and which of them leave the
+    /// selection.
+    pub async fn import_list_view_change(
+        &self,
+        before: ImportListRequest,
+        after: ImportListRequest,
+        selected: Vec<CandidateKey>,
+    ) -> Result<crate::types::BridgeImportListViewChange, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| {
+                crate::reads::view_change::view_change(&sql, &before, &after, &selected)
+            })
+            .await
+    }
+
+    /// What revealing the candidate at `key` from the list `request` shows,
+    /// and where the candidate sits there; `None` when no tab lists such a
+    /// candidate.
+    pub(crate) async fn reveal_import_candidate(
+        &self,
+        request: ImportListRequest,
+        key: CandidateKey,
+    ) -> Result<Option<crate::types::BridgeImportListReveal>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::reveal::reveal(&sql, &request, &key))
+            .await
+    }
+
+    /// Where the candidate at `key` sits in what the list `request` shows;
+    /// `None` when it does not show it.
+    pub(crate) async fn import_candidate_position(
+        &self,
+        request: ImportListRequest,
+        key: CandidateKey,
+    ) -> Result<Option<u64>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::shown_releases::position_of(&sql, &request, &key))
+            .await
+    }
+
+    /// The first candidate in the order `order`, every tab's rows unfiltered,
+    /// whose identification is queued, running or having its answer written;
+    /// `None` when none is.
+    pub(crate) async fn first_identifying_import_candidate(
+        &self,
+        order: ImportListOrder,
+    ) -> Result<Option<CandidateKey>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| crate::reads::first_identifying::first_identifying(&sql, order))
             .await
     }
 

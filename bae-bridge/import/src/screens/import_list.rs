@@ -156,12 +156,14 @@ impl ImportList {
         let runtime = self.runtime.clone();
         runtime
             .run("ImportList.view_change", move || async move {
-                Ok(crate::types::BridgeImportListViewChange::from_core(
-                    self.library
-                        .import()
-                        .list_view_change(before.into_core()?, after.into_core()?, keys(selected))
-                        .await?,
-                ))
+                Ok(self
+                    .services
+                    .import_list_view_change(
+                        before.into_core()?,
+                        after.into_core()?,
+                        keys(selected),
+                    )
+                    .await?)
             })
             .await
     }
@@ -180,11 +182,9 @@ impl ImportList {
         runtime
             .run("ImportList.reveal_candidate", move || async move {
                 Ok(self
-                    .library
-                    .import()
-                    .reveal_candidate(request.into_core()?, &candidate_key.into())
-                    .await?
-                    .map(crate::types::BridgeImportListReveal::from_core))
+                    .services
+                    .reveal_import_candidate(request.into_core()?, candidate_key.into())
+                    .await?)
             })
             .await
     }
@@ -200,9 +200,8 @@ impl ImportList {
         runtime
             .run("ImportList.candidate_position", move || async move {
                 Ok(self
-                    .library
-                    .import()
-                    .candidate_position(request.into_core()?, &candidate_key.into())
+                    .services
+                    .import_candidate_position(request.into_core()?, candidate_key.into())
                     .await?)
             })
             .await
@@ -242,9 +241,8 @@ impl ImportList {
         runtime
             .run("ImportList.first_identifying_candidate", move || async move {
                 Ok(self
-                    .library
-                    .import()
-                    .first_identifying_candidate(order.into_core())
+                    .services
+                    .first_identifying_import_candidate(order.into_core())
                     .await?
                     .map(Vec::<u8>::from))
             })
@@ -260,7 +258,7 @@ impl ImportList {
         let runtime = self.runtime.clone();
         runtime
             .run("ImportList.keys", move || async move {
-                Ok(bytes(self.library.import().list_keys(request.into_core()?).await?))
+                Ok(bytes(self.services.import_list_keys(request.into_core()?).await?))
             })
             .await
     }
@@ -280,9 +278,8 @@ impl ImportList {
         runtime
             .run("ImportList.keys_between", move || async move {
                 Ok(bytes(
-                    self.library
-                        .import()
-                        .list_keys_between(request.into_core()?, from.into(), to.into())
+                    self.services
+                        .import_list_keys_between(request.into_core()?, from.into(), to.into())
                         .await?,
                 ))
             })
@@ -405,12 +402,8 @@ impl ImportList {
         request: crate::types::BridgeImportListRequest,
         selected: Vec<Vec<u8>>,
         acting: Option<bae_import::CandidateAction>,
-    ) -> Result<bae_import::selection::SelectedRows, BridgeError> {
-        Ok(self
-            .library
-            .import()
-            .list_selected(request.into_core()?, keys(selected), acting)
-            .await?)
+    ) -> Result<crate::SelectedRows, BridgeError> {
+        Ok(self.services.import_list_selected(request.into_core()?, keys(selected), acting).await?)
     }
 }
 

@@ -128,7 +128,7 @@ pub enum BridgeImportListItem {
 /// What revealing a candidate shows: the request on the tab its placement
 /// puts it on, with the filters cleared, its group opened and the order and
 /// the other folds of the list it was revealed from kept, and where the
-/// candidate sits in that list. Mirrors `bae_import::ImportListReveal`.
+/// candidate sits in that list.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeImportListReveal {
     pub request: BridgeImportListRequest,
@@ -142,8 +142,7 @@ pub struct BridgeImportListRelease {
     pub position: u64,
 }
 
-/// Where a list opens under a new request. Mirrors
-/// `bae_import::ImportListOpening`.
+/// Where a list opens under a new request.
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeImportListOpening {
     /// The list's top: another tab, filter or search shows none of the
@@ -157,8 +156,8 @@ pub enum BridgeImportListOpening {
     InPlace,
 }
 
-/// What showing a list under a new request comes to. Mirrors
-/// `bae_import::ImportListViewChange`.
+/// What showing a list under a new request comes to: where it opens, and the
+/// selected rows it takes out of the selection.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeImportListViewChange {
     pub opening: BridgeImportListOpening,

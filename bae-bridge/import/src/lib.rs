@@ -40,7 +40,7 @@ mod subscriptions;
 mod types;
 
 #[cfg(desktop)]
-pub use app_services::{ImportServices, SelectionActionFailure};
+pub use app_services::{ImportServices, SelectedCandidate, SelectedRows, SelectionActionFailure};
 #[cfg(desktop)]
 pub use lists::BridgeImportListCount;
 #[cfg(desktop)]

@@ -354,7 +354,6 @@ async fn done_orders_by_newest_import_first() {
 #[tokio::test]
 async fn default_is_newest_first_and_groups_use_their_newest_member() {
     let lib = Library::over(crate::TEST_SCHEMA).await;
-    let import_list = crate::ImportList::new(lib.db.clone());
     lib.run(
         lib.dated(&[("A/Old", 10), ("B/Recent", 30), ("A/New", 50), ("Single", 40)])
             + lib.scan("Seen"),
@@ -384,11 +383,6 @@ async fn default_is_newest_first_and_groups_use_their_newest_member() {
             "candidate A/New",
             "candidate Seen",
         ]
-    );
-    let list = ImportListRequest::of(view(TriageTab::Pending));
-    assert_eq!(
-        import_list.import_candidate_position(list.clone(), &lib.key("Single")).await.unwrap(),
-        Some(4)
     );
 }
 
@@ -643,16 +637,6 @@ async fn the_filter_matches_an_invalid_folder_by_its_name_and_its_tags() {
 }
 
 impl ImportList {
-    /// SQLite's plan for the statement revealing a candidate from `list`,
-    /// one line per step.
-    async fn import_reveal_plan(
-        &self,
-        list: ImportListRequest,
-        key: bae_import_base::CandidateKey,
-    ) -> Result<Vec<String>, DbError> {
-        self.store.read(move |sql| Ok(plan_of(&sql, &summary::reveal_params(&list, &key))?)).await
-    }
-
     /// The plans `list`'s windows are read by, from its top and by each seek
     /// from a row, for a test that holds every order to its index.
     async fn import_list_window_plans(
@@ -718,38 +702,6 @@ async fn every_order_reads_its_windows_off_its_index() {
                 }
             }
         }
-    }
-}
-
-/// A reveal numbers its tab's items off the order indexes, with no temporary
-/// B-tree, and reads the candidate's placement row by its key: one read
-/// however its list is folded.
-#[tokio::test]
-async fn a_reveal_reads_its_order_off_the_index_and_the_candidate_by_key() {
-    let lib = Library::over(crate::TEST_SCHEMA).await;
-    let tables = ImportList::new(lib.db.clone());
-    lib.run(lib.scan("Box/1") + lib.scan("Box/2") + lib.scan("Loose")).await;
-    for order in [ImportListOrder::NewestFirst, ImportListOrder::PathAscending] {
-        let list =
-            ImportListRequest::of(ordered(TriageTab::Pending, order)).folding(lib.group_key("Box"));
-        let plan = tables.import_reveal_plan(list, lib.key("Box/1")).await.unwrap();
-        assert!(
-            plan.iter().any(|step| step.starts_with("SEARCH revealed")
-                && step.contains("import_list_placement_by_key (key=?)")),
-            "{order:?} reads the candidate by its key: {plan:?}"
-        );
-        for index in [
-            "import_list_newest_first ",
-            "import_list_oldest_first ",
-            "import_list_path_ascending ",
-            "import_list_path_descending ",
-        ] {
-            assert!(
-                plan.iter().any(|step| step.starts_with("SEARCH u") && step.contains(index)),
-                "{order:?} reads each order's items off its index: {plan:?}"
-            );
-        }
-        assert!(!plan.iter().any(|step| step.contains("TEMP B-TREE")), "{order:?} sorts: {plan:?}");
     }
 }
 

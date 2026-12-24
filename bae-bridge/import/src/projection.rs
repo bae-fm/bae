@@ -421,7 +421,7 @@ impl crate::types::BridgeImportListView {
 }
 
 impl crate::types::BridgeImportListRequest {
-    fn from_core(request: bae_import::ImportListRequest) -> Self {
+    pub(crate) fn from_core(request: bae_import::ImportListRequest) -> Self {
         let bae_import::ImportListRequest { view, folds } = request;
         Self {
             view: crate::types::BridgeImportListView::from_core(view),
@@ -511,32 +511,6 @@ impl crate::types::BridgeImportListItem {
                 stable_key,
                 invalid_candidate: crate::types::BridgeInvalidCandidate::from_core(row),
             },
-        }
-    }
-}
-
-impl crate::types::BridgeImportListReveal {
-    pub(crate) fn from_core(reveal: bae_import::ImportListReveal) -> Self {
-        let bae_import::ImportListReveal { request, position } = reveal;
-        Self { request: crate::types::BridgeImportListRequest::from_core(request), position }
-    }
-}
-
-impl crate::types::BridgeImportListOpening {
-    pub(crate) fn from_core(opening: bae_import::ImportListOpening) -> Self {
-        match opening {
-            bae_import::ImportListOpening::Top => Self::Top,
-            bae_import::ImportListOpening::At { position } => Self::At { position },
-            bae_import::ImportListOpening::InPlace => Self::InPlace,
-        }
-    }
-}
-
-impl crate::types::BridgeImportListViewChange {
-    pub(crate) fn from_core(change: bae_import::ImportListViewChange) -> Self {
-        Self {
-            opening: crate::types::BridgeImportListOpening::from_core(change.opening),
-            left: change.left.into_iter().map(Vec::<u8>::from).collect(),
         }
     }
 }

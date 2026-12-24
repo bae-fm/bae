@@ -196,6 +196,22 @@ coven::fragment!(
 "#
 );
 
+// The groups the list folds shut, each its watched folder's path and its
+// folder, as its header places it: those [`Folded`] says are folded.
+coven::fragment!(
+    FoldedGroups(folds_only: bool, folded: String) {
+        folded_root: sql,
+        folded_folder: sql
+    },
+    r#"
+    SELECT header.watched_folder_path AS folded_root, header.key AS folded_folder
+    FROM import_list_placement AS header
+    WHERE header.item = 'group'
+      AND @crate::row_fragments::Folded(
+          folds_only: :folds_only, folded: :folded, parent: header)
+"#
+);
+
 // The releases the filters keep: Found's filter entry `filter`, when the list
 // narrows to one, and the shown text matching the pattern of `filter_text`,
 // when the list searches.

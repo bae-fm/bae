@@ -15,7 +15,7 @@ use bae_bridge_shared::OperationRuntime;
 
 use crate::types::BridgeImportFastValue;
 
-pub use selection::SelectionActionFailure;
+pub use selection::{SelectedCandidate, SelectedRows, SelectionActionFailure};
 
 /// The calls Mac import makes on the open library.
 #[derive(Clone)]
