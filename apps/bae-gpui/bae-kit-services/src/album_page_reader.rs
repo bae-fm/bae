@@ -12,7 +12,9 @@ use bae_gpui_bae_kit_store::{
 };
 use gpui::{App, Context, Entity, EventEmitter};
 
-use crate::{KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState};
+use crate::{
+    command_answer::send_page_delete, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
+};
 
 /// The reads answered that the library has no such album. The page keeps what it showed, and
 /// its owner closes it.
@@ -217,24 +219,15 @@ impl AlbumPageReader {
         cx: &mut Context<Self>,
     ) {
         self.deletes += 1;
-        let mut command = self.count.command();
-        cx.spawn(async move |page, cx| {
-            let result = command.run(write).await;
-            let settled = page.update(cx, |page, cx| {
-                page.deletes -= 1;
-                if result.is_ok() {
-                    page.close();
-                } else if page.publish(cx) == Delivery::Changed {
-                    cx.notify();
-                }
-            });
-            if settled.is_err() {
-                tracing::debug!("The page closed before its delete answered");
+        let settle = |page: &mut Self, deleted: bool, cx: &mut Context<Self>| {
+            page.deletes -= 1;
+            if deleted {
+                page.close();
+            } else if page.publish(cx) == Delivery::Changed {
+                cx.notify();
             }
-            cx.update(|cx| answered(result, cx));
-            drop(command);
-        })
-        .detach();
+        };
+        send_page_delete(&self.count, write, cx, settle, answered);
     }
 
     /// Show what the reads answered: the page once each has answered, and the failure of a

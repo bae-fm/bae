@@ -11,9 +11,9 @@ use bae_gpui_bae_kit_store::{
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Task};
 
 use crate::{
-    DetailReader, KeyedDetailQuery, Library, LibraryCalls, LibraryProjectionState,
-    LibrarySessionHandle, PlaylistReads, WorkPageReader, WorkPageReads, WorkPageValue,
-    WorkReadFailed,
+    command_answer::send_page_delete, DetailReader, KeyedDetailQuery, Library, LibraryCalls,
+    LibraryProjectionState, LibrarySessionHandle, PlaylistReads, WorkPageReader, WorkPageReads,
+    WorkPageValue, WorkReadFailed,
 };
 
 pub struct LibrarySearch {
@@ -392,21 +392,10 @@ impl LibraryProjectionStore {
         cx: &mut Context<Self>,
     ) {
         self.playlists.deleting.push(id.clone());
-        let mut command = self.count.command();
-        cx.spawn(async move |store, cx| {
-            let result = command.run(write).await;
-            // In one turn, so that no frame draws between the page's change and what
-            // `answered` does.
-            cx.update(|cx| {
-                let ended = store.update(cx, |store, cx| store.end_playlist_delete(&id, cx));
-                if ended.is_err() {
-                    tracing::debug!("The library closed before a playlist's delete answered");
-                }
-                answered(result, cx);
-            });
-            drop(command);
-        })
-        .detach();
+        let settle = move |store: &mut Self, _, cx: &mut Context<Self>| {
+            store.end_playlist_delete(&id, cx);
+        };
+        send_page_delete(&self.count, write, cx, settle, answered);
     }
 
     fn end_playlist_delete(&mut self, id: &str, cx: &mut Context<Self>) {
