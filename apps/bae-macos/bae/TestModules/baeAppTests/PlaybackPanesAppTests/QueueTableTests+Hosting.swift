@@ -20,16 +20,16 @@ extension QueueTableTests {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
-        /// Holds each removal's write until `releaseRemovals()`.
+        /// Holds each removal's and reorder's write until `releaseWrites()`.
         private var held: [CheckedContinuation<Void, Never>] = []
         private var released = false
 
-        func holdRemoval() async {
+        func holdWrite() async {
             guard !released else { return }
             await withCheckedContinuation { held.append($0) }
         }
 
-        func releaseRemovals() {
+        func releaseWrites() {
             released = true
             for continuation in held { continuation.resume() }
             held = []
@@ -62,10 +62,11 @@ extension QueueTableTests {
                 onSkipTo: { _ in },
                 onRemove: {
                     calls.removals.record($0)
-                    await calls.holdRemoval()
+                    await calls.holdWrite()
                 },
                 onReorder: { id, lane, position in
                     calls.reorders.record("\(id) \(lane) \(position)")
+                    await calls.holdWrite()
                 },
                 onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in

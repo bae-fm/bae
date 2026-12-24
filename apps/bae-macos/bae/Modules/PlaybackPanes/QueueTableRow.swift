@@ -19,10 +19,21 @@ enum QueueTableRow: Hashable {
     /// A lane's heading.
     case header(BridgeQueueLane)
     /// The row of a lane's list at `source`, in the order core stores the
-    /// lane; `id` is the entry's, nil while the list has not read it.
+    /// lane; `id` is the entry's, nil while the list has not read it. The row
+    /// of a held reorder keeps the `source` it was dragged from.
     case entry(BridgeQueueLane, source: Int, id: String?)
     /// The notice under the context lane that its read stopped.
     case failure
+
+    /// The id of the row's entry, nil for other rows and unread ones.
+    var entryId: String? {
+        if case .entry(_, _, let id) = self {
+            id
+        }
+        else {
+            nil
+        }
+    }
 
     /// Whether the table keeps the same row for `other`: the same heading, the
     /// same entry, or a row that loads where it stands.
@@ -40,36 +51,10 @@ enum QueueTableRow: Hashable {
     }
 }
 
-/// One row of a lane moved from index `from` to slot `to`, the rest keeping
-/// their order around it: the only reorder a drag makes. A lane's order while a
-/// reorder's write is held is this move, read one slot at a time, so it costs
-/// the same however many rows the lane has.
-struct QueueRowMove: Equatable {
-    let from: Int
-    let to: Int
-    /// The lane's row count the move was made over; a lane of another
-    /// length no longer has these slots.
-    let count: Int
-
-    /// The index of the row shown at `slot`.
-    func source(at slot: Int) -> Int {
-        if slot == to {
-            return from
-        }
-        if from < to, (from..<to).contains(slot) {
-            return slot + 1
-        }
-        if to < from, ((to + 1)...from).contains(slot) {
-            return slot - 1
-        }
-        return slot
-    }
-}
-
 /// What the person's drag over the queue would do if dropped at a row.
 enum QueueDrop: Equatable {
-    /// Move a row of its lane to `move.to`.
-    case reorder(lane: BridgeQueueLane, entryId: String, move: QueueRowMove)
+    /// Move the dragged row of `lane` to index `to` among its rows.
+    case reorder(lane: BridgeQueueLane, to: Int)
     /// Put tracks in the manual lane before its row `gap`.
     case insert(gap: Int)
     /// The row would stay where it is.
@@ -105,7 +90,7 @@ struct QueueTableLayout: Equatable {
         case .tracks:
             guard proposed <= manualStart + manualCount else { return nil }
             return (.insert(gap: manualGap), manualStart + manualGap)
-        case .entry(let lane, let entryId, _):
+        case .entry(let lane, _, _):
             if lane == .context, proposed <= manualStart + manualCount {
                 return (.insert(gap: manualGap), manualStart + manualGap)
             }
@@ -122,17 +107,7 @@ struct QueueTableLayout: Equatable {
             let gap = min(max(proposed - start, 0), count)
             let line = start + gap
             guard gap != from, gap != from + 1 else { return (.stay, line) }
-            return (
-                .reorder(
-                    lane: lane,
-                    entryId: entryId,
-                    move: QueueRowMove(
-                        from: from,
-                        to: gap > from ? gap - 1 : gap,
-                        count: count
-                    )
-                ), line
-            )
+            return (.reorder(lane: lane, to: gap > from ? gap - 1 : gap), line)
         }
     }
 }

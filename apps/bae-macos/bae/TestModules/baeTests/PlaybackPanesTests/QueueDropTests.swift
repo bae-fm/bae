@@ -33,11 +33,7 @@ struct QueueDropTests {
         )
         #expect(
             result.drop
-                == .reorder(
-                    lane: .manual,
-                    entryId: "e0",
-                    move: QueueRowMove(from: 0, to: 1, count: 3)
-                )
+                == .reorder(lane: .manual, to: 1)
         )
         // The line is over the gap before the third row.
         #expect(result.line == 3)
@@ -62,11 +58,7 @@ struct QueueDropTests {
         )
         #expect(
             result.drop
-                == .reorder(
-                    lane: .context,
-                    entryId: "e0",
-                    move: QueueRowMove(from: 0, to: 3, count: 4)
-                )
+                == .reorder(lane: .context, to: 3)
         )
         #expect(result.line == 9)
     }
@@ -91,11 +83,7 @@ struct QueueDropTests {
         )
         #expect(
             result.drop
-                == .reorder(
-                    lane: .manual,
-                    entryId: "e0",
-                    move: QueueRowMove(from: 0, to: 2, count: 3)
-                )
+                == .reorder(lane: .manual, to: 2)
         )
     }
 
@@ -116,13 +104,5 @@ struct QueueDropTests {
         )
         #expect(inManual.drop == .insert(gap: 1))
         #expect(Self.layout.drop(.tracks, from: nil, before: 6) == nil)
-    }
-
-    @Test("a lane of rows read in another order shows each slot's source")
-    func moveReadsEachSlot() {
-        let down = QueueRowMove(from: 1, to: 3, count: 5)
-        #expect((0..<5).map(down.source(at:)) == [0, 2, 3, 1, 4])
-        let up = QueueRowMove(from: 3, to: 1, count: 5)
-        #expect((0..<5).map(up.source(at:)) == [0, 3, 1, 2, 4])
     }
 }

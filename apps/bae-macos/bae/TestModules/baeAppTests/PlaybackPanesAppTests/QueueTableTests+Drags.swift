@@ -46,6 +46,7 @@ extension QueueTableTests {
             // The table moves the row on its own layer: no row's body runs
             // again.
             #expect(try Self.bodies(recorder) == before)
+            calls.releaseWrites()
         }
     }
 
@@ -67,6 +68,7 @@ extension QueueTableTests {
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
             #expect(calls.reorders.all == ["\(items[2].id) context 0"])
+            calls.releaseWrites()
         }
     }
 
@@ -87,6 +89,69 @@ extension QueueTableTests {
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
             #expect(calls.reorders.all == ["\(items[2].id) context 2"])
+            calls.releaseWrites()
+        }
+    }
+
+    /// Core's new rows arrive before the write returns, and the moved entry
+    /// shows once, where it was dropped.
+    @MainActor
+    @Test("a held move shows once in the new order")
+    func aHeldMoveShowsOnceInTheNewOrder() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let items = Array(PreviewData.queueEntries.prefix(4))
+        let lane = Lane(items)
+        try await AppHostedWindow.with(
+            LaneTable(lane: lane, calls: calls, recorder: recorder),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            let payload = try Self.startDrag(of: table, row: 1)
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            lane.items = [items[1], items[0], items[2], items[3]]
+            try await SnapshotTestSupport.settle(host)
+            let moved = lane.items.map(\.id)
+            #expect(table.numberOfRows == 5)
+            #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
+            calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 5)
+            #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
+        }
+    }
+
+    /// Playback takes the dragged entry itself before the drop, which shows
+    /// it where it was dropped until core answers.
+    @MainActor
+    @Test("a dropped entry that left its lane shows until the write returns")
+    func aDroppedEntryThatLeftItsLane() async throws {
+        try await Self.withContextTable { table, host, context, calls, items in
+            let payload = try Self.startDrag(of: table, row: 1)
+            context.items.removeFirst()
+            try await SnapshotTestSupport.settle(host)
+            // Above the last row.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 5)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...4) == [
+                    items[1].id, items[0].id, items[2].id, items[3].id,
+                ]
+            )
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3)
+                    == context.items.map(\.id)
+            )
         }
     }
 

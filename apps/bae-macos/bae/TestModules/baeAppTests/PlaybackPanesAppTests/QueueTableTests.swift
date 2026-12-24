@@ -58,7 +58,7 @@ struct QueueTableTests {
             // The table removes the row on its own layer: no row's body runs
             // again, and no heading's.
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseRemovals()
+            calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
         }
@@ -225,7 +225,7 @@ struct QueueTableTests {
                 try Self.shownEntries(of: table, rows: 1...2) == shownBefore
             )
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseRemovals()
+            calls.releaseWrites()
         }
     }
 }

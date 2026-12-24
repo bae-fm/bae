@@ -8,17 +8,20 @@ import SwiftUI
 
 private let logger = Logger.bae("QueueTable")
 
-/// A reorder kept on screen until its write returns.
-private struct HeldReorder {
-    let move: QueueRowMove
-    let commit: Int
-}
-
 /// The entry of the drag that started in the table, until the drag ends.
 private struct DraggedEntry {
-    let entryId: String
+    /// The entry as its row showed it when the drag started.
+    let item: BridgeQueueEntry
     /// Its index in its lane, as the rows last had it.
     var index: Int
+}
+
+/// A reorder kept on screen until its write returns: the dragged entry shows
+/// at index `to` of its lane, and not where the lane's rows have it.
+private struct HeldReorder {
+    let entry: DraggedEntry
+    let to: Int
+    let commit: Int
 }
 
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
@@ -93,20 +96,27 @@ final class QueueTableController: NSObject {
         }
     }
 
-    /// The rows of `lane` as shown: in the order of a held reorder, without
-    /// the entries the person removed.
+    /// The rows of `lane` as shown: with the entry of a held reorder where it
+    /// was dropped, and without the entries the person removed.
     private func entryRows(of lane: QueueLane) -> [QueueTableRow] {
-        let move = held[lane.id].map(\.move)
-            .flatMap {
-                $0.count == lane.count ? $0 : nil
-            }
+        let reorder = held[lane.id]
+        let movedId = reorder?.entry.item.id
         var rows: [QueueTableRow] = []
         rows.reserveCapacity(lane.count)
-        for slot in 0..<lane.count {
-            let source = move?.source(at: slot) ?? slot
+        for source in 0..<lane.count {
             let id = lane.itemAt(source)?.id
-            if let id, removing.contains(id) { continue }
+            if let id, id == movedId { continue }
             rows.append(.entry(lane.id, source: source, id: id))
+        }
+        if let reorder {
+            // A lane that has since lost entries shows it last.
+            rows.insert(
+                .entry(lane.id, source: reorder.entry.index, id: movedId),
+                at: min(reorder.to, rows.count)
+            )
+        }
+        rows.removeAll { row in
+            row.entryId.map { removing.contains($0) } ?? false
         }
         return rows
     }
@@ -140,9 +150,23 @@ final class QueueTableController: NSObject {
 
     /// Brings the table's rows to the lanes: a row that left goes with the
     /// table's removal animation when the person removed it, the others with
-    /// none.
-    private func reconcile(reloading: Bool = false) {
+    /// none. The row of the entry `moved` goes to its new place as the table's
+    /// own move.
+    private func reconcile(
+        reloading: Bool = false,
+        moving moved: String? = nil
+    ) {
         let (new, newLayout) = makeRows()
+        // An entry the rows did not show, unread or gone from its lane, has
+        // no row to move: its row is inserted with the other changes.
+        if let moved,
+            let from = rows.firstIndex(where: { $0.entryId == moved }),
+            let to = new.firstIndex(where: { $0.entryId == moved })
+        {
+            let row = rows.remove(at: from)
+            rows.insert(row, at: to)
+            table.moveRow(at: from, to: to)
+        }
         let old = rows
         rows = new
         layout = newLayout
@@ -180,7 +204,7 @@ final class QueueTableController: NSObject {
     /// have moved under the drag. While the entry's row is unread, the last
     /// index stays.
     private func followDraggedEntry() {
-        guard let id = dragged?.entryId else { return }
+        guard let id = dragged?.item.id else { return }
         for case .entry(_, let source, let shown) in rows where shown == id {
             dragged?.index = source
         }
@@ -271,12 +295,12 @@ extension QueueTableController {
         case .header(let id):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
             return surroundings.install(AnyView(QueueLaneHeader(lane: lane)))
-        case .entry(let id, let source, _):
+        case .entry(let id, let source, let entryId):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
             return surroundings.install(
                 AnyView(
                     QueueEntryRowView(
-                        item: lane.itemAt(source),
+                        item: item(of: lane, at: source, id: entryId),
                         source: source,
                         picksIn: lane.picksIn,
                         loadEpoch: lane.loadEpoch,
@@ -301,6 +325,20 @@ extension QueueTableController {
                 )
             )
         }
+    }
+
+    /// The entry that `lane`'s row at `source` shows: the row of a held
+    /// reorder shows the entry the reorder kept, which the lane may not have
+    /// read.
+    private func item(
+        of lane: QueueLane,
+        at source: Int,
+        id: String?
+    ) -> BridgeQueueEntry? {
+        if let moved = held[lane.id]?.entry.item, moved.id == id {
+            return moved
+        }
+        return lane.itemAt(source)
     }
 
     /// The rows come from `content`'s lanes, so a row whose lane is missing is
@@ -330,12 +368,14 @@ extension QueueTableController {
                 shuffled: lane?.shuffled ?? false,
                 hasShuffle: lane?.onSetShuffle != nil
             )
-        case .entry(let id, let source, _):
+        case .entry(let id, let source, let entryId):
             let lane = self.lane(id)
             content = .entry(
                 lane: id,
                 source: source,
-                item: lane?.itemAt(source),
+                item: lane.flatMap {
+                    item(of: $0, at: source, id: entryId)
+                },
                 loadEpoch: lane?.loadEpoch
             )
         case .failure:
@@ -379,12 +419,14 @@ extension QueueTableController {
         guard rows.indices.contains(index),
             case .entry(let id, let source, let entryId?) = rows[index],
             let lane = lane(id), let item = lane.itemAt(source),
+            // A lane can have new rows before the table takes them.
+            item.id == entryId,
             held[id] == nil,
             // An entry whose removal has not returned is still in core's
             // lane but not in the rows, so the rows' places are not core's.
             removing.isEmpty
         else { return }
-        dragged = DraggedEntry(entryId: entryId, index: source)
+        dragged = DraggedEntry(item: item, index: source)
         let pasteboardItem = NSPasteboardItem()
         pasteboardItem.setString(
             QueuePayload.rowText(
@@ -424,7 +466,7 @@ extension QueueTableController {
     ) -> (drop: QueueDrop, line: Int)? {
         var from: Int?
         if case .entry(_, let entryId, _) = payload,
-            entryId == dragged?.entryId
+            entryId == dragged?.item.id
         {
             from = dragged?.index
         }
@@ -458,34 +500,24 @@ extension QueueTableController {
         insertLine.hide()
     }
 
-    /// Keeps `move` on screen and asks core to make it; false when the drop
-    /// names a lane the table lacks, which is a bug.
-    private func commitReorder(
-        _ entryId: String,
-        _ move: QueueRowMove,
-        _ id: BridgeQueueLane
-    ) -> Bool {
-        guard
-            let start = id == .manual
-                ? layout.manualStart : layout.context?.start,
-            let actions
-        else {
-            reportDropBug("a reorder of the \(id) lane has no rows to move")
+    /// Keeps the dragged entry at index `to` of the `id` lane on screen and
+    /// asks core to move it there; false when the table has no drag or actions
+    /// for the drop, which is a bug.
+    private func commitReorder(_ id: BridgeQueueLane, to: Int) -> Bool {
+        guard let dragged, let actions else {
+            reportDropBug("a reorder of the \(id) lane has no drag to move")
             return false
         }
         commits += 1
         let commit = commits
-        held[id] = HeldReorder(move: move, commit: commit)
+        held[id] = HeldReorder(entry: dragged, to: to, commit: commit)
+        let entryId = dragged.item.id
         // The row moves to where it will stay: the table plays the move.
-        let (new, newLayout) = makeRows()
-        rows = new
-        layout = newLayout
-        table.moveRow(at: start + move.from, to: start + move.to)
-        refreshVisibleRows()
+        reconcile(moving: entryId)
         UnansweredCommand.task(counting: surroundings?.commandCount) {
             [weak self] in
             do {
-                try await actions.onReorder(entryId, id, UInt64(move.to))
+                try await actions.onReorder(entryId, id, UInt64(to))
             }
             catch {
                 actions.onWriteFailed(error)
@@ -610,8 +642,8 @@ extension QueueTableController: NSTableViewDataSource, NSTableViewDelegate {
         switch (drop, payload) {
         case (.stay, _):
             return false
-        case (.reorder(let id, let entryId, let move), _):
-            return commitReorder(entryId, move, id)
+        case (.reorder(let id, let to), _):
+            return commitReorder(id, to: to)
         case (.insert(let gap), .entry(_, _, let trackId)):
             actions?.onInsertTracks([trackId], gap)
             return true
