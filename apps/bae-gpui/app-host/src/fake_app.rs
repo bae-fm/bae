@@ -1,4 +1,4 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
@@ -324,6 +324,11 @@ impl FakeApp {
             let root = self.root.read(cx).map_or(0, RootView::unanswered_reads);
             root + self.also_awaited.iter().map(|unanswered| unanswered(cx)).sum::<usize>()
         })
+    }
+
+    /// [`Self::settle`], with each frame `interval` after the one before.
+    pub fn settle_frames(&self, interval: Duration) -> Result<(), String> {
+        self.settling.wait_with_frame_interval(&self.cx, interval, |_| 0)
     }
 
     /// Make [`Self::settle`] wait for `unanswered` too.

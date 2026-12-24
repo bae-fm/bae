@@ -268,6 +268,14 @@ pub fn transport_press(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and core's answer")
 }
 
+/// An input on the queue, which core answers with `answers` values that each
+/// show apart.
+#[cfg(debug_assertions)]
+pub fn queue_input(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each of core's answers")
+}
+
 /// A press on Details, which opens the sheet and whose read answers once.
 #[cfg(debug_assertions)]
 pub fn release_details_open(interaction: &'static str) -> WorkBudget {

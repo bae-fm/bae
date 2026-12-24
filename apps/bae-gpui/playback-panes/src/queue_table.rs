@@ -2,7 +2,7 @@
 //! `QueueTable` and `QueueTableController`.
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     ops::Range,
     rc::Rc,
     time::{Duration, Instant},
@@ -117,6 +117,9 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     /// list was last opened for.
     opened: (bool, bool),
     picked: BTreeSet<String>,
+    /// The context's rows on screen as last drawn, by their index in the lane,
+    /// which tells whether a change of the store shows.
+    drawn: BTreeMap<usize, Option<BridgeQueueEntry>>,
     handles: HashMap<String, RowHandles>,
     focus: TableFocus,
 }
@@ -131,13 +134,23 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         images: ImageStore<I>,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(store, |table, _, cx| table.sync(cx)).detach();
+        cx.observe(store, |table, _, cx| {
+            if table.sync(cx) {
+                cx.notify();
+            }
+        })
+        .detach();
         let manual = store.read(cx).manual_queue().clone();
-        cx.observe(&manual, |table, _, cx| table.sync(cx)).detach();
+        cx.observe(&manual, |table, _, cx| {
+            table.sync(cx);
+            cx.notify();
+        })
+        .detach();
         let status = store.read(cx).queue_status().clone();
         cx.observe(&status, |table, _, cx| {
             table.open_upcoming(cx);
             table.sync(cx);
+            cx.notify();
         })
         .detach();
         cx.observe(actions.ui(), |table, ui, cx| {
@@ -177,6 +190,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             hovered: None,
             line: None,
             opened: (false, false),
+            drawn: BTreeMap::new(),
             handles: HashMap::new(),
             focus,
         };
@@ -236,8 +250,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Bring the list's items to the lanes. Each part of the table grows and
-    /// shrinks at its own end, so the list keeps its scroll position.
-    fn sync(&mut self, cx: &mut Context<Self>) {
+    /// shrinks at its own end, so the list keeps its scroll position. Answers
+    /// whether the rows on screen changed.
+    fn sync(&mut self, cx: &mut Context<Self>) -> bool {
         let rows = self.rows_now(cx);
         let top = self.list.logical_scroll_top();
         let mut start = 0;
@@ -254,8 +269,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         if top.item_ix == 0 && top.offset_in_item == px(0.) {
             self.list.scroll_to(ListOffset::default());
         }
+        let store = self.store.read(cx);
+        let changed = self.rows != rows
+            || self
+                .drawn
+                .iter()
+                .any(|(source, entry)| store.upcoming_item(*source, cx) != entry.as_ref());
         self.rows = rows;
-        cx.notify();
+        changed
     }
 
     fn entry_at(&self, lane: BridgeQueueLane, source: usize, cx: &App) -> Option<BridgeQueueEntry> {
@@ -280,6 +301,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
         let (one, other) = (context.source(first - start), context.source(end - 1 - start));
         let held = one.min(other)..one.max(other) + 1;
+        self.drawn.retain(|source, _| held.contains(source));
         self.store.update(cx, |store, cx| store.hold_upcoming(held, cx));
     }
 
@@ -294,6 +316,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let entry_id = removal.entry_id.clone();
         self.removing.push(removal);
         self.sync(cx);
+        cx.notify();
         if !cx.reduce_motion() && index < self.rows.len() {
             self.leaving = Some(Leaving { index, began: cx.background_executor().now() });
         }
@@ -309,7 +332,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn removal_returned(&mut self, entry_id: &str, cx: &mut Context<Self>) {
         let shown = self.rows.len();
         self.removing.retain(|removal| removal.entry_id != entry_id);
-        self.sync(cx);
+        if self.sync(cx) {
+            cx.notify();
+        }
         if self.rows.len() > shown {
             self.leaving = None;
         }
@@ -326,12 +351,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) {
         self.held.push((lane, movement));
         self.sync(cx);
+        cx.notify();
         let table = cx.entity();
         let position = movement.to as u64;
         self.queue.reorder_entry(entry_id, lane, position, window, cx, move |cx| {
             table.update(cx, |table, cx| {
                 table.held.retain(|(held, _)| *held != lane);
-                table.sync(cx);
+                if table.sync(cx) {
+                    cx.notify();
+                }
             });
         });
     }
@@ -411,8 +439,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     fn hover(&mut self, index: usize, over: bool, cx: &mut Context<Self>) {
         let hovered =
             if over { Some(index) } else { self.hovered.filter(|hovered| *hovered != index) };
-        if self.hovered != hovered {
-            self.hovered = hovered;
+        // Only an entry's row shows the hover.
+        let shown = |item: Option<usize>| {
+            item.filter(|item| matches!(self.rows.row(*item), Some(QueueRow::Entry { .. })))
+        };
+        let changed = shown(self.hovered) != shown(hovered);
+        self.hovered = hovered;
+        if changed {
             cx.notify();
         }
     }
@@ -454,6 +487,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let space = self.space.filter(|(at, _)| *at == index).map(|(_, space)| space);
         let drop_line = || div().absolute().left_0().right_0();
         div()
+            // The item, with the space a removed row still takes above it, so
+            // that the hover stays as the rows move up under the pointer.
+            .id(("queue-item", index))
+            .on_hover(cx.listener(move |table, over: &bool, _, cx| table.hover(index, *over, cx)))
             .relative()
             .w_full()
             .when_some(space, Styled::pt)
@@ -517,7 +554,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     ) -> AnyElement {
         let theme = self.actions.theme().read(cx).theme();
         let frame = div().h(PITCH).px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE);
-        let Some(BridgeQueueEntry { entry_id, track }) = self.entry_at(lane, source, cx) else {
+        let entry = self.entry_at(lane, source, cx);
+        if lane == BridgeQueueLane::Context {
+            self.drawn.insert(source, entry.clone());
+        }
+        let Some(BridgeQueueEntry { entry_id, track }) = entry else {
             let strings = self.actions.strings().read(cx);
             let placeholder = GpuiQueuePlaceholderRow { theme }.element(strings);
             return frame.child(placeholder).into_any_element();
@@ -565,7 +606,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .debug_selector(move || format!("queue-row-{index}"))
             .role(Role::ListItem)
             .aria_label(track.display.title.clone())
-            .on_hover(cx.listener(move |table, over: &bool, _, cx| table.hover(index, *over, cx)))
             .on_click(move |event: &ClickEvent, window, cx| {
                 if event.click_count() == 2 {
                     play(window, cx);

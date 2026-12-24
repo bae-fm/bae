@@ -1,20 +1,29 @@
 //! A window that shows the side pane's queue over a fake library.
 
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry,
-    BridgeQueueStatus, BridgeRepeatMode,
+    BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackContext, BridgePlaybackSourceKind,
+    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
+};
 use bae_gpui_fake_core::{
-    fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages, FakeLibrary, FakeOutputs,
+    fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
+    FakeLibrary, FakeOutputs,
 };
 use bae_gpui_library_kit::QueueActions;
 use bae_gpui_playback_panes::GpuiPlaybackQueue;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
     MouseButton, ParentElement, Pixels, Point, Render, Styled, Window, WindowAppearance,
@@ -46,7 +55,42 @@ impl Render for Pane {
 /// The queue window and the store that its test gives the queue's status.
 pub(super) struct QueueWindow {
     pub window: ComponentWindow<Pane>,
-    store: Entity<PlaybackStore>,
+    pub store: Entity<PlaybackStore>,
+    /// How many times the card asked to go to the playing track.
+    pub went: Rc<Cell<usize>>,
+}
+
+/// The playing state of a track titled `title`.
+pub(super) fn playing(title: &str) -> BridgePlaybackValueState {
+    let mut track = fake_current_track("playing");
+    if let BridgeNowPlayingDisplay::Library { track } = &mut track.display {
+        track.display.title = title.into();
+    }
+    BridgePlaybackValueState::Playing { track }
+}
+
+/// Core's queue status, and Up next's entries, into `store`.
+pub(super) fn answer(
+    store: &mut PlaybackStore,
+    up_next: Vec<BridgeQueueEntry>,
+    has_context: bool,
+    shuffled: bool,
+    cx: &mut Context<PlaybackStore>,
+) {
+    let status = BridgeQueueStatus {
+        context: has_context.then_some(BridgePlaybackContext {
+            kind: BridgePlaybackSourceKind::Library,
+            source_title: None,
+        }),
+        shuffled,
+        repeat_mode: BridgeRepeatMode::Off,
+        has_next: true,
+        has_previous: false,
+        up_next_count: up_next.len() as u32,
+        is_empty: up_next.is_empty() && !has_context,
+    };
+    store.apply_up_next(up_next, cx);
+    store.apply_queue_status(status, cx);
 }
 
 /// An entry `id` whose track is titled after it.
@@ -96,6 +140,8 @@ impl QueueWindow {
         let view = window.window;
         let made = Rc::new(RefCell::new(None));
         let shown = made.clone();
+        let went = Rc::new(Cell::new(0));
+        let going = went.clone();
         window
             .app
             .cx
@@ -131,7 +177,7 @@ impl QueueWindow {
                             images,
                             now,
                             report,
-                            Rc::new(|_, _, _| {}),
+                            Rc::new(move |_, _, _| going.set(going.get() + 1)),
                             cx,
                         )
                     }));
@@ -142,33 +188,67 @@ impl QueueWindow {
             })
             .unwrap();
         let store = made.borrow_mut().take().expect("the queue was made");
-        let mut queue = Self { window, store };
+        let mut queue = Self { window, store, went };
         queue.status(up_next, has_context);
         queue
     }
 
     /// Core says Up next holds `up_next`, and whether a context plays.
     pub(super) fn status(&mut self, up_next: Vec<BridgeQueueEntry>, has_context: bool) {
-        let status = BridgeQueueStatus {
-            context: has_context.then_some(BridgePlaybackContext {
-                kind: BridgePlaybackSourceKind::Library,
-                source_title: None,
-            }),
-            shuffled: false,
-            repeat_mode: BridgeRepeatMode::Off,
-            has_next: true,
-            has_previous: false,
-            up_next_count: up_next.len() as u32,
-            is_empty: up_next.is_empty() && !has_context,
-        };
         let store = self.store.clone();
         self.window.app.cx.update(|cx| {
-            store.update(cx, |store, cx| {
-                store.apply_up_next(up_next, cx);
-                store.apply_queue_status(status, cx);
-            });
+            store.update(cx, |store, cx| answer(store, up_next, has_context, false, cx));
         });
         self.settle();
+    }
+
+    /// Core says the track titled `title` plays.
+    pub(super) fn plays(&mut self, title: &str) {
+        let state = playing(title);
+        let store = self.store.clone();
+        self.window.app.cx.update(|cx| store.update(cx, |store, cx| store.apply(state, cx)));
+        self.settle();
+    }
+
+    /// Where the button named `label` is, the first from the top.
+    pub(super) fn button(&mut self, label: &str) -> Option<Point<Pixels>> {
+        self.window
+            .input
+            .painted_elements()
+            .into_iter()
+            .filter(|(role, name, _)| *role == Role::Button && name == label)
+            .map(|(_, _, bounds)| bounds.center())
+            .min_by(|a, b| a.y.partial_cmp(&b.y).expect("a painted place"))
+    }
+
+    /// Press and release the button named `label`.
+    pub(super) fn press(&mut self, label: &str) {
+        let at = self.button(label).expect("the button shows");
+        self.window.input.visual.simulate_click(at, Modifiers::none());
+        self.settle();
+    }
+
+    /// Move the pointer over item `index`.
+    pub(super) fn point_at(&mut self, index: usize) {
+        let at = self.row(index).center();
+        self.window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
+        self.settle();
+    }
+
+    /// Give the person's input, then core's answer, holding the draws to
+    /// `budget`.
+    pub(super) fn counted(
+        &mut self,
+        budget: WorkBudget,
+        perform: impl FnOnce(&mut HarnessWindow),
+        answer: impl FnOnce(&mut PlaybackStore, &mut Context<PlaybackStore>),
+    ) {
+        let (input, store) = (&mut self.window.input, &self.store);
+        self.window.app.counted(budget, |app| {
+            perform(input);
+            app.settle().unwrap();
+            app.cx.update(|cx| store.update(cx, answer));
+        });
     }
 
     pub(super) fn settle(&mut self) {
@@ -177,8 +257,14 @@ impl QueueWindow {
 
     /// The titles of the entries on screen, from the top.
     pub(super) fn titles(&mut self) -> Vec<String> {
+        let mut words = self.words();
+        words.retain(|words| words.starts_with("Track "));
+        words
+    }
+
+    /// The words on screen, from the top.
+    pub(super) fn words(&mut self) -> Vec<String> {
         let mut texts = self.window.input.painted_texts();
-        texts.retain(|(words, _)| words.starts_with("Track "));
         texts.sort_by(|a, b| a.1.origin.y.partial_cmp(&b.1.origin.y).expect("a painted place"));
         texts.into_iter().map(|(words, _)| words).collect()
     }
@@ -212,14 +298,19 @@ impl QueueWindow {
         self.settle();
     }
 
-    /// Choose the last line of the menu of item `index`, which takes its entry
-    /// out of the queue.
-    pub(super) fn remove_from_menu(&mut self, index: usize) {
+    /// Open the menu of item `index`.
+    pub(super) fn open_menu(&mut self, index: usize) {
         let at = self.row(index).center();
         let visual = &mut self.window.input.visual;
         visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
         visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
         self.settle();
+    }
+
+    /// Choose the last line of the menu of item `index`, which takes its entry
+    /// out of the queue.
+    pub(super) fn remove_from_menu(&mut self, index: usize) {
+        self.open_menu(index);
         self.window.input.shortcut("up");
         self.settle();
         self.window.input.shortcut("enter");
