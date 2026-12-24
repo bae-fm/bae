@@ -53,8 +53,8 @@ use closing::{finish_app_quit, WindowClose};
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
 mod discovery;
-/// The windows that show the open library beside its main window.
 mod library_main_window;
+/// The windows that show the open library beside its main window.
 mod library_windows;
 mod panel_openers;
 mod setup_screens;
