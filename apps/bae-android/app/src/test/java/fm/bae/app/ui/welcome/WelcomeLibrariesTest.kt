@@ -23,6 +23,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.FakeAnswered
+import fm.bae.app.LifecycleCallsInFlight
 import fm.bae.app.LocalBugReports
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeLibraryLifecycle
@@ -98,7 +99,7 @@ private fun FakeLibraryLifecycle.model(
     bugs: BugReports = BugReports(),
     removalAsks: ReceiveChannel<BridgeLibrary> = Channel(),
 ): WelcomeLibraries {
-    val opener = FakeLibraryOpener(this, answers) { unfaked("open $it") }
+    val opener = FakeLibraryOpener(this, answers, LifecycleCallsInFlight()) { unfaked("open $it") }
     return WelcomeLibraries(
         scope,
         WelcomeLibrariesCore(opener.host::listLibraries, LibraryRemovalsCore.live(opener, scope, bugs, waits = null)),

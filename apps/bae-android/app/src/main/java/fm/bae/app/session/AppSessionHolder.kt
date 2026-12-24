@@ -433,9 +433,11 @@ object AppSessionHolder {
         val app = context.applicationContext as BaeApp
         val failure =
             try {
-                LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { closing ->
-                    onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
-                    open.dispose(closing.closing)
+                app.coreWaits.during("closeLibrary") {
+                    LibraryClosingSteps(app.libraries.newClosing(), appScope.counting(app), app.bugs).use { closing ->
+                        onScreen(AppScreen.Closing(closing.steps, AppScreen.LoadingWork.CLOSING))
+                        open.dispose(closing.closing)
+                    }
                 }
                 null
             } catch (e: BridgeException) {
@@ -619,11 +621,9 @@ object AppSessionHolder {
     ) {
         val open = checkNotNull(current) { "the libraries are offered from an open library" }
         current = null
-        (context.applicationContext as BaeApp).coreWaits.during("closeForLibraries") {
-            closeForNextScreen(open, context, onScreen)
-            reloadLibraries(context)
-            onScreen(AppScreen.Onboarding)
-        }
+        closeForNextScreen(open, context, onScreen)
+        reloadLibraries(context)
+        onScreen(AppScreen.Onboarding)
     }
 
     /**

@@ -64,7 +64,7 @@ open class FakeCoreTestApp : BaeApp() {
         audioFocus: AudioFocus,
     ): LibraryOpener {
         val state = core
-        return FakeLibraryOpener(fakeHost(state), answerLine) { id ->
+        return FakeLibraryOpener(fakeHost(state), answerLine, coreWaits.lifecycle) { id ->
             state.openLibrary(id, answerLine).also {
                 openedHandle =
                     it

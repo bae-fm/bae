@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.LifecycleCallsInFlight
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.app.session.LibraryOpener
 import fm.bae.app.session.OpenedApp
@@ -22,10 +23,14 @@ import kotlin.coroutines.suspendCoroutine
 /**
  * What opens the libraries of a device over a fake core: [device] lists them, [open] gives the handle of the one the
  * app opens, and each suspending call of the host and of that handle owes its answer to [line].
+ *
+ * A close blocks a thread of the app's own and owes [line] nothing, so the test's wait for the app to settle knows of
+ * it only from [lifecycle], the app's count of its lifecycle calls. A close that the app doesn't count there fails.
  */
 internal class FakeLibraryOpener(
     private val device: FakeBridgeHost,
     private val line: AnswerLine,
+    private val lifecycle: LifecycleCallsInFlight,
     private val open: (libraryId: String) -> OpenLibraryHandle,
 ) : LibraryOpener {
     override val host: BridgeHostInterface = line.owing(BridgeHostInterface::class.java, device)
@@ -78,6 +83,9 @@ internal class FakeLibraryOpener(
         val session =
             object : OpenLibraryHandle by owing {
                 override fun closeLibrary(closing: BridgeLibraryClosing?) {
+                    check(lifecycle.running.isNotEmpty()) {
+                        "the app closes $libraryId without counting the close, so a test would not wait for it"
+                    }
                     owing.closeLibrary(closing)
                     device.closed(libraryId)
                 }
