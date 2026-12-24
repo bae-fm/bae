@@ -28,7 +28,7 @@ use bae_gpui_services::{
     this_computer::ThisComputer,
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_settings_window::BuildStamp;
+use bae_gpui_settings_window::{BuildStamp, FolderOpener};
 use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
 use gpui::{
     AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity, Task,
@@ -145,6 +145,8 @@ pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>>
     host: Arc<H>,
     wiring: HostWiring<H>,
     library_listing: Entity<WelcomeListings>,
+    /// Opens the folder that *Open library folder* asks for.
+    folders: Entity<FolderOpener>,
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
     computer: ThisComputer,
@@ -171,11 +173,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
         let restore = cx.new(|_| restore);
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
         let library_listing = cx.new(|_| WelcomeListings::default());
+        let folders = cx.new(|_| FolderOpener::new(computer.open_folder.clone()));
         let library_removals = cx.new(|_| LibraryRemovals::new(wiring.clone(), log_feed_failure));
         Self {
             host,
             wiring,
             library_listing,
+            folders,
             library_removals,
             launch_problems,
             computer,
@@ -193,6 +197,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Clone for HostServices<H>
             host: self.host.clone(),
             wiring: self.wiring.clone(),
             library_listing: self.library_listing.clone(),
+            folders: self.folders.clone(),
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
             computer: self.computer.clone(),

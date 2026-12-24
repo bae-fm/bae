@@ -4,8 +4,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError,
-    BridgeScreen,
+    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
@@ -15,7 +14,7 @@ use bae_gpui_settings_window::{
 };
 use bae_gpui_storage_manager::{GpuiStorageWindow, StorageWindowApp};
 use bae_gpui_welcome_screen::ResetCause;
-use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window};
+use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window, WindowId};
 
 use super::{panel_openers, AfterClose, LibraryChanged, LibraryRequest};
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -61,9 +60,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
 
     /// *About bae*: Settings on its About page.
     pub(super) fn show_about(&mut self, cx: &mut Context<Self>) {
-        if let Some(service) = &self.lifecycle.service {
-            service.select_settings_page(SettingsPage::About, cx);
-        }
+        let Some(service) = &self.lifecycle.service else {
+            let detail = "About bae was chosen with no library open";
+            let window = self.window.window_id();
+            self.report_impossible_command("Show About bae", detail, window, cx);
+            return;
+        };
+        service.select_settings_page(SettingsPage::About, cx);
         self.show_settings(cx);
     }
 
@@ -74,33 +77,25 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let (Some(services), Some(service)) = (&self.lifecycle.services, &self.lifecycle.service)
         else {
             let detail = "Open library folder was chosen with no library open";
-            self.report_no_library("Open the library's folder", detail, window, cx);
+            let pressed = window.window_handle().window_id();
+            self.report_impossible_command("Open the library's folder", detail, pressed, cx);
             return;
         };
         let folder = PathBuf::from(&service.shared().config_store().config().read(cx).library_path);
-        let opening = (services.computer.open_folder)(folder, window, cx);
-        let pressed = window.window_handle().window_id();
-        self.folder_opening = cx.spawn(async move |root, cx| {
-            let Err(error) = opening.await else { return };
-            // A released view has no window to say it in.
-            drop(root.update(cx, |root, cx| {
-                let line = error.message(root.strings.read(cx)).into_owned();
-                let shown = DisplayError::new(line);
-                root.alert.update(cx, |alert, cx| alert.report(pressed, shown, None, cx));
-            }));
-        });
+        let (ui, strings) = (service.ui_store(), self.strings.clone());
+        services.folders.update(cx, |folders, cx| folders.open(folder, ui, strings, window, cx));
     }
 
-    /// Reports a command of the library that ran with no library open, and says so in `window`.
-    fn report_no_library(
+    /// Reports a command or a fix that ran in a state that rules it out, and says so in the
+    /// window it was pressed in.
+    pub(super) fn report_impossible_command(
         &mut self,
         operation: &str,
         detail: &str,
-        window: &Window,
+        pressed: WindowId,
         cx: &mut Context<Self>,
     ) {
         report_bug(&self.reporter, operation, detail, detail);
-        let pressed = window.window_handle().window_id();
         self.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
     }
 
@@ -112,7 +107,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     {
         let Some(service) = &self.lifecycle.service else {
             let detail = "Rename library was chosen with no library open";
-            self.report_no_library("Rename the library", detail, window, cx);
+            let pressed = window.window_handle().window_id();
+            self.report_impossible_command("Rename the library", detail, pressed, cx);
             return;
         };
         self.rename_read = service.rename_library(
@@ -195,8 +191,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let Some(library_id) = service.map(|open| open.shared().library_id(cx).to_owned())
             else {
                 let detail = "The Sync page offers a fix with no library open";
-                report_bug(&root.reporter, "Fix what stops sync", detail, detail);
-                root.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
+                root.report_impossible_command("Fix what stops sync", detail, pressed, cx);
                 return;
             };
             drop(root.window.update(cx, |_, window, _| window.activate_window()));

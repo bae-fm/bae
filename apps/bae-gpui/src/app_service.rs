@@ -340,6 +340,11 @@ impl<H: DesktopServices> AppService<H> {
         self.copy_reset_wait = Some(wait);
     }
 
+    /// The store that says in a window what failed.
+    pub(super) fn ui_store(&self) -> Entity<UiStore> {
+        self.ui_store.clone()
+    }
+
     pub(super) fn show_error(
         &self,
         window: WindowId,

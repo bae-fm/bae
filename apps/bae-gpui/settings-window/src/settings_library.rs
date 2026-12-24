@@ -56,8 +56,8 @@ pub type SetUpCloudHome =
 /// way back to the pane.
 pub type MakePeoplePage = Rc<dyn Fn(LibraryBack, &mut Window, &mut App) -> AnyView>;
 
-/// Opens the folders the Settings window's panes ask for, and shows in the window why one did not
-/// open. The window keeps it, so selecting another pane ends no opening.
+/// Opens the folders a window asks for, and shows in the window why one did not open. Whoever
+/// makes it keeps it, so selecting another pane of the Settings window ends no opening.
 pub struct FolderOpener {
     open: OpenFolder,
     /// The last folder asked for, until the system answers.
@@ -69,7 +69,8 @@ impl FolderOpener {
         Self { open, opening: Task::ready(()) }
     }
 
-    fn open(
+    /// Opens `path`, and says in `window` why it did not open.
+    pub fn open(
         &mut self,
         path: PathBuf,
         ui: Entity<UiStore>,
