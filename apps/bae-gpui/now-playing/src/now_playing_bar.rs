@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeRadius, ThemeSpace};
 use bae_gpui_bae_kit_views::GpuiDivider;
 use bae_gpui_components::WindowFrame;
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, Pixels,
-    RenderOnce, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Styled, Window,
 };
 
 /// The width of the transport and the seek bar in the middle.
@@ -58,16 +58,18 @@ impl RenderOnce for GpuiNowPlayingBar {
                     .child(self.volume),
             );
         // Docked in the window's bottom row, so a flat surface with a hairline along its top.
+        // The hairline is drawn over the row's padding and takes no room from it.
+        let hairline = GpuiDivider::horizontal().element(self.theme, window);
         div()
+            .debug_selector(|| "now-playing-bar".into())
             .when(WindowFrame::for_window(window).rounds_corners(), |bar| {
                 bar.rounded_b(ThemeRadius::WINDOW)
             })
+            .relative()
             .w_full()
             .flex_none()
-            .flex()
-            .flex_col()
             .bg(self.theme.surfaces().surface)
-            .child(GpuiDivider::horizontal().element(self.theme, window))
             .child(row)
+            .child(div().absolute().top_0().left_0().right_0().child(hairline))
     }
 }

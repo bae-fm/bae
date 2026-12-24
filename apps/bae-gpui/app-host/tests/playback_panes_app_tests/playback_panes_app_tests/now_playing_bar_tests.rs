@@ -11,7 +11,7 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_bae_kit::{
     strings::LocalePreferences,
-    theme::{GpuiTheme, GpuiWindowTheme},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
     BridgeSidePausePrompt, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
     BridgeTrackChoice,
@@ -216,6 +216,16 @@ async fn casting_off_in_settings_leaves_no_play_on_control(_cx: &mut TestAppCont
     let shown = stage.shown();
     assert!(!shown.controls.iter().any(|(name, _)| name.starts_with("Play on")), "{shown:?}");
     assert!(shown.has("Queue"), "{shown:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_bars_hairline_takes_no_room(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    let bar = stage.window.input.visual.debug_bounds("now-playing-bar").expect("the bar is drawn");
+    // The play button over the position strip, between the bar's two paddings.
+    let column = px(48.) + ThemeSpace::RELATED + px(20.);
+    assert_eq!(bar.size.height, column + ThemeSpace::GROUP * 2.);
     stage.finish();
 }
 
