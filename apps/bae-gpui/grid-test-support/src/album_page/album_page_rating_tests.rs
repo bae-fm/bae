@@ -32,12 +32,11 @@ fn heart(hearted: bool) -> BridgeAlbumRating {
     BridgeAlbumRating::Heart { hearted, hearters: None }
 }
 
-/// Choose `keys` in the options of the page rated `before`, which calls `call` with the
-/// album and `argument`, then show it rated `after`.
+/// Choose `keys` in the options of the page rated `before`, which calls `set_rating` with
+/// the album and `argument`, then show it rated `after`.
 async fn choose_rating(
     before: BridgeAlbumRating,
     keys: &str,
-    call: &str,
     argument: &str,
     after: BridgeAlbumRating,
 ) -> PageStage {
@@ -50,7 +49,7 @@ async fn choose_rating(
         stage.grid.settle();
     });
     let target = BridgeRatingTarget::Album { id: "album-4".into() };
-    assert_eq!(stage.calls(call), [format!("{target:?}, {argument}")]);
+    assert_eq!(stage.calls("set_rating"), [format!("{target:?}, {argument}")]);
     stage.within(album_page_press("Show the new rating", 1), |stage| {
         stage.answer_page(&rated(after));
     });
@@ -62,8 +61,7 @@ async fn rating_the_album_shows_its_stars(_cx: &mut TestAppContext) {
     let four = Some(BridgeStars::Four);
     let keys = format!("{INTO_RATE} down");
     let after = stars(four);
-    let mut stage =
-        choose_rating(stars(None), &keys, "set_rating", &format!("{four:?}"), after).await;
+    let mut stage = choose_rating(stars(None), &keys, &format!("{four:?}"), after).await;
 
     let labels = stage.labels();
     assert!(labels.iter().any(|label| label == "4 of 5 stars"), "{labels:?}");
@@ -74,7 +72,7 @@ async fn rating_the_album_shows_its_stars(_cx: &mut TestAppContext) {
 async fn clearing_the_albums_rating_takes_its_stars_off(_cx: &mut TestAppContext) {
     let keys = format!("{INTO_RATE} {TO_CLEAR}");
     let before = stars(Some(BridgeStars::Three));
-    let mut stage = choose_rating(before, &keys, "set_rating", "None", stars(None)).await;
+    let mut stage = choose_rating(before, &keys, "None", stars(None)).await;
 
     let labels = stage.labels();
     assert!(!labels.iter().any(|label| label == "3 of 5 stars"), "{labels:?}");
