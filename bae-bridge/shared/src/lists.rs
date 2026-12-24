@@ -2,8 +2,11 @@
 //! [`values`], the window a list reads, [`view`], which
 //! keeps a list's window around the rows on screen, and
 //! [`list_view_subscription!`](crate::list_view_subscription), which exposes
-//! a list view to an app.
+//! a list view to an app, and, in a desktop build, `beside`, what an arrow
+//! key does in a list that picks releases.
 
+#[cfg(desktop)]
+pub mod beside;
 pub mod reads;
 pub mod values;
 pub mod view;

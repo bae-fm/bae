@@ -1,6 +1,7 @@
 //! The release an arrow key picks in the import list.
 
 use super::shown_releases::shown_params;
+use bae_bridge_shared::lists::beside::{sort_beside, BesideRow};
 use bae_import::{CandidateKey, ImportListRequest};
 use bae_store::query::{to_i64, to_u64};
 use bae_store::DbError;
@@ -107,22 +108,19 @@ pub(crate) fn extend_beside(
         top: to_i64(top, "an import list position")?,
         upward: upward
     );
-    let mut picked = None;
-    let mut range = Vec::new();
-    let mut left = None;
-    for row in bae_store::statement_rows(sql, &params)? {
-        let key = Vec::<u8>::from(row.key);
-        if row.left_behind {
-            left = Some(key);
-            continue;
-        }
-        if row.is_picked {
-            let position = to_u64(row.position, "an import list position")?;
-            picked = Some(BridgeImportListRelease { candidate_key: key.clone(), position });
-        }
-        range.push(key);
-    }
-    Ok(picked.map(|release| BridgeImportListExtension { release, range, left }))
+    let rows = bae_store::statement_rows(sql, &params)?.into_iter().map(|row| BesideRow {
+        id: Vec::<u8>::from(row.key),
+        position: row.position,
+        is_picked: row.is_picked,
+        left_behind: row.left_behind,
+    });
+    let Some(found) = sort_beside(rows) else { return Ok(None) };
+    let position = to_u64(found.position, "an import list position")?;
+    Ok(Some(BridgeImportListExtension {
+        release: BridgeImportListRelease { candidate_key: found.picked, position },
+        range: found.range,
+        left: found.left,
+    }))
 }
 
 #[cfg(test)]

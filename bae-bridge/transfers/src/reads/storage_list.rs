@@ -10,6 +10,7 @@ use crate::types::{
     BridgeStorageFilter, BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow,
     BridgeStorageSort,
 };
+use bae_bridge_shared::lists::beside::{sort_beside, BesideRow};
 use bae_store::list_windows::{ListWindow, OrderKey, WindowRead};
 use bae_store::{statement_rows, DbError, ReadContext, Store};
 use order::{StorageList, StorageScope};
@@ -270,21 +271,17 @@ fn storage_extend_beside_on(
         top,
         upward,
     };
-    let mut picked = None;
-    let mut range = Vec::new();
-    let mut left = None;
-    for row in statement_rows(sql, &statement)? {
-        if row.left_behind {
-            left = Some(row.release_id);
-            continue;
-        }
-        if row.is_picked {
-            let release_id = row.release_id.clone();
-            picked = Some(BridgeStorageListRelease { release_id, position: row.position });
-        }
-        range.push(row.release_id);
-    }
-    Ok(picked.map(|release| BridgeStorageListExtension { release, range, left }))
+    let rows = statement_rows(sql, &statement)?.into_iter().map(|row| BesideRow {
+        id: row.release_id,
+        position: row.position,
+        is_picked: row.is_picked,
+        left_behind: row.left_behind,
+    });
+    Ok(sort_beside(rows).map(|found| BridgeStorageListExtension {
+        release: BridgeStorageListRelease { release_id: found.picked, position: found.position },
+        range: found.range,
+        left: found.left,
+    }))
 }
 
 /// Where `list` shows the release `release_id`.
