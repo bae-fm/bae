@@ -495,6 +495,26 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
+async fn a_dropped_request_leaves_the_write_running(_cx: &mut TestAppContext) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture =
+        Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Text, Some(held))
+            .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.type_keys("Type a name", "typed");
+
+    drop(fixture.drain());
+    fixture.app.settle().unwrap();
+    // The field shows a stored value only once its write has answered.
+    fixture.update_stored("stored");
+    assert_eq!(fixture.text(), "typed");
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert_eq!(fixture.text(), "stored");
+    fixture.finish();
+}
+
+#[gpui::test]
 async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppContext) {
     let (answer, held) = async_channel::bounded(1);
     let mut fixture =
