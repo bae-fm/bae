@@ -3743,13 +3743,13 @@ and Linux, Return saves the picture as *Use as cover* does, the left and right
 arrows show the pictures before and after the one in the preview, and browsing
 saves no cover. On Windows and Linux the arrows do nothing while a save runs. A
 press on a tile there gives it the keyboard, which follows the arrows from tile
-to tile and stays with the tile as it scrolls out of view, as the rows are
-regrouped and through a save that fails. A press beside the tiles leaves the
-keyboard where it is. When the control that has the keyboard goes, such as the
-*Retry* of a failed read or a tile of a release that left the library, or when a
-button that has it turns off, such as *Use as cover* while its picture saves, the
-gallery takes the keyboard, so that the arrows, Return and Esc go on working. A
-section that waits for its catalog's
+to tile, each tile coming into view below the heading, and stays with the tile as
+it scrolls out of view, as the rows are regrouped and through a save that fails.
+A press beside the tiles leaves the keyboard where it is. When the control that
+has the keyboard goes, such as the *Retry* of a failed read or a tile of a
+release that left the library, or when a button that has it turns off, such as
+*Use as cover* while its picture saves, the gallery takes the keyboard, so that
+the arrows, Return and Esc go on working. A section that waits for its catalog's
 list shows *Fetching pictures…* in its place. A failed lookup of the catalogs'
 pictures shows its reason and *Retry* there, also where the lookup before it
 found no linked release. A scrolled list keeps the picture at its top in place

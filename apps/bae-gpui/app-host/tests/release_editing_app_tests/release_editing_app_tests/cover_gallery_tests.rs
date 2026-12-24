@@ -127,6 +127,33 @@ async fn a_focused_tile_keeps_the_keys_out_of_view(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
+/// A step to a tile whose row is partly under the heading at the top scrolls the row out from
+/// under it.
+#[gpui::test]
+async fn a_step_brings_a_tile_out_from_under_the_heading(_cx: &mut TestAppContext) {
+    let samples: Vec<_> =
+        (0..40).map(|place| file(&format!("scan-{place:02}"), place == 0)).collect();
+    let [first, fifth, eighth, ninth] =
+        [0, 4, 7, 8].map(|place: usize| samples[place].picture.key.clone());
+    let mut sheet = CoverSheet::open(samples).await;
+    let below_heading = sheet.tile_bounds(&first).top();
+    let under_heading = px(20.);
+    let row = sheet.tile_bounds(&fifth).top() - below_heading;
+    sheet.press_tile(cover_browse("a_press_focuses_the_third_row"), ninth);
+    // The second row of four ends up partly under the heading, with a sliver of the first row
+    // above it. A line of the wheel scrolls the list 20 pixels.
+    let lines = f32::from(row + under_heading) / 20.;
+    sheet.window.wheel(point(px(200.), px(500.)), point(0., -lines));
+    sheet.app.settle().expect("the pictures near the view arrive");
+    assert_eq!(sheet.tile_bounds(&fifth).top(), below_heading - under_heading);
+
+    sheet.browse(cover_step("left_arrow_steps_under_the_heading", 1), "left", eighth.clone());
+
+    assert!(sheet.shows("8 of 40"));
+    assert!(sheet.tile_bounds(&eighth).top() >= below_heading);
+    sheet.finish();
+}
+
 /// Left on the first picture goes round to the last, whose tile takes the keyboard and comes
 /// into view.
 #[gpui::test]

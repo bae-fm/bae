@@ -272,12 +272,19 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             .expect("each picture of the gallery has a tile's row");
         let top = self.list.logical_scroll_top().item_ix;
         // The list knows how far a row below is only once it has laid out each row up to it.
-        if row > top && (top..=row).all(|row| self.list.bounds_for_item(row).is_some()) {
-            self.list.scroll_to_reveal_item(row);
-        } else {
+        let laid_out = row > top && (top..=row).all(|row| self.list.bounds_for_item(row).is_some());
+        let below_heading = self.list.viewport_bounds().top() + heading_height();
+        match self.list.bounds_for_item(row).filter(|_| laid_out) {
+            // The list takes a row under the heading to be in view.
+            Some(bounds) if bounds.top() < below_heading => {
+                self.list.scroll_by(bounds.top() - below_heading)
+            }
+            Some(_) => self.list.scroll_to_reveal_item(row),
             // From the row before it, which the heading at the top covers in part. A section's
             // heading comes before its tiles, so a row of tiles has a row before it.
-            self.list.scroll_to(ListOffset { item_ix: row - 1, offset_in_item: Pixels::ZERO });
+            None => {
+                self.list.scroll_to(ListOffset { item_ix: row - 1, offset_in_item: Pixels::ZERO })
+            }
         }
     }
 
