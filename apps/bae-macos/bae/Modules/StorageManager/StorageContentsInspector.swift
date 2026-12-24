@@ -142,7 +142,7 @@ struct StorageContentsInspector: View {
                     inspector = value
                     error = nil
                     if let sheet = restoring,
-                        value?.uploadWaits(for: sheet.missing) != true
+                        value?.waitingFile != sheet.missing
                     {
                         restoring = nil
                     }
@@ -175,15 +175,5 @@ struct StorageContentsInspector: View {
             )
         self.fileReader = fileReader
         fileReader.show(fileId)
-    }
-}
-
-extension BridgeStorageInspector {
-    /// Whether an upload of the release waits for the file `missing`.
-    fileprivate func uploadWaits(for missing: String) -> Bool {
-        transfers.contains { transfer in
-            guard case .upload(_, let upload) = transfer else { return false }
-            return upload.step == .waitingForFile(fileName: missing)
-        }
     }
 }
