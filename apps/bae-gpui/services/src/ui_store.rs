@@ -482,7 +482,7 @@ impl UiStore {
         let mut command = unanswered.command();
         self.document_read = cx.spawn(async move |ui, cx| {
             let answer = command.run(read).await;
-            ui.update(cx, |ui, cx| match answer {
+            let shown = ui.update(cx, |ui, cx| match answer {
                 Ok(text) => {
                     ui.document = Some(OpenDocument { name, text });
                     cx.notify();
@@ -500,8 +500,10 @@ impl UiStore {
                         ui.show_error(window, failure, None, cx);
                     }
                 }
-            })
-            .expect("the store holds the task that reads");
+            });
+            if shown.is_err() {
+                tracing::debug!("The library closed before a document read ended");
+            }
             drop(command);
         });
     }

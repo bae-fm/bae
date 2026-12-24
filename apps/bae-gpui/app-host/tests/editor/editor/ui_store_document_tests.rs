@@ -1,4 +1,5 @@
-//! Which document shows when the person opens one while another is read.
+//! Which document shows when the person opens one while another is read, and a read that ends
+//! after its store closed.
 
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
@@ -33,4 +34,26 @@ fn the_document_opened_last_shows(cx: &mut TestAppContext) {
     ui.read_with(cx, |ui, _| {
         assert_eq!(ui.document().map(|document| document.name.as_str()), Some("second.log"));
     });
+}
+
+#[gpui::test]
+fn a_document_read_ending_after_the_store_closed_shows_nothing(cx: &mut TestAppContext) {
+    let alert = cx.new(AppErrorAlert::new);
+    let ui = cx.new(|cx| UiStore::new(alert, cx));
+    let strings = cx.new(|_| english());
+    let unanswered = UnansweredCount::default();
+    let (answer, log) = async_channel::bounded::<String>(1);
+    ui.update(cx, |ui, cx| {
+        let read = async move { Ok(log.recv().await.expect("the test answers")) };
+        let window = WindowId::from(1);
+        ui.open_document(window, "rip.log".into(), read, &unanswered, strings.clone(), cx);
+    });
+    cx.run_until_parked();
+
+    // The last handle drops outside an update, so GPUI releases the store and its read at its
+    // next flush, and the read can end before that.
+    drop(ui);
+    answer.try_send("Log".into()).expect("the store still holds the read");
+    cx.run_until_parked();
+    assert_eq!(unanswered.value(), 0);
 }
