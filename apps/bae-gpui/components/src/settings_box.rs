@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, GpuiRow, ROW_HEIGHT};
 use gpui::{
-    div, px, AnyElement, App, Corners, Div, IntoElement, ParentElement, SharedString, Styled,
-    Window,
+    div, px, AnyElement, App, Corners, Div, InteractiveElement, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::GpuiNested;
@@ -56,7 +56,13 @@ impl GpuiBox {
                     .items_center()
                     .justify_center()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(message, cx)),
+                    .child(
+                        div()
+                            .id(message.clone())
+                            .role(Role::Label)
+                            .aria_value(message.clone())
+                            .child(shot_text(message, cx)),
+                    ),
                 None => div(),
             };
         }

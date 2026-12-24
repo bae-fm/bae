@@ -18,6 +18,13 @@ fn read(picker: &mut FolderPickerWindow) -> Vec<Value> {
     nodes.into_iter().map(|mut node| node["aria"].take()).collect()
 }
 
+/// The words the screen reader says of each node that has any.
+fn words(read: &[Value]) -> Vec<&str> {
+    read.iter()
+        .filter_map(|node| node["label"].as_str().or_else(|| node["value"].as_str()))
+        .collect()
+}
+
 fn buttons(read: &[Value]) -> Vec<&str> {
     let buttons = read.iter().filter(|node| node["role"] == "Button");
     buttons.map(|node| node["label"].as_str().expect("a button has a name")).collect()
@@ -30,11 +37,19 @@ async fn reads_heading_before_folder_rows(_cx: &mut TestAppContext) {
     activate(&mut picker);
 
     let read = read(&mut picker);
-    let words: Vec<_> = read
-        .iter()
-        .filter_map(|node| node["label"].as_str().or_else(|| node["value"].as_str()))
-        .collect();
-    assert_eq!(words, ["Choose an empty shared folder for this library.", "Music"], "{read:?}");
+    let heading = "Choose an empty shared folder for this library.";
+    assert_eq!(words(&read), [heading, "Music"], "{read:?}");
+    picker.finish();
+}
+
+#[gpui::test]
+async fn reads_the_message_of_an_empty_list(_cx: &mut TestAppContext) {
+    let mut picker = FolderPickerWindow::open_dropbox(Vec::new()).await;
+    activate(&mut picker);
+
+    let read = read(&mut picker);
+    let heading = "Choose an empty shared folder for this library.";
+    assert_eq!(words(&read), [heading, "No shared folders yet"], "{read:?}");
     picker.finish();
 }
 
