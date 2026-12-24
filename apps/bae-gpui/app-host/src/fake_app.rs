@@ -625,8 +625,7 @@ impl FakeApp {
     /// windows follow.
     pub async fn open_following_preferences(host: FakeBridgeHost) -> Self {
         let app = Self::open(host).await;
-        let preferences = GpuiAppearancePreferences::open(app.preferences_folder())
-            .expect("the test's preferences can be read");
+        let preferences = GpuiAppearancePreferences::open(app.preferences_folder());
         app.cx.update(|cx| cx.set_global(preferences));
         app.settle().expect("the library opens");
         app
