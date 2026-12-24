@@ -49,7 +49,10 @@ pub struct GpuiFolderPicker {
     create: FocusHandle,
     /// The focus of a failure's *Details*.
     details_focus: FocusHandle,
-    _browser: [Subscription; 2],
+    _changed: Subscription,
+    /// What the provider's answers do to the list and the keys, until the caller leaves the
+    /// picker's page.
+    answered: Option<Subscription>,
 }
 
 struct Naming {
@@ -97,8 +100,15 @@ impl GpuiFolderPicker {
             up: cx.focus_handle().tab_stop(true),
             create: cx.focus_handle().tab_stop(true),
             details_focus: cx.focus_handle(),
-            _browser: [changed, answered],
+            _changed: changed,
+            answered: Some(answered),
         }
+    }
+
+    /// The caller left the picker's page, which can still be on screen as it fades out. No
+    /// answer of the provider scrolls its list or moves the keys from here on.
+    pub(crate) fn leave(&mut self) {
+        self.answered = None;
     }
 
     /// Whether the person is naming a new folder, while which setup waits.

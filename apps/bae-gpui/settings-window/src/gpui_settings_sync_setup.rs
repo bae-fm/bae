@@ -371,6 +371,9 @@ where
         self.pages += 1;
         let page = Page { number: self.pages, step, connecting: None, focus: Self::focuses(cx) };
         let old = mem::replace(&mut self.page, page);
+        if let Step::Folder { picker, .. } = &old.step {
+            picker.update(cx, |picker, _| picker.leave());
+        }
         let still = cx.reduce_motion() || MotionSettings::for_window(window, cx).is_fixed();
         self.leaving =
             (!still).then(|| Leaving { page: old, began: cx.background_executor().now() });

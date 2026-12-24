@@ -395,6 +395,47 @@ async fn a_taken_folder_name_says_so(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_folder_refused_after_cancel_leaves_the_keys_with_the_providers(
+    _cx: &mut TestAppContext,
+) {
+    let host = fixture::over(|replies| {
+        let taken = fixture::refusal(BridgeStorageFailure::AlreadyExists);
+        replies.make_dropbox_folder.set("Music".into(), vec![Err(taken)]);
+    });
+    let mut setup = Setup::over(host).await;
+    setup.click("sync-setup-continue");
+    setup.click("sync-setup-new-folder");
+    setup.window.type_text("Music");
+    setup.app.settle().expect("the field takes the name");
+    setup.app.host.line.hold("create_dropbox_shared_folder");
+    setup.click("folder-create");
+    setup.app.cx.update(|cx| cx.set_reduce_motion(false));
+    setup.app.cx.run_until_parked();
+
+    // The refusal arrives while the folders' page still fades out.
+    setup.window.click("sync-setup-cancel");
+    setup.app.cx.run_until_parked();
+    setup.app.take_work();
+    setup.app.host.line.release("create_dropbox_shared_folder");
+    assert!(setup.app.host.line.hand_on("create_dropbox_shared_folder"));
+    setup.app.cx.run_until_parked();
+    let refused = setup.app.take_work();
+    budgets::cloud_home_setup_folders().check(&refused).unwrap_or_else(|error| panic!("{error}"));
+    setup.app.cx.executor().advance_clock(Duration::from_millis(200));
+    setup.window.visual.update(|window, cx| {
+        window.simulate_next_frame(cx);
+    });
+    setup.app.settle().expect("the fade ends");
+
+    setup.window.activate_accessibility();
+    let focused = setup.focused();
+    assert!(focused.ends_with(DROPBOX_SUMMARY), "{focused:?}");
+    setup.escape(budgets::person_press("a_folder_refused_after_cancel"));
+    assert!(!setup.sheet_open());
+    setup.finish();
+}
+
+#[gpui::test]
 async fn set_up_on_a_chosen_folder_connects_it(_cx: &mut TestAppContext) {
     let mut setup = Setup::open_reporting(BridgeStorageSetupStep::CheckingLocation).await;
     setup.click("sync-setup-continue");
