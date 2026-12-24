@@ -278,8 +278,12 @@ impl BarWindow {
             );
             let actions = library.actions.clone();
             let cast_store = followed.stores.cast.clone();
-            let playback =
-                Arc::new(FakePlayback { line: commands.clone(), write: Some(write), play: None });
+            let playback = Arc::new(FakePlayback {
+                line: commands.clone(),
+                write: Some(write),
+                play: None,
+                settings: None,
+            });
             let queue =
                 Arc::new(FakeQueue { line: commands, edit: Some(Ok(())), ..Default::default() });
             let bar_strings = strings.clone();
