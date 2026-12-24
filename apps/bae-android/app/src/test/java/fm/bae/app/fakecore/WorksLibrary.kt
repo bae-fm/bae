@@ -26,7 +26,6 @@ import uniffi.bae_bridge_people.BridgeWorkSections
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeListedTrack
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
@@ -112,7 +111,7 @@ internal object WorksLibrary {
                     ),
             )
         handle.people().providePersonPages { PersonPages(line, mapOf(composer.personId to composerPage)) }
-        handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+        handle.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS))
         return FakeCoreState.withStartValues(handle)
     }
 

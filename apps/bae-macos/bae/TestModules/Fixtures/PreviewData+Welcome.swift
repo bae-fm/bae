@@ -105,7 +105,6 @@ extension PreviewData {
     public static let standingSynced = BridgeLibraryStanding(
         state: .sync(
             shown: BridgeSyncShown(
-                status: .synced,
                 statusKey: "core.sync.synced",
                 shortStatusKey: "core.sync.synced",
                 tone: .success,

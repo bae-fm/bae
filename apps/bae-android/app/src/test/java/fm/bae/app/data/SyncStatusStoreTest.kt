@@ -10,7 +10,6 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
@@ -28,7 +27,7 @@ class SyncStatusStoreTest {
             override fun display(outcome: BridgePlayOutcome): DisplayError? = null
         }
 
-    private val synced = shownAs(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS)
+    private val synced = shownAs("core.sync.synced", BridgeSyncTone.SUCCESS)
 
     /** The state, its fix and its time are core's, and reach the page as read. */
     @Test
@@ -36,7 +35,6 @@ class SyncStatusStoreTest {
         val sync = SyncStatusStore()
         val signedOut =
             BridgeSyncShown(
-                status = BridgeSyncStatusWord.SIGNED_OUT_OF_DROPBOX,
                 statusKey = "core.sync.status.signed_out_dropbox",
                 shortStatusKey = "core.sync.status.signed_out",
                 tone = BridgeSyncTone.WARNING,
@@ -78,11 +76,9 @@ class SyncStatusStoreTest {
     }
 
     private fun shownAs(
-        status: BridgeSyncStatusWord,
         statusKey: String,
         tone: BridgeSyncTone,
     ) = BridgeSyncShown(
-        status = status,
         statusKey = statusKey,
         shortStatusKey = statusKey,
         tone = tone,

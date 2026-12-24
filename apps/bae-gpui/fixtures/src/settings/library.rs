@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState, BridgeAdminChanges,
     BridgeMemberRole, BridgeRatingSystem, BridgeRatingSystems, BridgeRecordedStorage,
-    BridgeStorageLocation, BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeStorageLocation, BridgeSyncTone,
 };
 use bae_gpui_fake_core::{
     fake_with_other_person, sync_shown, with_storage, FakeBridgeHost, FakeLibrary,
@@ -21,8 +21,8 @@ fn home_music() -> FakeLibrary {
     library
 }
 
-/// "Home music" synced to S3 in `status`, drawn in `tone`.
-pub(super) fn synced(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> FakeLibrary {
+/// "Home music" synced to S3, its sync state worded by `status_key` and drawn in `tone`.
+pub(super) fn synced(status_key: &str, tone: BridgeSyncTone) -> FakeLibrary {
     let mut library = home_music();
     library.seed = Ok(with_storage(BridgeRecordedStorage {
         location: Some(BridgeStorageLocation::S3 {
@@ -33,7 +33,7 @@ pub(super) fn synced(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> Fake
         }),
         access: None,
     }));
-    library.sync_shown = sync_shown(status, tone);
+    library.sync_shown = sync_shown(status_key, tone);
     library
 }
 
@@ -47,7 +47,7 @@ fn set_people(library: &FakeLibrary, role: BridgeMemberRole) {
 
 /// An admin's synced library.
 fn admins() -> FakeLibrary {
-    let library = synced(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success);
+    let library = synced("core.sync.synced", BridgeSyncTone::Success);
     set_people(&library, BridgeMemberRole::Admin);
     library
 }
@@ -57,7 +57,7 @@ pub fn admin() -> FakeBridgeHost {
 }
 
 pub fn member() -> FakeBridgeHost {
-    let mut library = synced(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success);
+    let mut library = synced("core.sync.synced", BridgeSyncTone::Success);
     set_people(&library, BridgeMemberRole::Member);
     library.ratings =
         library.ratings.map(|ratings| BridgeRatingSystems { can_change: false, ..ratings });
@@ -69,7 +69,7 @@ pub fn not_synced() -> FakeBridgeHost {
 }
 
 pub fn sync_problem() -> FakeBridgeHost {
-    let library = synced(BridgeSyncStatusWord::StorageFull, BridgeSyncTone::Danger);
+    let library = synced("core.sync.status.storage_full", BridgeSyncTone::Danger);
     set_people(&library, BridgeMemberRole::Admin);
     FakeBridgeHost::with_library(library)
 }

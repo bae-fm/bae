@@ -7,7 +7,6 @@ import fm.bae.app.ui.settings.AndroidSyncStatus
 import org.junit.Test
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The component shots of `AndroidSyncStatus`, one for each row of its preview. */
@@ -48,7 +47,6 @@ class AndroidSyncStatusShots : BaeBoardShot() {
                     line =
                         SyncLine.Read(
                             syncShown(
-                                BridgeSyncStatusWord.WAITING_TO_SYNC,
                                 "core.sync.status.waiting_to_sync",
                                 BridgeSyncTone.WARNING,
                                 cause = dropboxAskedToWait(),
@@ -72,7 +70,6 @@ private fun SignedOutOfS3(
         line =
             SyncLine.Read(
                 syncShown(
-                    BridgeSyncStatusWord.SIGNED_OUT_OF_S3,
                     "core.sync.status.signed_out_s3",
                     tone,
                     cause = cause,

@@ -325,7 +325,7 @@ fn a_failed_start_crosses_as_sync_failed_with_its_category_line() {
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::SyncFailed);
+    assert_eq!(shown.status_key, "core.sync.failed");
     assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Danger);
     assert_eq!(
         shown.cause.map(|cause| match cause {
@@ -354,7 +354,7 @@ fn a_healthy_sync_status_crosses_as_synced() {
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::Synced);
+    assert_eq!(shown.status_key, "core.sync.synced");
     assert_eq!(shown.tone, bae_bridge_shared::BridgeSyncTone::Success);
     assert_eq!(shown.cause, None);
     assert_eq!(shown.fix, None);
@@ -378,7 +378,7 @@ fn a_failed_start_crosses_offering_reconnect() {
 
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
 
-    assert_eq!(shown.status, bae_bridge_shared::BridgeSyncStatusWord::SyncFailed);
+    assert_eq!(shown.status_key, "core.sync.failed");
     assert_eq!(shown.fix, Some(bae_bridge_shared::BridgeSyncFix::Reconnect));
 }
 
@@ -568,16 +568,28 @@ fn dropbox_location() -> coven::StorageConfig {
 /// full words name the provider; every other state says the same either way.
 #[test]
 fn a_sign_out_says_only_signed_out_where_room_is_short() {
-    use bae_bridge_shared::BridgeSyncStatusWord as Word;
-    for word in [
-        Word::SignedOutOfDropbox,
-        Word::SignedOutOfOneDrive,
-        Word::SignedOutOfICloud,
-        Word::SignedOutOfS3,
+    use bae_sync_status::SyncStatusWord as Word;
+    let shown = |status| {
+        bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
+            status,
+            tone: bae_sync_status::SyncTone::Warning,
+            cause: None,
+            fix: None,
+            last_synced: None,
+        })
+    };
+    for provider in [
+        coven::CloudProvider::Dropbox,
+        coven::CloudProvider::OneDrive,
+        coven::CloudProvider::CloudKit,
+        coven::CloudProvider::S3,
     ] {
-        assert_eq!(word.short_key(), "core.sync.status.signed_out", "{word:?}");
-        assert_ne!(word.key(), word.short_key(), "{word:?}");
+        let signed_out = shown(Word::SignedOut(provider));
+        assert_eq!(signed_out.short_status_key, "core.sync.status.signed_out", "{provider:?}");
+        assert_ne!(signed_out.status_key, signed_out.short_status_key, "{provider:?}");
     }
-    assert_eq!(Word::WaitingToSync.short_key(), Word::WaitingToSync.key());
-    assert_eq!(Word::SyncFailed.short_key(), Word::SyncFailed.key());
+    for word in [Word::WaitingToSync, Word::SyncFailed] {
+        let other = shown(word);
+        assert_eq!(other.short_status_key, other.status_key, "{word:?}");
+    }
 }

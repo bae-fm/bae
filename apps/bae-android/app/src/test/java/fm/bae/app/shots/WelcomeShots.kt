@@ -74,7 +74,6 @@ import uniffi.bae_bridge_shared.BridgeLoadStep
 import uniffi.bae_bridge_shared.BridgeOpenProgress
 import uniffi.bae_bridge_shared.BridgeOpenStep
 import uniffi.bae_bridge_shared.BridgeStandingState
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the ready android.welcome.* boards. */
@@ -101,7 +100,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeLibraryDetails() =
         shot("android.welcome.library-details") {
             LibraryDetailsScene(
-                BridgeStandingState.Sync(syncShown(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS)),
+                BridgeStandingState.Sync(syncShown("core.sync.synced", BridgeSyncTone.SUCCESS)),
             )
         }
 

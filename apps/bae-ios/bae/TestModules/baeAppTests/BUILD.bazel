@@ -192,6 +192,7 @@ bae_ios_swift_test_library(
         "//apps/bae-ios/bae/Modules/IosServices",
         "//apps/bae-ios/bae/Modules/IosSession",
         "//apps/bae-ios/bae/Modules/IosSettings",
+        "//apps/bae-ios/bae/Modules/IosSettings/IosSync",
         "//apps/bae-ios/bae/Modules/IosStorage",
         "//apps/bae-ios/bae/Modules/IosWelcome",
         "//apps/bae-ios/bae/TestModules/baeAppTestSupport",

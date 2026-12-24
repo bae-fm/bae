@@ -46,10 +46,10 @@ struct SyncStatusStoreTests {
 
         sync.apply(status(.fixtureSynced))
         config.applyConfigSnapshot(.test())
-        #expect(sync.shown?.status == .synced)
+        #expect(sync.shown?.statusKey == "core.sync.synced")
 
         sync.apply(status(.fixtureNotSynced))
-        #expect(sync.shown?.status == .notSynced)
+        #expect(sync.shown?.statusKey == "core.sync.status.not_synced")
     }
 
     /// Before the status is first read the page shows nothing in its block,
@@ -61,7 +61,7 @@ struct SyncStatusStoreTests {
         #expect(sync.shown == nil)
         #expect(!sync.unreadable)
         sync.apply(status(.fixtureSynced))
-        #expect(sync.shown?.status == .synced)
+        #expect(sync.shown?.statusKey == "core.sync.synced")
     }
 
     /// A read that fails withdraws the state with the snapshot it came from,
@@ -82,7 +82,7 @@ struct SyncStatusStoreTests {
         #expect(sync.unreadable)
 
         sync.apply(status(.fixtureSynced))
-        #expect(sync.shown?.status == .synced)
+        #expect(sync.shown?.statusKey == "core.sync.synced")
         #expect(!sync.unreadable)
     }
 
@@ -126,7 +126,6 @@ struct SyncStatusStoreTests {
     func aStateIsWordedFromCoresKeys() throws {
         let resumes = Date(timeIntervalSince1970: 1_000_000)
         let shown = BridgeSyncShown(
-            status: .waitingToSync,
             statusKey: "core.sync.status.waiting_to_sync",
             shortStatusKey: "core.sync.status.waiting_to_sync",
             tone: .warning,
@@ -164,7 +163,6 @@ struct SyncStatusStoreTests {
     @Test("a sign-out says only Signed out where room is short")
     func aSignOutSaysOnlySignedOutWhereRoomIsShort() {
         let shown = BridgeSyncShown(
-            status: .signedOutOfDropbox,
             statusKey: "core.sync.status.signed_out_dropbox",
             shortStatusKey: "core.sync.status.signed_out",
             tone: .warning,
@@ -180,7 +178,6 @@ struct SyncStatusStoreTests {
     @Test("a cause with no moment has no countdown")
     func aCauseWithNoMomentHasNoCountdown() {
         let shown = BridgeSyncShown(
-            status: .syncFailed,
             statusKey: "core.sync.failed",
             shortStatusKey: "core.sync.failed",
             tone: .danger,

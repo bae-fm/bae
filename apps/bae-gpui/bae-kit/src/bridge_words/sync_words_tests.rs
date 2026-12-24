@@ -1,17 +1,15 @@
 use std::time::{Duration, SystemTime};
 
 use bae_bridge_shared::{
-    BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown, BridgeSyncStatusWord,
-    BridgeSyncTone,
+    BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown, BridgeSyncTone,
 };
 
 use super::{strings, CountdownWords, LastSyncedWords, StatusTone, StatusWords, SyncWords};
 
-fn shown(status: BridgeSyncStatusWord) -> BridgeSyncShown {
+fn shown(status_key: &str) -> BridgeSyncShown {
     BridgeSyncShown {
-        status_key: status.key().into(),
-        short_status_key: status.short_key().into(),
-        status,
+        status_key: status_key.into(),
+        short_status_key: status_key.into(),
         tone: BridgeSyncTone::Warning,
         cause: None,
         fix: None,
@@ -36,7 +34,7 @@ fn a_state_is_worded_from_cores_keys() {
             }),
         }),
         last_synced: Some(now - Duration::from_secs(7_200)),
-        ..shown(BridgeSyncStatusWord::WaitingToSync)
+        ..shown("core.sync.status.waiting_to_sync")
     };
 
     assert_eq!(shown.status_line(&strings), "Waiting to sync");
@@ -51,7 +49,10 @@ fn a_state_is_worded_from_cores_keys() {
 #[test]
 fn a_sign_out_says_only_signed_out_where_room_is_short() {
     let strings = strings("en-US");
-    let shown = shown(BridgeSyncStatusWord::SignedOutOfDropbox);
+    let shown = BridgeSyncShown {
+        short_status_key: "core.sync.status.signed_out".into(),
+        ..shown("core.sync.status.signed_out_dropbox")
+    };
     assert_eq!(shown.status_line(&strings), "Signed out of Dropbox");
     assert_eq!(shown.short_status_line(&strings), "Signed out");
 }
@@ -61,7 +62,7 @@ fn a_cause_with_no_moment_has_no_countdown() {
     let shown = BridgeSyncShown {
         cause: Some(BridgeSyncCause::DeviceDiskFull),
         fix: Some(BridgeSyncFix::RetryNow),
-        ..shown(BridgeSyncStatusWord::Syncing)
+        ..shown("core.sync.syncing")
     };
     assert!(shown.cause_countdown().is_none());
 }

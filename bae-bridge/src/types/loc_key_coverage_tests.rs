@@ -141,6 +141,7 @@ const DIRECT_KEYS: &[&str] = &[
 /// loops check what neither catalog direction can see: that a value names no
 /// key, or that two values share one.
 fn produced_keys() -> Vec<String> {
+    use bae_sync_status::SyncStatusWord as W;
     let mut keys = Vec::new();
 
     // bridge_transfer_action_key — every variant carries a key.
@@ -373,29 +374,36 @@ fn produced_keys() -> Vec<String> {
         keys.push(reason.key().to_string());
     }
     for status in [
-        BridgeSyncStatusWord::NotSynced,
-        BridgeSyncStatusWord::SettingUpStorage,
-        BridgeSyncStatusWord::Syncing,
-        BridgeSyncStatusWord::WaitingToSync,
-        BridgeSyncStatusWord::Synced,
-        BridgeSyncStatusWord::OfflineWithUnsentChanges,
-        BridgeSyncStatusWord::Offline,
-        BridgeSyncStatusWord::UpdateNeeded,
-        BridgeSyncStatusWord::SignedOutOfDropbox,
-        BridgeSyncStatusWord::SignedOutOfOneDrive,
-        BridgeSyncStatusWord::SignedOutOfICloud,
-        BridgeSyncStatusWord::SignedOutOfS3,
-        BridgeSyncStatusWord::DeviceNeedsReset,
-        BridgeSyncStatusWord::NewRestoreCode,
-        BridgeSyncStatusWord::NoAccess,
-        BridgeSyncStatusWord::FolderMissing,
-        BridgeSyncStatusWord::ClockWrong,
-        BridgeSyncStatusWord::RemovedFromTheLibrary,
-        BridgeSyncStatusWord::StorageFull,
-        BridgeSyncStatusWord::SyncFailed,
+        W::NotSynced,
+        W::SettingUpStorage,
+        W::Syncing,
+        W::WaitingToSync,
+        W::Synced,
+        W::OfflineWithUnsentChanges,
+        W::Offline,
+        W::UpdateNeeded,
+        W::SignedOut(coven::CloudProvider::Dropbox),
+        W::SignedOut(coven::CloudProvider::OneDrive),
+        W::SignedOut(coven::CloudProvider::CloudKit),
+        W::SignedOut(coven::CloudProvider::S3),
+        W::DeviceNeedsReset,
+        W::NewRestoreCode,
+        W::NoAccess,
+        W::FolderMissing,
+        W::ClockWrong,
+        W::RemovedFromTheLibrary,
+        W::StorageFull,
+        W::SyncFailed,
     ] {
-        keys.push(status.key().to_string());
-        keys.push(status.short_key().to_string());
+        let shown = bae_bridge_shared::BridgeSyncShown::from_core(bae_sync_status::SyncShown {
+            status,
+            tone: bae_sync_status::SyncTone::Neutral,
+            cause: None,
+            fix: None,
+            last_synced: None,
+        });
+        keys.push(shown.status_key);
+        keys.push(shown.short_status_key);
     }
     keys.extend(sync_cause_messages().into_iter().map(|message| message.key));
     for outcome in [

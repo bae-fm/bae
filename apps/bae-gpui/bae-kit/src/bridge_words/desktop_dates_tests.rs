@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
 use bae_bridge::BridgeDay;
-use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone};
+use bae_bridge_shared::{BridgeSyncShown, BridgeSyncTone};
 use bae_bridge_sync::BridgeSyncRetryOutcome;
 use jiff::Timestamp;
 
@@ -97,7 +97,6 @@ fn desktop_dates_format_clock_and_retry() {
 fn desktop_dates_subsecond_sync_reads_as_elapsed() {
     let now: SystemTime = timestamp("2026-03-08T19:09:00Z").into();
     let shown = BridgeSyncShown {
-        status: BridgeSyncStatusWord::Offline,
         status_key: "core.sync.offline".into(),
         short_status_key: "core.sync.offline".into(),
         tone: BridgeSyncTone::Warning,

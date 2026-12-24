@@ -57,7 +57,6 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import java.time.Duration
 
@@ -274,14 +273,12 @@ internal val twoHoursAgo: Duration = Duration.ofSeconds(TWO_HOURS_SECONDS)
 internal val threeDaysAgo: Duration = Duration.ofDays(3)
 
 internal fun syncShown(
-    status: BridgeSyncStatusWord,
     statusKey: String,
     tone: BridgeSyncTone,
     cause: BridgeSyncCause? = null,
     fix: BridgeSyncFix? = null,
     lastSyncedAgo: Duration? = null,
 ) = BridgeSyncShown(
-    status = status,
     statusKey = statusKey,
     shortStatusKey = statusKey,
     tone = tone,

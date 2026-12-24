@@ -197,7 +197,6 @@ final class ActivitySheetTests: HostedTestCase {
         )
         var status = BridgeSyncStatusSnapshot.fakeSynced()
         status.shown = BridgeSyncShown(
-            status: .syncFailed,
             statusKey: "core.sync.failed",
             shortStatusKey: "core.sync.failed",
             tone: .danger,

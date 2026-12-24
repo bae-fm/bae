@@ -11,12 +11,12 @@ use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 
 use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
-/// A sync state in `status`, drawn in `tone`, with no cause, fix or last sync.
-pub fn sync_shown(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> BridgeSyncShown {
+/// A sync state worded by core's `status_key`, long and short, drawn in `tone`, with no cause,
+/// fix or last sync.
+pub fn sync_shown(status_key: &str, tone: BridgeSyncTone) -> BridgeSyncShown {
     BridgeSyncShown {
-        status,
-        status_key: status.key().into(),
-        short_status_key: status.short_key().into(),
+        status_key: status_key.into(),
+        short_status_key: status_key.into(),
         tone,
         cause: None,
         fix: None,
@@ -26,7 +26,7 @@ pub fn sync_shown(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> BridgeS
 
 /// The status of a library with no storage set up.
 pub(crate) fn not_synced() -> BridgeSyncShown {
-    sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral)
+    sync_shown("core.sync.status.not_synced", BridgeSyncTone::Neutral)
 }
 
 pub struct FakeSync {
@@ -346,9 +346,8 @@ impl FakeSync {
         let mut status = self.current_status.lock().unwrap();
         status.has_cloud_home = true;
         status.setup_running = false;
-        status.shown.status = BridgeSyncStatusWord::Synced;
-        status.shown.status_key = BridgeSyncStatusWord::Synced.key().into();
-        status.shown.short_status_key = BridgeSyncStatusWord::Synced.short_key().into();
+        status.shown.status_key = "core.sync.synced".into();
+        status.shown.short_status_key = "core.sync.synced".into();
         self.status.owe(Ok(status.clone()));
     }
 

@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeDownloadCounts, BridgeDownloadProgress, BridgeDropboxLocation, BridgeError,
     BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
-    BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{CommonSources, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -63,11 +63,11 @@ impl StoreTest {
 
     /// What the status read answers: nothing before its first value, else the latest value or
     /// why it couldn't be read.
-    fn shown(&self, cx: &TestAppContext) -> Option<Result<BridgeSyncStatusWord, BridgeError>> {
+    fn shown(&self, cx: &TestAppContext) -> Option<Result<String, BridgeError>> {
         let status = &self.followed.stores.sync_status;
         cx.read(|cx| match status.read_error().read(cx) {
             Some(error) => Some(Err(error.clone())),
-            None => status.shown(cx).map(|shown| Ok(shown.status)),
+            None => status.shown(cx).map(|shown| Ok(shown.status_key.clone())),
         })
     }
 
@@ -98,13 +98,15 @@ impl StoreTest {
     }
 }
 
-fn snapshot(status: BridgeSyncStatusWord) -> BridgeSyncStatusSnapshot {
+/// The key of the words of a library in sync.
+const SYNCED: &str = "core.sync.synced";
+
+fn synced_snapshot() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: BridgeSyncShown {
-            status_key: status.key().into(),
-            short_status_key: status.short_key().into(),
-            status,
-            tone: BridgeSyncTone::Neutral,
+            status_key: SYNCED.into(),
+            short_status_key: SYNCED.into(),
+            tone: BridgeSyncTone::Success,
             cause: None,
             fix: None,
             last_synced: None,
@@ -145,7 +147,7 @@ fn each_recorded_storage_value_brings_its_location(cx: &mut TestAppContext) {
 fn a_config_value_does_not_change_the_state(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     test.settle(cx);
-    test.sync.status.owe(Ok(snapshot(BridgeSyncStatusWord::Synced)));
+    test.sync.status.owe(Ok(synced_snapshot()));
     test.settle(cx);
 
     let importer = test.handle.importer();
@@ -159,7 +161,7 @@ fn a_config_value_does_not_change_the_state(cx: &mut TestAppContext) {
     test.followed.stores.config.config().read_with(cx, |config, _| {
         assert!(!config.identify_automatically);
     });
-    assert_eq!(test.shown(cx), Some(Ok(BridgeSyncStatusWord::Synced)));
+    assert_eq!(test.shown(cx), Some(Ok(SYNCED.into())));
     test.finish("Change a setting while the library is synced", cx);
 }
 
@@ -168,9 +170,9 @@ fn a_failed_read_withdraws_the_state_until_a_read_succeeds(cx: &mut TestAppConte
     let test = StoreTest::new(cx);
     assert_eq!(test.shown(cx), None);
     test.settle(cx);
-    test.sync.status.owe(Ok(snapshot(BridgeSyncStatusWord::Synced)));
+    test.sync.status.owe(Ok(synced_snapshot()));
     test.settle(cx);
-    assert_eq!(test.shown(cx), Some(Ok(BridgeSyncStatusWord::Synced)));
+    assert_eq!(test.shown(cx), Some(Ok(SYNCED.into())));
 
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     test.sync.status.owe(Err(error.clone()));
@@ -178,9 +180,9 @@ fn a_failed_read_withdraws_the_state_until_a_read_succeeds(cx: &mut TestAppConte
     assert_eq!(test.shown(cx), Some(Err(error.clone())));
     assert_eq!(*test.failures.borrow(), [error]);
 
-    test.sync.status.owe(Ok(snapshot(BridgeSyncStatusWord::Synced)));
+    test.sync.status.owe(Ok(synced_snapshot()));
     test.settle(cx);
-    assert_eq!(test.shown(cx), Some(Ok(BridgeSyncStatusWord::Synced)));
+    assert_eq!(test.shown(cx), Some(Ok(SYNCED.into())));
     test.finish("Follow the sync status through a failed read", cx);
 }
 

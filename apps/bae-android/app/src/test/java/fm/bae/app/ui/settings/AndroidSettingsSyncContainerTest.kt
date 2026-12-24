@@ -40,7 +40,6 @@ import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncShown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import java.time.Instant
@@ -132,7 +131,6 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncStatusSnapshot(
                 shown =
                     BridgeSyncShown(
-                        status = BridgeSyncStatusWord.SYNC_FAILED,
                         statusKey = "core.sync.failed",
                         shortStatusKey = "core.sync.failed",
                         tone = BridgeSyncTone.DANGER,
@@ -163,7 +161,6 @@ class AndroidSettingsSyncContainerTest {
         val resumesAtMs = 1_800_000_000_000L
         val waiting =
             BridgeSyncShown(
-                status = BridgeSyncStatusWord.WAITING_TO_SYNC,
                 statusKey = "core.sync.status.waiting_to_sync",
                 shortStatusKey = "core.sync.status.waiting_to_sync",
                 tone = BridgeSyncTone.WARNING,
@@ -220,7 +217,6 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncStatusSnapshot(
                 shown =
                     BridgeSyncShown(
-                        status = BridgeSyncStatusWord.NEW_RESTORE_CODE,
                         statusKey = "core.sync.status.new_restore_code",
                         shortStatusKey = "core.sync.status.new_restore_code",
                         tone = BridgeSyncTone.WARNING,
@@ -317,7 +313,6 @@ class AndroidSettingsSyncContainerTest {
 
     private val synced =
         BridgeSyncShown(
-            status = BridgeSyncStatusWord.SYNCED,
             statusKey = "core.sync.synced",
             shortStatusKey = "core.sync.synced",
             tone = BridgeSyncTone.SUCCESS,
@@ -328,7 +323,6 @@ class AndroidSettingsSyncContainerTest {
 
     private val keyNotAccepted =
         BridgeSyncShown(
-            status = BridgeSyncStatusWord.SIGNED_OUT_OF_S3,
             statusKey = "core.sync.status.signed_out_s3",
             shortStatusKey = "core.sync.status.signed_out",
             tone = BridgeSyncTone.WARNING,

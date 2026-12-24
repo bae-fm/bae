@@ -60,7 +60,6 @@ enum BoardWelcome {
                 ? .unsentChanges
                 : .sync(
                     shown: BridgeSyncShown(
-                        status: .synced,
                         statusKey: "core.sync.synced",
                         shortStatusKey: "core.sync.synced",
                         tone: .success,

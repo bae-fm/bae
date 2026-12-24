@@ -15,7 +15,6 @@ import uniffi.bae_bridge_shared.BridgeFolderLabel
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the ready android.settings.sync.* boards: the Sync page over each storage and some states. */
@@ -62,7 +61,6 @@ class SettingsSyncShots : BaeBoardShot() {
             Sync(
                 SyncLine.Read(
                     syncShown(
-                        BridgeSyncStatusWord.SIGNED_OUT_OF_DROPBOX,
                         "core.sync.status.signed_out_dropbox",
                         BridgeSyncTone.WARNING,
                         fix = BridgeSyncFix.SignIn(BridgeCloudProvider.DROPBOX),
@@ -114,7 +112,6 @@ class SettingsSyncShots : BaeBoardShot() {
 private val signedOutOfS3 =
     SyncLine.Read(
         syncShown(
-            BridgeSyncStatusWord.SIGNED_OUT_OF_S3,
             "core.sync.status.signed_out_s3",
             BridgeSyncTone.WARNING,
             cause = BridgeSyncCause.ChangesStayOnDevice,
@@ -147,7 +144,7 @@ private fun S3KeyDialogOverSync(
     )
 }
 
-private val synced = SyncLine.Read(syncShown(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+private val synced = SyncLine.Read(syncShown("core.sync.synced", BridgeSyncTone.SUCCESS))
 
 private val folder =
     BridgeStorageLocation.Dropbox(

@@ -18,7 +18,6 @@ import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /** The shots of the android.settings.sync.* boards. */
@@ -37,7 +36,6 @@ class SyncShots : BaeBoardShot() {
                             line =
                                 SyncLine.Read(
                                     syncShown(
-                                        BridgeSyncStatusWord.WAITING_TO_SYNC,
                                         "core.sync.status.waiting_to_sync",
                                         BridgeSyncTone.WARNING,
                                         cause = dropboxAskedToWait(),

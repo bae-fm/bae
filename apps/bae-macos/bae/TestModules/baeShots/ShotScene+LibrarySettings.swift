@@ -181,7 +181,6 @@ extension ShotScene {
 extension BridgeSyncShown {
     /// A library whose storage is full.
     static let fixtureStorageFull = BridgeSyncShown(
-        status: .storageFull,
         statusKey: "core.sync.status.storage_full",
         shortStatusKey: "core.sync.status.storage_full",
         tone: .danger,

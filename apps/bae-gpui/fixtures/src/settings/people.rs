@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeHistorySharing, BridgeInvite, BridgeInviteProgress,
     BridgeInviteShown, BridgeJoinRequest, BridgeLibraryMember, BridgeMember, BridgeMemberAccess,
     BridgeMemberRole, BridgeMemberRoleChange, BridgeMembersView, BridgeProfile,
-    BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_fake_core::{sync_shown, with_storage, FakeLibrary, FakeMemberSettings};
@@ -67,7 +67,7 @@ pub fn household() -> BridgeMembersView {
 
 /// The library of [`household`], synced to S3.
 pub fn library() -> FakeLibrary {
-    let library = super::library::synced(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success);
+    let library = super::library::synced("core.sync.synced", BridgeSyncTone::Success);
     library.set_members(Ok(household()));
     library
 }
@@ -127,7 +127,7 @@ pub fn on_s3() -> FakeLibrary {
 /// [`on_dropbox`] while this computer is offline.
 pub fn offline() -> FakeLibrary {
     let mut library = on_dropbox();
-    library.sync_shown = sync_shown(BridgeSyncStatusWord::Offline, BridgeSyncTone::Warning);
+    library.sync_shown = sync_shown("core.sync.offline", BridgeSyncTone::Warning);
     library
 }
 

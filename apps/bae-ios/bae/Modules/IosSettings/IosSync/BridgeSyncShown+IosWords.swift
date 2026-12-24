@@ -6,7 +6,7 @@ extension BridgeSyncShown {
     /// iPhone's terms. An iPhone signs in to iCloud in Settings, where core's
     /// line names the Mac's System Settings.
     var iosCauseLine: String? {
-        if status == .signedOutOfICloud {
+        if fix == .openSystemSettings {
             return String(
                 localized: "Sign in to iCloud in Settings to keep syncing.",
                 comment:

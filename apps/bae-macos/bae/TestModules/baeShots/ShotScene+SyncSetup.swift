@@ -486,7 +486,6 @@ extension ShotScene {
 
     /// The sync status line of a library whose setup just ended.
     private static let syncing = BridgeSyncShown(
-        status: .syncing,
         statusKey: "core.sync.syncing",
         shortStatusKey: "core.sync.syncing",
         tone: .neutral,

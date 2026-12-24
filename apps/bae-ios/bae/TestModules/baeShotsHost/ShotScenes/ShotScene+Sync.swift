@@ -27,7 +27,6 @@ extension ShotScene {
             syncPage(
                 BoardSync.dropbox,
                 shown: shown(
-                    .waitingToSync,
                     key: "core.sync.status.waiting_to_sync",
                     cause: .message(
                         message: BridgeMessage(
@@ -47,7 +46,6 @@ extension ShotScene {
             syncPage(
                 BoardSync.dropbox,
                 shown: shown(
-                    .newRestoreCode,
                     key: "core.sync.status.new_restore_code",
                     cause: .enterNewRestoreCode(
                         madeOn: BridgeMessage(
@@ -64,7 +62,6 @@ extension ShotScene {
             syncPage(
                 BoardSync.dropbox,
                 shown: shown(
-                    .signedOutOfDropbox,
                     key: "core.sync.status.signed_out_dropbox",
                     fix: .signIn(provider: .dropbox),
                     lastSynced: threeDaysAgo
@@ -141,17 +138,15 @@ extension ShotScene {
         )
     }
 
-    /// A status of `status`, worded by core's `key`, in the warning tone,
-    /// with its cause, fix and when it last synced.
+    /// A status worded by core's `key`, in the warning tone, with its cause,
+    /// fix and when it last synced.
     private static func shown(
-        _ status: BridgeSyncStatusWord,
         key: String,
         cause: BridgeSyncCause? = nil,
         fix: BridgeSyncFix? = nil,
         lastSynced: Date? = nil
     ) -> BridgeSyncShown {
         BridgeSyncShown(
-            status: status,
             statusKey: key,
             shortStatusKey: key,
             tone: .warning,
@@ -163,7 +158,6 @@ extension ShotScene {
 
     private static var signedOutOfS3: BridgeSyncShown {
         shown(
-            .signedOutOfS3,
             key: "core.sync.status.signed_out_s3",
             cause: .changesStayOnDevice,
             fix: .enterAccessKey,

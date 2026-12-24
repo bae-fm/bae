@@ -82,7 +82,6 @@ extension ShotScene {
                 SyncStatusStore(
                     snapshot: BridgeSyncStatusSnapshot(
                         shown: BridgeSyncShown(
-                            status: waiting ? .waitingToSync : .signedOutOfS3,
                             statusKey: waiting
                                 ? "core.sync.status.waiting_to_sync"
                                 : "core.sync.status.signed_out_s3",

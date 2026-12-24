@@ -59,7 +59,6 @@ extension ShotScene {
             ShotStage(
                 SettingsWindowShot(
                     shown: BridgeSyncShown(
-                        status: .offline,
                         statusKey: "core.sync.offline",
                         shortStatusKey: "core.sync.offline",
                         tone: .danger,

@@ -26,7 +26,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /**
@@ -104,13 +103,13 @@ class LibraryGridInteractionTest : InteractionOnFake() {
             action = {
                 compose.list().performTouchInput { swipeDown() }
                 handle.syncStatus.deliver(
-                    BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL),
+                    BridgeFixtures.syncStatus("core.sync.syncing", BridgeSyncTone.NEUTRAL),
                 )
                 compose.waitForIdle()
                 compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(retrying).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(syncLine()).assertIsDisplayed()
                 handle.syncStatus.deliver(
-                    BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS),
+                    BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS),
                 )
                 answers.handOnHeld("retryNow")
             },

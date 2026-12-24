@@ -48,7 +48,6 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
@@ -92,7 +91,7 @@ internal object SettingsLibrary {
                 config = BridgeFixtures.config(SettingsLibrary.ID).copy(loudness = BridgeLoudness.TRACK),
             ).also {
                 it.sync().accessKeyStorage = settings.recordedStorage
-                it.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+                it.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS))
                 it.transfers().phoneReleases = FakePhoneReleases(line, listOf(release))
             }
     }

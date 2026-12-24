@@ -63,7 +63,6 @@ import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncShown
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
@@ -350,15 +349,13 @@ object BridgeFixtures {
                 ),
         )
 
-    /** The sync status a library that is [status] shows: [statusKey] is core's key of the words that say so. */
+    /** The sync status of a library whose state core words by [statusKey], drawn in [tone]. */
     fun syncStatus(
-        status: BridgeSyncStatusWord,
         statusKey: String,
         tone: BridgeSyncTone,
     ) = BridgeSyncStatusSnapshot(
         shown =
             BridgeSyncShown(
-                status = status,
                 statusKey = statusKey,
                 shortStatusKey = statusKey,
                 tone = tone,

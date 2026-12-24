@@ -35,7 +35,6 @@ enum BoardSettings {
     /// A library whose cloud has no room left.
     static let cloudFull = snapshot(
         BridgeSyncShown(
-            status: .storageFull,
             statusKey: "core.sync.status.storage_full",
             shortStatusKey: "core.sync.status.storage_full",
             tone: .danger,

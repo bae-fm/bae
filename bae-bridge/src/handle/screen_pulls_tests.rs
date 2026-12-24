@@ -241,7 +241,7 @@ fn the_sync_status_follows_storage_being_set_up() {
 
     let status = handle.sync().subscribe_sync_status();
     let unset = handle.runtime.block_on(status.clone().next()).unwrap();
-    assert_eq!(unset.shown.status, bae_bridge_shared::BridgeSyncStatusWord::NotSynced, "{unset:?}");
+    assert_eq!(unset.shown.status_key, "core.sync.status.not_synced", "{unset:?}");
 
     handle.runtime.block_on(bae_app_base::test_libraries::connect_storage(
         &setup,
@@ -252,7 +252,7 @@ fn the_sync_status_follows_storage_being_set_up() {
         &handle,
         || Box::pin(status.clone().next()),
         |status: &bae_bridge_sync::BridgeSyncStatusSnapshot| {
-            status.shown.status != bae_bridge_shared::BridgeSyncStatusWord::NotSynced
+            status.shown.status_key != "core.sync.status.not_synced"
         },
     );
 }

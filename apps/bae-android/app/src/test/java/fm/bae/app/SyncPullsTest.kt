@@ -23,7 +23,6 @@ import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
@@ -47,13 +46,13 @@ class SyncPullsTest {
         session.wireUp(scope, testStartSubscriptions(handle))
         assertEquals(SyncLine.Checking, store.line.value)
 
-        handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCING, "core.sync.syncing", BridgeSyncTone.NEUTRAL))
+        handle.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.syncing", BridgeSyncTone.NEUTRAL))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(BridgeSyncStatusWord.SYNCING, (store.line.value as SyncLine.Read).shown.status)
+        assertEquals("core.sync.syncing", (store.line.value as SyncLine.Read).shown.statusKey)
 
-        handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
+        handle.syncStatus.deliver(BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS))
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(BridgeSyncStatusWord.SYNCED, (store.line.value as SyncLine.Read).shown.status)
+        assertEquals("core.sync.synced", (store.line.value as SyncLine.Read).shown.statusKey)
 
         session.disposeOnMain(scope)
         scope.cancel()

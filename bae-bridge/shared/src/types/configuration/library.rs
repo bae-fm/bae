@@ -9,38 +9,6 @@ pub enum BridgeSyncTone {
     Danger,
 }
 
-/// The sync state, named; `key` gives its words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum BridgeSyncStatusWord {
-    /// No storage is set up on this device. The Mac makes libraries; a
-    /// phone joins one, so it never reads this.
-    NotSynced,
-    /// A storage setup runs: its call's, or one past its point of no return
-    /// that sync's connection finishes.
-    SettingUpStorage,
-    Syncing,
-    WaitingToSync,
-    Synced,
-    OfflineWithUnsentChanges,
-    Offline,
-    UpdateNeeded,
-    SignedOutOfDropbox,
-    SignedOutOfOneDrive,
-    SignedOutOfICloud,
-    /// S3 storage refuses the access key this device signs in with.
-    SignedOutOfS3,
-    DeviceNeedsReset,
-    /// Another of the person's devices made a new restore code; sync stays
-    /// stopped until the person scans it.
-    NewRestoreCode,
-    NoAccess,
-    FolderMissing,
-    ClockWrong,
-    RemovedFromTheLibrary,
-    StorageFull,
-    SyncFailed,
-}
-
 /// Why a sync state is what it is. Most causes are a catalog message, whose
 /// arguments are the message's own; a cause that names a moment sync waits
 /// for also carries a countdown to it, the line under the message. The causes
@@ -99,7 +67,6 @@ pub enum BridgeSyncFix {
 /// The top block of the Sync page.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeSyncShown {
-    pub status: BridgeSyncStatusWord,
     /// The catalog key of the state's words. The platform looks the words up
     /// itself; it never asks the bridge for them, so a screen renders without
     /// the native library loaded.
@@ -119,11 +86,9 @@ pub struct BridgeSyncShown {
 
 impl BridgeSyncShown {
     pub fn from_core(shown: bae_sync_status::SyncShown) -> Self {
-        let status = BridgeSyncStatusWord::from_core(shown.status);
         Self {
-            status_key: status.key().to_string(),
-            short_status_key: status.short_key().to_string(),
-            status,
+            status_key: status_key(shown.status).to_string(),
+            short_status_key: short_status_key(shown.status).to_string(),
             tone: match shown.tone {
                 bae_sync_status::SyncTone::Neutral => BridgeSyncTone::Neutral,
                 bae_sync_status::SyncTone::Success => BridgeSyncTone::Success,
@@ -133,34 +98,6 @@ impl BridgeSyncShown {
             cause: shown.cause.map(BridgeSyncCause::from_core),
             fix: shown.fix.map(BridgeSyncFix::from_core),
             last_synced: shown.last_synced,
-        }
-    }
-}
-
-impl BridgeSyncStatusWord {
-    pub fn from_core(word: bae_sync_status::SyncStatusWord) -> Self {
-        use bae_sync_status::SyncStatusWord as W;
-        match word {
-            W::NotSynced => Self::NotSynced,
-            W::SettingUpStorage => Self::SettingUpStorage,
-            W::Syncing => Self::Syncing,
-            W::WaitingToSync => Self::WaitingToSync,
-            W::Synced => Self::Synced,
-            W::OfflineWithUnsentChanges => Self::OfflineWithUnsentChanges,
-            W::Offline => Self::Offline,
-            W::UpdateNeeded => Self::UpdateNeeded,
-            W::SignedOut(coven::CloudProvider::Dropbox) => Self::SignedOutOfDropbox,
-            W::SignedOut(coven::CloudProvider::OneDrive) => Self::SignedOutOfOneDrive,
-            W::SignedOut(coven::CloudProvider::CloudKit) => Self::SignedOutOfICloud,
-            W::SignedOut(coven::CloudProvider::S3) => Self::SignedOutOfS3,
-            W::DeviceNeedsReset => Self::DeviceNeedsReset,
-            W::NewRestoreCode => Self::NewRestoreCode,
-            W::NoAccess => Self::NoAccess,
-            W::FolderMissing => Self::FolderMissing,
-            W::ClockWrong => Self::ClockWrong,
-            W::RemovedFromTheLibrary => Self::RemovedFromTheLibrary,
-            W::StorageFull => Self::StorageFull,
-            W::SyncFailed => Self::SyncFailed,
         }
     }
 }
@@ -256,47 +193,34 @@ impl BridgeSyncFix {
     }
 }
 
-impl BridgeSyncStatusWord {
-    /// The catalog key of the state's words where room is short.
-    pub fn short_key(self) -> &'static str {
-        match self {
-            BridgeSyncStatusWord::SignedOutOfDropbox
-            | BridgeSyncStatusWord::SignedOutOfOneDrive
-            | BridgeSyncStatusWord::SignedOutOfICloud
-            | BridgeSyncStatusWord::SignedOutOfS3 => "core.sync.status.signed_out",
-            _ => self.key(),
-        }
+/// The catalog key of the state's words where room is short.
+fn short_status_key(word: bae_sync_status::SyncStatusWord) -> &'static str {
+    match word {
+        bae_sync_status::SyncStatusWord::SignedOut(_) => "core.sync.status.signed_out",
+        _ => status_key(word),
     }
+}
 
-    /// The catalog key of the state's words.
-    pub fn key(self) -> &'static str {
-        match self {
-            BridgeSyncStatusWord::NotSynced => "core.sync.status.not_synced",
-            BridgeSyncStatusWord::SettingUpStorage => "core.sync.setting_up_storage",
-            BridgeSyncStatusWord::Syncing => "core.sync.syncing",
-            BridgeSyncStatusWord::WaitingToSync => "core.sync.status.waiting_to_sync",
-            BridgeSyncStatusWord::Synced => "core.sync.synced",
-            BridgeSyncStatusWord::OfflineWithUnsentChanges => "core.sync.status.offline_unsent",
-            BridgeSyncStatusWord::Offline => "core.sync.offline",
-            BridgeSyncStatusWord::UpdateNeeded => "core.sync.status.update_needed",
-            BridgeSyncStatusWord::SignedOutOfDropbox => {
-                BridgeCloudProvider::Dropbox.signed_out_key()
-            }
-            BridgeSyncStatusWord::SignedOutOfOneDrive => {
-                BridgeCloudProvider::OneDrive.signed_out_key()
-            }
-            BridgeSyncStatusWord::SignedOutOfICloud => {
-                BridgeCloudProvider::CloudKit.signed_out_key()
-            }
-            BridgeSyncStatusWord::SignedOutOfS3 => BridgeCloudProvider::S3.signed_out_key(),
-            BridgeSyncStatusWord::DeviceNeedsReset => "core.sync.status.device_needs_reset",
-            BridgeSyncStatusWord::NewRestoreCode => "core.sync.status.new_restore_code",
-            BridgeSyncStatusWord::NoAccess => "core.sync.status.no_access",
-            BridgeSyncStatusWord::FolderMissing => "core.sync.status.folder_missing",
-            BridgeSyncStatusWord::ClockWrong => "core.sync.status.clock_wrong",
-            BridgeSyncStatusWord::RemovedFromTheLibrary => "core.sync.status.removed",
-            BridgeSyncStatusWord::StorageFull => "core.sync.status.storage_full",
-            BridgeSyncStatusWord::SyncFailed => "core.sync.failed",
-        }
+/// The catalog key of the state's words.
+fn status_key(word: bae_sync_status::SyncStatusWord) -> &'static str {
+    use bae_sync_status::SyncStatusWord as W;
+    match word {
+        W::NotSynced => "core.sync.status.not_synced",
+        W::SettingUpStorage => "core.sync.setting_up_storage",
+        W::Syncing => "core.sync.syncing",
+        W::WaitingToSync => "core.sync.status.waiting_to_sync",
+        W::Synced => "core.sync.synced",
+        W::OfflineWithUnsentChanges => "core.sync.status.offline_unsent",
+        W::Offline => "core.sync.offline",
+        W::UpdateNeeded => "core.sync.status.update_needed",
+        W::SignedOut(provider) => BridgeCloudProvider::from_core(provider).signed_out_key(),
+        W::DeviceNeedsReset => "core.sync.status.device_needs_reset",
+        W::NewRestoreCode => "core.sync.status.new_restore_code",
+        W::NoAccess => "core.sync.status.no_access",
+        W::FolderMissing => "core.sync.status.folder_missing",
+        W::ClockWrong => "core.sync.status.clock_wrong",
+        W::RemovedFromTheLibrary => "core.sync.status.removed",
+        W::StorageFull => "core.sync.status.storage_full",
+        W::SyncFailed => "core.sync.failed",
     }
 }

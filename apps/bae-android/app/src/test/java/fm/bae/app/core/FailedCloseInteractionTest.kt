@@ -16,7 +16,6 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeSyncFix
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /**
@@ -74,7 +73,7 @@ class FailedCloseInteractionTest : LifecycleInteraction() {
         compose.openLibrarySettings()
         compose.clickText("Sync")
         val status =
-            BridgeFixtures.syncStatus(BridgeSyncStatusWord.SIGNED_OUT_OF_S3, "core.sync.status.signed_out_s3", BridgeSyncTone.WARNING)
+            BridgeFixtures.syncStatus("core.sync.status.signed_out_s3", BridgeSyncTone.WARNING)
         handle.syncStatus.deliver(status.copy(shown = status.shown.copy(fix = fix)))
         compose.waitForIdle()
     }

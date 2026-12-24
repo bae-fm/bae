@@ -154,7 +154,6 @@ extension ShotScene {
 
     /// Signed out of Dropbox, three days after the last sync.
     private static let signedOutOfDropbox = BridgeSyncShown(
-        status: .signedOutOfDropbox,
         statusKey: "core.sync.status.signed_out_dropbox",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
@@ -165,7 +164,6 @@ extension ShotScene {
 
     /// Signed out of iCloud, three days after the last sync.
     private static let signedOutOfICloud = BridgeSyncShown(
-        status: .signedOutOfICloud,
         statusKey: "core.sync.status.signed_out_icloud",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
@@ -257,7 +255,6 @@ extension ShotScene {
     /// hours after the last sync: what core shows for coven's cooling-down
     /// wait on a Dropbox library.
     private static let dropboxAskedToWait = BridgeSyncShown(
-        status: .waitingToSync,
         statusKey: "core.sync.status.waiting_to_sync",
         shortStatusKey: "core.sync.status.waiting_to_sync",
         tone: .warning,
@@ -282,7 +279,6 @@ extension ShotScene {
 
     /// Signed out of S3, three days after the last sync.
     private static let signedOutOfS3 = BridgeSyncShown(
-        status: .signedOutOfS3,
         statusKey: "core.sync.status.signed_out_s3",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,

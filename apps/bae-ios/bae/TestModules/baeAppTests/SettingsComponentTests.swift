@@ -10,6 +10,7 @@ import XCTest
 @testable import IosServices
 @testable import IosSession
 @testable import IosSettings
+@testable import IosSync
 @testable import ShotsHarness
 
 /// Settings components in a test window with a fake host.
@@ -42,6 +43,15 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertTrue(reporter.didReport)
         XCTAssertNil(scroll.scrollView)
         XCTAssertEqual(scroll.strength, 0)
+    }
+
+    /// An iPhone signs in to iCloud in Settings, where no button of bae's can
+    /// take the person, so the state's line says to do so.
+    @MainActor
+    func testAStateFixedInSystemSettingsSaysToSignInToICloudThere() {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.fix = .openSystemSettings
+        XCTAssertEqual(shown.iosCauseLine, "Sign in to iCloud in Settings to keep syncing.")
     }
 
     @MainActor

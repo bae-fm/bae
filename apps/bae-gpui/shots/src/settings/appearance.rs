@@ -1,7 +1,7 @@
 //! The Settings window on its Appearance pane, with each status its sidebar
 //! flags the Library pane with.
 
-use bae_gpui_bae_kit::{BridgeSyncStatusWord, BridgeSyncTone};
+use bae_gpui_bae_kit::BridgeSyncTone;
 use bae_gpui_fixtures::settings as fixture;
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
@@ -23,8 +23,7 @@ fn library_offline(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    let host =
-        fixture::appearance::sync_state(BridgeSyncStatusWord::Offline, BridgeSyncTone::Warning);
+    let host = fixture::appearance::sync_state("core.sync.offline", BridgeSyncTone::Warning);
     window(renderer, name, board, host, &[])
 }
 
@@ -34,6 +33,6 @@ fn sync_problem(
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
     let host =
-        fixture::appearance::sync_state(BridgeSyncStatusWord::StorageFull, BridgeSyncTone::Danger);
+        fixture::appearance::sync_state("core.sync.status.storage_full", BridgeSyncTone::Danger);
     window(renderer, name, board, host, &[])
 }

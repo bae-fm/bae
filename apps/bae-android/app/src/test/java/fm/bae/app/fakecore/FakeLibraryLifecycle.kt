@@ -17,7 +17,6 @@ import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeOpenException
 import uniffi.bae_bridge_shared.BridgeReplacedBy
 import uniffi.bae_bridge_shared.BridgeStandingState
-import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -145,7 +144,7 @@ internal class FakeLibraryLifecycle(
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding {
         recorded += LifecycleCall.Standing(libraryId)
         standingResult?.let { return it.getOrThrow() }
-        val synced = BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS)
+        val synced = BridgeFixtures.syncStatus("core.sync.synced", BridgeSyncTone.SUCCESS)
         return BridgeLibraryStanding(BridgeStandingState.Sync(synced.shown), Instant.ofEpochMilli(FakeCoreState.NOW_MS))
     }
 

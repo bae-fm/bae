@@ -7,8 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeClosingStep, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata,
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeInviteInfo,
     BridgeLibraryStanding, BridgeLibraryState, BridgeLoadProgress, BridgeLoadStep, BridgeOpenError,
-    BridgeReplacedBy, BridgeStandingState, BridgeStorageLocation, BridgeSyncStatusWord,
-    BridgeSyncTone,
+    BridgeReplacedBy, BridgeStandingState, BridgeStorageLocation, BridgeSyncTone,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, FakeBridgeHost, FakeLibrary};
 
@@ -38,7 +37,7 @@ fn home_music() -> FakeLibrary {
     library.library.state = BridgeLibraryState::Openable { storage: Some(storage) };
     library.standing = Ok(BridgeLibraryStanding {
         state: BridgeStandingState::Sync {
-            shown: sync_shown(BridgeSyncStatusWord::Synced, BridgeSyncTone::Success),
+            shown: sync_shown("core.sync.synced", BridgeSyncTone::Success),
         },
         last_synced: Some(fake_now() - Duration::from_secs(7_200)),
     });

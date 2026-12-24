@@ -111,7 +111,7 @@ struct SyncStatusSubscriptionTests {
             undoneSetup: nil
         )
         handle.deliverSyncStatus(synced)
-        try await Wait.until { store.shown?.status == .synced }
+        try await Wait.until { store.shown?.statusKey == "core.sync.synced" }
 
         handle.failSyncStatusRead(
             .Diagnostic(category: .database, detail: "the read failed")
@@ -119,7 +119,7 @@ struct SyncStatusSubscriptionTests {
         try await Wait.until { store.unreadable }
 
         handle.deliverSyncStatus(synced)
-        try await Wait.until { store.shown?.status == .synced }
+        try await Wait.until { store.shown?.statusKey == "core.sync.synced" }
     }
 }
 
