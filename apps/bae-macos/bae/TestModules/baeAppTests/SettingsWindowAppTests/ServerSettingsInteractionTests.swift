@@ -4,6 +4,7 @@ import BaeKit
 import FakeCore
 import Testing
 
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -211,6 +212,62 @@ struct ServerSettingsInteractionTests {
 }
 
 extension ServerSettingsInteractionTests {
+    @Test("A pause while typing the Subsonic password saves nothing")
+    func aPauseInThePasswordSavesNothing() async throws {
+        let clock = ManualClock()
+        try await SettingsInteractionWindow.open(
+            .subsonic,
+            debounceClock: clock,
+            prepare: { app in
+                app.handle.fakeSettings.answerPassword(
+                    with: BridgeSubsonicView(
+                        status: .off,
+                        networks: [],
+                        passwordSaved: true
+                    )
+                )
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    try settings.type(
+                        "fixture-pass",
+                        into: settings.control(
+                            "Password",
+                            role: kAXTextFieldRole
+                        )
+                    )
+                    try await settings.settled()
+                    clock.advance(by: CommittedTextField.commitDelay)
+                    try await settings.settled()
+                    #expect(
+                        settings.screen.calls("setSubsonicPassword").isEmpty
+                    )
+
+                    // The field still has the typed text, so Return sends the
+                    // whole password.
+                    try HostedInput.type("word", in: settings.window)
+                    try await settings.settled()
+                    try await settings.interact(
+                        .changeSettingsSubsonicPassword,
+                        calls: [
+                            RecordedCall(
+                                "setSubsonicPassword",
+                                "fixture-password"
+                            )
+                        ]
+                    ) {
+                        try HostedInput.keyDown(.return, in: settings.window)
+                    } check: {
+                        #expect(
+                            settings.screen.calls("setSubsonicPassword").count
+                                == 1
+                        )
+                    }
+                }
+            }
+        )
+    }
+
     @Test("The MCP status shows the server once its taken port frees")
     func theStatusShowsTheServerOnceItStarts() async throws {
         var config = BridgeConfig.fake()

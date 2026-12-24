@@ -41,8 +41,8 @@ public final class EditingCommitCommands {
 }
 
 /// A text field for a value stored elsewhere, whose draft exists only while
-/// focused and commits on blur, Return, or a pause in typing. Turning the field
-/// off blurs it.
+/// focused and commits on blur, Return, or, unless it saves only when finished,
+/// a pause in typing. Turning the field off blurs it.
 public struct CommittedTextField: View {
     @CountsBody(CommittedTextField.self)
     private var countsBody
@@ -76,6 +76,9 @@ public struct CommittedTextField: View {
     var invalid = false
     /// The typed characters are shown as dots.
     var secret = false
+    /// Sends what was typed only on Return, on leaving the field and on a
+    /// commit request, for a value that is wrong until it is whole.
+    var savesOnlyWhenFinished = false
     /// What typing leaves of the text: a field that takes only some
     /// characters drops the rest as they are typed.
     var filter: @MainActor (String) -> String = { $0 }
@@ -97,6 +100,7 @@ public struct CommittedTextField: View {
         placeholderRole: PlaceholderRole = .hint,
         invalid: Bool = false,
         secret: Bool = false,
+        savesOnlyWhenFinished: Bool = false,
         filter: @escaping @MainActor (String) -> String = { $0 },
         editingCommands: EditingCommitCommands? = nil,
         onCommit: @escaping @MainActor (String) async -> Void
@@ -112,6 +116,7 @@ public struct CommittedTextField: View {
         self.placeholderRole = placeholderRole
         self.invalid = invalid
         self.secret = secret
+        self.savesOnlyWhenFinished = savesOnlyWhenFinished
         self.filter = filter
         self.editingCommands = editingCommands
         self.onCommit = onCommit
@@ -200,7 +205,7 @@ public struct CommittedTextField: View {
                 if !focused { draft = next }
             }
             .onChange(of: draft) { _, next in
-                guard focused else { return }
+                guard focused, !savesOnlyWhenFinished else { return }
                 let clock = clock
                 pending.replace {
                     try? await clock.sleep(for: Self.commitDelay)

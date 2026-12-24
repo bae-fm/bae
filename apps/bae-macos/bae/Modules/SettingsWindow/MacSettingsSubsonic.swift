@@ -44,7 +44,8 @@ struct MacSettingsSubsonic: View {
 
 /// The Subsonic pane: the switch is what the person wants, the line under it
 /// is what the server is doing, and why it is not running is shown where it
-/// is fixed. Every field saves on Return or on leaving it.
+/// is fixed. Every field saves on Return or on leaving it, and the port and the
+/// username also after a pause in typing.
 struct SubsonicSettingsContent: View {
     @CountsBody(SubsonicSettingsContent.self)
     private var countsBody
@@ -179,6 +180,7 @@ struct SubsonicSettingsContent: View {
                 placeholderRole: view.passwordSaved ? .emptyMark : .hint,
                 invalid: causes.contains(.missingPassword),
                 secret: true,
+                savesOnlyWhenFinished: true,
                 onCommit: { text in
                     await save {
                         try await subsonic.setPassword(text)

@@ -47,6 +47,7 @@ struct SettingsInteractionWindow {
         copyMcpToken: @escaping @MainActor (String) -> Void = { _ in },
         withMainWindow: Bool = false,
         outputs: (@MainActor (FakeApp) -> Outputs)? = nil,
+        debounceClock: ManualClock = ManualClock(),
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -55,7 +56,8 @@ struct SettingsInteractionWindow {
             appearance: appearance,
             copySubsonicAddress: copySubsonicAddress,
             copyMcpToken: copyMcpToken,
-            outputs: outputs
+            outputs: outputs,
+            debounceClock: debounceClock
         )
         try await GridHost.alone {
             try await FakeApp.with(
@@ -87,6 +89,8 @@ struct SettingsInteractionWindow {
         let copyMcpToken: @MainActor (String) -> Void
         /// Gives the panes these outputs in place of the app's.
         let outputs: (@MainActor (FakeApp) -> Outputs)?
+        /// The clock of the panes' debounced waits.
+        let debounceClock: ManualClock
     }
 
     private struct Surroundings {
@@ -205,7 +209,7 @@ struct SettingsInteractionWindow {
             .appAppearance()
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
-            .environment(\.debounceClock, DebounceClock(ManualClock()))
+            .environment(\.debounceClock, DebounceClock(choices.debounceClock))
             .modalWindows(
                 ModalWindows(
                     animates: false,

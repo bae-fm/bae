@@ -8709,9 +8709,9 @@ connects to his laptop, lists the artists, opens an album and plays it.
   While another program holds the port, bae tries it again every second, so
   the server starts when that program lets go, with no change to a setting.
   Each field saves on its own when the person presses Return or leaves it, and
-  the port and the username also after a pause in typing. On Windows and Linux
-  the password field waits for Return or for the person to leave it, since half
-  a password is a wrong one. A saved password shows as dots, bae does not read
+  the port and the username also after a pause in typing. The password field
+  waits for Return or for the person to leave it, since half a password is a
+  wrong one. A saved password shows as dots, bae does not read
   it back, and its field is empty again after a save. An empty password field
   saves nothing, so the saved password stays. On Windows
   and Linux bae stores the password in the system keyring. A port or network
