@@ -5,9 +5,10 @@ use bae_gpui_app_host::{
     import_fixtures::candidate_summary,
 };
 use bae_gpui_bae_kit::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
-    BridgeCoverImageSource, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverSelection,
-    BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
+    BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
+    BridgeCoverGroup, BridgeCoverImageSource, BridgeCoverItemLabel, BridgeCoverKey,
+    BridgeCoverSelection, BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind,
+    BridgeGalleryNeighbours,
 };
 use bae_gpui_work_budgets::{import_pane_use_cover, WorkBudget};
 use gpui::TestAppContext;
@@ -24,8 +25,9 @@ fn cover(stem: &str, picture: &[u8]) -> BridgeGalleryCover {
         key: file_key(stem),
         image: BridgeCoverImageSource::Local { file: picture_of(picture) },
         label: BridgeCoverItemLabel::File { name: format!("{stem}.png") },
-        selection: Some(BridgeCoverSelection::ReleaseImage { file_id: stem.into() }),
-        is_cover: false,
+        choice: BridgeCoverChoice::Offered {
+            selection: BridgeCoverSelection::ReleaseImage { file_id: stem.into() },
+        },
     }
 }
 
