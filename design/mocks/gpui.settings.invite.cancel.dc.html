@@ -41,7 +41,16 @@ body{margin:0}
       <x-import component-from-global-scope="Bae.GpuiButton">Invite…</x-import>
     </x-import>
   </x-import>
-  <x-import component-from-global-scope="Bae.GpuiAlert" title="Cancel this invite?" message="dan@example.com will not be able to use this invite.">
+  <x-import component-from-global-scope="Bae.GpuiSheet" title="Invite" overlay="{{yes}}" dimmed="{{yes}}" width="440">
+    <x-import component-from-global-scope="Bae.GpuiScanCode" code="CVI1-ABCDEFGHIJKLMNOPQRSTUVWXYZ234567" instruction="Scan or enter the code on their device.">
+      <x-import component-from-global-scope="Bae.GpuiButton">Copy code</x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton">Cancel invite</x-import>
+      <x-import component-from-global-scope="Bae.GpuiButton" kind="primary">Done</x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiAlert" over-sheet="{{yes}}" title="Cancel this invite?" message="dan@example.com will not be able to use this invite.">
     <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">Cancel invite</x-import>
     <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Keep</x-import>
   </x-import>

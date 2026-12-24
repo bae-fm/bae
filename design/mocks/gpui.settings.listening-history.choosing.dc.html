@@ -27,7 +27,7 @@ body{margin:0}
       <x-import component-from-global-scope="Bae.GpuiRow" label="Role" value="Admin"></x-import>
       <x-import component-from-global-scope="Bae.GpuiRow" label="Listening history">
         <span style="position: relative; display: inline-block">
-          <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Listening history" value="Only me" menu-inside="{{yes}}" open="{{yes}}" items="Off,Only me,Everyone"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Listening history" value="Only me" menu-inside="{{yes}}" menu-right="{{ 0 }}" open="{{yes}}" items="Off,Only me,Everyone"></x-import>
         </span>
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiRow" label="Devices" value="2 devices" chevron="{{yes}}"></x-import>
