@@ -349,6 +349,7 @@ impl<Row: BrowseSummaryDisplay> Render for GpuiLibraryPeople<Row> {
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let detail = match &self.detail {
+            // The person's page draws its own card.
             Some((_, page)) => {
                 page.clone().cached(StyleRefinement::default().size_full()).into_any_element()
             }
@@ -358,15 +359,13 @@ impl<Row: BrowseSummaryDisplay> Render for GpuiLibraryPeople<Row> {
                     description: None,
                     actions: Vec::new(),
                 };
-                div()
-                    .size_full()
-                    .p(GpuiLibraryPage::INSET)
-                    .child(pane.element(theme, cx))
-                    .into_any_element()
+                let content =
+                    div().size_full().p(GpuiLibraryPage::INSET).child(pane.element(theme, cx));
+                GpuiLibraryPage { place: LibraryPagePlace::BesideList, theme, direction }
+                    .element(content)
             }
         };
-        let card = GpuiLibraryPage { place: LibraryPagePlace::BesideList, theme, direction };
         GpuiBrowseSplit { full_width: self.full_width, direction }
-            .element(self.browse.clone(), card.element(detail))
+            .element(self.browse.clone(), detail)
     }
 }

@@ -31,8 +31,9 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement,
-    Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
+    div, point, px, size, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
+    WindowHandle,
 };
 use serde_json::Value;
 
@@ -118,7 +119,10 @@ struct PickedPage {
 impl Render for PickedPage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        shot_text(format!("Page of {}", self.person_id), cx)
+        div()
+            .size_full()
+            .debug_selector(|| "picked-page".into())
+            .child(shot_text(format!("Page of {}", self.person_id), cx))
     }
 }
 
