@@ -478,7 +478,10 @@ extension WorkBudgets {
         .importList(.skipSelection): 1340,
         // Runs of each gave 1312 or 1320.
         .importList(.identifySelection): 1320,
-        .importList(.importSelection): 165,
+        // The bulk pane lays out the new rows' actions, which arrive before
+        // the action returns, and again as the progress line goes when it
+        // does.
+        .importList(.importSelection): 190,
         .importList(.separateRow): 207,
         .importList(.leaveImportWhileCombining): 258,
         .importPane(.identifyAutomatically): 300,
