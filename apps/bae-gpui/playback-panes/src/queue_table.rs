@@ -52,8 +52,9 @@ use crate::{
 /// The drag of a queue entry.
 type QueueEntryDrag = Rc<QueueEntryDragPayload>;
 
-/// How tall an entry's row is, with the gap under it.
-const PITCH: Pixels = px(53.);
+/// How tall a listed track's row is, with the gap under it: an entry of the
+/// queue, or a play of History.
+pub(crate) const PITCH: Pixels = px(53.);
 /// How long the rows under a removed row take to move up.
 const MOTION: Duration = Duration::from_millis(200);
 

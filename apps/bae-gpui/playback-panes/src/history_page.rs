@@ -36,7 +36,8 @@ use gpui::{
 };
 
 use crate::{
-    history_row_view::{inset, HistoryRowHandles, HistoryRowView, PITCH},
+    history_row_view::{inset, HistoryRowHandles, HistoryRowView},
+    queue_table::PITCH,
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
 

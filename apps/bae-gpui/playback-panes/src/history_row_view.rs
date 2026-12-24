@@ -19,8 +19,6 @@ use gpui::{
 
 /// The width of the column the plays' times hang in, left of the covers.
 const TIME_WIDTH: Pixels = px(56.);
-/// How tall a play's row is, with the gap under it.
-pub(crate) const PITCH: Pixels = px(53.);
 
 /// The inset of a play's row and of a day's heading: the margin the times hang
 /// in.
