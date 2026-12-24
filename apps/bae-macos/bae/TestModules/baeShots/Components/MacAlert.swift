@@ -12,7 +12,7 @@ extension ShotScene {
     public static let macAlertScenes: [ShotScene] = [
         ShotScene(
             id: "mac.component.alert.two-buttons",
-            size: CGSize(width: 874, height: 300),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -26,7 +26,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.destructive",
-            size: CGSize(width: 874, height: 300),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -40,7 +40,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.centred",
-            size: CGSize(width: 874, height: 260),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -51,7 +51,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.stacked",
-            size: CGSize(width: 874, height: 360),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -66,7 +66,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.label-too-wide",
-            size: CGSize(width: 874, height: 320),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -80,7 +80,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.suppression",
-            size: CGSize(width: 874, height: 340),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -95,7 +95,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.component.alert.details",
-            size: CGSize(width: 874, height: 380),
+            size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             alertStage(
@@ -110,6 +110,13 @@ extension ShotScene {
         },
     ]
 
+    /// The size of the window of each row's cell on the preview: as wide as
+    /// the preview's column, and as tall as the Storage Manager's board. The
+    /// alert's glass blurs what lies past the edges of a window that is little
+    /// taller than the alert, so in such a window the glass shows the
+    /// capture's backdrop.
+    private static let windowSize = CGSize(width: 874, height: 660)
+
     /// The question every row asks but the centred one.
     private static let title = "Remove Home music from this Mac?"
     private static let message =
@@ -123,8 +130,7 @@ extension ShotScene {
     /// The stage of one row of the preview: the alert as the app shows it,
     /// a sheet on a window drawn in the background colour. A real alert is a
     /// window of its own, which a component's shot of a view alone leaves
-    /// out, so each row is shot in a window the size of the row's cell on the
-    /// preview: as wide as the preview's column, as tall as the row.
+    /// out, so each row is shot in a window of `windowSize`.
     private static func alertStage(
         _ title: String,
         message: String,
