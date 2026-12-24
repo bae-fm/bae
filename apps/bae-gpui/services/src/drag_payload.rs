@@ -127,14 +127,22 @@ pub struct PlaylistEntryDragPayload {
     session: Weak<()>,
     pub playlist_id: String,
     pub position_id: String,
+    /// The entry's number in the playlist as the page last drew its row, which
+    /// an edit made elsewhere changes while the drag goes on.
+    pub number: Rc<Cell<u64>>,
     /// How far below the top of its row the pointer took hold of the entry.
     grab: Cell<Pixels>,
 }
 
 impl PlaylistEntryDragPayload {
-    pub fn new(session: &DragSession, playlist_id: String, position_id: String) -> Self {
+    pub fn new(
+        session: &DragSession,
+        playlist_id: String,
+        position_id: String,
+        number: Rc<Cell<u64>>,
+    ) -> Self {
         let grab = Cell::default();
-        Self { session: Rc::downgrade(&session.0), playlist_id, position_id, grab }
+        Self { session: Rc::downgrade(&session.0), playlist_id, position_id, number, grab }
     }
 
     /// Whether the drag began in `destination`'s open library.

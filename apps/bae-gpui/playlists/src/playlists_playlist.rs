@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{ThemeRadius, ThemeSpace},
-    BridgeBesideEntry, BridgeInsertPlace, BridgePlaylistHead, ImageTurn,
+    BridgeBesideEntry, BridgeInsertPlace, BridgePlaylistEntryRow, BridgePlaylistHead, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
@@ -22,9 +22,9 @@ use bae_gpui_components::{
 use bae_gpui_library_kit::{clear_picks_while_shown, delete_playlist_confirmation};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave, ui_store::SheetRequest};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, AnyView, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ListAlignment, ListState, ParentElement, Render, SharedString,
-    StyleRefinement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Context, Entity,
+    FocusHandle, InteractiveElement, IntoElement, ListAlignment, ListState, ParentElement, Render,
+    SharedString, StyleRefinement, Styled, Window,
 };
 
 mod playlist_drops;
@@ -115,34 +115,43 @@ where
             self.parts.ui.update(cx, |ui, cx| ui.playlist_deleted(playlist, cx));
             return;
         }
-        let projections = self.parts.projections.read(cx);
-        let (head, entries) = (projections.playlist_head(), projections.playlist_entries());
-        let failed = head.error().is_some() || entries.error().is_some();
-        let (yours, entries) = match (head.answer().flatten(), entries.answer().flatten()) {
-            (Some(head), Some(entries)) if !failed => (head.summary.yours, entries.as_slice()),
-            _ => (false, [].as_slice()),
-        };
-        let read: Vec<String> = entries.iter().map(|entry| entry.position_id.clone()).collect();
-        // A move shows its order until its write returns.
-        let ids = match &self.pending {
-            Some(PendingDrop::Move(order)) => {
-                order.iter().filter(|id| read.contains(id)).cloned().collect()
-            }
-            _ => read,
-        };
-        self.yours = yours;
+        self.yours = self.read_page(cx).is_some_and(|(head, _)| head.summary.yours);
+        let shown = self.shown_entries(cx);
+        let ids: Vec<String> = shown.iter().map(|entry| entry.position_id.clone()).collect();
+        let drawn: Vec<_> = shown
+            .iter()
+            .filter_map(|entry| Some((self.rows.get(&entry.position_id)?.clone(), entry.clone())))
+            .collect();
         let editing = self.editing();
         if ids != self.entries {
             splice_changed(&self.list, 1, &self.entries, &ids);
             self.rows.retain(|id, _| ids.contains(id));
             self.entries = ids;
         }
-        let drawn: Vec<_> = entries
-            .iter()
-            .filter_map(|entry| Some((self.rows.get(&entry.position_id)?.clone(), entry.clone())))
-            .collect();
         for (row, entry) in drawn {
             row.update(cx, |row, cx| row.show(&entry, editing, cx));
+        }
+    }
+
+    /// The page's head and entries, once both are read and neither has failed.
+    fn read_page<'a>(
+        &self,
+        cx: &'a App,
+    ) -> Option<(&'a BridgePlaylistHead, &'a [BridgePlaylistEntryRow])> {
+        let projections = self.parts.projections.read(cx);
+        let (head, entries) = (projections.playlist_head(), projections.playlist_entries());
+        if head.error().is_some() || entries.error().is_some() {
+            return None;
+        }
+        Some((head.answer().flatten()?, entries.answer().flatten()?))
+    }
+
+    /// The entries the page shows, in order: while a move's write runs, the
+    /// rows as the move left them, else the rows read.
+    fn shown_entries<'a>(&'a self, cx: &'a App) -> &'a [BridgePlaylistEntryRow] {
+        match &self.pending {
+            Some(PendingDrop::Move(rows)) => rows,
+            _ => self.read_page(cx).map_or(&[], |(_, entries)| entries),
         }
     }
 
@@ -188,7 +197,7 @@ where
             let (library, commands, ui) =
                 (parts.library.clone(), parts.commands.clone(), parts.ui.clone());
             let playlist = playlist.clone();
-            let delete = move |window: &mut Window, cx: &mut gpui::App| {
+            let delete = move |window: &mut Window, cx: &mut App| {
                 let write = library.playlist_writes().delete(playlist.clone());
                 let (ui, deleted) = (ui.clone(), playlist.clone());
                 commands.run(write, window, cx, move |(), cx| {
@@ -210,7 +219,7 @@ where
             return div().into_any_element();
         };
         let theme = self.parts.theme.read(cx).theme();
-        let BridgePlaylistHead { summary, .. } = head;
+        let BridgePlaylistHead { summary, empty } = head;
         let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let name = SharedString::from(summary.card.name.clone());
@@ -279,7 +288,7 @@ where
         let header = header.element(picture, owner, theme, self.parts.strings.read(cx), cx);
         // A playlist of the person's own with no entries keeps a place that
         // takes dropped tracks.
-        let room = (self.yours && self.entries.is_empty()).then(|| {
+        let room = (self.yours && empty).then(|| {
             let marked = self.line(cx) == Some(BridgeInsertPlace::Start);
             div().h(ThemeSpace::PAGE).when(marked, |room| {
                 let line = div().debug_selector(|| "playlist-insert-line".into());
@@ -307,14 +316,7 @@ where
         let row = match self.rows.get(&position_id) {
             Some(row) => row.clone(),
             None => {
-                let projections = self.parts.projections.read(cx);
-                let entries = projections.playlist_entries().answer().flatten();
-                let entry = entries
-                    .and_then(|entries| {
-                        entries.iter().find(|entry| entry.position_id == position_id)
-                    })
-                    .expect("a listed entry was read")
-                    .clone();
+                let entry = self.shown_entries(cx)[index].clone();
                 let editing = self.editing();
                 let (parts, playlist) = (self.parts.clone(), self.playlist_id.clone());
                 let row = cx.new(|cx| PlaylistEntryView::new(parts, playlist, entry, editing, cx));

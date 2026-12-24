@@ -653,7 +653,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let width = list.viewport_bounds().size.width - ThemeSpace::RELATED * 2.;
                 let track = drag.entry.track.clone();
                 let (actions, images) = (actions.clone(), images.clone());
-                cx.new(|_| TrackRowDragCopy::new(track, width, actions, images))
+                cx.new(|_| TrackRowDragCopy::new(track, None, width, actions, images))
             })
         });
         let menu = ListedTrackRow::Listed {

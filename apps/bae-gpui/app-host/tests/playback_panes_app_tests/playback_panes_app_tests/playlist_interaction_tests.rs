@@ -365,7 +365,7 @@ impl Stage {
         to: Point<Pixels>,
     ) {
         let start = self.bounds(from).center();
-        self.window.counted(playlist_drag(interaction, 2), |window| {
+        self.window.counted(playlist_drag(interaction), |window| {
             let none = Modifiers::none();
             window.visual.simulate_mouse_down(start, MouseButton::Left, none);
             let started = start + point(px(0.), px(8.));
@@ -681,6 +681,9 @@ async fn dragging_an_entry_moves_it(_cx: &mut TestAppContext) {
     let above_the_first = stage.quarter(ENTRIES[0], 1.);
     stage.drag("Drag the third entry above the first", ENTRIES[2], above_the_first);
     assert!(stage.marks_a_place());
+    // The dragged copy hangs the entry's number, as its row does.
+    let thirds = stage.words().into_iter().filter(|word| word == "3").count();
+    assert_eq!(thirds, 2, "{:?}", stage.words());
     assert!(stage.calls("move_entry").is_empty());
     stage.release("Drop it", above_the_first, 0);
     assert_eq!(
@@ -812,10 +815,14 @@ async fn tracks_dropped_on_a_playlists_row_go_to_its_end(_cx: &mut TestAppContex
     let mut stage = Stage::list().await;
     let row = stage.bounds(OWN).center();
     stage.drag("Drag tracks onto a playlist", "tracks-elsewhere", row);
+    // The playlist's row alone is marked, until the drop.
+    assert!(stage.bounds("row-drop-mark").contains(&row));
     stage.release("Drop them", row, 1);
+    assert!(!stage.shows("row-drop-mark"));
     assert_eq!(stage.calls("append_tracks"), [r#"playlist-1, ["track-7", "track-8"]"#]);
     let theirs = stage.bounds(THEIRS).center();
     stage.drag("Drag tracks onto another person's playlist", "tracks-elsewhere", theirs);
+    assert!(!stage.shows("row-drop-mark"));
     stage.release("Drop them", theirs, 0);
     assert_eq!(stage.calls("append_tracks").len(), 1);
     stage.finish();

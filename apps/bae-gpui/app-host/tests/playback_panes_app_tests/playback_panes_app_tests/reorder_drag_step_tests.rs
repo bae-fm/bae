@@ -14,7 +14,7 @@ async fn playlist_floating_row_follows(_cx: &mut TestAppContext) {
     let top = stage.bounds("track-row-drag").top();
     for step in 1..=10 {
         let moved = px(step as f32);
-        stage.window.counted(playlist_drag_step("Move the pointer a pixel"), |window| {
+        stage.window.counted(playlist_drag_step(), |window| {
             let at = took_hold + point(px(0.), moved);
             window.visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
         });

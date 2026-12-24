@@ -315,6 +315,7 @@ impl LibraryRowShown {
                     .rounded(ThemeRadius::CONTROL)
                     .border_2()
                     .border_color(theme.accent())
+                    .when(dropping, |accent| accent.debug_selector(|| "row-drop-mark".into()))
                     .when(!dropping, |accent| accent.invisible()),
             );
 

@@ -17,7 +17,7 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
     StatefulInteractiveElement, Window,
 };
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
 use crate::{GpuiPlaylistPage, PlaylistParts};
 
@@ -50,6 +50,8 @@ pub(crate) struct PlaylistEntryView<
     parts: PlaylistParts<H, C, E, I>,
     playlist_id: String,
     entry: BridgePlaylistEntryRow,
+    /// The entry's number, which its drag follows.
+    number: Rc<Cell<u64>>,
     editing: EntryEditing,
     /// Whether the row is being dragged.
     lifted: bool,
@@ -78,10 +80,12 @@ where
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
         let track = &entry.track_row.track;
         let drawn = DrawnTrack::new(&parts.actions, &track.track_id, track.rating, cx);
+        let number = Rc::new(Cell::new(entry.number));
         Self {
             parts,
             playlist_id,
             entry,
+            number,
             editing,
             lifted: false,
             drawn,
@@ -101,6 +105,7 @@ where
             return;
         }
         self.entry = entry.clone();
+        self.number.set(entry.number);
         self.editing = editing;
         let track = &self.entry.track_row.track;
         self.drawn.follow_rating(&self.parts.actions, &track.track_id, track.rating, cx);
@@ -178,9 +183,9 @@ where
             },
             strings,
         );
+        let number = SharedString::from(strings.ungrouped_integer(self.entry.number.into()));
         row.lead = TrackRowLead::Hanging {
-            text: (self.editing != EntryEditing::Moving)
-                .then(|| strings.ungrouped_integer(self.entry.number.into()).into()),
+            text: (self.editing != EntryEditing::Moving).then(|| number.clone()),
             width: GpuiPlaylistPage::NUMBER_WIDTH,
         };
         row.picked = self.drawn.picked;
@@ -226,11 +231,11 @@ where
             cx,
         );
         let view = view.when(self.editing == EntryEditing::Open, |view| {
-            let drag: EntryDrag = Rc::new(
-                self.parts
-                    .actions
-                    .entry_drag(self.playlist_id.clone(), self.entry.position_id.clone()),
-            );
+            let drag: EntryDrag = Rc::new(self.parts.actions.entry_drag(
+                self.playlist_id.clone(),
+                self.entry.position_id.clone(),
+                self.number.clone(),
+            ));
             let (row, anchor) = (cx.entity(), self.anchor.clone());
             let (actions, images) = (self.parts.actions.clone(), self.parts.images.clone());
             let dragged = track.clone();
@@ -252,7 +257,8 @@ where
                         }));
                     })
                     .detach();
-                    TrackRowDragCopy::new(track, width, actions, images)
+                    let hanging = (number.clone(), GpuiPlaylistPage::NUMBER_WIDTH);
+                    TrackRowDragCopy::new(track, Some(hanging), width, actions, images)
                 })
             })
         });

@@ -4,7 +4,9 @@
 use std::future::Future;
 
 use bae_gpui_album_tracks::GpuiTrackRow;
-use bae_gpui_bae_kit::{BridgeBesideEntry, BridgeEntryPlace, BridgeError, BridgeInsertPlace};
+use bae_gpui_bae_kit::{
+    BridgeBesideEntry, BridgeEntryPlace, BridgeError, BridgeInsertPlace, BridgePlaylistEntryRow,
+};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle, PlaylistWrites};
 use bae_gpui_library_kit::Dropped;
 use bae_gpui_services::{
@@ -19,8 +21,8 @@ use crate::playlist_entry_view::EntryDrag;
 pub(super) enum PendingDrop {
     /// Tracks added at a place, which the line keeps marking.
     Add(BridgeInsertPlace),
-    /// An entry moved, with the position ids in the order the page shows.
-    Move(Vec<String>),
+    /// An entry moved, with the rows as the move left them, which the page shows.
+    Move(Vec<BridgePlaylistEntryRow>),
 }
 
 impl<H, C, E, I> GpuiPlaylistsPlaylist<H, C, E, I>
@@ -37,8 +39,8 @@ where
                 let drag = event.drag(cx).clone();
                 let pointer = event.event.position;
                 let place = event.bounds.contains(&pointer);
-                let place = place.then(|| page.move_place(&drag, pointer.y)).flatten();
-                page.mark(place.map(|place| BridgeInsertPlace::Beside { place }), cx);
+                let place = place.then(|| page.move_place(&drag, pointer.y, cx)).flatten();
+                page.mark(place.map(|(place, _)| BridgeInsertPlace::Beside { place }), cx);
             }))
             .on_drop(cx.listener(|page, drag: &EntryDrag, window, cx| {
                 page.drop_entry(drag, window, cx);
@@ -47,7 +49,7 @@ where
         let view = Dropped::follow_on(view, move |bounds, pointer, cx| {
             // A released page marks no place.
             drop(followed.update(cx, |page, cx| {
-                let place = bounds.contains(&pointer).then(|| page.tracks_place(pointer.y));
+                let place = bounds.contains(&pointer).then(|| page.tracks_place(pointer.y, cx));
                 page.mark(place.flatten(), cx);
             }));
         });
@@ -70,50 +72,69 @@ where
         self.yours && self.pending.is_none()
     }
 
-    /// The place beside the row at `y`: after it in its lower half, else before
-    /// it. None over no row.
-    fn row_at(&self, y: Pixels) -> Option<BridgeBesideEntry> {
+    /// The index of the entry whose row is at `y`, and whether `y` is in the
+    /// row's lower half. None over no row.
+    fn row_at(&self, y: Pixels) -> Option<(usize, bool)> {
         let height = GpuiTrackRow::LISTED_HEIGHT;
         let mut item = self.list.logical_scroll_top().item_ix.max(1);
         while let Some(bounds) = self.list.bounds_for_item(item) {
             let top = bounds.top();
             if y >= top && y < top + height {
-                let position_id = self.entries[item - 1].clone();
-                return Some(if y < top + height / 2. {
-                    BridgeBesideEntry::Before { position_id }
-                } else {
-                    BridgeBesideEntry::After { position_id }
-                });
+                return Some((item - 1, y >= top + height / 2.));
             }
             item += 1;
         }
         None
     }
 
+    /// The place before or after the entry at `index`.
+    fn beside(&self, index: usize, after: bool) -> BridgeBesideEntry {
+        let position_id = self.entries[index].clone();
+        if after {
+            BridgeBesideEntry::After { position_id }
+        } else {
+            BridgeBesideEntry::Before { position_id }
+        }
+    }
+
     /// Where tracks dropped at `y` go: the start of an empty playlist, else
     /// beside the row there.
-    fn tracks_place(&self, y: Pixels) -> Option<BridgeInsertPlace> {
+    fn tracks_place(&self, y: Pixels, cx: &App) -> Option<BridgeInsertPlace> {
         if !self.takes_drops() {
             return None;
         }
-        if self.entries.is_empty() {
+        if self.read_page(cx).is_some_and(|(head, _)| head.empty) {
             return Some(BridgeInsertPlace::Start);
         }
-        Some(BridgeInsertPlace::Beside { place: self.row_at(y)? })
+        let (index, after) = self.row_at(y)?;
+        Some(BridgeInsertPlace::Beside { place: self.beside(index, after) })
     }
 
     /// Where the entry of `drag` goes with the pointer at `y`: beside the row
-    /// that the middle of its dragged copy is over, unless that leaves the order
-    /// as it is.
-    fn move_place(&self, drag: &PlaylistEntryDragPayload, y: Pixels) -> Option<BridgeBesideEntry> {
+    /// that the middle of its dragged copy is over, with how many of the shown
+    /// rows are above that place. None where the drop would leave the order as
+    /// it is.
+    fn move_place(
+        &self,
+        drag: &PlaylistEntryDragPayload,
+        y: Pixels,
+        cx: &App,
+    ) -> Option<(BridgeBesideEntry, usize)> {
         let takes = self.takes_drops()
             && drag.playlist_id == self.playlist_id
             && self.parts.actions.takes_entry(drag);
         if !takes {
             return None;
         }
-        let place = self.row_at(drag.middle(y, GpuiTrackRow::LISTED_HEIGHT))?;
-        (moved(&self.entries, &drag.position_id, &place) != self.entries).then_some(place)
+        let (index, after) = self.row_at(drag.middle(y, GpuiTrackRow::LISTED_HEIGHT))?;
+        // Core numbers the entries from 1, so a place just before or just after
+        // the dragged entry's own number is where the entry already is.
+        let above = self.shown_entries(cx)[index].number - u64::from(!after);
+        let number = drag.number.get();
+        if above == number - 1 || above == number {
+            return None;
+        }
+        Some((self.beside(index, after), index + usize::from(after)))
     }
 
     fn mark(&mut self, place: Option<BridgeInsertPlace>, cx: &mut Context<Self>) {
@@ -125,19 +146,20 @@ where
 
     fn drop_entry(&mut self, drag: &EntryDrag, window: &mut Window, cx: &mut Context<Self>) {
         self.mark(None, cx);
-        let Some(place) = self.move_place(drag, window.mouse_position().y) else { return };
-        let order = moved(&self.entries, &drag.position_id, &place);
+        let y = window.mouse_position().y;
+        let Some((place, above)) = self.move_place(drag, y, cx) else { return };
+        let rows = moved(self.shown_entries(cx), &drag.position_id, above);
         let write = self.parts.library.playlist_writes().move_entry(
             self.playlist_id.clone(),
             drag.position_id.clone(),
             BridgeEntryPlace::Beside { place },
         );
-        self.send(PendingDrop::Move(order), write, window, cx);
+        self.send(PendingDrop::Move(rows), write, window, cx);
     }
 
     fn drop_tracks(&mut self, dropped: Dropped, window: &mut Window, cx: &mut Context<Self>) {
         self.mark(None, cx);
-        let Some(place) = self.tracks_place(window.mouse_position().y) else { return };
+        let Some(place) = self.tracks_place(window.mouse_position().y, cx) else { return };
         let read = self.parts.actions.dropped_tracks(&dropped);
         let writes = self.parts.library.playlist_writes();
         let (playlist, at) = (self.playlist_id.clone(), place.clone());
@@ -168,15 +190,14 @@ where
     }
 }
 
-/// `order` with `entry` moved to `place`, or `order` itself when `place` is
-/// beside `entry`.
-fn moved(order: &[String], entry: &str, place: &BridgeBesideEntry) -> Vec<String> {
-    let (beside, after) = match place {
-        BridgeBesideEntry::Before { position_id } => (position_id, 0),
-        BridgeBesideEntry::After { position_id } => (position_id, 1),
-    };
-    let mut moved: Vec<String> = order.iter().filter(|id| *id != entry).cloned().collect();
-    let Some(at) = moved.iter().position(|id| id == beside) else { return order.to_vec() };
-    moved.insert(at + after, entry.into());
-    moved
+/// `rows` with the entry `position_id` moved below the first `above` of them.
+fn moved(
+    rows: &[BridgePlaylistEntryRow],
+    position_id: &str,
+    above: usize,
+) -> Vec<BridgePlaylistEntryRow> {
+    let (before, after) = rows.split_at(above);
+    let stays = |row: &&BridgePlaylistEntryRow| row.position_id != position_id;
+    let entry = rows.iter().filter(|row| row.position_id == position_id);
+    before.iter().filter(stays).chain(entry).chain(after.iter().filter(stays)).cloned().collect()
 }
