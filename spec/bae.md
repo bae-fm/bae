@@ -9135,10 +9135,13 @@ a failure during that close, and Retry repeats the original open request when
 the cause allows it. If cancellation or shutdown ends the settings read and
 the close fails, the app shows the close failure.
 
-On Windows and Linux, closing the window shows closing progress before the
-window closes, and quits bae. A failure to close leaves the window open on the
-welcome view and shows *Could not close the library* with the cause, and the
-next close of the window quits. A request that comes while a library closes
+On Windows and Linux, closing the main window and *Quit bae* do the same: bae
+saves the playing place, shows closing progress and then quits. The *Settings*
+and *Storage Manager* windows close with the main window, and closing either of
+them leaves bae running. *Close library* shows the same progress and then the
+welcome view. A failure to close leaves the window open on the welcome view and
+shows *Could not close the library* with the cause, and the next close of the
+window quits. A request that comes while a library closes
 waits for that close and gets its result: bae closes a library once. A request
 to open a library while the window closes cancels the quit. A request made
 before the close does not: the quit goes on whether that request ends on a

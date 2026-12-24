@@ -132,12 +132,11 @@ impl AppUpdates {
         cx.new(|_| Self { status: Some(status), ..Self::new(copy) })
     }
 
-    /// Start a quit, which cancels the check that runs. True for an installed release, whose
-    /// installer the quit may start.
-    pub(crate) fn begin_quit(&self) -> bool {
-        let RunningCopy::Installed { service, .. } = &self.copy else { return false };
-        service.begin_quit();
-        true
+    /// Start a quit, which cancels the check that runs.
+    pub(crate) fn begin_quit(&self) {
+        if let RunningCopy::Installed { service, .. } = &self.copy {
+            service.begin_quit();
+        }
     }
 
     /// The quit did not go on, so nothing installs.
@@ -147,11 +146,11 @@ impl AppUpdates {
         }
     }
 
-    /// The window closed, so the installer may run once bae ends. True for an installed release.
-    pub(crate) fn finish_quit(&self) -> bool {
-        let RunningCopy::Installed { service, .. } = &self.copy else { return false };
-        service.finish_quit();
-        true
+    /// The window closed, so the installer may run once bae ends.
+    pub(crate) fn finish_quit(&self) {
+        if let RunningCopy::Installed { service, .. } = &self.copy {
+            service.finish_quit();
+        }
     }
 
     /// Have the installer open bae again after the quit that is about to start.

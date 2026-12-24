@@ -252,11 +252,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                     window_frame::toggle_maximize(window);
                 }
             })
-            .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
-                if view.should_close(window.window_handle(), cx) {
-                    window.remove_window();
-                }
-            }));
+            .on_action(
+                cx.listener(|view, _: &CloseWindow, window, cx| view.close_main_window(window, cx)),
+            );
         // The menu bar's keys reach the window's root.
         let root = match main {
             Some(main) => (main.menu_keys)(root, window),

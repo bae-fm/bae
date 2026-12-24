@@ -32,8 +32,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Adds to `handlers` the commands that the app carries out whether or not a library is open.
     pub(super) fn app_menu_handlers(handlers: MenuHandlers, cx: &Context<Self>) -> MenuHandlers {
         let root = cx.weak_entity();
-        let mut handlers =
+        let handlers =
             on_root(handlers, &root, MenuCommand::Settings, |root, _, cx| root.show_settings(cx));
+        let mut handlers = on_root(handlers, &root, MenuCommand::Quit, |root, window, cx| {
+            root.close_main_window(window, cx)
+        });
         for (command, adding) in [
             (MenuCommand::NewLibrary, AddLibrary::Choices),
             (MenuCommand::ScanCode, AddLibrary::ScanCode),

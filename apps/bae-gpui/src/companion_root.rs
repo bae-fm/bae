@@ -66,6 +66,7 @@ pub(crate) struct CompanionRoot<H: LibraryBootstrapHost<Handle: DesktopServices>
     strings: Entity<Strings>,
     root: WeakEntity<RootView<H>>,
     _library: Subscription,
+    _main_window: Subscription,
 }
 
 impl<H> CompanionRoot<H>
@@ -106,6 +107,10 @@ where
             alert,
             strings,
             root: root.downgrade(),
+            // bae quits with its main window, so this window closes as that window's view goes.
+            _main_window: cx.observe_release_in(root, window, |view: &mut Self, _, window, cx| {
+                view.close(window, cx)
+            }),
             _library: cx.subscribe_in(
                 root,
                 window,

@@ -4,9 +4,7 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
 use bae_gpui_services::desktop_services::DesktopServices;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
-use gpui::Window;
-use gpui::{AnyWindowHandle, App, Context, Task};
+use gpui::{AnyWindowHandle, App, Context, Task, Window};
 
 use super::{LibraryOperation, LibraryRequest, QuitChange};
 use crate::{
@@ -100,10 +98,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         self.file_panels.can_close() && self.lifecycle.closing_window.is_none()
     }
 
-    /// Quit bae for an installed release, whose installer may then run.
+    /// Quit bae. An installed release's installer may then run.
     pub(super) fn finish_app_quit(&self, cx: &mut App) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        if self.updates.as_ref().is_some_and(|updates| updates.read(cx).finish_quit()) {
+        {
+            if let Some(updates) = &self.updates {
+                updates.read(cx).finish_quit();
+            }
             cx.defer(|cx| cx.quit());
         }
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
@@ -117,7 +118,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Close `window`, or start what has to end first. True when it closes now.
     fn begin_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        if self.updates.as_ref().is_some_and(|updates| updates.read(cx).begin_quit()) {
+        {
+            if let Some(updates) = &self.updates {
+                updates.read(cx).begin_quit();
+            }
             if let Some(service) = &self.lifecycle.service {
                 let saving = service.save_playback();
                 let then_close = cx.spawn(async move |weak, cx| {
@@ -149,6 +153,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
         self.finish_app_quit(cx);
         true
+    }
+
+    /// Closes the main window, which quits bae, as *Quit bae* and the window's close command do.
+    pub(crate) fn close_main_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.should_close(window.window_handle(), cx) {
+            window.remove_window();
+        }
     }
 
     pub(crate) fn shutdown(&mut self, cx: &mut App) -> Task<()> {

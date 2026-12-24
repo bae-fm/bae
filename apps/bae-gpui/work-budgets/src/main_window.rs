@@ -288,6 +288,26 @@ pub fn close_library() -> WorkBudget {
     )
 }
 
+/// A quit, which saves playback, closes the library and closes each window.
+pub fn quit() -> WorkBudget {
+    WorkBudget::discrete("quit")
+        .allow_draws(4, "GPUI draws the closing screen and each step of the close")
+}
+
+/// A quit whose library does not close, which the welcome then says.
+pub fn quit_that_cannot_close() -> WorkBudget {
+    WorkBudget::discrete("quit_that_cannot_close").allow_draws(
+        6,
+        "The saved playing place, the closing screen, its step, the welcome with its alert and \
+         the welcome's two reads",
+    )
+}
+
+/// The Settings window's close, with the main window open.
+pub fn close_settings() -> WorkBudget {
+    WorkBudget::discrete("close_settings")
+}
+
 /// *Open library folder* in the File menu, which hands the folder to the file manager.
 pub fn open_library_folder() -> WorkBudget {
     WorkBudget::discrete("open_library_folder")

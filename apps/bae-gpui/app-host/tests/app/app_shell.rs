@@ -26,7 +26,7 @@ fn second_library() -> FakeLibrary {
 }
 
 /// `library` with one release, `title`, in its storage list, which a menu can save.
-fn with_a_release(mut library: FakeLibrary, title: &'static str) -> FakeLibrary {
+pub(crate) fn with_a_release(mut library: FakeLibrary, title: &'static str) -> FakeLibrary {
     library.storage = Some(Arc::new(move |storage| {
         let mut row =
             fake_storage_row(RELEASE, title, "Test Artist", BridgeStorageRowStatus::InStorage);
