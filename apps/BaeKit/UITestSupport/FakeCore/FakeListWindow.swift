@@ -58,14 +58,13 @@
             -> ListViewDelivery<Row>
         {
             guard pages else {
-                return ListViewDelivery(start: 0, rows: rows, groups: nil)
+                return ListViewDelivery(start: 0, rows: rows)
             }
             let delivery = BridgeListQueries<Row>
                 .fixedDelivery(
                     first: shown.lowerBound,
                     last: shown.upperBound,
-                    rows: rows,
-                    sections: nil
+                    rows: rows
                 )
             delivered = Delivered(
                 start: delivery.start,

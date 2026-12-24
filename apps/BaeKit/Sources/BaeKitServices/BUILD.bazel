@@ -13,6 +13,7 @@ baekit_swift_library(
         "AlbumList+Fixed.swift",
         "AlbumPageReader.swift",
         "AlbumPageReads.swift",
+        "AlbumWindowGroups.swift",
         "AlbumWrites.swift",
         "AppProblem.swift",
         "AppService.swift",

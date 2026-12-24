@@ -117,7 +117,7 @@ struct HostedAlbumGrid {
             list.preloadRows(
                 rows: rows,
                 extra: Self.count(grouped: !sections.isEmpty),
-                groups: ListViewDelivery(start: 0, rows: rows, groups: nil)
+                groups: ListViewDelivery(start: 0, rows: rows)
                     .groups(among: sections)
             )
         }

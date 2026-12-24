@@ -1,9 +1,11 @@
 import BaeKit
 
 /// The library's album list: a list of albums whose views also say which row
-/// of their window each marked card is.
+/// of their window each marked card is, and which artists' groups the
+/// window's rows are in.
 public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     private let marks: AlbumCardMarks
+    fileprivate let groups = AlbumWindowGroups()
 
     public init(
         queries: AlbumListQueries,
@@ -11,8 +13,17 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     ) {
         let marks = AlbumCardMarks()
         self.marks = marks
-        super.init(queries: queries.marking(marks), onError: onError)
+        super
+            .init(
+                queries: queries.reading(marks, groups),
+                onError: onError
+            )
     }
+
+    /// The artists' groups that the rows of `delivered` are in, as the view
+    /// named them with those rows. A list grouped by artist has them once
+    /// its view answers.
+    public var windowGroups: [BridgeAlbumGridWindowGroup] { groups.named }
 
     /// Mark the rows of `cards` in each answer of the view: the cards whose
     /// details the album grid shows and the card it keeps on top.
@@ -43,20 +54,36 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     }
 }
 
+#if DEBUG
+    extension AlbumList {
+        /// `preloadRows(rows:extra:)`, for a list grouped by artist, whose
+        /// rows are in `groups`.
+        public func preloadRows(
+            rows: [BridgeAlbumAppearance],
+            extra: LibraryListCount.Extra,
+            groups: [BridgeAlbumGridWindowGroup]
+        ) {
+            preloadRows(rows: rows, extra: extra)
+            self.groups.take(groups)
+        }
+    }
+#endif
+
 /// The reads of the library's album list.
 public struct AlbumListQueries: Sendable {
-    /// The list's reads, whose views are told the cards of `marks` and say
-    /// their rows to it.
-    public let marking:
-        @MainActor @Sendable (_ marks: AlbumCardMarks) -> BridgeListQueries<
-            BridgeAlbumAppearance
-        >
+    /// The list's reads, whose views are told the cards of `marks`, say
+    /// their rows to it, and name their windows' groups to `groups`.
+    public let reading:
+        @MainActor @Sendable (
+            _ marks: AlbumCardMarks, _ groups: AlbumWindowGroups
+        ) -> BridgeListQueries<BridgeAlbumAppearance>
 
     public init(
-        marking:
-            @escaping @MainActor @Sendable (AlbumCardMarks) ->
-            BridgeListQueries<BridgeAlbumAppearance>
+        reading:
+            @escaping @MainActor @Sendable (
+                AlbumCardMarks, AlbumWindowGroups
+            ) -> BridgeListQueries<BridgeAlbumAppearance>
     ) {
-        self.marking = marking
+        self.reading = reading
     }
 }

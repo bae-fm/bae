@@ -326,8 +326,7 @@ extension BridgeListQueries where Row: Identifiable {
                                     window: Self.fixedDelivery(
                                         first: Int(first),
                                         last: Int(last),
-                                        rows: rows,
-                                        sections: nil
+                                        rows: rows
                                     )
                                 )
                             }

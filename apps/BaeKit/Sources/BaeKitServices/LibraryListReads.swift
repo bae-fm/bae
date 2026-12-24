@@ -66,7 +66,7 @@ struct LibraryListReads {
                         )
                     }
                 }
-                return AlbumListQueries { [sections] marks in
+                return AlbumListQueries { [sections] marks, groups in
                     BridgeListQueries<BridgeAlbumAppearance>(
                         albums: handle.albums(),
                         unanswered: unanswered,
@@ -79,7 +79,10 @@ struct LibraryListReads {
                         opened: { view in
                             marks.opened { view.setMarkedCards(cards: $0) }
                         },
-                        taken: { marks.take($0.markedRows) },
+                        taken: {
+                            marks.take($0.markedRows)
+                            groups.take($0.groups)
+                        },
                         rows: Self.albumRows
                     )
                 }

@@ -47,27 +47,18 @@ import BaeKitStore
     extension BridgeListQueries {
         /// The delivery a fixed list's view answers the rows from `first` to
         /// `last` on screen with: the rows of their `FixedWindow`, where the
-        /// rows arrive in order. It names the groups those rows are in among
-        /// `sections`, and says nothing of groups when `sections` is nil.
+        /// rows arrive in order.
         public static func fixedDelivery(
             first: Int,
             last: Int,
-            rows: [Row],
-            sections: [BridgeLibraryBrowseSection]?
+            rows: [Row]
         ) -> ListViewDelivery<Row> {
             let window = FixedWindow(first: first, last: last)
             let start = min(window.start, rows.count)
             let end = min(start + window.limit, rows.count)
-            let delivery = ListViewDelivery(
-                start: start,
-                rows: start < end ? Array(rows[start..<end]) : [],
-                groups: nil
-            )
-            guard let sections else { return delivery }
             return ListViewDelivery(
-                start: delivery.start,
-                rows: delivery.rows,
-                groups: delivery.groups(among: sections)
+                start: start,
+                rows: start < end ? Array(rows[start..<end]) : []
             )
         }
 
@@ -97,8 +88,7 @@ import BaeKitStore
                                 window: Self.fixedDelivery(
                                     first: shown.lowerBound,
                                     last: shown.upperBound,
-                                    rows: rows,
-                                    sections: sections
+                                    rows: rows
                                 )
                             )
                         },
@@ -144,8 +134,7 @@ import BaeKitStore
                     let readRows = ListViewAnswer(
                         window: ListViewDelivery(
                             start: 0,
-                            rows: Array(rows.prefix(readable)),
-                            groups: nil
+                            rows: Array(rows.prefix(readable))
                         )
                     )
                     let asked = Int(first)...Int(last)

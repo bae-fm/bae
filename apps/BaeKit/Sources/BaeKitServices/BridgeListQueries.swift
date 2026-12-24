@@ -29,18 +29,10 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
-    /// The artists' groups `rows` are in, nil when the window doesn't say,
-    /// as the windows of lists other than the album lists don't.
-    public let groups: [BridgeAlbumGridWindowGroup]?
 
-    public init(
-        start: Int,
-        rows: [Row],
-        groups: [BridgeAlbumGridWindowGroup]?
-    ) {
+    public init(start: Int, rows: [Row]) {
         self.start = start
         self.rows = rows
-        self.groups = groups
     }
 
     /// The position after the last row.
@@ -279,9 +271,6 @@ extension BridgeListQueries {
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
-        groups:
-            @escaping @Sendable (View.Value) -> [BridgeAlbumGridWindowGroup]? =
-            { _ in nil },
         opened:
             @escaping @MainActor @Sendable (View) ->
             @MainActor @Sendable () ->
@@ -304,8 +293,7 @@ extension BridgeListQueries {
                         ListViewAnswer(
                             window: ListViewDelivery(
                                 start: Int(start(value)),
-                                rows: try rows(value),
-                                groups: groups(value)
+                                rows: try rows(value)
                             ),
                             taken: { taken(value) }
                         )
@@ -441,7 +429,6 @@ extension BridgeListQueries {
                     operation: operation
                 )
             },
-            groups: { $0.groups },
             opened: opened,
             taken: taken,
             count: {

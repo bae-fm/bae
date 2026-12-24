@@ -83,8 +83,7 @@ final class PreviewQueueList: @unchecked Sendable {
                 .fixedDelivery(
                     first: view.shown.lowerBound,
                     last: view.shown.upperBound,
-                    rows: rows,
-                    sections: nil
+                    rows: rows
                 )
         }
         if let delivery { view.feed.emit(delivery) }

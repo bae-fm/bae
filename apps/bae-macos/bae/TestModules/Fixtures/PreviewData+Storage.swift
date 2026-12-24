@@ -550,8 +550,7 @@ extension PreviewData {
                             ListViewAnswer(
                                 window: ListViewDelivery(
                                     start: 0,
-                                    rows: rows,
-                                    groups: nil
+                                    rows: rows
                                 )
                             )
                         )

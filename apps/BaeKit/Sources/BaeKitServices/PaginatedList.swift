@@ -632,14 +632,12 @@ extension PaginatedList {
 
     #if DEBUG
         /// Seed the rows synchronously for shots and tests, with a count of
-        /// `rows` that carries `extra`, the extra this list's count carries,
-        /// and for a grouped album list the `groups` the rows are in.
+        /// `rows` that carries `extra`, the extra this list's count carries.
         public func preloadRows(
             rows: [Row],
-            extra: LibraryListCount.Extra,
-            groups: [BridgeAlbumGridWindowGroup]?
+            extra: LibraryListCount.Extra
         ) {
-            delivered = ListViewDelivery(start: 0, rows: rows, groups: groups)
+            delivered = ListViewDelivery(start: 0, rows: rows)
             firstAnswered = true
             count = LibraryListCount(
                 rows: UInt64(rows.count),

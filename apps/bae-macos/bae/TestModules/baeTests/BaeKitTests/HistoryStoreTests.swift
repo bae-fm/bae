@@ -56,8 +56,7 @@ private final class HistoryReads: @unchecked Sendable {
                                 window: BridgeListQueries.fixedDelivery(
                                     first: Int(first),
                                     last: Int(last),
-                                    rows: rows,
-                                    sections: nil
+                                    rows: rows
                                 )
                             )
                         }

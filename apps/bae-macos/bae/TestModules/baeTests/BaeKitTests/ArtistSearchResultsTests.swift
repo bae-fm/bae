@@ -72,7 +72,7 @@ private struct AnsweringSearch {
 
     func answer(_ id: String) {
         view.emit(
-            ListViewDelivery(start: 0, rows: [artist(id)], groups: nil)
+            ListViewDelivery(start: 0, rows: [artist(id)])
         )
     }
 }

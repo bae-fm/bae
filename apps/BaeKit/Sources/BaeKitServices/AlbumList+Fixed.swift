@@ -8,7 +8,7 @@ import BaeKitStore
         public static func unmarked(
             _ queries: BridgeListQueries<BridgeAlbumAppearance>
         ) -> AlbumListQueries {
-            AlbumListQueries { _ in queries }
+            AlbumListQueries { _, _ in queries }
         }
 
         /// An album list over fixed, already-sorted rows, for shots and tests:
@@ -28,13 +28,14 @@ import BaeKitStore
                     sections: sections,
                     extra: extra
                 )
-            return AlbumListQueries { marks in
+            return AlbumListQueries { marks, groups in
                 BridgeListQueries(
                     view: fixedView(
                         of: rows,
                         answers: answers,
                         sections: sections,
-                        marks: marks
+                        marks: marks,
+                        groups: groups
                     ),
                     count: reads.count,
                     sections: reads.sections
@@ -53,7 +54,8 @@ import BaeKitStore
             of rows: [BridgeAlbumAppearance],
             answers: UnansweredCount,
             sections: [BridgeLibraryBrowseSection],
-            marks: AlbumCardMarks
+            marks: AlbumCardMarks,
+            groups: AlbumWindowGroups
         ) -> @Sendable (UInt64, UInt64) -> ListViewQuery<BridgeAlbumAppearance>
         {
             { first, last in
@@ -86,8 +88,7 @@ import BaeKitStore
                                 .fixedDelivery(
                                     first: request.shown.lowerBound,
                                     last: request.shown.upperBound,
-                                    rows: rows,
-                                    sections: sections
+                                    rows: rows
                                 )
                             let markedRows = request.cards.map {
                                 markedRows(
@@ -99,7 +100,10 @@ import BaeKitStore
                             }
                             return ListViewAnswer(
                                 window: window,
-                                taken: { marks.take(markedRows) }
+                                taken: {
+                                    marks.take(markedRows)
+                                    groups.take(window.groups(among: sections))
+                                }
                             )
                         },
                         cancel: { requests.close() }
@@ -179,7 +183,7 @@ import BaeKitStore
                 queries: .fixed(rows, answers: UnansweredCount(), extra: extra),
                 onError: { _ in },
             )
-            list.preloadRows(rows: rows, extra: extra, groups: nil)
+            list.preloadRows(rows: rows, extra: extra)
             return list
         }
     }

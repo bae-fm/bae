@@ -542,7 +542,7 @@ extension ImportListSlot {
                 queries: handle.queries(asked),
                 onError: { _ in }
             )
-            list.preloadRows(rows: items, extra: extra, groups: nil)
+            list.preloadRows(rows: items, extra: extra)
             current = ShownImportList(
                 handle: handle,
                 list: list,
