@@ -8594,6 +8594,14 @@
    "x": 0,
    "y": 6960
   },
+  "gpui.welcome.reset.open-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset offered after a failed open",
+   "w": 690,
+   "x": 6370,
+   "y": 6960
+  },
   "gpui.welcome.reset.confirm.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -14346,6 +14354,7 @@
   "gpui.welcome.opening.uncounted.dc.html",
   "gpui.welcome.opening.library-locked.dc.html",
   "gpui.welcome.reset.offered.dc.html",
+  "gpui.welcome.reset.open-failed.dc.html",
   "gpui.welcome.reset.confirm.dc.html",
   "gpui.welcome.opening.resetting.dc.html",
   "gpui.welcome.reset.failed.dc.html",

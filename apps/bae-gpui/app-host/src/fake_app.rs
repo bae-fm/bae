@@ -26,9 +26,10 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    point, px, App, AppContext, Context, Decorations, Entity, HeadlessAppContext, InputEvent,
-    Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render, TestAppContext,
-    TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance, WindowHandle, WindowId,
+    point, px, AnyWindowHandle, App, AppContext, Context, Decorations, Entity, HeadlessAppContext,
+    InputEvent, Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render,
+    TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance,
+    WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -39,6 +40,13 @@ type Awaited = Box<dyn Fn(&App) -> usize>;
 
 /// The build that shots and tests say they run.
 const DEVELOPMENT_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
+
+/// Which window a scene that opens one beside the main window draws.
+#[derive(Clone, Copy)]
+enum DrawnWindow {
+    Main,
+    Beside,
+}
 
 /// The reads and the pictures that the app of `window` has asked for and not been
 /// answered.
@@ -438,6 +446,48 @@ impl FakeApp {
         preferences: GpuiAppearance,
         act: impl FnOnce(&mut SceneWindow<'_, GpuiSettingsWindow>) -> gpui::Result<()>,
     ) -> gpui::Result<CapturedShot> {
+        Self::capture_with_settings(
+            renderer,
+            name,
+            board,
+            host,
+            preferences,
+            DrawnWindow::Beside,
+            act,
+        )
+    }
+
+    /// Draws the main window of `fixture`'s computer after `steps` on the Settings window of
+    /// its open library.
+    pub fn capture_main_after_settings(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        fixture: FakeBridgeHost,
+        steps: &[WindowStep],
+    ) -> gpui::Result<CapturedShot> {
+        Self::capture_with_settings(
+            renderer,
+            name,
+            board,
+            Arc::new(fixture),
+            BaeShotLook::SCREEN.preferences(),
+            DrawnWindow::Main,
+            |scene| steps.iter().try_for_each(|step| scene.step(*step)),
+        )
+    }
+
+    /// Opens the Settings window of `host`'s open library, does `act` on it, and draws
+    /// `drawn`.
+    fn capture_with_settings(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        host: Arc<FakeBridgeHost>,
+        preferences: GpuiAppearance,
+        drawn: DrawnWindow,
+        act: impl FnOnce(&mut SceneWindow<'_, GpuiSettingsWindow>) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot> {
         Self::capture_second_window(
             renderer,
             name,
@@ -453,6 +503,7 @@ impl FakeApp {
                 Ok((window, |_: &App| 0))
             },
             act,
+            drawn,
         )
     }
 
@@ -481,6 +532,7 @@ impl FakeApp {
                 Ok((window, |_: &App| 0))
             },
             |scene| steps.iter().try_for_each(|step| scene.step(*step)),
+            DrawnWindow::Beside,
         )
     }
 
@@ -516,11 +568,12 @@ impl FakeApp {
                 Ok((window, move |_: &App| awaited.value()))
             },
             |scene| act(scene, &open),
+            DrawnWindow::Beside,
         )
     }
 
-    /// Draws the window that `open` makes beside the main one of `host`'s computer, after
-    /// `act`. `open` also counts what that window has asked and not been answered.
+    /// Opens with `open` a window beside the main one of `host`'s computer, does `act` on it,
+    /// and draws `drawn`. `open` also counts what its window has asked and not been answered.
     fn capture_second_window<V, U>(
         renderer: &ShotRenderer,
         name: &str,
@@ -532,6 +585,7 @@ impl FakeApp {
             &mut HeadlessAppContext,
         ) -> gpui::Result<(WindowHandle<V>, U)>,
         act: impl FnOnce(&mut SceneWindow<'_, V>) -> gpui::Result<()>,
+        drawn: DrawnWindow,
     ) -> gpui::Result<CapturedShot>
     where
         V: Render + 'static,
@@ -566,14 +620,23 @@ impl FakeApp {
         let main = cx.open_window(board.viewport(), root)?;
         let reads = |cx: &App| unanswered(main, cx);
         settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
+        // A window draws its own caption, at the board's scale. The headless desktop does not
+        // tell a window that resized itself its new size, and a report of its scale does.
+        let report_desktop = |cx: &mut HeadlessAppContext, window: AnyWindowHandle| {
+            cx.simulate_window_decorations_change(
+                window,
+                Decorations::Client { tiling: Tiling::default() },
+            );
+            cx.simulate_window_scale_factor_change(window, look.scale);
+        };
+        // A main window that the picture is of reads the size that the open library gave it.
+        if matches!(drawn, DrawnWindow::Main) {
+            report_desktop(&mut cx, main.into());
+        }
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
         let (window, counted) = open(&app, &mut cx)?;
         let unanswered = move |cx: &App| reads(cx) + counted(cx);
-        cx.simulate_window_decorations_change(
-            window.into(),
-            Decorations::Client { tiling: Tiling::default() },
-        );
-        cx.simulate_window_scale_factor_change(window.into(), look.scale);
+        report_desktop(&mut cx, window.into());
         let result = (|| {
             settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
             // A window's first frame asks for the pictures it shows.
@@ -588,7 +651,18 @@ impl FakeApp {
                 settling: &settling,
                 unanswered: &unanswered,
             })?;
-            ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
+            let drawn = match drawn {
+                DrawnWindow::Main => {
+                    // The main window reads the size that its screen after `act` gave it.
+                    report_desktop(&mut cx, main.into());
+                    settling
+                        .wait_for_shot(&mut cx, None, &unanswered)
+                        .map_err(std::io::Error::other)?;
+                    main.into()
+                }
+                DrawnWindow::Beside => window.into(),
+            };
+            ShotRenderer::capture_settled(&mut cx, drawn, name, board, look)
         })();
         cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
         cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;

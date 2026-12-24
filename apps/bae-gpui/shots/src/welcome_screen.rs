@@ -1,13 +1,14 @@
 use bae_gpui_app_host::{FakeApp, SceneHands};
+use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{BridgeBootstrapState, BridgeBootstrapStatus, BridgeError};
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_fixtures::welcome_screen as fixture;
+use bae_gpui_fixtures::{settings::sync_page, welcome_screen as fixture};
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 34] = [
+pub(super) const SCENES: [Scene<Draw>; 35] = [
     shot("gpui.welcome.libraries", libraries),
     shot("gpui.welcome.libraries.none", none),
     shot("gpui.welcome.libraries.unreadable", unreadable),
@@ -33,7 +34,8 @@ pub(super) const SCENES: [Scene<Draw>; 34] = [
     shot("gpui.welcome.remove.removing", removing),
     shot("gpui.welcome.remove.failed", remove_failed),
     shot("gpui.welcome.delete-never-synced", delete_never_synced),
-    shot("gpui.welcome.reset.offered", reset_offered),
+    shot("gpui.welcome.reset.offered", reset_after_sync_stopped),
+    shot("gpui.welcome.reset.open-failed", reset_after_failed_open),
     shot("gpui.welcome.reset.confirm", reset_confirm),
     shot("gpui.welcome.reset.failed", reset_failed),
     shot("gpui.welcome.reset.sign-in-refused", reset_sign_in_refused),
@@ -233,7 +235,25 @@ fn offer_reset(hands: &mut SceneHands<'_>) -> gpui::Result<()> {
     hands.press("Reset from cloud…")
 }
 
-fn reset_offered(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+/// The reset screen in the main window, after the Sync page's fix in Settings.
+fn reset_after_sync_stopped(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    let steps = [
+        WindowStep::Click("Library"),
+        WindowStep::Click("Sync"),
+        WindowStep::Click("Reset from cloud…"),
+    ];
+    FakeApp::capture_main_after_settings(r, name, board, sync_page::replaced(), &steps)
+}
+
+fn reset_after_failed_open(
+    r: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
     after(r, name, board, fixture::resettable(), offer_reset)
 }
 
