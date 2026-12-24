@@ -379,7 +379,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -395,7 +394,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_linux": [
@@ -411,7 +409,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_windows": [
@@ -425,7 +422,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-util:bae-util",
@@ -440,7 +436,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -456,7 +451,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:windows": [
@@ -470,7 +464,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:windows_baeium": [
             "//core/bae-util:bae-util",
@@ -483,7 +476,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_release": [
             "//core/bae-util:bae-util",
@@ -496,7 +488,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//core/bae-util:bae-util",
@@ -509,7 +500,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//core/bae-util:bae-util",
@@ -522,7 +512,6 @@ rust_library(
             "@crates_motion//:time-0.3.55",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-util-0.7.18",
-            "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//core/bae-util:bae-util",
@@ -535,7 +524,6 @@ rust_library(
             "@crates_motion//:time-0.3.55",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-util-0.7.18",
-            "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
             "//core/bae-util:bae-util",
@@ -548,7 +536,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_opt": [
             "//core/bae-util:bae-util",
@@ -561,7 +548,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_release": [
             "//core/bae-util:bae-util",
@@ -574,7 +560,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_baeium_release": [
             "//core/bae-util:bae-util",
@@ -587,7 +572,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_release_exports": [
             "//core/bae-util:bae-util",
@@ -600,7 +584,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_baeium_release_exports": [
             "//core/bae-util:bae-util",
@@ -613,7 +596,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:ios": [
             "//core/bae-util:bae-util",
@@ -626,7 +608,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:ios_opt": [
             "//core/bae-util:bae-util",
@@ -639,7 +620,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android": [
             "//core/bae-util:bae-util",
@@ -652,7 +632,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android_opt": [
             "//core/bae-util:bae-util",
@@ -665,7 +644,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:android_baeium_opt": [
             "//core/bae-util:bae-util",
@@ -678,7 +656,6 @@ rust_library(
             "@crates_bridge//:time-0.3.55",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-util-0.7.18",
-            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:phone_host": [
             "//core/bae-util:bae-util",
@@ -691,7 +668,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:phone_host_linux": [
             "//core/bae-util:bae-util",
@@ -704,7 +680,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//core/bae-util:bae-util",
@@ -719,7 +694,6 @@ rust_library(
             "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-util-0.7.18",
-            "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],
         "//conditions:default": [],

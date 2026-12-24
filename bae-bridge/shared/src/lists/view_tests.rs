@@ -86,7 +86,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
             () = std::future::ready(()) => false,
         }
     }
-    let changes = UndeliveredChanges::new();
+    let changes = UndeliveredChanges::new(coven::task::HeardBugs::shared());
     let screen = changes.read(None);
     screen.hand_to_app_as("TestListSubscription");
     // Two answers of the view's reads, each on its way to the screen.

@@ -28,8 +28,9 @@ fn preview_source(buffer: SharedSparseBuffer) -> PreviewSource {
 async fn preview_play_rejects_unprobeable_file() {
     let temp_dir = TestFolder::new();
     let path = temp_dir.write("not-audio.bin", b"not audio");
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -56,8 +57,9 @@ async fn preview_play_rejects_unprobeable_file() {
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn switching_previews_keeps_the_main_player_resume() {
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -95,8 +97,9 @@ async fn preview_plays_only_the_requested_sample_window() {
     let target =
         PreviewTarget::sample_range(path.clone(), 10 * sample_rate, Some(11 * sample_rate));
 
-    let (progress_tx, mut progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, mut progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, mut command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -164,8 +167,9 @@ async fn preview_seek_is_relative_to_the_requested_sample_window() {
     let sample_rate = u64::from(probe.sample_rate.get());
     let target =
         PreviewTarget::sample_range(path.clone(), 10 * sample_rate, Some(11 * sample_rate));
-    let (progress_tx, mut progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, mut progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -240,8 +244,9 @@ async fn a_preview_asked_to_pause_twice_stays_paused() {
     let probe = bae_audio::test_probe::probe_file(&path).expect("probe fixture");
     let sample_rate = u64::from(probe.sample_rate.get());
     let target = PreviewTarget::sample_range(path, 10 * sample_rate, Some(11 * sample_rate));
-    let (progress_tx, mut progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, mut progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -330,8 +335,9 @@ async fn an_invalidated_preview_starts_again_where_it_got_to() {
     let sample_rate = u64::from(probe.sample_rate.get());
     let target =
         PreviewTarget::sample_range(path.clone(), 10 * sample_rate, Some(11 * sample_rate));
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -403,8 +409,9 @@ async fn an_invalidated_preview_starts_again_where_it_got_to() {
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn failed_preview_stream_start_leaves_no_active_preview() {
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -424,8 +431,9 @@ async fn failed_preview_stream_start_leaves_no_active_preview() {
     assert!(player.active.is_none());
     assert!(buffer.is_cancelled());
 
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -451,8 +459,9 @@ async fn failed_preview_stream_start_leaves_no_active_preview() {
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn preview_listener_maps_completion_to_preview_completed() {
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, mut command_rx) = OwnCommands::channel();
     let player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -494,8 +503,9 @@ async fn preview_listener_maps_completion_to_preview_completed() {
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn preview_listener_ends_a_preview_whose_output_failed() {
-    let (progress_tx, mut progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, mut progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, mut command_rx) = OwnCommands::channel();
     let (mut audio_tx, audio_rx) =
         audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
@@ -537,8 +547,9 @@ async fn preview_listener_ends_a_preview_whose_output_failed() {
 #[tokio::test]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 async fn failed_preview_seek_surfaces_idle() {
-    let (progress_tx, mut progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, mut progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, mut command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -641,8 +652,9 @@ async fn ending_a_preview_closes_its_file() {
     let fixture = bae_audio::test_fixtures::cue_flac_dir();
     let first = dir.copy_fixture(fixture.join("Test Album.flac"), "first.flac");
     let second = dir.copy_fixture(fixture.join("Test Album.flac"), "second.flac");
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
@@ -694,8 +706,9 @@ async fn ending_a_preview_closes_its_file() {
 async fn a_preview_waits_for_a_place_then_plays() {
     let budget = coven::FileBudget::new(std::num::NonZeroUsize::MIN);
     let watch = budget.watch();
-    let (progress_tx, _progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, _progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let (command_tx, _command_rx) = OwnCommands::channel();
     let mut player = PreviewPlayer::new(
         tokio::runtime::Handle::current(),

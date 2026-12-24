@@ -202,7 +202,7 @@ async fn a_save_waits_for_two_runs_at_most_under_continuous_commits() {
 /// the last value while the app has yet to ask past it.
 #[tokio::test]
 async fn a_run_with_an_equal_result_leaves_its_saves_with_the_last_value() {
-    let changes = UndeliveredChanges::new();
+    let changes = UndeliveredChanges::new(coven::task::HeardBugs::shared());
     let read = changes.read(None);
     read.hand_to_app_as("notes");
     let marked = Arc::new(AtomicBool::new(false));
@@ -225,6 +225,23 @@ async fn a_run_with_an_equal_result_leaves_its_saves_with_the_last_value() {
     let mut save = marked_save();
     assert!(read.begin_run().finish(false).is_none());
     assert!(returned(&mut save).await, "the app has asked past the last value");
+}
+
+#[tokio::test]
+async fn a_read_given_to_two_screen_reads_is_reported_as_a_bug() {
+    let heard = coven::task::HeardBugs::shared();
+    let read = UndeliveredChanges::new(heard.clone()).read(None);
+
+    read.hand_to_app_as("NotesListSubscription");
+    read.hand_to_app_as("TopicsListSubscription");
+
+    let bugs: Vec<String> = heard.take().into_iter().map(|bug| bug.message).collect();
+    assert_eq!(
+        bugs,
+        [
+            r#"one live read was given to two screen reads, Some("NotesListSubscription") and Some("TopicsListSubscription")"#
+        ]
+    );
 }
 
 #[tokio::test]

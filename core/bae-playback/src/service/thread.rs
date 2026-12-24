@@ -71,7 +71,7 @@ impl OwnCommands {
     #[cfg(test)]
     pub(crate) fn channel() -> (Self, tokio_mpsc::UnboundedReceiver<PlaybackMessage>) {
         let (channel, messages) = tokio_mpsc::unbounded_channel();
-        (Self::first(channel, UndeliveredChanges::new()), messages)
+        (Self::first(channel, UndeliveredChanges::new(coven::task::HeardBugs::shared())), messages)
     }
 
     fn of_the_next_service(&self) -> Self {

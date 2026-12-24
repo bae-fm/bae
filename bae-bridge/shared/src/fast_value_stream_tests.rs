@@ -308,7 +308,8 @@ fn a_cancelled_stream_holds_nothing_and_takes_no_write() {
 #[test]
 fn what_a_stream_holds_is_core_s_work_only_while_the_host_pulls_it() {
     paused_clock().block_on(async {
-        let undelivered = bae_store::live_query::UndeliveredChanges::new();
+        let undelivered =
+            bae_store::live_query::UndeliveredChanges::new(coven::task::HeardBugs::shared());
         let read = undelivered.read(None);
         read.hand_to_app();
         let values = StreamValues::counted_in(Some(read.clone()));
@@ -333,7 +334,8 @@ fn what_a_stream_holds_is_core_s_work_only_while_the_host_pulls_it() {
 #[test]
 fn what_a_read_wrote_counts_until_the_host_pulls_again() {
     paused_clock().block_on(async {
-        let undelivered = bae_store::live_query::UndeliveredChanges::new();
+        let undelivered =
+            bae_store::live_query::UndeliveredChanges::new(coven::task::HeardBugs::shared());
         let read = async || {
             let mut query = bae_store::live_results::LiveResults::new(
                 AnswersOnce(Some(1)),

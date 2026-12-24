@@ -270,8 +270,9 @@ pub(super) fn playback_service_and_commands_over(
     crate::progress::ProgressReceiver,
 ) {
     let (command_tx, command_rx) = OwnCommands::channel();
-    let (progress_tx, progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let preview = PreviewPlayer::new(
         tokio::runtime::Handle::current(),
         progress_tx.clone(),

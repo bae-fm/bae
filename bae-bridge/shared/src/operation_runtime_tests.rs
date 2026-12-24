@@ -80,7 +80,7 @@ fn run_constructs_and_polls_on_the_owned_runtime() {
 fn a_call_counts_until_it_returns() {
     let owned = owned_runtime();
     owned.block_on(async {
-        let changes = UndeliveredChanges::new();
+        let changes = UndeliveredChanges::new(coven::task::HeardBugs::shared());
         let operations = OperationRuntime::new(owned.handle().clone(), Diagnostics::noop())
             .with_changes(changes.clone());
         let (finish, finished) = oneshot::channel::<()>();
@@ -264,7 +264,7 @@ fn a_save_that_waits_long_logs_the_read_it_waits_for() {
         .expect("build a paused runtime");
     let logs = bae_util::test_logs::capture_warn_logs(|| {
         runtime.block_on(async {
-            let changes = UndeliveredChanges::new();
+            let changes = UndeliveredChanges::new(coven::task::HeardBugs::shared());
             let mut results = LiveResults::new(
                 AnswersOnce(Some(1)),
                 coven::task::HeardBugs::shared(),

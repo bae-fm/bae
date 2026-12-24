@@ -10,6 +10,7 @@
 //! dropped: with its part, or with its read.
 
 use super::counting::{self, ScreenPull};
+use coven::task::{Bug, BugSinkRef};
 use std::convert::Infallible;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use tokio::sync::mpsc;
@@ -34,6 +35,8 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 pub struct UndeliveredChanges {
     tally: counting::Tally,
     screens: Arc<Mutex<Screens>>,
+    /// Where a bug in how a read is given to the screens goes.
+    bugs: BugSinkRef,
 }
 
 #[derive(Default)]
@@ -49,10 +52,10 @@ struct Screens {
 
 impl UndeliveredChanges {
     /// No changes, for a store to own and hand to each
-    /// [`LiveResults`](super::LiveResults) over its queries.
-    #[expect(clippy::new_without_default, reason = "a store makes its own on purpose")]
-    pub fn new() -> Self {
-        Self { tally: counting::Tally::new(), screens: Arc::default() }
+    /// [`LiveResults`](super::LiveResults) over its queries, reporting a
+    /// bug to `bugs`, the app's crash reporter.
+    pub fn new(bugs: BugSinkRef) -> Self {
+        Self { tally: counting::Tally::new(), screens: Arc::default(), bugs }
     }
 
     /// One change of core's own, on its way from now until the part drops.
@@ -67,6 +70,7 @@ impl UndeliveredChanges {
         ReadDelivery(Arc::new(Read {
             tally: self.tally.read(waits),
             screens: Arc::clone(&self.screens),
+            bugs: Arc::clone(&self.bugs),
             delivering: Mutex::new(Delivering {
                 marked: None,
                 screen: None,
@@ -205,6 +209,7 @@ impl UndeliveredChanges {
 struct Read {
     tally: counting::ReadTally,
     screens: Arc<Mutex<Screens>>,
+    bugs: BugSinkRef,
     delivering: Mutex<Delivering>,
 }
 
@@ -334,11 +339,16 @@ impl ReadDelivery {
         {
             let mut delivering = locked(&self.0.delivering);
             if let Some(first) = &delivering.screen {
-                tracing::error!(
-                    first = ?first.name(),
-                    second = ?screen.name(),
-                    "one live read was given to two screen reads"
+                let bug = Bug::new(
+                    "give a live read to a screen read",
+                    format!(
+                        "one live read was given to two screen reads, {:?} and {:?}",
+                        first.name(),
+                        screen.name()
+                    ),
                 );
+                drop(delivering);
+                coven::task::report(self.0.bugs.as_ref(), &bug);
                 return;
             }
             delivering.screen = Some(screen);

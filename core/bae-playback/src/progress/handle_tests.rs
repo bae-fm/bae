@@ -27,8 +27,9 @@ async fn started_reporting(
     let db =
         bae_store::Store::new_test(crate::TEST_SCHEMA, tmp.path(), Arc::new(coven::SystemClock))
             .await;
-    let (progress_tx, progress_rx) =
-        crate::progress::progress_channel(bae_store::live_results::UndeliveredChanges::new());
+    let (progress_tx, progress_rx) = crate::progress::progress_channel(
+        bae_store::live_results::UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     let handle = PlaybackProgressHandle::new(
         progress_rx,
         tokio::runtime::Handle::current(),

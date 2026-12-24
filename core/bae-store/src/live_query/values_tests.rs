@@ -40,7 +40,7 @@ async fn a_runs_bug_is_reported_once_and_a_repeat_is_only_shown() {
         ),
         CancellationToken::new(),
         heard.clone(),
-        UndeliveredChanges::new(),
+        UndeliveredChanges::new(coven::task::HeardBugs::shared()),
     );
 
     assert!(matches!(values.next().await, Err(LiveQueryError::Query(_))));

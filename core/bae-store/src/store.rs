@@ -74,7 +74,7 @@ impl Store {
     pub fn new(handle: CovenHandle, clock: ClockRef, bugs: BugSinkRef) -> Self {
         Store {
             inner: Arc::new(StoreInner {
-                undelivered: crate::live_results::UndeliveredChanges::new(),
+                undelivered: crate::live_results::UndeliveredChanges::new(bugs.clone()),
                 handle,
                 clock,
                 bugs,
@@ -95,7 +95,7 @@ impl Store {
     ) -> Self {
         Store {
             inner: Arc::new(StoreInner {
-                undelivered: crate::live_results::UndeliveredChanges::new(),
+                undelivered: crate::live_results::UndeliveredChanges::new(bugs.clone()),
                 handle,
                 clock: sources.clock().clone(),
                 bugs,

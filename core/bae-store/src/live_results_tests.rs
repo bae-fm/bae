@@ -59,7 +59,7 @@ async fn it_returns_each_result_then_none_once_the_query_ends() {
     let mut results = LiveResults::new(
         Answers::of(&[1, 2]),
         coven::task::HeardBugs::shared(),
-        UndeliveredChanges::new(),
+        UndeliveredChanges::new(coven::task::HeardBugs::shared()),
     );
     assert_eq!(results.next().await, Some(1));
     assert_eq!(results.next().await, Some(2));
@@ -73,8 +73,11 @@ async fn a_result_whose_reader_stopped_waiting_goes_to_the_next_read() {
     let (started, run_started) = tokio::sync::oneshot::channel();
     let (opens, open) = std::sync::mpsc::channel();
     let query = Answers { gate: Some(Gate { started, open }), ..Answers::of(&[1, 2]) };
-    let mut results =
-        LiveResults::new(query, coven::task::HeardBugs::shared(), UndeliveredChanges::new());
+    let mut results = LiveResults::new(
+        query,
+        coven::task::HeardBugs::shared(),
+        UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     tokio::select! {
         _ = results.next() => panic!("the run waits for its gate"),
         started = run_started => started.expect("the run starts"),
@@ -93,7 +96,7 @@ async fn a_run_counts_until_a_reader_takes_its_result() {
     let (started, run_started) = tokio::sync::oneshot::channel();
     let (opens, open) = std::sync::mpsc::channel();
     let query = Answers { gate: Some(Gate { started, open }), ..Answers::of(&[1, 2]) };
-    let undelivered = UndeliveredChanges::new();
+    let undelivered = UndeliveredChanges::new(coven::task::HeardBugs::shared());
     let mut results =
         LiveResults::new(query, coven::task::HeardBugs::shared(), undelivered.clone());
     assert_eq!(undelivered.count(), 1, "the first value counts from creation");
@@ -149,7 +152,11 @@ impl CovenLiveQuery for Panics {
 #[tokio::test]
 async fn a_run_that_panics_ends_the_query() {
     let heard = coven::task::HeardBugs::shared();
-    let mut results = LiveResults::new(Panics, heard.clone(), UndeliveredChanges::new());
+    let mut results = LiveResults::new(
+        Panics,
+        heard.clone(),
+        UndeliveredChanges::new(coven::task::HeardBugs::shared()),
+    );
     assert_eq!(results.next().await, None);
     assert_eq!(heard.take().len(), 1);
     assert_eq!(results.next().await, None);

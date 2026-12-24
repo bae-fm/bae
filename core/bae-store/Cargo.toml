@@ -31,8 +31,6 @@ rusqlite = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
-# The log of a live read that two screen reads claim.
-tracing = { workspace = true }
 # The cancellation that ends a live query with the library.
 tokio-util = { workspace = true }
 time = { workspace = true }
