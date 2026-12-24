@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeCodeMetadata, BridgeError, BridgeErrorCategory, BridgeInviteInfo, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
+use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::welcome_screen::downloading;
 use bae_gpui_services::scanner_camera::{CameraFailure, CameraFrame};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -283,6 +285,30 @@ async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
     assert!(has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_changed_restore_count_draws_the_bar_once(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.host.line.hold("restore_from_code");
+    answer_with_library(&mut app);
+    type_code(&mut app, RESTORE);
+    press(&mut app, "welcome-code-continue");
+    app.host.bootstrap.step(downloading(30));
+    app.settle().unwrap();
+    let counts = app.counted(WorkBudget::discrete("Show the next restore count"), |app| {
+        app.host.bootstrap.step(downloading(50))
+    });
+    let bar = std::any::type_name::<GpuiProgressTrack>();
+    let drawn: usize = counts
+        .values()
+        .filter_map(|work| work.renders.get(bar))
+        .flat_map(|instances| instances.values())
+        .sum();
+    assert_eq!(drawn, 1);
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
     app.finish();
 }
 
