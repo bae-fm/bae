@@ -414,7 +414,10 @@ async fn an_import_pressed_while_the_shown_folder_is_read_again_runs(_cx: &mut T
     stage.type_text("2");
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
 
-    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    let again = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    stage.answer_all_but_left_out(again);
+    let swapped = WorkBudget::discrete("The last read answers while the import waits");
+    stage.window.app.counted(swapped, |_| stage.candidates.left_out.answer(FIRST.to_vec(), None));
     store_the_field(&mut stage);
 
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
