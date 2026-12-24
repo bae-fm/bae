@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGrouping, KeyedDetailQuery, KeyedDetailReader, Library, LibraryCalls,
-    LibrarySessionHandle, PaginatedList,
+    LibrarySessionHandle, ListReadFailed, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, SubscriptionEnd, UnansweredCount};
 use bae_gpui_services::{
@@ -383,22 +383,22 @@ impl LibraryBrowseSession {
         operation: &'static str,
         cx: &mut Context<Self>,
     ) {
-        let mut shown = None;
+        // A failed first read leaves the list no rows, and the list keeps the error for the
+        // view that shows it in their place, so the session only logs it. A later failure
+        // also shows in the window's alert.
+        let mut logged = None;
         cx.observe(list, move |session, list, cx| {
-            let list = list.read(cx);
-            // A failed first read leaves the list no rows, and the list keeps the error for the
-            // view that shows it in their place, so the session only logs it. A later failure
-            // also shows in the window's alert.
-            let first = list.initial_error().is_some();
-            let failure = list.initial_error().or(list.read_error()).cloned();
-            if failure != shown {
-                match &failure {
-                    Some(error) if first => (session.log)(operation, error),
-                    Some(error) => (session.report)(operation, error, cx),
-                    None => {}
+            let failure = list.read(cx).initial_error().cloned();
+            if failure != logged {
+                if let Some(error) = &failure {
+                    (session.log)(operation, error);
                 }
-                shown = failure;
+                logged = failure;
             }
+        })
+        .detach();
+        cx.subscribe(list, move |session, _, failure: &ListReadFailed, cx| {
+            (session.report)(operation, &failure.0, cx)
         })
         .detach();
     }

@@ -316,5 +316,25 @@ fn failed_album_list_read_is_shown(cx: &mut TestAppContext) {
     browse.listing.change(|_| BridgeAlbumsListRows::Artists { rows: Vec::new() }, Vec::new());
     browse.settle(cx);
 
-    assert_eq!(browse.reports.take(), ["Read the album list"]);
+    // Core refuses the count's read and the window's.
+    assert_eq!(browse.reports.take(), ["Read the album list"; 2]);
+}
+
+#[gpui::test]
+fn album_list_read_that_fails_again_is_shown_again(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a"], cx);
+    browse.session().update(cx, |session, cx| session.start(cx));
+    browse.settle(cx);
+    // Core answers the album list with another list's rows, which the read refuses.
+    browse.listing.change(|_| BridgeAlbumsListRows::Artists { rows: Vec::new() }, Vec::new());
+    browse.settle(cx);
+    browse.listing.change(rows(&["album-a"]), Vec::new());
+    browse.settle(cx);
+    browse.reports.take();
+
+    browse.listing.change(|_| BridgeAlbumsListRows::Artists { rows: Vec::new() }, Vec::new());
+    browse.settle(cx);
+
+    // Core refuses the count's read and the window's, as it did the first time.
+    assert_eq!(browse.reports.take(), ["Read the album list"; 2]);
 }

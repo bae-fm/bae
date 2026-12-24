@@ -218,16 +218,51 @@ async fn retries_a_list_whose_first_read_failed(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+fn count_failure() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::Internal, "no count".to_owned())
+}
+
 #[gpui::test]
 async fn a_later_read_that_fails_is_reported_and_keeps_the_rows(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
-    let failure = BridgeError::diagnostic(BridgeErrorCategory::Internal, "no count".to_owned());
-    *stage.storage.count_failure.lock().unwrap() = Some(failure);
+    *stage.storage.count_failure.lock().unwrap() = Some(count_failure());
 
     ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
 
     assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    assert!(stage.window.input.alert_message().is_some());
     assert_eq!(stage.errors.take().len(), 1);
+    stage.finish();
+}
+
+/// The library changes, and the list's count read answers again with `failure`.
+fn change(stage: &mut WindowStage, failure: Option<BridgeError>) {
+    let storage = stage.storage.clone();
+    let budget = WorkBudget::discrete("A write to the library")
+        .allow_draws(3, "The list's answers, the alert and its picture");
+    stage.window.counted(budget, |input| {
+        *storage.count_failure.lock().unwrap() = failure;
+        storage.list_changed();
+        input.visual.run_until_parked();
+    });
+}
+
+#[gpui::test]
+async fn a_live_read_that_fails_again_is_reported_again(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::open().await;
+    stage.window.input.activate_accessibility();
+    change(&mut stage, Some(count_failure()));
+    assert!(stage.window.input.alert_message().is_some());
+    stage.window.input("Close the alert", |input| input.click("alert-answer-0"));
+    change(&mut stage, None);
+    assert!(stage.window.input.alert_message().is_none());
+
+    change(&mut stage, Some(count_failure()));
+
+    assert!(stage.window.input.alert_message().is_some());
+    assert_eq!(stage.errors.take().len(), 2);
     stage.finish();
 }
 

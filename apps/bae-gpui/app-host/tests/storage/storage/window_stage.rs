@@ -22,8 +22,11 @@ use bae_gpui_fake_core::{
     FakeStorage, FakeStream,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
-    settings_navigation::SettingsNavigation, ui_store::UiStore,
+    app_error_alert::AppErrorAlert,
+    desktop_services::DesktopServices,
+    output_store::OutputStore,
+    settings_navigation::SettingsNavigation,
+    ui_store::{show_error, UiStore},
 };
 use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
@@ -96,7 +99,7 @@ pub(super) struct WindowStage {
     pub inspecting: bool,
     /// The releases' upload progress that core pushes.
     pub uploads: Arc<FakeStream<BridgeTransfersFastValueChange>>,
-    /// The failures the store reported for its window to show.
+    /// The failures the store reported, which the window's alert shows.
     pub errors: Rc<RefCell<Vec<BridgeError>>>,
     _feeds: Box<dyn std::any::Any>,
     /// Where the window keeps its columns, deleted with the test.
@@ -190,10 +193,23 @@ impl WindowStage {
             .cx
             .update(|cx| {
                 view.update(cx, |view, window, cx| {
-                    let manager = cx.new(|_| {
+                    let ui = cx.new(|cx| UiStore::new(alerted, cx));
+                    let manager = cx.new(|cx| {
                         let reads = reads.manager_reads();
+                        let (ui, strings) = (ui.clone(), cx.new(|_| english()));
+                        let shown_in = window.window_handle().window_id();
+                        let failed = cx.to_async();
                         StorageManagerStore::new(reads, count.clone(), move |error| {
-                            reported.borrow_mut().push(error)
+                            reported.borrow_mut().push(error.clone());
+                            let (ui, strings) = (ui.clone(), strings.clone());
+                            // The store hands on a failure while it is being updated.
+                            failed
+                                .spawn(async move |cx| {
+                                    cx.update(|cx| {
+                                        show_error(&ui, &strings, shown_in, &error, None, cx)
+                                    })
+                                })
+                                .detach();
                         })
                     });
                     manager.update(cx, |manager, cx| manager.select(selected, cx));
@@ -211,7 +227,7 @@ impl WindowStage {
                         outbox,
                         download_store: cx.new(|_| DownloadStore::default()),
                         output_store: cx.new(|_| OutputStore::default()),
-                        ui: cx.new(|cx| UiStore::new(alerted, cx)),
+                        ui,
                         settings: cx.new(|_| SettingsNavigation::default()),
                         open_settings: Rc::new(|_, _| {}),
                         choose_folder,

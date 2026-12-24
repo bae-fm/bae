@@ -36,6 +36,8 @@ struct Reads {
 pub struct FakeStorage {
     line: OwedAnswers,
     reads: Arc<Mutex<Reads>>,
+    /// The list's open reads, which answer again after each change.
+    list_changes: Changes,
     pub rows: Vec<BridgeStorageRow>,
     pub total_size: u64,
     pub upload_queue: Option<BridgeUploadQueueRun>,
@@ -111,6 +113,7 @@ impl FakeStorage {
         Self {
             line,
             reads: Arc::default(),
+            list_changes: Changes::default(),
             rows: Vec::new(),
             total_size: 0,
             upload_queue: None,
@@ -133,6 +136,11 @@ impl FakeStorage {
             stock(&mut storage);
         }
         storage
+    }
+
+    /// The library changed: the list's open reads answer again.
+    pub fn list_changed(&self) {
+        self.list_changes.changed();
     }
 
     pub fn selection_read(&self) -> Arc<PullQueue<BridgeStorageSelection>> {
@@ -189,7 +197,7 @@ impl FakeStorage {
                 let failure = list.count_failure.clone();
                 live_list_reads(
                     &list.line,
-                    &Changes::default(),
+                    &list.list_changes,
                     "storage_list",
                     key,
                     move || Ok(rows.clone()),

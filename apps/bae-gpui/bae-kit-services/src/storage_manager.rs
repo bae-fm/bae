@@ -13,7 +13,7 @@ use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
 
 use crate::{
     answer_command, list_answers, BridgeListQueries, CommandAnswer, LibraryListCount, ListAnchor,
-    PaginatedList,
+    ListReadFailed, PaginatedList,
 };
 
 type StorageList = PaginatedList<BridgeStorageRow, String, BridgeTransfersListCountExtra>;
@@ -185,7 +185,11 @@ impl StorageManagerStore {
                 list.open(cx);
                 list
             });
-            follow_failures(&list, self.on_error.clone(), cx);
+            // A failed first read shows in the list's place; each later one is reported.
+            cx.subscribe(&list, |store, _, failure: &ListReadFailed, _| {
+                (store.on_error)(failure.0.clone())
+            })
+            .detach();
             self.list = Some(list);
         }
         self.request = Some(request.clone());
@@ -463,25 +467,6 @@ impl StorageManagerStore {
             })
         });
     }
-}
-
-/// Report each new failure of a read after the list's first, whose rows stay.
-fn follow_failures(
-    list: &Entity<StorageList>,
-    on_error: Rc<dyn Fn(BridgeError)>,
-    cx: &mut Context<StorageManagerStore>,
-) {
-    let mut shown = None;
-    cx.observe(list, move |_, list, cx| {
-        let failure = list.read(cx).read_error().cloned();
-        if failure != shown {
-            if let Some(error) = &failure {
-                on_error(error.clone());
-            }
-            shown = failure;
-        }
-    })
-    .detach();
 }
 
 fn open_queue<V: PartialEq + 'static>(
