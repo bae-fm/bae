@@ -35,7 +35,7 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case pickCoverWhileAnEarlierPickSaves
     /// Save shows the stale-release error and keeps the edited form open.
     case refuseStaleReleaseSave
-    /// Save while core refuses the track title typed before the year.
+    /// Save while core refuses the second of two typed track titles.
     case refuseSaveOverRefusedTrackTitle
     /// The album pop-up files the release under a new album after Save.
     case pickNewAlbumForRelease
