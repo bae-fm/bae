@@ -135,6 +135,21 @@ async fn changing_a_role_goes_on_after_the_pane_closes(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn removing_on_the_question_removes_after_the_pane_closes(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open_ben(people::library()).await;
+    settings.click("person-remove");
+    settings.app.select_settings_page(SettingsPage::Playback);
+    settings.settle();
+
+    let budget = WorkBudget::discrete("removing_on_the_question_removes_after_the_pane_closes")
+        .allow_draws(4, "the press, the release, the alert closing and the people");
+    settings.interaction(budget, |window| window.click("alert-answer-0"));
+
+    assert_eq!(settings.calls("remove_member"), [people::BEN]);
+    settings.finish();
+}
+
+#[gpui::test]
 async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
     let mut settings = SettingsPeople::open(library_with_picture()).await;
     settings.app.host.line.hold("set_avatar");

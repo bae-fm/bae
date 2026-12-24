@@ -446,7 +446,10 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             message = format!("{message}\n\n{forget}");
         }
         let remove = text!(strings, Localizable, "Remove").into_owned().into();
+        // The question stays when the page closes under it, so its answer needs no page.
         let page = cx.weak_entity();
+        let change = self.page_change(window, cx);
+        let library = self.library.clone();
         let member_id = person.membership.id.clone();
         let request = AlertRequest::confirmation(
             title,
@@ -455,20 +458,13 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             AlertButtonRole::Destructive,
             strings,
             Rc::new(move |window, cx| {
-                let member_id = member_id.clone();
-                // A released page has closed.
-                drop(page.update(cx, |page, cx| page.remove_member(member_id, window, cx)));
+                let call = library.sync().remove_member(member_id.clone());
+                // A closed page has no person's page to go back from.
+                drop(page.update(cx, |page, cx| page.close_subpage(window, cx)));
+                change.run("Remove a person", removal_failed, call, |(), _| (), cx);
             }),
         );
         self.parts.presentations.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-    }
-
-    /// Removes a person, and goes back from their page.
-    fn remove_member(&mut self, member_id: String, window: &mut Window, cx: &mut Context<Self>) {
-        let call = self.library.sync().remove_member(member_id);
-        let change = self.page_change(window, cx);
-        self.close_subpage(window, cx);
-        change.run("Remove a person", removal_failed, call, |(), _| (), cx);
     }
 
     /// A button of one of the rows, which runs `press` on the page.
