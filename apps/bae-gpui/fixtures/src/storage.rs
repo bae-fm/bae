@@ -501,26 +501,23 @@ impl StorageBoard {
 
     /// A release in every state a row names.
     pub fn every_row_state() -> Self {
-        let mut releases = RELEASES.to_vec();
-        let mut set = |title: &str, at| {
-            let release = releases.iter_mut().find(|release| release.title == title);
-            release.expect("the board lists the release").at = at;
-        };
-        set("Blue Room Sessions", At::MoveQueued);
-        set("Glass Harbor", At::PinFailed);
-        set("Long Weekend", At::MoveToDeviceFailed);
-        set("Low Tide Hours", At::MoveQueued);
-        set("Northbound", At::MoveFailed);
-        set("Paper Lanterns", At::PinQueued);
-        set("Small Hours", At::UploadBlocked);
-        set("Winter Kitchen", At::Cloud);
-        releases
+        let mut board = Self::releases();
+        board.release("Blue Room Sessions").at = At::MoveQueued;
+        board.release("Glass Harbor").at = At::PinFailed;
+        board.release("Long Weekend").at = At::MoveToDeviceFailed;
+        board.release("Low Tide Hours").at = At::MoveQueued;
+        board.release("Northbound").at = At::MoveFailed;
+        board.release("Paper Lanterns").at = At::PinQueued;
+        board.release("Small Hours").at = At::UploadBlocked;
+        board.release("Winter Kitchen").at = At::Cloud;
+        board
+            .releases
             .insert(5, listed("Harbor Bells", "Odile Fen", CD, At::UploadQueued, 10, 342, (11, 2)));
-        releases.insert(
+        board.releases.insert(
             9,
             listed("Midnight Circuit", "Tomas Brell", CD, At::PinQueued, 11, 398, (9, 14)),
         );
-        Self::of(&releases)
+        board
     }
 
     /// The releases where `title` stands at `at`.
