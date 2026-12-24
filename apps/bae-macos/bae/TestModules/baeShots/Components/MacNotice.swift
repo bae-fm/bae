@@ -161,17 +161,29 @@ extension ShotScene {
             )
         },
         notice(
-            "mac.component.notice.danger-centred-with-a-subtitle-and-cancel",
+            "mac.component.notice.danger-centred-with-a-subtitle",
             height: 150
         ) {
             MacNotice(
-                title: "Could not reset from cloud",
+                title: "Could not read your library",
                 advice: "Signed out of Dropbox",
                 error: DisplayError(
-                    line: "Signed out of Dropbox",
-                    detail: "Dropbox refused the sign-in"
+                    line: "Could not read your library",
+                    detail: "database error"
                 ),
-                action: ErrorAction("Sign in again…", perform: {}),
+                look: .centered,
+                action: ErrorAction(perform: {})
+            )
+        },
+        notice("mac.component.notice.danger-centred-with-cancel", height: 130) {
+            MacNotice(
+                title: "Could not read your library",
+                advice: nil,
+                error: DisplayError(
+                    line: "Could not read your library",
+                    detail: "database error"
+                ),
+                action: ErrorAction(perform: {}),
                 leave: ErrorAction("Cancel", perform: {})
             )
         },
