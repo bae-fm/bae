@@ -10542,6 +10542,10 @@ welcome creates a library or reads its libraries and restore codes.
 A hosted test on the fake core (§11.8) waits for the fake to send its owed
 answers and for the app to take them. The app's pending first reads and
 picture loads must be waiting in the fake before the wait sends another answer.
+Each read that the fake owes an answer must be waiting in the fake too. The
+fake counts that answer from the moment it owes it until the read pulls it, so
+the app has not settled while the read is on its way to the fake. The count
+covers a setup's states, which BaeKit does not count.
 When a Mac or iPhone test opens or switches libraries on the fake core,
 the test delivers answers while the app finds, opens or closes a library.
 The test waits until the next screen replaces the loading screen. Mac tests

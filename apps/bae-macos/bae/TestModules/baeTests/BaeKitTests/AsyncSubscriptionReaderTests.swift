@@ -22,6 +22,7 @@ struct AsyncSubscriptionReaderTests {
         let values = PullQueue<String>(
             line: line,
             arguments: .nothing,
+            registered: false,
             owesFirstAnswer: true
         )
         values.deliver("first")
@@ -30,7 +31,8 @@ struct AsyncSubscriptionReaderTests {
             counting: line.unanswered,
             { [line] in
                 try await line.read("subscribe") {
-                    PulledValues(
+                    values.madeByCallsAnswer()
+                    return PulledValues(
                         read: { try await values.next() },
                         cancel: { values.cancel() }
                     )

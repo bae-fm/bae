@@ -53,6 +53,10 @@
         /// Whether an answer is owed and its reader waits for it. Called under
         /// the line's lock.
         var isOwed: Bool { get }
+        /// Whether an answer is owed and its reader has yet to pull it. False
+        /// while the reader takes the answer before it, which counts as on its
+        /// way. Called under the line's lock.
+        var owesBeforePull: Bool { get }
         /// Whether the reader waits for its next answer, whether or not one is
         /// owed. Called under the line's lock.
         var isWaiting: Bool { get }
@@ -143,6 +147,7 @@
         private var arrivals = 0
         private var onTheirWayNow = 0
         private var owedNow = 0
+        private var owedBeforePullNow = 0
         private var waitingNow = 0
         private var firstAnswersAwaitedNow = 0
         private var imagesOwedNow = 0
@@ -154,6 +159,7 @@
                 version: 0,
                 owed: 0,
                 onTheirWay: 0,
+                owedBeforePull: 0,
                 waiting: 0,
                 firstAnswersAwaited: 0,
                 imagesOwed: 0
@@ -165,6 +171,7 @@
             var version: Int
             var owed: Int
             var onTheirWay: Int
+            var owedBeforePull: Int
             var waiting: Int
             var firstAnswersAwaited: Int
             var imagesOwed: Int
@@ -179,6 +186,10 @@
 
         /// How many answers wait in the line, held calls apart.
         public var owed: Int { counts.value.owed }
+
+        /// How many reads have an answer owed that their reader has yet to
+        /// pull, such as the first of a read whose task has not started.
+        public var owedBeforePull: Int { counts.value.owedBeforePull }
 
         /// How many readers wait for a value, owed or not.
         public var readersWaiting: Int { counts.value.waiting }
@@ -199,7 +210,9 @@
 
         /// Whether the fake owes nothing and every answer it handed on has been
         /// taken.
-        public var isSettled: Bool { owed == 0 && onTheirWay == 0 }
+        public var isSettled: Bool {
+            owed == 0 && owedBeforePull == 0 && onTheirWay == 0
+        }
 
         /// Hands on the owed answer that comes first, and returns whether there
         /// was one.
@@ -608,6 +621,7 @@
             imagesOwedNow = callsOwed.count {
                 ImageFetch(rawValue: $0.name) != nil
             }
+            owedBeforePullNow = reads.filter { $0.owesBeforePull }.count
             waitingNow = reads.filter { $0.isWaiting }.count
             firstAnswersAwaitedNow =
                 reads.filter { $0.waitsForFirstAnswer }
@@ -625,6 +639,7 @@
                     version: version,
                     owed: owedNow,
                     onTheirWay: onTheirWayNow,
+                    owedBeforePull: owedBeforePullNow,
                     waiting: waitingNow,
                     firstAnswersAwaited: firstAnswersAwaitedNow,
                     imagesOwed: imagesOwedNow

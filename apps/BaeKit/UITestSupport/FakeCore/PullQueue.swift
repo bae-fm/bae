@@ -111,6 +111,11 @@
 
         var isOwed: Bool { owed != nil }
 
+        var owesBeforePull: Bool {
+            guard number >= 0, puller == nil, let open else { return false }
+            return !open.isOnItsWay && !open.pending.isEmpty
+        }
+
         private var owed: Open? {
             guard isWaiting, let open, !open.pending.isEmpty else { return nil }
             return open

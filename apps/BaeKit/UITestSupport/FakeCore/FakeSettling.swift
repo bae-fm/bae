@@ -8,11 +8,12 @@
     /// screen to settle before it hands on the next, so an interaction counts
     /// the same work on every run. The app has settled when the window has
     /// nothing to lay out, compose or animate, no answer the fake handed on
-    /// waits to be taken, the app's reads that wait for a first value and its
-    /// images that wait for a picture all wait in the fake, each command the
-    /// app sent has ended or waits in the fake for a call's answer, and the
-    /// fake owes nothing. Unfinished app work can keep the app from settling
-    /// while the fake hands on its next answer.
+    /// waits to be taken, each read that the fake owes an answer has pulled
+    /// it, the app's reads that wait for a first value and its images that
+    /// wait for a picture all wait in the fake, each command the app sent has
+    /// ended or waits in the fake for a call's answer, and the fake owes
+    /// nothing. Unfinished app work can keep the app from settling while the
+    /// fake hands on its next answer.
     public enum FakeSettling {
         /// Hands on the next answer when the window and the fake are ready.
         @MainActor
@@ -60,6 +61,11 @@
             if onTheirWay > 0 {
                 return
                     "\(onTheirWay) answers the fake handed on wait for the app to take them"
+            }
+            let owedBeforePull = line.owedBeforePull
+            if owedBeforePull > 0 {
+                return
+                    "\(owedBeforePull) reads have yet to pull an answer the fake owes them"
             }
             let commands = line.unanswered.commandsRunning
             if commands > 0 {

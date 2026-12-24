@@ -6,6 +6,7 @@ import Foundation
 import Testing
 
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 /// The line of answers a fake core owes: what waits in it, the order it hands
 /// answers on in, and which answers count as on their way.
@@ -553,6 +554,42 @@ extension OwedAnswersTests {
         try await Wait.until {
             FakeSettling.pendingWork(line: line, windowWork: nil) == nil
         }
+    }
+
+    @Test(
+        "a value the fake owes keeps the app unsettled until its reader pulls"
+    )
+    func anOwedValueKeepsTheAppUnsettledUntilItsReaderPulls() async throws {
+        let read = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            owesFirstAnswer: false
+        )
+        read.owe("first")
+        // The first pull waits at its gate, on its way to the fake.
+        let gate = FetchGate()
+        let subscription = ScreenSubscription(
+            changesOf: PulledValues(
+                read: {
+                    await gate.pass()
+                    return try await read.next()
+                },
+                cancel: { read.cancel() }
+            ),
+            unanswered: nil,
+            onValue: { [received] in received.record($0) },
+            onError: { Issue.record($0) }
+        )
+        #expect(
+            try FakeSettling.unsettled(line: line, windowWork: nil) != nil
+        )
+
+        await gate.open()
+        try await Wait.until {
+            try FakeSettling.unsettled(line: line, windowWork: nil) == nil
+        }
+        #expect(received.all == ["first"])
+        subscription.stop()
     }
 
     @Test("a read that took its first answer hides no read outside the fake")
