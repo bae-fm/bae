@@ -9,6 +9,7 @@ use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
     control::{kept_focus, Control},
+    error_details_opener,
     shot_elements::shot_text,
     ButtonAction, GpuiButton, GpuiSpinner, Presentations,
 };
@@ -16,8 +17,6 @@ use gpui::{
     div, AnyElement, App, Context, Entity, IntoElement, ParentElement, Render, SharedString,
     Styled, Subscription, Window,
 };
-
-use crate::failure_notice::details_opener;
 
 /// Where a restore or a join stands while it counts no step, and what it waits on.
 pub(crate) struct GpuiWelcomeBootstrapStatus<H: LibraryBootstrapHost> {
@@ -70,11 +69,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
                 is_bug: false,
             };
             let focus = kept_focus(("welcome-pending-details", index), window, cx);
-            let open = details_opener(
-                shown,
+            let open = error_details_opener(
+                &shown,
                 subject.clone(),
                 Some(reason.clone()),
-                &self.stack,
+                self.stack.downgrade(),
                 &self.strings,
             )?;
             Some(GpuiButton::default().element(

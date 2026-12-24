@@ -16,10 +16,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    error_details_alert,
     shot_elements::{labelled_image, shot_text},
-    GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, StatusGlyph, WindowAction,
+    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, StatusGlyph, WindowAction,
 };
 use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
 use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
@@ -239,7 +237,7 @@ fn failure_notice(
     let line: SharedString = error.line.clone().into();
     let mut notice = GpuiNotice::new(
         part("failure"),
-        NoticeHeading::Line(line.clone()),
+        NoticeHeading::Line(line),
         StatusTone::Danger,
         NoticeLook::Filled(Default::default()),
     );
@@ -250,20 +248,12 @@ fn failure_notice(
             move |window, cx| retry(window, cx),
         )
     });
-    // A failure with no causes says all it has in its line.
-    notice.details = GpuiErrorDetailsText::from_failure(&error, &line).map(|causes| {
-        let (stack, strings) = (actions.stack.clone(), actions.strings.clone());
-        NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: row.focus.details.clone(),
-            tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let request =
-                    error_details_alert(causes.clone(), line.clone(), None, strings.read(cx));
-                stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-            }),
-        }
-    });
+    notice.details = NoticeDetails::alert(
+        actions.stack.downgrade(),
+        actions.strings.clone(),
+        row.focus.details.clone(),
+        &error,
+    );
     div().px(INSET).pb(ThemeSpace::RELATED).child(notice.element(theme, strings, cx))
 }
 

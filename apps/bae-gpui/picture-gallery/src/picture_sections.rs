@@ -11,8 +11,8 @@ use bae_gpui_bae_kit_services::{
     AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, GpuiSpinner,
+    control::Control, shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter,
+    ButtonAction, GpuiButton, GpuiSpinner,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiModalHeader, PictureTile, PictureTileChip};
 use gpui::{
@@ -213,17 +213,7 @@ where
 
     /// Give the list `rows`, keeping its place and the rows that did not change.
     fn lay_out(&mut self, rows: Vec<Row>) {
-        if rows == self.rows {
-            return;
-        }
-        let before = self.rows.iter().zip(&rows).take_while(|(old, new)| old == new).count();
-        let after = self.rows[before..]
-            .iter()
-            .rev()
-            .zip(rows[before..].iter().rev())
-            .take_while(|(old, new)| old == new)
-            .count();
-        self.list.splice(before..self.rows.len() - after, rows.len() - before - after);
+        splice_changed(&self.list, 0, &self.rows, &rows);
         self.rows = rows;
     }
 

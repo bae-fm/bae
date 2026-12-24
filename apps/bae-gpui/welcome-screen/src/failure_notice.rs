@@ -1,14 +1,14 @@
 use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
+    bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     theme::GpuiTheme,
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::kept_focus, error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction,
-    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
+    control::kept_focus, error_details_opener, GpuiNotice, NoticeAction, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 use bae_gpui_services::load_error::{LoadAction, LoadError};
 use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
@@ -56,7 +56,8 @@ impl FailureNotice<'_> {
             }
         };
         let mut notice = GpuiNotice::new(self.id, heading, StatusTone::Danger, self.look);
-        if let Some(open) = details_opener(shown.clone(), title, advice, stack, strings) {
+        if let Some(open) = error_details_opener(&shown, title, advice, stack.downgrade(), strings)
+        {
             notice.details = Some(NoticeDetails {
                 opening: NoticeOpening::Button,
                 focus: kept_focus((ElementId::from(self.id), "details"), window, cx),
@@ -71,26 +72,6 @@ impl FailureNotice<'_> {
         });
         Some(notice.element(theme, strings.read(cx), cx))
     }
-}
-
-/// Open the alert with the causes of the failure `title` and `advice` tell of, none for a
-/// failure with no causes.
-pub(crate) fn details_opener(
-    shown: DisplayError,
-    title: SharedString,
-    advice: Option<SharedString>,
-    stack: &Entity<Presentations>,
-    strings: &Entity<Strings>,
-) -> Option<WindowAction> {
-    // The causes leave out a line the alert already says.
-    let said = advice.as_ref().filter(|advice| advice.as_ref() == shown.line).unwrap_or(&title);
-    let causes = GpuiErrorDetailsText::from_failure(&shown, said)?;
-    let (stack, strings) = (stack.clone(), strings.clone());
-    Some(Rc::new(move |window, cx| {
-        let ask =
-            error_details_alert(causes.clone(), title.clone(), advice.clone(), strings.read(cx));
-        stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx));
-    }))
 }
 
 /// A failed step the app ran for a library, with Retry when the same step can get past it.

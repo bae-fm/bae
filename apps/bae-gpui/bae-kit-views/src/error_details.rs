@@ -17,7 +17,7 @@ use crate::{
     control::{help_tip, symbol, Control},
     shot_elements::shot_text,
     AlertAnswer, AlertButtonRole, AlertRequest, NoticeDetails, NoticeOpening, Pasteboard,
-    Presentations,
+    Presentations, WindowAction,
 };
 
 const CAUSES_GROUP: &str = "alert-causes";
@@ -159,21 +159,32 @@ impl NoticeDetails {
         focus: FocusHandle,
         error: &DisplayError,
     ) -> Option<Self> {
-        let title: SharedString = error.line.clone().into();
         // A failure with no causes says all it has in its line.
-        let causes = GpuiErrorDetailsText::from_failure(error, &title)?;
-        Some(Self {
-            opening: NoticeOpening::Button,
-            focus,
-            tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let alert =
-                    error_details_alert(causes.clone(), title.clone(), None, strings.read(cx));
-                // A released stack's window is gone, with its presentations.
-                drop(stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
-            }),
-        })
+        let line: SharedString = error.line.clone().into();
+        let open = error_details_opener(error, line, None, stack, &strings)?;
+        Some(Self { opening: NoticeOpening::Button, focus, tab_stop: true, open })
     }
+}
+
+/// What a failure's Details does: open [`error_details_alert`] in `stack` with the causes of the
+/// failure that `title` and `advice` tell of. None for a failure with no causes.
+pub fn error_details_opener(
+    shown: &DisplayError,
+    title: SharedString,
+    advice: Option<SharedString>,
+    stack: WeakEntity<Presentations>,
+    strings: &Entity<Strings>,
+) -> Option<WindowAction> {
+    // The causes leave out a line the alert already says.
+    let said = advice.as_ref().filter(|advice| advice.as_ref() == shown.line).unwrap_or(&title);
+    let causes = GpuiErrorDetailsText::from_failure(shown, said)?;
+    let strings = strings.clone();
+    Some(Rc::new(move |window, cx| {
+        let ask =
+            error_details_alert(causes.clone(), title.clone(), advice.clone(), strings.read(cx));
+        // A released stack's window is gone, with what opened from it.
+        drop(stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx)));
+    }))
 }
 
 /// Keep the last two words of each line together.

@@ -21,6 +21,7 @@ mod heart;
 mod help_tag;
 mod inks;
 mod item;
+mod list_splice;
 mod logo;
 mod logo_motion;
 mod menu;
@@ -62,13 +63,16 @@ pub use corners::rounded;
 pub use countdown_timeline::CountdownTimeline;
 pub use css_shadow::css_shadow;
 pub use divider::GpuiDivider;
-pub use error_details::{error_details_alert, GpuiErrorDetails, GpuiErrorDetailsText};
+pub use error_details::{
+    error_details_alert, error_details_opener, GpuiErrorDetails, GpuiErrorDetailsText,
+};
 pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
 pub use fast_value_glide::{playback_fill, GlideFrames};
 pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;
 pub use item::GpuiItem;
+pub use list_splice::splice_changed;
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
 pub use menu::{
