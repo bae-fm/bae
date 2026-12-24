@@ -272,8 +272,12 @@ async fn a_fix_with_no_library_open_says_something_went_wrong(_cx: &mut TestAppC
     assert!(page.main_says("Restore this library"));
     assert!(!page.says(FAILURE));
 
-    page.click("sync-fix");
+    let calls = page.press(
+        budgets::person_press("a_fix_with_no_library_open_says_something_went_wrong"),
+        "sync-fix",
+    );
 
+    assert_eq!(calls, []);
     assert!(page.says(FAILURE));
     page.finish();
 }
