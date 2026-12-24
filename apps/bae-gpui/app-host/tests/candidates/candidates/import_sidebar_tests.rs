@@ -204,7 +204,10 @@ async fn a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw(
 ) {
     let (mut stage, position) = pressed_imported_release().await;
     let moved = page(vec![imported(2, "other album"), imported(1, "album")], (2, 0, 0));
-    stage.press_before_drawing(moved, second_press(position));
+    // The delivery's answers are the new count, the new rows and where the release on top sits.
+    stage.counted(answered("open a moved row's album", 3), |stage| {
+        stage.press_before_drawing(moved, second_press(position));
+    });
     assert_asks_for_album(&stage, "album");
     stage.finish();
 }
