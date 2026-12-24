@@ -10,15 +10,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ActivityProblems;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
+    leaf,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiSpinner, PopoverPlacement, PopoverRequest, PresentationId, StatusGlyph,
     WindowAction,
 };
 use bae_gpui_storage_manager::QueuePauses;
 use gpui::{
-    div, px, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
-    StatefulInteractiveElement, StyleRefinement, Styled, Window,
+    div, px, size, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, Role, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::activity::{activity_problems, ActivityParts, GpuiActivity};
@@ -79,8 +79,8 @@ impl GpuiActivityButton {
             Some(glyphs) => (glyphs.width(), ThemeSpace::GROUP),
             None => (px(0.), px(0.)),
         };
-        let room = StyleRefinement::default().flex_none().w(width).h(ThemeSize::HIT_TARGET).mr(gap);
-        AnyView::from(button.clone()).cached(room).into_any_element()
+        let room = size(width, ThemeSize::HIT_TARGET);
+        div().flex_none().mr(gap).child(leaf(button.clone(), room)).into_any_element()
     }
 
     pub fn new(
