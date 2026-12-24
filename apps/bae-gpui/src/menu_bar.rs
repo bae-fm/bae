@@ -24,9 +24,10 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::LibraryBrowserMode};
 use gpui::{
-    div, prelude::FluentBuilder, AccessibleAction, AnyElement, App, AppContext, Context, Div,
-    Entity, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
+    div, prelude::FluentBuilder, AccessibleAction, AnyElement, AnyView, App, AppContext, Context,
+    Div, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
+    Subscription, Window,
 };
 
 use crate::{
@@ -155,6 +156,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
+    /// `bar` as a view that renders again only when what it shows changes.
+    pub(crate) fn cached(bar: &Entity<Self>) -> AnyElement {
+        let style = StyleRefinement::default().flex_none().w_full().h(GpuiMenuBar::height());
+        AnyView::from(bar.clone()).cached(style).into_any_element()
+    }
+
     pub(crate) fn new(parts: MenuBarParts<H>, window: &mut Window, cx: &mut App) -> Entity<Self> {
         bind_keys(cx);
         let refresh = parts.refresh_libraries.clone();
@@ -624,6 +631,13 @@ pub struct GpuiMenuBar {
     pub theme: GpuiTheme,
 }
 
+impl GpuiMenuBar {
+    /// The height of the row of titles.
+    fn height() -> Pixels {
+        ButtonSize::Regular.height() + ThemeSpace::INLINE * 2.
+    }
+}
+
 impl RenderOnce for GpuiMenuBar {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = self.theme;
@@ -667,7 +681,7 @@ impl RenderOnce for GpuiMenuBar {
             .role(Role::MenuBar)
             .flex_none()
             .w_full()
-            .h(ButtonSize::Regular.height() + ThemeSpace::INLINE * 2.)
+            .h(Self::height())
             .items_center()
             .px(ThemeSpace::INLINE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))

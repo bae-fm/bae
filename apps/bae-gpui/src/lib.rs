@@ -231,7 +231,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             None => GpuiWelcomeWindow {
                 chrome: &self.frame,
                 frame,
-                menu_bar: setup_bar.clone().map(IntoElement::into_any_element),
+                menu_bar: setup_bar.as_ref().map(GpuiMenuBarContainer::cached),
                 content,
             }
             .element(theme, self.strings.read(cx), cx),
