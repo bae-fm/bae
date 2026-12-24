@@ -2,21 +2,23 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, line_clock::LineNow, text, theme::GpuiTheme, BridgeError,
-};
+use bae_gpui_bae_kit::{line_clock::LineNow, text, theme::GpuiTheme, BridgeError};
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, FailureNotice, NoticeLook};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, StyleRefinement, Styled, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Render, StyleRefinement, Styled, Window,
 };
 
-use crate::{queue_now_playing_card::GoToNowPlaying, GpuiQueueNowPlayingCard, GpuiQueueTable};
+use crate::{
+    library_read_failure::LibraryReadFailure, queue_now_playing_card::GoToNowPlaying,
+    GpuiQueueNowPlayingCard, GpuiQueueTable,
+};
 
 /// What the pane shows under the card.
 #[derive(PartialEq)]
@@ -104,17 +106,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// The notice of the queue status that core could not read.
     fn failed(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
-        let strings = self.actions.strings().read(cx);
-        let title = text!(strings, Localizable, "Could not read your library").into_owned();
-        let notice = FailureNotice {
+        LibraryReadFailure {
             id: "queue-status-failure",
-            title: Some(title.into()),
-            error: &error.display_error(strings)?,
-            look: NoticeLook::Centered(Default::default()),
+            error,
             retry: None,
             details_focus: self.details_focus.clone(),
-        };
-        Some(notice.element(self.actions.stack().downgrade(), self.actions.strings(), theme, cx))
+        }
+        .element(self.actions.stack(), self.actions.strings(), theme, cx)
     }
 }
 

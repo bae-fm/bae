@@ -10,7 +10,6 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure,
     line_clock::LineNow,
     strings::HistoryWords,
     text,
@@ -22,8 +21,8 @@ use bae_gpui_bae_kit_services::{
     LibraryCalls, LibrarySessionHandle, ListAnchor,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, view_work_counter::ViewWorkCounter, FailureNotice, GpuiMenuItem, MenuEntry,
-    NoticeLook, VisiblePositions, WindowAction,
+    control::Control, view_work_counter::ViewWorkCounter, GpuiMenuItem, MenuEntry,
+    VisiblePositions, WindowAction,
 };
 use bae_gpui_components::{GpuiContentUnavailable, GpuiInlineMenu};
 use bae_gpui_library_kit::{clear_picks_while_shown, ListedTrackActions};
@@ -37,6 +36,7 @@ use gpui::{
 
 use crate::{
     history_row_view::{inset, HistoryRowHandles, HistoryRowView},
+    library_read_failure::LibraryReadFailure,
     queue_table::PITCH,
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
@@ -375,26 +375,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// The notice of a read that failed before it showed its plays.
     fn failed(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let strings = self.actions.strings().read(cx);
-        let title = text!(strings, Localizable, "Could not read your library").into_owned();
         let list = self.list.clone();
         let retry: WindowAction = Rc::new(move |_, cx| list.update(cx, |list, cx| list.retry(cx)));
-        let notice = error.display_error(strings).map(|error| {
-            FailureNotice {
-                id: "history-failure",
-                title: Some(title.into()),
-                error: &error,
-                look: NoticeLook::Centered(Default::default()),
-                retry: Some((retry, &self.retry_focus)),
-                details_focus: self.details_focus.clone(),
-            }
-            .element(
-                self.actions.stack().downgrade(),
-                self.actions.strings(),
-                theme,
-                cx,
-            )
-        });
+        let notice = LibraryReadFailure {
+            id: "history-failure",
+            error,
+            retry: Some((retry, &self.retry_focus)),
+            details_focus: self.details_focus.clone(),
+        }
+        .element(self.actions.stack(), self.actions.strings(), theme, cx);
         div().size_full().flex().flex_col().justify_center().children(notice).into_any_element()
     }
 
