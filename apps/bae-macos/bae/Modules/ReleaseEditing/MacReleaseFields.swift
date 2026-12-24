@@ -26,9 +26,13 @@ struct MacReleaseFields: View, @MainActor Equatable {
     let editingCommands: EditingCommitCommands
 
     @State
-    private var labelFields = PressingListRows<LabelFields>()
+    private var labelFields = PressingListRows<
+        BridgeLabelRow, LabelFields
+    >()
     @State
-    private var barcodeFields = PressingListRows<CommittedFieldWrites>()
+    private var barcodeFields = PressingListRows<
+        BridgeBarcodeRow, CommittedFieldWrites
+    >()
 
     /// The writes of one label row's two fields.
     @MainActor
@@ -183,82 +187,80 @@ extension MacReleaseFields {
     /// row, or beside the heading while there is none.
     @ViewBuilder
     private var labelRows: some View {
-        let rows = values.pressing.labels
-        let fields = labelFields.showing(rows.count) { LabelFields() }
-        // The list as the fields show it, which each change to it sends
-        // whole: a text core has not stored goes with the others.
-        let shown: @MainActor () -> [BridgeRawLabelEdit] = {
-            zip(rows, fields)
-                .map { row, kept in
-                    var label = row.label
-                    if let name = kept.fields.name.unstoredText {
-                        label.name = name
-                    }
-                    if let number = kept.fields.catalogNumber.unstoredText {
-                        label.catalogNumber = number
-                    }
-                    return label
-                }
-        }
+        let rows = labelFields.showing(values.pressing.labels) { LabelFields() }
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Label"))
-                addLabel(to: shown)
+                addLabel
             }
         }
-        ForEach(Array(zip(fields, rows).enumerated()), id: \.element.0.id) {
-            index,
-            entry in
-            let (kept, row) = entry
+        ForEach(rows) { row in
             GridRow {
-                rowLabel(row.place.labelled ? String(localized: "Label") : "")
+                rowLabel(
+                    row.entry.place.labelled ? String(localized: "Label") : ""
+                )
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
-                        row.label.name,
+                        row.entry.label.name,
                         name: String(localized: "Label"),
-                        writes: kept.fields.name
+                        writes: row.fields.name
                     ) { name in
-                        var next = shown()
-                        next[index].name = name
-                        return await writer.setLabels(next)
+                        await writer.setLabels(
+                            shownLabels(editing: row.id) { $0.name = name }
+                        )
                     }
                     valueText(
-                        row.label.catalogNumber,
+                        row.entry.label.catalogNumber,
                         name: String(localized: "Catalog number"),
-                        writes: kept.fields.catalogNumber
+                        writes: row.fields.catalogNumber
                     ) { number in
-                        var next = shown()
-                        next[index].catalogNumber = number
-                        return await writer.setLabels(next)
+                        await writer.setLabels(
+                            shownLabels(editing: row.id) {
+                                $0.catalogNumber = number
+                            }
+                        )
                     }
-                    MacIconButton.remove(row.removalName) {
-                        var next = shown()
-                        next.remove(at: index)
-                        labelFields.removing(kept.id)
-                        UnansweredCommand.task(counting: commandCount) {
-                            labelFields.answeredRemoval(
-                                of: kept.id,
-                                await writer.setLabels(next)
-                            )
+                    MacIconButton.remove(row.entry.removalName) {
+                        remove(row.id, from: labelFields) {
+                            shownLabels()
+                        } write: {
+                            await writer.setLabels($0)
                         }
                     }
                 }
             }
-            if row.place.addsRow {
+            if row.entry.place.addsRow {
                 GridRow {
                     rowLabel("")
-                    addLabel(to: shown)
+                    addLabel
                 }
             }
         }
     }
 
-    private func addLabel(
-        to shown: @escaping @MainActor () -> [BridgeRawLabelEdit]
-    ) -> some View {
+    /// The labels as the fields show them, which each change to the list
+    /// sends whole: a text core has not stored goes with the others. `edit`
+    /// changes the label of the row `id`.
+    private func shownLabels(
+        editing id: Int? = nil,
+        _ edit: (inout BridgeRawLabelEdit) -> Void = { _ in }
+    ) -> [BridgeRawLabelEdit] {
+        labelFields.sending(editing: id, edit) { row in
+            var label = row.entry.label
+            if let name = row.fields.name.unstoredText {
+                label.name = name
+            }
+            if let number = row.fields.catalogNumber.unstoredText {
+                label.catalogNumber = number
+            }
+            return label
+        }
+    }
+
+    private var addLabel: some View {
         Button {
             let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
-            let next = shown() + [blank]
+            let next = shownLabels() + [blank]
             UnansweredCommand.task(counting: commandCount) {
                 await writer.setLabels(next)
             }
@@ -274,64 +276,63 @@ extension MacReleaseFields {
     /// heading while there is none.
     @ViewBuilder
     private var barcodeRows: some View {
-        let rows = values.pressing.barcodes
-        let fields = barcodeFields.showing(rows.count) {
+        let rows = barcodeFields.showing(values.pressing.barcodes) {
             CommittedFieldWrites()
-        }
-        // The list as the fields show it, as `labelRows` sends the labels.
-        let shown: @MainActor () -> [String] = {
-            zip(rows, fields)
-                .map { row, kept in kept.fields.unstoredText ?? row.barcode }
         }
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Barcode"))
-                addBarcode(to: shown)
+                addBarcode
             }
         }
-        ForEach(Array(zip(fields, rows).enumerated()), id: \.element.0.id) {
-            index,
-            entry in
-            let (kept, row) = entry
+        ForEach(rows) { row in
             GridRow {
-                rowLabel(row.place.labelled ? String(localized: "Barcode") : "")
+                rowLabel(
+                    row.entry.place.labelled
+                        ? String(localized: "Barcode") : ""
+                )
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
-                        row.barcode,
+                        row.entry.barcode,
                         name: String(localized: "Barcode"),
-                        writes: kept.fields
+                        writes: row.fields
                     ) { barcode in
-                        var next = shown()
-                        next[index] = barcode
-                        return await writer.setBarcodes(next)
+                        await writer.setBarcodes(
+                            shownBarcodes(editing: row.id) { $0 = barcode }
+                        )
                     }
-                    MacIconButton.remove(row.barcode) {
-                        var next = shown()
-                        next.remove(at: index)
-                        barcodeFields.removing(kept.id)
-                        UnansweredCommand.task(counting: commandCount) {
-                            barcodeFields.answeredRemoval(
-                                of: kept.id,
-                                await writer.setBarcodes(next)
-                            )
+                    MacIconButton.remove(row.entry.barcode) {
+                        remove(row.id, from: barcodeFields) {
+                            shownBarcodes()
+                        } write: {
+                            await writer.setBarcodes($0)
                         }
                     }
                 }
             }
-            if row.place.addsRow {
+            if row.entry.place.addsRow {
                 GridRow {
                     rowLabel("")
-                    addBarcode(to: shown)
+                    addBarcode
                 }
             }
         }
     }
 
-    private func addBarcode(
-        to shown: @escaping @MainActor () -> [String]
-    ) -> some View {
+    /// The barcodes as the fields show them, as `shownLabels` reads the
+    /// labels.
+    private func shownBarcodes(
+        editing id: Int? = nil,
+        _ edit: (inout String) -> Void = { _ in }
+    ) -> [String] {
+        barcodeFields.sending(editing: id, edit) { row in
+            row.fields.unstoredText ?? row.entry.barcode
+        }
+    }
+
+    private var addBarcode: some View {
         Button {
-            let next = shown() + [""]
+            let next = shownBarcodes() + [""]
             UnansweredCommand.task(counting: commandCount) {
                 await writer.setBarcodes(next)
             }
@@ -340,6 +341,21 @@ extension MacReleaseFields {
         }
         .buttonStyle(.accentPlain)
         .valueCell()
+    }
+
+    /// Sends the list without the row `id`, whose fields go once core has
+    /// stored that list.
+    private func remove<Entry, Fields, Sent>(
+        _ id: Int,
+        from rows: PressingListRows<Entry, Fields>,
+        sending list: () -> [Sent],
+        write: @escaping @MainActor ([Sent]) async -> CommitAnswer
+    ) {
+        rows.removing(id)
+        let next = list()
+        UnansweredCommand.task(counting: commandCount) {
+            rows.answeredRemoval(of: id, await write(next))
+        }
     }
 }
 

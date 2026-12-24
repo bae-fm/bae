@@ -6,6 +6,7 @@ import Foundation
 import Testing
 
 @testable import Fixtures
+@testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
@@ -82,6 +83,52 @@ extension ImportPaneLookupTests {
                 run.calls("import.startImport").count == 1
             }
             #expect(run.calls("import.setCandidateLabels").count == 2)
+        }
+    }
+
+    @Test("Removing a label while the next one's name is typed removes it")
+    func removingALabelDuringAPauseKeepsItRemoved() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        let clock = ManualClock()
+        try await Self.openInMainWindow(debounceClock: clock) { fake in
+            Self.storeLabels(labels, on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.type(
+                    "Label New",
+                    over: "Label Two",
+                    of: "Label",
+                    in: run
+                )
+                let remove = try run.control("Remove Label One")
+                let over = try await run.overBudget(
+                    .importPane(.removeLabelDuringAPause),
+                    settling: "the typed name to be sent after the removal",
+                    until: {
+                        run.calls("import.setCandidateLabels").count == 2
+                    }
+                ) {
+                    try HostedInput.click(remove, in: run.window)
+                    try await run.settled("the removal to be asked for") {
+                        run.calls("import.setCandidateLabels").count == 1
+                    }
+                    clock.advance(by: CommittedTextField.commitDelay)
+                }
+                #expect(try Self.field("Label", shows: "Label New", in: run))
+                #expect(try !Self.field("Label", shows: "Label One", in: run))
+                let stored = BridgeRawLabelEdit(
+                    name: "Label New",
+                    catalogNumber: "CAT-2"
+                )
+                #expect(
+                    run.calls("import.setCandidateLabels").last?
+                        .hasSuffix("\([stored])") == true
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

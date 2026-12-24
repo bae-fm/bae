@@ -141,6 +141,7 @@ extension ImportPaneLookupTests {
     /// `prepare`'s answers on the fake. No pause in typing ends, so a field
     /// sends its text only when a command or a focus change asks.
     static func openInMainWindow(
+        debounceClock: ManualClock = ManualClock(),
         prepare: (FakeImport) -> Void,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
@@ -148,7 +149,7 @@ extension ImportPaneLookupTests {
             .landscape,
             handle: ImportPaneFixture.handle(prepare: prepare),
             minimumCardRows: 0,
-            debounceClock: ManualClock()
+            debounceClock: debounceClock
         ) { run in
             run.target.uiStore.navigateToImport()
             try await run.settled()

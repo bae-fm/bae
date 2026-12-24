@@ -558,6 +558,7 @@ extension WorkBudgets {
         .importPane(.leaveImportWhileTitleStored): 258,
         .importPane(.importOverTypedLabel): 0,
         .importPane(.removeLabelWithRefusedText): 44,
+        .importPane(.removeLabelDuringAPause): 44,
         .importPane(.removeRefusedLabel): 0,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,

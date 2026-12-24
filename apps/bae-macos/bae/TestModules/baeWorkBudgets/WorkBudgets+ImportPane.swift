@@ -42,6 +42,9 @@ enum ImportPaneInteraction: Hashable {
     case importOverTypedLabel
     /// Remove on a label row whose name core refused.
     case removeLabelWithRefusedText
+    /// Remove on a label row while the next row's typed name waits for the
+    /// pause.
+    case removeLabelDuringAPause
     /// Remove on a label row, which core refuses.
     case removeRefusedLabel
 }
@@ -68,6 +71,7 @@ extension WorkBudgets {
         importOverTypedTitleExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
+        removeLabelDuringAPauseExceptions,
         removeRefusedLabelExceptions,
     ]
 }
@@ -280,13 +284,37 @@ extension WorkBudgets {
 
     static let removeLabelWithRefusedTextExceptions = exceptions(
         of: .importPane(.removeLabelWithRefusedText),
+        [removedRowHover]
+    )
+
+    static let removeLabelDuringAPauseExceptions = exceptions(
+        of: .importPane(.removeLabelDuringAPause),
         [
+            removedRowHover,
             (
-                "The removed row's Remove button leaves from under the pointer, and the next row's takes its place and the hover.",
-                ["IconHoverButtonStyle.Hovering": [.body: 2]]
-            )
+                "The pane is drawn once as the removal is stored and once as the name typed before the click is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 6],
+                    "MacIconButton": [.body: 2],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 6],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
         ]
     )
+
+    private static let removedRowHover:
+        (reason: String, views: [String: [ViewWork: Int]]) = (
+            "The removed row's Remove button leaves from under the pointer, and the next row's takes its place and the hover.",
+            ["IconHoverButtonStyle.Hovering": [.body: 2]]
+        )
 
     static let removeRefusedLabelExceptions = exceptions(
         of: .importPane(.removeRefusedLabel),
