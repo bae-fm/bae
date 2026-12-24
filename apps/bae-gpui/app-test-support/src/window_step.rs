@@ -129,7 +129,7 @@ fn text_at(text: &str, window: &mut Window, cx: &mut App) -> Point<Pixels> {
 }
 
 /// Presses and releases `button` at `position`, as the `count`th press of its run.
-fn click(
+pub fn click(
     position: Point<Pixels>,
     button: MouseButton,
     modifiers: Modifiers,

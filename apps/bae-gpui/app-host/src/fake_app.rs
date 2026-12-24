@@ -4,7 +4,7 @@ use bae_gpui::{
     instance::{Edition, OpenRequest},
     open_window_with_host, player_root_with_host, FirstRequest, RootView,
 };
-use bae_gpui_app_test_support::{painted_elements, HarnessWindow, WindowStep};
+use bae_gpui_app_test_support::{click, painted_elements, HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
@@ -25,9 +25,8 @@ use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     point, px, App, AppContext, Context, Decorations, Entity, HeadlessAppContext, InputEvent,
-    Keystroke, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
-    Point, QuitMode, Render, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
-    WindowAppearance, WindowHandle, WindowId,
+    Keystroke, Modifiers, MouseButton, MouseMoveEvent, QuitMode, Render, TestAppContext,
+    TestDispatcher, Tiling, VisualTestContext, Window, WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -38,15 +37,6 @@ type Awaited = Box<dyn Fn(&App) -> usize>;
 
 /// The build that shots and tests say they run.
 const DEVELOPMENT_BUILD: BuildStamp = BuildStamp { version: "0.0-dev", revision: None };
-
-/// Clicks at `position` of `window`, as the pointer does.
-fn click_at(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
-    let button = MouseButton::Left;
-    let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
-    window.dispatch_event(PlatformInput::MouseDown(down), cx);
-    let up = MouseUpEvent { position, button, click_count: 1, ..Default::default() };
-    window.dispatch_event(PlatformInput::MouseUp(up), cx);
-}
 
 /// A window that a scene opened beside the main one and draws.
 pub struct SceneWindow<'a, V> {
@@ -162,7 +152,7 @@ impl SceneHands<'_> {
                 .center();
             let hover = MouseMoveEvent { position, ..Default::default() };
             window.dispatch_event(hover.to_platform_input(), cx);
-            click_at(position, window, cx);
+            click(position, MouseButton::Left, Modifiers::none(), 1, window, cx);
             // The pointer leaves, so no control draws as hovered.
             window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
             Ok::<_, std::io::Error>(())

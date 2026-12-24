@@ -8,4 +8,4 @@ mod window_step;
 #[cfg(debug_assertions)]
 pub use harness_window::{painted_elements, HarnessWindow};
 #[cfg(debug_assertions)]
-pub use window_step::WindowStep;
+pub use window_step::{click, WindowStep};
