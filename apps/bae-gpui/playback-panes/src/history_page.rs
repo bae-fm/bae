@@ -19,7 +19,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, HistoryCountExtra, HistoryList, HistoryStore, ImageCore, ImageStore,
-    LibraryCalls, LibrarySessionHandle, ListAnchor,
+    LibraryCalls, LibrarySessionHandle, ListAnchor, ListReadFailed,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem,
@@ -72,7 +72,7 @@ pub struct GpuiHistoryPage<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave
     /// that a focused button leaves with its notice and takes no frame of its own.
     retry_focus: FocusHandle,
     details_focus: FocusHandle,
-    /// The failure of the list's reads that was last logged or reported.
+    /// The failure that the page shows, as it was last logged.
     failure: Option<BridgeError>,
     /// The next local midnight, when the headings are worded again.
     midnight: Option<(i64, Task<()>)>,
@@ -96,6 +96,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.observe(&list, |page, _, cx| {
             page.follow_list(cx);
             cx.notify();
+        })
+        .detach();
+        cx.subscribe(&list, |page, list, failure: &ListReadFailed, cx| {
+            // `follow_list` logs a failure that the page shows itself.
+            if list.read(cx).replacement_error().is_none() {
+                (page.report)("Read History", &failure.0, cx);
+            }
         })
         .detach();
         cx.observe(actions.ui(), |page, _, cx| page.show(cx)).detach();
@@ -147,23 +154,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Give the list's items the count of its plays, move the scroll with the
-    /// plays that came or went above the top one, and take a new failure.
+    /// plays that came or went above the top one, and log a new failure that
+    /// the page shows.
     fn follow_list(&mut self, cx: &mut Context<Self>) {
         let list = self.list.read(cx);
         let plays = list.position_count();
         let items = if plays == 0 { 0 } else { plays + 1 };
         let anchor = list.anchor_position();
-        let replacing = list.replacement_error().is_some();
-        let failure = list.replacement_error().or_else(|| list.read_error()).cloned();
+        let failure = list.replacement_error().cloned();
         resize_run(&self.scroll, 0..self.scroll.item_count(), items);
         if let Some((position, offset)) = anchor {
             self.scroll.scroll_to(ListOffset { item_ix: position + 1, offset_in_item: -offset });
         }
         if failure != self.failure {
-            match &failure {
-                Some(error) if replacing => (self.log)("Read History", error),
-                Some(error) => (self.report)("Read History", error, cx),
-                None => {}
+            if let Some(error) = &failure {
+                (self.log)("Read History", error);
             }
             self.failure = failure;
         }

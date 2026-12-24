@@ -24,6 +24,7 @@ pub struct FakeHistory {
     answers: Arc<Mutex<HashMap<Option<String>, Answer>>>,
     changes: Changes,
     failure: Arc<Mutex<Option<BridgeError>>>,
+    count_failure: Arc<Mutex<Option<BridgeError>>>,
 }
 
 impl FakeHistory {
@@ -47,6 +48,12 @@ impl FakeHistory {
         *self.failure.lock().unwrap() = failure;
     }
 
+    /// Fail the reads of the count alone that answer from now on with `failure`,
+    /// as [`Self::fail`] fails every read, or stop with none.
+    pub fn fail_count(&self, failure: Option<BridgeError>) {
+        *self.count_failure.lock().unwrap() = failure;
+    }
+
     pub(super) fn list(&self, line: &OwedAnswers, member: Option<String>) -> HistoryQueries {
         let key = format!("history {member:?}");
         let asked = member.clone();
@@ -63,6 +70,7 @@ impl FakeHistory {
             }
         };
         let rows = answer.clone();
+        let count_failure = self.count_failure.clone();
         live_list_reads(
             line,
             &self.changes,
@@ -71,6 +79,9 @@ impl FakeHistory {
             move || rows().map(|answer| answer.plays),
             |_, _, _: &[()]| Vec::new(),
             move || {
+                if let Some(failure) = count_failure.lock().unwrap().clone() {
+                    return Err(failure);
+                }
                 let answer = answer()?;
                 let extra = HistoryCountExtra::read_for(asked.as_deref(), answer.extra)
                     .ok_or_else(|| BridgeError::internal("The test gave another list's count"))?;

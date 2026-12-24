@@ -204,6 +204,38 @@ async fn a_failed_first_read_offers_retry(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+/// A read that fails under the plays is reported as it fails. Its failure
+/// stands when another read's later one ends, and is not reported again.
+#[gpui::test]
+async fn a_failure_that_outlasts_a_later_one_is_reported_once(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(give_three).await;
+    let locked = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    let busy = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "busy");
+    // Answer one of the open reads, and leave the other's answer owed.
+    let answer = |stage: &mut Stage, read: &str| {
+        stage.window.app.cx.run_until_parked();
+        assert!(stage.window.app.host.line.hand_on(read), "{read} owes no answer");
+        stage.window.app.cx.run_until_parked();
+    };
+
+    stage.history.fail(Some(locked.clone()));
+    stage.history.fail_count(Some(busy.clone()));
+    stage.history.give(None, three_plays(), menu(None));
+    answer(&mut stage, "subscribe_list_view");
+    answer(&mut stage, "subscribe_list_count");
+    assert_eq!(stage.reported.take(), [locked.to_string(), busy.to_string()]);
+
+    stage.history.fail(None);
+    stage.history.fail_count(None);
+    stage.history.give(None, three_plays(), menu(None));
+    answer(&mut stage, "subscribe_list_count");
+
+    assert_eq!(stage.reported.take(), Vec::<String>::new());
+    assert_eq!(stage.titles(), titles(&[1, 2, 3]));
+    stage.window.app.settle().unwrap();
+    stage.finish();
+}
+
 #[gpui::test]
 async fn double_click_opens_the_tracks_album(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(give_three).await;

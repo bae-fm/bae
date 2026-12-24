@@ -71,6 +71,8 @@ pub(super) struct Stage {
     pub(super) zone: Entity<DeviceTimeZone>,
     /// The first failures of the page's reads, which it only logs.
     pub(super) logged: Rc<RefCell<Vec<String>>>,
+    /// The later failures the page has reported that its test has not taken.
+    pub(super) reported: Rc<RefCell<Vec<String>>>,
 }
 
 /// The `number`th play, of its own track, by the person of `member`.
@@ -161,6 +163,7 @@ impl Stage {
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let now = Rc::new(Cell::new(NOON));
         let logged = Rc::<RefCell<Vec<String>>>::default();
+        let reported = Rc::<RefCell<Vec<String>>>::default();
         let view = window.window;
         let (ui, unanswered, zone) = window
             .app
@@ -188,6 +191,7 @@ impl Stage {
                     let device_zone = zone.clone();
                     let clock = now.clone();
                     let log = logged.clone();
+                    let report = reported.clone();
                     let history = cx.new(|_| store);
                     let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
                     let now: LineNow = Rc::new(move || clock.get());
@@ -200,7 +204,7 @@ impl Stage {
                             device_zone,
                             now,
                             Rc::new(move |_, error| log.borrow_mut().push(error.to_string())),
-                            Rc::new(|_, error, _| panic!("{error}")),
+                            Rc::new(move |_, error, _| report.borrow_mut().push(error.to_string())),
                             window,
                             cx,
                         )
@@ -212,7 +216,7 @@ impl Stage {
             .unwrap();
         window.app.also_await(move |_| unanswered.value());
         window.app.settle().unwrap();
-        Self { window, ui, history, now, zone, logged }
+        Self { window, ui, history, now, zone, logged, reported }
     }
 
     /// The painted box of the words `words`, which are painted once.
@@ -324,6 +328,7 @@ impl Stage {
     }
 
     pub(super) fn finish(self) {
+        assert_eq!(*self.reported.borrow(), Vec::<String>::new(), "untaken reports");
         self.window.finish();
     }
 }
