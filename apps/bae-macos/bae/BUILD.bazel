@@ -560,8 +560,9 @@ bae_mac_test(
     opens_windows = True,
     principal_class = "ShotsHostRegistered",
     shots = "baeShots.CaptureSceneTests",
-    # A whole capture runs in four parts at once, each on a display of its
-    # own, and leaves the other displays of a Mac for the window tests.
+    # A whole capture runs in four parts, each on a display of its own. A Mac
+    # runs at most its `mac_shots` count of them at once, which leaves its
+    # other displays for the window tests.
     shots_parts = 4,
     test_host = ":bae",
     timeout = "long",
