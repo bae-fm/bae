@@ -26,8 +26,8 @@ pub use artist_album_grid::GpuiArtistAlbumGrid;
 pub use artist_album_tile::GpuiArtistAlbumTile;
 pub use library_page::{GpuiLibraryPage, LibraryPagePlace};
 pub use library_people::{
-    BrowseSummaryDisplay, GpuiLibraryArtists, GpuiLibraryComposers, GpuiLibraryPeople,
-    LibraryPeopleHost, LibraryPeopleLook, LibraryPeopleStores,
+    BrowseSummaryDisplay, GpuiLibraryPeople, LibraryPeopleHost, LibraryPeopleLook,
+    LibraryPeopleStores,
 };
 pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
 pub use person_page::{GpuiPersonPage, PersonPageActions, PersonToMerge};

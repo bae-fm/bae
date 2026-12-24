@@ -29,6 +29,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement,
     Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
@@ -386,6 +387,14 @@ impl PeopleWindow {
     pub fn click(&mut self, at: Point<Pixels>) {
         self.input.visual.simulate_click(at, Modifiers::none());
         self.settle();
+    }
+
+    /// Click the button named `name` and check the work it takes against `budget`.
+    pub fn click_within(&mut self, name: &str, budget: WorkBudget) {
+        let at = self.middle(name);
+        self.counter.take();
+        self.click(at);
+        budget.check(&self.counter.take()).unwrap_or_else(|error| panic!("{error}"));
     }
 
     /// The nodes of the accessibility tree, in the order a screen reader reads them.

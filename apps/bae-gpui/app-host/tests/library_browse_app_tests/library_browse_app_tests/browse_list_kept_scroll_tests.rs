@@ -72,16 +72,19 @@ async fn a_scroll_beside_a_page_leaves_the_page_alone(cx: &mut TestAppContext) {
     window.show::<BridgeArtistSummary>();
     let row = window.middle("Artist 002");
     window.click(row);
+    // The picked row stays in view, where it keeps the keyboard's focus.
+    let before = window.middle("Artist 002");
     window.counter.take();
 
-    // The picked row stays in view, where it keeps the keyboard's focus.
     window.wheel(-1.);
 
-    assert!(artists_offset(&window) > px(0.));
     scroll_person_list()
         .allow_renders("PickedPage", 0, "nothing the page reads changed")
         .check(&window.counter.take())
         .unwrap_or_else(|error| panic!("{error}"));
+    assert!(artists_offset(&window) > px(0.));
+    assert!(window.middle("Artist 002").y < before.y, "the rows scrolled up");
+    assert_eq!(window.painted("Page of"), ["Page of artist-2"]);
 }
 
 #[gpui::test]
@@ -259,14 +262,11 @@ async fn a_failed_first_read_is_retried_in_its_place(cx: &mut TestAppContext) {
     assert!(window.painted("Artist ").is_empty());
 
     window.listing.fail_lists(None);
-    let retry = window.middle("Retry");
     let reads = |window: &PeopleWindow| {
         (window.calls("subscribe_list_count").len(), window.calls("subscribe_list_view").len())
     };
     let (counts, views) = reads(&window);
-    window.counter.take();
-    window.click(retry);
-    retry_person_list().check(&window.counter.take()).unwrap_or_else(|error| panic!("{error}"));
+    window.click_within("Retry", retry_person_list());
     assert_eq!(reads(&window), (counts + 1, views + 1));
     assert!(window.painted("Could not read").is_empty());
     assert_eq!(window.painted("Artist ")[0], "Artist 000");

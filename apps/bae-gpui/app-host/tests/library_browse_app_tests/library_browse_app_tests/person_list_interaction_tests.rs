@@ -1,8 +1,8 @@
 //! The person picks a person in the artists or the composers list, and goes back to the list.
 
 use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary};
-use bae_gpui_work_budgets::{clear_person_pick, pick_person_in_list, WorkBudget};
-use gpui::{Modifiers, TestAppContext};
+use bae_gpui_work_budgets::{clear_person_pick, pick_person_in_list};
+use gpui::TestAppContext;
 
 use crate::people_window::{artists, composers, Listed, PeopleWindow};
 
@@ -18,22 +18,13 @@ fn selected_composer(window: &PeopleWindow) -> Option<String> {
     window.read(|cx| window.session.read(cx).selected_composer_id().map(str::to_owned))
 }
 
-/// Click the button named `name` and check the work it takes against `budget`.
-fn click_within(window: &mut PeopleWindow, name: &str, budget: WorkBudget) {
-    let at = window.middle(name);
-    window.counter.take();
-    window.input.visual.simulate_click(at, Modifiers::none());
-    window.settle();
-    budget.check(&window.counter.take()).unwrap_or_else(|error| panic!("{error}"));
-}
-
 #[gpui::test]
 async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
     let mut window = PeopleWindow::open(listed(), cx).await;
     window.show::<BridgeArtistSummary>();
     assert_eq!(window.painted("Artists"), ["Artists"], "the card names the view");
 
-    click_within(&mut window, "Artist 002", pick_person_in_list("pick_artist_in_list"));
+    window.click_within("Artist 002", pick_person_in_list("pick_artist_in_list"));
 
     assert_eq!(selected_artist(&window).as_deref(), Some("artist-2"));
     assert_eq!(*window.built.borrow(), ["artist-2"]);
@@ -47,7 +38,7 @@ async fn picked_composer_shows_their_page(cx: &mut TestAppContext) {
     window.show::<BridgeComposerSummary>();
     assert_eq!(window.painted("Composers"), ["Composers"]);
 
-    click_within(&mut window, "Composer 001", pick_person_in_list("pick_composer_in_list"));
+    window.click_within("Composer 001", pick_person_in_list("pick_composer_in_list"));
 
     assert_eq!(selected_composer(&window).as_deref(), Some("composer-1"));
     assert_eq!(*window.built.borrow(), ["composer-1"]);
@@ -61,7 +52,7 @@ async fn back_clears_the_pick(cx: &mut TestAppContext) {
     let row = window.middle("Artist 002");
     window.click(row);
 
-    click_within(&mut window, "Back to Artists", clear_person_pick());
+    window.click_within("Back to Artists", clear_person_pick());
 
     assert_eq!(selected_artist(&window), None);
     assert!(window.painted("Page of").is_empty());

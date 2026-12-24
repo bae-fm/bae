@@ -35,11 +35,6 @@ use crate::{
     GpuiLibraryPage, LibraryPagePlace,
 };
 
-/// The Library's artists view.
-pub type GpuiLibraryArtists = GpuiLibraryPeople<BridgeArtistSummary>;
-/// The Library's composers view.
-pub type GpuiLibraryComposers = GpuiLibraryPeople<BridgeComposerSummary>;
-
 /// What the artists or composers view shows of each person, and where the session keeps what
 /// the view shows.
 pub trait BrowseSummaryDisplay: Sized + 'static {
