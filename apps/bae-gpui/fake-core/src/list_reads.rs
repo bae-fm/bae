@@ -5,7 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError};
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, MarkedRow,
+    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -13,10 +13,9 @@ use crate::{OwedAnswers, PullQueue};
 
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
-/// What a window says beside its rows: which of them has each of the marks
-/// its view was given, and the artists' groups they are in.
-pub(super) type Beside<Mark> =
-    (Vec<(Mark, Option<MarkedRow<Mark>>)>, Vec<BridgeAlbumGridWindowGroup>);
+/// What a window says beside its rows: the index of the one that has each of
+/// the marks its view was given, and the artists' groups they are in.
+pub(super) type Beside<Mark> = (Vec<(Mark, Option<usize>)>, Vec<BridgeAlbumGridWindowGroup>);
 
 /// Owes one open read its answer.
 type Owe = Arc<dyn Fn() + Send + Sync>;

@@ -538,14 +538,16 @@ where
         Some(BridgeAlbumGridWindowMark {
             start: window.start as u64,
             row_count: window.rows.len() as u64,
-            row: row.map(|row| row.index as u64),
+            row: row.map(|row| row as u64),
         })
     }
 
-    /// The mark the row that the latest window marks for `mark` is, none when
-    /// the window has no row for it.
-    pub fn marked_as(&self, mark: &Mark) -> Option<&Mark> {
-        Some(&self.window.as_ref()?.answer(mark)??.shown)
+    /// The artist in whose group the latest window has the row at `position`,
+    /// none in a list with no groups.
+    pub fn window_section_at(&self, position: usize) -> Option<&str> {
+        let groups = &self.window.as_ref()?.groups;
+        let after = groups.partition_point(|group| group.first_position <= position as u64);
+        Some(&groups.get(after.checked_sub(1)?)?.section_id)
     }
 
     /// The artists' groups the latest window's rows are in, with the position

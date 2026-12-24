@@ -28,6 +28,7 @@ use gpui::{
 
 use super::{
     detail::{measure_shown, MeasuredDetail, ShownDetail, SHADOW_REACH as DETAIL_SHADOW_REACH},
+    frame::loaded_card,
     menu::card_menu,
     moving::DrawnBefore,
     AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag,
@@ -318,15 +319,22 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     for position in positions.clone() {
                         let place = SlotPlace::Card(position);
                         let to = place.in_row(&row, metrics, self.offset);
-                        let appearance = self
+                        let loaded = self
                             .frame
                             .as_ref()
                             .and_then(|frame| frame.cards.get(&position))
                             .cloned();
-                        let placed = match appearance {
-                            Some(appearance) => {
-                                self.card(position, row.top, &appearance, to, &mut draw, window, cx)
-                            }
+                        let placed = match loaded {
+                            Some((card, appearance)) => self.card(
+                                position,
+                                row.top,
+                                card,
+                                &appearance,
+                                to,
+                                &mut draw,
+                                window,
+                                cx,
+                            ),
                             None => {
                                 let moved = MotionKey::Placeholder(position);
                                 let at = self.pose(moved, place, to, window);
@@ -471,7 +479,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 BridgeAlbumGridRow::Heading { .. } | BridgeAlbumGridRow::Detail { .. } => None,
             })
             .flatten()
-            .filter_map(|position| Some((position, list.row(position)?.clone())))
+            .filter_map(|position| {
+                let (card, appearance) = loaded_card(list, position)?;
+                Some((position, (card, appearance.clone())))
+            })
             .collect();
         // A slot whose row has loaded since the grid anchored on it, as after a
         // jump to rows the list had yet to read, takes its album.
@@ -651,6 +662,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         &mut self,
         position: usize,
         row_top: f64,
+        card: AlbumCard,
         appearance: &BridgeAlbumAppearance,
         to: Axes,
         draw: &mut Draw<H>,
@@ -658,7 +670,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> Placed {
         let frame = self.frame.as_ref().expect("a card belongs to a frame");
-        let card = frame.listed.card(position, appearance);
         let order = frame.listed.order.clone();
         // A flat grid's cards are in no artist's group, and neither is its
         // open section.

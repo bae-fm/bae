@@ -81,7 +81,7 @@ pub use bootstrap_code_form::{
     BootstrapCodeForm, CodeAction, CodeStep, CodeTarget, PreparedSetup, RunningCode,
 };
 pub use bridge_list_queries::{
-    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, MarkedRow,
+    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 pub use cast::{cast_toggle_action, Cast, CastToggleAction};
 pub use cast_start::CastStart;

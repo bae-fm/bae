@@ -4,11 +4,11 @@
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    album_grid_index_with_position, BridgeAlbumAppearance, BridgeAlbumGridAnchor,
-    BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
-    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions,
-    BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
-    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
+    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
+    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics,
+    BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace, BridgeLibraryBrowseSection,
+    ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Pixels, Size, Window};
@@ -17,7 +17,7 @@ use super::{
     cards,
     detail::{MeasuredDetail, ShownDetail},
     kept::KeptSlot,
-    GpuiAlbumGrid,
+    AlbumGridList, GpuiAlbumGrid,
 };
 use crate::{AlbumOrder, AlbumPlaceReads, AlbumPlaceRequest};
 /// The shortest the scroll bar's thumb gets.
@@ -52,21 +52,21 @@ impl Listed {
             _ => BridgeAlbumGridChange::Albums,
         }
     }
+}
 
-    /// The artist whose group holds `position`.
-    fn section_at(&self, position: usize) -> Option<&str> {
-        let (_, sections) = self.sections.as_ref()?;
-        let positions = |section: &BridgeLibraryBrowseSection| group_positions(section).range();
-        let index = album_grid_index_with_position(sections, positions, position)?;
-        Some(sections[index].id.as_str())
-    }
-
-    pub(super) fn card(&self, position: usize, appearance: &BridgeAlbumAppearance) -> AlbumCard {
-        AlbumCard {
-            album_id: appearance.album.id.clone(),
-            section_id: self.section_at(position).map(str::to_owned),
-        }
-    }
+/// The card at `position` of `list`, once its row has loaded, with its album.
+/// Its artist comes from the window that has the row, which names each of an
+/// album's cards under another artist. The artists' groups answer apart from
+/// the window, so from them two of those cards could take one artist, and with
+/// it one element id: the pointer over one of the two would then draw the grid
+/// without end.
+pub(super) fn loaded_card(
+    list: &AlbumGridList,
+    position: usize,
+) -> Option<(AlbumCard, &BridgeAlbumAppearance)> {
+    let appearance = list.row(position)?;
+    let section_id = list.window_section_at(position).map(str::to_owned);
+    Some((AlbumCard { album_id: appearance.album.id.clone(), section_id }, appearance))
 }
 
 pub(super) struct Frame {
@@ -76,7 +76,7 @@ pub(super) struct Frame {
     pub height: f64,
     /// Whether the side pane was open beside these rows.
     pub side_pane_open: bool,
-    pub cards: BTreeMap<usize, BridgeAlbumAppearance>,
+    pub cards: BTreeMap<usize, (AlbumCard, BridgeAlbumAppearance)>,
     /// The artist whose group core places the open album's card in, when the
     /// grid groups by artist.
     pub open_section: Option<String>,
@@ -85,7 +85,7 @@ pub(super) struct Frame {
 impl Frame {
     /// The card at `position`, once its row has loaded.
     pub(super) fn card_at(&self, position: usize) -> Option<AlbumCard> {
-        Some(self.listed.card(position, self.cards.get(&position)?))
+        self.cards.get(&position).map(|(card, _)| card.clone())
     }
 
     pub(super) fn max_offset(&self) -> f64 {
@@ -342,14 +342,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         };
         let list = self.stores.list.read(cx);
         let mark = list.window_mark(card);
-        let marked_at = mark.and_then(|mark| Some((mark.start + mark.row?) as usize));
-        // The window names the kept card's artist from the same read as its
-        // row. The artists' groups answer apart, so they can end that artist's
-        // albums before the row does.
-        let card_at = |position: usize| match list.marked_as(card) {
-            Some(shown) if marked_at == Some(position) => Some(shown.clone()),
-            _ => Some(listed.card(position, list.row(position)?)),
-        };
+        let card_at = |position: usize| loaded_card(list, position).map(|(card, _)| card);
         let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
         let place = BridgeAlbumGridKeptPlace::of(placed, mark);
         let carried = at.carry(change, rows, place);

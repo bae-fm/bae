@@ -203,7 +203,7 @@ pub fn bridge_album_grid_section_of(
 
 /// The index of the group or section that has `position`, among `groups` in the
 /// list's order, each with the positions `positions` gives.
-pub fn album_grid_index_with_position<T>(
+fn album_grid_index_with_position<T>(
     groups: &[T],
     positions: impl Fn(&T) -> Range<usize>,
     position: usize,

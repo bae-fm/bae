@@ -7,22 +7,12 @@ use bae_gpui_bae_kit_store::PulledValues;
 pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
     pub rows: Vec<Row>,
-    /// Each mark the read of these rows answers for, with the marked row, none
-    /// when the rows don't contain it.
-    pub marked: Vec<(Mark, Option<MarkedRow<Mark>>)>,
+    /// Each mark the read of these rows answers for, with the index in `rows`
+    /// of the marked row, none when the rows don't contain it.
+    pub marked: Vec<(Mark, Option<usize>)>,
     /// The artists' groups `rows` are in, which only the window of the album
     /// grid grouped by artist names.
     pub groups: Vec<BridgeAlbumGridWindowGroup>,
-}
-
-/// A marked row of a window, as the read of its rows says it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MarkedRow<Mark> {
-    /// The row's index in the window's rows.
-    pub index: usize,
-    /// The mark that row is, which the asked mark need not be: a card asked
-    /// for in a group that lacks its album is the album's first card.
-    pub shown: Mark,
 }
 
 impl<Row, Mark> ListViewDelivery<Row, Mark> {
@@ -30,13 +20,13 @@ impl<Row, Mark> ListViewDelivery<Row, Mark> {
         self.rows.get(position.checked_sub(self.start)?)
     }
 
-    /// The row this delivery gives `mark`, none within when the rows don't
-    /// contain it, and none at all when it doesn't answer for it.
-    pub(crate) fn answer(&self, mark: &Mark) -> Option<Option<&MarkedRow<Mark>>>
+    /// The index in `rows` this delivery gives `mark`, none within when the
+    /// rows don't contain it, and none at all when it doesn't answer for it.
+    pub(crate) fn answer(&self, mark: &Mark) -> Option<Option<usize>>
     where
         Mark: PartialEq,
     {
-        self.marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| row.as_ref())
+        self.marked.iter().find(|(marked, _)| marked == mark).map(|(_, row)| *row)
     }
 }
 
@@ -71,9 +61,9 @@ pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
 
 use bae_bridge::{AppHandle, BridgeList, BridgeListRows};
 use bae_bridge_albums::{
-    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbumWindowRow,
-    BridgeAlbums, BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
-    BridgeAlbumsListView, BridgeLibraryBrowseSection,
+    AlbumsListViewSubscription, BridgeAlbumCard, BridgeAlbumMarkedRow, BridgeAlbums,
+    BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsListView,
+    BridgeLibraryBrowseSection,
 };
 use bae_bridge_playback::{BridgePlayback, BridgeQueueEntry};
 use bae_bridge_transfers::{
@@ -146,7 +136,7 @@ macro_rules! window {
     }};
 }
 
-fn unmarked<View>(_: &mut View) -> Vec<((), Option<MarkedRow<()>>)> {
+fn unmarked<View>(_: &mut View) -> Vec<((), Option<usize>)> {
     Vec::new()
 }
 
@@ -162,16 +152,12 @@ fn window_groups(view: &mut BridgeAlbumsListView) -> Vec<BridgeAlbumGridWindowGr
 }
 
 /// The rows an album list's window says for the cards it was asked about.
-fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)> {
+fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<usize>)> {
     std::mem::take(&mut view.marked_rows)
         .into_iter()
         .map(|BridgeAlbumMarkedRow { card, row }| {
-            let BridgeAlbumCard { album_id, section_id: asked } = card;
-            let row = row.map(|BridgeAlbumWindowRow { index, section_id }| MarkedRow {
-                index: index as usize,
-                shown: AlbumCard { album_id: album_id.clone(), section_id },
-            });
-            (AlbumCard { album_id, section_id: asked }, row)
+            let BridgeAlbumCard { album_id, section_id } = card;
+            (AlbumCard { album_id, section_id }, row.map(|row| row.index as usize))
         })
         .collect()
 }

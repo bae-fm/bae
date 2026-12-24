@@ -58,11 +58,10 @@ pub use laid::{
     BridgeAlbumGridScrolled,
 };
 pub use layout::{
-    album_grid_index_with_position, bridge_album_grid_columns, bridge_album_grid_section_of,
-    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridList,
-    BridgeAlbumGridListed, BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics,
-    BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows,
-    ALBUM_GRID_ROW_GAP,
+    bridge_album_grid_columns, bridge_album_grid_section_of, BridgeAlbumGridGroup,
+    BridgeAlbumGridGroupPositions, BridgeAlbumGridList, BridgeAlbumGridListed,
+    BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow,
+    BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,
 };
 pub use motion::{
     BridgeAlbumGridBefore, BridgeAlbumGridLeaving, BridgeAlbumGridMotion, BridgeAlbumGridPose,
