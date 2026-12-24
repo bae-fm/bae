@@ -12,10 +12,10 @@ extension WorkBudgets {
         of: .addS3Key,
         [
             (
-                "The code's screen runs again as the key sheet closes and the restore takes the window.",
+                "The running restore's views run again as the key sheet closes, the restore takes the window and core reports its step.",
                 [
-                    "MacWelcomeAddCode": [.body: 2],
                     "MacWelcomeAddCodeAdding": [.body: 2],
+                    "MacWelcomeAddCodeRunning": [.body: 2],
                 ]
             )
         ]

@@ -199,8 +199,9 @@ extension WorkBudgets {
         // returns.
         .welcomeCode(.cancelScanner): 176,
         // The restore lays out, and then core's connecting step adds its
-        // progress and Cancel.
-        .welcomeCode(.scanRestoreCode): 71,
+        // progress and Cancel. The running attempt is a view of its own,
+        // which SwiftUI asks too.
+        .welcomeCode(.scanRestoreCode): 75,
         // Eight repeats of the case give this count each time.
         .welcomeCode(.leaveS3Key): 108,
         .cloudHomeSetup(.chooseProvider): 0,

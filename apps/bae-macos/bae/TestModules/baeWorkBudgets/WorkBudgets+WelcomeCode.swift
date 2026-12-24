@@ -75,8 +75,8 @@ extension WorkBudgets {
                     "the scanner closes and the restore takes the window, then core's connecting step adds Cancel and the two progress containers",
                     [
                         "MacProgressContainer": [.body: 4],
-                        "MacWelcomeAddCode": [.body: 3],
                         "MacWelcomeAddCodeAdding": [.body: 3],
+                        "MacWelcomeAddCodeRunning": [.body: 3],
                     ]
                 )
             ]

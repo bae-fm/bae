@@ -52,7 +52,7 @@ struct MacWelcomeAddCode<Background: View>: View {
         Group {
             switch form.stage {
             case .running:
-                running
+                MacWelcomeAddCodeRunning(form: form)
             case .pairingEnded:
                 MacWelcomeAddThisDeviceEnded {
                     form.acknowledgeEnd()
@@ -93,45 +93,6 @@ struct MacWelcomeAddCode<Background: View>: View {
         // resumes at bae's next start.
         .onDisappear { form.leave() }
         .countsLayout(countsBody)
-    }
-
-    @ViewBuilder
-    private var running: some View {
-        if let invite = form.attempt?.invite {
-            // While the join's step shows, the join checks for approval every
-            // few seconds.
-            MacWelcomeJoinWaiting(
-                invite: invite,
-                status: form.status,
-                steps: form.steps,
-                error: form.error,
-                cancellable: form.cancellable,
-                onCancel: form.cancel
-            )
-            .onAppear { form.setWaitingScreenShown(true) }
-            .onDisappear { form.setWaitingScreenShown(false) }
-        }
-        else if case .pair = form.attempt {
-            // While the pairing's step shows, it checks for the other
-            // device's approval every few seconds.
-            MacWelcomeAddThisDeviceWaiting(
-                status: form.status,
-                steps: form.steps,
-                cancellable: form.cancellable,
-                onCancel: form.cancel
-            )
-            .onAppear { form.setWaitingScreenShown(true) }
-            .onDisappear { form.setWaitingScreenShown(false) }
-        }
-        else {
-            MacWelcomeAddCodeAdding(
-                openSteps: form.openSteps,
-                steps: form.steps,
-                status: form.status,
-                cancellable: form.cancellable,
-                onCancel: form.cancel
-            )
-        }
     }
 
     @ViewBuilder

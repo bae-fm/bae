@@ -13,6 +13,7 @@ bae_swift_library(
         "MacWelcomeAddCode.swift",
         "MacWelcomeAddCodeAdding.swift",
         "MacWelcomeAddCodeEntering.swift",
+        "MacWelcomeAddCodeRunning.swift",
         "MacWelcomeAddCodeS3Key.swift",
         "MacWelcomeAddThisDeviceEnded.swift",
         "MacWelcomeAddThisDeviceWaiting.swift",
