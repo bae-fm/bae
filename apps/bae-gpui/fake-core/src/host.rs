@@ -17,9 +17,9 @@ use crate::list_reads::list_reads;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
-    FakeAlbums, FakeAnswers, FakeCast, FakePeople, FakePeopleFixtures, FakePlayback,
-    FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch, FakeTrackLists,
-    OwedAnswers, RecordedCall,
+    FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakePeople, FakePeopleFixtures,
+    FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch,
+    FakeTrackLists, OwedAnswers, RecordedCall,
 };
 
 use bae_gpui_bae_kit_store::PulledValues;
@@ -553,7 +553,7 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn cast(&self) -> Arc<FakeCast> {
         Arc::new(FakeCast {
             line: self.settings.line.clone(),
-            settings: Some(self.settings.clone()),
+            setting_writes: Some(FakeCastSettingWrites::Library(self.settings.clone())),
             owner_decides: self.settings.library.receiver_owner_decides,
             outcome: Some(Ok(())),
             ..Default::default()

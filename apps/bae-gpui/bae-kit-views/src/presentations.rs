@@ -115,7 +115,7 @@ impl AlertRequest {
     /// An alert that asks before an action: `label` runs `act`, and Cancel does nothing.
     pub fn confirmation(
         title: SharedString,
-        message: SharedString,
+        message: Option<SharedString>,
         label: SharedString,
         role: AlertButtonRole,
         strings: &Strings,
@@ -128,7 +128,7 @@ impl AlertRequest {
         };
         Self {
             title,
-            message: Some(message),
+            message,
             details: None,
             suppression: None,
             answers: vec![AlertAnswer { label, role, choose: act }, cancel],

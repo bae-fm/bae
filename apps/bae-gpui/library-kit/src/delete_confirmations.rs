@@ -74,5 +74,5 @@ fn confirmation(
 ) -> AlertRequest {
     let label = text!(strings, Localizable, "Delete").into_owned().into();
     let role = AlertButtonRole::Destructive;
-    AlertRequest::confirmation(title, message, label, role, strings, Rc::new(delete))
+    AlertRequest::confirmation(title, Some(message), label, role, strings, Rc::new(delete))
 }

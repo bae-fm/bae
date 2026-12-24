@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{fixed_value, Cast, CastStart, PlaybackSources};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{FakeCast, FakeCastSettingWrites, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
@@ -52,7 +52,8 @@ async fn written(
 ) -> Vec<RecordedCall> {
     let line = OwedAnswers::default();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-    let cast = Arc::new(FakeCast { line: line.clone(), write: Some(Ok(())), ..Default::default() });
+    let setting_writes = Some(FakeCastSettingWrites::Answer(Ok(())));
+    let cast = Arc::new(FakeCast { line: line.clone(), setting_writes, ..Default::default() });
     let answer = write(cast);
     settling.wait(cx, |_| 0).unwrap();
     answer.await.unwrap();

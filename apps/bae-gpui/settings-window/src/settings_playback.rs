@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
         side_pause_countdown_enabled, BridgeText, DisplayError, LocalizedFailure,
         SIDE_PAUSE_CHOICES,
     },
+    diagnostics::warn_replaced_write,
     restore_preference::GpuiRestorePreference,
     text,
     text_direction::TextDirection,
@@ -20,8 +21,8 @@ use bae_gpui_bae_kit_services::{
     LibrarySessionHandle, Playback,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertAnswer,
-    AlertButtonRole, AlertRequest, GpuiRow, GpuiSection, GpuiSpinner, NoticeLook, PopUpChoose,
+    control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
+    AlertRequest, GpuiRow, GpuiSection, GpuiSpinner, NoticeLook, PopUpChoose,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiRadio};
 use bae_gpui_now_playing::{CastRowPlace, GpuiCastRows};
@@ -30,8 +31,11 @@ use gpui::{
 };
 
 use crate::{
-    failed_read_notice::FailureNotice, pane_column::pane_column, row_pop_up::row_pop_up,
-    setting_toggle_row::SettingToggleRow, setting_write::SettingWrite,
+    failed_read_notice::FailureNotice,
+    pane_column::pane_column,
+    row_pop_up::row_pop_up,
+    setting_toggle_row::SettingToggleRow,
+    setting_write::{held_or, SettingWrite},
     settings_pane_parts::SettingsPaneParts,
 };
 
@@ -156,12 +160,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         setting.send(self, chosen, sent, write, move |error, cx| report(operation, error, cx), cx);
     }
 
-    fn pause_between_sides(&self, cx: &App) -> bool {
-        self.chosen_pause
-            .as_ref()
-            .map_or_else(|| self.parts.config.read(cx).pause_between_sides, |held| *held.value())
-    }
-
     fn choose_pause(&mut self, pause: bool, cx: &mut Context<Self>) {
         let setting = SettingWrite {
             held: |pane: &mut Self| &mut pane.chosen_pause,
@@ -180,8 +178,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         self.write(setting, countdown, "Save the resume delay", write, cx);
     }
 
-    /// Writes the loudness choice. A later choice replaces this one, whose failure then shows
-    /// nothing.
+    /// Writes the loudness choice. A later choice replaces this one, whose failure then goes to
+    /// the log alone.
     fn choose_loudness(&mut self, loudness: BridgeLoudness, cx: &mut Context<Self>) {
         let setting = SettingWrite {
             held: |pane: &mut Self| &mut pane.chosen_loudness,
@@ -199,8 +197,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             sent,
             write,
             move |error, cx| {
+                let operation = "Save the loudness choice";
                 if writes.get() == this {
-                    report("Save the loudness choice", error, cx);
+                    report(operation, error, cx);
+                } else {
+                    warn_replaced_write(operation, error);
                 }
             },
             cx,
@@ -217,31 +218,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         let strings = self.parts.strings.read(cx);
         let title = text!(strings, Localizable, "Stop playing on %@?", receiver).into_owned();
         let turn_off = text!(strings, Localizable, "Turn off").into_owned();
-        let cancel = text!(strings, Localizable, "Cancel").into_owned();
         let pane = cx.weak_entity();
-        let question = AlertRequest {
-            title: title.into(),
-            message: None,
-            details: None,
-            suppression: None,
-            answers: vec![
-                AlertAnswer {
-                    label: turn_off.into(),
-                    role: AlertButtonRole::Action,
-                    choose: Rc::new(move |_, cx| {
-                        // The question covers the window, so its pane is open.
-                        drop(pane.update(cx, |pane, cx| pane.write_cast(false, cx)));
-                    }),
-                },
-                AlertAnswer {
-                    label: cancel.into(),
-                    role: AlertButtonRole::Cancel,
-                    choose: Rc::new(|_, _| ()),
-                },
-            ],
-            states_failure: false,
-            scrim: true,
-        };
+        let question = AlertRequest::confirmation(
+            title.into(),
+            None,
+            turn_off.into(),
+            AlertButtonRole::Action,
+            strings,
+            Rc::new(move |_, cx| {
+                // The question covers the window, so its pane is open.
+                drop(pane.update(cx, |pane, cx| pane.write_cast(false, cx)));
+            }),
+        );
         self.parts.presentations.update(cx, |stack, cx| stack.open_alert(question, window, cx));
     }
 
@@ -356,12 +344,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
     /// Pausing between sides, how the pause ends, and restoring on launch.
     fn session_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
-        let pause = self.pause_between_sides(cx);
-        let countdown = self
-            .chosen_countdown
-            .as_ref()
-            .map_or_else(|| self.parts.config.read(cx).side_pause_countdown, |held| *held.value());
-        let countdown_enabled = side_pause_countdown_enabled(self.parts.config.read(cx));
+        let pause = held_or(&self.chosen_pause, config.pause_between_sides);
+        let countdown = held_or(&self.chosen_countdown, config.side_pause_countdown);
+        let countdown_enabled = side_pause_countdown_enabled(config);
         let restore = self.stores.restore.read(cx).on();
 
         let strings = self.parts.strings.read(cx);
@@ -415,10 +400,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
     /// Off, Per track and Per album, each with what it does.
     fn loudness_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
-        let loudness = self
-            .chosen_loudness
-            .as_ref()
-            .map_or_else(|| self.parts.config.read(cx).loudness, |held| *held.value());
+        let loudness = held_or(&self.chosen_loudness, self.parts.config.read(cx).loudness);
         let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let title: SharedString = text!(strings, Localizable, "Loudness").into_owned().into();
@@ -566,10 +548,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
     /// What a track a receiver can't play directly is converted to.
     fn format_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
-        let format = self
-            .chosen_format
-            .as_ref()
-            .map_or_else(|| self.parts.config.read(cx).cast_transcode_format, |held| *held.value());
+        let format = held_or(&self.chosen_format, self.parts.config.read(cx).cast_transcode_format);
         let strings = self.parts.strings.read(cx);
         let label: SharedString = text!(strings, Localizable, "Convert to").into_owned().into();
         let note: SharedString =
@@ -600,10 +579,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsPlayback<H> 
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
-        let cast_enabled = self
-            .chosen_cast
-            .as_ref()
-            .map_or_else(|| self.parts.config.read(cx).cast_enabled, |held| *held.value());
+        let cast_enabled = held_or(&self.chosen_cast, self.parts.config.read(cx).cast_enabled);
         let mut sections = vec![
             self.session_section(window, cx),
             self.loudness_section(window, cx),

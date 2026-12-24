@@ -60,6 +60,11 @@ pub fn error_preference_save(path: &std::path::Path, error: &std::io::Error) {
     tracing::error!(path = %path.display(), %error, "Save a device preference");
 }
 
+/// The failure of a write that a later choice of the same setting replaced, so nothing shows it.
+pub fn warn_replaced_write(operation: &str, error: &crate::BridgeError) {
+    tracing::warn!(operation, ?error, "A replaced write failed");
+}
+
 /// A failed call whose caller says why on screen.
 pub fn error_failed_call(operation: &str, error: &dyn std::fmt::Debug) {
     tracing::error!(operation, ?error, "Operation failed");

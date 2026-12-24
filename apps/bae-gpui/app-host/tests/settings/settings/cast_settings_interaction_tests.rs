@@ -18,14 +18,20 @@ async fn playing_on_a_receiver_updates_its_row(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(false).await;
     settings.app.host.line.hold("cast_to");
 
-    settings.window.click("cast-receiver");
-    settings.app.cx.run_until_parked();
-    let texts = settings.texts();
-    assert!(texts.contains(&"Connecting…".to_string()), "{texts:?}");
-    // Core lists playback on the receiver once it is connected.
-    settings.app.host.libraries[0].set_receivers(vec![receiver(true)]);
-    settings.app.host.line.release("cast_to");
-    settings.app.settle().expect("the receiver is cast to");
+    let budget = WorkBudget::discrete("playing_on_a_receiver_updates_its_row").allow_draws(
+        5,
+        "the press, the release, the connection under way, the connected list and core's answer",
+    );
+    let window = &mut settings.window;
+    settings.app.counted(budget, |app| {
+        window.click("cast-receiver");
+        app.cx.run_until_parked();
+        let texts = window.painted_texts();
+        assert!(texts.iter().any(|(text, _)| text == "Connecting…"), "{texts:?}");
+        // Core lists playback on the receiver once it is connected.
+        app.host.libraries[0].set_receivers(vec![receiver(true)]);
+        app.host.line.release("cast_to");
+    });
 
     assert_eq!(settings.writes("cast_to"), ["receiver"]);
     let texts = settings.texts();

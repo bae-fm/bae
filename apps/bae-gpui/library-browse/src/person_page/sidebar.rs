@@ -72,7 +72,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
         let url = link.url.as_str();
         let alert = AlertRequest::confirmation(
             text!(strings, Localizable, "Open link?").into_owned().into(),
-            text!(strings, Localizable, "The link goes to %@", url).into_owned().into(),
+            Some(text!(strings, Localizable, "The link goes to %@", url).into_owned().into()),
             text!(strings, Localizable, "Open").into_owned().into(),
             AlertButtonRole::Action,
             strings,

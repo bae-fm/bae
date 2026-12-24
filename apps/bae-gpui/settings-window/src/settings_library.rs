@@ -404,23 +404,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             ));
         }
         if let Some(error) = role_failure {
-            let membership = self.stores.membership.clone();
-            rows.push(BoxRow::Notice(
-                FailedReadNotice {
-                    id: "library-role-failed",
-                    error,
-                    retry: Rc::new(move |_, cx| {
-                        membership.update(cx, |membership, cx| membership.retry(cx))
-                    }),
-                }
-                .element(
-                    &self.parts.presentations,
-                    &self.parts.strings,
-                    theme,
-                    window,
-                    cx,
-                ),
-            ));
+            rows.push(self.membership_failure("library-role-failed", error, theme, window, cx));
         }
         rows.push(BoxRow::Row(Box::new(folder)));
         self.section(rows, theme, window, cx)
@@ -479,24 +463,12 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             });
             rows.push(BoxRow::Row(Box::new(row)));
             if let Some(error) = failure {
-                let membership = self.stores.membership.clone();
-                rows.push(BoxRow::Notice(
-                    FailedReadNotice {
-                        id: "library-people-failed",
-                        title: None,
-                        look: NoticeLook::Filled(Default::default()),
-                        error,
-                        retry: Rc::new(move |_, cx| {
-                            membership.update(cx, |membership, cx| membership.retry(cx))
-                        }),
-                    }
-                    .element(
-                        &self.parts.presentations,
-                        &self.parts.strings,
-                        theme,
-                        window,
-                        cx,
-                    ),
+                rows.push(self.membership_failure(
+                    "library-people-failed",
+                    error,
+                    theme,
+                    window,
+                    cx,
                 ));
             }
         }
@@ -560,6 +532,34 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         ));
         row.press = Some(self.sync_press(RowPressKind::Label { shows_chevron: true }, cx));
         row
+    }
+
+    /// The notice of a failed read of the library's members, whose Retry reads them again.
+    fn membership_failure(
+        &self,
+        id: &'static str,
+        error: DisplayError,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> BoxRow {
+        let membership = self.stores.membership.clone();
+        let retry: WindowAction =
+            Rc::new(move |_, cx| membership.update(cx, |membership, cx| membership.retry(cx)));
+        let notice = FailedReadNotice {
+            id,
+            title: None,
+            look: NoticeLook::Filled(Default::default()),
+            error,
+            retry,
+        };
+        BoxRow::Notice(notice.element(
+            &self.parts.presentations,
+            &self.parts.strings,
+            theme,
+            window,
+            cx,
+        ))
     }
 
     /// A section of one box of rows, with no heading.

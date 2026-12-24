@@ -34,8 +34,8 @@ pub struct AppService<H: LibrarySessionHandle> {
     playback_store: Entity<PlaybackStore>,
     config_store: ConfigStore,
     sync_status_store: SyncStatusStore,
-    /// The cast the person started last, while it connects, whichever place started it.
     cast_store: CastStore,
+    /// The cast the person started last, while it connects, whichever place started it.
     cast_start: Entity<CastStart>,
     membership_store: Entity<MembershipStore<H::MembershipReads>>,
     outbox_store: Entity<OutboxStore>,

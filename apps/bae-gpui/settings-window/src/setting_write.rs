@@ -4,6 +4,11 @@ use bae_gpui_bae_kit::{BridgeError, HeldWhileWriting};
 use bae_gpui_bae_kit_store::UnansweredCommand;
 use gpui::{App, Context};
 
+/// What a control shows: the choice held while its setting's write runs, else `stored`.
+pub(crate) fn held_or<V: Copy + PartialEq>(held: &Option<HeldWhileWriting<V>>, stored: V) -> V {
+    held.as_ref().map_or(stored, |held| *held.value())
+}
+
 /// The setting one of a pane's controls writes.
 pub(crate) struct SettingWrite<P, V> {
     /// The choice the pane shows while a write of the setting has not returned.
