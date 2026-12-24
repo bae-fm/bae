@@ -23,6 +23,10 @@ private final class MetadataSourceRecorder {
     var identifiedKeys: [Data] = []
     var automaticKeys: [Data] = []
     var errors: [DisplayError] = []
+    var trackEditsAsked = 0
+    var trackEditsStored = 0
+    /// Ends the wait of a track's write, as core's answer does.
+    let trackEditAnswer = AsyncStream.makeStream(of: Void.self)
 
     var importer: Importer {
         Importer(
@@ -48,6 +52,14 @@ private final class MetadataSourceRecorder {
             },
             identifyAutomatically: { [self] key in
                 await MainActor.run { automaticKeys.append(key) }
+            },
+            setCandidateTrackEdit: { [self] _, _ in
+                let answer = await MainActor.run {
+                    trackEditsAsked += 1
+                    return trackEditAnswer.stream
+                }
+                for await _ in answer { break }
+                await MainActor.run { trackEditsStored += 1 }
             }
         )
     }
@@ -84,6 +96,30 @@ extension ImportMetadataSourceTests {
         #expect(recorder.events == ["end editing", "clear"])
         #expect(recorder.fileTagApplications.isEmpty)
         #expect(recorder.errors.isEmpty)
+    }
+
+    @Test("A track's edit answers once core stored the track")
+    func aTrackEditAnswersOnceCoreStoredIt() async throws {
+        let store = MappingFixtures.store(
+            mapping: MappingFixtures.thirteenFileTable
+        )
+        let recorder = MetadataSourceRecorder()
+        let actions = ImportMappingFlow.actions(
+            key: MappingFixtures.candidateKey,
+            services: recorder.services(store)
+        )
+        let track = try #require(
+            MappingFixtures.mapping(of: store)?.trackRows.first?.track
+        )
+
+        let edit = Task {
+            await actions.editTrack(track)
+            return recorder.trackEditsStored
+        }
+        try await Wait.until { recorder.trackEditsAsked == 1 }
+        recorder.trackEditAnswer.continuation.yield()
+
+        #expect(await edit.value == 1)
     }
 
     @Test("Clear metadata failures reach the existing error presentation")

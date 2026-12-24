@@ -14,19 +14,18 @@ public struct ImportMappingActions {
     /// Stop whatever is auditioning.
     let stopPreview: () -> Void
     /// Write a row's edited title and artists back onto the row that commits
-    /// it.
-    let editTrack: @MainActor (BridgeRawTrackEdit) -> Void
+    /// it, and answer once core has answered the write.
+    let editTrack: @MainActor (BridgeRawTrackEdit) async -> Void
 }
 
 extension ImportMappingActions {
     /// The track table's actions on the candidate: its sheets' places and
     /// bindings, the preview player, and its rows' titles and artists.
     var trackTable: ReleaseTrackTableActions {
-        let editTrack = editTrack
-        return ReleaseTrackTableActions(
+        ReleaseTrackTableActions(
             sheetCaption: sheetCaption,
             audition: audition,
-            editTrack: { editTrack($0) }
+            editTrack: editTrack
         )
     }
 
