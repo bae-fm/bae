@@ -51,7 +51,9 @@ def library_text(library, downloads):
 
 def overview(libraries):
     paragraphs = [
-        "This app uses the libraries below. The licence of each is in the file named with it."
+        "This app uses the libraries below. The licence of each is in the file named with it.",
+        "The source of the libraries under the GNU Lesser General Public License (LGPL) is "
+        "attached to the app's release on https://github.com/bae-fm/bae/releases.",
     ]
     for library in libraries:
         title = library["name"]

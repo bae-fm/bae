@@ -28,6 +28,9 @@ FFMPEG_ARCHIVES = {
     "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
 }
 
+# The commit of the release's tag in bae-ffmpeg.
+BAE_FFMPEG_COMMIT = "8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e"
+
 # What Android's FFmpeg builds from in the same release: the source tarball of
 # its FFmpeg version, and bae-ffmpeg's script that configures it for Android,
 # with the script that checks what the built libraries load, at the commit of
@@ -38,19 +41,20 @@ FFMPEG_ANDROID_SOURCES = {
         "464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c",
     ),
     "ffmpeg/build-android.sh": (
-        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e/build-android.sh",
+        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/%s/build-android.sh" % BAE_FFMPEG_COMMIT,
         "1b3716f784241b355fb6bee36610431ff9f83b5f74b0fc8cf906e16f80ef5c71",
     ),
     "ffmpeg/verify-dist.sh": (
-        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/8ca8b478e8c481bf5a8dc5e1d1f78fbd2d58973e/verify-dist.sh",
+        "https://raw.githubusercontent.com/bae-fm/bae-ffmpeg/%s/verify-dist.sh" % BAE_FFMPEG_COMMIT,
         "d255a9d115ac03d810a7ae0dd25cdea3b10bcc8e5c8c66f5949fe8dc05d8b715",
     ),
 }
 
 # What bae-ffmpeg compiles into FFmpeg in the same release, for the licence
 # texts that each app has (bundled_libraries.bzl): the source archives of its
-# static libraries, at the versions of its build scripts, and the licence of the
-# mingw-w64 runtime that its llvm-mingw links into the Windows DLLs.
+# static libraries, at the versions of its build scripts, the licence of the
+# mingw-w64 runtime that its llvm-mingw links into the Windows DLLs, and those
+# build scripts, which each release has with the libraries' source.
 FFMPEG_LIBRARY_SOURCES = {
     "ffmpeg_libraries/lame-3.100.tar.gz": (
         "https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz",
@@ -67,6 +71,10 @@ FFMPEG_LIBRARY_SOURCES = {
     "ffmpeg_libraries/mingw-w64-runtime-c28e9555.txt": (
         "https://raw.githubusercontent.com/mingw-w64/mingw-w64/c28e9555bb8800c53449f42a465ad9a5676fce88/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt",
         "1db8da07b436c68833c0673ffee3d9fcb2526047f3820b81661865dfedc79a1f",
+    ),
+    "ffmpeg_libraries/bae-ffmpeg-%s.tar.gz" % FFMPEG_RELEASE: (
+        "https://github.com/bae-fm/bae-ffmpeg/archive/%s.tar.gz" % BAE_FFMPEG_COMMIT,
+        "4a431d98119aed11d6b415e4ccc1ae5ff6c9c4753a2ce57d2d499741508593d4",
     ),
 }
 

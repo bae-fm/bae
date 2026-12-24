@@ -1,8 +1,9 @@
 """The libraries that bae's apps bundle, with where each one's licence is.
 
-bundled_licenses.bzl writes each app's licenses folder from this table, and
-scripts/check-bundled-licenses.py checks a finished app against it. Python runs
-this file too, so it stays valid in both languages.
+bundled_licenses.bzl writes each app's licenses folder from this table, and the
+archive of the source that each release has. scripts/check-bundled-licenses.py
+checks a finished app against the table. Python runs this file too, so it stays
+valid in both languages.
 
 A row has the library's name, version and licence, and the platforms whose app
 has it. `inside` names the library it is compiled into, and `bae_ffmpeg` the
@@ -15,7 +16,7 @@ of two places among the builds' pinned downloads (dists.bzl):
 - `text_file`, a download that is the licence text itself.
 
 `acknowledgment` is a sentence that the licence asks the app's documentation to
-have.
+have. `patch` is the download that patches an LGPL library's source.
 """
 
 _EVERY_APP = ["macos", "ios", "android", "windows", "linux"]
@@ -27,6 +28,9 @@ _LIBVIPS_APPS = ["macos", "android", "windows", "linux"]
 _DESKTOP_APPS = ["macos", "windows", "linux"]
 
 _BAE_FFMPEG = "v8.1.2-bae8"
+
+# The download with bae-ffmpeg's build scripts.
+BAE_FFMPEG_SCRIPTS = "bae-ffmpeg-%s.tar.gz" % _BAE_FFMPEG
 
 BUNDLED_LIBRARIES = [
     {
@@ -150,6 +154,7 @@ BUNDLED_LIBRARIES = [
         "version": "0.6.26",
         "licence": "LGPL-2.1-or-later",
         "archive": "libexif-0.6.26.tar.gz",
+        "patch": "libexif_0.6.26-1_patch.zip",
         "files": ["COPYING"],
         "platforms": _LIBVIPS_APPS,
     },

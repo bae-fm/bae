@@ -39,6 +39,17 @@ filegroup(
     visibility = ["//bazel/deps:__pkg__"],
 )
 
+# The scripts that build libvips, which each release has with the libraries'
+# source.
+filegroup(
+    name = "libvips_source_scripts",
+    srcs = [
+        "build-libvips-android.sh",
+        ":libvips_build",
+    ],
+    visibility = ["//bazel/deps:__pkg__"],
+)
+
 # The pins for the libvips sources that bazel/deps/dists.bzl reads.
 exports_files([
     "libvips/deps/meson.build",

@@ -4,7 +4,7 @@
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load(":android_dists.bzl", "android_dist", "android_ffmpeg", "android_libvips")
-load(":bundled_licenses.bzl", "bundled_licenses")
+load(":bundled_licenses.bzl", "bundled_library_sources", "bundled_licenses")
 load(":gpui_display.bzl", "gpui_display_launcher_test")
 load(":macos_dists.bzl", "macos_libvips")
 load(":windows_dists.bzl", "windows_libvips")
@@ -18,6 +18,7 @@ exports_files([
     "windows_libvips.cmd",
     "windows_libvips.sh",
     "write_bundled_licenses.py",
+    "write_library_sources.py",
 ])
 
 # The licenses folder of the app of the target platform.
@@ -25,6 +26,10 @@ bundled_licenses(
     name = "bundled_licenses",
     visibility = ["//visibility:public"],
 )
+
+# The source of the LGPL libraries of the app of the target platform, which each
+# release has.
+bundled_library_sources(name = "bundled_library_sources")
 
 # Android's FFmpeg and libvips, built from source (android_dists.bzl). Each
 # action compiles on every core it is given.

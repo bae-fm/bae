@@ -175,6 +175,15 @@ jobs:
         mkdir -p dist
         (cd target && zip -qry ../dist/bae-ios.ipa Payload)
         ditto -c -k --sequesterRsrc --keepParent target/dSYMs dist/bae-ios.dSYM.zip
+        # The source of the app's LGPL libraries, which the release has
+        # (bazel/deps/bundled_licenses.bzl).
+        SOURCES=//bazel/deps:bundled_library_sources
+        PLATFORM=--platforms=@apple_support//platforms:ios_arm64
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS "$PLATFORM" "$SOURCES"
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        cp "$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS "$PLATFORM" --output=files "$SOURCES")" dist/
         ls -l dist
         scripts/require-secrets.sh APPLE_TEAM_ID
         scripts/make-ios-archive.sh "$APP_PATH" target/dSYMs \
@@ -291,7 +300,7 @@ jobs:
 
     - name: Write the checksums
       working-directory: dist
-      run: sha256sum bae-ios.ipa | tee SHA256SUMS
+      run: sha256sum bae-ios.ipa bae-ios-library-sources.tar | tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
@@ -304,11 +313,15 @@ jobs:
           dist/bae-ios.ipa
           dist/bae-ios.dSYM.zip
           dist/bae-ios-build.log
+          dist/bae-ios-library-sources.tar
           dist/SHA256SUMS
         body: |
           TestFlight has this build. bae-ios.ipa is the same app with no
           signature, which AltStore, Sideloadly or Xcode can install after
           signing it with your own Apple ID.
+
+          This app uses FFmpeg under the GNU LGPL. Its licence is in the app's
+          licenses folder, and its source is attached.
         fail_on_unmatched_files: true
         generate_release_notes: true
       env:

@@ -440,6 +440,24 @@ jobs:
         </rss>
         EOF
 
+    # The release has the source of the app's LGPL libraries once
+    # (bazel/deps/bundled_licenses.bzl).
+    - name: Build the libraries' source archive
+      if: matrix.edition == 'full' && matrix.cpu == 'apple-silicon'
+      run: |
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS //bazel/deps:bundled_library_sources
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        cp "$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files //bazel/deps:bundled_library_sources)" target/
+
+    - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'full' && matrix.cpu == 'apple-silicon'
+      with:
+        name: bae-macOS-library-sources
+        path: target/bae-macos-library-sources.tar
+        retention-days: 30
+
     - name: Upload signed DMG + appcast
       uses: actions/upload-artifact@v7
       with:
@@ -527,7 +545,7 @@ jobs:
       working-directory: dist
       run: |
         sha256sum bae-macos.dmg bae-macos-intel.dmg \
-          baeium-macos.dmg baeium-macos-intel.dmg | tee SHA256SUMS
+          baeium-macos.dmg baeium-macos-intel.dmg bae-macos-library-sources.tar | tee SHA256SUMS
 
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
@@ -550,7 +568,11 @@ jobs:
           dist/bae.dSYM.zip
           dist/bae-intel.dSYM.zip
           dist/bae-macos-build.log
+          dist/bae-macos-library-sources.tar
           dist/SHA256SUMS
+        body: |
+          This app uses FFmpeg and libvips under the GNU LGPL. Their licences are in
+          the app's licenses folder, and their source is attached.
         fail_on_unmatched_files: true
         generate_release_notes: true
       env:

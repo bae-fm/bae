@@ -184,6 +184,19 @@ jobs:
           exit 1
         fi
 
+    # The release has the source of the app's LGPL libraries once
+    # (bazel/deps/bundled_licenses.bzl).
+    - name: Build the libraries' source archive
+      if: matrix.edition == 'bae' && matrix.cpu == 'arm64'
+      run: |
+        SOURCES=//bazel/deps:bundled_library_sources
+        PLATFORM=--platforms=//bazel/platforms:android_arm64
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS "$PLATFORM" "$SOURCES"
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        cp "$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS "$PLATFORM" --output=files "$SOURCES")" dist/
+
     - name: Package the symbols
       # baeium reports no crash, so its symbols go nowhere.
       if: matrix.edition == 'bae'
@@ -248,7 +261,8 @@ jobs:
       working-directory: dist
       run: |
         sha256sum bae-android.apk bae-android-x86_64.apk \
-          baeium-android.apk baeium-android-x86_64.apk | tee SHA256SUMS
+          baeium-android.apk baeium-android-x86_64.apk bae-android-library-sources.tar |
+          tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
@@ -265,10 +279,14 @@ jobs:
           dist/bae-android-symbols.zip
           dist/bae-android-x86_64-symbols.zip
           dist/bae-android-build.log
+          dist/bae-android-library-sources.tar
           dist/SHA256SUMS
         body: |
           Phones and tablets take bae-android.apk or baeium-android.apk. The
           x86_64 files are for devices and emulators with an Intel or AMD CPU.
+
+          This app uses FFmpeg and libvips under the GNU LGPL. Their licences are in
+          the app's licenses folder, and their source is attached.
         fail_on_unmatched_files: true
         generate_release_notes: true
       env:

@@ -96,22 +96,27 @@ class CheckTest(unittest.TestCase):
 
 class TableTest(unittest.TestCase):
     def test_each_pinned_library_has_a_row(self):
-        archives = []
+        archives, patches = [], {}
         for wrap in (SCRIPTS / "libvips/deps/subprojects").glob("*.wrap"):
             fields = dict(
                 line.split(" = ", 1) for line in wrap.read_text().splitlines() if " = " in line)
             archives.append(fields["source_filename"])
+            patches[fields["source_filename"]] = fields.get("patch_filename")
         for line in (SCRIPTS / "libvips/sources").read_text().splitlines():
             if line and not line.startswith("#"):
                 name, filename, *_ = line.split(" ")
                 if not name.startswith(BUILD_TOOLS):
                     archives.append(filename)
+                    patches[filename] = None
         rows = {library.get("archive"): library for library in TABLE["BUNDLED_LIBRARIES"]
                 if "inside" not in library or library["inside"] != "libvips"}
         for archive in archives:
             with self.subTest(archive=archive):
                 self.assertIn(archive, rows)
                 self.assertIn(rows[archive]["version"], archive)
+                # The release has each LGPL library's source as bae builds it.
+                if "LGPL" in rows[archive]["licence"]:
+                    self.assertEqual(rows[archive].get("patch"), patches[archive])
 
     def test_the_rows_inside_ffmpeg_name_the_pinned_release(self):
         pinned = (SCRIPTS / "bae-ffmpeg-release").read_text().strip()

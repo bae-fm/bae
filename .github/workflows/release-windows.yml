@@ -162,12 +162,29 @@ jobs:
           7z a -tzip "$env:PRODUCT-symbols.zip" "./dist/$env:PRODUCT-symbols/*"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
         }
+        # The release has the source of the app's LGPL libraries once
+        # (bazel/deps/bundled_licenses.bzl).
+        if ('${{ matrix.edition }}-${{ matrix.cpu }}' -eq 'bae-x64') {
+          $target = '//bazel/deps:bundled_library_sources'
+          bae-bazel build @flags $target
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sources = bae-bazel cquery @flags --output=files $target
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item "$root/$sources" .
+        }
         Get-ChildItem *.zip
 
     - uses: actions/upload-artifact@v7
       with:
         name: ${{ env.PRODUCT }}
         path: ${{ env.PRODUCT }}.zip
+        retention-days: 30
+
+    - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'bae' && matrix.cpu == 'x64'
+      with:
+        name: bae-windows-library-sources
+        path: bae-windows-library-sources.tar
         retention-days: 30
 
     - uses: actions/upload-artifact@v7
@@ -258,7 +275,8 @@ jobs:
       working-directory: dist
       run: |
         sha256sum bae-windows-x64.zip bae-windows-arm64.zip \
-          baeium-windows-x64.zip baeium-windows-arm64.zip | tee SHA256SUMS
+          baeium-windows-x64.zip baeium-windows-arm64.zip bae-windows-library-sources.tar |
+          tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
@@ -275,10 +293,14 @@ jobs:
           dist/bae-windows-x64-symbols.zip
           dist/bae-windows-arm64-symbols.zip
           dist/bae-windows-build.log
+          dist/bae-windows-library-sources.tar
           dist/SHA256SUMS
         body: |
           Unpack the zip for your CPU and run bae.exe or baeium.exe. Windows asks
           before it runs a program that has no signature.
+
+          This app uses FFmpeg and libvips under the GNU LGPL. Their licences are in
+          the app's licenses folder, and their source is attached.
         fail_on_unmatched_files: true
         generate_release_notes: true
       env:
