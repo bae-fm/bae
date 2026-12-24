@@ -8,13 +8,39 @@ use bae_gpui_import_window::ImportFilePanels;
 use bae_gpui_picture_gallery::PictureDialog;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
-    file_panels::{FilePanel, FilePanelError, FilePanelResult},
+    file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
 };
 use bae_gpui_settings_window::ChoosePicture;
 use bae_gpui_storage_manager::ChooseFolder;
 use gpui::{App, WeakEntity, Window};
 
 use crate::RootView;
+
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
+    /// Start a picker for the open library. An action delivered after the library closes has no session.
+    pub fn open_library_file_panel<T: Send + 'static>(
+        &mut self,
+        panel: FilePanel<T>,
+        complete: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> Option<Result<(), FilePanelError>> {
+        let service = self.lifecycle.service.as_ref()?;
+        Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
+    }
+
+    /// Hands the window's file panels and the open library's session to `open`, and does
+    /// nothing once the library has closed.
+    fn with_library_file_panels(
+        &mut self,
+        open: &mut dyn FnMut(&mut FilePanels, &FilePanelSession, &App),
+        cx: &App,
+    ) {
+        match &self.lifecycle.service {
+            Some(service) => open(&mut self.file_panels, service.file_panel_session(), cx),
+            None => tracing::debug!("A file panel was asked for after the library closed"),
+        }
+    }
+}
 
 /// Opens `panel` over the app's window, and answers `None` once the library or the app's view
 /// has closed. `asked` names in the log what was asked for.

@@ -23,7 +23,6 @@ use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     app_error_alert::ErrorFix,
     desktop_services::DesktopServices,
-    file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError},
     this_computer::ThisComputer,
@@ -33,7 +32,7 @@ use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
 use gpui::{
     AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity, Task,
-    WeakEntity, Window, WindowId,
+    WeakEntity, WindowId,
 };
 
 use crate::{
@@ -422,30 +421,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let open = Box::new(move || prepared.open(restore_playback));
         self.perform(request, Some(Prepared { open, warning }), cx);
         Ok(())
-    }
-
-    /// Start a picker for the open library. An action delivered after the library closes has no session.
-    pub fn open_library_file_panel<T: Send + 'static>(
-        &mut self,
-        panel: FilePanel<T>,
-        complete: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
-        cx: &App,
-    ) -> Option<Result<(), FilePanelError>> {
-        let service = self.lifecycle.service.as_ref()?;
-        Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
-    }
-
-    /// Hands the window's file panels and the open library's session to `open`, and does
-    /// nothing once the library has closed.
-    pub(super) fn with_library_file_panels(
-        &mut self,
-        open: &mut dyn FnMut(&mut FilePanels, &FilePanelSession, &App),
-        cx: &App,
-    ) {
-        match &self.lifecycle.service {
-            Some(service) => open(&mut self.file_panels, service.file_panel_session(), cx),
-            None => tracing::debug!("A file panel was asked for after the library closed"),
-        }
     }
 
     pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
