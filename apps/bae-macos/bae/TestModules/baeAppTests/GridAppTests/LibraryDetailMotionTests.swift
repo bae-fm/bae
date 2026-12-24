@@ -161,7 +161,7 @@ struct LibraryDetailMotionTests {
                 frames: change.samples.frames,
                 before: before.frame,
                 after: after.frame,
-                shares: change.springShares
+                shares: try change.springShares
             )
             found += bridgeAlbumGridDetailMovesItsHeight(
                 frames: change.samples.frames,

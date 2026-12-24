@@ -101,7 +101,7 @@ struct AlbumGridColumnChangeTests {
                 frames: change.samples.frames,
                 before: before.frame,
                 after: after.frame,
-                shares: change.springShares
+                shares: try change.springShares
             )
             // The card on top stays where it stands on screen, where the
             // content allows: not at the end of the list.

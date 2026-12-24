@@ -275,11 +275,11 @@ extension Sequence where Element: GridFacts {
 }
 
 extension RecordedChange {
-    /// How far the change's one spring has come at each of its samples. A
-    /// change with no one spring has no share for any sample, which the path
-    /// check reports.
+    /// How far the change's one spring has come at each of its samples.
     var springShares: [Double] {
-        guard let spring else { return [] }
-        return samples.map { spring.share(at: $0.time) }
+        get throws {
+            let spring = try oneSpring()
+            return samples.map { spring.share(at: $0.time) }
+        }
     }
 }

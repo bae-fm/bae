@@ -294,15 +294,29 @@ struct RecordedChange {
     }
 
     /// The spring of the change's motion, and when it began: nil for a
+    /// change that has no one spring (`oneSpring`).
+    var spring: GridMotionChecks.ChangeSpring? { try? oneSpring() }
+
+    /// Why a change's frames follow no one spring.
+    struct NoOneSpring: Error {
+        let why: String
+    }
+
+    /// The spring of the change's motion, and when it began. Throws for a
     /// change that runs no motion, runs more than one, or begins while a
-    /// motion of an earlier change runs, whose frames follow no one spring.
-    /// A test reads it once the change's springs have begun
-    /// (`MotionRecorder.PassSpring.start`).
-    var spring: GridMotionChecks.ChangeSpring? {
+    /// motion of an earlier change runs. A test reads it once the change's
+    /// springs have begun (`MotionRecorder.PassSpring.start`).
+    func oneSpring() throws -> GridMotionChecks.ChangeSpring {
+        guard before?.motion != true else {
+            throw NoOneSpring(why: "a motion of an earlier change runs")
+        }
         let springs = passes.compactMap(\.spring)
-        guard before?.motion != true, let first = springs.first,
-            springs.allSatisfy({ $0.begin === first.begin })
-        else { return nil }
+        guard let first = springs.first else {
+            throw NoOneSpring(why: "no spring ran")
+        }
+        guard springs.allSatisfy({ $0.begin === first.begin }) else {
+            throw NoOneSpring(why: "more than one spring ran")
+        }
         return GridMotionChecks.ChangeSpring(
             spring: first.spring,
             begin: first.start
