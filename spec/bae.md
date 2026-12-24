@@ -5438,13 +5438,13 @@ Both run from a queue that can be paused and cancelled, kept and emptied as
 the pin queue is (§4.3), but running again after a restart; pausing stops the
 running export or save at once, leaving no output at the final path, and
 resuming runs it again from the beginning; a failed one
-stays in it, with its error, until it is cancelled. On Windows and Linux,
-Storage Manager's inspector shows what a release's entry waits to do or does,
-*Queued to export*, *Queued to save*, *Exporting* or *Saving* with its
+stays in it, with its error, until it is cancelled. On macOS, Windows and
+Linux, Storage Manager's inspector shows what a release's entry waits to do or
+does, *Queued to export*, *Queued to save*, *Exporting* or *Saving* with its
 percent, and a failed one says *Export failed* and *Cancel it, then try
-again.*, with the error behind *Details* and a *Cancel this export* button. One that breaks on a bug fails the
-same way, reported as one, and
-the queue goes on to the next. A save keeps the format and save settings it was
+again.*, with the error behind *Details* and a *Cancel this export* button. One
+that breaks on a bug fails the same way, reported as one, and the queue goes on
+to the next. A save keeps the format and save settings it was
 queued with, so editing them changes nothing already queued. Either reads files
 from wherever they are: the person's own path, the cache, or storage.
 

@@ -1,6 +1,8 @@
 .bae-m-chips { display: inline-flex; align-items: center; gap: var(--space-inline); }
 .bae-m-dlrow { display: flex; flex-direction: column; gap: var(--space-compact); padding: var(--space-related) var(--space-edge); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); border-bottom: 1px solid var(--hairline); }
 .bae-m-dlrow-text { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-related); }
+.bae-m-dlrow-column { display: flex; flex-direction: column; gap: var(--space-line); min-width: 0; }
+.bae-m-dlrow-state { display: flex; gap: var(--space-inline); }
 .bae-m-dlrow-detail { font-size: var(--type-cell-size); font-weight: var(--type-cell-weight); line-height: var(--type-cell-line-height); white-space: nowrap; }
 .bae-m-dlrow-ago { font-size: var(--type-fine-size); font-weight: var(--type-fine-weight); line-height: var(--type-fine-line-height); white-space: nowrap; }
 .bae-m-persontag { display: flex; align-items: center; gap: var(--space-compact); color: var(--text-secondary); }

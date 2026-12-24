@@ -213,7 +213,7 @@ impl OutputRow<'_> {
         let strings = entity.read(cx);
         let title: SharedString = text!(strings, Localizable, "Export failed").into_owned().into();
         let advice: SharedString =
-            text!(strings, Core, "ui.gpui.storage.export_retry").into_owned().into();
+            text!(strings, Core, "ui.storage.export_retry").into_owned().into();
         let details = notice_details(
             DisplayError::new(error.to_owned()),
             title.clone(),

@@ -4,7 +4,8 @@ import BaeKitViews
 import SwiftUI
 
 /// One output-queue row: album title, file count, size, the preset name for a
-/// save, a state chip, and a cancel button.
+/// save, what the entry waits to do or does, and a cancel button. A failed
+/// entry has a notice under it in place of the state.
 struct OutputRow: View {
     @CountsBody(OutputRow.self)
     private var countsBody
@@ -13,7 +14,7 @@ struct OutputRow: View {
     /// The moment the list words the row's queued time against.
     let now: Date
     /// The percent of the export, which the stream hands a native label
-    /// beside the state chip while the export runs.
+    /// beside the state's words while the export runs.
     let percent: LatestSource<UInt8>
     let onCancel: () -> Void
 
@@ -30,6 +31,15 @@ struct OutputRow: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            row
+            // The line the preview's row draws under itself.
+            MacDivider()
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var row: some View {
         QueueRow(
             icon: "square.and.arrow.up",
             queued: .init(createdAt: op.createdAt, now: now),
@@ -43,56 +53,49 @@ struct OutputRow: View {
                 .monospacedDigit()
                 .foregroundStyle(Theme.textSecondary)
 
-            stateChip
-        } below: {
-            EmptyView()
-        }
-        .countsLayout(countsBody)
-    }
-
-    @ViewBuilder
-    private var stateChip: some View {
-        switch op.state {
-        case .queued:
-            queuedChip
-        case .active:
-            HStack(spacing: ThemeSpace.inline) {
-                activeChip
-                StreamLabel(stream: .exportPercent(percent))
+            if let stateWords {
+                // The stream label's words start its inset in from its
+                // edge, which the gap before it leaves out.
+                HStack(spacing: ThemeSpace.inline - StreamLabel.inset) {
+                    Text(stateWords)
+                        .themeText(.detail)
+                    if case .active = op.state {
+                        StreamLabel(
+                            stream: .exportPercent(percent),
+                            text: .detail
+                        )
+                    }
+                }
+                .foregroundStyle(Theme.textSecondary)
             }
-        case .failed(let error):
-            StatusChip(
-                "Failed",
-                tone: .danger,
-                symbol: StatusTone.danger.symbol
-            )
-            .help(error)
+        } below: {
+            failureNotice
         }
     }
 
-    /// What the entry waits to do: export, or save.
-    @ViewBuilder
-    private var queuedChip: some View {
-        switch op.kind {
-        case .export: StatusChip("Queued to export", symbol: "clock")
-        case .save: StatusChip("Queued to save", symbol: "clock")
+    /// What the entry waits to do or does; a failed one says so in its notice.
+    private var stateWords: LocalizedStringKey? {
+        switch (op.state, op.kind) {
+        case (.queued, .export): "Queued to export"
+        case (.queued, .save): "Queued to save"
+        case (.active, .export): "Exporting"
+        case (.active, .save): "Saving"
+        case (.failed, _): nil
         }
     }
 
+    /// The notice of a failed entry, which stays in the queue until it is
+    /// cancelled.
     @ViewBuilder
-    private var activeChip: some View {
-        switch op.kind {
-        case .export:
-            StatusChip(
-                "Exporting",
-                tone: .accent,
-                symbol: "square.and.arrow.up.fill"
-            )
-        case .save:
-            StatusChip(
-                "Saving",
-                tone: .accent,
-                symbol: "square.and.arrow.down.fill"
+    private var failureNotice: some View {
+        if case .failed(let error) = op.state {
+            MacNotice(
+                title: String(localized: "Export failed"),
+                advice: localizedCoreString("ui.storage.export_retry"),
+                error: DisplayError(line: error),
+                look: .quiet,
+                action: ErrorAction("Cancel this export", perform: onCancel),
+                buttons: .below
             )
         }
     }

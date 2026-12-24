@@ -46,6 +46,9 @@ struct QueueRow<Content: View, Below: View>: View {
                 VStack(alignment: .leading, spacing: ThemeSpace.line) {
                     content()
                 }
+                // VoiceOver reads the content's lines together, before the
+                // time and the cancel button beside its first line.
+                .accessibilityElement(children: .contain)
             } trail: {
                 if let queued {
                     Text(

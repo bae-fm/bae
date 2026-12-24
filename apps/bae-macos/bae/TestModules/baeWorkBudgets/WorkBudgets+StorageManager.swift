@@ -36,6 +36,11 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case showCloudReleases
     /// A click on the Size heading sorts the releases by size.
     case sortBySize
+    /// Details on a failed export's notice opens the error behind it.
+    case showExportFailureDetails
+    /// Cancel this export on a failed export's notice takes the entry off the
+    /// queue.
+    case cancelFailedExport
 }
 
 extension WorkBudgets {
@@ -90,6 +95,15 @@ extension WorkBudgets {
                             "MacSheetFooter": [.body: 2],
                             "RestoreFileSheet": [.body: 2],
                         ]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.showExportFailureDetails),
+                [
+                    (
+                        "the Details button redraws for its pressed state and release",
+                        ["MacBorderlessButtonStyle.Face": [.body: 2]]
                     )
                 ]
             ),

@@ -56576,11 +56576,11 @@ value = "bae will remove their files from this computer now. The releases stay i
 "zh-Hans" = "bae 将立即从这台电脑上移除它们的文件。这些版本会保留在云端，联网时 bae 会从云端播放它们。"
 "zh-Hant" = "bae 將立即從這台電腦移除它們的檔案。這些發行會保留在雲端，連線時 bae 會從雲端播放它們。"
 
-[messages."ui.gpui.storage.export_retry"]
-comment = "What to do about a failed export or save in Storage Manager's inspector: cancel its queue entry with the row's cancel button, then export or save the release again."
+[messages."ui.storage.export_retry"]
+comment = "What to do about a failed export or save in the Storage Manager's inspector of the Mac app and of the Windows and Linux app: cancel its queue entry, then export or save the release again."
 value = "Cancel it, then try again."
 
-[messages."ui.gpui.storage.export_retry".translations]
+[messages."ui.storage.export_retry".translations]
 "ar" = "ألغِه ثم حاول مرة أخرى."
 "bg" = "Отменете го и опитайте отново."
 "cs" = "Zrušte ho a zkuste to znovu."

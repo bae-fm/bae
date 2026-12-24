@@ -199,6 +199,22 @@
           h('div', { className: 'bae-m-dlrow-text' }, h('span', { className: 'bae-ellipsis' }, props.title || 'Glass Harbor'), h('span', { className: 'bae-muted bae-num bae-m-dlrow-detail' }, props.detail || '9 files · 356 MB'))),
         h(P.Notice, { quiet: true, tone: props.tone || 'danger', title: notice, subtitle: props.subtitle, secondary: props.secondary === undefined ? 'Details' : props.secondary || null, action: props.action || 'Retry', buttons: props.subtitle ? 'below' : null }));
     }
+    // A release's export or save in the inspector: the export mark, the release's title, its files and size (`detail`, with the save's preset), and the state in words; when it was queued (`ago`) and the cancel mark. `state` is `queued` or `active`, `save` marks a save, and a running one shows its `percent`. A `failed` one has no state line: under it the notice Export failed, with Details and Cancel this export.
+    function OutputRow(props) {
+      var state = props.state || 'queued';
+      var words = state === 'active' ? (props.save ? 'Saving' : 'Exporting') : props.save ? 'Queued to save' : 'Queued to export';
+      var trail = [
+        h('span', { key: 'ago', className: 'bae-m-dlrow-ago' }, props.ago || '1m ago'),
+        h(Glyph, { key: 'cancel', set: P.glyphs, name: 'xcircle', size: 13, weight: 'regular', frame: [15, 18], className: 'bae-muted', button: 'Cancel this export' })
+      ];
+      return h('div', { className: 'bae-m-dlrow' },
+        h(P.Item, { lead: h(Glyph, { set: P.glyphs, name: 'export', size: 16, weight: 'regular', className: 'bae-muted' }), trail: trail },
+          h('div', { className: 'bae-m-dlrow-column' },
+            h('span', { className: 'bae-ellipsis' }, props.title || 'Glass Harbor'),
+            h('span', { className: 'bae-muted bae-num bae-m-detail' }, props.detail || '9 files · 356 MB'),
+            state === 'failed' ? null : h('span', { className: 'bae-muted bae-num bae-m-detail bae-m-dlrow-state' }, h('span', null, words), state === 'active' ? h('span', null, props.percent) : null))),
+        state === 'failed' ? h(P.Notice, { quiet: true, tone: 'danger', title: 'Export failed', subtitle: 'Cancel it, then try again.', secondary: 'Details', action: 'Cancel this export', buttons: 'below' }) : null);
+    }
     // One transfer queue under the Storage Manager's list (`kind`: uploads, pins or exports), in secondary text: its arrow, an image named for its queue, then its rate (`rate`) or in its place what holds the whole queue back (`wait`: Paused, Waiting for network, Waiting for Wi-Fi, Retrying at 6:40 PM), and the Pause button, or Resume while the person has paused it (`wait` Paused).
     var QUEUE_PAUSE = { uploads: 'Pause uploads', pins: 'Pause downloads', exports: 'Pause exports' };
     // The arrow names its queue, as the app's glyph does.
@@ -292,7 +308,7 @@
       StorageWindow: StorageWindow, StorageToolbar: StorageToolbar, Table: Table, ReleaseCell: ReleaseCell,
       StorageCell: StorageCell, StorageChip: StorageChip, StorageFooter: StorageFooter, TransferQueueRate: TransferQueueRate,
       TransferSummary: TransferSummary, TransferReadout: TransferReadout, FileRow: FileRow, FileDetails: FileDetails,
-      FailedTransferRow: FailedTransferRow, ProgressRing: ProgressRing, ReleaseFileTable: ReleaseFileTable
+      FailedTransferRow: FailedTransferRow, OutputRow: OutputRow, ProgressRing: ProgressRing, ReleaseFileTable: ReleaseFileTable
     };
   }
   desktopParts(MAC, desktopStorageManager(MAC));
@@ -300,5 +316,6 @@
   var MacTransferReadout = MAC.TransferReadout, MacFileDetails = MAC.FileDetails, MacFileRow = MAC.FileRow;
   var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
   var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;
+  var MacOutputRow = MAC.OutputRow;
   var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow, MacReleaseFileTable = MAC.ReleaseFileTable;
   var MacUsageKey = MAC.UsageKey, MacStorageUsage = MAC.StorageUsage;

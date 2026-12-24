@@ -66,17 +66,14 @@ struct StorageTransferControls: View {
         case .output(let operation):
             // The row's native label alone follows the percent the export
             // reaches.
-            VStack(spacing: 0) {
-                OutputRow(
-                    op: operation,
-                    now: now,
-                    percent: outputStore.exportProgress(
-                        forRelease: operation.releaseId
-                    )
-                ) {
-                    run { try await outputs.cancelOutput(operation.releaseId) }
-                }
-                MacDivider()
+            OutputRow(
+                op: operation,
+                now: now,
+                percent: outputStore.exportProgress(
+                    forRelease: operation.releaseId
+                )
+            ) {
+                run { try await outputs.cancelOutput(operation.releaseId) }
             }
         case .upload(let release, let upload):
             uploadTransfer(release, upload)

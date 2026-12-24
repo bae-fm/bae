@@ -413,6 +413,12 @@
                 NoopTransfersFastValueStream(line: line)
             }
 
+            public override func cancelOutput(releaseId: String) async throws {
+                try await line.write("cancelOutput", releaseId) {
+                    storageChanged(releaseId)
+                }
+            }
+
             public override func saveTrack(
                 trackId: String,
                 outputPath: Data,

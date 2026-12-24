@@ -172,6 +172,10 @@ extension WorkBudgets {
         // hold in place of its rate, or its rate again, and turns its control.
         .storageManager(.pauseUploads): 30,
         .storageManager(.resumeUploads): 35,
+        // The Details button's error box answers as it opens the alert.
+        .storageManager(.showExportFailureDetails): 8,
+        // The inspector lays out as the cancelled entry leaves it.
+        .storageManager(.cancelFailedExport): 1,
         // Named runs count 611 for the one row left on screen, and CI's runs
         // of the whole target count 660: there the list's table and the
         // hairlines each count 11 more, and the rows' cells count the same.

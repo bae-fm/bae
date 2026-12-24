@@ -45,11 +45,11 @@ final class StreamLabelNSView: TickingLabel {
         render: TransferThroughput.text
     )
 
-    init(kind: StreamLabelKind) {
+    init(kind: StreamLabelKind, text: ThemeText) {
         self.kind = kind
         let font = NSFont.monospacedDigitSystemFont(
-            ofSize: ThemeText.body.nsFont.pointSize,
-            weight: ThemeText.body.platformWeight
+            ofSize: text.nsFont.pointSize,
+            weight: text.platformWeight
         )
         super
             .init(
@@ -142,9 +142,11 @@ struct StreamLabel: NSViewRepresentable {
     static let inset: CGFloat = 2
 
     let stream: Stream
+    /// The text role of the line the label is part of.
+    var text: ThemeText = .body
 
     func makeNSView(context _: Context) -> StreamLabelNSView {
-        let view = StreamLabelNSView(kind: stream.kind)
+        let view = StreamLabelNSView(kind: stream.kind, text: text)
         view.follow(stream)
         return view
     }

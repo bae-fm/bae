@@ -12,7 +12,7 @@
     MacProgress: MacProgress, MacSpinner: MacSpinner, MacNote: MacNote, MacFormField: MacFormField, MacSwitch: MacSwitch, MacFileNameField: MacFileNameField,
     MacAccentPicker: MacAccentPicker, MacMenu: MacMenu, MacMenuItem: MacMenuItem, MacMatchCode: MacMatchCode, MacScanCode: MacScanCode, MacQRScanner: MacQRScanner,
     MacListHeading: MacListHeading, MacWorkDetail: MacWorkDetail, MacDivider: MacDivider, MacContentUnavailable: MacContentUnavailable, MacStorageWindow: MacStorageWindow, MacTable: MacTable,
-    MacReleaseCell: MacReleaseCell, MacStorageCell: MacStorageCell, MacStorageChip: MacStorageChip, MacFailedTransferRow: MacFailedTransferRow, MacStorageFooter: MacStorageFooter, MacTransferSummary: MacTransferSummary,
+    MacReleaseCell: MacReleaseCell, MacStorageCell: MacStorageCell, MacStorageChip: MacStorageChip, MacFailedTransferRow: MacFailedTransferRow, MacOutputRow: MacOutputRow, MacStorageFooter: MacStorageFooter, MacTransferSummary: MacTransferSummary,
     MacTransferReadout: MacTransferReadout, MacFileRow: MacFileRow, MacFileDetails: MacFileDetails, MacNotice: MacNotice, MacErrorDetails: MacErrorDetails, MacPopover: MacPopover,
     MacActivity: MacActivity, MacImportSidebar: MacImportSidebar, MacImportGroupHeader: MacImportGroupHeader, MacImportRow: MacImportRow, MacImportFolderLine: MacImportFolderLine, MacReleaseEditor: MacReleaseEditor,
     MacInvalidCandidateCard: MacInvalidCandidateCard, MacReleaseGroup: MacReleaseGroup, MacImportDestination: MacImportDestination, MacImportTable: MacImportTable, MacImportImages: MacImportImages, MacReleaseFiles: MacReleaseFiles,

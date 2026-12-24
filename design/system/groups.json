@@ -713,11 +713,12 @@
           },
           {
             "name": "The inspector",
-            "about": "A release's files in the inspector: each file, its details, and a transfer that failed.",
+            "about": "A release's files in the inspector: each file, its details, a transfer that failed, and an export or save.",
             "components": [
               "MacFileRow",
               "MacFileDetails",
               "MacFailedTransferRow",
+              "MacOutputRow",
               "MacReleaseFileTable"
             ]
           },

@@ -346,6 +346,8 @@ export declare function MacStorageCell(props: { value?: string; numeric?: boolea
 export declare function MacReleaseCell(props: { title: string }): React.ReactElement;
 export declare function MacStorageChip(props: { state?: 'local' | 'pinned' | 'cloud' | 'uploading' | 'pinning' | 'detaching' | 'downloadFailed' | 'moveFailed' | 'moveToThisDeviceFailed' | 'queued' | 'uploadQueued' | 'uploadBlocked' | 'moveToThisDeviceQueued'; progress?: number; file?: string; long?: boolean }): React.ReactElement;
 export declare function MacFailedTransferRow(props: { kind?: 'pin' | 'moveToThisDevice'; title?: string; detail?: string; ago?: string }): React.ReactElement;
+/** A release's export or save in the Storage Manager's inspector. */
+export declare function MacOutputRow(props: { state?: 'queued' | 'active' | 'failed'; save?: boolean; percent?: string; title?: string; detail?: string; ago?: string }): React.ReactElement;
 /** What bae keeps on this device, heading Settings → Storage: the total, one bar split by kind, a legend line per kind. parts: "Label:size:share,…" in the kinds' fixed order; each kind keeps its colour. */
 export interface StorageUsageProps { total?: string; of?: string; parts?: string }
 export declare function MacStorageUsage(props: StorageUsageProps): React.ReactElement;
