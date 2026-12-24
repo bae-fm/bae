@@ -10,6 +10,11 @@ name: Release Linux
 # into an AppImage and the full package and feed through which the app updates
 # itself, so that a failed packing runs again without the build.
 #
+# The app verifies each feed with the Ed25519 public key that its build stamps.
+# A publishing run stamps BAE_UPDATE_PUBLIC_KEY, and BAE_UPDATE_PRIVATE_KEY (PEM)
+# signs the feeds. A run with `publish` off reads neither secret: it makes a key
+# pair of its own, keeps it as the run's artifact and stamps its public half.
+#
 # With `publish` off, as it is unless the person sets it, a run builds the app,
 # starts it on a runner of each CPU and keeps it as the run's artifacts. It
 # sends nothing to Sentry and makes no release and no tag.
@@ -65,9 +70,46 @@ jobs:
         BAE_OAUTH_CONFIG: ${{ secrets.BAE_OAUTH_CONFIG }}
         BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
         BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
-      run: >-
-        scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
-        BAE_OAUTH_CONFIG BAE_DATADOG_SITE BAE_DATADOG_CLIENT_TOKEN
+        BAE_UPDATE_PRIVATE_KEY: ${{ secrets.BAE_UPDATE_PRIVATE_KEY }}
+        BAE_UPDATE_PUBLIC_KEY: ${{ secrets.BAE_UPDATE_PUBLIC_KEY }}
+      run: |
+        scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT \
+          BAE_OAUTH_CONFIG BAE_DATADOG_SITE BAE_DATADOG_CLIENT_TOKEN \
+          BAE_UPDATE_PRIVATE_KEY BAE_UPDATE_PUBLIC_KEY
+    # The app verifies each feed with the public key, so the private key that
+    # signs the feeds must be its other half.
+    - name: Check that the update keys are a pair
+      env:
+        BAE_UPDATE_PRIVATE_KEY: ${{ secrets.BAE_UPDATE_PRIVATE_KEY }}
+        BAE_UPDATE_PUBLIC_KEY: ${{ secrets.BAE_UPDATE_PUBLIC_KEY }}
+      run: |
+        (umask 077 && printf '%s\n' "$BAE_UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/update.pem")
+        public="$(scripts/update-public-key.sh "$RUNNER_TEMP/update.pem")"
+        rm "$RUNNER_TEMP/update.pem"
+        if [[ "$public" != "${BAE_UPDATE_PUBLIC_KEY,,}" ]]; then
+          echo "::error::BAE_UPDATE_PUBLIC_KEY is not the public half of BAE_UPDATE_PRIVATE_KEY."
+          exit 1
+        fi
+
+  update-key:
+    name: Make the run's update key
+    if: ${{ !inputs.publish }}
+    runs-on: ubuntu-latest
+    outputs:
+      public: ${{ steps.key.outputs.public }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+    - id: key
+      run: |
+        openssl genpkey -algorithm ed25519 -out update.pem
+        echo "public=$(scripts/update-public-key.sh update.pem)" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: update-key
+        path: update.pem
+        retention-days: 7
 
   calculate-version:
     name: Calculate Version
@@ -83,8 +125,9 @@ jobs:
     # One x86-64 runner builds for both CPUs: Bazel's compilers run on it alone.
     # The pinned linker loads libxml2.so.2, which Ubuntu 26.04 does not have.
     runs-on: ubuntu-24.04
-    needs: [calculate-version, secrets]
-    # The check of the secrets runs for a publishing run alone.
+    needs: [calculate-version, secrets, update-key]
+    # The check of the secrets runs for a publishing run alone, and the run's own
+    # key is made for the other runs alone.
     if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
@@ -105,6 +148,7 @@ jobs:
       BAE_ENVIRONMENT: production
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
       BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+      BAE_UPDATE_PUBLIC_KEY: ${{ inputs.publish && secrets.BAE_UPDATE_PUBLIC_KEY || needs.update-key.outputs.public }}
 
     steps:
     - name: Checkout code
