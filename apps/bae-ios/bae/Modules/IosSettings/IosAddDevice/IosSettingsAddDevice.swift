@@ -130,8 +130,7 @@ struct IosSettingsAddDevice: View {
             )
         case .code, .request, .declined:
             switch pairing.phase {
-            case .starting, .closed:
-                // A closed pairing's sheet still shows as it slides away.
+            case .starting:
                 waiting(Text("Making a code for your new device…"))
             case .started(let adding):
                 ScrollView {

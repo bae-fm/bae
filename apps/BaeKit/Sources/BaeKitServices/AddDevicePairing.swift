@@ -8,17 +8,16 @@ import os.log
 private let logger = Logger.bae("AddDevicePairing")
 
 /// Adding another of the person's devices, from Add device to its close:
-/// the pairing it starts, and the decision on a new device's request. On
-/// the iPhone the screen that offers Add device owns it, so the pairing
+/// the pairing it starts, and the decision on a new device's request. The
+/// view that offers Add device has it, on the iPhone so that the pairing
 /// continues while its request shows as an alert in place of the sheet.
-/// Closing it, however it closes, ends the pairing.
+/// Closing it, however it closes, ends the pairing, and what it showed
+/// stays until the next open, so its sheet keeps it as it slides away.
 @MainActor
 @Observable
 public final class AddDevicePairing {
-    /// Where Add device stands.
+    /// Where the pairing stands.
     public enum Phase {
-        /// The person has not opened Add device, or closed it.
-        case closed
         /// bae makes the pairing's code.
         case starting
         /// The pairing started, and its sheet or its request's alert shows.
@@ -47,7 +46,10 @@ public final class AddDevicePairing {
         }
     }
 
-    public private(set) var phase = Phase.closed
+    /// Whether the person has Add device open: its sheet, or its request's
+    /// alert.
+    public private(set) var isOpen = false
+    public private(set) var phase = Phase.starting
     /// Beside the phase, so a view that reads the phase does not run again
     /// as an answer starts or ends. `isDeciding` and `decisionError` are what
     /// views observe, and `move(to:)` tells each only when it changes.
@@ -57,13 +59,6 @@ public final class AddDevicePairing {
     private let pairing = CancellableTaskSlot()
 
     public init() {}
-
-    /// Whether the person has Add device open: its sheet, or its request's
-    /// alert.
-    public var isOpen: Bool {
-        if case .closed = phase { return false }
-        return true
-    }
 
     /// Whether a decision on the request runs; the Mac turns Add and
     /// Decline off while one does.
@@ -105,6 +100,8 @@ public final class AddDevicePairing {
         counting commandCount: UnansweredCount?
     ) {
         cancelDecision()
+        move(to: .idle)
+        isOpen = true
         phase = .starting
         pairing.replace(task: {
             UnansweredCommand.task(counting: commandCount) {
@@ -155,20 +152,18 @@ public final class AddDevicePairing {
     }
 
     /// Close Add device, which ends the pairing once its following stops. A
-    /// closed one stays as it is: Done closes Add device, and so does its sheet
-    /// as it goes away.
+    /// closed one stays as it is, so each way the sheet or its presenter
+    /// goes away may close it.
     public func close() {
         guard isOpen else { return }
         pairing.cancel()
         cancelDecision()
-        phase = .closed
+        isOpen = false
     }
 
-    /// Cancel the decision that runs, if one does, and forget how the last
-    /// one ended.
+    /// Cancel the decision that runs, if one does.
     private func cancelDecision() {
         if case .running(let deciding) = decision { deciding.cancel() }
-        move(to: .idle)
     }
 
     /// The sheet went away: close Add device, unless the sheet went to make
@@ -187,7 +182,7 @@ public final class AddDevicePairing {
             @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void,
         counting commandCount: UnansweredCount?
     ) {
-        guard case .started = phase else {
+        guard isOpen, case .started = phase else {
             logger.warning("No pairing to decide on a request of")
             return
         }

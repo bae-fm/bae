@@ -55,6 +55,10 @@ struct MacSettingsPeople: View {
     private var closedRequests: Set<String> = []
     @State
     private var showAddDevice = false
+    /// The pairing of the Add a device sheet. The page has it, so the page
+    /// ends it as the sheet is dismissed.
+    @State
+    private var pairing = AddDevicePairing()
     @State
     private var removal: Removal?
     @State
@@ -134,6 +138,7 @@ struct MacSettingsPeople: View {
             store.showWaitingRequest(closed: closed)
         }
         .onDisappear {
+            pairing.close()
             store.hidePerson()
             store.hideWaitingRequest()
             if let place = Self.adminChangePlace(subpage) {
@@ -187,8 +192,11 @@ struct MacSettingsPeople: View {
                 )
             }
         }
-        .sheet(isPresented: $showAddDevice) {
-            MacSettingsAddDevice(onDismiss: { showAddDevice = false })
+        .sheet(isPresented: $showAddDevice, onDismiss: { pairing.close() }) {
+            MacSettingsAddDevice(
+                pairing: pairing,
+                onDismiss: { showAddDevice = false }
+            )
         }
         .macAlert(item: $removal) { selected in
             let title: String

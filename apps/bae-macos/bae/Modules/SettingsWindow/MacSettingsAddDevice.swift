@@ -9,8 +9,9 @@ import SwiftUI
 /// starts a pairing as it opens and shows the QR code the new device scans
 /// and the code to type there instead. While it shows the code, it follows
 /// the pairing's status: a new device's request replaces the code with the
-/// number to compare, and once the device is in the sheet says so. Closing
-/// it ends the pairing.
+/// number to compare, and once the device is in the sheet says so. The view
+/// that presents it closes its `pairing` as the sheet is dismissed, which
+/// ends the pairing.
 public struct MacSettingsAddDevice: View {
     @CountsBody(MacSettingsAddDevice.self)
     private var countsBody
@@ -21,14 +22,14 @@ public struct MacSettingsAddDevice: View {
     private var sync
     @Environment(\.commandCount)
     private var commandCount
+    let pairing: AddDevicePairing
     let onDismiss: () -> Void
 
-    @State
-    private var pairing = AddDevicePairing()
-
     public init(
+        pairing: AddDevicePairing,
         onDismiss: @escaping () -> Void
     ) {
+        self.pairing = pairing
         self.onDismiss = onDismiss
     }
 
@@ -57,7 +58,6 @@ public struct MacSettingsAddDevice: View {
         .readOnAppear {
             pairing.open(sync: sync, store: store, counting: commandCount)
         }
-        .onDisappear { pairing.close() }
         .onChange(of: pairing.face(in: store)) { _, face in
             if face == .declined { onDismiss() }
         }
@@ -142,8 +142,7 @@ struct MacSettingsAddDeviceContent: View {
             .themeText(.body)
         case .code, .request, .declined:
             switch phase {
-            case .starting, .closed:
-                // A closed pairing's sheet still shows as it goes.
+            case .starting:
                 MacSpinner("Making a code for your new device…")
             case .started(let adding):
                 // Copy and Share hand out the code to type; the QR code holds

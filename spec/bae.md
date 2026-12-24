@@ -6698,8 +6698,8 @@ closes it. A pairing she declines closes the sheet. One that expires says "This 
 ended" and to choose Add device again for a new one, and one coven refuses
 because the request failed a check says the request was refused and the device
 was not added, each in the sheet with **Done**. Closing the sheet, however it
-closes, ends the pairing, which coven then forgets. The sheet keeps showing
-its last step until it closes; a
+closes, ends the pairing, which coven then forgets. On a Mac, Escape closes the
+sheet as **Done** does. The sheet keeps showing its last step until it closes; a
 pairing coven has forgotten while the sheet follows it says "This code has
 ended" as an expired one does. When bae can't read the pairing's status, the
 sheet says why in place of the code, the prompt or "Adding <name>…", with

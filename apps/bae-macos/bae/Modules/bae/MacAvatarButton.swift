@@ -28,6 +28,10 @@ struct MacAvatarButton: View {
 
     @State
     private var sheet: PersonMenuSheet?
+    /// The pairing of the Add a device sheet. The button has it, so the
+    /// button ends it as the sheet is dismissed.
+    @State
+    private var pairing = AddDevicePairing()
 
     var body: some View {
         Group {
@@ -45,11 +49,12 @@ struct MacAvatarButton: View {
                 }
                 .help("Your menu")
                 .accessibilityLabel("Your menu")
-                .sheet(item: $sheet) { shown in
+                .sheet(item: $sheet, onDismiss: { pairing.close() }) { shown in
                     sheetContent(shown)
                 }
             }
         }
+        .onDisappear { pairing.close() }
         .countsLayout(countsBody)
     }
 
@@ -68,7 +73,10 @@ struct MacAvatarButton: View {
     private func sheetContent(_ shown: PersonMenuSheet) -> some View {
         switch shown {
         case .addDevice:
-            MacSettingsAddDevice(onDismiss: { sheet = nil })
+            MacSettingsAddDevice(
+                pairing: pairing,
+                onDismiss: { sheet = nil }
+            )
         case .invite:
             MacSettingsInvite(
                 isPresented: { sheet?.id == shown.id },

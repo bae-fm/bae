@@ -30,6 +30,10 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case openRemovedDevices
     /// Add device… asks for a pairing and opens its sheet.
     case openAddDevice
+    /// Done on Add a device closes the sheet, which ends the pairing.
+    case closeAddDevice
+    /// Escape on Add a device closes the sheet, which ends the pairing.
+    case escapeAddDevice
     /// Save in the rename sheet renames the person.
     case saveProfileName
     /// A choice under Listening history sets who sees the person's plays.

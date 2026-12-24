@@ -574,6 +574,9 @@ enum Interaction: Hashable, Sendable {
     case showImportSection, showLibrarySection
     /// Playlists in the person's menu opens the list of playlists.
     case openPlaylistsFromPersonMenu
+    /// Done on Add a device, opened from the person's menu, closes the sheet,
+    /// which ends the pairing.
+    case closeAddDeviceFromPersonMenu
     /// A click on the title bar's Activity button opens the Activity panel.
     case openActivityPanel
     /// Toggle Queue in the View menu opens the side pane on the queue.

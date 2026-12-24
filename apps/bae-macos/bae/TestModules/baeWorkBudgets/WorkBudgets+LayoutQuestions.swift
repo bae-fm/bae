@@ -113,6 +113,8 @@ extension WorkBudgets {
         .peoplePage(.openDevices): 81,
         .peoplePage(.openRemovedDevices): 16,
         .peoplePage(.openAddDevice): 199,
+        .peoplePage(.closeAddDevice): 0,
+        .peoplePage(.escapeAddDevice): 0,
         .peoplePage(.saveProfileName): 7,
         .peoplePage(.changeHistorySharing): 36,
         .peoplePage(.askToRemoveDevice): 29,
@@ -295,6 +297,7 @@ extension WorkBudgets {
         // The person's menu and the Playlists pane, as it opens beside the
         // albums, answer them.
         .openPlaylistsFromPersonMenu: 347,
+        .closeAddDeviceFromPersonMenu: 0,
         .openActivityPanel: 366,
         .toggleQueueFromViewMenu: 82,
         .fullWidthFromViewMenu: 66,

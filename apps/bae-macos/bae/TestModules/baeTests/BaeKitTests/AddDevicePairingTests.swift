@@ -213,7 +213,9 @@ struct AddDevicePairingTests {
             )
         )
     }
+}
 
+extension AddDevicePairingTests {
     @Test("a failed read of the status takes the code's place")
     func failedReadTakesTheCodesPlace() async throws {
         let following = try await Self.following()
@@ -227,6 +229,22 @@ struct AddDevicePairingTests {
         // The page behind the sheet shows no failure of the pairing.
         #expect(store.error == nil)
         pairing.close()
+    }
+
+    @Test("a closed Add device keeps what its sheet showed as it goes away")
+    func closedKeepsWhatItShowed() async throws {
+        let following = try await Self.following()
+        let (pairing, store) = (following.pairing, following.store)
+        following.statuses.fail(Self.failure)
+        let unreadable = try Self.unreadable()
+        try await Wait.until { pairing.face(in: store) == unreadable }
+
+        pairing.close()
+
+        #expect(!pairing.isOpen)
+        #expect(pairing.face(in: store) == unreadable)
+        try await Wait.until { following.handle.cancelled }
+        #expect(pairing.face(in: store) == unreadable)
     }
 
     @Test(

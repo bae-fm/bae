@@ -59,6 +59,33 @@ struct TitleBarInteractionTests {
         }
     }
 
+    @Test("Done on Add a device from the person's menu ends the pairing")
+    func doneOnAddDeviceEndsThePairing() async throws {
+        try await Self.open { app, run in
+            try await run.withKeyFocus {
+                let avatar = try run.middle(of: "Your menu", as: .popUpButton)
+                try await run.choose("Add device…", fromMenuAt: avatar)
+                let sheet = try await run.openSheet()
+                try await run.settled("the pairing's code to show") {
+                    try run.layerWords(in: sheet)
+                        .contains("Scan or enter the code on the new device.")
+                }
+                let done = try run.listedControl(named: "Done", in: sheet)
+                try await run.checkInteraction(
+                    .closeAddDeviceFromPersonMenu,
+                    on: app.line,
+                    call: RecordedCall("endAddDevice", "1"),
+                    answer: {}
+                ) {
+                    try run.window.closeSheet { try run.press(done) }
+                    try await run.settled("the sheet to close") {
+                        run.window.attachedSheet == nil
+                    }
+                }
+            }
+        }
+    }
+
     @Test("A click on the Activity button shows what moves in its panel")
     func activityButtonShowsTheTransfers() async throws {
         try await Self.open { app, run in

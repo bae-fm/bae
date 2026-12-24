@@ -171,39 +171,112 @@ struct PeoplePageInteractionTests {
         }
     }
 
-    @Test("A failed read of the pairing takes the code's place, with Done")
-    func failedReadTakesTheCodesPlace() async throws {
+    private static let scanInstruction =
+        "Scan or enter the code on the new device."
+
+    private static let pairingEnd = RecordedCall("endAddDevice", "1")
+
+    /// Presses Add device… on Your devices and returns its sheet once the
+    /// pairing's code shows on it.
+    private static func openAddDevice(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSWindow {
+        try settings.click(
+            settings.control("Add device…", role: kAXButtonRole)
+        )
+        try await settings.settled("the sheet to open") {
+            settings.window.attachedSheet != nil
+        }
+        try await settings.settled()
+        let sheet = try #require(settings.window.attachedSheet)
+        try settings.expectText(scanInstruction, in: sheet)
+        return sheet
+    }
+
+    /// Fails the read of the pairing's status, and returns the line `sheet`
+    /// then shows in the code's place.
+    private static func failStatusRead(
+        _ settings: SettingsInteractionWindow,
+        on sheet: NSWindow
+    ) async throws -> String {
         let failure = BridgeError.Diagnostic(
             category: .database,
             detail: "The status could not be read"
         )
         let why = try #require(DisplayError(failure)).line
-        let instruction = "Scan or enter the code on the new device."
+        settings.app.handle.fakeSettings.failAddDeviceStatus(failure)
+        try await settings.settled("the sheet to say why") {
+            try settings.nodes(in: sheet).contains { $0.textWords == why }
+        }
+        return why
+    }
+
+    @Test("A failed read of the pairing takes the code's place, with Done")
+    func failedReadTakesTheCodesPlace() async throws {
         try await PeoplePageWindow.openDevices { settings in
             try await settings.withKeyFocus {
-                try settings.click(
-                    settings.control("Add device…", role: kAXButtonRole)
-                )
-                try await settings.settled("the sheet to open") {
-                    settings.window.attachedSheet != nil
-                }
-                try await settings.settled()
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.expectText(instruction, in: sheet)
-
-                settings.app.handle.fakeSettings.failAddDeviceStatus(failure)
-                try await settings.settled("the sheet to say why") {
-                    try settings.nodes(in: sheet)
-                        .contains { $0.textWords == why }
-                }
+                let sheet = try await Self.openAddDevice(settings)
+                _ = try await Self.failStatusRead(settings, on: sheet)
                 let spoken = try settings.nodes(in: sheet)
                     .compactMap { $0.textWords ?? $0.controlName }
-                #expect(!spoken.contains(instruction))
+                #expect(!spoken.contains(Self.scanInstruction))
                 _ = try settings.control(
                     "Done",
                     role: kAXButtonRole,
                     in: sheet
                 )
+            }
+        }
+    }
+
+    @Test("Done on Add a device ends the pairing")
+    func doneEndsThePairing() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                let why = try await Self.failStatusRead(settings, on: sheet)
+                let done = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .peoplePage(.closeAddDevice),
+                    calls: [Self.pairingEnd]
+                ) {
+                    try settings.window.closeSheet {
+                        try settings.click(done, in: sheet)
+                    }
+                    try settings.expectText(why, in: sheet)
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                }
+            }
+        }
+    }
+
+    @Test("Escape on Add a device ends the pairing, as Done does")
+    func escapeEndsThePairing() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                try await settings.interact(
+                    .peoplePage(.escapeAddDevice),
+                    calls: [Self.pairingEnd]
+                ) {
+                    try settings.window.closeSheet {
+                        try HostedInput.dispatch(.escape, in: sheet)
+                    }
+                    try settings.expectText(Self.scanInstruction, in: sheet)
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                }
             }
         }
     }
