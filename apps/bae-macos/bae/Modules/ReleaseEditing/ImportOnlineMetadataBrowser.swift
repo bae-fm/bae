@@ -10,26 +10,37 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     @CountsBody(ImportOnlineMetadataBrowser.self)
     private var countsBody
 
-    let candidate: FindOnlineCandidate
+    let candidate: Candidate
+    /// The store the candidate comes from, which its form and picks write.
+    let importStore: ImportStore
     let endEditing: @MainActor () async -> Void
     /// Move the pane of the candidate with this key as the person asked.
     let onMovePane: (Data, PaneMove) -> Void
 
     @Environment(Importer.self)
     private var importer
-    @Environment(ImportStore.self)
-    private var importStore
     @Environment(\.openSettingsWindow)
     private var openSettings
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
 
-    /// Whether the page shows what `other` shows. Its actions act on the
-    /// candidate it shows, through services that stay while the window shows,
-    /// so a change to the candidate's draft, which the page does not show, runs
-    /// no body here.
+    /// Whether the two pages show the same of the same candidate: each value
+    /// of the candidate that `MacImportIdentify.buildSearchPane` reads is
+    /// compared here. The page does not show the candidate's draft, so a change
+    /// to the draft, as the pick of a pressing makes before the page closes,
+    /// runs no body here. The page's actions act on the candidate's key,
+    /// through services that stay while the window shows.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.candidate == rhs.candidate
+        let (one, other) = (lhs.candidate, rhs.candidate)
+        return one.key == other.key
+            && one.source == other.source
+            && one.panePosition.findOnlineSection
+                == other.panePosition.findOnlineSection
+            && one.search == other.search
+            && one.error == other.error
+            && MacImportIdentify.isImporting(one)
+                == MacImportIdentify.isImporting(other)
+            && one.live?.needsYou == other.live?.needsYou
     }
 
     var body: some View {
@@ -50,7 +61,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
                     candidate: shown,
                     key: shownKey,
                     read: read,
-                    openSection: shown.section,
+                    openSection: shown.panePosition.findOnlineSection,
                     onOpenSection: {
                         onMovePane(shownKey, .openSection($0))
                     },

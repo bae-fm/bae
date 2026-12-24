@@ -17,7 +17,7 @@ extension MacImportIdentify {
     /// Which candidate a search pane renders. Core marks the pane's row that
     /// holds the release it linked the candidate to.
     struct SearchPaneInput {
-        let candidate: FindOnlineCandidate
+        let candidate: Candidate
         let key: Data
         /// What is in flight for this key: the run whose verdict and ledger
         /// the pane shows. `nil` when nothing is running for it.
@@ -104,7 +104,7 @@ extension MacImportIdentify {
             state: state,
             onBack: onBack,
             onCancelIdentification: input.onCancelIdentification,
-            form: input.candidate.form,
+            form: input.candidate.search,
             onCommitForm: { form in
                 importStore.commitSearchForm(form, forKey: key)
             },
@@ -260,13 +260,13 @@ extension MacImportIdentify {
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
             ),
-            isImporting: candidate.isImporting,
+            isImporting: isImporting(candidate),
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.
             signals: input.read?.search.head.signals
                 .map(Signals.init(bridge:)),
-            needsYou: candidate.needsYou,
+            needsYou: candidate.live?.needsYou,
         )
     }
 }

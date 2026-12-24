@@ -153,4 +153,16 @@ extension MacImportIdentify {
             String(localized: "Failed to load release details: \($0)")
         }
     }
+
+    // MARK: - Import status helpers
+
+    /// Whether the candidate's import has been committed to — running, or
+    /// already done. Either way the search is spent: what it would change was
+    /// settled when the import started.
+    nonisolated static func isImporting(_ candidate: Candidate) -> Bool {
+        switch candidate.importStatus {
+        case .importing, .complete: return true
+        case .error, nil: return false
+        }
+    }
 }

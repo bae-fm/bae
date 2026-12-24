@@ -98,6 +98,7 @@ extension MacImportWindow {
     private func preparingMappingPane(for candidate: Candidate) -> some View {
         MacImportFolder(
             candidate: candidate,
+            importStore: importStore,
             isApplyingMetadata: importStore.isApplyingMetadata(
                 forKey: candidate.key
             ),

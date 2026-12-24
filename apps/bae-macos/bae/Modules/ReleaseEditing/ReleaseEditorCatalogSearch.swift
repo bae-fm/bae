@@ -29,9 +29,7 @@ struct ReleaseEditorCatalogSearch: View {
     var body: some View {
         Group {
             if let candidate = importStore.reIdentifyCandidates[searchKey] {
-                CandidateRuntimeReader(
-                    candidate: FindOnlineCandidate(candidate)
-                ) { shown, read, _ in
+                CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
                     MacImportIdentify.buildSearchPane(
                         services: MacImportIdentify.ImportServices(
                             importer: importer,
