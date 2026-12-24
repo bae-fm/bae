@@ -3,13 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumHead, BridgeAlbumRating, BridgeAlbumReleaseChoices, BridgeAlbumTrackList,
-    BridgeCurrentTrackState, BridgeDurationClock, BridgePersonLink, BridgeRelease,
-    BridgeReleaseChoice, BridgeReleaseName, BridgeReleasePlayability, BridgeTrack,
-    BridgeTrackGroup, BridgeTrackRating,
+    BridgeAlbumHead, BridgeAlbumRating, BridgeCurrentTrackState, BridgeDurationClock,
+    BridgePersonLink, BridgeReleaseName, BridgeTrack, BridgeTrackGroup, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
-use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_fake_core::{fake_album_page, FakeBridgeHost};
 
 use crate::main_window::{self, ALBUM, ALBUM_ID, PLAYING_TRACK_ID, RELEASE_ID};
 
@@ -30,7 +28,7 @@ const TRACKS: [(&str, u64); 10] = [
 /// The main window's library with the page of its open album.
 pub fn library() -> FakeBridgeHost {
     let mut library = main_window::library();
-    library.albums.pages = Arc::new(vec![page()]);
+    library.albums.page = Some(Arc::new(page()));
     FakeBridgeHost::with_library(library)
 }
 
@@ -53,39 +51,18 @@ fn page() -> AlbumDetail {
             current,
         }
     });
-    AlbumDetail {
-        head: BridgeAlbumHead { album, rating: BridgeAlbumRating::Hidden },
-        choices: BridgeAlbumReleaseChoices {
-            releases: vec![BridgeReleaseChoice {
-                id: RELEASE_ID.into(),
-                name: name.clone(),
-                holds_current_track: true,
-            }],
-            shown_release_index: 0,
-            shown_release_can_become_primary: false,
-            shows_release_choices: false,
-        },
-        release: BridgeRelease {
-            id: RELEASE_ID.into(),
-            album_id: ALBUM_ID.into(),
-            name,
-            edition_terms: Vec::new(),
-            media_terms: Vec::new(),
-            pressing_details: Vec::new(),
-            gallery_item_count: 0,
-            playability: BridgeReleasePlayability::Playable,
-            offers_playback: true,
-            total_duration: None,
-            cover,
-        },
-        track_list: BridgeAlbumTrackList {
-            track_groups: vec![BridgeTrackGroup {
-                heading: None,
-                tracks: tracks.collect(),
-                total_duration: None,
-                second_column_start: Some(5),
-            }],
-            revealed_place: None,
-        },
-    }
+    let mut page = fake_album_page(ALBUM_ID, RELEASE_ID);
+    page.release.name = name.clone();
+    page.release.cover = cover;
+    let choice = &mut page.choices.releases[0];
+    choice.name = name;
+    choice.holds_current_track = true;
+    page.head = BridgeAlbumHead { album, rating: BridgeAlbumRating::Hidden };
+    page.track_list.track_groups = vec![BridgeTrackGroup {
+        heading: None,
+        tracks: tracks.collect(),
+        total_duration: None,
+        second_column_start: Some(5),
+    }];
+    page
 }

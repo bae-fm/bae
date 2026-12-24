@@ -12,6 +12,8 @@ use bae_gpui_bae_kit_store::{AlbumDetail, ReleaseDetail};
 use crate::{pull_queue::detail_values, FakeAnswers, OwedAnswers, PullQueue, RecordedCall};
 
 type AlbumRead<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
+/// A keyed read, and the queue of its answers.
+type ReadAndQueue<K, V> = (KeyedDetailQuery<K, V>, Arc<AlbumRead<K, V>>);
 
 pub struct FakeDetailAnswers<K, V> {
     reads: Mutex<Vec<Weak<AlbumRead<K, V>>>>,
@@ -47,26 +49,13 @@ where
         id: K,
         known: impl Fn(&K) -> Option<V> + 'static,
     ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
-        let source = PullQueue::new(line, name);
-        let control = source.clone();
-        let line = line.clone();
-        let awaiting = Arc::new(Mutex::new(None));
-        let target = awaiting.clone();
-        let set_id = Box::new(move |id: K| {
-            line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
-            target.lock().unwrap().replace(id.clone());
-            control.expect_answer();
-            if let Some(value) = known(&id) {
-                control.owe(Ok(KeyedDetailDelivery { id: Some(id), value: Some(value) }));
-            }
-            Ok(())
-        });
-        set_id(id)?;
+        let (query, source) =
+            answered_detail(line, name, id, move |id| Ok(known(id).map(|value| Ok(Some(value)))))?;
         if let Some(error) = self.refusal.lock().unwrap().take() {
             return Err(error);
         }
         self.reads.lock().unwrap().push(Arc::downgrade(&source));
-        Ok(KeyedDetailQuery { set_id, values: detail_values(source, awaiting) })
+        Ok(query)
     }
 
     /// Refuse the next open with `error` at once, after its calls are recorded.
@@ -97,10 +86,10 @@ pub struct FakeAlbums {
     line: OwedAnswers,
     pub details: Arc<FakeAnswers<String, Option<BridgeReleaseDetails>>>,
     pub credits: Arc<FakeAnswers<String, Option<BridgeTrackCredits>>>,
-    /// The pages that answer the album page's reads as each opens or is pointed elsewhere,
-    /// one for each release that a screen shows. A request that names no release gets the
-    /// album's first page. A test without pages answers each read itself.
-    pub pages: Arc<Vec<AlbumDetail>>,
+    /// The page that answers the album page's reads of its album as each opens or is
+    /// pointed elsewhere. A request that names no release gets it too. A test without a
+    /// page answers each read itself.
+    pub page: Option<Arc<AlbumDetail>>,
     head: FakeDetailAnswers<String, BridgeAlbumHead>,
     choices: FakeDetailAnswers<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
     release: FakeDetailAnswers<BridgeAlbumDetailRequest, ReleaseDetail>,
@@ -112,13 +101,13 @@ impl FakeAlbums {
         Self { line, ..Self::default() }
     }
 
-    /// The same Details and Credits answers, over `line`.
+    /// The same page, Details and Credits answers, over `line`.
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         Arc::new(Self {
             line,
             details: self.details.clone(),
             credits: self.credits.clone(),
-            pages: self.pages.clone(),
+            page: self.page.clone(),
             ..Self::default()
         })
     }
@@ -154,9 +143,9 @@ impl AlbumPageReads for FakeAlbums {
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgeAlbumHead>, BridgeError> {
-        let pages = self.pages.clone();
+        let page = self.page.clone();
         self.head.open_answered(&self.line, "subscribe_album_head", id, move |id| {
-            pages.iter().find(|page| page.head.album.id == *id).map(|page| page.head.clone())
+            page.as_deref().filter(|page| page.head.album.id == *id).map(|page| page.head.clone())
         })
     }
 
@@ -165,12 +154,12 @@ impl AlbumPageReads for FakeAlbums {
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>, BridgeError>
     {
-        let pages = self.pages.clone();
+        let page = self.page.clone();
         self.choices.open_answered(
             &self.line,
             "subscribe_album_release_choices",
             request,
-            move |request| page(&pages, request).map(|page| page.choices.clone()),
+            move |request| answering(page.as_deref(), request).map(|page| page.choices.clone()),
         )
     }
 
@@ -178,9 +167,9 @@ impl AlbumPageReads for FakeAlbums {
         &self,
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, ReleaseDetail>, BridgeError> {
-        let pages = self.pages.clone();
+        let page = self.page.clone();
         self.release.open_answered(&self.line, "subscribe_album_release", request, move |request| {
-            page(&pages, request).map(|page| page.release.clone())
+            answering(page.as_deref(), request).map(|page| page.release.clone())
         })
     }
 
@@ -188,22 +177,22 @@ impl AlbumPageReads for FakeAlbums {
         &self,
         request: BridgeAlbumDetailRequest,
     ) -> Result<KeyedDetailQuery<BridgeAlbumDetailRequest, BridgeAlbumTrackList>, BridgeError> {
-        let pages = self.pages.clone();
+        let page = self.page.clone();
         self.tracks.open_answered(
             &self.line,
             "subscribe_album_track_list",
             request,
-            move |request| page(&pages, request).map(|page| page.track_list.clone()),
+            move |request| answering(page.as_deref(), request).map(|page| page.track_list.clone()),
         )
     }
 }
 
-/// The page that answers `request`.
-fn page<'a>(
-    pages: &'a [AlbumDetail],
+/// `page`, when it answers `request`.
+fn answering<'a>(
+    page: Option<&'a AlbumDetail>,
     request: &BridgeAlbumDetailRequest,
 ) -> Option<&'a AlbumDetail> {
-    pages.iter().find(|page| {
+    page.filter(|page| {
         let chosen = request.chosen_release_id.as_ref();
         page.head.album.id == request.album_id
             && chosen.is_none_or(|release| *release == page.release.id)
@@ -237,6 +226,23 @@ where
     K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
     V: Clone + Send + 'static,
 {
+    let (query, _) = answered_detail(line, name, id, move |id| fixtures.get(name, id))?;
+    Ok(query)
+}
+
+/// A keyed read, with its queue, that owes what `answers` gives for each id it is pointed
+/// at.
+fn answered_detail<K, V, A>(
+    line: &OwedAnswers,
+    name: &'static str,
+    id: K,
+    answers: impl Fn(&K) -> Result<A, BridgeError> + 'static,
+) -> Result<ReadAndQueue<K, V>, BridgeError>
+where
+    K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
+    V: Clone + Send + 'static,
+    A: IntoIterator<Item = Result<Option<V>, BridgeError>>,
+{
     let source = PullQueue::new(line, name);
     let target = source.clone();
     let line = line.clone();
@@ -244,7 +250,7 @@ where
     let current = awaiting.clone();
     let set_id = Box::new(move |id: K| {
         line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{id:?}")))?;
-        let answers = fixtures.get(name, &id)?;
+        let answers = answers(&id)?;
         current.lock().unwrap().replace(id.clone());
         target.expect_answer();
         for answer in answers {
@@ -253,5 +259,6 @@ where
         Ok(())
     });
     set_id(id)?;
-    Ok(KeyedDetailQuery { set_id, values: detail_values(source, awaiting) })
+    let values = detail_values(source.clone(), awaiting);
+    Ok((KeyedDetailQuery { set_id, values }, source))
 }

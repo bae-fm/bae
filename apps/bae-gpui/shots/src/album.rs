@@ -15,7 +15,7 @@ fn open_album(
     board: BoardSize,
     overlay: &[&str],
 ) -> gpui::Result<CapturedShot> {
-    let stage = MainWindowStage { host: fixture::library(), open_album: Some(ALBUM) };
+    let stage = MainWindowStage { host: fixture::library(), open_album: ALBUM };
     stage.capture(renderer, name, board, |hands| {
         overlay.iter().try_for_each(|label| hands.press(label))
     })

@@ -11,7 +11,7 @@ pub struct MainWindowStage<'a> {
     /// surfaces read.
     pub host: FakeBridgeHost,
     /// The title of the album whose page is open.
-    pub open_album: Option<&'a str>,
+    pub open_album: &'a str,
 }
 
 impl MainWindowStage<'_> {
@@ -36,9 +36,7 @@ impl MainWindowStage<'_> {
                 hands.activate_window()?;
                 publish_position(hands.host);
                 hands.settle()?;
-                if let Some(title) = open_album {
-                    hands.press(title)?;
-                }
+                hands.press(open_album)?;
                 overlay(hands)
             },
         )
