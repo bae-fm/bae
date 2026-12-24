@@ -44,14 +44,23 @@ enum StorageManagerFixture {
         size: 200_000_000
     )
     static let rows = [local, cloud, pinned, biggest]
+    /// A second release pinned here, for a test that selects two.
+    static let secondPinned = row(
+        5,
+        .pinned,
+        actions: [.unpin, .moveToThisDevice],
+        files: 1,
+        size: 20_000_000
+    )
 
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 
-    /// Opens the Storage manager in a window with its toolbar, as the app's
-    /// Storage manager window is, and runs `body` once its table shows the
-    /// releases.
+    /// Opens the Storage manager over a library of `rows`, in a window with
+    /// its toolbar, as the app's Storage manager window is, and runs `body`
+    /// once its table shows the releases.
     static func open(
+        rows: [BridgeStorageRow] = rows,
         inspectorPresented: Bool = true,
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {

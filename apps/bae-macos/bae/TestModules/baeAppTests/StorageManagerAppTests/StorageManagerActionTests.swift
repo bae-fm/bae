@@ -128,6 +128,59 @@ struct StorageManagerActionTests {
         }
     }
 
+    @Test("Unpin on several selected releases asks, then unpins them all")
+    func unpinsSeveralReleases() async throws {
+        let rows =
+            StorageManagerFixture.rows + [StorageManagerFixture.secondPinned]
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 2, in: table)
+                try HostedInput.click(row: 4, in: table, modifiers: .command)
+                try await run.settled("both pinned releases to be selected") {
+                    table.selectedRowIndexes == [2, 4]
+                }
+                try await Self.openMenu(ofRow: 4, run, table)
+                let overAsking = try await run.overBudget(
+                    .storageManager(.askToUnpin),
+                    settling: "the question to show",
+                    until: { run.questionPanel != nil }
+                ) {
+                    try await run.chooseInMenu("Unpin")
+                }
+                let panel = try #require(run.questionPanel)
+                #expect(
+                    try run.layerWords(in: panel).contains("Unpin 2 releases?")
+                )
+                #expect(run.calls("unpinReleases").isEmpty)
+                #expect(
+                    overAsking.isEmpty,
+                    "\(overAsking.joined(separator: "\n"))"
+                )
+
+                let unpin = try run.button("Unpin", of: panel)
+                let overUnpinning = try await run.overBudget(
+                    .storageManager(.confirmUnpin),
+                    settling: "the releases to unpin",
+                    until: {
+                        run.questionPanel == nil
+                            && !run.calls("unpinReleases").isEmpty
+                    }
+                ) {
+                    HostedInput.press(unpin)
+                }
+                #expect(
+                    run.calls("unpinReleases")
+                        == ["[\"rel-row-3\", \"rel-row-5\"]"]
+                )
+                #expect(
+                    overUnpinning.isEmpty,
+                    "\(overUnpinning.joined(separator: "\n"))"
+                )
+            }
+        }
+    }
+
     /// Right-clicks `row`, which opens bae's menu for the release.
     private static func openMenu(
         ofRow row: Int,
