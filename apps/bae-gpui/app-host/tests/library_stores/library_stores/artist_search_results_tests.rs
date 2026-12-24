@@ -18,6 +18,7 @@ struct Search {
     count: UnansweredCount,
     work: ViewWorkCounter,
     settling: Settling,
+    people: Arc<FakePeople>,
 }
 
 impl Search {
@@ -51,17 +52,18 @@ impl Search {
         );
         fixtures.counts.set(failure, vec![Ok(BridgePeopleListCount { rows: 0, items: 0 })]);
         let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
+        let read = people.clone();
         let reader = cx.new(|_| {
             ArtistSearchResults::new(
                 move |text| {
-                    people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+                    read.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
                 },
                 |row| row.artist.person_id.clone(),
                 count.clone(),
                 |error| panic!("{error}"),
             )
         });
-        Self { reader, line, count, work, settling }
+        Self { reader, line, count, work, settling, people }
     }
 
     fn type_text(&self, text: &str, cx: &mut TestAppContext) {
@@ -180,4 +182,28 @@ fn opening_text_shows_at_once(cx: &mut TestAppContext) {
     search.reader.update(cx, |reader, cx| reader.show("First".into(), cx));
     search.wait(cx);
     assert_eq!(search.shown(0, cx).as_deref(), Some("artist-1"));
+}
+
+#[gpui::test]
+fn a_shown_lists_failed_read_shows_until_it_answers_again(cx: &mut TestAppContext) {
+    let search = Search::new(cx);
+    let list = format!("{:?}", BridgePeopleList::ArtistSearch { text: "First".into() });
+    let rows = |id: &str| BridgePeopleListRows::ArtistSearch { rows: vec![artist(id)] };
+    // A list with its whole rows given is one whose open window the test can answer.
+    search.people.set_list(list.clone(), vec![Ok(rows("artist-1"))]);
+    search.type_text("First", cx);
+    Search::advance(cx, 200);
+    search.wait(cx);
+    assert_eq!(search.shown(0, cx).as_deref(), Some("artist-1"));
+
+    search.people.answer_window(&list, Err(BridgeError::internal("The artist window failed")));
+    search.wait(cx);
+    search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_some()));
+
+    search
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows: rows("artist-2") }));
+    search.wait(cx);
+    search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_none()));
+    assert_eq!(search.shown(0, cx).as_deref(), Some("artist-2"));
 }
