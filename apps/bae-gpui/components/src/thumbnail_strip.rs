@@ -188,10 +188,7 @@ impl<Id, H: ImageCore> Thumbnail<Id, H> {
     /// The thumbnail's width, which follows its picture's shape once the picture is here.
     fn width(&self) -> Pixels {
         match self.load.image() {
-            Some(image) => {
-                let size = image.size(0);
-                THUMBNAIL * (size.width.0 as f32 / size.height.0 as f32)
-            }
+            Some(image) => THUMBNAIL * Artwork::shape(image),
             None => THUMBNAIL,
         }
     }
