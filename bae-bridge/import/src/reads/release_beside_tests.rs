@@ -97,26 +97,50 @@ async fn several_keys_start_at_the_last_going_down_and_the_first_going_up() {
 }
 
 #[tokio::test]
-async fn keys_the_list_does_not_show_start_at_the_top() {
+async fn a_key_the_list_does_not_show_starts_at_the_top() {
     let (store, _temp) = library().await;
-    for upward in [false, true] {
-        assert_eq!(beside(&store, open(), &["Nowhere"], 1, upward).await, at("Box/1", 2));
-        assert_eq!(beside(&store, open(), &[], 0, upward).await, at("A", 0));
-        assert_eq!(beside(&store, open(), &[], 5, upward).await, None);
-    }
+    assert_eq!(beside(&store, open(), &["Nowhere"], 1, false).await, at("Box/1", 2));
+    assert_eq!(beside(&store, open(), &["Nowhere"], 1, true).await, at("Box/1", 2));
 }
 
 #[tokio::test]
-async fn a_read_is_one_statement_in_each_order() {
+async fn no_keys_start_at_the_top() {
     let (store, _temp) = library().await;
-    for order in [
-        ImportListOrder::NewestFirst,
-        ImportListOrder::OldestFirst,
-        ImportListOrder::PathAscending,
-        ImportListOrder::PathDescending,
-    ] {
-        let log = store.record_statements_for_test().await.unwrap();
-        beside(&store, ordered(order), &["A"], 0, false).await.expect("the list has releases");
-        assert_eq!(log.take().len(), 1, "{order:?}");
-    }
+    assert_eq!(beside(&store, open(), &[], 0, false).await, at("A", 0));
+    assert_eq!(beside(&store, open(), &[], 0, true).await, at("A", 0));
+}
+
+#[tokio::test]
+async fn a_top_past_the_end_answers_no_release() {
+    let (store, _temp) = library().await;
+    assert_eq!(beside(&store, open(), &[], 5, false).await, None);
+    assert_eq!(beside(&store, open(), &[], 5, true).await, None);
+}
+
+/// Reads the release beside one of the list in `order`, which takes one statement.
+async fn assert_one_statement(order: ImportListOrder) {
+    let (store, _temp) = library().await;
+    let log = store.record_statements_for_test().await.unwrap();
+    beside(&store, ordered(order), &["A"], 0, false).await.expect("the list has releases");
+    assert_eq!(log.take().len(), 1);
+}
+
+#[tokio::test]
+async fn a_read_is_one_statement_newest_first() {
+    assert_one_statement(ImportListOrder::NewestFirst).await;
+}
+
+#[tokio::test]
+async fn a_read_is_one_statement_oldest_first() {
+    assert_one_statement(ImportListOrder::OldestFirst).await;
+}
+
+#[tokio::test]
+async fn a_read_is_one_statement_by_path_ascending() {
+    assert_one_statement(ImportListOrder::PathAscending).await;
+}
+
+#[tokio::test]
+async fn a_read_is_one_statement_by_path_descending() {
+    assert_one_statement(ImportListOrder::PathDescending).await;
 }

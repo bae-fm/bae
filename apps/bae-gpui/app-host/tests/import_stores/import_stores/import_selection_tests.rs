@@ -507,14 +507,31 @@ fn hiding_the_shift_anchor_keeps_the_release_picked_last(cx: &mut TestAppContext
 }
 
 #[test]
-fn modifiers_name_the_gesture() {
-    let cases = [
-        (Modifiers::default(), false, SelectionGesture::Replace),
-        (Modifiers::control(), false, SelectionGesture::Set { selected: true }),
-        (Modifiers::control(), true, SelectionGesture::Set { selected: false }),
-        (Modifiers::shift(), true, SelectionGesture::Extend),
-        (Modifiers::control_shift(), false, SelectionGesture::Set { selected: true }),
-    ];
-    let named = cases.map(|(modifiers, drawn, _)| SelectionGesture::from_press(modifiers, drawn));
-    assert_eq!(named, cases.map(|(.., gesture)| gesture));
+fn a_plain_press_selects_the_row_alone() {
+    let gesture = SelectionGesture::from_press(Modifiers::default(), false);
+    assert_eq!(gesture, SelectionGesture::Replace);
+}
+
+#[test]
+fn a_control_press_on_an_unselected_row_selects_it() {
+    let gesture = SelectionGesture::from_press(Modifiers::control(), false);
+    assert_eq!(gesture, SelectionGesture::Set { selected: true });
+}
+
+#[test]
+fn a_control_press_on_a_selected_row_unselects_it() {
+    let gesture = SelectionGesture::from_press(Modifiers::control(), true);
+    assert_eq!(gesture, SelectionGesture::Set { selected: false });
+}
+
+#[test]
+fn a_shift_press_extends_the_selection() {
+    let gesture = SelectionGesture::from_press(Modifiers::shift(), true);
+    assert_eq!(gesture, SelectionGesture::Extend);
+}
+
+#[test]
+fn control_outranks_shift() {
+    let gesture = SelectionGesture::from_press(Modifiers::control_shift(), false);
+    assert_eq!(gesture, SelectionGesture::Set { selected: true });
 }
