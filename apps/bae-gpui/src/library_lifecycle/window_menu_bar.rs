@@ -180,7 +180,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
             let read =
                 listing.update(cx, |listing, cx| listing.reload(host.clone(), &unanswered, cx));
             cx.spawn(async move |_| {
-                if let Some(Err(error)) = read.await {
+                if let Some(error) = read.await {
                     log_failure("Find the device's libraries", &error);
                 }
             })

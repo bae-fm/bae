@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAskedLibraryListing, BridgeError, BridgeLibraryListing, BridgeLibraryStanding,
-    CancellableTaskSlot,
+    BridgeAskedLibraryListing, BridgeError, BridgeLibraryStanding, CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription, Task};
@@ -84,20 +83,22 @@ impl WelcomeListings {
         cx: &mut Context<Self>,
     ) {
         // The state says what the read answered.
-        self.read_again(FailedRead::Shows, host, unanswered, cx).detach();
+        self.read_again(FailedRead::Shows, host, unanswered, cx);
     }
 
     /// [`Self::refresh`] for a read that nobody asked for: when the read fails, a list that is
     /// showing stays if it answers about the library asked for. The task ends when the read does,
-    /// with what the read answered: none when a newer read cancelled it, or when the call ended
-    /// cancelled or by the app's shutdown.
+    /// with the read's error: none when the read succeeded, when a newer read cancelled it, or
+    /// when the call ended cancelled or by the app's shutdown.
     pub fn reload(
         &mut self,
         host: Arc<impl LibraryHost>,
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
-    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
-        self.read_again(FailedRead::KeepsList, host, unanswered, cx)
+    ) -> Task<Option<BridgeError>> {
+        let failed = self.read_again(FailedRead::KeepsList, host, unanswered, cx);
+        // A channel that closes with nothing sent is a read with no error to give.
+        cx.foreground_executor().spawn(async move { failed.recv().await.ok() })
     }
 
     fn read_again(
@@ -106,14 +107,14 @@ impl WelcomeListings {
         host: Arc<impl LibraryHost>,
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
-    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
+    ) -> async_channel::Receiver<BridgeError> {
         if matches!(self.state, LibraryListing::Failed(_)) {
             self.state = LibraryListing::Loading;
             cx.notify();
         }
         let query = host.list_libraries(self.asked.clone());
         // The read holds the sender, so the channel closes when the read is dropped.
-        let (reading, answered) = async_channel::bounded(1);
+        let (reading, failure) = async_channel::bounded(1);
         self.read.replace(|| {
             answer_command(unanswered, query, cx, move |list, answer, cx| {
                 let answer = match answer {
@@ -127,12 +128,13 @@ impl WelcomeListings {
                     (Err(error), ..) => list.state = LibraryListing::Failed(error.clone()),
                 }
                 cx.notify();
-                // A caller that dropped the task waits for no answer.
-                drop(reading.try_send(answer.map(|answer| answer.listing)));
+                if let Err(error) = answer {
+                    // A caller that dropped the receiver reads no error.
+                    drop(reading.try_send(error));
+                }
             })
         });
-        // A channel that closes with nothing sent is a read that ended with no answer.
-        cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
+        failure
     }
 }
 
