@@ -1,16 +1,18 @@
-//! The open library's main window, which the app keeps beside the library's services.
+//! The open library's main window, which the library's service keeps.
 
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::desktop_services::DesktopServices;
-use gpui::{App, Context, WeakEntity, Window};
+use gpui::{App, Context, Div, WeakEntity, Window};
 
 use super::panel_openers;
 use crate::{
     app_screen::AppScreen,
+    app_service::DrawnMainWindow,
     gpui_main_window::{GpuiMainWindow, MainWindowHost},
+    menu_bar::GpuiMenuBarContainer,
     menu_command::MenuCommand,
     RootView,
 };
@@ -18,7 +20,7 @@ use crate::{
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Makes the open library's main window as its screen shows.
     pub(super) fn follow_main_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !matches!(self.screen, AppScreen::Home) || self.main_window.is_some() {
+        if !matches!(self.screen, AppScreen::Home) || self.main_window().is_some() {
             return;
         }
         let (Some(services), Some(service)) = (&self.lifecycle.services, &self.lifecycle.service)
@@ -58,15 +60,24 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             });
         let bar = self.menu_bar(handlers, self.presentations.clone(), window, cx);
         let bar = bar.expect("an open library has a started host");
-        main.update(cx, |main, _| main.set_menu_bar(bar));
-        self.main_window = Some(main);
+        main.update(cx, |main, _| main.set_menu_bar(bar.clone()));
+        let menu_keys = Box::new(move |root: Div, window: &Window| {
+            GpuiMenuBarContainer::listen(&bar, root, window)
+        });
+        let service = self.lifecycle.service.as_mut().expect("the window is over the open library");
+        service.keep_main_window(DrawnMainWindow { view: main.into(), menu_keys });
         cx.notify();
+    }
+
+    /// The open library's main window, once its home has shown.
+    pub(crate) fn main_window(&self) -> Option<&DrawnMainWindow> {
+        self.lifecycle.service.as_ref()?.drawn_main_window()
     }
 
     /// The main window of the open library, which a test watches be released.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn main_window_view(&self) -> Option<gpui::AnyWeakView> {
-        self.main_window.as_ref().map(|main| gpui::AnyView::from(main.clone()).downgrade())
+        self.main_window().map(|main| main.view.downgrade())
     }
 }
 

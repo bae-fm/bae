@@ -283,7 +283,7 @@ impl RootView {
         cx: &mut App,
         mut on_profile: impl FnMut() + 'static,
     ) -> bool {
-        let Some(service) = root.read(cx).lifecycle.service() else { return false };
+        let Some(service) = &root.read(cx).lifecycle.service else { return false };
         let people = service.shared().membership_store().read(cx).people().clone();
         let mut give = move |people: &gpui::Entity<Option<BridgeMembersView>>, cx: &mut App| {
             let own = people.read(cx).as_ref().and_then(|people| people.own.as_ref());
@@ -433,12 +433,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         if let Some(service) = &mut self.lifecycle.service {
             service.refresh_sort_language(cx);
         }
-    }
-
-    /// Takes the open library's service, and releases the main window over it with it.
-    pub(super) fn take_library(&mut self) -> Option<AppService<H::Handle>> {
-        self.main_window = None;
-        self.lifecycle.service.take()
     }
 
     #[cfg(test)]
@@ -700,7 +694,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 None
             }
             LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
-            _ => self.take_library(),
+            _ => self.lifecycle.service.take(),
         };
         if previous.is_some() {
             self.library_changed(cx);
@@ -925,7 +919,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let window = root.window.window_id();
                 service.show_error(window, warning, None, &root.strings, cx);
             }
-            let mut replaced = root.take_library();
+            let mut replaced = root.lifecycle.service.take();
             let released = replaced.as_mut().and_then(|old| old.release_media(cx));
             if released.is_none() {
                 service.open_media(root, cx);

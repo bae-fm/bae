@@ -209,11 +209,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
         self.menu_bar = Some(bar);
     }
 
-    /// The menu bar, whose keys the window's root answers.
-    pub(crate) fn menu_bar(&self) -> Option<Entity<GpuiMenuBarContainer<H>>> {
-        self.menu_bar.clone()
-    }
-
     /// What the menu bar does with a command that needs this window.
     pub(crate) fn menu_handlers(main: &Entity<Self>) -> MenuHandlers {
         let on = |command: MenuCommand,

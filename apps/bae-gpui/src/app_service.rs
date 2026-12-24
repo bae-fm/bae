@@ -45,7 +45,7 @@ use crate::library_commands::LibraryCommands;
 
 mod main_window;
 
-pub(crate) use main_window::ImportSection;
+pub(crate) use main_window::{DrawnMainWindow, ImportSection};
 
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
@@ -85,6 +85,8 @@ pub(super) struct AppService<H: DesktopServices> {
     /// Whose plays the History tab reads, and their list.
     history: Entity<HistoryStore>,
     history_list: Entity<HistoryList>,
+    /// The main window over the library, once its home has shown. It leaves with the service.
+    drawn_main_window: Option<DrawnMainWindow>,
 }
 
 impl<H: DesktopServices> AppService<H> {
@@ -254,7 +256,18 @@ impl<H: DesktopServices> AppService<H> {
             drag_session: Rc::new(DragSession::default()),
             history,
             history_list,
+            drawn_main_window: None,
         }
+    }
+
+    /// The main window over this library, once its home has shown.
+    pub(super) fn drawn_main_window(&self) -> Option<&DrawnMainWindow> {
+        self.drawn_main_window.as_ref()
+    }
+
+    /// Keeps the main window over this library until the service closes.
+    pub(super) fn keep_main_window(&mut self, drawn: DrawnMainWindow) {
+        self.drawn_main_window = Some(drawn);
     }
 
     /// The library's [`Outputs`].
@@ -358,6 +371,7 @@ impl<H: DesktopServices> AppService<H> {
         cx: &mut App,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         let media = self.release_media(cx);
+        drop(self.drawn_main_window);
         drop(self.discogs_check);
         drop(self.file_panel_session);
         drop(self.drag_session);

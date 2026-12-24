@@ -33,7 +33,7 @@ use bae_gpui_storage_cells::StorageChipParts;
 use bae_gpui_storage_manager::{
     OutputFolderFile, QueuePauses, StorageActionRunner, StorageBarLook,
 };
-use gpui::{App, AppContext, Entity, Window};
+use gpui::{AnyView, App, AppContext, Div, Entity, Window};
 
 use super::{failure_report, AppService};
 use crate::{
@@ -47,6 +47,16 @@ mod editor_wiring;
 mod person_menu;
 
 pub(crate) use editor_wiring::ImportSection;
+
+/// The library's main window as the app's root draws it: the window's view, and the keys of its
+/// menu bar, which the window's root answers.
+pub(crate) struct DrawnMainWindow {
+    pub(crate) view: AnyView,
+    pub(crate) menu_keys: MenuKeys,
+}
+
+/// Adds the menu bar's key handlers to the element at the window's root.
+type MenuKeys = Box<dyn Fn(Div, &Window) -> Div>;
 
 /// The parts of one window's release editors, which the window makes once.
 struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {

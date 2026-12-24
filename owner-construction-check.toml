@@ -1953,7 +1953,7 @@ task_types = [
 "apps/bae-gpui/src/launch_window.rs" = ["receive_launches"]
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
-"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen", "RootView::take_library"]
+"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen"]
 # The app's shutdown takes the open library's service, to close it.
 "apps/bae-gpui/src/library_lifecycle/closing.rs" = ["RootView::shutdown"]
 "apps/bae-gpui/src/library_lifecycle/setup_screens.rs" = ["RootView::make_welcome", "RootView::start_reset"]
@@ -2136,7 +2136,7 @@ task_types = [
     "EditorWiring::people",
 ]
 "apps/bae-gpui/src/app_service/main_window/person_menu.rs" = ["AppService::person_menu"]
-"apps/bae-gpui/src/gpui_main_window.rs" = ["MainWindowViews::new", "GpuiMainWindow::new", "GpuiMainWindow::menu_bar"]
+"apps/bae-gpui/src/gpui_main_window.rs" = ["MainWindowViews::new", "GpuiMainWindow::new"]
 "apps/bae-gpui/src/library_lifecycle/library_main_window.rs" = ["RootView::follow_main_window"]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.

@@ -111,8 +111,6 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     theme: Entity<GpuiWindowTheme>,
     reporter: diagnostics::Reporter,
     screen: AppScreen,
-    /// The open library's main window, which the home shows.
-    main_window: Option<Entity<gpui_main_window::GpuiMainWindow<H::Handle>>>,
     /// The welcome screen, while the home shows with no library open.
     welcome: Option<(Entity<GpuiWelcome<H>>, Subscription)>,
     lifecycle: LibraryLifecycle<H>,
@@ -182,8 +180,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                     .into_any_element(),
             },
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
-            AppScreen::Home => match (&self.main_window, &self.welcome) {
-                (Some(main), _) => main.clone().into_any_element(),
+            AppScreen::Home => match (self.main_window(), &self.welcome) {
+                (Some(main), _) => main.view.clone().into_any_element(),
                 (None, Some((welcome, _))) => welcome_element(welcome, cx),
                 // Before the library host runs, and until the open library's window is made,
                 // there is nothing to show.
@@ -208,7 +206,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             *resizable &= !fixed;
         }
         let main = match &self.screen {
-            AppScreen::Home => self.main_window.clone(),
+            AppScreen::Home => self.main_window(),
             _ => None,
         };
         // The main window's title bar has the window's buttons.
@@ -240,8 +238,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 }
             }));
         // The menu bar's keys reach the window's root.
-        let root = match main.and_then(|main| main.read(cx).menu_bar()) {
-            Some(bar) => GpuiMenuBarContainer::listen(&bar, root, window),
+        let root = match main {
+            Some(main) => (main.menu_keys)(root, window),
             None => root,
         };
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
@@ -522,7 +520,6 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 theme,
                 reporter: library_reporter,
                 screen: opening,
-                main_window: None,
                 welcome: None,
                 lifecycle: LibraryLifecycle::new(cx),
                 retry_focus: cx.focus_handle().tab_stop(true),
