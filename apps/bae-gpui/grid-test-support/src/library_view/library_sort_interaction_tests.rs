@@ -1,9 +1,11 @@
 //! The sort row over the albums and the artists.
 
 use bae_gpui_app_host::people_window::artists;
-use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeSortDirection, BridgeSortField};
+use bae_gpui_bae_kit::{
+    BridgeArtistSummary, BridgeComposerSortField, BridgeSortDirection, BridgeSortField,
+};
 use bae_gpui_services::ui_store::LibraryBrowserMode::Artists;
-use bae_gpui_work_budgets::library_press;
+use bae_gpui_work_budgets::{library_press, library_unshown_sort_saved};
 use gpui::TestAppContext;
 
 use super::stage::{Fixture, LibraryStage};
@@ -144,5 +146,46 @@ async fn field_menu_sorts_artists_by_count(cx: &mut TestAppContext) {
     });
 
     assert_eq!(stage.painted("Artist 0"), ["Artist 002", "Artist 001", "Artist 000"]);
+    stage.close();
+}
+
+/// The composers' sort is saved while the artists show, so only the heading has something to
+/// read again.
+#[gpui::test]
+async fn a_save_of_the_composers_sort_leaves_the_artists_undrawn(cx: &mut TestAppContext) {
+    let mut stage = artists_stage(cx).await;
+    let session = stage.browse.session().clone();
+    let budget = library_unshown_sort_saved()
+        .allow_renders(
+            "bae_gpui_library_browse::library_people::GpuiLibraryPeople",
+            0,
+            "the artists' order stays",
+        )
+        .allow_renders(
+            "bae_gpui_library_browse::browse_list::BrowseList",
+            0,
+            "the artists' rows stay",
+        );
+
+    stage.within(budget, |stage| {
+        stage.update(|cx| {
+            let slot = session.read(cx).composers().0.clone();
+            slot.update(cx, |slot, cx| {
+                slot.edit_sort(
+                    |sort| {
+                        sort.set_direction(
+                            BridgeComposerSortField::Name,
+                            BridgeSortDirection::Descending,
+                        )
+                    },
+                    |error, _| panic!("{error}"),
+                    cx,
+                )
+            })
+            .expect("the composers are sorted by name");
+        });
+    });
+
+    assert_eq!(stage.painted("Artist 0"), ["Artist 000", "Artist 001", "Artist 002"]);
     stage.close();
 }

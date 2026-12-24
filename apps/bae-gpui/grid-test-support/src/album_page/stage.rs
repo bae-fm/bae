@@ -342,7 +342,6 @@ impl PageStage {
                         let parts = parts.clone();
                         GpuiAlbumPanelContainer::new(parts, album, rows, detail_window, cx)
                     })
-                    .into()
                 },
                 |error| panic!("{error}"),
             )

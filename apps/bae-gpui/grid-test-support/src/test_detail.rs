@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::ui_store::UiStore;
 use gpui::{
-    canvas, div, prelude::FluentBuilder, px, AnyView, AppContext, Context, Entity, FocusHandle,
+    canvas, div, prelude::FluentBuilder, px, AppContext, Context, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, StatefulInteractiveElement,
     Styled,
 };
@@ -108,7 +108,7 @@ impl TestDetails {
         ui: &Entity<UiStore>,
         stack: &Entity<Presentations>,
         cx: &mut gpui::App,
-    ) -> AnyView {
+    ) -> Entity<TestDetail> {
         let height = (!self.unread.get()).then_some(px(DETAIL_HEIGHT));
         let detail = cx.new(|cx| TestDetail {
             album: album.to_owned(),
@@ -120,6 +120,6 @@ impl TestDetails {
             stack: stack.clone(),
         });
         self.built.borrow_mut().push(detail.clone());
-        detail.into()
+        detail
     }
 }

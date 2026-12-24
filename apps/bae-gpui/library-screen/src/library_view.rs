@@ -3,13 +3,8 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiHeadingBesidePane, GpuiLibraryHeading};
 use bae_gpui_album_page::AlbumPageParts;
-use bae_gpui_bae_kit::{
-    strings::Strings,
-    theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError,
-};
+use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError};
 use bae_gpui_bae_kit_services::{
     Downloads, ImageCore, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle,
     ReleaseEditor, Sync, WorkPageReads,
@@ -34,13 +29,13 @@ use bae_gpui_services::{
     web_links::OpenPage,
 };
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, StyleRefinement, Styled, Window,
+    div, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
+    StyleRefinement, Styled, Window,
 };
 
 use crate::{
-    heading_controls::{group_by_artist, sort_row, view_title, SortFailures},
     library_albums::{GpuiLibraryAlbums, LibraryAlbumsStores},
+    library_heading_container::{GpuiLibraryHeadingContainer, HeadingOver, LibraryHeadingStores},
 };
 
 /// The stores of the open library that the view shows and changes.
@@ -172,22 +167,12 @@ enum Shown {
 /// The Library: its heading, with Back, over the albums, the artists or the composers, or the
 /// page that the UI store opened in their place.
 pub struct LibraryView<H: LibrarySessionHandle, I: ImageCore> {
-    session: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
-    config: Entity<BridgeConfig>,
-    stack: Entity<Presentations>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
     albums: Entity<GpuiLibraryAlbums<H, I>>,
-    back: Entity<GpuiLibraryBack>,
-    /// How far the heading has collapsed over the artists, the composers or a page.
-    page_collapse: Rc<RefCell<HeaderCollapse>>,
+    /// A view of its own, so that a change that only the heading shows renders nothing under it.
+    heading: Entity<GpuiLibraryHeadingContainer<H, I>>,
     builders: Builders,
     shown: Shown,
-    title_focus: FocusHandle,
-    group_focus: FocusHandle,
-    /// The clock of the window's side pane, which the albums' heading moves on.
-    side_pane: Rc<SidePaneMotion>,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
@@ -266,6 +251,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 )
             })
         };
+        let heading = {
+            let stores = LibraryHeadingStores::new(
+                session.clone(),
+                config.clone(),
+                stack.clone(),
+                scrolls.clone(),
+                page_collapse,
+                side_pane,
+            );
+            let albums = albums.clone();
+            let over = HeadingOver::View(LibraryBrowserMode::Albums);
+            cx.new(|cx| GpuiLibraryHeadingContainer::new(stores, &pictures, albums, back, over, cx))
+        };
         let services = LibraryPageServices::new(
             pictures.clone(),
             session.clone(),
@@ -324,38 +322,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
         };
 
         cx.observe_in(&ui, window, |view, _, window, cx| view.follow(window, cx)).detach();
-        cx.observe(&session, |_, _, cx| cx.notify()).detach();
-        {
-            let session = session.read(cx);
-            let (albums, composers, artists) = (
-                session.albums().0.clone(),
-                session.composers().0.clone(),
-                session.artists().0.clone(),
-            );
-            cx.observe(&albums, |_, _, cx| cx.notify()).detach();
-            cx.observe(&composers, |_, _, cx| cx.notify()).detach();
-            cx.observe(&artists, |_, _, cx| cx.notify()).detach();
-        }
-        cx.observe(&scrolls, |_, _, cx| cx.notify()).detach();
-        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        cx.observe(&config, |_, _, cx| cx.notify()).detach();
-        let mut view = Self {
-            session,
-            ui,
-            config,
-            stack,
-            strings,
-            theme,
-            albums,
-            back,
-            page_collapse,
-            builders,
-            shown: Shown::Albums,
-            title_focus: cx.focus_handle(),
-            group_focus: cx.focus_handle(),
-            side_pane,
-        };
+        let mut view = Self { ui, albums, heading, builders, shown: Shown::Albums };
         view.follow(window, cx);
         view
     }
@@ -399,71 +366,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 };
             }
         }
-        cx.notify();
-    }
-
-    /// The controls of the view `mode`, after its name.
-    fn controls(
-        &mut self,
-        mode: LibraryBrowserMode,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = self.theme.read(cx).theme();
-        let failures = SortFailures { ui: self.ui.clone(), strings: self.strings.clone() };
-        let row = div().flex().items_center().gap(ThemeSpace::RELATED);
-        let session = self.session.read(cx);
-        match mode {
-            LibraryBrowserMode::Albums => {
-                let slot = session.albums().0.clone();
-                row.child(group_by_artist(
-                    &self.session,
-                    &self.group_focus,
-                    &self.strings,
-                    theme,
-                    cx,
-                ))
-                .child(sort_row(&slot, failures, &self.stack, theme, window, cx))
-            }
-            LibraryBrowserMode::Composers => {
-                let slot = session.composers().0.clone();
-                row.child(sort_row(&slot, failures, &self.stack, theme, window, cx))
-            }
-            LibraryBrowserMode::Artists => {
-                let slot = session.artists().0.clone();
-                row.child(sort_row(&slot, failures, &self.stack, theme, window, cx))
-            }
-        }
-        .into_any_element()
-    }
-
-    fn heading(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let theme = self.theme.read(cx).theme();
-        let mode = self.ui.read(cx).library_browser_mode();
-        let has_back = self.session.read(cx).back_step(mode, cx).is_some();
-        let back = has_back.then(|| self.back.clone().into_any_element());
-        if matches!(self.shown, Shown::Page(..)) {
-            return GpuiLibraryHeading::Back(self.back.clone().into_any_element()).element(theme);
-        }
-        let title =
-            view_title(mode, &self.title_focus, &self.ui, &self.stack, &self.strings, window, cx);
-        let controls = Some(self.controls(mode, window, cx));
-        let collapse = match self.shown {
-            Shown::Albums => self.albums.read(cx).collapse(cx),
-            Shown::People(..) | Shown::Page(..) => self.page_collapse.clone(),
+        let over = match &self.shown {
+            Shown::Albums => HeadingOver::View(LibraryBrowserMode::Albums),
+            Shown::People(mode, _) => HeadingOver::View(*mode),
+            Shown::Page(..) => HeadingOver::Page,
         };
-        let full_width = self.config.read(cx).library_full_width;
-        let heading = GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }
-            .element(theme);
-        match self.shown {
-            // The albums move to their new places as the side pane does, and the heading
-            // stays in line with the first column.
-            Shown::Albums => {
-                GpuiHeadingBesidePane { side_pane: self.side_pane.clone(), full_width, heading }
-                    .into_any_element()
-            }
-            Shown::People(..) | Shown::Page(..) => heading,
-        }
+        self.heading.update(cx, |heading, cx| heading.stand_over(over, cx));
+        cx.notify();
     }
 }
 
@@ -549,21 +458,14 @@ fn person_page<P: PersonPageCore, I: ImageCore>(
 impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for LibraryView<H, I> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let heading = self.heading(window, cx);
-        // The lists and pages are cached, so that a change that only the heading shows does not
-        // render them again. A cached albums view leaves the grid's open page undrawn after its
-        // reads answer.
-        let size = || StyleRefinement::default().size_full();
+        // Cached, so that another draw of the window renders nothing under the heading.
         let content = match &self.shown {
-            Shown::Albums => AnyView::from(self.albums.clone()).into_any_element(),
-            Shown::People(_, view) => view.clone().cached(size()).into_any_element(),
-            Shown::Page(_, page) => page.view.clone().cached(size()).into_any_element(),
+            Shown::Albums => AnyView::from(self.albums.clone()),
+            Shown::People(_, view) => view.clone(),
+            Shown::Page(_, page) => page.view.clone(),
         };
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .child(heading)
-            .child(div().flex_1().min_h_0().child(content))
+        div().size_full().flex().flex_col().child(self.heading.clone()).child(
+            div().flex_1().min_h_0().child(content.cached(StyleRefinement::default().size_full())),
+        )
     }
 }

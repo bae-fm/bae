@@ -33,7 +33,7 @@ use bae_gpui_services::{
     settings_navigation::SettingsNavigation,
 };
 use bae_gpui_storage_manager::{OutputFolderFile, StorageActionRunner};
-use gpui::{px, size, AnyView, App, AppContext, Modifiers, TestAppContext};
+use gpui::{px, size, App, AppContext, EmptyView, Entity, Modifiers, TestAppContext};
 
 use crate::{
     grid_fixture::{HEIGHT, WIDTH},
@@ -102,7 +102,6 @@ impl SmokePage {
                     let parts = parts.clone();
                     GpuiAlbumPanelContainer::new(parts, album, rows, detail_window, cx)
                 })
-                .into()
             },
             |error| panic!("{error}"),
         )
@@ -237,7 +236,7 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
             |_| {
                 AlbumGridHost::new(
                     |_, _, _| panic!("no card's menu is chosen from"),
-                    |_, _, _, _| -> AnyView { panic!("no album opens") },
+                    |_, _, _, _| -> Entity<EmptyView> { panic!("no album opens") },
                     |error| panic!("{error}"),
                 )
             },

@@ -2,6 +2,7 @@
 
 mod heading_controls;
 mod library_albums;
+mod library_heading_container;
 mod library_view;
 
 pub use library_view::{LibraryView, LibraryViewHost, LibraryViewParts, LibraryViewStores};

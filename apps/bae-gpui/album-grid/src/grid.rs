@@ -108,14 +108,20 @@ impl AlbumGridHost {
     /// is given and has no height until it has read what it shows. On every
     /// draw it reports where it prepaints each track's row, so that a reveal
     /// finds it. The grid draws the panel around it.
-    pub fn new(
+    pub fn new<V: Render>(
         command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
-        detail: impl Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView + 'static,
+        detail: impl Fn(&str, TrackRowBounds, &mut Window, &mut App) -> Entity<V> + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
             command: Rc::new(command),
-            detail: Rc::new(detail),
+            detail: Rc::new(move |album, rows, grid, window, cx| {
+                let view = detail(album, rows, window, cx);
+                // A detail with no height is measured and never prepainted, so the window
+                // doesn't know that the grid draws it. The grid follows the detail itself.
+                let changes = cx.observe(&view, move |_, cx| cx.notify(grid));
+                (AnyView::from(view), changes)
+            }),
             on_cancel_error: Box::new(on_cancel_error),
         }
     }

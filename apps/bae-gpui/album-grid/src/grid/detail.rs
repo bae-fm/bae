@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use bae_gpui_bae_kit_views::{css_shadow, focus, track_row_bounds::TrackRowBounds};
 use gpui::{
     accesskit, div, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, Context, Div,
-    DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled, Window,
+    DivFrameState, Element, ElementId, EntityId, FocusHandle, GlobalElementId, Hitbox,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled,
+    Subscription, Window,
 };
 
 use super::{
@@ -47,14 +48,18 @@ pub fn detail_border(theme: GpuiTheme) -> Div {
         .border_color(theme.color(GpuiThemeColor::HAIRLINE))
 }
 
-/// Builds the view of the detail of the album with the given ID.
-pub(super) type DetailBuilder = Rc<dyn Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView>;
+/// Builds the view of the detail of the album with the given ID for the grid with the given
+/// entity ID, and the subscription that draws the grid again when the view changes.
+pub(super) type DetailBuilder =
+    Rc<dyn Fn(&str, TrackRowBounds, EntityId, &mut Window, &mut App) -> (AnyView, Subscription)>;
 
 /// The view of one album's detail.
 #[derive(Clone)]
 pub(super) struct DetailView {
     album_id: String,
     view: AnyView,
+    /// Draws the grid again when the view changes.
+    _changes: Rc<Subscription>,
     /// Contains the focus while a control of the view has it.
     scope: FocusHandle,
     /// Where the view draws its tracks' rows.
@@ -285,8 +290,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if self.detail.as_ref().map(|detail| &detail.album_id) != self.album.as_ref() {
             self.detail = self.album.clone().map(|album_id| {
                 let track_rows = TrackRowBounds::default();
-                let view = (self.build_detail)(&album_id, track_rows.clone(), window, cx);
-                DetailView { album_id, view, scope: cx.focus_handle(), track_rows }
+                let (view, changes) =
+                    (self.build_detail)(&album_id, track_rows.clone(), cx.entity_id(), window, cx);
+                let _changes = Rc::new(changes);
+                DetailView { album_id, view, _changes, scope: cx.focus_handle(), track_rows }
             });
         }
         let width = rows.metrics().row_width;

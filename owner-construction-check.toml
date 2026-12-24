@@ -1972,10 +1972,11 @@ task_types = [
 # A work's page builds the detail of the work it shows, which goes when it shows another.
 "apps/bae-gpui/library-browse/src/work_page.rs" = ["GpuiWorkPage::new", "GpuiWorkPage::follow_work"]
 "apps/bae-gpui/library-browse/src/work_detail.rs" = ["GpuiWorkDetail::new"]
-# The Library builds the views it shows, each with the stores it is given: the albums view with its
-# grid, the artists and composers views and the pages opened in place.
+# The Library builds its heading and the views it shows under it, each with the stores it is given:
+# the albums view with its grid, the artists and composers views and the pages opened in place.
 "apps/bae-gpui/library-screen/src/library_view.rs" = ["LibraryViewStores::new", "LibraryViewHost::new", "LibraryViewParts::new", "LibraryView::new", "PeopleBuilder::build", "person_page"]
 "apps/bae-gpui/library-screen/src/library_albums.rs" = ["LibraryAlbumsStores::new", "GpuiLibraryAlbums::new"]
+"apps/bae-gpui/library-screen/src/library_heading_container.rs" = ["LibraryHeadingStores::new", "GpuiLibraryHeadingContainer::new"]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # The invite's code sheet keeps its request to sync often until it closes.

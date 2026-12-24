@@ -28,7 +28,8 @@ use bae_gpui_services::{
     ui_store::{self, LibraryBrowserMode, UiStore},
 };
 use gpui::{
-    div, App, AppContext, Context, Entity, IntoElement, Render, Styled, Task, WeakEntity, Window,
+    div, App, AppContext, Context, Entity, EventEmitter, IntoElement, Render, Styled, Task,
+    WeakEntity, Window,
 };
 
 /// The stores of the open library that the albums view shows and changes.
@@ -54,6 +55,14 @@ impl LibraryAlbumsStores {
     ) -> Self {
         Self { session, ui, config, stack, drag, unanswered, side_pane }
     }
+}
+
+/// The grid scrolled far enough to change how far the heading over it has collapsed.
+pub(crate) struct HeadingCollapsed;
+
+impl<H: LibrarySessionHandle, I: ImageCore> EventEmitter<HeadingCollapsed>
+    for GpuiLibraryAlbums<H, I>
+{
 }
 
 /// The albums view of the Library: the album grid, or, before core answers, nothing, a failed
@@ -111,7 +120,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
             move |album, rows, window, cx| {
                 let parts = album_page.clone();
                 let album = album.to_owned();
-                cx.new(|cx| GpuiAlbumPanelContainer::new(parts, album, rows, window, cx)).into()
+                cx.new(|cx| GpuiAlbumPanelContainer::new(parts, album, rows, window, cx))
             },
             on_cancel_error,
         );
@@ -146,8 +155,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
         let collapse = Rc::<RefCell<HeaderCollapse>>::default();
         let scrolled = collapse.clone();
         cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, cx| {
+            // Only the heading shows the collapse, so the view itself draws nothing new.
             if scrolled.borrow_mut().update(event.0).is_some() {
-                cx.notify();
+                cx.emit(HeadingCollapsed);
             }
         })
         .detach();
