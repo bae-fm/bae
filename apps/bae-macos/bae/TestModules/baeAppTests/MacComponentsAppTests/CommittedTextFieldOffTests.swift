@@ -309,6 +309,28 @@ struct CommittedTextFieldOffTests {
         }
     }
 
+    /// The characters a filter drops are no part of what an undo takes back.
+    @Test
+    func anUndoAfterADroppedCharacterTakesTheTypingBack() async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Port",
+                value: "",
+                filter: { $0.filter(\.isNumber) },
+                onCommit: { _ in .stored }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("1a2", into: window, host)
+            #expect(editor.stringValue == "12")
+            try HostedInput.undo(in: window)
+            #expect(editor.stringValue == "")
+            try HostedInput.redo(in: window)
+            #expect(editor.stringValue == "12")
+        }
+    }
+
     /// The hosted field, focused, with `text` typed into it.
     private func type(
         _ text: String,

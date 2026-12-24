@@ -89,6 +89,12 @@ private struct CodeEditor: NSViewRepresentable {
         field.setAccessibilityLabel(placeholder)
         field.stringValue = code
         field.delegate = coordinator
+        // Groups the person's edit, with the caret where the same characters
+        // put it.
+        field.rewrite = { text, caret in
+            let shown = bridgeCodeEditorText(code: text)
+            return (shown.text, Int(shown.originalToDisplay[caret]))
+        }
         field.isEnabled = context.environment.isEnabled
         field.focus = coordinator.focus
         coordinator.focus.takeWhenTurnedOn(field.isEnabled)
@@ -145,17 +151,13 @@ private struct CodeEditor: NSViewRepresentable {
             self.parent = parent
         }
 
-        /// Groups the person's edit in place, with the caret where the
-        /// same characters put it, and hands the grouped code on.
+        /// Hands on the person's edit, which the field grouped.
         func controlTextDidChange(_ notification: Notification) {
-            // Only the field this coordinator is the delegate of sends it,
-            // while its editor has the keyboard. Anything else is a bug that
-            // leaves the field as it was.
-            guard let field = notification.object as? NSTextField,
-                let editor = field.currentEditor() as? NSTextView
-            else {
+            // Only the field this coordinator is the delegate of sends it.
+            // Anything else is a bug that leaves the form as it was.
+            guard let field = notification.object as? NSTextField else {
                 let detail =
-                    "a code edit came from \(String(describing: notification.object)) with no editor"
+                    "a code edit came from \(String(describing: notification.object))"
                 parent.onBug(
                     logger.reportBug(
                         operation: "edit a code",
@@ -165,15 +167,7 @@ private struct CodeEditor: NSViewRepresentable {
                 )
                 return
             }
-            let typed = editor.string
-            let shown = bridgeCodeEditorText(code: typed)
-            if shown.text != typed {
-                let caret = editor.selectedRange().upperBound
-                editor.string = shown.text
-                let moved = Int(shown.originalToDisplay[caret])
-                editor.setSelectedRange(NSRange(location: moved, length: 0))
-            }
-            parent.onEdit(shown.text)
+            parent.onEdit(field.stringValue)
         }
     }
 }

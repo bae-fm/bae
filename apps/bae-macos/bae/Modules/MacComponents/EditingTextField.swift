@@ -19,10 +19,31 @@ extension EditingField {
 /// A secure field (`NSSecureTextField`) says the same with overrides of its
 /// own: its class is AppKit's, and Swift adds overrides to a class only
 /// through a subclass of it.
-open class EditingTextField: FocusingTextField, EditingField {
+open class EditingTextField: FocusingTextField, EditingField,
+    NSTextViewDelegate
+{
     /// Called with `true` when the field takes its editor and `false` when
     /// the editing ends.
     public var onEditingChange: ((Bool) -> Void)?
+    /// What the field keeps of each edit, for a field that doesn't take them
+    /// as typed.
+    public var rewrite: TextRewrite?
+
+    /// The field is its field editor's delegate, which the editor asks before
+    /// an edit; it doesn't ask before an undo or a redo.
+    open func textView(
+        _ editor: NSTextView,
+        shouldChangeTextIn range: NSRange,
+        replacementString: String?
+    ) -> Bool {
+        // A change of attributes alone has no replacement.
+        guard let rewrite, let replacementString else { return true }
+        return editor.takesAsTyped(
+            replacementString,
+            in: range,
+            rewrittenBy: rewrite
+        )
+    }
 
     public override func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()

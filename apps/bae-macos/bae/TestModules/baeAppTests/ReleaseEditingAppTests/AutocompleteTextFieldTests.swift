@@ -117,6 +117,29 @@ struct AutocompleteTextFieldTests {
         }
     }
 
+    /// The completion is no part of what the person typed, and Undo takes
+    /// both back.
+    @MainActor
+    @Test("undoing a completed word empties the field")
+    func undoingACompletedWordEmptiesTheField() async throws {
+        let harness = AutocompleteHarness(
+            suggestions: ["abcd"]
+        )
+        try await withField(harness) { field, window in
+            try HostedInput.type("ab", in: window)
+
+            try HostedInput.undo(in: window)
+
+            #expect(field.stringValue == "")
+            #expect(harness.text == "")
+
+            try HostedInput.redo(in: window)
+
+            #expect(field.stringValue == "abcd")
+            #expect(harness.text == "abcd")
+        }
+    }
+
     /// A suggestion that arrives between the undo and the redo matches what
     /// the redo puts back.
     @MainActor

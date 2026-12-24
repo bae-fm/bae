@@ -221,8 +221,8 @@ struct WelcomeInteractionTests {
 
     /// An edit that names no field is a bug, which the sheet shows under
     /// the field.
-    @Test("A code edit with no editor says that something went wrong")
-    func codeEditWithNoEditorSaysSomethingWentWrong() async throws {
+    @Test("A code edit that names no field says that something went wrong")
+    func codeEditWithNoFieldSaysSomethingWentWrong() async throws {
         try await WelcomeWindow.with { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openCodeSheet()

@@ -203,8 +203,11 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
                 return
             }
 
-            field.stringValue = match
-            parent.onTextChange(match)
+            // The completion posts its own change, which hands it on. That
+            // change finds all of the match typed, so it completes nothing.
+            userTypedPrefix = match
+            editor.replaceText(with: match)
+            userTypedPrefix = currentText
             editor.selectedRange =
                 AutocompleteTextField
                 .completionSelectionRange(
@@ -224,13 +227,9 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     }
 }
 
-/// A field that knows whether the person's last edit put text in. The field
-/// is its field editor's delegate, which the editor asks before an edit; it
-/// doesn't ask before an undo or a redo. `NSTextField` answers this from its
-/// cell's formatter, and this field has none.
-private final class CompletingTextField: UndimmedTextField,
-    NSTextViewDelegate
-{
+/// A field that knows whether the person's last edit put text in, from the
+/// question its editor asks before each edit.
+private final class CompletingTextField: UndimmedTextField {
     private weak var insertingEditor: NSTextView?
 
     /// The field editor of the edit whose change the field reports, when that
@@ -242,13 +241,18 @@ private final class CompletingTextField: UndimmedTextField,
         return insertingEditor
     }
 
-    func textView(
+    override func textView(
         _ editor: NSTextView,
-        shouldChangeTextIn _: NSRange,
+        shouldChangeTextIn range: NSRange,
         replacementString: String?
     ) -> Bool {
         insertingEditor = replacementString?.isEmpty == false ? editor : nil
-        return true
+        return super
+            .textView(
+                editor,
+                shouldChangeTextIn: range,
+                replacementString: replacementString
+            )
     }
 }
 

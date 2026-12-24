@@ -75,6 +75,24 @@ struct MacPlaybackCastPinTests {
         }
     }
 
+    @Test("Undo takes the digits back after a typed letter")
+    func undoAfterADroppedLetter() async throws {
+        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
+        try await SnapshotTestSupport.withHostedWindow(
+            AskingSheet(asking: asking, typed: "")
+                .environment(BugReports.recording()),
+            size: NSSize(width: 420, height: 260)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            try HostedInput.type("4x8", in: window)
+            #expect(Self.editor(in: window)?.string == "48")
+            try HostedInput.undo(in: window)
+            #expect(Self.editor(in: window)?.string == "")
+            try HostedInput.redo(in: window)
+            #expect(Self.editor(in: window)?.string == "48")
+        }
+    }
+
     /// Sends `typed`, has the receiver refuse it, and checks that the field
     /// has the keyboard with all of `typed` selected.
     private func expectRefusedCodeSelected(

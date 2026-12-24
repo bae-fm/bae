@@ -401,13 +401,17 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSTextField {
         let reportEditing = onEditingChange(context.coordinator)
+        let rewrite = NSTextView.rewrite(keeping: filter)
         let field: NSTextField
         if secret {
-            field = SecureEditorField(onEditingChange: reportEditing)
+            let editor = SecureEditorField(onEditingChange: reportEditing)
+            editor.rewrite = rewrite
+            field = editor
         }
         else {
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
+            editor.rewrite = rewrite
             field = editor
         }
         let cell: NSTextFieldCell =
@@ -516,10 +520,7 @@ private struct CommittedTextEditor: NSViewRepresentable {
             guard let field = notification.object as? NSTextField else {
                 return
             }
-            let typed = field.stringValue
-            let kept = parent.filter(typed)
-            if kept != typed { field.stringValue = kept }
-            parent.text = kept
+            parent.text = field.stringValue
         }
 
         /// Return commits and keeps editing, since AppKit's own Return
@@ -539,8 +540,12 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
     /// A secure field that says what `EditingTextField` says, with the typed
     /// characters shown as dots.
-    final class SecureEditorField: NSSecureTextField, EditingField {
+    final class SecureEditorField: NSSecureTextField, EditingField,
+        NSTextViewDelegate
+    {
         let onEditingChange: (Bool) -> Void
+        /// As `EditingTextField.rewrite`.
+        var rewrite: TextRewrite?
 
         init(onEditingChange: @escaping (Bool) -> Void) {
             self.onEditingChange = onEditingChange
@@ -566,6 +571,19 @@ private struct CommittedTextEditor: NSViewRepresentable {
         override func textDidEndEditing(_ notification: Notification) {
             super.textDidEndEditing(notification)
             onEditingChange(false)
+        }
+
+        func textView(
+            _ editor: NSTextView,
+            shouldChangeTextIn range: NSRange,
+            replacementString: String?
+        ) -> Bool {
+            guard let rewrite, let replacementString else { return true }
+            return editor.takesAsTyped(
+                replacementString,
+                in: range,
+                rewrittenBy: rewrite
+            )
         }
     }
 }
