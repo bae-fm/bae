@@ -104,6 +104,15 @@ pub enum SyncCauseLine {
     Failure(UiError),
 }
 
+/// Why this device needs a reset from the cloud.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncResetCause {
+    /// Another installation replaced this one, or uses its device id.
+    Replaced,
+    /// coven refuses data as damaged.
+    ChangeDamaged,
+}
+
 /// What the person can do about the state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SyncFix {
@@ -117,7 +126,7 @@ pub enum SyncFix {
     EnterAccessKey,
     /// iCloud signs in from the system's settings.
     OpenSystemSettings,
-    ResetDevice,
+    ResetDevice(SyncResetCause),
     /// Open the restore screen for the person's new restore code, after
     /// another of their devices made it.
     EnterRestoreCode,
@@ -237,14 +246,15 @@ impl SyncStatusSnapshot {
             SyncState::NeedsReset {
                 reason: ResetReason::Replaced | ResetReason::DeviceIdInUse,
                 ..
-            } => SyncShown::new(W::DeviceNeedsReset, T::Danger).fixed_by(SyncFix::ResetDevice),
+            } => SyncShown::new(W::DeviceNeedsReset, T::Danger)
+                .fixed_by(SyncFix::ResetDevice(SyncResetCause::Replaced)),
             // A retry reads the same damaged bytes, so only a reset gets
             // past them.
             SyncState::Failed(cause) => match self.failure_cause(cause) {
                 damaged @ SyncCauseLine::ChangeDamaged => {
                     SyncShown::new(W::DeviceNeedsReset, T::Danger)
                         .because(damaged)
-                        .fixed_by(SyncFix::ResetDevice)
+                        .fixed_by(SyncFix::ResetDevice(SyncResetCause::ChangeDamaged))
                 }
                 line => SyncShown::new(W::SyncFailed, T::Danger)
                     .because(line)

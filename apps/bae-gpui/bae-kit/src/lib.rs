@@ -337,7 +337,7 @@ pub use bae_bridge_settings::{
     BridgeSubsonicStatus,
 };
 pub use bae_bridge_shared::{BridgeCancellation, BridgeFormerDeviceState};
-pub use bae_bridge_shared::{BridgeSyncCause, BridgeSyncFix};
+pub use bae_bridge_shared::{BridgeSyncCause, BridgeSyncFix, BridgeSyncResetCause};
 pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncTone};
 pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
 

@@ -143,7 +143,7 @@ private class SyncFixRunner(
                 actions.restoreFromCode()
             }
 
-            BridgeSyncFix.ResetDevice, BridgeSyncFix.RemoveFromThisDevice -> {
+            is BridgeSyncFix.ResetDevice, BridgeSyncFix.RemoveFromThisDevice -> {
                 runDeviceFix(fix)
             }
 
@@ -161,7 +161,7 @@ private class SyncFixRunner(
     /** The fixes that act on this device and its library rather than on sync. */
     private fun runDeviceFix(fix: BridgeSyncFix) {
         when (fix) {
-            BridgeSyncFix.ResetDevice -> {
+            is BridgeSyncFix.ResetDevice -> {
                 perform("prepare the device reset") {
                     resetting = AppSessionHolder.prepareDeviceReset(context, session.libraryId)
                 }
@@ -476,7 +476,7 @@ private fun syncFixLabel(fix: BridgeSyncFix): String? {
 
         BridgeSyncFix.EnterAccessKey -> stringResource(R.string.sync_fix_sign_in_s3)
 
-        BridgeSyncFix.ResetDevice -> context.coreString("core.sync.reset_from_cloud")
+        is BridgeSyncFix.ResetDevice -> context.coreString("core.sync.reset_from_cloud")
 
         BridgeSyncFix.EnterRestoreCode -> context.coreString("core.sync.enter_restore_code")
 

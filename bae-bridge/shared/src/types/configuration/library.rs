@@ -43,6 +43,15 @@ pub enum BridgeSyncCause {
     },
 }
 
+/// Why this device needs a reset from the cloud.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeSyncResetCause {
+    /// Another installation replaced this one, or uses its device id.
+    Replaced,
+    /// coven refuses data as damaged.
+    ChangeDamaged,
+}
+
 /// What the person can do about a sync state. The button's words are the
 /// platform's own.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -59,7 +68,9 @@ pub enum BridgeSyncFix {
     EnterAccessKey,
     /// iCloud signs in from the system's settings.
     OpenSystemSettings,
-    ResetDevice,
+    ResetDevice {
+        cause: BridgeSyncResetCause,
+    },
     /// Open the restore screen for the person's new restore code, after
     /// another of their devices made it.
     EnterRestoreCode,
@@ -189,7 +200,14 @@ impl BridgeSyncFix {
             }
             F::EnterAccessKey => Self::EnterAccessKey,
             F::OpenSystemSettings => Self::OpenSystemSettings,
-            F::ResetDevice => Self::ResetDevice,
+            F::ResetDevice(cause) => {
+                use bae_sync_status::SyncResetCause as R;
+                let cause = match cause {
+                    R::Replaced => BridgeSyncResetCause::Replaced,
+                    R::ChangeDamaged => BridgeSyncResetCause::ChangeDamaged,
+                };
+                Self::ResetDevice { cause }
+            }
             F::EnterRestoreCode => Self::EnterRestoreCode,
             F::RemoveFromThisDevice => Self::RemoveFromThisDevice,
             F::OpenInBrowser(folder) => {

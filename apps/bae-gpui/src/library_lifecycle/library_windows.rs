@@ -2,6 +2,7 @@ use std::{path::Path, rc::Rc};
 
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
+    BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
@@ -13,7 +14,7 @@ use bae_gpui_settings_window::{
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
 use bae_gpui_welcome_screen::ResetCause;
-use gpui::{AppContext, Context, Entity, Task, Window};
+use gpui::{App, AppContext, Context, Entity, Task, WeakEntity, Window};
 
 use super::{AfterClose, LibraryChanged, LibraryRequest};
 use crate::{app_screen::AppScreen, companion_root::CompanionContent, CompanionWindow, RootView};
@@ -109,29 +110,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     fn sync_fix_actions(&self, cx: &Context<Self>) -> SyncFixActions {
         let fix = |run: fn(&mut Self, String, &mut Context<Self>)| -> WindowAction {
             let root = cx.weak_entity();
-            Rc::new(move |window, cx| {
-                let pressed = window.window_handle().window_id();
-                // A released view has no library left to fix.
-                drop(root.update(cx, |root, cx| {
-                    let service = root.lifecycle.service.as_ref();
-                    let Some(library_id) =
-                        service.map(|open| open.shared().library_id(cx).to_owned())
-                    else {
-                        let detail = "The Sync page offers a fix with no library open";
-                        report_bug(&root.reporter, "Fix what stops sync", detail, detail);
-                        root.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
-                        return;
-                    };
-                    drop(root.window.update(cx, |_, window, _| window.activate_window()));
-                    run(root, library_id, cx)
-                }));
-            })
+            Rc::new(move |window, cx| Self::fix_open_library(&root, window, cx, run))
         };
+        let root = cx.weak_entity();
         SyncFixActions {
-            reset_device: fix(|root, library_id, cx| {
-                root.lifecycle.load_error = None;
-                let cause = ResetCause::Replaced;
-                root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
+            reset_device: Rc::new(move |cause, window, cx| {
+                Self::fix_open_library(&root, window, cx, |root, library_id, cx| {
+                    root.lifecycle.load_error = None;
+                    let cause = match cause {
+                        BridgeSyncResetCause::Replaced => ResetCause::Replaced,
+                        BridgeSyncResetCause::ChangeDamaged => ResetCause::ChangeDamaged,
+                    };
+                    root.set_screen(AppScreen::ResetRequired { library_id, cause }, cx);
+                })
             }),
             restore_from_code: fix(|root, library_id, cx| {
                 root.request(LibraryRequest::Close(AfterClose::Restore(library_id)), cx)
@@ -140,6 +131,30 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 root.request(LibraryRequest::Close(AfterClose::Welcome), cx)
             }),
         }
+    }
+
+    /// Carries out the fix pressed in `window`: brings the main window forward and calls `run`
+    /// with the open library's id.
+    fn fix_open_library(
+        root: &WeakEntity<Self>,
+        window: &mut Window,
+        cx: &mut App,
+        run: impl FnOnce(&mut Self, String, &mut Context<Self>),
+    ) {
+        let pressed = window.window_handle().window_id();
+        // A released view has no library left to fix.
+        drop(root.update(cx, |root, cx| {
+            let service = root.lifecycle.service.as_ref();
+            let Some(library_id) = service.map(|open| open.shared().library_id(cx).to_owned())
+            else {
+                let detail = "The Sync page offers a fix with no library open";
+                report_bug(&root.reporter, "Fix what stops sync", detail, detail);
+                root.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
+                return;
+            };
+            drop(root.window.update(cx, |_, window, _| window.activate_window()));
+            run(root, library_id, cx)
+        }));
     }
 
     /// [`Self::settings_window`] whose *Choose…* asks `choose_picture`, which a test answers in

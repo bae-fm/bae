@@ -1,4 +1,6 @@
-use crate::sync_shown::{SyncCauseLine, SyncFix, SyncShown, SyncStatusWord, SyncTone};
+use crate::sync_shown::{
+    SyncCauseLine, SyncFix, SyncResetCause, SyncShown, SyncStatusWord, SyncTone,
+};
 use crate::sync_status::tests::*;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
@@ -152,7 +154,8 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     );
 
     let by_pass = |failure, named: Names| dropbox(failed_status(failure, named));
-    check(dropbox(needs_reset_state()), W::DeviceNeedsReset, T::Danger, None, Some(F::ResetDevice));
+    let replaced = Some(F::ResetDevice(SyncResetCause::Replaced));
+    check(dropbox(needs_reset_state()), W::DeviceNeedsReset, T::Danger, None, replaced);
     let member = coven::MemberId(uuid::Uuid::from_u128(7));
     let replaced_by = |by: Option<coven::ReplacingDevice>| {
         dropbox(coven::SyncState::NeedsReset {
@@ -368,7 +371,7 @@ fn a_damaged_change_needs_a_reset() {
                 SyncStatusWord::DeviceNeedsReset,
                 SyncTone::Danger,
                 Some(SyncCauseLine::ChangeDamaged),
-                Some(SyncFix::ResetDevice),
+                Some(SyncFix::ResetDevice(SyncResetCause::ChangeDamaged)),
             )
         );
     }

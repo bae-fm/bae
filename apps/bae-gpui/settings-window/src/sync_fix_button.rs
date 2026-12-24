@@ -1,6 +1,6 @@
 //! The button of a sync state's fix, and the progress or failure of what it runs.
 
-use std::{future::Future, sync::Arc};
+use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, SyncRetryFailure},
@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgeError, BridgeStorageSetupProgress, BridgeSyncFix,
+    BridgeError, BridgeStorageSetupProgress, BridgeSyncFix, BridgeSyncResetCause,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, StorageSetupEnd, StorageSetupRunner, Sync as LibrarySync,
@@ -32,11 +32,15 @@ use crate::{
     settings_pane_parts::SettingsPaneParts,
 };
 
+/// A [`WindowAction`] that takes why this computer needs a reset.
+type ResetAction = Rc<dyn Fn(BridgeSyncResetCause, &mut Window, &mut App)>;
+
 /// What the fixes of the Sync page that the app carries out ask it for.
 #[derive(Clone)]
 pub struct SyncFixActions {
-    /// Shows the screen that offers resetting this computer's copy of the open library.
-    pub reset_device: WindowAction,
+    /// Shows the screen that offers resetting this computer's copy of the open library, for
+    /// why the fix says it needs one.
+    pub reset_device: ResetAction,
     /// Closes the open library and asks for the person's new restore code, after another of
     /// their devices made it.
     pub restore_from_code: WindowAction,
@@ -159,7 +163,7 @@ where
             BridgeSyncFix::EnterAccessKey => {
                 text!(strings, Localizable, "Sign in to S3…").into_owned()
             }
-            BridgeSyncFix::ResetDevice => {
+            BridgeSyncFix::ResetDevice { .. } => {
                 text!(strings, Core, "core.sync.reset_from_cloud").into_owned()
             }
             BridgeSyncFix::EnterRestoreCode => {
@@ -191,7 +195,9 @@ where
             }
             BridgeSyncFix::SignIn { .. } => self.sign_in_again(cx),
             BridgeSyncFix::EnterAccessKey => (self.of.enter_access_key)(window, cx),
-            BridgeSyncFix::ResetDevice => (self.of.actions.reset_device)(window, cx),
+            BridgeSyncFix::ResetDevice { cause } => {
+                (self.of.actions.reset_device)(cause, window, cx)
+            }
             BridgeSyncFix::EnterRestoreCode => (self.of.actions.restore_from_code)(window, cx),
             BridgeSyncFix::RemoveFromThisDevice => (self.of.actions.remove_library)(window, cx),
             BridgeSyncFix::OpenInBrowser { folder } => {

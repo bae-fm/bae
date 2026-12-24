@@ -5,8 +5,9 @@ use std::time::Duration;
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg, BridgeRecordedStorage,
-    BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
-    BridgeSyncStatusSnapshot, BridgeSyncTone, BridgeUndoneStorageSetup,
+    BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix,
+    BridgeSyncResetCause, BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
+    BridgeUndoneStorageSetup,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, with_storage, FakeBridgeHost, FakeLibrary};
 
@@ -169,7 +170,14 @@ fn stopped(status_key: &str, fix: BridgeSyncFix) -> FakeBridgeHost {
 
 /// A library in which another copy of bae replaced this computer.
 pub fn replaced() -> FakeBridgeHost {
-    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice)
+    let cause = BridgeSyncResetCause::Replaced;
+    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
+}
+
+/// A library that a damaged change from another device stopped.
+pub fn damaged_change() -> FakeBridgeHost {
+    let cause = BridgeSyncResetCause::ChangeDamaged;
+    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
 }
 
 /// A library whose new restore code another device made.

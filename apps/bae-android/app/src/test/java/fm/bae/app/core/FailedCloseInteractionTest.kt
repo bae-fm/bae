@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncResetCause
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
 /**
@@ -52,7 +53,7 @@ class FailedCloseInteractionTest : LifecycleInteraction() {
 
     @Test
     fun resettingFromTheCloudReachesTheResetLibrary() {
-        openSyncOffering(BridgeSyncFix.ResetDevice)
+        openSyncOffering(BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED))
         compose.clickText("Reset from cloud…")
         failTheNextClose()
 

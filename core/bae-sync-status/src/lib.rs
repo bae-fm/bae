@@ -12,7 +12,7 @@ pub use sync_status::{
     SetupDismissError, StorageSetupState, SyncRetryOutcome, SyncStatus, SyncStatusSnapshot,
 };
 mod sync_shown;
-pub use sync_shown::{SyncCauseLine, SyncFix, SyncShown, SyncStatusWord, SyncTone};
+pub use sync_shown::{SyncCauseLine, SyncFix, SyncResetCause, SyncShown, SyncStatusWord, SyncTone};
 
 #[cfg(any(test, feature = "test-utils"))]
 pub mod test_fixtures;
