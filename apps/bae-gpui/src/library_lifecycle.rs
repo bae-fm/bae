@@ -574,10 +574,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.lifecycle.service.as_ref().map(|service| service.shared().library_id(cx));
         let already_open = prepared.is_none()
             && matches!(&request, LibraryRequest::Open(id) if open_id == Some(id.as_str()));
-        let resets_open = matches!(&request,
-            LibraryRequest::Reset(reset) if open_id == Some(reset.library_id()));
-        // An open keeps the open library until the next one has opened, and a reset of another
-        // library keeps it too. Every other request closes it first.
+        // An open keeps the open library until the next one has opened. A reset is of a library
+        // that is not open, so it keeps the open one too. Every other request closes it first.
         let previous = match request {
             LibraryRequest::Open(_) => {
                 if let Some(open) = self.lifecycle.service.as_mut().filter(|_| !already_open) {
@@ -585,7 +583,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
                 None
             }
-            LibraryRequest::Reset(_) if !resets_open => None,
+            LibraryRequest::Reset(_) => None,
             _ => self.lifecycle.service.take(),
         };
         // A close that runs keeps its steps on screen until it answers.
@@ -615,11 +613,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.close_open_library(service, closing, cx)
         });
         let closing = closing.or(running);
-        // A reset that waits for no close starts at once.
         let resetting = match &request {
-            LibraryRequest::Reset(reset) if closing.is_none() => {
-                Some(self.start_reset(&services, reset.clone(), cx))
-            }
+            LibraryRequest::Reset(reset) => Some(self.start_reset(&services, reset.clone(), cx)),
             _ => None,
         };
         cx.notify();
@@ -632,7 +627,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 prior.await;
             }
             if let Some(closing) = closing {
-                // A failed close ends the library too, so a reset goes on after it. A window
+                // A failed close ends the library too, so the request goes on after it. A window
                 // stays open to say why, and the next close quits.
                 if closing.await.is_err() && matches!(request, LibraryRequest::CloseWindow(_)) {
                     if wanted.strong_count() != 0 {
@@ -648,16 +643,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 LibraryRequest::Open(id) => Some(id),
                 LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
                 LibraryRequest::Reset(reset) => {
-                    let running = match resetting {
-                        Some(running) => running,
-                        None => {
-                            let started = weak.update(cx, |root, cx| {
-                                root.start_reset(&services, reset.clone(), cx)
-                            });
-                            let Ok(running) = started else { return };
-                            running
-                        }
-                    };
+                    let running = resetting.expect("a reset request started its reset");
                     running.finish(reset, weak, wanted, cx).await;
                     return;
                 }
