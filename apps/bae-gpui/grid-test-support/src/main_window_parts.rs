@@ -9,7 +9,7 @@ use bae_gpui_album_grid::{
 };
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_services::ImageCore;
-use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter};
+use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, AnchorBounds};
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
@@ -64,10 +64,12 @@ impl<I: ImageCore> Render for LibrarySection<I> {
             back: None,
             title: GpuiLibraryViewTitle {
                 control: Control::new("library-view-title", "Albums", &self.title),
+                anchor: AnchorBounds::default(),
                 menu_open: false,
                 open_menu: Box::new(|_, _| {}),
             },
             controls: None,
+            full_width: false,
             collapse: self.collapse.clone(),
         };
         let heading = GpuiHeadingBesidePane {
