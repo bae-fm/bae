@@ -542,6 +542,10 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
         &self.subsonic_store
     }
 
+    pub fn import_store(&self) -> &Entity<ImportStore> {
+        &self.import_store
+    }
+
     /// The import list's selection.
     pub fn import_selection(&self) -> &Entity<ImportSelection> {
         &self.import_selection

@@ -2,23 +2,18 @@
 
 use std::{
     rc::Rc,
-    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use bae_gpui_album_page::{
-    AlbumPageParts, AlbumStorageServices, EditRelease, EditedRelease, EditorOpened, RefreshCovers,
-};
+use bae_gpui_album_page::{AlbumPageParts, AlbumStorageServices, EditRelease, RefreshCovers};
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BugReporter};
-use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, Playback};
+use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError};
+use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_components::{EditingCommitCommands, OpenRecord};
+use bae_gpui_components::OpenRecord;
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_import_preview::GpuiPreviewOverlay;
-use bae_gpui_library_kit::{
-    show_play_outcome, Commands, ListedTrackActions, ListedTrackRow, QueueActions,
-};
+use bae_gpui_library_kit::{Commands, ListedTrackActions, ListedTrackRow, QueueActions};
 use bae_gpui_library_screen::{LibraryView, LibraryViewHost, LibraryViewParts, LibraryViewStores};
 use bae_gpui_now_playing::{
     CastControls, CastPinParts, GpuiNowPlayingBarContainer, GpuiPlaybackCastPin,
@@ -26,13 +21,9 @@ use bae_gpui_now_playing::{
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_playback_panes::{GpuiSidePaneContainer, SidePaneParts};
 use bae_gpui_playlists::{GpuiPlaylistSheets, PlaylistParts};
-use bae_gpui_release_editing::{
-    AlbumSearchServices, CatalogSearchParts, FindOnlineWindow, GpuiAlbumEdit, OpenLink,
-    PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices, SavedReleaseEditorParts,
-};
+use bae_gpui_release_editing::ReleaseCoverWrites;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
-    import_folder_entry::ImportFolderEntry,
     importer::Importer,
     now_playing_navigation_action::NowPlayingNavigationAction,
     settings_navigation::SettingsPage,
@@ -53,7 +44,13 @@ use crate::{
     title_bar::{GpuiTitleBar, TitleBarParts},
 };
 
+mod editor_wiring;
+mod import_section;
 mod person_menu;
+
+use editor_wiring::EditorWiring;
+pub(crate) use import_section::ImportSection;
+use import_section::ImportStores;
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     /// The main window over this library, in `window`, whose app `host` is.
@@ -204,30 +201,42 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             cancel_failed.clone(),
             unanswered.clone(),
         );
+        let editor = Rc::new(EditorWiring {
+            handle: handle.clone(),
+            library: library.clone(),
+            covers,
+            pictures: pictures.clone(),
+            config: config.clone(),
+            navigation: navigation.clone(),
+            open_page: open_page.clone(),
+            open_record: open_record.clone(),
+            stack: stack.clone(),
+            cover_writes: {
+                let handle = handle.clone();
+                ReleaseCoverWrites::new(
+                    move |release, selection| handle.change_cover(release, selection),
+                    cx,
+                )
+            },
+            cancel_failed: cancel_failed.clone(),
+            reporter: reporter.clone(),
+        });
+        let import = editor.import_section(
+            ImportStores {
+                subscriptions: self.desktop_subscriptions.clone(),
+                outbox: self.shared.outbox_store().clone(),
+                config: self.shared.config_store().clone(),
+                folder_entry: self.import_folder_entry.clone(),
+            },
+            &host,
+            window,
+            cx,
+        );
         let edit: EditRelease = {
-            let editing_parts = EditorWiring {
-                handle: handle.clone(),
-                library: library.clone(),
-                covers,
-                pictures: pictures.clone(),
-                config: config.clone(),
-                navigation: navigation.clone(),
-                open_settings: open_settings_on(SettingsPage::Import),
-                open_page: open_page.clone(),
-                open_record: open_record.clone(),
-                stack: stack.clone(),
-                cover_writes: {
-                    let handle = handle.clone();
-                    ReleaseCoverWrites::new(
-                        move |release, selection| handle.change_cover(release, selection),
-                        cx,
-                    )
-                },
-                cancel_failed: cancel_failed.clone(),
-                reporter: reporter.clone(),
-            };
+            let editor = editor.clone();
+            let open_settings = open_settings_on(SettingsPage::Import);
             Rc::new(move |release, opened, window, cx| {
-                editing_parts.open(release, opened, window, cx)
+                editor.open(release, open_settings.clone(), opened, window, cx)
             })
         };
         let album_page = Rc::new(AlbumPageParts::new(
@@ -472,12 +481,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             self.shared.cast_start().clone(),
             playback,
             unanswered,
-            ImportFolderEntry::new(handle.importer(), ui, strings),
+            self.import_folder_entry.clone(),
             navigation,
             host.choose_folder.clone(),
             host.now.clone(),
             bug,
             (cast_pin, playlist_sheets),
+            import,
         );
         cx.new(|cx| GpuiMainWindow::new(views, layout, window, cx))
     }
@@ -507,127 +517,4 @@ fn open_link(
         }
     })
     .detach();
-}
-
-/// What a release editor is made of, for each *Edit* of an album page.
-struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
-    handle: Arc<H>,
-    library: Rc<bae_gpui_bae_kit_services::Library<H>>,
-    covers: CoverServices<H>,
-    pictures: PictureServices<H::People, H>,
-    config: Entity<bae_gpui_bae_kit::BridgeConfig>,
-    navigation: Entity<bae_gpui_services::settings_navigation::SettingsNavigation>,
-    open_settings: WindowAction,
-    open_page: OpenPage,
-    open_record: OpenRecord,
-    cover_writes: ReleaseCoverWrites,
-    cancel_failed: Rc<dyn Fn(BridgeError)>,
-    stack: Entity<bae_gpui_bae_kit_views::Presentations>,
-    reporter: Arc<dyn BugReporter>,
-}
-
-impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
-    fn open(
-        &self,
-        release: EditedRelease,
-        opened: EditorOpened,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> gpui::Task<()> {
-        let EditedRelease { release_id, name, album_id } = release;
-        let handle = &self.handle;
-        let (ui, strings, theme) =
-            (self.pictures.ui(), self.pictures.strings(), self.pictures.theme());
-        let images = self.pictures.images();
-        let unanswered = self.pictures.unanswered().clone();
-        let stack = self.stack.clone();
-        let services = ReleaseEditServices::new(
-            EditingCommitCommands::new(cx),
-            strings.clone(),
-            ui.clone(),
-            unanswered.clone(),
-            self.cancel_failed.clone(),
-        );
-        let open_link_in_window: OpenLink = {
-            let (open_page, ui, strings) = (self.open_page.clone(), ui.clone(), strings.clone());
-            Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
-        };
-        let search = CatalogSearchParts::new(
-            handle.importer(),
-            handle.identify_reads(),
-            self.config.clone(),
-            FindOnlineWindow::new(
-                images.clone(),
-                strings.clone(),
-                theme.clone(),
-                stack.clone(),
-                self.navigation.clone(),
-                ui.clone(),
-            ),
-            self.open_settings.clone(),
-            open_link_in_window,
-        );
-        let artist_search = {
-            let library = self.library.clone();
-            Rc::new(move |text| library.artist_search(text))
-        };
-        let people = PeoplePickerServices::new(
-            self.pictures.clone(),
-            images.clone(),
-            unanswered.clone(),
-            artist_search,
-        );
-        let albums = AlbumSearchServices::new(
-            handle.album_search(self.reporter.clone()),
-            theme.clone(),
-            strings.clone(),
-            unanswered.clone(),
-            self.cancel_failed.clone(),
-        );
-        let gallery = {
-            let library = self.library.clone();
-            Rc::new(move |request| library.release_gallery(request))
-        };
-        let read_document = {
-            let handle = handle.clone();
-            Rc::new(move |release, file| handle.read_release_document(release, file))
-        };
-        let play_track = {
-            let (playback, window_id) = (handle.playback(), window.window_handle().window_id());
-            let (ui, strings, unanswered) = (ui.clone(), strings.clone(), unanswered.clone());
-            Rc::new(move |release: String, track: String, cx: &mut App| {
-                let play = playback.clone().play_release(release, Some(track), false);
-                let (shown_ui, shown_strings) = (ui.clone(), strings.clone());
-                ui_store::run_command(
-                    &unanswered,
-                    &ui,
-                    &strings,
-                    window_id,
-                    play,
-                    cx,
-                    move |outcome, cx| {
-                        show_play_outcome(outcome, &shown_ui, &shown_strings, window_id, cx)
-                    },
-                )
-                .detach();
-            })
-        };
-        let parts = SavedReleaseEditorParts::new(
-            handle.release_editing(),
-            services,
-            search,
-            stack,
-            theme.clone(),
-            people,
-            albums,
-            images.clone(),
-            self.covers.clone(),
-            gallery,
-            self.cover_writes.clone(),
-            read_document,
-            self.open_record.clone(),
-            play_track,
-        );
-        GpuiAlbumEdit::open(parts, release_id, name, album_id, opened, window, cx)
-    }
 }

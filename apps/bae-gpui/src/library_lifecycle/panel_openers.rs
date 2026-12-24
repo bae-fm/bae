@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_album_tracks::ChooseSaveFile;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
+use bae_gpui_import_window::ImportFilePanels;
 use bae_gpui_picture_gallery::PictureDialog;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -65,5 +66,17 @@ pub(super) fn picture_dialog<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     Rc::new(move |chosen, _, cx| {
         // A library that has closed, as the log then says, asks for no picture.
         open_panel(&root, "A picture", FilePanel::image(None), chosen, cx).unwrap_or(Ok(()))
+    })
+}
+
+/// The file panels of the Import section, which a closed library asks for none.
+pub(super) fn import_file_panels<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    root: WeakEntity<RootView<H>>,
+) -> ImportFilePanels {
+    Rc::new(move |open, cx| {
+        let asked = root.update(cx, |root, cx| root.with_library_file_panels(open, cx));
+        if let Err(error) = asked {
+            tracing::debug!(%error, "A file panel was asked for after the app's view closed");
+        }
     })
 }

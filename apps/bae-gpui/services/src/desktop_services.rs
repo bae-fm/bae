@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     AlbumSearchOpener, CandidateIdentifyReads, ImageCore, ImportAnswer, ImportCandidateQueries,
-    ImportListHandle, InvalidCandidateQueries, LibrarySessionHandle, ReleaseEditing, ReleaseEditor,
-    StorageManagerReads, StorageReads, Sync,
+    ImportListHandle, ImportPictureReads, InvalidCandidateQueries, LibrarySessionHandle,
+    ReleaseEditing, ReleaseEditor, StorageManagerReads, StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream};
 
@@ -68,6 +68,8 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     fn release_editing(&self) -> Rc<Self::ReleaseEditing>;
     /// The reads of a release's catalog search.
     fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads>;
+    /// The reads of a candidate folder's images and cover picker.
+    fn import_pictures(&self) -> Rc<dyn ImportPictureReads>;
     /// The albums that library search lists for a text, read again after each write that
     /// changes them, as many as core's result limit allows.
     fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener;
@@ -174,6 +176,10 @@ impl DesktopServices for AppHandle {
     }
 
     fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {
+        Rc::new(self.import())
+    }
+
+    fn import_pictures(&self) -> Rc<dyn ImportPictureReads> {
         Rc::new(self.import())
     }
 

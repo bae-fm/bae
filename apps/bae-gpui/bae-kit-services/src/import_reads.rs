@@ -120,6 +120,19 @@ pub trait ImportPictureReads {
     ) -> Result<KeyedDetailQuery<BridgeCoverGalleryRequest, BridgeCoverGallery>, BridgeError>;
 }
 
+impl<T: ImportPictureReads> ImportPictureReads for Arc<T> {
+    fn folder_images(&self) -> FolderImagesQuery {
+        T::folder_images(self)
+    }
+
+    fn cover_gallery(
+        &self,
+        request: BridgeCoverGalleryRequest,
+    ) -> Result<KeyedDetailQuery<BridgeCoverGalleryRequest, BridgeCoverGallery>, BridgeError> {
+        T::cover_gallery(self, request)
+    }
+}
+
 impl ImportPictureReads for BridgeImport {
     fn folder_images(&self) -> FolderImagesQuery {
         let source = self.subscribe_folder_images();

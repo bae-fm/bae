@@ -17,6 +17,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_import_preview::GpuiPreviewOverlay;
+use bae_gpui_import_window::ImportFilePanels;
 use bae_gpui_now_playing::GpuiPlaybackCastPin;
 use bae_gpui_picture_gallery::PictureDialog;
 use bae_gpui_playlists::GpuiPlaylistSheets;
@@ -32,11 +33,12 @@ use bae_gpui_services::{
 };
 use bae_gpui_storage_manager::ChooseFolder;
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, ExternalPaths, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window,
+    div, AnyElement, AnyView, App, Context, Entity, ExternalPaths, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, ParentElement, Render, Styled, Window,
 };
 
 use crate::{
+    app_service::ImportSection,
     main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection},
     menu_bar::GpuiMenuBarContainer,
     menu_command::MenuCommand,
@@ -62,6 +64,7 @@ pub(crate) struct MainWindowHost {
     pub choose_file: ChooseSaveFile,
     pub choose_folder: ChooseFolder,
     pub choose_picture: PictureDialog,
+    pub import_file_panels: ImportFilePanels,
     pub now: Rc<dyn Fn() -> SystemTime>,
 }
 
@@ -84,12 +87,14 @@ pub(crate) struct MainWindowViews<H: DesktopServices + LibraryCalls + ImageCore>
     cast_start: Entity<CastStart>,
     playback: Arc<H::Playback>,
     unanswered: UnansweredCount,
-    import_folder: ImportFolderEntry,
+    import_folder: Rc<ImportFolderEntry>,
     navigation: NowPlayingNavigationAction,
     /// Opens the folder panel.
     choose_folder: ChooseFolder,
     now: Rc<dyn Fn() -> SystemTime>,
     report_bug: Rc<dyn Fn(&str)>,
+    /// The Import section, which the window draws while it is the active one.
+    import: ImportSection,
     /// The sheets that follow their stores, which the window keeps.
     _sheets: (Entity<GpuiPlaybackCastPin>, Entity<GpuiPlaylistSheets<H>>),
 }
@@ -110,12 +115,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> MainWindowViews<H> {
         cast_start: Entity<CastStart>,
         playback: Arc<H::Playback>,
         unanswered: UnansweredCount,
-        import_folder: ImportFolderEntry,
+        import_folder: Rc<ImportFolderEntry>,
         navigation: NowPlayingNavigationAction,
         choose_folder: ChooseFolder,
         now: Rc<dyn Fn() -> SystemTime>,
         report_bug: Rc<dyn Fn(&str)>,
         sheets: (Entity<GpuiPlaybackCastPin>, Entity<GpuiPlaylistSheets<H>>),
+        import: ImportSection,
     ) -> Self {
         Self {
             ui,
@@ -137,6 +143,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> MainWindowViews<H> {
             choose_folder,
             now,
             report_bug,
+            import,
             _sheets: sheets,
         }
     }
@@ -151,8 +158,6 @@ pub(crate) struct GpuiMainWindow<H: DesktopServices + LibraryCalls + ImageCore> 
     layout: std::rc::Rc<MainWindowLayoutState>,
     buttons: GpuiWindow,
     menu_bar: Option<Entity<GpuiMenuBarContainer<H>>>,
-    /// The Import section, which is empty.
-    import: AnyView,
     /// The side pane's views while it shows.
     side_pane: Option<AnyView>,
     /// The document that the viewer shows, and the viewer.
@@ -162,16 +167,6 @@ pub(crate) struct GpuiMainWindow<H: DesktopServices + LibraryCalls + ImageCore> 
     /// Whether the folder panel of *Import folder…* has yet to answer.
     choosing_import_folder: bool,
     messages: PlaybackMessages,
-}
-
-/// The Import section.
-struct EmptySection;
-
-impl Render for EmptySection {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        div().size_full()
-    }
 }
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
@@ -197,7 +192,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             layout: std::rc::Rc::new(layout),
             buttons: GpuiWindow::new(cx),
             menu_bar: None,
-            import: cx.new(|_| EmptySection).into(),
             side_pane: None,
             document: None,
             preview_invoker: None,
@@ -376,7 +370,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
                 MainWindowSection { view: self.views.library.clone(), moves_itself: true }
             }
             MainSection::Importing => {
-                MainWindowSection { view: self.import.clone(), moves_itself: false }
+                MainWindowSection { view: self.views.import.view.clone(), moves_itself: false }
             }
         };
         let side_pane_open = ui.side_pane().0;

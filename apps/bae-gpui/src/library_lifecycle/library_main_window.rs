@@ -45,6 +45,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             choose_file,
             choose_folder,
             choose_picture,
+            import_file_panels: panel_openers::import_file_panels(root.clone()),
             now: services.computer.now.clone(),
         };
         let main = service.main_window(host, window, cx);

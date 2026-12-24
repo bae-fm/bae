@@ -109,3 +109,17 @@ pub fn storage_manager_opens_from_main_window(interaction: &'static str) -> Work
 pub fn preview_changes() -> WorkBudget {
     WorkBudget::discrete("preview_changes")
 }
+
+/// A folder dragged onto the Library section and dropped, which goes to Import and adds it.
+pub fn folder_drop_on_library() -> WorkBudget {
+    WorkBudget::discrete("drop a folder on the Library section").allow_draws(
+        4,
+        "GPUI draws the drag's entry, the drop, the switch to Import and core's answer to the add",
+    )
+}
+
+/// A folder dragged onto the Import section and dropped there.
+pub fn folder_drop_on_import() -> WorkBudget {
+    WorkBudget::discrete("drop a folder on the Import section")
+        .allow_draws(3, "GPUI draws the drag's entry, the drop and core's answer to the add")
+}

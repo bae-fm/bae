@@ -45,6 +45,8 @@ use crate::library_commands::LibraryCommands;
 
 mod main_window;
 
+pub(crate) use main_window::ImportSection;
+
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
     shared: bae_gpui_bae_kit_services::AppService<H>,
@@ -78,7 +80,7 @@ pub(super) struct AppService<H: DesktopServices> {
     storage_manager: Entity<StorageManagerStore>,
     /// The edition's preferences folder.
     preferences: PathBuf,
-    import_folder_entry: ImportFolderEntry,
+    import_folder_entry: Rc<ImportFolderEntry>,
     drag_session: Rc<DragSession>,
     /// Whose plays the History tab reads, and their list.
     history: Entity<HistoryStore>,
@@ -148,8 +150,11 @@ impl<H: DesktopServices> AppService<H> {
         let handle = shared.handle();
         handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let settings = handle.settings();
-        let import_folder_entry =
-            ImportFolderEntry::new(handle.importer(), ui_store.clone(), root.strings.clone());
+        let import_folder_entry = Rc::new(ImportFolderEntry::new(
+            handle.importer(),
+            ui_store.clone(),
+            root.strings.clone(),
+        ));
         let desktop_subscriptions = DesktopSubscriptions::new(
             handle.clone(),
             unanswered.clone(),
@@ -329,6 +334,10 @@ impl<H: DesktopServices> AppService<H> {
         complete: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
     ) -> Result<(), FilePanelError> {
         panels.open(&self.file_panel_session, panel, strings, complete)
+    }
+
+    pub(super) fn file_panel_session(&self) -> &FilePanelSession {
+        &self.file_panel_session
     }
 
     /// Ends the pickers asked for so far, which then answer as cancelled ones do.

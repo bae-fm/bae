@@ -145,8 +145,8 @@ impl ReleaseEditForm for FakeReleaseEditForm {
 /// The release editor's opening form and the forms a test supplies after edits.
 pub struct FakeReleaseEditing {
     line: OwedAnswers,
-    release: String,
-    opening: FakeReleaseEditSnapshot,
+    /// The release whose editor the test gave, and the form it opens on.
+    given: Option<(String, FakeReleaseEditSnapshot)>,
     change: Change,
     save: RefCell<Option<Save>>,
     /// The failure the next opening of the release's editor answers with.
@@ -169,10 +169,22 @@ impl FakeReleaseEditing {
             ) -> Result<FakeReleaseEditSnapshot, BridgeError>
             + 'static,
     ) -> Rc<Self> {
+        Self::over(line, Some((release, opening)), change)
+    }
+
+    /// The editing of a library whose test gave the editor of `given`'s release, or of none.
+    pub(crate) fn over(
+        line: OwedAnswers,
+        given: Option<(String, FakeReleaseEditSnapshot)>,
+        change: impl Fn(
+                &FakeReleaseEditSnapshot,
+                &FakeReleaseEdit,
+            ) -> Result<FakeReleaseEditSnapshot, BridgeError>
+            + 'static,
+    ) -> Rc<Self> {
         Rc::new(Self {
             line,
-            release,
-            opening,
+            given,
             change: Rc::new(change),
             save: RefCell::default(),
             open_failure: RefCell::default(),
@@ -262,16 +274,17 @@ impl ReleaseEditing for FakeReleaseEditing {
         if let Some(failure) = self.open_failure.borrow_mut().take() {
             return self.answer("open_release_edit", release, Err(failure));
         }
-        let form = if release == self.release {
-            Ok(FakeReleaseEditForm {
+        let form = match &self.given {
+            Some((given, opening)) if *given == release => Ok(FakeReleaseEditForm {
                 line: self.line.clone(),
                 release: release.clone(),
-                snapshot: Rc::new(self.opening.clone()),
+                snapshot: Rc::new(opening.clone()),
                 opening: true,
                 change: self.change.clone(),
-            })
-        } else {
-            Err(BridgeError::internal(format!("The test gave no editor for release {release}")))
+            }),
+            _ => {
+                Err(BridgeError::internal(format!("The test gave no editor for release {release}")))
+            }
         };
         self.answer("open_release_edit", release, form)
     }

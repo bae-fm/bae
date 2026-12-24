@@ -10,9 +10,10 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     album_search_rows, AlbumSearchOpener, CandidateIdentifyReads, DeviceTimeZone, ImageCore,
-    ImportAnswer, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
-    LibrarySessionHandle, LibrarySessionSeed, PlaybackSources, PreparedLibrary,
-    StorageManagerReads, StorageReads, SyncSources, TransferSources,
+    ImportAnswer, ImportCandidateQueries, ImportListHandle, ImportPictureReads,
+    InvalidCandidateQueries, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
+    PlaybackSources, PreparedLibrary, StorageManagerReads, StorageReads, SyncSources,
+    TransferSources,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
@@ -915,19 +916,17 @@ impl DesktopServices for FakeAppHandle {
 
     fn release_editing(&self) -> Rc<crate::FakeReleaseEditing> {
         let line = self.settings.line.clone();
-        let (release, form) = self
-            .settings
-            .library
-            .release_edit
-            .lock()
-            .expect("the fake library's release editor")
-            .clone()
-            .expect("the test gave no release editor");
-        crate::FakeReleaseEditing::new(line, release, form, |form, _| Ok(form.clone()))
+        let given =
+            self.settings.library.release_edit.lock().expect("the fake library's release editor");
+        crate::FakeReleaseEditing::over(line, given.clone(), |form, _| Ok(form.clone()))
     }
 
     fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {
         Rc::new(crate::import_candidates::FakeCandidateSearch::new(self.settings.line.clone()))
+    }
+
+    fn import_pictures(&self) -> Rc<dyn ImportPictureReads> {
+        Rc::new(crate::import_candidates::FakeImportPictures::new(self.settings.line.clone()))
     }
 
     fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {

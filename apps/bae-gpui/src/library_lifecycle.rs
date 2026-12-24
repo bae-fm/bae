@@ -23,7 +23,7 @@ use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     app_error_alert::ErrorFix,
     desktop_services::DesktopServices,
-    file_panels::{FilePanel, FilePanelError, FilePanelResult},
+    file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::open_targets,
     load_error::{LoadAction, LoadError},
     this_computer::ThisComputer,
@@ -433,6 +433,19 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) -> Option<Result<(), FilePanelError>> {
         let service = self.lifecycle.service.as_ref()?;
         Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
+    }
+
+    /// Hands the window's file panels and the open library's session to `open`, and does
+    /// nothing once the library has closed.
+    pub(super) fn with_library_file_panels(
+        &mut self,
+        open: &mut dyn FnMut(&mut FilePanels, &FilePanelSession, &App),
+        cx: &App,
+    ) {
+        match &self.lifecycle.service {
+            Some(service) => open(&mut self.file_panels, service.file_panel_session(), cx),
+            None => tracing::debug!("A file panel was asked for after the library closed"),
+        }
     }
 
     pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {

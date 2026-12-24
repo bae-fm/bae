@@ -1,6 +1,7 @@
 //! The main window's sizes and layout, and what a person does on the app's main window.
 
 mod app_stage;
+mod drop_tests;
 mod library_section_switch_tests;
 mod library_side_pane_spring_tests;
 mod library_side_pane_tests;
