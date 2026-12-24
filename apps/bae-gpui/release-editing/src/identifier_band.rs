@@ -456,7 +456,7 @@ impl Render for GpuiIdentifierBand {
         let candidates = leaves(&self.candidates, window, cx);
         let search = self.title.as_ref().map(|chip| {
             let size = chip.update(cx, |chip, cx| chip.laid_out_size(window, cx));
-            leaf(chip.clone(), size, window)
+            leaf(chip.clone(), size)
         });
         let button = title.map(|title| self.candidates_button(title, cx));
         let scanning = self.run.reading_artwork.then(|| {
@@ -494,7 +494,7 @@ fn leaves(
         .iter()
         .map(|view| {
             let size = view.update(cx, |view, cx| view.laid_out_size(window, cx));
-            leaf(view.clone(), size, window)
+            leaf(view.clone(), size)
         })
         .collect()
 }

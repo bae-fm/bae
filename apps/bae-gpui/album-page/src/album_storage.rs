@@ -298,7 +298,7 @@ impl Render for SheetBand {
             // its chip.
             let band = self.band.clone().map(|band| {
                 let height = band.update(cx, |band, cx| band.laid_out_height(WIDTH, window, cx));
-                leaf(band, size(WIDTH, height), window)
+                leaf(band, size(WIDTH, height))
             });
             return view.children(band);
         };
