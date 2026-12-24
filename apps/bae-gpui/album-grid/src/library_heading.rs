@@ -6,13 +6,13 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     shot_elements::{Role, Semantics},
-    AnchorBounds,
+    AnchorBounds, GpuiCheckbox,
 };
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, point, prelude::FluentBuilder, px, AnyElement, App, Bounds, Element, ElementId,
+    GlobalElementId, InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 type OpenMenu = Box<dyn Fn(&mut Window, &mut App)>;
@@ -26,6 +26,14 @@ pub struct GpuiLibraryViewTitle {
     pub open_menu: OpenMenu,
 }
 
+/// The view's controls, after its name.
+pub struct GpuiHeadingControls {
+    pub row: AnyElement,
+    /// The row holds a checkbox, whose box's bottom stands on the name's
+    /// baseline. Without one, the controls' text stands on it.
+    pub holds_checkbox: bool,
+}
+
 /// The heading above what the Library shows.
 pub enum GpuiLibraryHeading {
     /// A page opened in place shows Back alone.
@@ -35,7 +43,7 @@ pub enum GpuiLibraryHeading {
     Titled {
         back: Option<AnyElement>,
         title: GpuiLibraryViewTitle,
-        controls: Option<AnyElement>,
+        controls: Option<GpuiHeadingControls>,
         /// The heading spans the window instead of the Library's column.
         full_width: bool,
         /// How collapsed the heading is, which the view below it changes as it
@@ -74,7 +82,7 @@ impl GpuiLibraryHeading {
 struct TitledParts {
     back: Option<AnyElement>,
     title: GpuiLibraryViewTitle,
-    controls: Option<AnyElement>,
+    controls: Option<GpuiHeadingControls>,
     full_width: bool,
 }
 
@@ -104,10 +112,6 @@ impl TitledParts {
         let chevron = if collapse < 0.5 { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::BADGE };
         let name: SharedString = title.control.label.clone();
         let baseline = typography.baseline_below_middle(size, cx);
-        // The name stands this far above the middle of its row, so that its
-        // baseline meets that of the controls' body text, centered in the row.
-        let body = &GpuiThemeTextStyle::BODY;
-        let raise = baseline - body.baseline_below_middle(body.size, cx);
         let button = typography
             .styled_div(true)
             .text_size(size)
@@ -120,7 +124,6 @@ impl TitledParts {
                 ThemeSpace::COMPACT
             })
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .when(controls.is_some(), |button| button.relative().top(-raise))
             .child(name.clone())
             // The chevron's box stands on the name's baseline.
             .child(
@@ -143,16 +146,102 @@ impl TitledParts {
             .menu(true)
             .observed(semantics, cx);
         let button = div().relative().flex().child(button).child(record);
+        // The name's baseline and the controls' line meet as the Mac's do: the
+        // one that reaches higher from the top of the row stays there, and the
+        // other moves down to it.
+        let below_middle = if controls.as_ref().is_some_and(|controls| controls.holds_checkbox) {
+            GpuiCheckbox::box_side(false) / 2.
+        } else {
+            let body = &GpuiThemeTextStyle::BODY;
+            body.baseline_below_middle(body.size, cx)
+        };
+        // How far the name's baseline is below the controls' line when both
+        // are centered in one row.
+        let apart = baseline - below_middle;
+        // As tall as the row, which tells the name how much taller than its
+        // line the row is.
+        let button = div().self_stretch().flex().flex_col().items_start().child(button);
+        let button = MovedDown {
+            element: button.into_any_element(),
+            down: Box::new(move |row| ((row - line) / 2. - apart).max(px(0.))),
+        };
+        let controls = controls.map(|GpuiHeadingControls { row, .. }| {
+            let row = div().ml_auto().flex().items_center().gap(ThemeSpace::RELATED).child(row);
+            MovedDown {
+                element: row.into_any_element(),
+                // Controls taller than the name's line make the row taller,
+                // which already puts their middle lower.
+                down: Box::new(move |height| {
+                    (apart - (height - line).max(px(0.)) / 2.).max(px(0.))
+                }),
+            }
+        });
         GpuiLibraryHeading::row(full_width)
             .pt(top)
             .pb(bottom)
             .px(ThemeSpace::EDGE + ThemeSpace::COMPACT)
             .when_some(back, |row, back| row.child(back))
             .child(button)
-            .children(controls.map(|controls| {
-                div().ml_auto().flex().items_center().gap(ThemeSpace::RELATED).child(controls)
-            }))
+            .children(controls)
             .into_any_element()
+    }
+}
+
+/// An element drawn below the place its layout gives it, by a distance that its
+/// height decides.
+struct MovedDown {
+    element: AnyElement,
+    down: Box<dyn Fn(Pixels) -> Pixels>,
+}
+
+impl Element for MovedDown {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.element.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let down = (self.down)(bounds.size.height);
+        window.with_element_offset(point(px(0.), down), |window| {
+            self.element.prepaint(window, cx);
+        });
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.element.paint(window, cx);
     }
 }
 

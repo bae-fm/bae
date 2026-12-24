@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, Role,
+    div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, Pixels, Role,
     StatefulInteractiveElement, Styled, Toggled, Window,
 };
 
@@ -25,6 +25,15 @@ impl GpuiCheckbox {
         ThemeOpacity::OFF
     }
 
+    /// The width and height of the box that holds the mark, larger in an alert.
+    pub fn box_side(alert: bool) -> Pixels {
+        if alert {
+            px(16.)
+        } else {
+            px(14.)
+        }
+    }
+
     pub fn on_change(
         self,
         change: impl Fn(&bool, &mut Window, &mut App) + 'static,
@@ -32,9 +41,8 @@ impl GpuiCheckbox {
     ) -> AnyElement {
         let Self { control, checked, alert, rtl, theme } = self;
         let accent = theme.accent_colors();
-        let side = if alert { px(16.) } else { px(14.) };
         let mark = div()
-            .size(side)
+            .size(Self::box_side(alert))
             .flex_none()
             .rounded(px(3.))
             .flex()

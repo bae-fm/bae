@@ -3,7 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiHeadingBesidePane, GpuiLibraryHeading};
+use bae_gpui_album_grid::{GpuiHeadingBesidePane, GpuiHeadingControls, GpuiLibraryHeading};
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiWindowTheme, ThemeSpace},
@@ -179,12 +179,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
         mode: LibraryBrowserMode,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> GpuiHeadingControls {
         let theme = self.theme.read(cx).theme();
         let failures = SortFailures { ui: self.ui.clone(), strings: self.strings.clone() };
         let row = div().flex().items_center().gap(ThemeSpace::RELATED);
         let session = self.session.read(cx);
-        match mode {
+        let controls = match mode {
             LibraryBrowserMode::Albums => {
                 let slot = session.albums().0.clone();
                 row.child(group_by_artist(
@@ -204,8 +204,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
                 let slot = session.artists().0.clone();
                 row.child(sort_row(&slot, failures, &self.stack, theme, window, cx))
             }
+        };
+        GpuiHeadingControls {
+            row: controls.into_any_element(),
+            holds_checkbox: mode == LibraryBrowserMode::Albums,
         }
-        .into_any_element()
     }
 
     /// The heading's row.

@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiLibraryHeading, GpuiLibraryViewTitle};
+use bae_gpui_album_grid::{GpuiHeadingControls, GpuiLibraryHeading, GpuiLibraryViewTitle};
 use bae_gpui_bae_kit::text;
 use bae_gpui_bae_kit_views::{control::Control, AnchorBounds};
 use bae_gpui_components::GpuiBackButton;
@@ -69,7 +69,10 @@ fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
         menu_open: false,
         open_menu: Box::new(|_, _| {}),
     };
-    let controls = matches!(row, Row::Controls).then(|| preview_slot("Group and sort", cx));
+    let controls = matches!(row, Row::Controls).then(|| GpuiHeadingControls {
+        row: preview_slot("Group and sort", cx),
+        holds_checkbox: false,
+    });
     let mut collapse = HeaderCollapse::default();
     if !matches!(row, Row::Top) {
         collapse.update(px(64.));
