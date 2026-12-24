@@ -88,6 +88,48 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "A lookup that fails after a release was linked shows why and Retry"
+    )
+    func showsAFailedLookup() async throws {
+        try await ImportPaneFixture.open(
+            pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
+        ) { fake in
+            Self.offerCovers(in: fake, fetch: .unlinked)
+            fake.candidateCoverRefreshFailure.change {
+                $0 = .Diagnostic(
+                    category: .databaseBusy,
+                    detail: "The lookup failed."
+                )
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .importPane(.openCoverPicker)
+                ) {
+                    _ = try await Self.openPicker(in: run)
+                }
+                let picker = try #require(run.window.attachedSheet)
+                let words = try run.layerWords(in: picker)
+                #expect(
+                    words.contains { $0.hasPrefix("Failed to load covers") },
+                    "\(words)"
+                )
+                #expect(!words.contains("No linked release"), "\(words)")
+                #expect(
+                    try run.enabledLayerControl(named: "Retry", in: picker)
+                        != nil
+                )
+                #expect(
+                    run.calls("import.refreshCandidateCovers") == [
+                        ImportPaneFixture.encodedKey
+                    ]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     /// Presses the pane's *Change cover* and waits for the picker it opens.
     static func openPicker(in run: HarnessWindow) async throws -> NSWindow {
         try run.press("Change cover")
@@ -117,12 +159,21 @@ extension ImportPaneLookupTests {
     /// A fake whose folder has the front cover, whose picker offers the
     /// folder's two image files, and whose cover write takes `back`.
     nonisolated static func offerCovers(in fake: FakeImport) {
+        offerCovers(in: fake, fetch: .linked)
+    }
+
+    /// The same, where the last lookup of the catalogs' pictures left
+    /// `fetch`.
+    nonisolated static func offerCovers(
+        in fake: FakeImport,
+        fetch: BridgeCoverFetch
+    ) {
         fake.candidates.candidates.change {
             $0[ImportPaneFixture.key]?.summary?.cover = front.choice
         }
         fake.candidates.gallery.change {
             $0 = { request, candidate in
-                gallery(request, of: candidate)
+                gallery(request, of: candidate, fetch: fetch)
             }
         }
         fake.candidates.write.change {
@@ -171,7 +222,8 @@ extension ImportPaneLookupTests {
     /// or on the candidate's own cover.
     nonisolated static func gallery(
         _ request: BridgeCoverGalleryRequest,
-        of candidate: FakeImportCandidates.Candidate
+        of candidate: FakeImportCandidates.Candidate,
+        fetch: BridgeCoverFetch
     ) -> BridgeCoverGallery {
         let covers = [front, back]
         let saved = candidate.summary?.cover?.selection
@@ -180,7 +232,7 @@ extension ImportPaneLookupTests {
             ?? covers.firstIndex { $0.choice.selection == saved } ?? 0
         let other = covers[1 - shown].picture.key
         return BridgeCoverGallery(
-            fetch: .linked,
+            fetch: fetch,
             groups: [
                 BridgeCoverGroup(
                     kind: .releaseFiles,

@@ -12,6 +12,8 @@ enum ImportPaneInteraction: Hashable {
     case pickPressing
     /// Return commits the typed album title to the draft.
     case editAlbumTitle
+    /// Change cover opens the cover picker over the pane.
+    case openCoverPicker
     /// Use as cover in Change cover makes the picture the draft's cover.
     case changeCover
     /// The left and right arrows in Change cover while a save runs.
@@ -31,6 +33,7 @@ extension WorkBudgets {
         searchImportFolderTurns,
         pickImportPressingTurns,
         editImportAlbumTitleTurns,
+        openImportCoverPickerTurns,
         changeImportCoverTurns,
         startImportTurns,
     ]
@@ -39,6 +42,7 @@ extension WorkBudgets {
         identifyImportFolderExceptions,
         searchImportFolderExceptions,
         pickImportPressingExceptions,
+        openImportCoverPickerExceptions,
         changeImportCoverExceptions,
     ]
 }
@@ -132,6 +136,32 @@ extension WorkBudgets {
                     "SplitPart": [.body: 3],
                 ]
             ),
+        ]
+    )
+
+    static let openImportCoverPickerTurns = TurnException(
+        interaction: .importPane(.openCoverPicker),
+        turns: 6,
+        reason:
+            "The sheet opens over the pane and takes the key focus, then lays out again as the gallery's read and the catalogs' lookup answer."
+    )
+
+    static let openImportCoverPickerExceptions = exceptions(
+        of: .importPane(.openCoverPicker),
+        [
+            (
+                "The picker runs as it opens with no gallery, again when the gallery's read answers, and again when the lookup answers. Its pictures and buttons run again as they arrive.",
+                [
+                    "Artwork": [.body: 8],
+                    "MacAlbumChangeCover": [.body: 3],
+                    "MacButton": [.body: 9],
+                    "MacContentUnavailable": [.body: 2],
+                    "MacCoverGallery": [.body: 3],
+                    "MacCoverPreview": [.body: 2],
+                    "MacCoverTile": [.body: 4],
+                    "MacModalHeader": [.body: 3],
+                ]
+            )
         ]
     )
 

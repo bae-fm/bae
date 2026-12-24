@@ -55,6 +55,12 @@
                 )
             )
 
+            /// How a lookup of a candidate's catalog pictures fails, when the
+            /// test says it does.
+            public let candidateCoverRefreshFailure = Recorded<BridgeError?>(
+                nil
+            )
+
             private let pictureBytes: Data?
             private let releaseCoverRefresh = Recorded<String?>(nil)
 
@@ -273,6 +279,9 @@
                     "import.refreshCandidateCovers",
                     candidateKey.base64EncodedString()
                 ) {
+                    if let failure = candidateCoverRefreshFailure.value {
+                        throw failure
+                    }
                     guard candidates.gallery.value != nil else {
                         throw line.fail(
                             "The test gave no covers for \(candidateKey.base64EncodedString())."

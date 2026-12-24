@@ -503,6 +503,9 @@ extension WorkBudgets {
         // As the picker closes, the window becomes key again and the sheet
         // ends, and SwiftUI updates the window for the two.
         .importPane(.changeCover): 608,
+        // The sheet opens and lays out its gallery from nothing, then again
+        // as the pictures and the lookup answer.
+        .importPane(.openCoverPicker): 407,
         .importPane(.arrowsDuringCoverSave): 0,
         .importPane(.startImport): 100,
         .importPane(.leaveImportWhileStarting): 258,

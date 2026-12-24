@@ -245,12 +245,21 @@ struct MacCoverGallery: View {
 }
 
 extension MacCoverGallery {
-    /// What stands in the place of the catalogs' sections: the block that says
-    /// no catalog links the release, the failed lookup with its retry, or the
-    /// line that says the lookup runs.
+    /// What stands in the place of the catalogs' sections: the failed lookup
+    /// with its retry, also where the lookup before it found no link, the
+    /// block that says no catalog links the release, or the line that says the
+    /// lookup runs.
     @ViewBuilder
     private var catalogStatus: some View {
-        if let content, !content.catalogLinked {
+        if let lookupFailure {
+            MacNotice(
+                error: lookupFailure,
+                action: onRetry.flatMap {
+                    lookupFailure.retryAction(perform: $0)
+                }
+            )
+        }
+        else if let content, !content.catalogLinked {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 Text("No linked release")
                     .themeText(.heading)
@@ -269,14 +278,6 @@ extension MacCoverGallery {
                         .disabled(isSaving)
                 }
             }
-        }
-        else if let lookupFailure {
-            MacNotice(
-                error: lookupFailure,
-                action: onRetry.flatMap {
-                    lookupFailure.retryAction(perform: $0)
-                }
-            )
         }
         else if isLookingUp || content?.isWaiting == true
             || (content == nil && error == nil)
