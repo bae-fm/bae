@@ -323,10 +323,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 rows.push(Row::Waiting { section });
             }
         }
-        let failed = self.picker.read(cx).error().is_some() || covers.read_failure().is_some();
-        let fetching = covers.is_refreshing()
-            || content.is_some_and(|content| content.waiting)
-            || (content.is_none() && !failed);
+        let fetching = covers.is_refreshing() || content.is_none_or(|content| content.waiting);
         // A lookup that failed says so even where the lookup before it found no link.
         let status = if covers.failure().is_some() {
             Some(Status::Failed)
