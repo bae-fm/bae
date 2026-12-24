@@ -59,6 +59,11 @@ where
     pub fn answer(&self, id: K, value: Option<V>) {
         self.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
     }
+
+    /// Fail each open read with `error`.
+    pub fn fail(&self, error: BridgeError) {
+        self.owe(Err(error));
+    }
 }
 
 #[derive(Default)]

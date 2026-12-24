@@ -35,8 +35,11 @@ pub enum IconButtonLook {
     RowRemove,
     /// ⊗ beside one entry of a list, which removes it: a circled glyph in the danger color.
     RemoveEntry,
-    /// A button as large as its glyph, which a line of text takes without growing.
-    Glyph,
+    /// A button as large as its glyph, which a line of text takes without growing. The glyph is
+    /// in the secondary text color where `muted`, and otherwise in the primary one.
+    Glyph {
+        muted: bool,
+    },
     Back,
     Close,
     Caption(WindowControlArea),
@@ -118,7 +121,11 @@ impl GpuiIconButton {
                 (ButtonSize::Regular.height(), theme.surfaces().control, primary)
             }
             IconButtonLook::Close => (ThemeSize::HIT_TARGET, hover, secondary),
-            IconButtonLook::Glyph => (icon_size.symbol_size(), transparent.into(), secondary),
+            IconButtonLook::Glyph { muted } => (
+                icon_size.symbol_size(),
+                transparent.into(),
+                if muted { secondary } else { primary },
+            ),
             IconButtonLook::Borderless | IconButtonLook::RowRemove => {
                 (ButtonSize::Regular.height(), transparent.into(), secondary)
             }

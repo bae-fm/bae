@@ -148,7 +148,9 @@ impl Render for QueuePauseButton {
                 (GpuiThemeIcon::MEDIUM, IconButtonLook::Boxed { small: true })
             }
             // The footer's button takes the room of its glyph, as the board draws it.
-            QueuePausePlacement::Footer => (GpuiThemeIcon::CHIP, IconButtonLook::Glyph),
+            QueuePausePlacement::Footer => {
+                (GpuiThemeIcon::CHIP, IconButtonLook::Glyph { muted: true })
+            }
         };
         let pauses = self.pauses.clone();
         GpuiIconButton {

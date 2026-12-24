@@ -1,7 +1,11 @@
 //! What the sheet reads while the person browses, scrolls and closes it.
 
-use bae_gpui_bae_kit::BridgeCoverImageType;
-use bae_gpui_work_budgets::{cover_browse, cover_press, cover_scroll, WorkBudget};
+use bae_gpui_bae_kit::{
+    BridgeCoverImageType, BridgeError, BridgeErrorCategory, BridgeReleaseGallery,
+};
+use bae_gpui_work_budgets::{
+    cover_browse, cover_press, cover_retry, cover_save, cover_scroll, cover_step, WorkBudget,
+};
 use gpui::{point, px, size, TestAppContext};
 
 use super::cover_sheet::{discogs, file, gallery, request, CoverSheet};
@@ -14,16 +18,154 @@ async fn a_quick_change_ends_the_earlier_read(_cx: &mut TestAppContext) {
     let samples = vec![file("front", true), back.clone(), booklet.clone()];
     let mut sheet = CoverSheet::open(samples.clone()).await;
 
-    sheet.window.click("cover-tile:Remote { url: \"https://images.example/Back.png\" }");
-    sheet.window.click("cover-tile:Remote { url: \"https://images.example/Booklet.png\" }");
     let earlier = back.picture.key.clone();
     let later = booklet.picture.key.clone();
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_press("a_press_on_a_tile_asks_for_its_picture"), |_| {
+        window.click(format!("cover-tile:{earlier:?}").leak());
+    });
     sheet.reads.answer(request(Some(earlier.clone())), Some(gallery(&samples, &earlier)));
-    sheet.answer(Some(later));
+    sheet.press_tile(cover_browse("a_second_press_shows_the_later_picture"), later);
+    assert!(sheet.shows("3 of 3"));
+
+    sheet.save(cover_save("return_saves_the_later_picture"), "enter");
+    assert_eq!(Some(&sheet.saved.borrow()[0]), booklet.picture.selection.as_ref());
+    sheet.finish();
+}
+
+/// While a save runs, Done waits and the arrows do nothing. A save that fails leaves the picture
+/// in the preview with its reason, and one that goes through closes the sheet.
+#[gpui::test]
+async fn a_save_holds_the_sheet_until_it_ends(_cx: &mut TestAppContext) {
+    let back = discogs("Back", BridgeCoverImageType::Back);
+    let mut sheet = CoverSheet::open(vec![back.clone(), file("front", true)]).await;
 
     let window = &mut sheet.window;
-    sheet.app.counted(cover_press("return_saves_the_later_picture"), |_| window.shortcut("enter"));
-    assert_eq!(Some(&sheet.saved.borrow()[0]), booklet.picture.selection.as_ref());
+    sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
+    assert!(sheet.shows("Saving the cover…"));
+
+    let window = &mut sheet.window;
+    let held = WorkBudget::discrete("keys_and_done_do_nothing_during_a_save");
+    sheet.app.counted(held, |_| {
+        window.shortcut("right");
+        window.click("cover-done");
+    });
+    assert!(sheet.shows("Change cover"));
+    assert!(sheet.shows("1 of 2"));
+
+    let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    sheet.answer_save(Err(offline));
+    assert!(sheet.shows("1 of 2"));
+    assert!(!sheet.shows("Saving the cover…"));
+    assert!(sheet.says("Could not change the cover"));
+
+    sheet.save(cover_save("a_second_save_closes_the_sheet"), "enter");
+    assert!(!sheet.shows("Change cover"));
+    assert_eq!(sheet.saved.borrow().len(), 2);
+    sheet.finish();
+}
+
+/// A tile that has the keyboard keeps it after it scrolls out of view.
+#[gpui::test]
+async fn a_focused_tile_keeps_the_keys_out_of_view(_cx: &mut TestAppContext) {
+    let samples: Vec<_> =
+        (0..40).map(|place| file(&format!("scan-{place:02}"), place == 0)).collect();
+    let first = samples[0].picture.key.clone();
+    let second = samples[1].picture.key.clone();
+    let mut sheet = CoverSheet::open(samples).await;
+    sheet.press_tile(cover_press("a_press_focuses_the_first_tile"), first);
+    sheet.window.wheel(point(px(200.), px(500.)), point(0., -1200.));
+    sheet.app.settle().expect("the pictures near the view arrive");
+
+    // The step brings the tile's row back into view.
+    sheet.browse(cover_step("right_arrow_steps_from_a_tile_out_of_view", 16), "right", second);
+    assert!(sheet.shows("2 of 40"));
+    sheet.finish();
+}
+
+/// Left on the first picture goes round to the last, whose tile takes the keyboard and comes
+/// into view.
+#[gpui::test]
+async fn the_arrows_go_round_a_long_gallery(_cx: &mut TestAppContext) {
+    let samples: Vec<_> =
+        (0..40).map(|place| file(&format!("scan-{place:02}"), place == 0)).collect();
+    let keys: Vec<_> = samples.iter().map(|sample| sample.picture.key.clone()).collect();
+    let mut sheet = CoverSheet::open(samples).await;
+    sheet.press_tile(cover_press("a_press_focuses_the_first_tile"), keys[0].clone());
+
+    sheet.browse(cover_step("left_arrow_goes_round_to_the_end", 21), "left", keys[39].clone());
+    assert!(sheet.shows("40 of 40"));
+    // The tile of the last picture is drawn: its name shows beside the preview's.
+    let names = sheet.window.painted_words();
+    assert_eq!(names.iter().filter(|name| *name == "scan-39.png").count(), 2, "{names:?}");
+    sheet.browse(cover_browse("left_arrow_steps_back_from_the_end"), "left", keys[38].clone());
+    assert!(sheet.shows("39 of 40"));
+    sheet.finish();
+}
+
+/// A first read that failed says so in the gallery's place, and Retry reads again.
+#[gpui::test]
+async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
+    let mut sheet = CoverSheet::open_reading(vec![file("front", true)]).await;
+    sheet.reads.fail(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"));
+    sheet.app.settle().expect("the failure shows");
+    assert!(sheet.says("Could not reach the cloud"));
+    assert!(!sheet.shows("Use as cover"));
+
+    let (reads, samples) = (sheet.reads.clone(), sheet.samples.clone());
+    let window = &mut sheet.window;
+    sheet.app.counted(cover_retry("retry_shows_the_gallery"), |app| {
+        window.click("cover-read-retry");
+        let focus = samples[0].picture.key.clone();
+        reads.answer(request(None), Some(gallery(&samples, &focus)));
+        app.settle().expect("the gallery shows");
+    });
+    assert!(sheet.shows("1 of 1"));
+    sheet.finish();
+}
+
+/// A lookup that fails says why even where the lookup before it found no link.
+#[gpui::test]
+async fn a_failed_lookup_shows_over_no_linked_release(_cx: &mut TestAppContext) {
+    let samples = vec![file("front", true)];
+    let mut sheet = CoverSheet::open_reading(samples.clone()).await;
+    let mut unlinked = gallery(&samples, &samples[0].picture.key);
+    unlinked.catalog_linked = false;
+    sheet.reads.answer(request(None), Some(unlinked));
+    sheet.app.settle().expect("the gallery shows");
+    assert!(sheet.shows("No linked release"));
+
+    let answer = sheet.lookups.borrow_mut().pop().expect("a lookup runs");
+    let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    answer.try_send(Err(offline)).expect("the sheet waits for the lookup");
+    sheet.app.settle().expect("the lookup ends");
+    assert!(sheet.says("Failed to load covers"));
+    assert!(!sheet.shows("No linked release"));
+    sheet.finish();
+}
+
+/// With no picture to save, Use as cover is off.
+#[gpui::test]
+async fn use_as_cover_is_off_without_a_picture(_cx: &mut TestAppContext) {
+    let mut sheet = CoverSheet::open_reading(Vec::new()).await;
+    let empty = BridgeReleaseGallery {
+        groups: Vec::new(),
+        pending: Vec::new(),
+        catalog_linked: true,
+        waiting: false,
+        cover: None,
+        shows_strip: false,
+        shown: None,
+    };
+    sheet.reads.answer(request(None), Some(empty));
+    sheet.answer_lookup();
+    assert!(sheet.shows("No cover art available"));
+    assert!(sheet.shows("Use as cover"));
+
+    let window = &mut sheet.window;
+    let off = WorkBudget::discrete("use_as_cover_is_off");
+    sheet.app.counted(off, |_| window.click("cover-use"));
+    assert!(sheet.saved.borrow().is_empty());
     sheet.finish();
 }
 

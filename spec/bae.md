@@ -3632,6 +3632,8 @@ later pick is the cover even when an earlier one takes longer to download. On
 the Mac,
 the release editor's cover opens the *Change cover*
 sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
+On Windows and Linux, a sheet whose first read of the gallery fails says why in
+the gallery's place, with *Details* and, where reading again can help, *Retry*.
 The sheet shows the preview or opens the requested lightbox once the gallery
 arrives. An empty gallery shows *No cover art available*.
 
@@ -3665,12 +3667,16 @@ picture large, in its own shape, with its name and its source under it: *Library
 for the saved cover that no listed picture matches, otherwise its section's name.
 Under the preview, *Use as cover* saves the picture and is off while the preview
 shows the saved cover or no picture, and while a save runs. On the Mac, Windows
-and Linux, the left and right arrows show the pictures before and after the one
-in the preview, and browsing saves no cover. On Windows and Linux a press on a
-tile gives it the keyboard, which follows the arrows from tile to tile, and a
-section that waits for its catalog's list shows *Fetching pictures…* in its
-place. A scrolled list keeps the picture at its top in place when the window's
-width or a picture's arrival regroups the rows.
+and Linux, Return saves the picture as *Use as cover* does, the left and right
+arrows show the pictures before and after the one in the preview, and browsing
+saves no cover. On Windows and Linux the arrows do nothing while a save runs. A
+press on a tile there gives it the keyboard, which follows the arrows from tile
+to tile and stays with the tile as it scrolls out of view, and a section that
+waits for its catalog's list shows *Fetching pictures…* in its place. A failed
+lookup of the catalogs' pictures shows its reason and *Retry* there, also where
+the lookup before it found no linked release. A scrolled list keeps the picture
+at its top in place when the window's width or a picture's arrival regroups the
+rows.
 Clicking an entry shows it in the preview; double-clicking opens the lightbox at that picture.
 The lightbox shows Close at the top. The Mac draws a thin X, and Windows and Linux draw the Material Symbols close glyph. The lightbox has no *Browse all images* button. Its strip shows a thumbnail of every picture under its group's name, the groups `space-section` apart and the thumbnails `space-compact`. Each thumbnail keeps its picture's shape (a booklet spread is twice as wide as tall) and is `size-thumbnail` tall on desktops. The shown thumbnail has the accent ring, not white, so that it shows on a white scan, and the strip scrolls to put it at its centre and keeps it there while a source's pictures arrive before it. On desktops the strip glides to a newly shown thumbnail in 200 ms. On Windows and Linux it jumps there instead while the system reduces motion. The person scrolls the strip without changing the shown picture, and the strip puts the shown thumbnail back at its centre, with no motion, when the window, the sources or a thumbnail's width change. On Windows and Linux a mouse wheel that turns only up and down scrolls the strip too. The caption is one line, the shown picture's name; the strip's group label says where the picture came from. VoiceOver on the Mac and on iOS, and TalkBack on Android, read each group of the strip as one container, its label before its thumbnails. On Android, TalkBack also reads the shown picture's name before Close. On desktops the arrows, and the Left and Right keys, move to the pictures before and after the shown one; Windows and Linux name the arrows *Previous* and *Next*, and a screen reader there reads the shown picture by its name. On Android and iOS the person swipes between pictures or taps a thumbnail, and no page counter shows, since the strip shows the place. Clicking or tapping anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox: the empty stage around the picture, the space around the caption and the strip, and the gaps between groups. Swiping down closes it on Android and iOS, and Esc closes it on desktops. On the Mac, the catalogs' picture lists stored on this device give each catalog's count and order before any picture downloads, and a picture that is downloading is a grey tile that pulses in its thumbnail's place. When this device has no stored list for the release, each catalog shows its name with the spinner in place of its thumbnails until its answer arrives, and the cover's own catalog shows the cover first, then the spinner. A phone's strip has no catalog group and no spinner. While the lightbox is open, the keyboard and the screen reader reach only the lightbox, not the window or sheet under it. Until the
 picker fetches the catalogs' covers (below), a draft read from the tags, typed

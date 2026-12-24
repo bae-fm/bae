@@ -14,8 +14,7 @@ async fn grid_saves_the_pick(_cx: &mut TestAppContext) {
     sheet.browse(cover_browse("right_arrow_shows_the_next_picture"), "right", art.picture.key);
     assert!(sheet.saved.borrow().is_empty());
 
-    let window = &mut sheet.window;
-    sheet.app.counted(cover_save("return_saves_the_picture"), |_| window.shortcut("enter"));
+    sheet.save(cover_save("return_saves_the_picture"), "enter");
 
     assert_eq!(Some(&sheet.saved.borrow()[0]), art.picture.selection.as_ref());
     assert!(!sheet.shows("Change cover"));

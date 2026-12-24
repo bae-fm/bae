@@ -189,11 +189,22 @@ impl Artwork {
         }
     }
 
+    /// The width of `image` over its height.
+    pub fn shape(image: &RenderImage) -> f32 {
+        let size = image.size(0);
+        size.width.0 as f32 / size.height.0 as f32
+    }
+
+    /// The width of a picture `shape` times as wide as it is tall, drawn in its own shape:
+    /// `side` tall unless that makes it wider than `max_width`.
+    pub fn shaped_width(self, shape: f32, max_width: Pixels) -> Pixels {
+        (self.side * shape).min(max_width)
+    }
+
     /// `image` in its own shape, `side` tall unless that makes it wider than `max_width`.
     fn shaped(self, image: Arc<RenderImage>, max_width: Pixels) -> AnyElement {
-        let size = image.size(0);
-        let ratio = size.width.0 as f32 / size.height.0 as f32;
-        let width = (self.side * ratio).min(max_width);
+        let ratio = Self::shape(&image);
+        let width = self.shaped_width(ratio, max_width);
         img(image)
             .flex_none()
             .w(width)

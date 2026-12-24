@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_views::WindowAction;
-use bae_gpui_import_confirmation::{CoverPreviewFocus, GpuiCoverPreview};
+use bae_gpui_import_confirmation::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, Entity, ParentElement, Styled, Window};
 
@@ -58,8 +58,7 @@ fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -
         source: "Your files".into(),
         position: 0,
         total: 6,
-        previous: Some(press.clone()),
-        next: Some(press.clone()),
+        steps: Some(CoverSteps { previous: press.clone(), next: press.clone() }),
         use_cover: (!saved).then(|| press.clone()),
         view: Some(press),
         theme,

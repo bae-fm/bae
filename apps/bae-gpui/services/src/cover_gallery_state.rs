@@ -106,6 +106,26 @@ impl CoverGalleryState {
         }
     }
 
+    /// Show the picture after the one in view, or the one before it, as core names them, and
+    /// answer its key. None where the picture in view has no neighbours.
+    pub fn step(&mut self, forward: bool, cx: &mut Context<Self>) -> Option<BridgeCoverKey> {
+        let neighbors = self.content.as_ref()?.shown.as_ref()?.neighbors.clone()?;
+        let key = if forward { neighbors.next } else { neighbors.previous };
+        self.focus(key.clone(), cx);
+        Some(key)
+    }
+
+    /// Read the gallery again, after its read failed.
+    pub fn retry_read(&mut self, cx: &mut Context<Self>) {
+        match &mut self.reading {
+            Reading::Release(reader) => drop(reader.close()),
+            Reading::Candidate(reader) => drop(reader.close()),
+        }
+        self.read_failure = None;
+        self.show(cx);
+        cx.notify();
+    }
+
     /// Look the catalogs up again, after a lookup failed.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
         self.look_up(cx);
@@ -171,14 +191,14 @@ impl CoverGalleryState {
         match answer {
             Ok(content) => {
                 self.read_failure = content.is_none().then(|| {
-                    DisplayError::new(
-                        text!(
-                            self.strings.read(cx),
-                            Localizable,
-                            "This release is no longer in the library."
-                        )
-                        .into_owned(),
+                    let line = text!(
+                        self.strings.read(cx),
+                        Localizable,
+                        "This release is no longer in the library."
                     )
+                    .into_owned();
+                    // Reading again cannot bring it back.
+                    DisplayError { offers_retry: false, ..DisplayError::new(line) }
                 });
                 self.content = content;
             }

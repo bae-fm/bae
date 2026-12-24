@@ -17,7 +17,7 @@ use gpui::Entity;
 pub use cover_picker_state::{CoverPickerState, CoverSaved};
 pub use gpui_album_change_cover::{CoverSheetParts, GpuiAlbumChangeCover};
 pub use gpui_cover_gallery::{CoverActions, GpuiCoverGallery};
-pub use gpui_cover_preview::{CoverPreviewFocus, GpuiCoverPreview};
+pub use gpui_cover_preview::{CoverPreviewFocus, CoverSteps, GpuiCoverPreview};
 pub use gpui_cover_tile::GpuiCoverTile;
 
 /// What the cover views read and draw with, and where their failures show.

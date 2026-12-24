@@ -275,6 +275,22 @@ pub fn cover_browse(interaction: &'static str) -> WorkBudget {
         .allow_draws(4, "GPUI draws the key, its release, the gallery and the picture")
 }
 
+/// An arrow that scrolls the cover sheet's list, after which `pictures` pictures arrive, each
+/// on its own.
+#[cfg(debug_assertions)]
+pub fn cover_step(interaction: &'static str, pictures: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(pictures + 3, "GPUI draws the key, its release, the gallery and each picture")
+}
+
+/// A press on Retry after the sheet's first read failed, which shows one picture: its tile's and
+/// the preview's arrive.
+#[cfg(debug_assertions)]
+pub fn cover_retry(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "GPUI draws the press, the release, the gallery and the two pictures")
+}
+
 /// A press that saves the picture in view, whose answer closes the sheet.
 #[cfg(debug_assertions)]
 pub fn cover_save(interaction: &'static str) -> WorkBudget {

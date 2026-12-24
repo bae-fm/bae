@@ -5,19 +5,18 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
-        ThemeSpace,
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{help_tip, Control},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
-use bae_gpui_components::{Artwork, ArtworkMask, SelectableText};
+use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, IconButtonLook, SelectableText};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, FocusHandle, IntoElement, ParentElement,
-    Pixels, Role, SharedString, Styled,
+    div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Pixels, Role, SharedString,
+    StatefulInteractiveElement, Styled,
 };
 
 /// The height of the stage the picture fits.
@@ -31,6 +30,12 @@ pub struct CoverPreviewFocus {
     pub use_cover: FocusHandle,
 }
 
+/// What the presses that step to the neighbouring pictures do.
+pub struct CoverSteps {
+    pub previous: WindowAction,
+    pub next: WindowAction,
+}
+
 /// The picture in view as large as the stage holds, in its own shape, with its name and source,
 /// the steps to the pictures before and after it with its place among them all, and Use as
 /// cover.
@@ -40,9 +45,8 @@ pub struct GpuiCoverPreview {
     /// The picture's place among all the pictures, from zero.
     pub position: u32,
     pub total: u32,
-    /// The steps to the neighbouring pictures; none turns the step off.
-    pub previous: Option<WindowAction>,
-    pub next: Option<WindowAction>,
+    /// The steps to the neighbouring pictures; none turns both off.
+    pub steps: Option<CoverSteps>,
     /// None turns Use as cover off.
     pub use_cover: Option<WindowAction>,
     /// What pressing the picture does; none leaves the picture as no button.
@@ -95,6 +99,10 @@ impl GpuiCoverPreview {
                     .child(shot_text(self.source, cx)),
             );
         let place = text!(strings, Localizable, "%lld of %lld", self.position + 1, self.total);
+        let (previous, next) = match self.steps {
+            Some(steps) => (Some(steps.previous), Some(steps.next)),
+            None => (None, None),
+        };
         let steps = direction
             .row(div())
             .items_center()
@@ -104,7 +112,7 @@ impl GpuiCoverPreview {
                 text!(strings, Localizable, "Previous image").into_owned(),
                 direction.back_symbol(),
                 &focus.previous,
-                self.previous,
+                previous,
                 theme,
                 cx,
             ))
@@ -120,28 +128,11 @@ impl GpuiCoverPreview {
                 text!(strings, Localizable, "Next image").into_owned(),
                 direction.forward_symbol(),
                 &focus.next,
-                self.next,
+                next,
                 theme,
                 cx,
             ));
-        let use_cover = Control::new(
-            "cover-use",
-            text!(strings, Localizable, "Use as cover").into_owned(),
-            &focus.use_cover,
-        )
-        .enabled(self.use_cover.is_some());
-        let save = self.use_cover;
-        let use_cover = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            use_cover,
-            theme,
-            ButtonAction::Default,
-            move |window, cx| {
-                if let Some(save) = &save {
-                    save(window, cx);
-                }
-            },
-            cx,
-        );
+        let use_cover = use_cover_button(self.use_cover, &focus.use_cover, theme, strings, cx);
         div()
             .w_full()
             .flex()
@@ -156,6 +147,29 @@ impl GpuiCoverPreview {
     }
 }
 
+/// Use as cover, off where there is no `save`.
+pub(crate) fn use_cover_button(
+    save: Option<WindowAction>,
+    focus: &FocusHandle,
+    theme: GpuiTheme,
+    strings: &Strings,
+    cx: &App,
+) -> AnyElement {
+    let label = text!(strings, Localizable, "Use as cover").into_owned();
+    let control = Control::new("cover-use", label, focus).enabled(save.is_some());
+    GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+        control,
+        theme,
+        ButtonAction::Default,
+        move |window, cx| {
+            if let Some(save) = &save {
+                save(window, cx);
+            }
+        },
+        cx,
+    )
+}
+
 /// The picture as the button that views it, as large as the picture.
 fn view_button(
     picture: AnyElement,
@@ -167,41 +181,42 @@ fn view_button(
 ) -> AnyElement {
     let label = text!(strings, Localizable, "View in lightbox").into_owned();
     let control = Control::new("cover-view", label, focus);
-    let button = control.element(
-        div().flex().rounded(ThemeRadius::ARTWORK).child(picture),
-        Role::Button,
-        theme,
-    );
+    let button = control
+        .element(div().flex().rounded(ThemeRadius::ARTWORK).child(picture), Role::Button, theme)
+        .tooltip(help_tip(control.label.clone(), theme));
     let mut semantics = Semantics::new(ShotRole::Button, "Button");
     semantics.label = Some(control.label.to_string());
     let button = control.action(button, false, move |window, cx| view(window, cx));
     shot_button(button, semantics, &control.focus, cx).into_any_element()
 }
 
-/// A step to a neighbouring picture: a plain button as large as its glyph.
+/// A step to a neighbouring picture: a button as large as its glyph, off where there is no
+/// `step`.
 fn step_button(
     id: &'static str,
     label: String,
-    glyph: &'static str,
+    icon: &'static str,
     focus: &FocusHandle,
     step: Option<WindowAction>,
     theme: GpuiTheme,
     cx: &App,
 ) -> AnyElement {
-    let control = Control::new(id, label, focus).enabled(step.is_some());
-    let side = GpuiThemeIcon::MEDIUM.symbol_size();
-    let view = div()
-        .flex()
-        .when(step.is_none(), |view| view.opacity(ThemeOpacity::OFF))
-        .child(symbol(glyph, side, theme.color(GpuiThemeColor::TEXT_PRIMARY)));
-    let mut semantics = Semantics::new(ShotRole::Button, "Button");
-    semantics.label = Some(control.label.to_string());
-    semantics.enabled = control.enabled;
-    let button = control.element(view, Role::Button, theme);
-    let button = control.action(button, false, move |window, cx| {
-        if let Some(step) = &step {
-            step(window, cx);
-        }
-    });
-    shot_button(button, semantics, &control.focus, cx).into_any_element()
+    GpuiIconButton {
+        control: Control::new(id, label, focus).enabled(step.is_some()),
+        icon,
+        icon_size: GpuiThemeIcon::MEDIUM,
+        help: None,
+        value: None,
+        look: IconButtonLook::Glyph { muted: false },
+        theme,
+    }
+    .element(
+        ButtonAction::Press,
+        move |window, cx| {
+            if let Some(step) = &step {
+                step(window, cx);
+            }
+        },
+        cx,
+    )
 }

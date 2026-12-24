@@ -289,7 +289,8 @@ fn lookup(catalogs: Catalogs) -> ImportAnswer<()> {
     match catalogs {
         Catalogs::Awaited | Catalogs::Waiting => Box::pin(std::future::pending()),
         Catalogs::Failed => Box::pin(async {
-            Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"))
+            // Core words a catalog's failed request with its import category.
+            Err(BridgeError::diagnostic(BridgeErrorCategory::Import, "offline"))
         }),
         Catalogs::Listed | Catalogs::Unlinked => Box::pin(async { Ok(()) }),
     }

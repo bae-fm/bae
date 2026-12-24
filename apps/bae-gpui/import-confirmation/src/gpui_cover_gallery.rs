@@ -12,10 +12,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, focus::ConfirmControl, shot_elements::shot_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider,
-    GpuiErrorDetailsText, GpuiNotice, GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading,
-    NoticeLook, NoticeOpening, NoticeRow, Presentations, WindowAction,
+    control::Control, focus::ConfirmControl, shot_elements::shot_text,
+    view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiNotice,
+    GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, Presentations,
+    WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
 use bae_gpui_services::{
@@ -32,7 +32,7 @@ use gpui::{
 
 use crate::{
     cover_picker_state::CoverPickerState,
-    gpui_cover_preview::{CoverPreviewFocus, GpuiCoverPreview},
+    gpui_cover_preview::{use_cover_button, CoverPreviewFocus, CoverSteps, GpuiCoverPreview},
     gpui_cover_tile::GpuiCoverTile,
     CoverServices,
 };
@@ -105,6 +105,9 @@ pub struct GpuiCoverGallery<H> {
     actions: CoverActions,
     list: ListState,
     rows: Vec<Row>,
+    /// Each row's focus, which the list knows too, so that it goes on drawing the row with the
+    /// focused control after it scrolls out of view.
+    row_focus: Vec<FocusHandle>,
     /// The width of the list of sections, which its rows of tiles fill.
     width: Pixels,
     /// The width of each picture that arrived, over its height.
@@ -114,6 +117,7 @@ pub struct GpuiCoverGallery<H> {
     done_focus: FocusHandle,
     retry_focus: FocusHandle,
     find_focus: FocusHandle,
+    read_retry_focus: FocusHandle,
     error_focus: FocusHandle,
     lookup_focus: FocusHandle,
     preview_focus: CoverPreviewFocus,
@@ -143,6 +147,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             actions,
             list,
             rows: Vec::new(),
+            row_focus: Vec::new(),
             width: Pixels::ZERO,
             shapes: HashMap::new(),
             tiles: HashMap::new(),
@@ -150,6 +155,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             done_focus: cx.focus_handle(),
             retry_focus: cx.focus_handle(),
             find_focus: cx.focus_handle(),
+            read_retry_focus: cx.focus_handle(),
             error_focus: cx.focus_handle(),
             lookup_focus: cx.focus_handle(),
             preview_focus: CoverPreviewFocus {
@@ -205,41 +211,54 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         });
     }
 
-    /// Show the picture before or after the one in view, as core names it. A tile that has the
-    /// keyboard hands it to the new one's.
+    /// Show the picture before or after the one in view, as core names it, unless a save runs.
+    /// A tile that has the keyboard hands it to the new one's.
     fn step(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(neighbors) =
-            self.content(cx).and_then(|content| content.shown.as_ref()?.neighbors.clone())
-        else {
+        if self.picker.read(cx).is_saving() {
+            return;
+        }
+        let Some(key) = self.covers.update(cx, |covers, cx| covers.step(forward, cx)) else {
             return;
         };
-        let key = if forward { neighbors.next } else { neighbors.previous };
-        if self.tiles.values().any(|focus| focus.is_focused(window)) {
+        if self.focused_tile(window).is_some() {
             let focus = self.tile_focus(&key, cx);
             window.focus(&focus, cx);
             self.reveal(&key, cx);
         }
-        self.covers.update(cx, |covers, cx| covers.focus(key, cx));
+    }
+
+    /// The picture whose tile has the keyboard.
+    fn focused_tile(&self, window: &Window) -> Option<BridgeCoverKey> {
+        self.tiles.iter().find(|(_, focus)| focus.is_focused(window)).map(|(key, _)| key.clone())
     }
 
     fn tile_focus(&mut self, key: &BridgeCoverKey, cx: &mut Context<Self>) -> FocusHandle {
         self.tiles.entry(key.clone()).or_insert_with(|| cx.focus_handle()).clone()
     }
 
+    /// Whether `row` has the tile of the picture `key` names.
+    fn has_tile(&self, row: &Row, key: &BridgeCoverKey, cx: &App) -> bool {
+        match (row, self.content(cx)) {
+            (Row::Tiles { section, tiles, .. }, Some(content)) => {
+                content.groups[*section].items[tiles.clone()].iter().any(|item| item.id == *key)
+            }
+            _ => false,
+        }
+    }
+
     /// Scroll the row of the picture `key` names into view, below the heading at the top.
     fn reveal(&mut self, key: &BridgeCoverKey, cx: &mut Context<Self>) {
-        let Some(content) = self.content(cx) else { return };
-        let row = self.rows.iter().position(|row| match row {
-            Row::Tiles { section, tiles, .. } => content.groups[*section].items[tiles.clone()]
-                .iter()
-                .any(|picture| picture.id == *key),
-            _ => false,
-        });
-        let Some(row) = row else { return };
-        let above = row <= self.list.logical_scroll_top().item_ix;
-        self.list.scroll_to_reveal_item(row);
-        if above {
-            self.list.scroll_by(-heading_height());
+        let Some(row) = self.rows.iter().position(|row| self.has_tile(row, key, cx)) else {
+            return;
+        };
+        let top = self.list.logical_scroll_top().item_ix;
+        // The list knows how far a row below is only once it has laid out each row up to it.
+        if row > top && (top..=row).all(|row| self.list.bounds_for_item(row).is_some()) {
+            self.list.scroll_to_reveal_item(row);
+        } else {
+            // From the row before it, which the heading at the top covers in part. A section's
+            // heading comes before its tiles, so a row of tiles has a row before it.
+            self.list.scroll_to(ListOffset { item_ix: row - 1, offset_in_item: Pixels::ZERO });
         }
     }
 
@@ -277,10 +296,11 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let fetching = covers.is_refreshing()
             || content.is_some_and(|content| content.waiting)
             || (content.is_none() && !failed);
-        let status = if content.is_some_and(|content| !content.catalog_linked) {
-            Some(Status::Unlinked)
-        } else if covers.failure().is_some() {
+        // A lookup that failed says so even where the lookup before it found no link.
+        let status = if covers.failure().is_some() {
             Some(Status::Failed)
+        } else if content.is_some_and(|content| !content.catalog_linked) {
+            Some(Status::Unlinked)
         } else {
             // A section that waits says so in its own place.
             (fetching && !waiting).then_some(Status::Fetching)
@@ -293,7 +313,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn tile_width(&self, key: &BridgeCoverKey, width: Pixels, cx: &App) -> Pixels {
         let artwork = GpuiCoverTile::artwork(self.theme(cx), available(width));
         match self.shapes.get(key) {
-            Some(ratio) => (artwork.side * *ratio).min(available(width)),
+            Some(shape) => artwork.shaped_width(*shape, available(width)),
             None => artwork.side,
         }
     }
@@ -309,9 +329,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 continue;
             }
             if let Some(image) = self.services.images.cached_image(&picture.image, pixels) {
-                let size = image.size(0);
-                let ratio = size.width.0 as f32 / size.height.0 as f32;
-                self.shapes.insert(picture.id.clone(), ratio);
+                self.shapes.insert(picture.id.clone(), Artwork::shape(&image));
             }
         }
     }
@@ -332,7 +350,20 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let ListOffset { item_ix, offset_in_item } = self.list.logical_scroll_top();
             let at_top = item_ix == 0 && offset_in_item == Pixels::ZERO;
             let top = self.rows.get(item_ix);
-            self.list.splice(before..self.rows.len() - after, rows.len() - before - after);
+            // The new row of the tile that has the keyboard takes over the focus of its old row,
+            // which the list still knows to have it.
+            let focused_row = self.row_focus.iter().find(|row| row.contains_focused(window, cx));
+            let focused_row = focused_row.cloned().zip(self.focused_tile(window));
+            let focus: Vec<FocusHandle> = rows[before..rows.len() - after]
+                .iter()
+                .map(|row| match &focused_row {
+                    Some((focus, key)) if self.has_tile(row, key, cx) => focus.clone(),
+                    _ => cx.focus_handle(),
+                })
+                .collect();
+            let replaced = before..self.rows.len() - after;
+            self.list.splice_focusable(replaced.clone(), focus.iter().cloned().map(Some));
+            self.row_focus.splice(replaced, focus);
             // The list at its top stays there. Scrolled, it keeps the top row's pictures in
             // place: a splice around that row would move the list to the splice's start.
             if at_top {
@@ -355,12 +386,17 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme(cx);
         let last = index + 1 == self.rows.len();
-        let row = div().w_full().when(last, |row| row.pb(ThemeSpace::SECTION));
+        let row = div()
+            .w_full()
+            .when(last, |row| row.pb(ThemeSpace::SECTION))
+            .track_focus(&self.row_focus[index]);
         let inset = |row: Div| row.px(ThemeSpace::SECTION);
         match self.rows[index].clone() {
             Row::Heading { section } => {
                 let (title, count) = self.heading_words(section, cx);
-                let name: SharedString = format!("{title}, {count}").into();
+                let strings = self.services.strings.read(cx);
+                let separator = text!(strings, Core, "core.label.list_separator");
+                let name: SharedString = format!("{title}{separator}{count}").into();
                 row.id(("cover-section", section))
                     .role(Role::Heading)
                     .aria_label(name)
@@ -488,7 +524,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn fetching_spinner(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
         let strings = self.services.strings.read(cx);
         let label = text!(strings, Localizable, "Fetching pictures…").into_owned();
-        div().flex().child(GpuiSpinner::new(label, theme)).into_any_element()
+        let direction = TextDirection::translated(strings);
+        direction.row(div()).child(GpuiSpinner::new(label, theme)).into_any_element()
     }
 
     /// The block that says no catalog links the release.
@@ -513,10 +550,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 cx,
             )
         });
+        let rtl = TextDirection::translated(strings).is_rtl();
         div()
             .flex()
             .flex_col()
-            .items_start()
+            .when(rtl, |block| block.items_end())
+            .when(!rtl, |block| block.items_start())
             .gap(ThemeSpace::RELATED)
             .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)))
             .child(
@@ -527,7 +566,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     .child(GpuiBalancedText {
                         text: advice.into(),
                         max_width: available(self.width),
-                        align: TextAlign::Left,
+                        align: if rtl { TextAlign::Right } else { TextAlign::Left },
                     }),
             )
             .children(find)
@@ -564,23 +603,39 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             NoticeLook::Filled(NoticeRow::default()),
         );
         notice.action = action;
-        // A failure with no causes says all it has in its line.
-        let line = SharedString::from(error.line.clone());
-        notice.details = GpuiErrorDetailsText::from_failure(error, &line).map(|causes| {
-            let (stack, strings) = (self.stack.clone(), self.services.strings.clone());
-            NoticeDetails {
-                opening: NoticeOpening::Button,
-                focus: details.clone(),
-                tab_stop: true,
-                open: Rc::new(move |window, cx| {
-                    let request =
-                        error_details_alert(causes.clone(), line.clone(), None, strings.read(cx));
-                    // A released stack's window has closed.
-                    drop(stack.update(cx, |stack, cx| stack.open_alert(request, window, cx)));
-                }),
-            }
-        });
+        notice.details = self.details(error, details);
         notice.element(self.theme(cx), self.services.strings.read(cx), cx)
+    }
+
+    /// The read that failed before any gallery arrived, in place of the sections and the
+    /// preview.
+    fn failed_read(&self, error: &DisplayError, cx: &App) -> AnyElement {
+        let mut notice = GpuiNotice::new(
+            "cover-read-failure",
+            NoticeHeading::Line(error.line.clone().into()),
+            StatusTone::Danger,
+            NoticeLook::Centered(Default::default()),
+        );
+        notice.action = self.retry_read(error, cx);
+        notice.details = self.details(error, &self.error_focus);
+        notice.element(self.theme(cx), self.services.strings.read(cx), cx)
+    }
+
+    fn details(&self, error: &DisplayError, focus: &FocusHandle) -> Option<NoticeDetails> {
+        let (stack, strings) = (self.stack.clone(), self.services.strings.clone());
+        NoticeDetails::alert(stack, strings, focus.clone(), error)
+    }
+
+    /// Retry for a read that failed, where reading again can help.
+    fn retry_read(&self, error: &DisplayError, cx: &App) -> Option<NoticeAction> {
+        let covers = self.covers.clone();
+        NoticeAction::retry(
+            error,
+            "cover-read-retry",
+            &self.read_retry_focus,
+            self.services.strings.read(cx),
+            move |_, cx| covers.update(cx, |covers, cx| covers.retry_read(cx)),
+        )
     }
 
     /// The heading of the section at the top of the list at `bounds`, and where it goes, once
@@ -695,7 +750,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                         drop(gallery.update(cx, |gallery, cx| gallery.step(forward, window, cx)));
                     })
                 };
-                let steps = shown.neighbors.is_some() && !saving;
+                let steps = (shown.neighbors.is_some() && !saving)
+                    .then(|| CoverSteps { previous: step(false), next: step(true) });
                 let use_cover = self.usable(cx).map(|_| -> WindowAction {
                     let gallery = cx.weak_entity();
                     Rc::new(move |window, cx| {
@@ -708,8 +764,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     source: shown.picture.source_label.into(),
                     position: shown.position,
                     total: shown.total,
-                    previous: steps.then(|| step(false)),
-                    next: steps.then(|| step(true)),
+                    steps,
                     use_cover,
                     view: self.actions.view.clone(),
                     theme,
@@ -724,10 +779,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             Some(None) => {
                 let strings = self.services.strings.read(cx);
                 let title = text!(strings, Localizable, "No cover art available").into_owned();
+                let focus = &self.preview_focus.use_cover;
+                let use_cover = use_cover_button(None, focus, theme, strings, cx);
                 let unavailable = GpuiContentUnavailable {
                     title: title.into(),
                     description: None,
-                    actions: Vec::new(),
+                    actions: vec![use_cover],
                 };
                 column.push(unavailable.element(theme, cx).into_any_element());
             }
@@ -738,11 +795,38 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let label = text!(strings, Localizable, "Saving the cover…").into_owned();
             column.push(GpuiSpinner::new(label, theme).into_any_element());
         }
-        let failure = self.picker.read(cx).error();
-        if let Some(failure) = failure.or_else(|| self.covers.read(cx).read_failure()) {
+        if let Some(failure) = self.picker.read(cx).error() {
             column.push(self.notice("cover-failure", failure, None, &self.error_focus, cx));
+        } else if let Some(failure) = self.covers.read(cx).read_failure() {
+            let retry = self.retry_read(failure, cx);
+            column.push(self.notice("cover-failure", failure, retry, &self.error_focus, cx));
         }
         column
+    }
+
+    /// The sections beside the preview, or why there is no gallery to show.
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let theme = self.theme(cx);
+        let body = div().flex_1().min_h_0().flex();
+        let covers = self.covers.read(cx);
+        if let Some(error) = covers.read_failure().filter(|_| covers.content().is_none()) {
+            return body.flex_col().child(self.failed_read(error, cx));
+        }
+        let preview = self.preview(window, cx);
+        let column = div()
+            .flex_none()
+            .w(PREVIEW + ThemeSpace::SECTION * 2.)
+            .h_full()
+            .p(ThemeSpace::SECTION)
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(ThemeSpace::COMPACT)
+            .bg(theme.surfaces().well)
+            .children(preview);
+        body.child(div().flex_1().min_w_0().h_full().child(Sections { gallery: cx.entity() }))
+            .child(GpuiDivider::vertical().element(theme, window))
+            .child(column)
     }
 }
 
@@ -760,21 +844,9 @@ fn available(width: Pixels) -> Pixels {
 impl<H: ImageCore> Render for GpuiCoverGallery<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let theme = self.theme(cx);
         let rtl = TextDirection::translated(self.services.strings.read(cx)).is_rtl();
         let header = self.header(cx);
-        let preview = self.preview(window, cx);
-        let column = div()
-            .flex_none()
-            .w(PREVIEW + ThemeSpace::SECTION * 2.)
-            .h_full()
-            .p(ThemeSpace::SECTION)
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(ThemeSpace::COMPACT)
-            .bg(theme.surfaces().well)
-            .children(preview);
+        let body = self.body(window, cx);
         div()
             .id("cover-gallery")
             .size_full()
@@ -798,17 +870,7 @@ impl<H: ImageCore> Render for GpuiCoverGallery<H> {
                 cx.stop_propagation();
             }))
             .child(header)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .child(
-                        div().flex_1().min_w_0().h_full().child(Sections { gallery: cx.entity() }),
-                    )
-                    .child(GpuiDivider::vertical().element(theme, window))
-                    .child(column),
-            )
+            .child(body)
     }
 }
 

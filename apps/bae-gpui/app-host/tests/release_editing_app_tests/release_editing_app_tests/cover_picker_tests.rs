@@ -11,8 +11,7 @@ async fn persisted_artwork_uses_library_identity(_cx: &mut TestAppContext) {
     let file_read = format!("{RELEASE}, ReleaseFile {{ file_id: \"library-image-id\" }}, ");
     assert!(sheet.image_reads().iter().any(|read| read.arguments.starts_with(&file_read)));
 
-    let window = &mut sheet.window;
-    sheet.app.counted(cover_save("persisted_artwork_is_saved"), |_| window.shortcut("enter"));
+    sheet.save(cover_save("persisted_artwork_is_saved"), "enter");
 
     let selection = BridgeCoverSelection::ReleaseImage { file_id: "library-image-id".into() };
     assert_eq!(*sheet.saved.borrow(), [selection]);

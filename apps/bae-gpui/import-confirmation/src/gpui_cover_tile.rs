@@ -58,21 +58,24 @@ impl GpuiCoverTile {
     ) -> AnyElement {
         let Self { name, count_line, cover, selected, width, theme } = self;
         let cover_word = text!(strings, Localizable, "Cover").into_owned();
-        let label: SharedString =
-            if cover { format!("{name}, {cover_word}").into() } else { name.clone() };
+        let direction = TextDirection::translated(strings);
+        let label: SharedString = if cover {
+            let separator = text!(strings, Core, "core.label.list_separator");
+            format!("{name}{separator}{cover_word}").into()
+        } else {
+            name.clone()
+        };
         let control = Control::new(id, label, focus).enabled(enabled);
         let ring = ThemeSpace::LINE + RING;
-        let framed = div().relative().w(width).h(PICTURE).child(picture).when(selected, |framed| {
-            framed.child(
-                div()
-                    .absolute()
-                    .inset(-ring)
-                    .rounded(ThemeRadius::ARTWORK + ring)
-                    .border(RING)
-                    .border_color(theme.accent()),
-            )
-        });
-        let title = TextDirection::translated(strings)
+        let ring = div()
+            .absolute()
+            .inset(-ring)
+            .rounded(ThemeRadius::ARTWORK + ring)
+            .border(RING)
+            .border_color(theme.accent())
+            .when(!selected, |ring| ring.invisible());
+        let framed = div().relative().w(width).h(PICTURE).child(picture).child(ring);
+        let title = direction
             .row(div())
             .items_center()
             .gap(ThemeSpace::COMPACT)
@@ -106,6 +109,7 @@ impl GpuiCoverTile {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
+                    .when(direction.is_rtl(), |line| line.text_right())
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .child(shot_text(line, cx))
             }));

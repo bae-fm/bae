@@ -119,9 +119,15 @@ pub(super) fn request(focus: Option<BridgeCoverKey>) -> BridgeReleaseGalleryRequ
     BridgeReleaseGalleryRequest { release_id: RELEASE.into(), focus }
 }
 
-type Lookup = async_channel::Receiver<Result<(), BridgeError>>;
-/// The answering ends of the lookups that started.
-type Lookups = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
+/// The answering ends of the lookups or saves that started.
+type Calls = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
+
+/// The answer of one more call in `calls`, which arrives when the test gives it.
+fn held(calls: &Calls) -> ImportAnswer<()> {
+    let (answer, answered) = async_channel::bounded(1);
+    calls.borrow_mut().push(answer);
+    Box::pin(async move { answered.recv().await.expect("the test answers") })
+}
 
 pub(super) struct CoverSheet {
     pub(super) app: FakeApp,
@@ -130,7 +136,9 @@ pub(super) struct CoverSheet {
     pub(super) samples: Vec<Sample>,
     pub(super) saved: Rc<RefCell<Vec<BridgeCoverSelection>>>,
     /// The lookups of the catalogs' pictures that started, each still to answer.
-    pub(super) lookups: Lookups,
+    pub(super) lookups: Calls,
+    /// The saves that started, each still to answer.
+    saves: Calls,
     alert: Entity<AppErrorAlert>,
     window_id: WindowId,
 }
@@ -146,6 +154,13 @@ impl CoverSheet {
 
     /// The sheet with its lookup of the catalogs' pictures still running.
     pub(super) async fn open_looking_up(samples: Vec<Sample>) -> Self {
+        let mut sheet = Self::open_reading(samples).await;
+        sheet.answer(None);
+        sheet
+    }
+
+    /// The sheet with its first read of the gallery and its lookup still running.
+    pub(super) async fn open_reading(samples: Vec<Sample>) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let core = Arc::new(FakeImages::new(line.clone()));
@@ -162,24 +177,21 @@ impl CoverSheet {
         window.resize(size(px(1200.), px(900.)));
         let reads = Rc::new(FakeDetailAnswers::default());
         let saved: Rc<RefCell<Vec<BridgeCoverSelection>>> = Rc::default();
-        let lookups = Lookups::default();
+        let lookups = Calls::default();
+        let saves = Calls::default();
         let open = {
             let (reads, line) = (reads.clone(), line.clone());
             move |request| reads.open(&line, "subscribe_release_gallery", request)
         };
         let refresh = {
             let lookups = lookups.clone();
-            move || -> ImportAnswer<()> {
-                let (answer, answered): (_, Lookup) = async_channel::bounded(1);
-                lookups.borrow_mut().push(answer);
-                Box::pin(async move { answered.recv().await.expect("the test answers") })
-            }
+            move || held(&lookups)
         };
         let save = {
-            let saved = saved.clone();
-            move |selection| -> ImportAnswer<()> {
+            let (saved, saves) = (saved.clone(), saves.clone());
+            move |selection| {
                 saved.borrow_mut().push(selection);
-                Box::pin(async { Ok(()) })
+                held(&saves)
             }
         };
         let parts = CoverSheetParts {
@@ -204,9 +216,7 @@ impl CoverSheet {
             alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
             (alert, window_id)
         });
-        let mut sheet = Self { app, window, reads, samples, saved, lookups, alert, window_id };
-        sheet.answer(None);
-        sheet
+        Self { app, window, reads, samples, saved, lookups, saves, alert, window_id }
     }
 
     /// Answer the gallery asked for `focus`, which shows it, or the first picture.
@@ -233,6 +243,37 @@ impl CoverSheet {
         });
     }
 
+    pub(super) fn answer_save(&mut self, result: Result<(), BridgeError>) {
+        let answer = self.saves.borrow_mut().pop().expect("a save runs");
+        answer.try_send(result).expect("the sheet waits for the save");
+        self.app.settle().expect("the save ends");
+    }
+
+    /// Press `keys`, which save the picture in view, and answer that the save went through,
+    /// all of which `budget` bounds.
+    pub(super) fn save(&mut self, budget: WorkBudget, keys: &str) {
+        let saves = self.saves.clone();
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            window.shortcut(keys);
+            let answer = saves.borrow_mut().pop().expect("a save runs");
+            answer.try_send(Ok(())).expect("the sheet waits for the save");
+            app.settle().expect("the save ends");
+        });
+    }
+
+    /// Press the tile of the picture `focus` names and answer the gallery asked for it, all of
+    /// which `budget` bounds.
+    pub(super) fn press_tile(&mut self, budget: WorkBudget, focus: BridgeCoverKey) {
+        let (reads, samples) = (self.reads.clone(), self.samples.clone());
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            window.click(format!("cover-tile:{focus:?}").leak());
+            reads.answer(request(Some(focus.clone())), Some(gallery(&samples, &focus)));
+            app.settle().expect("the gallery shows the picture");
+        });
+    }
+
     /// The image reads of the release's files, in the order they started.
     pub(super) fn image_reads(&self) -> Vec<RecordedCall> {
         let calls = self.app.host.line.calls();
@@ -241,6 +282,11 @@ impl CoverSheet {
 
     pub(super) fn shows(&mut self, words: &str) -> bool {
         self.window.painted_words().iter().any(|painted| painted == words)
+    }
+
+    /// Whether a line of the screen starts with `words`.
+    pub(super) fn says(&mut self, words: &str) -> bool {
+        self.window.painted_words().iter().any(|painted| painted.starts_with(words))
     }
 
     pub(super) fn shown_error(&mut self) -> Option<String> {
