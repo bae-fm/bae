@@ -7526,13 +7526,14 @@ the open library, to the Mac's library list, or on a phone with no library
 open, to onboarding. A reset that fails returns to that screen saying
 "Could not reset from cloud", with *Retry* when its category offers one (§9.6),
 which resets again without the warning the person already accepted. On a Mac,
-Windows and Linux, a reset that fails because Dropbox or OneDrive refused the
-saved sign-in instead says that the device is signed out of that provider, such
-as "Signed out of Dropbox", and offers *Sign in again…*: it opens the
-provider's sign-in, then resets, also without a second warning. A sign-in that
-the person declines, or leaves until it times out, fails the reset with
-*Retry*, which resets with the refused sign-in and so offers *Sign in again…*
-once more. A reset
+an iPhone, Windows and Linux, a reset that fails because Dropbox or OneDrive
+refused the saved sign-in instead says that the device is signed out of that
+provider, such as "Signed out of Dropbox", and offers *Sign in again…*: it
+opens the provider's sign-in, then resets, also without a second warning. A
+sign-in that the person declines, or leaves until it times out, fails the reset
+with *Retry*, which resets with the refused sign-in and so offers *Sign in
+again…* once more. On iOS, closing the provider's page leaves the failure on
+screen. A reset
 fails as a busy database when another handle holds the library's copy, and as a
 local file (G.1) when the file system refuses a change to the library's files,
 such as while another process holds a file. Each cause can go away, so bae
@@ -7555,7 +7556,7 @@ language. The counts are the edits and files coven's sync state says this
 copy had not sent, and with none unsent the app shows no notice. A reset
 that fails shows "Could not reset from cloud", with *Retry*, which resets
 again, when its category offers one: a phone shows it on the screen that offers
-Reset from cloud, and a Mac on its welcome screen. A Mac offers
+Reset from cloud, and a Mac on its welcome screen. A Mac and an iPhone offer
 *Sign in again…* there instead, as above, when the provider refused the saved
 sign-in. A later try that opens the library shows the notice. When
 another installation replaced this device, or the member's keys changed, bae
@@ -7592,10 +7593,10 @@ coven kept, and the library can't open until it is done,
 as a join under way goes on at launch (§5.6). A reset finishes on the screen
 a reset shows, with no warning, which the person accepted when it began; if
 it fails, the screen says why and *Finish reset from cloud* tries again. When
-Dropbox or OneDrive refused the sign-in coven kept, the Mac's screen says the
-Mac is signed out of that provider, such as "Signed out of Dropbox", and
-offers *Sign in again…* in place of *Finish reset from cloud*: it opens the
-provider's sign-in, then finishes the reset. A restore
+Dropbox or OneDrive refused the sign-in coven kept, the Mac's and the iPhone's
+screens say that the device is signed out of that provider, such as "Signed out
+of Dropbox", and offer *Sign in again…* in place of *Finish reset from cloud*:
+it opens the provider's sign-in, then finishes the reset. A restore
 finishes on the screen that asks for the person's current restore code,
 which shows how far it has come and offers *Cancel*. If it fails, the screen
 says why and the code finishes it too, signing in to the provider again, as a

@@ -30,7 +30,8 @@ final class RecoveryInteractionTests: HostedTestCase {
                 prepare: {
                     try host.prepareDeviceReset(libraryId: "library-1", deviceName: "iPhone")
                 },
-                onReset: { _, _ in resets += 1 }
+                onReset: { _, _ in resets += 1 },
+                onSignIn: { _, _ in }
             ),
             for: self
         )
@@ -57,7 +58,11 @@ final class RecoveryInteractionTests: HostedTestCase {
     func testTappingFinishResetFromCloudRunsTheFinish() async throws {
         var finishes = 0
         let screen = try await HostedScreen.viewOnFakeHost(
-            IosWelcomeResetUnfinished(failure: nil, onFinish: { finishes += 1 }),
+            IosWelcomeResetUnfinished(
+                failure: nil,
+                onFinish: { finishes += 1 },
+                onSignIn: { _ in }
+            ),
             for: self
         )
         let finish = try await screen.element(.button("Finish reset from cloud"))

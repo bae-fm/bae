@@ -607,6 +607,26 @@ extension AppSessionHolder {
         }
     }
 
+    /// Reset as `resetDevice` does once the provider refused the sign-in core
+    /// kept: sign in again to the provider of the library's location, then
+    /// reset through that sign-in. `failure` is what the screen showed, with
+    /// the notice the reset is to show, and the screen shows it again when
+    /// this call fails with nothing to show, as when the person closed the
+    /// sign-in page.
+    func resetDeviceSignedIn(
+        _ libraryId: String,
+        reset: BridgeDeviceReset,
+        after failure: ScreenFailure
+    ) async {
+        await resetShowing(
+            libraryId,
+            failed: { .resetOffered(libraryId: libraryId, $0 ?? failure) },
+            notice: failure.resetNotice
+        ) { setup in
+            try await reset.confirmSignedIn(setup: setup)
+        }
+    }
+
     /// Core decided `reset`: another installation uses this iPhone's id and
     /// this copy is the one behind. Reset `libraryId` at once, without the
     /// warning; once the library opens again, the reset's notice names the
@@ -653,6 +673,26 @@ extension AppSessionHolder {
             try await host.resumeReplacement(
                 libraryId: libraryId,
                 by: .reset,
+                setup: setup,
+                cancellation: BridgeCancellation()
+            )
+        }
+    }
+
+    /// Finish a reset that stopped partway once the provider refused the
+    /// sign-in core kept for it: sign in again, then finish the reset through
+    /// that sign-in. `failure` is what the screen showed, which it shows again
+    /// when this call fails with nothing to show.
+    func finishResetSignedIn(_ libraryId: String, after failure: ScreenFailure) async {
+        await resetShowing(
+            libraryId,
+            failed: { .resetUnfinished(libraryId: libraryId, $0 ?? failure) },
+            notice: nil
+        ) { setup in
+            // A cancel here would stop only a sign-in that still waits, which
+            // the person stops by closing the provider's page.
+            try await host.finishResetSignedIn(
+                libraryId: libraryId,
                 setup: setup,
                 cancellation: BridgeCancellation()
             )

@@ -12,7 +12,9 @@ private let logger = Logger.bae("IosWelcomeReset")
 /// failed open, the notice says the library did not open and that its data
 /// is wrong. When a reset fails, the notice names the failed step instead,
 /// and Retry resets again without the warning the person already accepted,
-/// with the notice that the failed reset was to show.
+/// with the notice that the failed reset was to show. When the provider
+/// refused the sign-in the reset started from, the notice names the provider
+/// and Sign in again… takes Retry's place: it signs in, then resets.
 /// Preparing the reset reads this iPhone's state and can fail, which shows
 /// as a failed reset does.
 public struct IosWelcomeReset: View {
@@ -23,6 +25,7 @@ public struct IosWelcomeReset: View {
     let failure: ScreenFailure?
     let prepare: () throws -> BridgeDeviceReset
     let onReset: (BridgeDeviceReset, DisplayError?) -> Void
+    let onSignIn: (BridgeDeviceReset, ScreenFailure) -> Void
 
     @State
     private var offered: BridgeDeviceReset?
@@ -35,12 +38,14 @@ public struct IosWelcomeReset: View {
         libraryId: String,
         failure: ScreenFailure?,
         prepare: @escaping () throws -> BridgeDeviceReset,
-        onReset: @escaping (BridgeDeviceReset, DisplayError?) -> Void
+        onReset: @escaping (BridgeDeviceReset, DisplayError?) -> Void,
+        onSignIn: @escaping (BridgeDeviceReset, ScreenFailure) -> Void
     ) {
         self.libraryId = libraryId
         self.failure = failure
         self.prepare = prepare
         self.onReset = onReset
+        self.onSignIn = onSignIn
     }
 
     public var body: some View {
@@ -60,38 +65,56 @@ public struct IosWelcomeReset: View {
             .map { error in
                 IosNoticeButton(label: Text("Details")) { details = error }
             }
-        switch shown?.step {
-        case .deviceReset(let resetNotice):
+        guard let shown else { return resetRequired(offering: offer) }
+        switch shown.step {
+        case .deviceReset(let resetNotice, let offersSignIn):
+            let retry =
+                shown.error?.offersRetry == true
+                ? IosNoticeButton(label: Text("Retry")) {
+                    prepared(keeping: resetNotice) { onReset($0, resetNotice) }
+                } : nil
             return IosNotice(
-                Text(verbatim: FailedStep.deviceReset(notice: resetNotice).title),
+                Text(verbatim: shown.step.title),
+                subtitle: shown.signInLine.map { Text(verbatim: $0) },
                 tone: .danger,
                 look: .centered,
-                primary: shown?.error?.offersRetry == true
-                    ? IosNoticeButton(label: Text("Retry")) {
-                        prepared(keeping: resetNotice) { onReset($0, resetNotice) }
-                    } : nil,
+                primary: offersSignIn ? signInButton(after: shown) : retry,
                 secondary: detailsButton
             )
         case .libraryOpen:
             return IosNotice(
-                Text(verbatim: FailedStep.libraryOpen(libraryId: libraryId).title),
+                Text(verbatim: shown.step.title),
                 subtitle: Text("Something is wrong with this library’s data."),
                 tone: .danger,
                 look: .centered,
                 primary: offer,
                 secondary: detailsButton
             )
-        case .startup, .secureStorage, .libraryList, .removal, nil:
-            return IosNotice(
-                Text(
-                    verbatim: localizedCoreString(
-                        bridgeRecoveryLines().deviceResetRequired
-                    )
-                ),
-                tone: .danger,
-                look: .centered,
-                primary: offer
-            )
+        case .startup, .secureStorage, .libraryList, .removal:
+            return resetRequired(offering: offer)
+        }
+    }
+
+    /// The offer of a reset with no failure to show: this iPhone's copy needs
+    /// one.
+    private func resetRequired(offering offer: IosNoticeButton) -> IosNotice {
+        IosNotice(
+            Text(
+                verbatim: localizedCoreString(
+                    bridgeRecoveryLines().deviceResetRequired
+                )
+            ),
+            tone: .danger,
+            look: .centered,
+            primary: offer
+        )
+    }
+
+    /// Sign in again…, which prepares a reset as Retry does and runs it after
+    /// signing in to the provider; `failure` is what the screen shows now.
+    private func signInButton(after failure: ScreenFailure) -> IosNoticeButton {
+        IosNoticeButton(label: Text("Sign in again…")) {
+            prepared(keeping: failure.resetNotice) { onSignIn($0, failure) }
         }
     }
 

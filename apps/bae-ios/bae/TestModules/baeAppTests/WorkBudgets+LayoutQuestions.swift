@@ -259,6 +259,8 @@ extension WorkBudgets {
         .confirmResetFromCloud: 39,
         .finishResetFromCloud: 0,
         .retryReset: 224,
+        .signInAgainOnResetScreen: 224,
+        .signInAgainOnUnfinishedReset: 212,
         .finishRemoval: 0,
         .leaveRemovalUnfinished: 0,
         .retryRemoval: 0,

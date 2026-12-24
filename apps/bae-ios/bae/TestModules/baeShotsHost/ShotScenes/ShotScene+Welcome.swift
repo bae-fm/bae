@@ -150,7 +150,8 @@ extension ShotScene {
                             )
                         ),
                         prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in }
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
                     ),
                     reads: 0
                 )
@@ -198,7 +199,8 @@ extension ShotScene {
                         libraryId: BoardWelcome.homeMusic.id,
                         failure: nil,
                         prepare: { throw UnpreparedReset() },
-                        onReset: { _, _ in }
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
                     ),
                     reads: 0
                 )
@@ -216,13 +218,42 @@ extension ShotScene {
                                     deviceName: "iPhone"
                                 )
                         },
-                        onReset: { _, _ in }
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
                     ),
                     reads: 0
                 )
         },
         ShotScene(id: "ios.welcome.reset.unfinished") {
-            ShotWelcome().stage(IosWelcomeResetUnfinished(failure: nil, onFinish: {}), reads: 0)
+            ShotWelcome()
+                .stage(
+                    IosWelcomeResetUnfinished(failure: nil, onFinish: {}, onSignIn: { _ in }),
+                    reads: 0
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.sign-in-refused") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeReset(
+                        libraryId: BoardWelcome.homeMusic.id,
+                        failure: refusedReset,
+                        prepare: { throw UnpreparedReset() },
+                        onReset: { _, _ in },
+                        onSignIn: { _, _ in }
+                    ),
+                    reads: 0
+                )
+        },
+        ShotScene(id: "ios.welcome.reset.unfinished-sign-in-refused") {
+            ShotWelcome()
+                .stage(
+                    IosWelcomeResetUnfinished(
+                        failure: refusedReset,
+                        onFinish: {},
+                        onSignIn: { _ in }
+                    ),
+                    reads: 0
+                )
         },
         ShotScene(id: "ios.welcome.join.name") {
             ShotWelcome()
@@ -308,6 +339,17 @@ extension ShotScene {
             return shot.codeEntry(form, isDrawn: { $0.windowHoldsFocus })
         },
     ]
+
+    /// A reset that failed because Dropbox refused the saved sign-in.
+    private static var refusedReset: ScreenFailure? {
+        ScreenFailure(
+            resetFailedWith: BridgeError.Diagnostic(
+                category: .signedOut(provider: .dropbox),
+                detail: "Dropbox refused the saved sign-in"
+            ),
+            notice: nil
+        )
+    }
 
     /// How the app shows `error`, which a scene's failure carries.
     private static func shown(_ error: BridgeError) -> DisplayError {

@@ -182,6 +182,27 @@
             try await answerBootstrap("joinWithPairing", code)
         }
 
+        /// The finishing of a reset or restore that stopped partway, which
+        /// answers as `bootstrapError` and `bootstrapResult` say.
+        open override func resumeReplacement(
+            libraryId: String,
+            by: BridgeReplacedBy,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap("resumeReplacement", libraryId)
+        }
+
+        /// The finishing of a reset after signing in again, which answers as
+        /// `resumeReplacement` does.
+        open override func finishResetSignedIn(
+            libraryId: String,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap("finishResetSignedIn", libraryId)
+        }
+
         /// The error `bootstrapError` holds, thrown, or else the answer
         /// `bootstrapResult` gives. A restore, which the app
         /// cancels by cancelling its task, is `cancellable`: it ends as

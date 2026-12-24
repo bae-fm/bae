@@ -136,6 +136,15 @@ private struct RecoveryScreen: View {
                         holder.runCommand {
                             await holder.resetDevice(libraryId, reset: reset, notice: notice)
                         }
+                    },
+                    onSignIn: { reset, failure in
+                        holder.runCommand {
+                            await holder.resetDeviceSignedIn(
+                                libraryId,
+                                reset: reset,
+                                after: failure
+                            )
+                        }
                     }
                 )
                 // The board draws no back button; the edge swipe leaves without
@@ -152,9 +161,17 @@ private struct RecoveryScreen: View {
                     onBack: { holder.openLibrary(libraryId) }
                 )
             case .resetUnfinished(let libraryId, let failure):
-                IosWelcomeResetUnfinished(failure: failure) {
-                    holder.runCommand { await holder.finishReset(libraryId) }
-                }
+                IosWelcomeResetUnfinished(
+                    failure: failure,
+                    onFinish: {
+                        holder.runCommand { await holder.finishReset(libraryId) }
+                    },
+                    onSignIn: { failure in
+                        holder.runCommand {
+                            await holder.finishResetSignedIn(libraryId, after: failure)
+                        }
+                    }
+                )
                 .iosBack(holder.leaveRecovery)
             case .restoreUnfinished(let libraryId):
                 RestoreOverScreen(

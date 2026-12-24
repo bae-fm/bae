@@ -30,6 +30,10 @@ final class ResetSignInInteractionTests: HostedTestCase {
     private static let noticeSentence =
         "Another installation of this device had newer changes, "
         + "so bae reset this device’s copy from the cloud."
+    private static let signedOutOfDropbox = BridgeError.Diagnostic(
+        category: .signedOut(provider: .dropbox),
+        detail: "Dropbox refused the saved sign-in"
+    )
 
     /// The app with Household open, its copy not yet found behind.
     @MainActor
@@ -112,5 +116,102 @@ final class ResetSignInInteractionTests: HostedTestCase {
         succeedResets(session)
         try await screen.settledTap(.button("Retry"))
         _ = try await screen.element(.text(Self.noticeSentence))
+    }
+
+    /// The app once core decided the open copy is behind and the provider
+    /// refused the sign-in of its reset.
+    @MainActor
+    private func openedWithARefusedReset() async throws -> (HostedScreen, FakeSession) {
+        let (screen, session) = try await openedInSession()
+        session.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+        try await decideCopyIsBehind(screen, session)
+        try await screen.untilSettled("the refused reset to offer Sign in again") {
+            screen.find(.button("Sign in again…")) != nil
+        }
+        return (screen, session)
+    }
+
+    /// The names of the calls that reset or finish resetting the library.
+    @MainActor
+    private func resetCalls(_ session: FakeSession) -> [String] {
+        let names: Set = [
+            "confirmDeviceReset", "confirmDeviceResetSignedIn",
+            "resumeReplacement", "finishResetSignedIn",
+        ]
+        return session.line.calls.all.map(\.name).filter { names.contains($0) }
+    }
+
+    @MainActor
+    func testARefusedResetNamesTheProviderAndOffersSignInAgain() async throws {
+        let (screen, _) = try await openedWithARefusedReset()
+        _ = try await screen.element(.text("Could not reset from cloud"))
+        _ = try await screen.element(.text("Signed out of Dropbox"))
+        XCTAssertNil(screen.find(.button("Retry")))
+    }
+
+    @MainActor
+    func testSignInAgainResetsWithoutAskingAndShowsTheNoticeOverTheLibrary() async throws {
+        let (screen, session) = try await openedWithARefusedReset()
+        succeedResets(session)
+        let signIn = try await screen.element(.button("Sign in again…"))
+        let over = try await screen.performing(
+            .signInAgainOnResetScreen,
+            settling: "the library to open",
+            until: { session.holder.current?.libraryId == Self.libraryId }
+        ) {
+            try await screen.activate(signIn)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceResetSignedIn"])
+        _ = try await screen.element(.text(Self.noticeSentence))
+    }
+
+    @MainActor
+    func testAClosedSignInPageShowsTheRefusalAgain() async throws {
+        let (screen, session) = try await openedWithARefusedReset()
+        session.host.bootstrapError.change { $0 = .Cancelled }
+        try await screen.settledTap(.button("Sign in again…"))
+        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceResetSignedIn"])
+        _ = try await screen.element(.text("Could not reset from cloud"))
+        _ = try await screen.element(.text("Signed out of Dropbox"))
+        _ = try await screen.element(.button("Sign in again…"))
+    }
+
+    @MainActor
+    func testSignInAgainOnTheUnfinishedResetFinishesIt() async throws {
+        let stopped = BridgeLibrary.fake(
+            id: Self.libraryId,
+            name: "Household",
+            state: .replacementUnfinished(
+                by: .reset,
+                lineKey: "core.error.replacement_unfinished.reset"
+            ),
+            isActive: true
+        )
+        let session = FakeSession(libraries: [stopped]) { _ in [] }
+        session.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+        let screen = try await HostedScreen.shown(
+            session.view,
+            fake: session.line,
+            installed: { $0 },
+            for: self
+        )
+        addTeardownBlock { await session.close() }
+        try await screen.untilSettled("the unfinished reset to offer Sign in again") {
+            screen.find(.button("Sign in again…")) != nil
+        }
+        _ = try await screen.element(.text("Signed out of Dropbox"))
+        XCTAssertNil(screen.find(.button("Finish reset from cloud")))
+        succeedResets(session)
+        let signIn = try await screen.element(.button("Sign in again…"))
+        let over = try await screen.performing(
+            .signInAgainOnUnfinishedReset,
+            settling: "the library to open",
+            until: { session.holder.current?.libraryId == Self.libraryId }
+        ) {
+            try await screen.activate(signIn)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(resetCalls(session), ["resumeReplacement", "finishResetSignedIn"])
     }
 }

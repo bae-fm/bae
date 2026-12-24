@@ -100,7 +100,9 @@ public enum FailedStep: Equatable {
     /// Resetting this iPhone's copy of a library, which shows `notice` once
     /// it opens: core's word on what a reset of a copy behind another
     /// installation did not keep, none for a reset the person chose.
-    case deviceReset(notice: DisplayError?)
+    /// `offersSignIn` says whether the failure offers Sign in again: the
+    /// provider refused the sign-in the reset started from.
+    case deviceReset(notice: DisplayError?, offersSignIn: Bool)
     /// Removing a library from this iPhone.
     case removal
 
@@ -148,10 +150,46 @@ public struct ScreenFailure {
         self.error = error
     }
 
-    /// The reset that `error` failed, which was to show `notice`. Fails when
-    /// core says the error has nothing to show: a cancellation.
+    /// The reset that `error` failed, which was to show `notice`, and which
+    /// offers Sign in again when core failed it as
+    /// `BridgeErrorCategory.signedOut`. Fails when core says the error has
+    /// nothing to show: a cancellation.
     public init?(resetFailedWith error: any Error, notice: DisplayError?) {
         guard let shown = DisplayError(error) else { return nil }
-        self.init(step: .deviceReset(notice: notice), error: shown)
+        self.init(
+            step: .deviceReset(
+                notice: notice,
+                offersSignIn: (error as? BridgeError)?.offersSignIn == true
+            ),
+            error: shown
+        )
+    }
+
+    /// Whether the screen of this failure offers Sign in again.
+    public var offersSignIn: Bool {
+        if case .deviceReset(_, offersSignIn: true) = step {
+            true
+        }
+        else {
+            false
+        }
+    }
+
+    /// The notice the failed reset was to show once the library opened; none
+    /// for a failure of another step.
+    public var resetNotice: DisplayError? {
+        if case .deviceReset(let notice, _) = step {
+            notice
+        }
+        else {
+            nil
+        }
+    }
+
+    /// The line under the failure's title where the screen offers Sign in
+    /// again: the error's line, which names the provider this iPhone is
+    /// signed out of. None where it offers no sign-in.
+    public var signInLine: String? {
+        offersSignIn ? error?.line : nil
     }
 }

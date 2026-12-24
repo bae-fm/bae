@@ -4690,6 +4690,22 @@
    "x": 1476,
    "y": 20568
   },
+  "ios.welcome.reset.sign-in-refused.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Reset refused the sign-in",
+   "w": 402,
+   "x": 1968,
+   "y": 20568
+  },
+  "ios.welcome.reset.unfinished-sign-in-refused.dc.html": {
+   "h": 874,
+   "page": "welcome",
+   "title": "Finishing the reset needs a sign-in",
+   "w": 402,
+   "x": 2460,
+   "y": 20568
+  },
   "ios.welcome.opening.resetting.dc.html": {
    "h": 874,
    "page": "welcome",
@@ -11768,7 +11784,7 @@
    "text": "Resetting this device: iOS",
    "kind": "title1",
    "w": 240,
-   "maxW": 1878,
+   "maxW": 2862,
    "page": "welcome"
   },
   "row-ios-welcome-6": {
@@ -13809,6 +13825,8 @@
   "ios.welcome.reset.confirm.dc.html",
   "ios.welcome.reset.offered.dc.html",
   "ios.welcome.reset.unfinished.dc.html",
+  "ios.welcome.reset.sign-in-refused.dc.html",
+  "ios.welcome.reset.unfinished-sign-in-refused.dc.html",
   "ios.welcome.saved-code.delete.dc.html",
   "ios.activity.sheet.launch-problem.dc.html",
   "ios.activity.sheet.problem-open.dc.html",

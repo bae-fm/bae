@@ -6,7 +6,9 @@ import SwiftUI
 
 /// A reset of this iPhone's copy stopped partway, and finishing it failed;
 /// finishing tries again from what core kept, without the warning the
-/// person already accepted. With no failure, the screen says the reset
+/// person already accepted. When the provider refused the sign-in the reset
+/// kept, the screen names the provider and offers Sign in again… instead,
+/// which signs in, then finishes. With no failure, the screen says the reset
 /// didn't finish.
 public struct IosWelcomeResetUnfinished: View {
     @CountsBody(IosWelcomeResetUnfinished.self)
@@ -14,16 +16,19 @@ public struct IosWelcomeResetUnfinished: View {
 
     let failure: ScreenFailure?
     let onFinish: () -> Void
+    let onSignIn: (ScreenFailure) -> Void
 
     @State
     private var details: DisplayError?
 
     public init(
         failure: ScreenFailure?,
-        onFinish: @escaping () -> Void
+        onFinish: @escaping () -> Void,
+        onSignIn: @escaping (ScreenFailure) -> Void
     ) {
         self.failure = failure
         self.onFinish = onFinish
+        self.onSignIn = onSignIn
     }
 
     public var body: some View {
@@ -35,9 +40,13 @@ public struct IosWelcomeResetUnfinished: View {
             notice: failure.map { failure in
                 IosNotice(
                     Text(verbatim: failure.step.title),
+                    subtitle: failure.signInLine.map { Text(verbatim: $0) },
                     tone: .danger,
                     look: .centered,
-                    primary: finish,
+                    primary: failure.offersSignIn
+                        ? IosNoticeButton(label: Text("Sign in again…")) {
+                            onSignIn(failure)
+                        } : finish,
                     secondary: failure.error.map { error in
                         IosNoticeButton(label: Text("Details")) { details = error }
                     }

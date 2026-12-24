@@ -121,20 +121,11 @@ public struct LoadError: Equatable {
         failedWith error: any Error
     ) {
         guard let shown = DisplayError(error) else { return nil }
-        let offersSignIn =
-            if case BridgeError.Diagnostic(category: .signedOut, detail: _) =
-                error
-            {
-                true
-            }
-            else {
-                false
-            }
         self.init(
             .deviceReset(
                 libraryId: libraryId,
                 notice: notice,
-                offersSignIn: offersSignIn
+                offersSignIn: (error as? BridgeError)?.offersSignIn == true
             ),
             shown
         )

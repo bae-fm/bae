@@ -343,6 +343,8 @@ ios.playback.queue.track-menu
 ios.playlists.track-menu
 ios.search.track-menu
 ios.settings.sync.new-restore-code
+ios.welcome.reset.sign-in-refused
+ios.welcome.reset.unfinished-sign-in-refused
 mac.activity.panel.moving
 mac.activity.panel.needs-attention
 mac.activity.panel.paused

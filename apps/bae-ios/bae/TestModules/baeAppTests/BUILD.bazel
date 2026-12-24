@@ -146,7 +146,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+ReplaceSearchQuery.swift",
         "WorkBudgets+ReportAlbumDeleteFailure.swift",
         "WorkBudgets+ReportMoveEntryFailure.swift",
-        "WorkBudgets+RetryReset.swift",
+        "WorkBudgets+ResetAgain.swift",
         "WorkBudgets+ReverseAlbumSort.swift",
         "WorkBudgets+ReverseArtistSort.swift",
         "WorkBudgets+ReverseComposerSort.swift",
