@@ -395,7 +395,7 @@ extension MacImportFolderTests {
             mapping: MappingFixtures.thirteenFileTable
         )
         let recorder = Recorder()
-        let writer = ReleaseFieldWriter { field, value in
+        let writer = ReleaseFieldWriter.withoutForm { field, value in
             Task { @MainActor in
                 try? await recorder.importer.setCandidateEditField(
                     MappingFixtures.candidateKey,

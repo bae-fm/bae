@@ -486,7 +486,7 @@ struct ImportMetadataCardLayoutTests {
                 values: { editValues },
                 pressingOffers: { PreviewData.pressingOffers },
                 albumPeople: { nil },
-                writer: ReleaseFieldWriter { _, _ in .stored },
+                writer: ReleaseFieldWriter.withoutForm(),
                 cover: ReleaseCover(
                     content: { nil },
                     onEdit: nil,

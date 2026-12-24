@@ -73,7 +73,7 @@ enum ImportMappingPreview {
             libraryStatus: libraryStatus,
             hasCoverOptions: true,
             coverContent: nil,
-            editActions: ReleaseFieldWriter { _, _ in .stored },
+            editActions: ReleaseFieldWriter.withoutForm(),
             editingCommands: EditingCommitCommands(),
             endEditing: { .stored },
             onSelectDestination: { _ in },

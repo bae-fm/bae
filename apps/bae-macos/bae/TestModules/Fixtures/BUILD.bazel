@@ -57,6 +57,7 @@ bae_swift_test_library(
         "PreviewFolderFiles.swift",
         "PreviewMappingTable+Fixtures.swift",
         "PreviewReleaseParts.swift",
+        "ReleaseFieldWriter+Fixtures.swift",
         "ShotClock.swift",
         "StorageManagerPreviewFixture.swift",
         "StorageUsage+Fixtures.swift",

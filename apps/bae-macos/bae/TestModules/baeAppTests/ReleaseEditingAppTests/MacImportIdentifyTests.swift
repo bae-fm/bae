@@ -7,6 +7,7 @@ import Observation
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import MacComponents
 @testable import MacServices
 @testable import ReleaseEditing
@@ -353,12 +354,10 @@ struct MetadataApplicationEditingTests {
                 values: model.edit,
                 pressingOffers: PreviewData.pressingOffers,
                 albumPeople: nil,
-                writer: ReleaseFieldWriter(
-                    setField: { field, value in
-                        model.commit(field: field, value: value)
-                        return .stored
-                    }
-                ),
+                writer: ReleaseFieldWriter.withoutForm { field, value in
+                    model.commit(field: field, value: value)
+                    return .stored
+                },
                 editingCommands: editingCommands,
                 artistSearch: { _ in .fixed([], answers: UnansweredCount()) },
                 cover: { EmptyView() },

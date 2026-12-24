@@ -26,11 +26,11 @@ public struct ReleaseFieldWriter {
         setLabels:
             @escaping @MainActor (
                 [BridgeRawLabelEdit]
-            ) async -> CommitAnswer = { _ in .stored },
+            ) async -> CommitAnswer,
         setBarcodes:
             @escaping @MainActor (
                 [String]
-            ) async -> CommitAnswer = { _ in .stored },
+            ) async -> CommitAnswer,
         setPressingFact:
             @escaping @MainActor (
                 BridgePressingFactEdit
