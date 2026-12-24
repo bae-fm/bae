@@ -106,7 +106,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
         name = name,
         srcs = ["//bazel:rust_test_shard.sh"],
         args = ["$(rootpath :%s)" % binary],
-        data = kwargs.get("data", []) + [":" + binary],
+        data = kwargs.get("data", []) + [":" + binary, "//bazel:libtest_filter.sh"],
         # What rust_test sets for a test it runs itself: the crate's folder,
         # which tests read their fixtures from.
         env = dict(kwargs.get("env", {}), CARGO_MANIFEST_DIR = native.package_name()),

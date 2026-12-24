@@ -9,6 +9,7 @@ exports_files([
     "crates.MODULE.bazel",
     "fragment_steps.bzl",
     "gazelle_check.sh",
+    "libtest_filter.sh",
     "rust_targets.bzl",
     "rust_test_shard.sh",
     "swift.MODULE.bazel",

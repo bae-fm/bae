@@ -8,6 +8,13 @@ def gpui_renderer_test(name, binary, args = [], data = [], **kwargs):
         name = name,
         srcs = ["//bazel/deps:gpui_shots.sh"],
         args = ["$(rootpath " + binary + ")", "$(rootpath " + manifest + ")"] + args,
-        data = [binary, manifest, "@gpui_vulkan//:runtime", "//bazel/deps:ffmpeg", "//bazel/deps:libvips"] + data,
+        data = [
+            binary,
+            manifest,
+            "@gpui_vulkan//:runtime",
+            "//bazel:libtest_filter.sh",
+            "//bazel/deps:ffmpeg",
+            "//bazel/deps:libvips",
+        ] + data,
         **kwargs
     )

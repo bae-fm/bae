@@ -4,6 +4,7 @@ set -euf
 binary=$1
 manifest=$PWD/$2
 shift 2
+. bazel/libtest_filter.sh
 runtime=${manifest%/share/vulkan/icd.d/*}
 libdir=$runtime/lib/x86_64-linux-gnu
 
