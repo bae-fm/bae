@@ -409,6 +409,12 @@ final class AlbumGridViewport {
         apply(.released)
     }
 
+    /// The album on top has left the list: the grid keeps no slot on top, and
+    /// its scroll stays at its offset.
+    func albumOnTopLeft() {
+        state.anchor = nil
+    }
+
     /// The anchored `card`'s album stands at `position`, in the group of the
     /// artist `sectionId`, in a new list: the anchor follows it there, and
     /// moves to the first slot of the album's row once the rows hold it.

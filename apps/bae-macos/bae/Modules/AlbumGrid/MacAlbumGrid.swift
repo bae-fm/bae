@@ -360,22 +360,21 @@ extension MacAlbumGrid {
         guard let request = keptPlaceRequest else { return }
         await lists.keptPlaces.follow(request, in: library) {
             place in
-            if let place,
+            guard
                 case .album(let id, let position, let section, _) = viewport
                     .anchor?
                     .shows,
-                request.albumId == id,
-                Int(place.position) != position
-                    || place.sectionId != section
-            {
-                viewport.requestLayout()
-            }
-            else if place == nil {
-                // The album left the list; the anchor keeps its
-                // slot until the next scroll names another.
+                request.albumId == id
+            else { return }
+            guard let place else {
                 albumGridLogger.info(
-                    "Core places no card for the album on top, \(request.albumId); the grid keeps its slot on top"
+                    "Core places no card for the album on top, \(id); the grid keeps no slot on top"
                 )
+                viewport.albumOnTopLeft()
+                return
+            }
+            if Int(place.position) != position || place.sectionId != section {
+                viewport.requestLayout()
             }
         } showError: { error in
             uiStore.showError(error)
