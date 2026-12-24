@@ -71,8 +71,7 @@ impl FakeBridgeHost {
 
     /// The settings of the library that is open, whose answers a test sets.
     pub fn opened_settings(&self) -> Arc<FakeSettings> {
-        let opened = |library: &Arc<FakeLibrary>| library.opened.lock().unwrap().upgrade();
-        self.libraries.iter().find_map(opened).expect("a library is open")
+        self.opened_library().settings.clone()
     }
 
     /// The session of the library that is open, whose reads a test answers.
@@ -259,8 +258,6 @@ pub struct FakeLibrary {
     /// How a cast to a receiver ends.
     pub cast_outcome: Result<(), BridgeError>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
-    /// The settings of the session that opened this library last.
-    opened: Mutex<Weak<FakeSettings>>,
     /// The session that opened this library last.
     session: Mutex<Weak<FakeAppHandle>>,
     pub people: Arc<FakePeopleFixtures>,
@@ -449,7 +446,6 @@ impl FakeLibrary {
             receivers: Mutex::default(),
             receiver_owner_decides: false,
             cast_outcome: Ok(()),
-            opened: Mutex::default(),
             session: Mutex::default(),
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
@@ -517,7 +513,6 @@ impl FakeLibrary {
             return Err(error);
         }
         let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
-        *self.opened.lock().unwrap() = Arc::downgrade(&settings);
         let handle = Arc::new(FakeAppHandle {
             importer: crate::FakeImporter::for_settings(settings.clone()),
             desktop: crate::FakeDesktopReads::new(session.clone()),

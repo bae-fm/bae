@@ -29,7 +29,7 @@ fn one_document(library: &mut FakeLibrary) {
 #[gpui::test]
 async fn a_closed_document_gives_the_keys_back(_cx: &mut TestAppContext) {
     let mut app = open(one_document).await;
-    open_release_editor(&mut app, RELEASE);
+    open_release_editor(&mut app);
     app.window.click("release-file-rip.log");
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("document-done").is_some());

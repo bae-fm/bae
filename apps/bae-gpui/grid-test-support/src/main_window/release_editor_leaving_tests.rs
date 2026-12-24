@@ -60,18 +60,10 @@ fn press(app: &mut FakeApp, id: &'static str) {
     app.settle().unwrap();
 }
 
-/// Hands on the answers the fake owes one at a time, each once the app waits.
-fn answer_each(app: &mut FakeApp) {
-    app.window.visual.run_until_parked();
-    while app.host.line.hand_on_next() {
-        app.window.visual.run_until_parked();
-    }
-}
-
 #[gpui::test]
 async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
     let mut app = open(two_pictures).await;
-    open_release_editor(&mut app, RELEASE);
+    open_release_editor(&mut app);
     press(&mut app, "release-editor-cover");
     let back: &'static str = format!("cover-tile:{:?}", key("back")).leak();
     press(&mut app, back);
@@ -88,10 +80,10 @@ async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
 
     // The album leaves the library, which closes its page.
     app.host.opened_library().album_page_reads().answer_head("album-1".into(), None);
-    answer_each(&mut app);
+    line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
     assert!(app.window.visual.debug_bounds("cover-done").is_none());
     line.release("change_cover");
-    answer_each(&mut app);
+    line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
     app.settle().unwrap();
     let work = app.take_work();
     cover_change_fails_after_the_page_closed()

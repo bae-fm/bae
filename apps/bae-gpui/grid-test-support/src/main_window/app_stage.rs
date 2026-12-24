@@ -3,20 +3,22 @@
 
 use std::sync::Arc;
 
-use bae_gpui_app_host::FakeApp;
+use bae_gpui_app_host::{release_gallery::RELEASE, FakeApp};
 use bae_gpui_bae_kit::{
     BridgeAlbumDetailRequest, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCanCreatePlaylist,
     BridgeCountLabel, BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackPauseReason,
     BridgePlaybackValueState, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistListRow,
     BridgeSharing, BridgeStorageSelection,
 };
-use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_current_track, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{open_main_window_menu, WorkBudget};
 use gpui::{px, size, Modifiers, MouseButton, Pixels, Point, Size};
 
-use crate::{album_page::stage::page, grid_fixture::Albums};
+use crate::{
+    album_page::stage::{owe_album_page, page},
+    grid_fixture::Albums,
+};
 
 /// The window's size, which shows the grid, the bar and the side pane beside each other.
 const WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(700.));
@@ -145,10 +147,7 @@ pub(super) fn answer_album_page(
     request: &BridgeAlbumDetailRequest,
     page: &AlbumDetail,
 ) {
-    let reads = app.host.opened_library().album_page_reads();
-    reads.answer_head(request.album_id.clone(), Some(page.head.clone()));
-    reads.answer_release(request.clone(), Some(page.release.clone()));
-    reads.answer_choices_and_tracks(request, Some(page));
+    owe_album_page(&app.host.opened_library(), request, page);
     app.settle().unwrap();
 }
 
@@ -168,9 +167,9 @@ pub(super) fn open_first_album(app: &mut FakeApp, page: &AlbumDetail) {
 }
 
 /// Opens the release editor from the page of the grid's first album, whose release is
-/// `release`, the one the fake library's editor opens on.
-pub(super) fn open_release_editor(app: &mut FakeApp, release: &str) {
-    open_first_album(app, &page(1, &[release], release));
+/// [`RELEASE`], the one the fake library's editor opens on.
+pub(super) fn open_release_editor(app: &mut FakeApp) {
+    open_first_album(app, &page(1, &[RELEASE], RELEASE));
     app.window.click("album-header-options");
     app.settle().unwrap();
     let edit = at(app, "Edit…");

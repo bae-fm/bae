@@ -98,6 +98,18 @@ pub(crate) fn tracks(album: usize, discs: usize, count: usize) -> BridgeAlbumTra
     BridgeAlbumTrackList { track_groups: (1..=discs).map(group).collect(), revealed_place: None }
 }
 
+/// Has the fake owe `page` as the answers of the reads of the album of `request`.
+pub(crate) fn owe_album_page(
+    handle: &FakeAppHandle,
+    request: &BridgeAlbumDetailRequest,
+    page: &AlbumDetail,
+) {
+    let reads = handle.album_page_reads();
+    reads.answer_head(request.album_id.clone(), Some(page.head.clone()));
+    reads.answer_release(request.clone(), Some(page.release.clone()));
+    reads.answer_choices_and_tracks(request, Some(page));
+}
+
 /// What core's reads answer for the page of album `number` showing `shown`, one of its
 /// `releases`, the first of which is primary. The release has four tracks.
 pub(crate) fn page(number: usize, releases: &[&str], shown: &str) -> AlbumDetail {
@@ -370,10 +382,7 @@ impl PageStage {
 
     /// Have the fake owe `page` as the answers of the reads of the album of `request`.
     pub(super) fn owe_album(&self, request: BridgeAlbumDetailRequest, page: &AlbumDetail) {
-        let reads = self.handle.album_page_reads();
-        reads.answer_head(request.album_id.clone(), Some(page.head.clone()));
-        reads.answer_release(request.clone(), Some(page.release.clone()));
-        reads.answer_choices_and_tracks(&request, Some(page));
+        owe_album_page(&self.handle, &request, page);
     }
 
     /// Answer the reads of the open album's page with `page`, but fail the read of its release
