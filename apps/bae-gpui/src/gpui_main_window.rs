@@ -402,7 +402,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
                 window,
                 cx,
             ))
-            .children(self.menu_bar.clone());
+            .children(self.menu_bar.as_ref().map(GpuiMenuBarContainer::cached));
         let layout = GpuiMainWindowLayout {
             state: self.layout.clone(),
             side_pane_open,

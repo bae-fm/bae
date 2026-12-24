@@ -3,9 +3,10 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_app_test_support::{HarnessWindow, WindowStep};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets as budgets;
-use gpui::TestAppContext;
+use gpui::{Modifiers, TestAppContext, WindowAppearance};
 
 use crate::FakeApp;
 
@@ -19,6 +20,22 @@ async fn with_menu_open(title: &'static str) -> FakeApp {
 
 fn press(app: &mut FakeApp, words: &'static str) {
     app.window.visual.update(|window, cx| WindowStep::Press(words).perform(window, cx));
+}
+
+#[gpui::test]
+async fn a_hover_over_a_button_draws_the_menu_bar_no_further(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    let button = app.window.visual.debug_bounds("avatar-button").expect("the button shows");
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+
+    app.interaction(budgets::hover_main_window_button(), |window| {
+        window.visual.simulate_mouse_move(button.center(), None, Modifiers::none());
+    });
+
+    let hover = theme.color(GpuiThemeColor::HOVER).into();
+    assert!(app.window.paints_fill(button, hover), "the hover draws the window");
+    app.finish();
 }
 
 #[gpui::test]

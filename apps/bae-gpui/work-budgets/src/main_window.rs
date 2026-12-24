@@ -308,6 +308,17 @@ pub fn close_settings() -> WorkBudget {
     WorkBudget::discrete("close_settings")
 }
 
+/// The pointer coming over a button of the main window, which draws the window.
+pub fn hover_main_window_button() -> WorkBudget {
+    WorkBudget::discrete("hover_main_window_button")
+        .allow_draws(1, "GPUI draws the button as hovered")
+        .allow_renders(
+            "bae_gpui::menu_bar::GpuiMenuBarContainer",
+            0,
+            "nothing that the menu bar shows changed",
+        )
+}
+
 /// Core deciding that this copy is behind, which closes the library, resets it and opens it.
 pub fn reset_behind_copy() -> WorkBudget {
     WorkBudget::discrete("reset_behind_copy").allow_draws(
