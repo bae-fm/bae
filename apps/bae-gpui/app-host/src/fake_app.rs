@@ -48,6 +48,16 @@ enum DrawnWindow {
     Beside,
 }
 
+/// Tells `window` that it draws its own caption, at `scale`. The headless desktop does not
+/// tell a window that resized itself its new size, and a report of its scale does.
+fn report_desktop(cx: &mut HeadlessAppContext, window: AnyWindowHandle, scale: f32) {
+    cx.simulate_window_decorations_change(
+        window,
+        Decorations::Client { tiling: Tiling::default() },
+    );
+    cx.simulate_window_scale_factor_change(window, scale);
+}
+
 /// The reads and the pictures that the app of `window` has asked for and not been
 /// answered.
 fn unanswered(window: WindowHandle<RootView<FakeBridgeHost>>, cx: &App) -> usize {
@@ -388,11 +398,7 @@ impl FakeApp {
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
-        cx.simulate_window_decorations_change(
-            window.into(),
-            Decorations::Client { tiling: Tiling::default() },
-        );
-        cx.simulate_window_scale_factor_change(window.into(), look.scale);
+        report_desktop(&mut cx, window.into(), look.scale);
         let unanswered = |cx: &App| unanswered(window, cx);
         let mut running = Vec::new();
         let result = (|| {
@@ -620,23 +626,14 @@ impl FakeApp {
         let main = cx.open_window(board.viewport(), root)?;
         let reads = |cx: &App| unanswered(main, cx);
         settling.wait_for_shot(&mut cx, None, reads).map_err(std::io::Error::other)?;
-        // A window draws its own caption, at the board's scale. The headless desktop does not
-        // tell a window that resized itself its new size, and a report of its scale does.
-        let report_desktop = |cx: &mut HeadlessAppContext, window: AnyWindowHandle| {
-            cx.simulate_window_decorations_change(
-                window,
-                Decorations::Client { tiling: Tiling::default() },
-            );
-            cx.simulate_window_scale_factor_change(window, look.scale);
-        };
         // A main window that the picture is of reads the size that the open library gave it.
         if matches!(drawn, DrawnWindow::Main) {
-            report_desktop(&mut cx, main.into());
+            report_desktop(&mut cx, main.into(), look.scale);
         }
         let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
         let (window, counted) = open(&app, &mut cx)?;
         let unanswered = move |cx: &App| reads(cx) + counted(cx);
-        report_desktop(&mut cx, window.into());
+        report_desktop(&mut cx, window.into(), look.scale);
         let result = (|| {
             settling.wait_for_shot(&mut cx, None, &unanswered).map_err(std::io::Error::other)?;
             // A window's first frame asks for the pictures it shows.
@@ -654,7 +651,7 @@ impl FakeApp {
             let drawn = match drawn {
                 DrawnWindow::Main => {
                     // The main window reads the size that its screen after `act` gave it.
-                    report_desktop(&mut cx, main.into());
+                    report_desktop(&mut cx, main.into(), look.scale);
                     settling
                         .wait_for_shot(&mut cx, None, &unanswered)
                         .map_err(std::io::Error::other)?;
