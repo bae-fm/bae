@@ -62,12 +62,6 @@ fn button(settings: &mut Settings, label: &str) -> Point<Pixels> {
     buttons[0].2.center()
 }
 
-/// Clicks the one button that paints `label`, as the pointer does.
-fn press(settings: &mut Settings, label: &str) {
-    let center = button(settings, label);
-    settings.window.visual.simulate_click(center, Modifiers::none());
-}
-
 fn shows(settings: &mut Settings, text: &str) -> bool {
     settings.texts().iter().any(|painted| painted == text)
 }
@@ -218,21 +212,35 @@ async fn retry_reads_the_mcp_status_again(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn retry_sends_the_saved_mcp_settings_again(_cx: &mut TestAppContext) {
     let mut settings = open_automation(failed_to_start()).await;
+    let servers = settings.app.host.libraries[0].servers.clone();
     type_port(&mut settings, "50000");
+    let retry = button(&mut settings, "Retry");
 
-    press(&mut settings, "Retry");
-    settings.app.settle().expect("the retry returns");
+    let budget = WorkBudget::discrete("retry_sends_the_saved_mcp_settings_again").allow_draws(
+        5,
+        "the press, the release, the write's answer, the status and the focus leaving Retry",
+    );
+    let Settings { app, window, .. } = &mut settings;
+    app.counted(budget, |app| {
+        window.visual.simulate_click(retry, Modifiers::none());
+        app.settle().expect("the retry returns");
+        servers.publish_mcp_status(running(ADDRESS));
+    });
 
     assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
+    assert!(shows(&mut settings, ADDRESS));
+    assert!(!shows(&mut settings, "Start failed"));
     settings.finish();
 }
 
 #[gpui::test]
 async fn details_say_why_the_mcp_server_failed_to_start(_cx: &mut TestAppContext) {
     let mut settings = open_automation(failed_to_start()).await;
+    let details = button(&mut settings, "Details");
 
-    press(&mut settings, "Details");
-    settings.app.settle().expect("the alert opens");
+    let budget = WorkBudget::discrete("details_say_why_the_mcp_server_failed_to_start")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.visual.simulate_click(details, Modifiers::none()));
 
     let texts = settings.texts();
     assert!(texts.iter().any(|text| text.contains("Permission\u{a0}denied")), "{texts:?}");
@@ -251,6 +259,22 @@ async fn copying_the_mcp_token_copies_it(_cx: &mut TestAppContext) {
     assert!(shows(&mut settings, "Token copied"));
     let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("fixture-token"));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn rotating_the_mcp_token_copies_the_new_one(_cx: &mut TestAppContext) {
+    let mut settings = open_automation(FakeLibrary::new("library-1")).await;
+
+    let budget = WorkBudget::discrete("rotating_the_mcp_token_copies_the_new_one")
+        .allow_draws(3, "the press, the release and the stored token")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.click("settings-mcp-rotate-token"));
+
+    assert_eq!(asked(&settings, "set_mcp_token"), 1);
+    assert!(shows(&mut settings, "Token rotated and copied"));
+    let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
     settings.finish();
 }
 
@@ -499,6 +523,36 @@ async fn a_half_typed_password_is_not_saved(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn an_emptied_password_field_saves_nothing(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.config_edit = Err(refusal());
+    let mut settings = open_subsonic(library).await;
+    activate(&mut settings);
+    type_into(&mut settings, "settings-subsonic-password", "fixture-password");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the refused save returns");
+    settings.read_aloud();
+    assert!(settings.window.alert_message().is_some());
+    settings.window.screen_reader_click("DefaultButton", "OK");
+    settings.app.settle().expect("the alert closes");
+    assert_eq!(settings.window.alert_message(), None);
+    type_into(&mut settings, "settings-subsonic-password", "");
+    settings.window.shortcut("backspace");
+    settings.app.settle().expect("the field is empty");
+    assert_eq!(focused(&mut settings), "Password");
+
+    let budget = WorkBudget::discrete("an_emptied_password_field_saves_nothing").allow_renders(
+        "SettingsSidebarView",
+        0,
+        "the sidebar shows none of this",
+    );
+    settings.interaction(budget, |window| window.shortcut("tab"));
+
+    assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
+    settings.finish();
+}
+
+#[gpui::test]
 async fn leaving_the_pane_saves_the_typed_username(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
     activate(&mut settings);
@@ -532,45 +586,27 @@ async fn copying_the_address_uses_the_visible_url(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_emptied_password_field_saves_nothing(_cx: &mut TestAppContext) {
-    let mut library = FakeLibrary::new("library-1");
-    library.config_edit = Err(refusal());
-    let mut settings = open_subsonic(library).await;
-    activate(&mut settings);
-    type_into(&mut settings, "settings-subsonic-password", "fixture-password");
-    settings.window.shortcut("enter");
-    settings.app.settle().expect("the refused save returns");
-    settings.read_aloud();
-    assert!(settings.window.alert_message().is_some());
-    settings.window.screen_reader_click("DefaultButton", "OK");
-    settings.app.settle().expect("the alert closes");
-    assert_eq!(settings.window.alert_message(), None);
-    type_into(&mut settings, "settings-subsonic-password", "");
-    settings.window.shortcut("backspace");
-    settings.app.settle().expect("the field is empty");
-    assert_eq!(focused(&mut settings), "Password");
-
-    let budget = WorkBudget::discrete("an_emptied_password_field_saves_nothing").allow_renders(
-        "SettingsSidebarView",
-        0,
-        "the sidebar shows none of this",
-    );
-    settings.interaction(budget, |window| window.shortcut("tab"));
-
-    assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
-    settings.finish();
-}
-
-#[gpui::test]
 async fn retry_sends_the_saved_subsonic_switch_again(_cx: &mut TestAppContext) {
     let causes = vec![BridgeSubsonicNotRunning::Failed { detail: "Permission denied".into() }];
     let mut settings = open_subsonic(subsonic_on(view(not_running(causes), &[]))).await;
     assert!(shows(&mut settings, "Start failed"));
+    let servers = settings.app.host.libraries[0].servers.clone();
+    let retry = button(&mut settings, "Retry");
 
-    press(&mut settings, "Retry");
-    settings.app.settle().expect("the retry returns");
+    let budget = WorkBudget::discrete("retry_sends_the_saved_subsonic_switch_again")
+        .allow_draws(4, "the press, the release, the write's answer and what the server says");
+    let Settings { app, window, .. } = &mut settings;
+    app.counted(budget, |app| {
+        window.visual.simulate_click(retry, Modifiers::none());
+        app.settle().expect("the retry returns");
+        let address = BridgeServedAddress { url: SUBSONIC_ADDRESS.into(), interface: None };
+        let running = BridgeSubsonicStatus::Running { addresses: vec![address] };
+        servers.publish_subsonic(view(running, &[]));
+    });
 
     assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
+    assert!(shows(&mut settings, SUBSONIC_ADDRESS));
+    assert!(!shows(&mut settings, "Start failed"));
     settings.finish();
 }
 
