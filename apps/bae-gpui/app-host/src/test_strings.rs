@@ -4,9 +4,14 @@ use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 
 /// The app's strings in `language`, which fail the test on a message bug.
 pub fn strings_in(language: &str) -> Strings {
+    strings_reporting(language, |message| panic!("{message}"))
+}
+
+/// The app's strings in `language`, which give each message bug to `report`.
+pub fn strings_reporting(language: &str, report: impl Fn(&str) + 'static) -> Strings {
     Strings::new(
         LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
+        MessageBugs::new(report),
     )
 }
 

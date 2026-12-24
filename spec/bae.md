@@ -5475,7 +5475,9 @@ or the preceding day. Older headings show the weekday and date.
 GPUI reads the device's time zone before opening its playback reads and
 refreshes the zone when the app becomes active or the device wakes. Playback
 continues if the device's time zone lookup fails, and History then shows no
-times and words each day heading as its date.
+times and words each day heading as its date. A play whose start time GPUI
+can't word shows *Something went wrong.* in place of its time, cut to the
+time's column.
 When a person changes the History filter, GPUI keeps showing the previous
 plays and filter menu until the new rows and count arrive. GPUI reads the plays
 near the ones on screen. A play that arrives while the person has scrolled past
