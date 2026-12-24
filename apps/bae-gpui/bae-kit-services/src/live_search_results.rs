@@ -52,7 +52,7 @@ impl<Row: 'static> LiveSearchResults<Row> {
         if let Some(list) = &self.list {
             let opening = self.opening.clone();
             list.update(cx, |list, cx| match opening {
-                Some(positions) => list.replace_around(queries, positions, None, cx),
+                Some(positions) => list.replace_around(queries, positions, cx),
                 None => list.replace(queries, cx),
             });
         } else {

@@ -44,7 +44,6 @@ pub struct FakeImportListFixtures {
         BridgeImportListViewChange,
     >,
     pub reveal: FakeAnswers<KeyInView, Option<BridgeImportListReveal>>,
-    pub position: FakeAnswers<KeyInView, Option<u64>>,
     pub identifying: FakeAnswers<BridgeImportListOrder, Option<Vec<u8>>>,
     pub keys: FakeAnswers<BridgeImportListRequest, ImportKeys>,
     pub range: FakeAnswers<(BridgeImportListRequest, Vec<u8>, Vec<u8>), ImportKeys>,
@@ -282,8 +281,7 @@ impl FakeImportList {
         }
     }
 
-    /// The answer the test set, or else where `key`'s release sits in the page the list under
-    /// `request` answers from.
+    /// Where `key`'s release sits in the page the list under `request` answers from.
     fn candidate_position(
         &self,
         request: BridgeImportListRequest,
@@ -291,9 +289,6 @@ impl FakeImportList {
     ) -> ImportAnswer<Option<u64>> {
         let page = self.page(&request);
         let asked = (request, key);
-        if self.fixtures.position.get("candidate_position", &asked).is_ok() {
-            return self.call("candidate_position", &asked, &self.fixtures.position);
-        }
         let (line, arguments) = (self.line.clone(), format!("{asked:?}"));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {

@@ -135,20 +135,18 @@ where
         queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         cx: &mut Context<Self>,
     ) {
-        self.replace_at(queries, 0, None, cx);
+        self.replace_at(queries, 0, cx);
     }
 
-    /// Replace the request and read it from `start`, keeping `anchor`'s row in place, while
-    /// retaining the window it replaces.
+    /// Replace the request and read it from `start`, while retaining the window it replaces.
     pub fn replace_at(
         &mut self,
         queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         start: usize,
-        anchor: Option<ListAnchor<Id>>,
         cx: &mut Context<Self>,
     ) {
         let positions = start..start.saturating_add(self.viewport.len());
-        self.replace_around(queries, positions, anchor, cx);
+        self.replace_around(queries, positions, cx);
     }
 
     /// [`PaginatedList::replace_at`], reading around `positions` whatever the view reported of
@@ -157,11 +155,10 @@ where
         &mut self,
         queries: BridgeListQueries<Row, Extra, Sections, Mark>,
         positions: Range<usize>,
-        anchor: Option<ListAnchor<Id>>,
         cx: &mut Context<Self>,
     ) {
         self.viewport = positions;
-        self.anchor = anchor;
+        self.anchor = None;
         self.queries = queries;
         self.retry(cx);
     }

@@ -467,7 +467,7 @@ impl ImportListSlot {
         let queries = (self.handle.queries)(opening.request.clone());
         self.reading = Some(opening.request.clone());
         self.rows.update(cx, |list, cx| {
-            list.replace_at(queries, opening.place.position, None, cx);
+            list.replace_at(queries, opening.place.position, cx);
             list.wait_for_answers()
         })
     }
