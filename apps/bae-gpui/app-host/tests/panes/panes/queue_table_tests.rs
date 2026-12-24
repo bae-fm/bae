@@ -1,6 +1,8 @@
 //! The queue's table: the Mac's `QueueTableTests`.
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use std::sync::{Arc, Mutex};
+
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry};
 use bae_gpui_work_budgets::queue_input;
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
@@ -169,36 +171,45 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
     queue.finish();
 }
 
-/// The queue whose read of what's playing from failed.
-async fn failed_read() -> QueueWindow {
-    QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
+/// The queue whose read of what's playing from failed, with the tracks that the
+/// reads opened after it answer, once a test gives them.
+async fn failed_read() -> (QueueWindow, Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>) {
+    let again = Arc::<Mutex<Option<Vec<BridgeQueueEntry>>>>::default();
+    let given = again.clone();
+    let queue = QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
         fake.upcoming = Some(Err(BridgeError::Diagnostic {
             category: BridgeErrorCategory::DatabaseBusy,
             detail: "Test read failure".into(),
         }));
+        fake.upcoming_again = given;
     })
-    .await
+    .await;
+    (queue, again)
 }
 
 #[gpui::test]
 async fn retry_reads_what_is_playing_from_again(_cx: &mut TestAppContext) {
-    let mut queue = failed_read().await;
+    let (mut queue, again) = failed_read().await;
     assert!(queue.words().contains(&"Could not read the rest of the queue".into()));
     let reads = queue.window.calls("upcoming_queries").len();
     let at = queue.button("Retry").expect("the failure offers Retry");
+    *again.lock().unwrap() = Some(entries(&["x", "y"]));
     queue.counted(
-        // The count and the rows each answer.
-        queue_input("retry_upcoming", 2),
+        // The count and the rows each answer, and the row that appears under the
+        // pointer takes the hover.
+        queue_input("retry_upcoming", 3),
         |window| window.visual.simulate_click(at, Modifiers::none()),
         |_, _| {},
     );
     assert_eq!(queue.window.calls("upcoming_queries").len(), reads + 1);
+    assert_eq!(queue.titles(), ["Track x", "Track y"]);
+    assert!(!queue.words().contains(&"Could not read the rest of the queue".into()));
     queue.finish();
 }
 
 #[gpui::test]
 async fn details_opens_why_the_read_failed(_cx: &mut TestAppContext) {
-    let mut queue = failed_read().await;
+    let (mut queue, _) = failed_read().await;
     let at = queue.button("Details").expect("the failure offers Details");
     queue.counted(
         queue_input("queue_failure_details", 0),
@@ -224,6 +235,8 @@ async fn tracks_from_elsewhere_go_into_an_empty_queue(_cx: &mut TestAppContext) 
         |store, cx| answer(store, entries(&["x", "y"]), false, false, cx),
     );
     assert_eq!(queue.window.calls("insert_in_queue"), [r#"["x", "y"], 0"#]);
+    assert_eq!(queue.titles(), ["Track x", "Track y"]);
+    assert!(!queue.words().contains(&"No tracks in the queue".into()));
     queue.finish();
 }
 

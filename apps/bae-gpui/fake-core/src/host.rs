@@ -238,6 +238,9 @@ pub struct FakeLibrary {
     pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
     /// What making a playlist answers: the new playlist's id.
     pub playlist_create: Option<Result<String, BridgeError>>,
+    /// The tracks that the upcoming list's reads opened from now on answer in
+    /// place of `upcoming`, once a test gives them.
+    pub upcoming_again: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
     /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
@@ -305,6 +308,7 @@ impl FakeLibrary {
             queue_move: None,
             upcoming: None,
             playlist_create: None,
+            upcoming_again: Arc::default(),
             playlist_write: None,
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,
@@ -502,7 +506,9 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn queue(&self) -> Arc<FakeQueue> {
         let library = &self.settings.library;
         let line = self.settings.line.clone();
-        let upcoming = library.upcoming.clone().map(|rows| upcoming_reads(line.clone(), rows));
+        let again = library.upcoming_again.clone();
+        let upcoming =
+            library.upcoming.clone().map(|rows| upcoming_reads(line.clone(), rows, again));
         Arc::new(FakeQueue {
             line,
             add: library.queue_add.clone(),
@@ -924,9 +930,10 @@ fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
 fn upcoming_reads(
     line: OwedAnswers,
     rows: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    again: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
 ) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
     Box::new(move |shuffled| {
-        let mut rows = rows.clone();
+        let mut rows = again.lock().unwrap().clone().map_or_else(|| rows.clone(), Ok);
         if let (true, Ok(rows)) = (shuffled, &mut rows) {
             rows.reverse();
         }
