@@ -784,15 +784,20 @@ extension GridMotionChecks {
         }
     }
 
+    /// How many pictures of a change showed the panel and its bottom edge.
+    /// macOS can draw no window for 200 ms while a capture of another window
+    /// starts, longer than a closing panel shows, so a change with no picture
+    /// of its panel is no problem: `heldPanelProblems` checks a panel that the
+    /// test holds still.
     private struct PanelCoverage {
         var panels = 0
         var corners = 0
         var skipped: [String] = []
 
-        func report(
+        func attach(
             on frames: [MotionRecording.Frame],
             of change: RecordedChange
-        ) -> [String] {
+        ) {
             let summary =
                 "Of \(frames.count) pictures, the test checked panel bounds in \(panels) and corners in \(corners)."
             let report = ([summary] + skipped).joined(separator: "\n")
@@ -801,17 +806,6 @@ extension GridMotionChecks {
                 named:
                     "Panel checks \(panels), corner checks \(corners) at \(change.input).txt"
             )
-            if panels == 0 {
-                return [
-                    "the test found no panel in \(frames.count) pictures"
-                ]
-            }
-            if corners == 0 {
-                return [
-                    "the test found the panel but could not see its bottom edge"
-                ]
-            }
-            return []
         }
     }
 
@@ -884,7 +878,33 @@ extension GridMotionChecks {
             }
             return (match.index, problems)
         }
-        return found + coverage.report(on: frames, of: change)
+        coverage.attach(on: frames, of: change)
+        return found
+    }
+
+    /// What the picture `frame` shows wrong of the detail's panel while the
+    /// test holds the window's motion at `sample`: no panel at the top of
+    /// `slot`, where it stood at rest, a panel that ends off the sample's
+    /// slot or over the cards, or a square corner.
+    static func heldPanelProblems(
+        _ frame: MotionRecording.Frame,
+        at sample: MotionRecording.Sample,
+        slot: CGRect
+    ) throws -> [String] {
+        let pixels = try frame.pixels()
+        guard let drawn = sample.detail else {
+            return ["the grid draws no detail"]
+        }
+        guard let panel = Panel(in: pixels, slot: slot) else {
+            return ["the picture shows no panel at row \(Int(slot.minY))"]
+        }
+        // The row after the last fill row is the panel's border.
+        let end = Double(panel.bottom + 2)
+        guard abs(end - drawn.maxY) <= 2 else {
+            return ["the panel ends at row \(end), not at \(drawn.maxY)"]
+        }
+        return panel.panelEnds(in: sample, slot: drawn)
+            + panel.panelCorners(in: pixels, slot: slot)
     }
 
     /// The opacity at which `colour` is drawn over `page` to give `seen`:

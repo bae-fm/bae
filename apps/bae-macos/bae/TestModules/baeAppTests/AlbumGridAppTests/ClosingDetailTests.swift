@@ -1,5 +1,4 @@
 import FakeCore
-import QuartzCore
 import Testing
 
 @testable import ShotsHarness
@@ -26,7 +25,7 @@ struct ClosingDetailTests {
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
 
-            try await Self.holdingMotion(in: run) {
+            try await run.holdingMotion { _ in
                 try await run.click(card: title)
 
                 try await Self.untilTurnedOff(buttons, in: run)
@@ -42,7 +41,7 @@ struct ClosingDetailTests {
             _ = try await run.click(card: title, then: .open)
             let buttons = try Self.detailButtons(in: run)
 
-            try await Self.holdingMotion(in: run) {
+            try await run.holdingMotion { _ in
                 try await run.click(card: title)
                 try await Self.untilTurnedOff(buttons, in: run)
 
@@ -84,23 +83,6 @@ struct ClosingDetailTests {
         let names: Set = ["Close", "Play", "Details"]
         return run.processElements(of: .button)
             .filter { $0.names.contains(where: names.contains) }
-    }
-
-    /// Stops the clock of the window's layers while `body` runs, so that a
-    /// motion that starts then does not end: a closing detail stays on
-    /// screen for as long as the test reads it.
-    private static func holdingMotion(
-        in run: GridWindow,
-        _ body: () async throws -> Void
-    ) async throws {
-        let layer = try #require(run.window.contentView?.layer)
-        layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
-        layer.speed = 0
-        defer {
-            layer.speed = 1
-            layer.timeOffset = 0
-        }
-        try await body()
     }
 
     /// Returns once every button of `buttons` is turned off while its detail
