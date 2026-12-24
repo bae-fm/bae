@@ -178,7 +178,6 @@ fn folder_line(
     let refresh = GpuiMenuItem::new(refresh_words.into_owned(), move |window, cx| {
         (refresh.on_refresh_folder)(scanned.clone(), window, cx)
     })
-    .id("refresh")
     .enabled(!refreshing);
     let (reveal, path) = (actions.clone(), folder.folder.path.clone());
     let reveal = GpuiMenuItem::new(
