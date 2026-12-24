@@ -126,9 +126,9 @@ final class AlbumGridViewport {
         applyPending = true
     }
 
-    /// Tells the grid that an animated change of `kind` begins, before the
-    /// change reaches its rows.
-    var beginMotion: (AlbumGridMotion.Kind) -> Void = { _ in }
+    /// Tells the grid that an animated change begins, before the change
+    /// reaches its rows, and whether the side pane's toggle began it.
+    var beginMotion: (_ sidePaneMoved: Bool) -> Void = { _ in }
     /// Asks the scroll view for a layout pass.
     var requestLayout: () -> Void = {}
     /// Makes the scroll view take the keys, so that Esc works right after a
@@ -207,12 +207,14 @@ final class AlbumGridViewport {
     /// lays its rows out at `metrics`, so that this layout pass and the grid's
     /// slots agree. An anchor on a placeholder takes its album once the row
     /// has loaded, and an anchor on `albumPlace`'s card moves to where core
-    /// places that card. Until the grid has measured what its rows stand by,
-    /// it lays out none.
+    /// places that card. With `before`, what the grid drew before a change,
+    /// the pass also says how the change moves. Until the grid has measured
+    /// what its rows stand by, it lays out none.
     func lay(
         _ names: AlbumGridNames,
         at metrics: BridgeAlbumGridMetrics,
-        albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
+        albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)?,
+        before: BridgeAlbumGridBefore?
     ) {
         let laid = drawn
         var changed = false
@@ -233,7 +235,8 @@ final class AlbumGridViewport {
                 state: BridgeAlbumGridState(
                     anchor: coreAnchor(names),
                     offset: state.offset
-                )
+                ),
+                before: before
             )
             let drawn = AlbumGridDrawn(
                 metrics: metrics,
@@ -496,13 +499,12 @@ extension AlbumGridViewport {
         requestLayout()
     }
 
-    /// Runs `change` as an animated change of `kind`. The grid starts the
+    /// Runs `change` as an animated change. The grid starts the
     /// animation in the first layout pass whose rows differ from the rows
     /// before `change`, once the change has reached the grid; `armed` says
     /// the change has reached it already. The pass sets the scroll offset
     /// where the change ends.
     func animated(
-        _ kind: AlbumGridMotion.Kind,
         armed: Bool = false,
         _ change: () -> Void
     ) {
@@ -510,14 +512,14 @@ extension AlbumGridViewport {
             applied(change)
             return
         }
-        startMotion(kind, armed: armed, change)
+        startMotion(sidePane: false, armed: armed, change)
         requestLayout()
     }
 
     /// Keeps the top slot in place while the current pass opens a detail.
     func detailOpensDuringLayout() {
         if animatesChanges, !reducesMotion {
-            startMotion(.own, armed: true) {}
+            startMotion(sidePane: false, armed: true) {}
         }
         else {
             applyDuringLayout {}
@@ -528,23 +530,23 @@ extension AlbumGridViewport {
     /// pass found, which has reached the grid: a window resize or the side
     /// pane brings it, with no SwiftUI update whose transaction could turn
     /// animations off.
-    func widthMoves(_ kind: AlbumGridMotion.Kind) {
+    func widthMoves(sidePane: Bool) {
         guard !reducesMotion else {
             applied {}
             return
         }
-        startMotion(kind, armed: true) {}
+        startMotion(sidePane: sidePane, armed: true) {}
         requestLayout()
     }
 
     private func startMotion(
-        _ kind: AlbumGridMotion.Kind,
+        sidePane: Bool,
         armed: Bool,
         _ change: () -> Void
     ) {
         keepTopSlot()
         changing = true
-        beginMotion(kind)
+        beginMotion(sidePane)
         change()
         if armed {
             armMotion()
@@ -950,6 +952,6 @@ extension AlbumGridViewport {
             anchorTopSlot()
             onAnchor()
         }
-        widthMoves(.pane)
+        widthMoves(sidePane: true)
     }
 }

@@ -19,6 +19,8 @@ struct AlbumGridModel {
     let grouping: AlbumGridGrouping
     let columns: UInt32
     let list: BridgeAlbumGridList
+    /// What `list` was made from: its count and its groups.
+    let listed: BridgeAlbumGridListed
     /// The group of each section, by its id.
     private let groupOfSection: [String: Int]
 
@@ -30,7 +32,6 @@ struct AlbumGridModel {
         self.totalCount = totalCount
         self.grouping = grouping
         self.columns = metrics.columns
-        let listed: BridgeAlbumGridListed
         var groups: [String: Int] = [:]
         switch grouping {
         case .flat(let everyCardShowsArtistLine):

@@ -19,6 +19,7 @@ mod frame;
 pub mod frame_checks;
 mod laid;
 mod layout;
+mod motion;
 mod pass;
 mod rect;
 mod spring;
@@ -33,6 +34,8 @@ mod detail_place_tests;
 mod frame_checks_tests;
 #[cfg(test)]
 mod layout_tests;
+#[cfg(test)]
+mod motion_tests;
 #[cfg(test)]
 mod pass_tests;
 
@@ -59,9 +62,14 @@ pub use layout::{
     BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow,
     BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,
 };
+pub use motion::{
+    BridgeAlbumGridBefore, BridgeAlbumGridLeaving, BridgeAlbumGridMotion, BridgeAlbumGridPose,
+};
 pub use pass::{
     BridgeAlbumGridMeasures, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridState,
     BridgeAlbumGridStateAnchor,
 };
 pub use rect::BridgeAlbumGridRect;
-pub use spring::BridgeAlbumGridSpring;
+pub use spring::{
+    bridge_album_grid_spring_shape, BridgeAlbumGridSpring, BridgeAlbumGridSpringShape,
+};

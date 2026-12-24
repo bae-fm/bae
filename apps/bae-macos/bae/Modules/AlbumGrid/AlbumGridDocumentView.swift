@@ -177,6 +177,8 @@ final class AlbumGridDocumentView: NSView {
     var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
+    /// The list the last pass laid out.
+    private var laidList: ObjectIdentifier?
     /// The animated changes whose springs run, oldest first.
     var springs: [AlbumGridSpringMotion] = []
     var nextSpringId = 0
@@ -311,20 +313,7 @@ extension AlbumGridDocumentView {
             to: metrics,
             in: viewport
         )
-        let model = input.model(metrics)
-        let detail = prepareDetail(
-            in: model,
-            at: metrics.rowWidth,
-            input: input,
-            viewport: viewport
-        )
-        viewport.lay(
-            AlbumGridNames(model: model, idAt: input.idAt, detail: detail),
-            at: metrics,
-            albumPlace: keepsDrawnInput ? nil : input.albumPlace()
-        )
-
-        beginPendingMotion(viewport: viewport)
+        layRows(of: input, at: metrics, in: viewport)
         // Where the heading and the scroll view stand before a change of
         // the grid's own moves them.
         let edges =
@@ -342,10 +331,6 @@ extension AlbumGridDocumentView {
                 return place
             },
             placeSlots: { drawn in
-                if let drawn, let old = start?.old {
-                    start?.scrolled = drawn.pass.anchored.offset - old.offset
-                    start?.ends = ends(of: drawn, near: drawn.pass.built)
-                }
                 place(
                     drawn.map { $0.named($0.pass.cells) } ?? [],
                     metrics: metrics,
@@ -359,18 +344,53 @@ extension AlbumGridDocumentView {
         #endif
     }
 
+    /// Lays the rows of `input` at `metrics`, with the open album's detail
+    /// measured for them, and starts the animated change that waits for them.
+    private func layRows(
+        of input: AlbumGridInput,
+        at metrics: BridgeAlbumGridMetrics,
+        in viewport: AlbumGridViewport
+    ) {
+        let model = input.model(metrics)
+        let detail = prepareDetail(
+            in: model,
+            at: metrics.rowWidth,
+            input: input,
+            viewport: viewport
+        )
+        let names = AlbumGridNames(
+            model: model,
+            idAt: input.idAt,
+            detail: detail
+        )
+        let list = ObjectIdentifier(input.list)
+        viewport.lay(
+            names,
+            at: metrics,
+            albumPlace: keepsDrawnInput ? nil : input.albumPlace(),
+            before: pending.flatMap {
+                $0.armed ? $0.before(names, of: list) : nil
+            }
+        )
+        laidList = list
+        beginPendingMotion(viewport: viewport)
+    }
+
     /// Starts the animated change that waits for its rows, once they have
-    /// arrived, or ends it when they moved nothing.
+    /// arrived, or ends it when core moves nothing for it.
     private func beginPendingMotion(viewport: AlbumGridViewport) {
         guard let pending, pending.armed else { return }
         self.pending = nil
         viewport.motionStarted()
-        guard let drawn = viewport.drawn,
-            !AlbumGridDrawn.sameRows(pending.drawn, drawn)
-                || pending.drawn?.metrics.leadingInset
-                    != drawn.metrics.leadingInset
+        // Core moves a grid only from rows it drew.
+        guard let drawn = pending.drawn,
+            let motion = viewport.drawn?.pass.motion
         else { return }
-        start = AlbumGridSpringStart(old: pending)
+        start = AlbumGridSpringStart(
+            old: pending,
+            drawn: drawn,
+            motion: motion
+        )
     }
 
     /// The card whose detail the rows have: the open album's once the rows
@@ -548,13 +568,14 @@ extension AlbumGridDocumentView {
 }
 
 extension AlbumGridDocumentView {
-    /// An animated change of `kind` begins: the slots as they stand are
-    /// where it starts from.
-    func beginMotion(_ kind: AlbumGridMotion.Kind) {
+    /// An animated change begins: the slots as they stand are where it
+    /// starts from. `sidePaneMoved` says the side pane's toggle began it.
+    func beginMotion(sidePaneMoved: Bool) {
         guard pending == nil, let viewport else { return }
         pending = AlbumGridPendingMotion(
-            kind: kind,
+            sidePaneMoved: sidePaneMoved,
             drawn: viewport.drawn,
+            list: laidList,
             offset: viewport.state.offset,
             shownSpan: viewport.state
                 .offset...(viewport.state.offset
@@ -723,7 +744,7 @@ extension AlbumGridDocumentView {
             viewport.paneMoves()
         }
         else if old.columns != metrics.columns {
-            viewport.widthMoves(.own)
+            viewport.widthMoves(sidePane: false)
         }
     }
 }

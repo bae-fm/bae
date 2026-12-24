@@ -1,0 +1,163 @@
+//! What a change of layout moves on a spring: where each cell the pass builds
+//! starts, and where the cells that leave the view go.
+
+use std::{collections::HashSet, sync::Arc};
+
+use crate::{
+    BridgeAlbumGridCell, BridgeAlbumGridChange, BridgeAlbumGridLaid, BridgeAlbumGridPlacedCell,
+    BridgeAlbumGridRect, BridgeAlbumGridSpan, BridgeAlbumGridSpring,
+};
+
+/// A cell's frame and opacity at one end of a motion.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumGridPose {
+    pub frame: BridgeAlbumGridRect,
+    pub opacity: f64,
+}
+
+impl BridgeAlbumGridPose {
+    fn shown(frame: BridgeAlbumGridRect) -> Self {
+        Self { frame, opacity: 1. }
+    }
+
+    /// A detail that is closed where `frame` starts.
+    fn closed(frame: BridgeAlbumGridRect, opacity: f64) -> Self {
+        Self { frame: BridgeAlbumGridRect { height: 0., ..frame }, opacity }
+    }
+}
+
+/// What an app drew before a change, and what only the app knows of the
+/// change: which album shows where.
+#[derive(uniffi::Record)]
+pub struct BridgeAlbumGridBefore {
+    /// The grid as it was laid out.
+    pub laid: Arc<BridgeAlbumGridLaid>,
+    /// The scroll offset then.
+    pub offset: f64,
+    /// The span of those rows that the view showed.
+    pub shown: BridgeAlbumGridSpan,
+    pub change: BridgeAlbumGridChange,
+    pub side_pane_moved: bool,
+    /// A detail has opened or closed, or shows another album.
+    pub detail_switched: bool,
+    /// Where the slot that now takes the open detail stood in those rows, none
+    /// when that slot did not stand.
+    pub detail_stood: Option<BridgeAlbumGridRect>,
+    /// The position the list now has for the card that the detail of those
+    /// rows stood under, none when the list lost that card.
+    pub card_above_detail: Option<u64>,
+}
+
+/// A change the grid moves through on a spring.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumGridMotion {
+    pub spring: BridgeAlbumGridSpring,
+    /// How far the change moves the scroll offset. A place of the drawn rows
+    /// moves as far to stay where the screen showed it.
+    pub scrolled: f64,
+    /// Where the cells that the drawn view showed go, when the pass builds
+    /// them no more, and where a drawn detail that the change takes away
+    /// closes.
+    pub leaving: Vec<BridgeAlbumGridLeaving>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumGridLeaving {
+    /// The cell as the drawn rows name it.
+    pub cell: BridgeAlbumGridCell,
+    pub from: BridgeAlbumGridPose,
+    pub to: BridgeAlbumGridPose,
+}
+
+impl BridgeAlbumGridBefore {
+    /// The motion from the drawn grid to `after`, which stands at `offset` and
+    /// builds `cells`, with where each of those cells starts put on it; none
+    /// when the change shows at once.
+    pub(crate) fn motion(
+        &self,
+        after: &BridgeAlbumGridLaid,
+        offset: f64,
+        cells: &mut [BridgeAlbumGridPlacedCell],
+    ) -> Option<BridgeAlbumGridMotion> {
+        let spring = BridgeAlbumGridSpring::for_change(
+            &self.laid.rows,
+            &after.rows,
+            self.change,
+            self.side_pane_moved,
+            self.detail_switched,
+        )?;
+        let scrolled = offset - self.offset;
+        let moved =
+            |frame: BridgeAlbumGridRect| BridgeAlbumGridRect { top: frame.top + scrolled, ..frame };
+        for placed in cells.iter_mut() {
+            placed.from = match placed.cell {
+                BridgeAlbumGridCell::Detail { .. } => Some(match self.detail_stood.map(moved) {
+                    Some(stood) if stood.height >= 1. => BridgeAlbumGridPose::shown(stood),
+                    // A detail that stood at no height, as one still closing
+                    // does, or that did not stand, opens at the top it ends
+                    // at, and fades in when it is new.
+                    stood => BridgeAlbumGridPose::closed(
+                        placed.frame,
+                        if stood.is_some() { 1. } else { 0. },
+                    ),
+                }),
+                BridgeAlbumGridCell::Card { .. } | BridgeAlbumGridCell::Heading { .. } => {
+                    self.laid.frame(placed.cell).map(moved).map(BridgeAlbumGridPose::shown)
+                }
+            };
+        }
+        let built: HashSet<_> = cells.iter().map(|placed| placed.cell).collect();
+        // The open detail stays the same one through a change that switches no
+        // detail, whatever position its card has.
+        let detail_stays = !self.detail_switched && after.rows.detail_index().is_some();
+        let detail_built =
+            built.iter().any(|cell| matches!(cell, BridgeAlbumGridCell::Detail { .. }));
+        let leaving = self
+            .laid
+            .cells(self.shown)
+            .into_iter()
+            .filter_map(|drawn| {
+                let from = moved(drawn.frame);
+                let to = match drawn.cell {
+                    BridgeAlbumGridCell::Detail { .. } if detail_stays => {
+                        if detail_built {
+                            return None;
+                        }
+                        BridgeAlbumGridPose::shown(after.frame(drawn.cell)?)
+                    }
+                    BridgeAlbumGridCell::Detail { .. } => {
+                        // The detail closes under its card's row, which may
+                        // move, and else where it stood.
+                        let top = self.row_move(after).map_or(from.top, |by| drawn.frame.top + by);
+                        BridgeAlbumGridPose::closed(BridgeAlbumGridRect { top, ..drawn.frame }, 0.)
+                    }
+                    BridgeAlbumGridCell::Card { .. } | BridgeAlbumGridCell::Heading { .. } => {
+                        // A place names the same album or artist only while
+                        // the list is unchanged. Albums that come or go move
+                        // to their places at once.
+                        if self.change != BridgeAlbumGridChange::Same || built.contains(&drawn.cell)
+                        {
+                            return None;
+                        }
+                        BridgeAlbumGridPose::shown(after.frame(drawn.cell)?)
+                    }
+                };
+                Some(BridgeAlbumGridLeaving {
+                    cell: drawn.cell,
+                    from: BridgeAlbumGridPose::shown(from),
+                    to,
+                })
+            })
+            .collect();
+        Some(BridgeAlbumGridMotion { spring, scrolled, leaving })
+    }
+
+    /// How far the change moves the row that the drawn detail stood under; none
+    /// when the list or `after`'s rows lost the card.
+    fn row_move(&self, after: &BridgeAlbumGridLaid) -> Option<f64> {
+        let card = |position| BridgeAlbumGridCell::Card { position };
+        let was = self.laid.frame(card(self.laid.card_above_detail()?))?;
+        let now = after.frame(card(self.card_above_detail?))?;
+        Some(now.top - was.top)
+    }
+}

@@ -58,7 +58,7 @@ fn twenty_rows(
     area: BridgeAlbumGridArea,
     state: BridgeAlbumGridState,
 ) -> BridgeAlbumGridPass {
-    flat(80).pass(measures(detail, area), state)
+    flat(80).pass(measures(detail, area), state, None)
 }
 
 fn card(position: u64) -> BridgeAlbumGridCell {
@@ -153,7 +153,7 @@ fn a_grid_at_its_top_builds_from_the_step_above_it() {
 
 #[test]
 fn the_cells_of_a_pass_stand_in_their_columns_and_across_their_rows() {
-    let pass = flat(6).pass(measures(Some((1, 300.)), AREA), at_rest(0.));
+    let pass = flat(6).pass(measures(Some((1, 300.)), AREA), at_rest(0.), None);
     let cells: Vec<_> = pass.cells.iter().map(|placed| placed.cell).collect();
     let detail = BridgeAlbumGridCell::Detail { position: 1 };
     assert_eq!(cells, [card(0), card(1), card(2), card(3), detail, card(4), card(5)]);
@@ -188,7 +188,7 @@ fn the_pinned_heading_is_the_last_above_the_offset() {
     let metrics = BridgeAlbumGridMetrics::new(1000., false);
     let groups = vec![group(0, vec![true; 2]), group(2, vec![true; 3])];
     let list = BridgeAlbumGridList::new(BridgeAlbumGridListed::Grouped { groups }, metrics);
-    let pass = list.pass(measures(None, AREA), at_rest(0.));
+    let pass = list.pass(measures(None, AREA), at_rest(0.), None);
     let second = 50. + 32. + PITCH;
     assert_eq!(pass.laid.pinned(0.), None);
     assert_eq!(
@@ -208,7 +208,7 @@ fn a_cell_names_the_section_it_stands_in() {
     let list = BridgeAlbumGridList::new(BridgeAlbumGridListed::Grouped { groups }, metrics);
     assert_eq!(list.section_of(2), Some(1));
     assert_eq!(list.section_of(3), None);
-    let pass = list.pass(measures(Some((1, 300.)), AREA), at_rest(0.));
+    let pass = list.pass(measures(Some((1, 300.)), AREA), at_rest(0.), None);
     let sections: Vec<_> = pass.cells.iter().map(|placed| placed.section).collect();
     // The first artist's heading, two cards and the open detail, then the
     // second artist's heading and card.

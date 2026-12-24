@@ -95,7 +95,7 @@ struct AlbumGridLongListTests {
             heading: 80,
             details: ["a\(open)": 400]
         )
-        viewport.lay(names, at: metrics, albumPlace: nil)
+        viewport.lay(names, at: metrics, albumPlace: nil, before: nil)
         let card = AlbumGridSlot.position(
             open,
             sectionId: names.sectionId(at: open)
@@ -103,7 +103,7 @@ struct AlbumGridLongListTests {
         viewport.scrolled(to: try #require(viewport.offset(of: card)))
         reads.count = 0
 
-        viewport.lay(names, at: metrics, albumPlace: nil)
+        viewport.lay(names, at: metrics, albumPlace: nil, before: nil)
         let drawn = try #require(viewport.drawn)
         let slots = drawn.named(drawn.pass.cells)
 

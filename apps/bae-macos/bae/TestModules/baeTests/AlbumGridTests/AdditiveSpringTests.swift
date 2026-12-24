@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import QuartzCore
 import SwiftUI
 import Testing
@@ -13,7 +14,7 @@ struct AdditiveSpringTests {
     @Test(
         "a layer's spring stands where the SwiftUI spring is at each time",
         arguments: [
-            AlbumGridMotion.Kind.detailSpring,
+            BridgeAlbumGridSpring.grid.spring,
             SidePaneSpring.spring,
         ]
     )

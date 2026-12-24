@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import QuartzCore
 import Testing
 
@@ -136,7 +137,7 @@ struct AlbumGridColumnChangeTests {
             spring.map {
                 (0.15...0.85)
                     .contains(
-                        AlbumGridMotion.Kind.detailSpring.value(
+                        BridgeAlbumGridSpring.grid.spring.value(
                             target: 1.0,
                             time: sample.time - $0.start
                         )
@@ -184,7 +185,7 @@ struct AlbumGridColumnChangeTests {
         guard
             let rest = passes[(last + 1)...].first(where: { !$0.motion })
         else { return ["the motion came to no rest"] }
-        let settles = AlbumGridMotion.Kind.detailSpring.settlingDuration
+        let settles = BridgeAlbumGridSpring.grid.spring.settlingDuration
         let ran = rest.time - spring.start
         return ran >= settles - 0.05
             ? []
@@ -254,7 +255,7 @@ struct AlbumGridColumnChangeTests {
     /// The largest share of its way that the column change's spring has
     /// still to go at any time in the last `gap` seconds before it settles.
     private static func remainder(within gap: Double) -> Double {
-        let spring = AlbumGridMotion.Kind.detailSpring
+        let spring = BridgeAlbumGridSpring.grid.spring
         let settles = spring.settlingDuration
         return stride(from: max(0, settles - gap), through: settles, by: 0.001)
             .map { abs(1 - spring.value(target: 1.0, time: $0)) }

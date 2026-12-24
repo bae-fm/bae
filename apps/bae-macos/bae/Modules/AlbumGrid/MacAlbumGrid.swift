@@ -423,7 +423,7 @@ extension MacAlbumGrid {
             // same spring as one closed by a click on its card.
             if !viewport.animating {
                 keepOpenCardInPlace()
-                viewport.animated(.own, armed: true) {}
+                viewport.animated(armed: true) {}
             }
             held.closeDetail()
         }
@@ -804,7 +804,7 @@ extension MacAlbumGrid {
             detail.albumId == albumId,
             let laid = viewport.heights.details[detail.key], height != laid
         else { return }
-        viewport.animated(.own, armed: true) {
+        viewport.animated(armed: true) {
             viewport.heights.details[detail.key] = height
         }
     }
@@ -960,7 +960,7 @@ extension MacAlbumGrid {
             followAnchor()
             openedCard = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
             if isOpen(albumId, in: sectionId) {
-                viewport.animated(.own) { uiStore.closeAlbumDetail() }
+                viewport.animated { uiStore.closeAlbumDetail() }
             }
             else {
                 uiStore.selectAlbum(albumId)

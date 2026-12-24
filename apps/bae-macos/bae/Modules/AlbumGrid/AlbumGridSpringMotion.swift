@@ -35,7 +35,8 @@ struct AlbumGridSpringMotion {
     /// Where `slot` stood in the old rows, in the document as the change
     /// left it; nil when the old rows held no such slot.
     func place(of slot: AlbumGridPlacedCell) -> CGRect? {
-        old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
+        old.place(of: slot.id, showing: slot.cell)
+            .map { $0.offsetBy(dx: 0, dy: scrolled) }
     }
 }
 
@@ -92,20 +93,4 @@ struct AlbumGridLayerMove {
     let layer: CALayer
     let keyPath: String
     let offset: AdditiveOffset
-}
-
-extension AlbumGridPendingMotion {
-    /// Where `slot` stood in the document before the change: where the slot
-    /// the grid had built stood, else where the old rows put it, off screen
-    /// or not; nil when the old rows hold no such slot.
-    func place(of slot: AlbumGridPlacedCell) -> CGRect? {
-        if let shown = shown[slot.id] { return shown }
-        guard let drawn, let place = drawn.names.place(showing: slot.cell),
-            // The old rows hold the card at the place of its list position,
-            // and only when the same album stood there.
-            slot.cell.isDetail
-                || drawn.names.id(of: drawn.names.cell(place)) == slot.id
-        else { return nil }
-        return drawn.frame(of: place)?.inDocument
-    }
 }

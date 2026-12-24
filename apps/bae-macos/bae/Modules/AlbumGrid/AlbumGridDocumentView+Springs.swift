@@ -7,63 +7,61 @@ import os.log
 
 let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
 
-/// The change that a layout pass starts: where the slots stood, and the
-/// springs the pass adds as it places each slot where the change ends.
+/// The change that a layout pass starts: where the slots stood, the motion
+/// core gives it, and the springs the pass adds as it places each slot where
+/// the change ends.
 struct AlbumGridSpringStart {
     let old: AlbumGridPendingMotion
-    /// How far the pass moves the scroll offset.
-    var scrolled: CGFloat = 0
-    /// Where the new rows put each slot near the span the grid builds,
-    /// which a slot that leaves the view moves to.
-    var ends: [AlbumGridCell.Identity: CGRect] = [:]
+    /// The rows `old` had drawn, which the motion starts from.
+    let drawn: AlbumGridDrawn
+    let motion: BridgeAlbumGridMotion
+    /// Where each slot of the old rows that the change takes out of them
+    /// goes, by its name.
+    let leaves: [AlbumGridCell.Identity: BridgeAlbumGridLeaving]
     var moves: [AlbumGridLayerMove] = []
     var leaving: Set<AlbumGridCell.Identity> = []
 
-    /// Where `slot` stood when the change began, in the document as the
-    /// pass leaves it; nil when the old rows held no such slot.
-    func place(of slot: AlbumGridPlacedCell) -> CGRect? {
-        old.place(of: slot).map { $0.offsetBy(dx: 0, dy: scrolled) }
-    }
-
-    /// How far the change moves the row that the detail of the album
-    /// `albumId` stood under: its last card, from where it stood to where the
-    /// new rows put it; nil when the old rows had no such detail, or the new
-    /// rows put the card out of reach.
-    func moveOfRow(aboveDetailOf albumId: String) -> CGFloat? {
-        guard let drawn = old.drawn, drawn.names.detail?.albumId == albumId,
-            let card = drawn.laid.cardAboveDetail(),
-            let now = ends[
-                drawn.names.id(
-                    of: drawn.names.cell(.card(position: card))
-                )
-            ],
-            let was = drawn.frame(of: .card(position: card))
-        else { return nil }
-        return now.minY - was.inDocument.minY - scrolled
-    }
-}
-
-extension AlbumGridDocumentView {
-    /// Where `drawn` puts each slot near the span the grid builds, `span`,
-    /// in the document.
-    func ends(of drawn: AlbumGridDrawn, near span: BridgeAlbumGridSpan)
-        -> [AlbumGridCell.Identity: CGRect]
-    {
-        let reach = span.bottom - span.top
-        let near = drawn.named(
-            drawn.laid.cells(
-                span: BridgeAlbumGridSpan(
-                    top: span.top - reach,
-                    bottom: span.bottom + reach
-                )
-            )
-        )
-        return Dictionary(
-            near.map { ($0.id, $0.frame.inDocument) },
+    init(
+        old: AlbumGridPendingMotion,
+        drawn: AlbumGridDrawn,
+        motion: BridgeAlbumGridMotion
+    ) {
+        self.old = old
+        self.drawn = drawn
+        self.motion = motion
+        leaves = Dictionary(
+            motion.leaving.map {
+                (drawn.names.id(of: drawn.names.cell($0.cell)), $0)
+            },
             uniquingKeysWith: { first, _ in first }
         )
     }
 
+    /// How far the pass moves the scroll offset.
+    var scrolled: CGFloat { motion.scrolled }
+
+    /// Where `slot` starts the motion, and how opaque it is then; nil for a
+    /// slot that stands where the new rows put it, such as an album that is
+    /// new to the list.
+    func start(of slot: AlbumGridPlacedCell)
+        -> (frame: CGRect, opacity: CGFloat)?
+    {
+        if slot.id.isDetail { return slot.from?.inDocument }
+        // A slot that stood moves from where it stood, whichever place of the
+        // rows it had.
+        if let shown = old.shown[slot.id] {
+            return (shown.offsetBy(dx: 0, dy: scrolled), 1)
+        }
+        // Core starts a card or a heading where the old rows had its place,
+        // which is this slot's when the same album or artist stood there.
+        guard let from = slot.from,
+            drawn.names.id(of: drawn.names.cell(slot.place)) == slot.id
+        else { return nil }
+        return from.inDocument
+    }
+}
+
+extension AlbumGridDocumentView {
     /// The layers that move with `slot`'s view: the card's own layer and
     /// the layers it lays out from its width, or a hosted slot's layer.
     private func movingLayers(of slot: AlbumGridBuiltSlot) -> [CALayer] {
@@ -130,11 +128,7 @@ extension AlbumGridDocumentView {
         isNew: Bool
     ) {
         if var start {
-            if let from = AlbumGridMotion.start(
-                of: slot.id,
-                before: start.place(of: slot),
-                to: to
-            ) {
+            if let from = start.start(of: slot) {
                 start.moves += springMoves(
                     of: built,
                     id: slot.id,
@@ -170,9 +164,9 @@ extension AlbumGridDocumentView {
     }
 
     /// Whether the slot `id`, which the rows of this pass do not build,
-    /// stays: it stood in view when the change this pass starts began, and
-    /// it moves out of the view on the spring, or it leaves the view on the
-    /// springs of a motion that still runs.
+    /// stays: the change this pass starts moves it out of the view or closes
+    /// it on the spring, or it leaves the view on the springs of a motion
+    /// that still runs.
     func keepsLeaving(_ slot: AlbumGridBuiltSlot, id: AlbumGridCell.Identity)
         -> Bool
     {
@@ -180,42 +174,18 @@ extension AlbumGridDocumentView {
             return true
         }
         guard var start else { return false }
-        guard let before = start.old.shown[id],
-            before.maxY > start.old.shownSpan.lowerBound,
-            before.minY < start.old.shownSpan.upperBound
-        else {
+        guard let leaves = start.leaves[id] else {
             albumGridMotionLogger.debug(
-                "\(String(describing: id)) leaves at once: it stood at \(String(describing: start.old.shown[id])), out of the shown \(String(describing: start.old.shownSpan))"
+                "\(String(describing: id)) leaves at once"
             )
             return false
         }
-        let from = before.offsetBy(dx: 0, dy: start.scrolled)
-        let end: (frame: CGRect, opacity: CGFloat)
-        if let place = start.ends[id] {
-            end = (place, 1)
-        }
-        else if case .detail(let albumId) = id {
-            // A detail that closes closes where it stood, under the row it
-            // opened under, which may move.
-            end = (
-                AlbumGridMotion.collapsed(from)
-                    .offsetBy(
-                        dx: 0,
-                        dy: start.moveOfRow(aboveDetailOf: albumId) ?? 0
-                    ),
-                0
-            )
-        }
-        else {
-            albumGridMotionLogger.debug(
-                "\(String(describing: id)) leaves at once: the rows hold it no more"
-            )
-            return false
-        }
+        let from = leaves.from.inDocument
+        let to = leaves.to.inDocument
         albumGridMotionLogger.debug(
-            "\(String(describing: id)) leaves on the spring from \(String(describing: from)) to \(String(describing: end.frame))"
+            "\(String(describing: id)) leaves on the spring from \(String(describing: from.frame)) to \(String(describing: to.frame))"
         )
-        start.moves += springMoves(of: slot, id: id, from: (from, 1), to: end)
+        start.moves += springMoves(of: slot, id: id, from: from, to: to)
         start.leaving.insert(id)
         self.start = start
         return true
@@ -234,15 +204,15 @@ extension AlbumGridDocumentView {
         // grid reads the time from its own layer, so that a difference from
         // the pane's time shows.
         let begin: SpringBegin
-        switch start.old.kind {
-        case .own:
+        switch start.motion.spring {
+        case .grid:
             begin = SpringBegin(at: CACurrentMediaTime())
         case .pane:
             begin = SpringBegin()
         }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
-            spring: start.old.kind.spring,
+            spring: start.motion.spring.spring,
             begin: begin,
             old: start.old,
             scrolled: start.scrolled,
@@ -269,7 +239,7 @@ extension AlbumGridDocumentView {
         } completion: { [weak self] in
             self?.springsEnded(motion.id)
         }
-        if case .pane = start.old.kind, let first = moves.first {
+        if case .pane = start.motion.spring, let first = moves.first {
             let key = motion.key(first.keyPath)
             SidePaneMotion.resolve(begin, from: first.layer, key: key) {
                 [weak self] time in

@@ -35,7 +35,7 @@ pub struct BridgeAlbumGridAnchor {
 }
 
 /// How the rows about to be drawn differ from the drawn ones.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridChange {
     /// The list's order, count and groups are the drawn ones.
     Same,

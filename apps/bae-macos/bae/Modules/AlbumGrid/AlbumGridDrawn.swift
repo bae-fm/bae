@@ -38,6 +38,27 @@ struct AlbumGridNames {
         )
     }
 
+    /// The list position that now has the slot `id`, looking outward from
+    /// `position` through the rows the list's window holds; nil when they
+    /// don't have it.
+    func position(of id: AlbumGridCell.Identity, near position: Int) -> Int? {
+        let count = model.totalCount
+        guard count > 0 else { return nil }
+        let start = min(position, count - 1)
+        var distance = 0
+        while true {
+            let held = Set([start - distance, start + distance])
+                .filter { (0..<count).contains($0) && idAt($0) != nil }
+            if let found = held.first(where: {
+                self.id(of: cell(.card(position: UInt64($0)))) == id
+            }) {
+                return found
+            }
+            if held.isEmpty && distance > 0 { return nil }
+            distance += 1
+        }
+    }
+
     /// What shows in the place `cell` of the rows.
     func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
         switch cell {
@@ -115,6 +136,10 @@ struct AlbumGridPlacedCell {
     let cell: AlbumGridCell
     let frame: CGRect
     let id: AlbumGridCell.Identity
+    /// The place of the rows it stands in.
+    let place: BridgeAlbumGridCell
+    /// Where core starts it in the pass's motion.
+    let from: BridgeAlbumGridPose?
 }
 
 /// One layout pass of the grid, with the names at the places of its rows.
@@ -156,7 +181,9 @@ struct AlbumGridDrawn {
             return AlbumGridPlacedCell(
                 cell: cell,
                 frame: placed.frame.rect,
-                id: names.id(of: cell)
+                id: names.id(of: cell),
+                place: placed.cell,
+                from: placed.from
             )
         }
     }
@@ -181,7 +208,23 @@ extension BridgeAlbumGridSlot {
     }
 }
 
+extension BridgeAlbumGridPose {
+    /// Where the pose stands in the grid's document.
+    var inDocument: (frame: CGRect, opacity: CGFloat) {
+        (frame.rect.inDocument, opacity)
+    }
+}
+
 extension BridgeAlbumGridRect {
+    init(_ rect: CGRect) {
+        self.init(
+            left: rect.minX,
+            top: rect.minY,
+            width: rect.width,
+            height: rect.height
+        )
+    }
+
     var rect: CGRect {
         CGRect(x: left, y: top, width: width, height: height)
     }
@@ -191,5 +234,10 @@ extension CGRect {
     /// Where the rows' frame stands in the grid's document.
     var inDocument: CGRect {
         offsetBy(dx: 0, dy: albumGridRingReach)
+    }
+
+    /// Where a frame of the grid's document stands in the rows.
+    var inRows: CGRect {
+        offsetBy(dx: 0, dy: -albumGridRingReach)
     }
 }

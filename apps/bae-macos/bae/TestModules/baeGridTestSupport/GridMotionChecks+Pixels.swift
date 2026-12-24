@@ -549,7 +549,7 @@ extension GridMotionChecks {
     /// How many covers the change moves under the detail's panel, whatever
     /// frames a machine draws of it: the grid's motion moves each slot from
     /// its place in the last pass before the change to its place in the
-    /// change's last pass (`AlbumGridMotion.between`), every slot at the
+    /// change's last pass (`between`), every slot at the
     /// same share of its way, and a cover counts when at some share more
     /// than 4 points of it stand inside the panel, clear of its rounded
     /// corners, and in view.

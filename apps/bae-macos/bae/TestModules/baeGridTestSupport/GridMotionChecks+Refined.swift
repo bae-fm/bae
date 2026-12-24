@@ -293,13 +293,18 @@ extension GridMotionChecks {
         let to = b.slots[key]
         if key.hasPrefix("detail") {
             if let to, from == nil {
-                return (AlbumGridMotion.collapsed(to), to)
+                return (closed(to), to)
             }
             if let from, to == nil {
-                return (from, AlbumGridMotion.collapsed(from))
+                return (from, closed(from))
             }
         }
         return (from, to)
+    }
+
+    /// A detail's slot at no height, at its top.
+    private static func closed(_ frame: CGRect) -> CGRect {
+        CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: 0)
     }
 
     /// How far the furthest edge of a slot, of the visible area or of the

@@ -60,8 +60,8 @@ final class AlbumGridNSScrollView: NSScrollView {
         self.viewport = viewport
         viewport.attached()
         viewport.requestLayout = requestLayout
-        viewport.beginMotion = { [weak self] kind in
-            self?.document?.beginMotion(kind)
+        viewport.beginMotion = { [weak self] sidePaneMoved in
+            self?.document?.beginMotion(sidePaneMoved: sidePaneMoved)
         }
         viewport.focus = { [weak self] in
             guard let self else { return }

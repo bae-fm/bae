@@ -70,7 +70,8 @@ struct AlbumGridAnchorTests {
                 }
             ),
             at: metrics,
-            albumPlace: albumPlace
+            albumPlace: albumPlace,
+            before: nil
         )
     }
 

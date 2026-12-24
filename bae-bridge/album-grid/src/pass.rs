@@ -4,9 +4,10 @@
 use std::sync::Arc;
 
 use crate::{
-    anchor::first_of_row, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridLaid,
-    BridgeAlbumGridList, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedCell, BridgeAlbumGridReach,
-    BridgeAlbumGridRowHeights, BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridStand,
+    anchor::first_of_row, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridBefore,
+    BridgeAlbumGridLaid, BridgeAlbumGridList, BridgeAlbumGridMetrics, BridgeAlbumGridMotion,
+    BridgeAlbumGridPlacedCell, BridgeAlbumGridReach, BridgeAlbumGridRowHeights,
+    BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridStand,
 };
 
 /// The open album's detail: the list position of its card and the height the
@@ -62,6 +63,9 @@ pub struct BridgeAlbumGridPass {
     pub built: BridgeAlbumGridSpan,
     /// The cells of the rows that reach into that span.
     pub cells: Vec<BridgeAlbumGridPlacedCell>,
+    /// The motion from what the app drew before a change, which ends where the
+    /// grid stands anchored; none when the pass shows at once.
+    pub motion: Option<BridgeAlbumGridMotion>,
 }
 
 #[uniffi::export]
@@ -70,6 +74,7 @@ impl BridgeAlbumGridList {
         &self,
         measures: BridgeAlbumGridMeasures,
         state: BridgeAlbumGridState,
+        before: Option<BridgeAlbumGridBefore>,
     ) -> BridgeAlbumGridPass {
         let detail = measures.detail.map(|detail| (detail.position as usize, detail.height));
         let rows = self.rows(measures.metrics, measures.heights).with_detail(detail);
@@ -85,7 +90,8 @@ impl BridgeAlbumGridList {
         let anchored_offset = anchor.and_then(|anchor| anchor.offset(&laid.rows));
         let anchored = laid.stand(anchored_offset.unwrap_or(state.offset));
         let built = laid.area.built_span(anchored, laid.reach);
-        let cells = laid.cells(built);
+        let mut cells = laid.cells(built);
+        let motion = before.and_then(|before| before.motion(&laid, anchored.offset, &mut cells));
         BridgeAlbumGridPass {
             resting: laid.stand(state.offset),
             anchor,
@@ -93,6 +99,7 @@ impl BridgeAlbumGridList {
             anchored,
             built,
             cells,
+            motion,
             laid: Arc::new(laid),
         }
     }

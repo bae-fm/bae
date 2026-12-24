@@ -4,14 +4,15 @@
 use std::sync::Arc;
 
 use crate::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridReach, BridgeAlbumGridRect,
-    BridgeAlbumGridRow, BridgeAlbumGridRows, BridgeAlbumGridSpan, BridgeAlbumGridStand,
+    BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridPose, BridgeAlbumGridReach,
+    BridgeAlbumGridRect, BridgeAlbumGridRow, BridgeAlbumGridRows, BridgeAlbumGridSpan,
+    BridgeAlbumGridStand,
 };
 
 /// What stands in a place of the rows: a card, named by its list position, an
 /// artist's heading, named by its group, or the open album's detail under its
 /// card.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum BridgeAlbumGridCell {
     Card { position: u64 },
     Heading { section: u32 },
@@ -24,6 +25,10 @@ pub struct BridgeAlbumGridPlacedCell {
     pub frame: BridgeAlbumGridRect,
     /// The artist's section the cell stands in, none in the flat grid.
     pub section: Option<u32>,
+    /// Where the cell starts the motion that the pass which built it begins;
+    /// none outside such a pass, and for a card or heading that the drawn rows
+    /// had no place for.
+    pub from: Option<BridgeAlbumGridPose>,
 }
 
 /// What a scroll the person made changes.
@@ -87,6 +92,7 @@ impl BridgeAlbumGridLaid {
                 height,
             },
             section,
+            from: None,
         });
         spanning.into_iter().chain(positions.map(move |position| BridgeAlbumGridPlacedCell {
             cell: BridgeAlbumGridCell::Card { position: position as u64 },
@@ -97,6 +103,7 @@ impl BridgeAlbumGridLaid {
                 height,
             },
             section,
+            from: None,
         }))
     }
 }

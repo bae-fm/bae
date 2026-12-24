@@ -3,7 +3,7 @@
 use crate::{BridgeAlbumGridChange, BridgeAlbumGridRows};
 
 /// The springs the grid moves on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeAlbumGridSpring {
     /// A change of the grid's own, such as other columns.
     Grid,
@@ -46,4 +46,19 @@ impl BridgeAlbumGridSpring {
             change == BridgeAlbumGridChange::Same && !relaid && height(before) != height(after);
         columns_or_pane.or((detail_switched || grew).then_some(Self::Grid))
     }
+}
+
+/// A spring's response in seconds and its damping ratio, as SwiftUI's spring
+/// takes them.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumGridSpringShape {
+    pub response: f32,
+    pub damping_ratio: f32,
+}
+
+/// The shape of `spring`, for an app across the bridge.
+#[uniffi::export]
+pub fn bridge_album_grid_spring_shape(spring: BridgeAlbumGridSpring) -> BridgeAlbumGridSpringShape {
+    let (response, damping_ratio) = spring.response_and_damping_ratio();
+    BridgeAlbumGridSpringShape { response, damping_ratio }
 }
