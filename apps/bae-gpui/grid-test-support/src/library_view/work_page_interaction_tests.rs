@@ -61,9 +61,7 @@ async fn double_click_on_a_recording_opens_its_album_at_the_track(cx: &mut TestA
     });
 
     assert!(shows_albums(&mut stage));
-    let ui = stage.browse.ui.clone();
-    let request = stage.window.visual.update(|_, cx| ui.read(cx).album_request());
-    assert_eq!(request.and_then(|request| request.track_id).as_deref(), Some("track-1"));
+    assert!(stage.shows("album-track-track-1"), "{:?}", stage.words());
     stage.close();
 }
 

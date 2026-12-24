@@ -1,22 +1,23 @@
 //! The sort row over the albums and the artists.
 
+use bae_gpui_app_host::people_window::artists;
 use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeSortDirection, BridgeSortField};
 use bae_gpui_services::ui_store::LibraryBrowserMode::Artists;
 use bae_gpui_work_budgets::library_press;
 use gpui::TestAppContext;
 
-use super::stage::{people, Fixture, LibraryStage};
+use super::stage::{Fixture, LibraryStage};
 
 /// Three artists, whose album counts run against their names' order.
 fn counted_artists() -> Vec<BridgeArtistSummary> {
-    let mut artists = people(3, "Artist");
+    let mut artists = artists(3);
     for (artist, count) in artists.iter_mut().zip([5, 3, 1]) {
         artist.count_line.count = count;
     }
     artists
 }
 
-/// The first card's title is `title`: the grid's top left card.
+/// The title of the grid's top left card.
 fn top_left(stage: &mut LibraryStage) -> String {
     stage.painted("Album ").first().cloned().unwrap_or_default()
 }

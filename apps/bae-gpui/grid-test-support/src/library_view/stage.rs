@@ -5,6 +5,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{
     browse::{album, Browse},
+    people_window::{artists, composers},
     stage::theme,
     storage_action_stage,
     track_actions::TrackActionsFixture,
@@ -13,11 +14,10 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
     BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField, BridgeComposerSummary,
-    BridgeCountLabel, BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
-    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
+    BridgeReleaseDetails, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
-use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{
     fake_config, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakePeople,
@@ -33,7 +33,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
     MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render, Styled, Task,
-    TestAppContext, Window, WindowHandle,
+    TestAppContext, Window,
 };
 
 use crate::{
@@ -69,8 +69,8 @@ impl Default for Fixture {
     fn default() -> Self {
         Self {
             albums: 40,
-            artists: people(80, "Artist"),
-            composers: composers(80, "Composer"),
+            artists: artists(80),
+            composers: composers(80),
             people: FakePeopleFixtures::default(),
             credits: Credits::default(),
             release_details: FakeAnswers::default(),
@@ -78,29 +78,6 @@ impl Default for Fixture {
             delete_fails: false,
         }
     }
-}
-
-/// `count` artists, *`word` 000* and on, who are credited on more albums the later they come.
-pub(super) fn people(count: usize, word: &str) -> Vec<BridgeArtistSummary> {
-    (0..count)
-        .map(|number| BridgeArtistSummary {
-            person_id: format!("{}-{number}", word.to_lowercase()),
-            name: format!("{word} {number:03}"),
-            count_line: BridgeCountLabel { key: "core.count.album".into(), count: 1 },
-            image: None,
-        })
-        .collect()
-}
-
-pub(super) fn composers(count: usize, word: &str) -> Vec<BridgeComposerSummary> {
-    (0..count)
-        .map(|number| BridgeComposerSummary {
-            person_id: format!("{}-{number}", word.to_lowercase()),
-            name: format!("{word} {number:03}"),
-            count_line: BridgeCountLabel { key: "core.count.work".into(), count: 1 },
-            image: None,
-        })
-        .collect()
 }
 
 /// Album `number`, by *Singer* when `number` is at most four and else by an artist of its own.
@@ -213,7 +190,6 @@ pub(super) struct LibraryStage {
     cx: TestAppContext,
     images: ImageStore<FakeImages>,
     preferences: tempfile::TempDir,
-    handle: WindowHandle<Root>,
     artists: Vec<BridgeArtistSummary>,
     composers: Vec<BridgeComposerSummary>,
 }
@@ -260,6 +236,7 @@ impl LibraryStage {
                 storage_action_stage::seed_formats(fake);
                 let saving = &fake.seed.as_ref().expect("the library opens").saving;
                 saved.borrow_mut().replace(saving.last_save_preset.clone());
+                fake.browse.release_order = vec!["release-of-album-38".into()];
                 fake.play = Some(Ok(bae_gpui_bae_kit::BridgePlayOutcome::Playing));
                 fake.queue_add = Some(Ok(std::num::NonZeroU32::new(4)));
                 fake.album_writes.write = Some(match delete_fails {
@@ -316,17 +293,8 @@ impl LibraryStage {
             let window = window.window_handle().window_id();
             alert.update(cx, |alert, cx| alert.place_pending(window, cx));
         });
-        let mut stage = Self {
-            window,
-            browse,
-            work,
-            cx: cx.clone(),
-            images,
-            preferences,
-            handle,
-            artists,
-            composers,
-        };
+        let mut stage =
+            Self { window, browse, work, cx: cx.clone(), images, preferences, artists, composers };
         let session = stage.browse.session().clone();
         stage.window.visual.update(|_, cx| {
             session.update(cx, |session, cx| session.start(cx));
@@ -374,10 +342,15 @@ impl LibraryStage {
     }
 
     pub(super) fn right_click(&mut self, id: &'static str) {
+        self.right_click_waiting(id);
+        self.settle();
+    }
+
+    /// [`Self::right_click`] while the reads that the window asked still wait for their answers.
+    pub(super) fn right_click_waiting(&mut self, id: &'static str) {
         let at = self.middle(id);
         self.window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
         self.window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
-        self.settle();
     }
 
     /// Double click what opens an album, as [`Self::click_opening`] clicks it.
@@ -443,6 +416,30 @@ impl LibraryStage {
         self.settle();
     }
 
+    /// While the grid is grouped, list its albums under `groups`, each an artist and how many
+    /// albums they have, in the order the albums are sorted.
+    pub(super) fn group_albums(&mut self, numbers: Vec<usize>, groups: &[(&str, u64)]) {
+        let mut first_position = 0;
+        let sections = groups
+            .iter()
+            .map(|&(artist, album_count)| {
+                let section = BridgeLibraryBrowseSection {
+                    id: artist.into(),
+                    title: artist.into(),
+                    image: None,
+                    first_position,
+                    album_count,
+                    artist_lines: vec![true; album_count as usize],
+                };
+                first_position += album_count;
+                section
+            })
+            .collect();
+        let rows = rows(numbers, self.artists.clone(), self.composers.clone());
+        self.browse.listing.change(rows, sections);
+        self.settle();
+    }
+
     /// Make each read of a list fail, or answer again.
     pub(super) fn fail_lists(&mut self, fails: bool) {
         self.browse.listing.fail_lists(fails.then(unreadable));
@@ -479,7 +476,7 @@ impl LibraryStage {
     }
 
     /// Have the fake answer the reads of the open album `number`'s page, then settle.
-    pub(super) fn answer_album_page(&mut self, number: usize) -> AlbumDetail {
+    pub(super) fn answer_album_page(&mut self, number: usize) {
         let ui = self.browse.ui.clone();
         self.window.visual.run_until_parked();
         let request = self
@@ -491,13 +488,16 @@ impl LibraryStage {
             .chosen_release_id
             .clone()
             .unwrap_or_else(|| format!("release-of-album-{number}"));
-        let detail = page(number, &[&release], &release);
+        let mut detail = page(number, &[&release], &release);
+        // A page opened at a track has it, as its first.
+        if let Some(track_id) = &request.track_id {
+            detail.track_list.track_groups[0].tracks[0].id.clone_from(track_id);
+        }
         let reads = self.browse.handle.album_page_reads();
         reads.answer_head(request.album_id.clone(), Some(detail.head.clone()));
         reads.answer_release(request.clone(), Some(detail.release.clone()));
         reads.answer_choices_and_tracks(&request, Some(&detail));
         self.settle();
-        detail
     }
 
     /// The title of the error that the app's alert shows in this window.
@@ -523,7 +523,7 @@ impl LibraryStage {
     pub(super) fn close(mut self) {
         self.window.visual.update(|window, _| window.remove_window());
         self.cx.run_until_parked();
-        drop((self.preferences, self.handle));
+        drop(self.preferences);
     }
 }
 

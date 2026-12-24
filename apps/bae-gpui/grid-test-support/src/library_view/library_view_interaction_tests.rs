@@ -37,12 +37,12 @@ async fn composers_shows_the_composers(cx: &mut TestAppContext) {
 async fn albums_shows_the_album_grid(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     stage.show_mode(Artists);
-    let reads = stage.calls("subscribe_albums_list_count").len();
+    let reads = stage.calls("subscribe_list_count").len();
 
     choose_view(&mut stage, "menu-line-0").await;
 
     assert!(stage.shows("album-card-album-40-"), "{:?}", stage.words());
-    assert_eq!(stage.calls("subscribe_albums_list_count").len(), reads);
+    assert_eq!(stage.calls("subscribe_list_count").len(), reads);
     stage.close();
 }
 
@@ -103,6 +103,63 @@ async fn scroll_collapses_the_heading(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn group_by_artist_heads_each_artists_albums(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture { albums: 6, ..Fixture::default() }, cx).await;
+    // By date added, newest first: two artists' albums and then Singer's four.
+    stage.group_albums((1..=6).collect(), &[("Artist 06", 1), ("Artist 05", 1), ("Singer", 4)]);
+    assert!(!stage.shows("artist-group-heading-Singer"));
+
+    stage.within(library_press("Group the albums by artist", 4), |stage| {
+        stage.click_named("Group by artist");
+    });
+
+    assert!(stage.shows("artist-group-heading-Artist 06"), "{:?}", stage.words());
+    assert!(stage.shows("artist-group-heading-Singer"), "{:?}", stage.words());
+    let grouped_reads = stage.calls("subscribe_list_count");
+    assert!(
+        grouped_reads.last().is_some_and(|read| read.contains("group_by_artist: true")),
+        "{grouped_reads:?}"
+    );
+    stage.window.activate_accessibility();
+    stage.settle();
+    let checkbox = stage.window.accessible_node("CheckBox", "Group by artist");
+    assert_eq!(checkbox["aria"]["toggled"], "True", "{checkbox}");
+    stage.close();
+}
+
+#[gpui::test]
+async fn play_in_a_cards_menu_plays_the_releases_core_names(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.right_click("album-card-album-38-");
+
+    stage.within(library_press("Play an album from its card's menu", 2), |stage| {
+        stage.click("menu-line-0");
+    });
+
+    let asked = stage.calls("release_ids_in_browse_order");
+    assert!(asked.len() == 1 && asked[0].contains("album-38"), "{asked:?}");
+    assert_eq!(stage.calls("play_releases"), [r#"["release-of-album-38"]"#]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_second_play_replaces_one_still_waiting_for_its_releases(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.right_click("album-card-album-38-");
+    stage.click_opening("menu-line-0");
+    stage.right_click_waiting("album-card-album-39-");
+
+    stage.within(library_press("Play another album before the first plays", 2), |stage| {
+        stage.click("menu-line-0");
+    });
+
+    let asked = stage.calls("release_ids_in_browse_order");
+    assert!(asked.len() == 2 && asked[1].contains("album-39"), "{asked:?}");
+    assert_eq!(stage.calls("play_releases").len(), 1);
+    stage.close();
+}
+
+#[gpui::test]
 async fn a_screen_reader_reads_the_heading_then_the_view(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture { albums: 2, ..Fixture::default() }, cx).await;
     stage.show_mode(Albums);
@@ -137,8 +194,7 @@ async fn a_screen_reader_reads_the_heading_then_the_view(cx: &mut TestAppContext
     stage.window.shortcut("tab");
     stage.window.press_space();
     stage.settle();
-    let session = stage.browse.session().clone();
-    let grouped = stage.window.visual.update(|_, cx| session.read(cx).albums_grouped_by_artist());
-    assert!(grouped, "the second stop of Tab is Group by artist");
+    let checkbox = stage.window.accessible_node("CheckBox", "Group by artist");
+    assert_eq!(checkbox["aria"]["toggled"], "True", "the second stop of Tab is Group by artist");
     stage.close();
 }

@@ -41,9 +41,10 @@ async fn a_failed_delete_keeps_the_album_open(cx: &mut TestAppContext) {
         stage.click("alert-answer-0");
     });
 
-    let ui = stage.browse.ui.clone();
-    let open = stage.window.visual.update(|_, cx| ui.read(cx).album_request());
-    assert_eq!(open.map(|open| open.album_id).as_deref(), Some("album-38"));
+    assert_eq!(stage.calls("delete_album"), ["album-38"]);
     assert_eq!(stage.alert_title().as_deref(), Some("Delete failed"));
+    // The album's card and its open page stay.
+    assert!(stage.shows("album-card-album-38-"));
+    assert!(stage.paints("Album 38 Track 1-01"), "{:?}", stage.words());
     stage.close();
 }
