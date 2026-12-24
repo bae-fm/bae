@@ -7645,9 +7645,11 @@ Each offers *Sign in again…* there instead, as above, when the provider refuse
 the saved sign-in. A later try that opens the library shows the notice. On
 Windows and Linux, a decision that comes while bae quits waits for the quit. A
 quit that ends bae resets nothing. A quit that stops and leaves the library open
-resets the copy then: when its playback save fails, when the person picks the
-open library in *Open Library*, and when the person picks another library whose
-open fails. A quit that stops because the person opens another library resets
+resets the copy once that library shows: when its playback save fails, when the
+person picks the open library in *Open Library*, and when the person picks
+another library whose open fails. While the picked library's locked keychain or
+unfinished restore takes the window, the reset waits until the open library
+shows again. A quit that stops because the person opens another library resets
 nothing. When
 another installation replaced this device, or the member's keys changed, bae
 still asks before it resets. The reset starts at most once for each open
