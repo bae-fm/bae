@@ -163,7 +163,7 @@ fn draw(
         Arc::new(FakeImages::new(OwedAnswers::default())),
         cx.background_executor().clone(),
     );
-    let parts = StorageCellParts::new(images, chips, DesktopTimeZone::UTC);
+    let parts = StorageCellParts::new(images, chips, Some(DesktopTimeZone::UTC));
     let cell =
         window.use_keyed_state("cell", cx, |_, cx| GpuiStorageCell::new(column, row, parts, cx));
     preview(div().w(width).h_full().child(cell))

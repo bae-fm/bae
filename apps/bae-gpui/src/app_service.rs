@@ -4,7 +4,7 @@ use std::{future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    strings::{DesktopTimeZone, Strings},
+    strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeError,
@@ -450,11 +450,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     ) {
         let handle = self.shared.handle();
         let config_store = self.shared.config_store();
-        let time_zone = self.shared.device_time_zone().unwrap_or_else(|| {
-            // The read that failed was logged as the library opened.
-            tracing::warn!("The Storage Manager words its dates in UTC");
-            DesktopTimeZone::UTC
-        });
         let inspector = handle.clone();
         let library = StorageWindowLibrary {
             manager: self.storage_manager.clone(),
@@ -466,7 +461,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             config: config_store.config().clone(),
             last_save_preset: config_store.last_save_preset().clone(),
             images: self.shared.images().clone(),
-            time_zone,
+            time_zone: self.shared.device_time_zone(),
             outbox: self.shared.outbox_store().clone(),
             download_store: self.shared.download_store().clone(),
             output_store: self.desktop_subscriptions.read(cx).output_store().clone(),

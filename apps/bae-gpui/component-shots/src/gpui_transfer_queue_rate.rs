@@ -64,7 +64,7 @@ pub(super) fn look(cx: &mut App) -> StorageBarLook {
     StorageBarLook {
         strings,
         theme: GpuiWindowTheme::fixed(look.theme(), cx),
-        time_zone: DesktopTimeZone::UTC,
+        time_zone: Some(DesktopTimeZone::UTC),
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }
 }

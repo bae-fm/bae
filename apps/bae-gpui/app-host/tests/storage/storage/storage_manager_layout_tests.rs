@@ -42,7 +42,7 @@ mod queue_messages_resolve_from_bae_kit_catalog {
         ];
         let words = waits
             .iter()
-            .map(|wait| wait.text(&strings, &DesktopTimeZone::UTC))
+            .map(|wait| wait.text(&strings, Some(&DesktopTimeZone::UTC)))
             .chain([
                 BridgeQueueWait::Paused.text(&strings),
                 BridgeQueueWait::Offline.text(&strings),

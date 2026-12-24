@@ -183,7 +183,7 @@ impl WindowStage {
                         config: cx.new(|_| fake_config("storage")),
                         last_save_preset: cx.new(|_| save_preset),
                         images,
-                        time_zone: DesktopTimeZone::UTC,
+                        time_zone: Some(DesktopTimeZone::UTC),
                         outbox,
                         download_store: cx.new(|_| DownloadStore::default()),
                         output_store: cx.new(|_| OutputStore::default()),

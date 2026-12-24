@@ -63,7 +63,7 @@ pub struct StorageWindowLibrary<E, S, D, C: OutputCalls, H: ImageCore> {
     pub last_save_preset: Entity<BridgeSavePreset>,
     pub images: ImageStore<H>,
     /// The device's, in which dates and times are worded.
-    pub time_zone: DesktopTimeZone,
+    pub time_zone: Option<DesktopTimeZone>,
     pub outbox: Entity<OutboxStore>,
     pub download_store: Entity<DownloadStore>,
     pub output_store: Entity<OutputStore>,
@@ -119,7 +119,7 @@ impl GpuiStorageWindow {
             strings: strings.clone(),
             theme: theme.clone(),
             // The toolbar words no time.
-            time_zone: DesktopTimeZone::UTC,
+            time_zone: None,
             report_bug: report_bug.clone(),
         };
         let handlers = Rc::new(toolbar_handlers(cx));

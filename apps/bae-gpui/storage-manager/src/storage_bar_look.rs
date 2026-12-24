@@ -11,7 +11,7 @@ use gpui::Entity;
 pub struct StorageBarLook {
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
-    /// The zone a retry's time is worded in.
-    pub time_zone: DesktopTimeZone,
+    /// The device's zone, in which a retry's time is worded; `None` when it could not be read.
+    pub time_zone: Option<DesktopTimeZone>,
     pub report_bug: Rc<dyn Fn(&str)>,
 }

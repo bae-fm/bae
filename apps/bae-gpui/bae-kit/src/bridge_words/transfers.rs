@@ -101,14 +101,16 @@ impl BridgeText for BridgeQueueWait {
 }
 
 pub trait UploadQueueWaitText {
-    fn text(&self, strings: &Strings, zone: &DesktopTimeZone) -> String;
+    /// The wait in words. A retry's time is worded in `zone`, the device's, which is `None` when
+    /// it could not be read.
+    fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String;
 }
 
 impl UploadQueueWaitText for BridgeUploadQueueWait {
-    fn text(&self, strings: &Strings, zone: &DesktopTimeZone) -> String {
+    fn text(&self, strings: &Strings, zone: Option<&DesktopTimeZone>) -> String {
         let key = bridge_upload_queue_wait_key(self.clone());
         if let Self::Retrying { at_ms } = self {
-            return match strings.clock_time(*at_ms, zone) {
+            return match zone.and_then(|zone| strings.clock_time(*at_ms, zone)) {
                 Some(clock) => strings.core(&key, &[("time", Argument::Text(&clock))]),
                 None => text!(strings, Core, "core.error.category.internal"),
             }
