@@ -7,9 +7,9 @@ struct AutocompletePrefixMatchTests {
     @Test("case differences do not matter")
     func ignoresCase() {
         let english = Locale(identifier: "en")
-        #expect("Björk".hasPrefixIgnoringCase("bjö", locale: english))
+        #expect("Zörblat".hasPrefixIgnoringCase("zör", locale: english))
         #expect("ÉMILE".hasPrefixIgnoringCase("ém", locale: english))
-        #expect(!"Björk".hasPrefixIgnoringCase("bjork", locale: english))
+        #expect(!"Zörblat".hasPrefixIgnoringCase("zorblat", locale: english))
     }
 
     @Test("an empty prefix matches everything")
