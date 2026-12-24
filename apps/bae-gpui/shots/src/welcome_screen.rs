@@ -7,7 +7,7 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 33] = [
+pub(super) const SCENES: [Scene<Draw>; 34] = [
     shot("gpui.welcome.libraries", libraries),
     shot("gpui.welcome.libraries.none", none),
     shot("gpui.welcome.libraries.unreadable", unreadable),
