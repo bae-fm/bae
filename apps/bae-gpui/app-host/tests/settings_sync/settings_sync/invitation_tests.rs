@@ -670,14 +670,20 @@ async fn a_failed_call_shows_beside_a_failed_read(_cx: &mut TestAppContext) {
     sheets.open_row(waiting());
     sheets.refuse_writes();
     sheets.press("invite-cancel-invite", 0);
-    sheets.app.host.line.hold("cancel_invite");
-    sheets.window.click("alert-answer-0");
-    sheets.app.cx.run_until_parked();
-    sheets.members.fail_invite_reads(INVITE, refusal());
-    sheets.app.cx.run_until_parked();
-    sheets.app.host.line.release("cancel_invite");
-    sheets.app.settle().unwrap();
 
+    let budget = WorkBudget::discrete("Cancel invite, then its read and its call fail")
+        .allow_draws(4, "the press, the release, the failed read and the failed call");
+    let (window, members) = (&mut sheets.window, sheets.members.clone());
+    sheets.app.counted(budget, |app| {
+        app.host.line.hold("cancel_invite");
+        window.click("alert-answer-0");
+        app.cx.run_until_parked();
+        members.fail_invite_reads(INVITE, refusal());
+        app.cx.run_until_parked();
+        app.host.line.release("cancel_invite");
+    });
+
+    assert_eq!(sheets.calls("cancel_invite"), [INVITE]);
     let line = refusal_line();
     assert_eq!(sheets.words().iter().filter(|words| **words == line).count(), 2);
     assert_eq!(sheets.alerted(), None);
