@@ -2,7 +2,9 @@ package fm.bae.app.ui.components
 
 import android.os.Looper
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -101,6 +103,27 @@ class PageDeletionTest {
         compose.runOnIdle { answer.completeExceptionally(failure()) }
 
         compose.onNodeWithText("Gone").assertIsDisplayed()
+    }
+
+    @Test
+    fun aReadFirstDrawnDuringADeleteShowsWhatItAnsweredAsTheDeleteStarted() {
+        val answer = CompletableDeferred<Unit>()
+        val deletion = deletion({ answer.await() }) {}
+        val read = mutableStateOf("Waiting")
+        var drawn by mutableStateOf(false)
+        compose.setContent {
+            val held = rememberHeldWhileDeleting(deletion, read)
+            if (drawn) Text(held.value)
+        }
+
+        compose.runOnIdle { read.value = "Late night" }
+        compose.runOnIdle {
+            deletion.confirm()
+            read.value = "Gone"
+            drawn = true
+        }
+
+        compose.onNodeWithText("Late night").assertIsDisplayed()
     }
 
     @Test

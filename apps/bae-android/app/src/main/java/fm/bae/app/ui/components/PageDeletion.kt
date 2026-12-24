@@ -2,6 +2,7 @@ package fm.bae.app.ui.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -50,6 +51,15 @@ class PageDeletion<Target : Any>(
     /** Whether the page keeps what it showed: while a delete is unanswered, and after one succeeded. */
     val holdsPage: Boolean get() = deletes > 0
 
+    /** What copies each of the page's reads, for the page to draw while it is held. */
+    private val copies = mutableSetOf<() -> Unit>()
+
+    /** Run [copy] each time a delete starts to hold the page, until the returned function is called. */
+    fun copyAsHoldStarts(copy: () -> Unit): () -> Unit {
+        copies += copy
+        return { copies -= copy }
+    }
+
     /** Show the confirmation, naming [target]. */
     fun ask(target: Target) {
         confirming = target
@@ -64,6 +74,7 @@ class PageDeletion<Target : Any>(
     fun confirm() {
         confirming = null
         error = null
+        if (!holdsPage) copies.forEach { it() }
         deletes++
         scope.launch {
             performBridgeAction(logger, operation, errors, { error = it }) {
@@ -108,12 +119,15 @@ fun <Value> rememberHeldWhileDeleting(
     read: State<Value>,
 ): State<Value> {
     val current by rememberUpdatedState(read)
+    // A read that the page first composes while it is held starts from what the read answers then.
+    val held = remember(deletion) { mutableStateOf(Snapshot.withoutReadObservation { read.value }) }
+    // Copied as the delete starts, whether or not anything on screen has read the value.
+    DisposableEffect(deletion) {
+        val stop = deletion.copyAsHoldStarts { held.value = current.value }
+        onDispose(stop)
+    }
     return remember(deletion) {
-        var held = Snapshot.withoutReadObservation { read.value }
-        derivedStateOf {
-            if (!deletion.holdsPage) held = current.value
-            held
-        }
+        derivedStateOf { if (deletion.holdsPage) held.value else current.value }
     }
 }
 
