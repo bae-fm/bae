@@ -106,15 +106,13 @@ public struct MacImportReleaseSummary<TitleAccessory: View>: View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             titleLine
             artistLine
-            if style.showsFacts, let draft = summary.draft {
-                if let pressing = draft.pressing {
-                    factLine(pressing.edition)
-                        .padding(.top, style.factsTopPadding)
-                    factLine(pressing.copy)
-                }
-                if let sourceAudio = draft.sourceAudio {
-                    SourceAudioLine(sourceAudio: sourceAudio)
-                }
+            if let pressing = summary.draft?.pressing {
+                factLine(pressing.edition)
+                    .padding(.top, ThemeSpace.inline)
+                factLine(pressing.copy)
+            }
+            if let sourceAudio = summary.draft?.sourceAudio {
+                SourceAudioLine(sourceAudio: sourceAudio)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,20 +173,6 @@ extension MacImportReleaseSummary.Style {
         switch self {
         case .sidebar: .detail
         case .card: .body
-        }
-    }
-
-    fileprivate var factsTopPadding: CGFloat {
-        switch self {
-        case .sidebar: ThemeSpace.hairline
-        case .card: ThemeSpace.inline
-        }
-    }
-
-    fileprivate var showsFacts: Bool {
-        switch self {
-        case .sidebar: false
-        case .card: true
         }
     }
 }

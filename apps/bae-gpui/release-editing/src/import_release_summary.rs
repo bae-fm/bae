@@ -77,7 +77,7 @@ impl ImportReleaseSummary {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum ImportReleaseSummaryStyle {
     /// A list row's: the title and the artist.
     Sidebar,
@@ -97,7 +97,6 @@ pub struct GpuiImportReleaseSummary {
 impl GpuiImportReleaseSummary {
     pub fn element(self, strings: &Strings, cx: &App) -> AnyElement {
         let Self { id, summary, style, theme } = self;
-        let card = style == ImportReleaseSummaryStyle::Card;
         let (title_style, artist_style) = match style {
             ImportReleaseSummaryStyle::Sidebar => {
                 (GpuiThemeTextStyle::ROW_TITLE, GpuiThemeTextStyle::DETAIL)
@@ -118,10 +117,8 @@ impl GpuiImportReleaseSummary {
             one_line(GpuiThemeTextStyle::DETAIL, line, cx)
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
         };
-        let (pressing, source_audio) = summary
-            .draft
-            .filter(|_| card)
-            .map_or((None, None), |draft| (draft.pressing, draft.source_audio));
+        let (pressing, source_audio) =
+            summary.draft.map_or((None, None), |draft| (draft.pressing, draft.source_audio));
         let (edition, copy) = match pressing {
             Some(pressing) => (
                 Some(pressing.edition).filter(|line| !line.is_empty()),
