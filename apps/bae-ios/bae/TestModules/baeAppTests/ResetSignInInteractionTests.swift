@@ -99,6 +99,7 @@ final class ResetSignInInteractionTests: HostedTestCase {
             try await screen.activate(retry)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(resetCalls(session), ["confirmDeviceReset", "confirmDeviceReset"])
         _ = try await screen.element(.text(Self.noticeSentence))
     }
 
@@ -213,5 +214,6 @@ final class ResetSignInInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(resetCalls(session), ["resumeReplacement", "finishResetSignedIn"])
+        _ = try await screen.element(.text("No albums yet"))
     }
 }
