@@ -419,8 +419,7 @@ extension ImageStore {
         }
         let image = try await ImageLoader.load(
             data: data,
-            points: slot.pointSize,
-            displayScale: slot.displayScale,
+            slot: slot,
             queue: decodeQueue,
             admission: DecodeAdmission(
                 turn: { turn.current },

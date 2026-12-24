@@ -177,6 +177,39 @@ struct ImageStoreCacheTests {
         #expect(presented == 0)
     }
 
+    @Test("a cropped picture decodes until its shorter side fills the slot")
+    func aCroppedPictureDecodesUntilItsShorterSideFillsTheSlot() async throws {
+        let bytes = try PngFixture.bytes(width: 600, height: 500)
+        let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
+        let content = ImageContent.libraryImage(coverRef(version: "1"))
+
+        let cropped = try #require(
+            try await store.image(content, slot: croppingSlot(64))
+        )
+
+        #expect(cropped.bitmap.height == 128)
+    }
+
+    @Test("one picture asked for cropped and whole is decoded for each")
+    func aPictureAskedForBothWaysIsDecodedForEach() async throws {
+        let bytes = try PngFixture.bytes(width: 600, height: 500)
+        let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
+        let content = ImageContent.libraryImage(coverRef(version: "1"))
+
+        let cropped = try #require(
+            try await store.image(content, slot: croppingSlot(64))
+        )
+        let whole = try #require(
+            try await store.image(
+                content,
+                slot: ImageSlot(pointSize: 64, fit: .contain, displayScale: 2)
+            )
+        )
+
+        #expect(whole !== cropped)
+        #expect(whole.bitmap.width == 128)
+    }
+
     @Test("cachedImage misses on a different pixel size")
     func cachedImageKeysOnPixelSize() async throws {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
