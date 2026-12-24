@@ -115,8 +115,6 @@ struct AlbumGridPlacedCell {
     let cell: AlbumGridCell
     let frame: CGRect
     let id: AlbumGridCell.Identity
-    /// The place of the rows it stands in.
-    let place: BridgeAlbumGridCell
     /// Where core starts it in the pass's motion.
     let from: BridgeAlbumGridPose?
 }
@@ -161,7 +159,6 @@ struct AlbumGridDrawn {
                 cell: cell,
                 frame: placed.frame.rect,
                 id: names.id(of: cell),
-                place: placed.cell,
                 from: placed.from
             )
         }

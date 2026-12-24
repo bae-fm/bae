@@ -12,8 +12,6 @@ let albumGridMotionLogger = Logger.bae("AlbumGridMotion")
 /// the change ends.
 struct AlbumGridSpringStart {
     let old: AlbumGridPendingMotion
-    /// The rows `old` had drawn, which the motion starts from.
-    let drawn: AlbumGridDrawn
     let motion: BridgeAlbumGridMotion
     /// Where each slot of the old rows that the change takes out of them
     /// goes, by its name.
@@ -27,7 +25,6 @@ struct AlbumGridSpringStart {
         motion: BridgeAlbumGridMotion
     ) {
         self.old = old
-        self.drawn = drawn
         self.motion = motion
         leaves = Dictionary(
             motion.leaving.map {
@@ -46,18 +43,11 @@ struct AlbumGridSpringStart {
     func start(of slot: AlbumGridPlacedCell)
         -> (frame: CGRect, opacity: CGFloat)?
     {
+        // Core starts the detail. It knows a card or a heading by its place
+        // alone, so the grid finds where one stood by its album or artist.
         if slot.id.isDetail { return slot.from?.inDocument }
-        // A slot that stood moves from where it stood, whichever place of the
-        // rows it had.
-        if let shown = old.shown[slot.id] {
-            return (shown.offsetBy(dx: 0, dy: scrolled), 1)
-        }
-        // Core starts a card or a heading where the old rows had its place,
-        // which is this slot's when the same album or artist stood there.
-        guard let from = slot.from,
-            drawn.names.id(of: drawn.names.cell(slot.place)) == slot.id
-        else { return nil }
-        return from.inDocument
+        return old.place(of: slot.id, showing: slot.cell)
+            .map { ($0.offsetBy(dx: 0, dy: scrolled), 1) }
     }
 }
 
