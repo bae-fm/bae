@@ -8737,8 +8737,10 @@ reports that reset can recover the copy. It opens the reset screen, titled
 asks before it resets: "You will lose edits on this computer that have not
 synced." A confirmed reset that fails says "Could not reset from cloud" and
 offers *Retry* after a network failure, or *Sign in again…* when Dropbox or
-OneDrive refused the saved sign-in, which signs in and then resets. A busy
-database offers *Retry*. An open that fails because a reset stopped partway
+OneDrive refused the saved sign-in, which signs in and then resets. On Windows
+and Linux, that refused sign-in also shows a line under the title that names the
+provider, such as *Signed out of Dropbox*. A busy database offers *Retry*. An
+open that fails because a reset stopped partway
 finishes it at once, and one that fails because a restore did goes on with it
 at once from what core kept, on the screen that shows how far it has come and
 offers *Cancel*. If that restore fails or is cancelled, the sheet that asks for
