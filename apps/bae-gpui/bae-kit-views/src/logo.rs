@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     canvas, point, px, radians, size, AnyElement, App, Bounds, Corners, DevicePixels, ElementId,
-    Global, Pixels, RenderImage, Rgba, SharedString, Size, Styled, SvgSize, TransformationMatrix,
-    Window,
+    Global, ObjectFit, Pixels, RenderImage, Rgba, SharedString, Size, Styled, SvgSize,
+    TransformationMatrix, Window,
 };
 
 use crate::{logo_motion::LogoPose, shot_elements::labelled_image};
@@ -73,7 +73,8 @@ impl WordMask {
 
 const SHEEP_ASPECT: f32 = 545. / 584.;
 /// The width and height of the word's drawing, its SVG's view box.
-const WORD_VIEW_BOX: (f32, f32) = (1556., 736.);
+const WORD_VIEW_BOX: Size<DevicePixels> =
+    Size { width: DevicePixels(1556), height: DevicePixels(736) };
 const GLOW_WIDTH: f32 = 2.6;
 const GLOW_CENTRE: f32 = 0.65;
 const POOL_CENTRE: f32 = 0.90;
@@ -85,9 +86,8 @@ impl Logo {
 
     /// The box the logo takes: its sheep over its word.
     pub fn size(side: Pixels) -> Size<Pixels> {
-        let (drawn_width, drawn_height) = WORD_VIEW_BOX;
-        let word_height =
-            px((f32::from(Self::word_width(side)) * (drawn_height / drawn_width)).round());
+        let drawn_shape = WORD_VIEW_BOX.height.0 as f32 / WORD_VIEW_BOX.width.0 as f32;
+        let word_height = px((f32::from(Self::word_width(side)) * drawn_shape).round());
         let gap = px((f32::from(side) * 0.06).round());
         size(side, side * SHEEP_ASPECT + gap + word_height)
     }
@@ -120,7 +120,7 @@ impl Logo {
                 bounds.origin + point((side - word_width) / 2., sheep_height + gap),
                 size(word_width, word_height),
             ),
-            scale,
+            window,
         );
         let key = LogoRasterKey {
             sheep: device_pixels(side),
@@ -204,15 +204,9 @@ impl Logo {
 
 /// Where the word's drawing fills `slot`: the largest rectangle of the drawing's shape, centred,
 /// and a whole number of device pixels wide and high, as the board's browser draws it.
-fn fitted_word(slot: Bounds<Pixels>, scale: f32) -> Bounds<Pixels> {
-    let (drawn_width, drawn_height) = WORD_VIEW_BOX;
-    let fit =
-        (f32::from(slot.size.width) / drawn_width).min(f32::from(slot.size.height) / drawn_height);
-    let exact = size(px(drawn_width * fit), px(drawn_height * fit));
-    let origin = slot.origin
-        + point((slot.size.width - exact.width) / 2., (slot.size.height - exact.height) / 2.);
-    let whole = |side: Pixels| px((f32::from(side) * scale).round() / scale);
-    Bounds::new(origin, size(whole(exact.width), whole(exact.height)))
+fn fitted_word(slot: Bounds<Pixels>, window: &Window) -> Bounds<Pixels> {
+    let exact = ObjectFit::Contain.get_bounds(slot, WORD_VIEW_BOX);
+    Bounds::new(exact.origin, exact.size.map(|side| window.pixel_snap(side)))
 }
 
 fn centre_transform(bounds: Bounds<Pixels>, pose: LogoPose, scale: f32) -> TransformationMatrix {
