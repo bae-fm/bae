@@ -3,9 +3,9 @@
 //! which shifts the places between where it left and where it lands, and a
 //! context lane's cursor with them.
 
-use super::queue::{locate_on, queue_row_on, row_key, QueueCursors};
+use super::queue::{queue_row_on, row_key, QueueCursors};
 use super::*;
-use crate::{QueueEntryId, QueueLane};
+use crate::{QueueEntryId, QueueGap, QueueLane};
 use bae_store::{statement_optional, statement_row, ReadStatements, WriteStatements};
 
 /// An order a lane's rows have places in: Up Next's one order, or one of the
@@ -61,6 +61,50 @@ impl LaneOrder {
                 .map(|row| (row.place, row.track_id)),
             Self::Shuffled => statement_optional(sql, &ShuffledEntryPlaceParams { entry })?
                 .map(|row| (row.place, row.track_id)),
+        })
+    }
+
+    /// The entry's place in the order while its row is among those the screens
+    /// show: none for an entry the lane does not hold, and in a context order
+    /// for one that playback has reached.
+    fn shown_place_on(self, sql: &impl ReadStatements, entry: i64) -> Result<Option<i64>, DbError> {
+        Ok(match self {
+            Self::UpNext => self.entry_on(sql, entry)?.map(|(place, _)| place),
+            Self::Ordered => {
+                statement_optional(sql, &UpcomingPlaceOrderedParams { entry })?.map(|row| row.place)
+            }
+            Self::Shuffled => statement_optional(sql, &UpcomingPlaceShuffledParams { entry })?
+                .map(|row| row.place),
+        })
+    }
+
+    /// The first entry other than `moved` among the rows the screens show at
+    /// places past `place`.
+    fn shown_past_on(
+        self,
+        sql: &impl ReadStatements,
+        place: i64,
+        moved: i64,
+    ) -> Result<Option<i64>, DbError> {
+        Ok(match self {
+            Self::UpNext => {
+                statement_optional(sql, &UpNextPastParams { place, moved })?.map(|row| row.entry)
+            }
+            Self::Ordered => statement_optional(sql, &UpcomingPastOrderedParams { place, moved })?
+                .map(|row| row.entry),
+            Self::Shuffled => {
+                statement_optional(sql, &UpcomingPastShuffledParams { place, moved })?
+                    .map(|row| row.entry)
+            }
+        })
+    }
+
+    /// How many rows the screens show before the one at `place`.
+    fn shown_before_on(self, sql: &impl ReadStatements, place: i64) -> Result<u64, DbError> {
+        Ok(match self {
+            Self::UpNext => statement_row(sql, &UpNextBeforeParams { place })?.rows,
+            Self::Ordered => statement_row(sql, &UpcomingBeforeOrderedParams { place })?.rows,
+            Self::Shuffled => statement_row(sql, &UpcomingBeforeShuffledParams { place })?.rows,
         })
     }
 
@@ -250,16 +294,82 @@ coven::read!(
 "#
 );
 
-// The entry at `offset`, counted from 0, among Up Next's rows other than
-// `moved`.
+// The place of the row `entry` among those the screens show of what's playing
+// from, in each order.
 coven::read!(
-    UpNextEntryAt(moved: i64, offset: i64),
+    UpcomingPlaceOrdered(entry: i64),
+    r#"
+    SELECT upcoming.place
+    FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
+    WHERE upcoming.entry = :entry
+"#
+);
+
+coven::read!(
+    UpcomingPlaceShuffled(entry: i64),
+    r#"
+    SELECT upcoming.place
+    FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
+    WHERE upcoming.entry = :entry
+"#
+);
+
+// The first entry past `:place` among the rows the screens show of each order,
+// with the row `:moved` left out.
+coven::read!(
+    UpNextPast(place: i64, moved: i64),
     r#"
     SELECT manual.entry
     FROM playback_manual AS manual
-    WHERE manual.entry <> :moved
+    WHERE manual.position > :place AND manual.entry <> :moved
     ORDER BY manual.position
-    LIMIT 1 OFFSET :offset
+    LIMIT 1
+"#
+);
+
+coven::read!(
+    UpcomingPastOrdered(place: i64, moved: i64),
+    r#"
+    SELECT upcoming.entry
+    FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
+    WHERE upcoming.place > :place AND upcoming.entry <> :moved
+    ORDER BY upcoming.place
+    LIMIT 1
+"#
+);
+
+coven::read!(
+    UpcomingPastShuffled(place: i64, moved: i64),
+    r#"
+    SELECT upcoming.entry
+    FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
+    WHERE upcoming.place > :place AND upcoming.entry <> :moved
+    ORDER BY upcoming.place
+    LIMIT 1
+"#
+);
+
+// How many rows the screens show before the one at `:place`, in each order.
+coven::read!(
+    UpNextBefore(place: i64) { rows: u64 },
+    r#"SELECT count(*) AS rows FROM playback_manual AS manual WHERE manual.position < :place"#
+);
+
+coven::read!(
+    UpcomingBeforeOrdered(place: i64) { rows: u64 },
+    r#"
+    SELECT count(*) AS rows
+    FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
+    WHERE upcoming.place < :place
+"#
+);
+
+coven::read!(
+    UpcomingBeforeShuffled(place: i64) { rows: u64 },
+    r#"
+    SELECT count(*) AS rows
+    FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
+    WHERE upcoming.place < :place
 "#
 );
 
@@ -283,32 +393,57 @@ pub(super) fn shift_on(
     order.lower_on(sql, lift, delta, low + lift)
 }
 
+/// Move the entry `id` to `gap` among its lane's rows as the screens show
+/// them: before the entry below the gap; when that one is not among those rows,
+/// after the entry above the gap; and when neither is, first, which is where
+/// the gap is once playback has taken the entries around it. The answer is the
+/// place the entry had among those rows before the move, and none when nothing
+/// moved: the entry has left its lane, playback has reached it, or the gap
+/// names the entry itself. A gap that names an entry of the other lane is the
+/// caller's bug.
 pub(super) fn reorder_on(
     sql: &WriteContext<'_>,
     id: QueueEntryId,
-    target: QueueLane,
-    position: u64,
-) -> Result<bool, DbError> {
-    let Some(moving) = locate_on(sql, id.clone())? else {
-        warn!("reorder: queue entry id not found: {id}");
-        return Ok(false);
+    gap: QueueGap,
+) -> Result<Option<u64>, DbError> {
+    let (lane, entry) = row_key(&id);
+    let shuffled = queue_row_on(sql)?.shuffled;
+    let order = LaneOrder::of(lane, shuffled);
+    // Playback can take or reach a row while the person drags it.
+    let Some(from) = order.shown_place_on(sql, entry)? else {
+        tracing::info!("reorder: the entry {id} is no longer queued, so it moves nothing");
+        return Ok(None);
     };
-    let lane = moving.lane;
-    if lane != target {
-        warn!("reorder: entry {id} is not in the {target:?} lane the caller asked to move it in");
-        return Ok(false);
-    }
-    if lane == QueueLane::Context {
-        // What's playing from holds the rows after the playing one, and
-        // playback can reach a row while the person drags it.
-        let order = LaneOrder::of(lane, queue_row_on(sql)?.shuffled);
-        if order.cursor_on(sql)?.is_some_and(|cursor| moving.position <= cursor) {
-            tracing::info!("reorder: playback reached the entry {id}, so it moves nothing");
-            return Ok(false);
+    let beside = |other: Option<&QueueEntryId>| -> Result<Option<i64>, DbError> {
+        let Some(other) = other else { return Ok(None) };
+        let (other_lane, beside) = row_key(other);
+        if other_lane != lane {
+            return Err(DbError::bug(
+                "reorder a queue entry",
+                format!("the gap for {id} names {other}, an entry of the other lane"),
+            ));
         }
+        Ok(Some(beside))
+    };
+    let (above, below) = gap.entries();
+    let (above, below) = (beside(above)?, beside(below)?);
+    if above == Some(entry) || below == Some(entry) {
+        tracing::debug!("reorder: the gap names the entry {id} itself, so it stays");
+        return Ok(None);
     }
-    let (_, entry) = row_key(&id);
-    let before = entry_after_place_on(sql, lane, entry, position)?;
+    let before = match below {
+        Some(below) if order.shown_place_on(sql, below)?.is_some() => Some(below),
+        _ => {
+            let above = match above {
+                Some(above) => order.shown_place_on(sql, above)?,
+                None => None,
+            };
+            // Every place is past `i64::MIN`, so without an entry above the
+            // gap this is the first of the rows.
+            order.shown_past_on(sql, above.unwrap_or(i64::MIN), entry)?
+        }
+    };
+    let answer = order.shown_before_on(sql, from)?;
     match lane {
         QueueLane::Manual => move_entry_on(sql, LaneOrder::UpNext, entry, before)?,
         QueueLane::Context => {
@@ -316,36 +451,12 @@ pub(super) fn reorder_on(
             // while shuffle is on, so a move made while shuffled is still
             // there when shuffle is off.
             move_entry_on(sql, LaneOrder::Ordered, entry, before)?;
-            if queue_row_on(sql)?.shuffled {
+            if shuffled {
                 move_entry_on(sql, LaneOrder::Shuffled, entry, before)?;
             }
         }
     }
-    Ok(true)
-}
-
-/// Find the entry that a row moved to `position` goes before. The function
-/// counts `lane`'s rows in the order the screens show them, skips the moved
-/// row `entry`, and returns none when `position` is past the lane's end.
-fn entry_after_place_on(
-    sql: &WriteContext<'_>,
-    lane: QueueLane,
-    entry: i64,
-    position: u64,
-) -> Result<Option<i64>, DbError> {
-    let offset = i64::try_from(position).unwrap_or(i64::MAX);
-    let shuffled = queue_row_on(sql)?.shuffled;
-    // The context lane's rows as the screens show them start after its
-    // playing track; Up Next shows every row.
-    match lane {
-        QueueLane::Manual => {
-            Ok(statement_optional(sql, &UpNextEntryAtParams { moved: entry, offset })?
-                .map(|row| row.entry))
-        }
-        QueueLane::Context => {
-            super::queue_upcoming::upcoming_entry_at_on(sql, shuffled, entry, offset)
-        }
-    }
+    Ok(Some(answer))
 }
 
 /// Move the entry to just before `before`, or to the end of its lane without

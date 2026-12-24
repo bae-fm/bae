@@ -88,8 +88,8 @@ struct MacPlaybackQueueContainer: View {
             onRemove: { entryId in
                 try await queue.removeEntry(entryId)
             },
-            onReorder: { entryId, lane, position in
-                _ = try await queue.reorderEntry(entryId, lane, position)
+            onReorder: { entryId, gap in
+                _ = try await queue.reorderEntry(entryId, gap)
             },
             onWriteFailed: { uiStore.showError($0) },
             onInsertTracks: onInsertTracks,

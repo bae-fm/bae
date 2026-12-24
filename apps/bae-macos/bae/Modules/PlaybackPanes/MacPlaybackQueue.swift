@@ -99,10 +99,10 @@ struct MacPlaybackQueue: View {
     let onSkipTo: (String) -> Void
     /// Removes the entry `entryId` from the queue.
     let onRemove: @MainActor (String) async throws -> Void
-    /// Move the entry `entryId` to `position` among its lane's rows.
+    /// Move the entry `entryId` to `gap` among its lane's rows.
     let onReorder:
         @MainActor (
-            _ entryId: String, _ lane: BridgeQueueLane, _ position: UInt64
+            _ entryId: String, _ gap: BridgeQueueGap
         ) async throws -> Void
     /// Shows why a removal or a reorder failed.
     let onWriteFailed: @MainActor (any Error) -> Void

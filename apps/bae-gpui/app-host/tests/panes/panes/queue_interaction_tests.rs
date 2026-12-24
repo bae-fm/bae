@@ -194,7 +194,10 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
     queue.drop_counted("reorder_queued_entry", 0, end);
     let moved = ["Track m2", "Track m1", "Track m3"];
     assert_eq!(queue.titles(), moved);
-    assert_eq!(queue.window.calls("reorder_entry"), ["m1, Manual, 1"]);
+    assert_eq!(
+        queue.window.calls("reorder_entry"),
+        [r#"m1, Between { above: "m2", below: "m3" }"#]
+    );
     // Core's rows arrive before its write returns.
     queue.status(entries(&["m2", "m1", "m3"]), false);
     assert_eq!(queue.titles(), moved);
@@ -244,8 +247,8 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     queue.drop_counted("reorder_upcoming_entry_past_the_read_rows", 1, end);
     let calls = queue.window.calls("reorder_entry");
     let [call] = calls.as_slice() else { panic!("one move: {calls:?}") };
-    let to: usize = call.rsplit(", ").next().and_then(|to| to.parse().ok()).expect("an index");
-    assert!(call.starts_with("c0, Context, "), "{call}");
+    assert!(call.starts_with("c0, Between { above: "), "{call}");
+    let above = call.split('"').nth(1).expect("the entry above the gap");
     let moved = queue.titles();
     let gap = moved.iter().position(|title| title == "Track c0").expect("the moved row shows");
     let mut expected: Vec<_> =
@@ -256,6 +259,7 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     // Core's rows arrive in the new order before its write returns.
     let mut order = ids.clone();
     let entry = order.remove(0);
+    let to = order.iter().position(|id| *id == above).expect("an entry of the lane") + 1;
     order.insert(to, entry);
     queue.upcoming.give(entries(&order));
     queue.settle();

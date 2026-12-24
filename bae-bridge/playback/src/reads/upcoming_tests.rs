@@ -22,7 +22,7 @@ async fn open_lane(store: &Store, shuffled: bool) -> PlaybackQueueTables {
 
 #[tokio::test]
 async fn a_queue_reorder_reruns_only_the_upcoming_window_it_changes() {
-    use bae_playback::QueueLane;
+    use bae_playback::QueueGap;
     use bae_store::ListWindow;
 
     let (store, _home, track_ids) = queue_tracks(8).await;
@@ -36,7 +36,10 @@ async fn a_queue_reorder_reruns_only_the_upcoming_window_it_changes() {
     let upper_rows = upper.next_inline().await.unwrap().result.unwrap();
     let (last, _) = upper_rows.rows.last().unwrap();
     assert_eq!(last.track.track_id, track_ids[7]);
-    assert!(queue.reorder(last.entry_id.parse().unwrap(), QueueLane::Context, 3).await.unwrap());
+    // Above the window's first row.
+    let gap = QueueGap::Above(upper_rows.rows[0].0.entry_id.parse().unwrap());
+    let moved = queue.reorder(last.entry_id.parse().unwrap(), gap).await.unwrap();
+    assert_eq!(moved, Some(6));
 
     assert!(upper.is_marked_for_rerun());
     assert!(!top.is_marked_for_rerun());

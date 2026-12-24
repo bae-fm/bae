@@ -4,7 +4,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTrackList};
+use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeTrackList};
 use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
 
 use crate::{
@@ -74,7 +74,7 @@ pub struct FakeQueue {
     pub line: OwedAnswers,
     pub add: Option<Result<Option<NonZeroU32>, BridgeError>>,
     pub edit: Option<Result<(), BridgeError>>,
-    pub move_entry: Option<Result<bool, BridgeError>>,
+    pub move_entry: Option<Result<Option<u64>, BridgeError>>,
     /// The upcoming list's queries in each order.
     pub upcoming: Option<Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync>>,
 }
@@ -158,10 +158,9 @@ impl Queue for FakeQueue {
     async fn reorder_entry(
         self: Arc<Self>,
         entry_id: String,
-        lane: BridgeQueueLane,
-        position: u64,
-    ) -> Result<bool, BridgeError> {
-        let arguments = format!("{entry_id}, {lane:?}, {position}");
+        gap: BridgeQueueGap,
+    ) -> Result<Option<u64>, BridgeError> {
+        let arguments = format!("{entry_id}, {gap:?}");
         self.line.write_answer("reorder_entry", &arguments, &self.move_entry).await
     }
 

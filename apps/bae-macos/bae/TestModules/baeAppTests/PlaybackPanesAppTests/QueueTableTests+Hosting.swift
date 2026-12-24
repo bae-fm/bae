@@ -64,8 +64,8 @@ extension QueueTableTests {
                     calls.removals.record($0)
                     await calls.holdWrite()
                 },
-                onReorder: { id, lane, position in
-                    calls.reorders.record("\(id) \(lane) \(position)")
+                onReorder: { id, gap in
+                    calls.reorders.record("\(id) \(gap)")
                     await calls.holdWrite()
                 },
                 onWriteFailed: { _ in },

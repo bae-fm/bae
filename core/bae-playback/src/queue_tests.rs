@@ -289,7 +289,8 @@ async fn test_reorder_forward() {
     let mut f = release(&["a", "b", "c", "d"]).await;
     f.add(&["a", "b", "c", "d"]).await;
     let ids = f.manual_ids().await;
-    assert!(f.queue.reorder(ids[0].clone(), QueueLane::Manual, 1).await.unwrap());
+    let gap = between(&ids[1], &ids[2]);
+    assert_eq!(f.queue.reorder(ids[0].clone(), gap).await.unwrap(), Some(0));
     assert_eq!(f.upcoming().await, names(&["b", "a", "c", "d"]));
 }
 
@@ -298,7 +299,7 @@ async fn test_reorder_to_end() {
     let mut f = release(&["a", "b", "c", "d"]).await;
     f.add(&["a", "b", "c", "d"]).await;
     let ids = f.manual_ids().await;
-    f.queue.reorder(ids[0].clone(), QueueLane::Manual, 3).await.unwrap();
+    f.queue.reorder(ids[0].clone(), QueueGap::Below(ids[3].clone())).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["b", "c", "d", "a"]));
 }
 
@@ -307,7 +308,7 @@ async fn test_reorder_backward() {
     let mut f = release(&["a", "b", "c", "d"]).await;
     f.add(&["a", "b", "c", "d"]).await;
     let ids = f.manual_ids().await;
-    f.queue.reorder(ids[2].clone(), QueueLane::Manual, 0).await.unwrap();
+    f.queue.reorder(ids[2].clone(), QueueGap::Above(ids[0].clone())).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["c", "a", "b", "d"]));
 }
 
@@ -320,9 +321,9 @@ async fn test_reorder_across_gaps() {
     let ids = f.manual_ids().await;
     f.queue.remove(ids[1].clone()).await.unwrap();
     f.queue.remove(ids[3].clone()).await.unwrap();
-    f.queue.reorder(ids[0].clone(), QueueLane::Manual, 1).await.unwrap();
+    f.queue.reorder(ids[0].clone(), between(&ids[2], &ids[4])).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["c", "a", "e"]));
-    f.queue.reorder(ids[4].clone(), QueueLane::Manual, 0).await.unwrap();
+    f.queue.reorder(ids[4].clone(), QueueGap::Above(ids[2].clone())).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["e", "c", "a"]));
 }
 
@@ -331,7 +332,7 @@ async fn test_reorder_to_its_own_place_is_noop() {
     let mut f = release(&["a", "b", "c"]).await;
     f.add(&["a", "b", "c"]).await;
     let ids = f.manual_ids().await;
-    f.queue.reorder(ids[1].clone(), QueueLane::Manual, 1).await.unwrap();
+    f.queue.reorder(ids[1].clone(), between(&ids[0], &ids[2])).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["a", "b", "c"]));
 }
 
@@ -339,7 +340,8 @@ async fn test_reorder_to_its_own_place_is_noop() {
 async fn test_reorder_unknown_source_is_noop() {
     let mut f = release(&["a", "b"]).await;
     f.add(&["a", "b"]).await;
-    assert!(!f.queue.reorder(QueueEntryId::Manual(i64::MAX), QueueLane::Manual, 0).await.unwrap());
+    let gap = QueueGap::Above(f.manual_ids().await[0].clone());
+    assert_eq!(f.queue.reorder(QueueEntryId::Manual(i64::MAX), gap).await.unwrap(), None);
     assert_eq!(f.upcoming().await, names(&["a", "b"]));
 }
 
@@ -439,8 +441,8 @@ async fn test_remove_context_tail_entry() {
 async fn test_reorder_context_tail_keeps_cursor() {
     let mut f = release(&["t1", "t2", "t3", "t4"]).await;
     f.play_from("t1").await;
-    let t3 = f.entry("t3").await;
-    f.queue.reorder(t3, QueueLane::Context, 0).await.unwrap();
+    let (t2, t3) = (f.entry("t2").await, f.entry("t3").await);
+    f.queue.reorder(t3, QueueGap::Above(t2)).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["t3", "t2", "t4"]));
     assert_eq!(f.current(), "t1", "the playing track stays playing");
 }
@@ -451,24 +453,120 @@ async fn test_reorder_context_tail_keeps_cursor() {
 async fn test_reorder_of_a_row_playback_reached_moves_nothing() {
     let mut f = release(&["t1", "t2", "t3", "t4"]).await;
     f.play_from("t1").await;
-    let t2 = f.entry("t2").await;
+    let (t2, t4) = (f.entry("t2").await, f.entry("t4").await);
+    let below_t4 = QueueGap::Below(t4);
     f.next().await;
-    assert!(!f.queue.reorder(t2.clone(), QueueLane::Context, 1).await.unwrap(), "playing");
+    assert_eq!(f.queue.reorder(t2.clone(), below_t4.clone()).await.unwrap(), None, "playing");
     f.next().await;
-    assert!(!f.queue.reorder(t2, QueueLane::Context, 0).await.unwrap(), "played");
+    assert_eq!(f.queue.reorder(t2, below_t4).await.unwrap(), None, "played");
     assert_eq!(f.context_order().await, names(&["t1", "t2", "t3", "t4"]));
     assert_eq!(f.current(), "t3");
     assert_eq!(f.upcoming().await, names(&["t4"]));
 }
 
+/// Entries before the dragged one leave during the drag, and the entry still
+/// lands between the two the gap names.
 #[tokio::test]
-async fn test_reorder_cross_lane_is_noop() {
-    let mut f = release_and_manual(&["t1", "t2"], &["m1"]).await;
+async fn reorder_lands_between_its_gap_after_up_next_entries_before_it_left() {
+    let mut f = release(&["a", "b", "c", "d", "e", "f"]).await;
+    f.add(&["a", "b", "c", "d", "e", "f"]).await;
+    let ids = f.manual_ids().await;
+    f.queue.remove(ids[0].clone()).await.unwrap();
+    f.queue.remove(ids[1].clone()).await.unwrap();
+
+    let moved = f.queue.reorder(ids[2].clone(), between(&ids[4], &ids[5])).await.unwrap();
+
+    assert_eq!(moved, Some(0));
+    assert_eq!(f.upcoming().await, names(&["d", "e", "c", "f"]));
+}
+
+#[tokio::test]
+async fn reorder_lands_between_its_gap_after_shuffled_entries_before_it_played() {
+    let mut f = release(&["t1", "t2", "t3", "t4", "t5", "t6", "t7"]).await;
     f.play_from("t1").await;
-    f.add(&["m1"]).await;
-    let manual = f.manual_ids().await[0].clone();
-    assert!(!f.queue.reorder(manual, QueueLane::Context, 0).await.unwrap());
-    assert_eq!(f.upcoming().await, names(&["m1", "t2"]));
+    f.queue.set_shuffle(true).await.unwrap();
+    let shown = f.upcoming_entries().await;
+    let before = f.upcoming().await;
+    // Playback reaches the first upcoming entry.
+    f.next().await;
+
+    let gap = between(&shown[3].id, &shown[4].id);
+    let moved = f.queue.reorder(shown[2].id.clone(), gap).await.unwrap();
+
+    assert_eq!(moved, Some(1));
+    let expected: Vec<_> = [1, 3, 2, 4, 5].map(|at: usize| before[at].clone()).into();
+    assert_eq!(f.upcoming().await, expected);
+}
+
+#[tokio::test]
+async fn reorder_goes_below_the_entry_above_when_the_one_below_left() {
+    let mut f = release(&["a", "b", "c", "d"]).await;
+    f.add(&["a", "b", "c", "d"]).await;
+    let ids = f.manual_ids().await;
+    f.queue.remove(ids[2].clone()).await.unwrap();
+
+    f.queue.reorder(ids[0].clone(), between(&ids[1], &ids[2])).await.unwrap();
+
+    assert_eq!(f.upcoming().await, names(&["b", "a", "d"]));
+}
+
+#[tokio::test]
+async fn reorder_goes_first_when_both_entries_of_its_gap_left() {
+    let mut f = release(&["t1", "t2", "t3", "t4", "t5"]).await;
+    f.play_from("t1").await;
+    let (t2, t3, t5) = (f.entry("t2").await, f.entry("t3").await, f.entry("t5").await);
+    // Playback reaches both entries of the gap.
+    f.next().await;
+    f.next().await;
+
+    let moved = f.queue.reorder(t5, between(&t2, &t3)).await.unwrap();
+
+    assert_eq!(moved, Some(1));
+    assert_eq!(f.upcoming().await, names(&["t5", "t4"]));
+}
+
+#[tokio::test]
+async fn reorder_of_an_entry_that_left_answers_none() {
+    let mut f = release(&["a", "b", "c"]).await;
+    f.add(&["a", "b", "c"]).await;
+    let ids = f.manual_ids().await;
+    f.queue.remove(ids[0].clone()).await.unwrap();
+
+    let moved = f.queue.reorder(ids[0].clone(), QueueGap::Below(ids[2].clone())).await.unwrap();
+
+    assert_eq!(moved, None);
+    assert_eq!(f.upcoming().await, names(&["b", "c"]));
+}
+
+/// Each gap that names the moved entry itself moves nothing.
+async fn assert_a_gap_of_its_own_entry_moves_nothing(shuffled: bool) {
+    let mut f = release(&["t1", "t2", "t3", "t4", "t5"]).await;
+    f.play_from("t1").await;
+    f.queue.set_shuffle(shuffled).await.unwrap();
+    let shown = f.upcoming_entries().await;
+    let (above, entry, below) = (&shown[0].id, &shown[1].id, &shown[2].id);
+    let before = f.shown().await;
+
+    for gap in [
+        QueueGap::Above(entry.clone()),
+        QueueGap::Below(entry.clone()),
+        between(above, entry),
+        between(entry, below),
+    ] {
+        assert_eq!(f.queue.reorder(entry.clone(), gap.clone()).await.unwrap(), None, "{gap:?}");
+    }
+
+    assert_eq!(f.shown().await, before);
+}
+
+#[tokio::test]
+async fn reorder_to_a_gap_of_its_own_entry_moves_nothing_shuffled() {
+    assert_a_gap_of_its_own_entry_moves_nothing(true).await;
+}
+
+#[tokio::test]
+async fn reorder_to_a_gap_of_its_own_entry_moves_nothing_in_order() {
+    assert_a_gap_of_its_own_entry_moves_nothing(false).await;
 }
 
 #[tokio::test]
@@ -594,27 +692,28 @@ async fn test_value_counts_up_next_and_says_whether_the_queue_is_empty() {
 async fn test_reorder_context_to_end() {
     let mut f = release(&["t1", "t2", "t3", "t4"]).await;
     f.play_from("t1").await;
-    let t2 = f.entry("t2").await;
-    f.queue.reorder(t2, QueueLane::Context, u64::MAX).await.unwrap();
+    let (t2, t4) = (f.entry("t2").await, f.entry("t4").await);
+    f.queue.reorder(t2, QueueGap::Below(t4)).await.unwrap();
     assert_eq!(f.upcoming().await, names(&["t3", "t4", "t2"]));
     assert_eq!(f.current(), "t1");
 }
 
-/// A reorder answers whether it moved its entry: a move of entries the queue
-/// holds, in Up Next or in the context lane, moved; one naming an entry the
-/// queue no longer holds moved nothing.
+/// A reorder answers the place its entry left among its lane's rows, in Up
+/// Next or in the context lane.
 #[tokio::test]
-async fn each_reorder_answers_whether_it_moved() {
+async fn each_reorder_answers_the_place_its_entry_left() {
     let mut f = release_and_manual(&["t1", "t2", "t3", "t4"], &["m1", "m2", "m3"]).await;
     f.play_from("t1").await;
     f.add(&["m1", "m2", "m3"]).await;
 
     let manual = f.manual_ids().await;
-    assert!(f.queue.reorder(manual[2].clone(), QueueLane::Manual, 0).await.unwrap());
-    let t4 = f.entry("t4").await;
-    assert!(f.queue.reorder(t4, QueueLane::Context, 0).await.unwrap());
-    assert!(
-        !f.queue.reorder(QueueEntryId::Manual(i64::MAX), QueueLane::Manual, 0).await.unwrap(),
-        "a refused reorder moves nothing"
-    );
+    let gap = QueueGap::Above(manual[0].clone());
+    assert_eq!(f.queue.reorder(manual[2].clone(), gap).await.unwrap(), Some(2));
+    let (t2, t4) = (f.entry("t2").await, f.entry("t4").await);
+    assert_eq!(f.queue.reorder(t4, QueueGap::Above(t2)).await.unwrap(), Some(2));
+}
+
+/// The gap between two entries.
+fn between(above: &QueueEntryId, below: &QueueEntryId) -> QueueGap {
+    QueueGap::Between { above: above.clone(), below: below.clone() }
 }

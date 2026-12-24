@@ -322,6 +322,10 @@ extension QueueInteractionTests {
     func dragQueuedEntryMovesItToTheDropGap() async throws {
         let entry = Self.manual[0]
         let order = [Self.manual[1], Self.manual[0], Self.manual[2]]
+        let gap = BridgeQueueGap.between(
+            above: Self.manual[1].entryId,
+            below: Self.manual[2].entryId
+        )
         try await Fixture.open(upNext: Self.manual, pane: .queue) {
             playback,
             run,
@@ -342,7 +346,7 @@ extension QueueInteractionTests {
                     on: line,
                     call: RecordedCall(
                         "reorderEntry",
-                        "\(entry.entryId), manual, 1"
+                        "\(entry.entryId), \(gap)"
                     )
                 ) {
                     let shown = try QueueTableTests.shownEntries(

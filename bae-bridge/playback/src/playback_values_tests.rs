@@ -1,7 +1,7 @@
 //! What playback is doing, as the app pulls it.
 
 use crate::test_support::{playback, pull_until, seeded_library};
-use crate::{BridgePlaybackValueState, BridgeQueueLane};
+use crate::{BridgePlaybackValueState, BridgeQueueGap};
 
 /// The values start stopped at full volume with no failure and follow each
 /// change playback makes; cancelling ends the pulls.
@@ -45,10 +45,12 @@ async fn a_queue_reorder_returns_after_the_app_took_the_new_order() {
         })
         .await;
     assert_eq!(added.unwrap(), 2);
-    let first = rows.last().expect("Up Next took the tracks")[0].entry_id.clone();
+    let queued = rows.last().expect("Up Next took the tracks");
+    let (first, second) = (queued[0].entry_id.clone(), queued[1].entry_id.clone());
 
-    let reorder = playback.clone().reorder_entry(first.clone(), BridgeQueueLane::Manual, 2);
+    let gap = BridgeQueueGap::Below { entry_id: second };
+    let reorder = playback.clone().reorder_entry(first.clone(), gap);
     let (moved, taken) = changes.save_after_the_app_takes(reorder, || up_next.clone().next()).await;
-    assert!(moved.unwrap());
+    assert_eq!(moved.unwrap(), Some(0));
     assert_eq!(taken[1].entry_id, first);
 }

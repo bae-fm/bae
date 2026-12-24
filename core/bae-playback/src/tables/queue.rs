@@ -12,7 +12,7 @@ use super::queue_fill::{fill_on, ContextFill, ContextFilled};
 use super::queue_order::{reorder_on, shift_on, LaneOrder};
 use super::queue_steps;
 use super::*;
-use crate::{QueueEntry, QueueEntryId, QueueLane, RepeatMode};
+use crate::{QueueEntry, QueueEntryId, QueueGap, QueueLane, RepeatMode};
 use bae_store::{statement_optional, statement_row, ReadStatements, WriteStatements};
 use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 
@@ -329,17 +329,11 @@ impl PlaybackQueueTables {
             .await
     }
 
-    /// Move the entry to `position` among `lane`'s rows as the screens show
-    /// them, or to the lane's end when `position` is past the last row, and
-    /// answer whether it moved. Nothing moves when the entry is not in `lane`,
-    /// which the context lane's playing and played rows are not.
-    pub async fn reorder(
-        &self,
-        id: QueueEntryId,
-        lane: QueueLane,
-        position: u64,
-    ) -> Result<bool, DbError> {
-        self.store.call(move |sql| reorder_on(sql, id, lane, position)).await
+    /// Move the entry to `gap` among its lane's rows as the screens show them,
+    /// and answer the place it had among those rows, none when it did not
+    /// move.
+    pub async fn reorder(&self, id: QueueEntryId, gap: QueueGap) -> Result<Option<u64>, DbError> {
+        self.store.call(move |sql| reorder_on(sql, id, gap)).await
     }
 
     /// Make the entry the one playing: an Up Next entry leaves the lane with

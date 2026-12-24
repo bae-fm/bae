@@ -76,8 +76,8 @@ pub use bae_bridge::bridge_recovery_lines;
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
 
 pub use bae_bridge_playback::{
-    bridge_airplay_code_digits, bridge_airplay_code_fits, bridge_next_repeat_mode, bridge_seek_bar,
-    BridgeAirPlayCodeRefused, BridgeLocalTimeZone,
+    bridge_airplay_code_digits, bridge_airplay_code_fits, bridge_next_repeat_mode,
+    bridge_queue_gap, bridge_seek_bar, BridgeAirPlayCodeRefused, BridgeLocalTimeZone,
 };
 pub use bae_bridge_playback::{
     AirPlayCodePromptCallback, BridgeAirPlayCode, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeAsked,
@@ -93,7 +93,7 @@ pub use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackPauseReason,
     BridgePlayingTrack, BridgePreviewTimelinePoint, BridgeTimelinePoint,
 };
-pub use bae_bridge_playback::{BridgeQueueLane, BridgeSidePausePrompt};
+pub use bae_bridge_playback::{BridgeQueueGap, BridgeQueueLane, BridgeSidePausePrompt};
 pub use bae_bridge_playlists::{
     BridgeBesideEntry, BridgeCanCreatePlaylist, BridgeEntryPlace, BridgeInsertPlace,
     BridgePlaylistCard, BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,

@@ -223,13 +223,12 @@ pub(crate) enum PlaybackCommand {
         entry_id: QueueEntryId,
         reply: QueueEditReply<()>,
     },
-    /// Move `entry_id` to `position` among `lane`'s rows as the screens show
-    /// them, or to the lane's end when `position` is past the last row.
+    /// Move `entry_id` to `gap` among its lane's rows as the screens show
+    /// them.
     ReorderQueue {
         entry_id: QueueEntryId,
-        lane: crate::QueueLane,
-        position: u64,
-        reply: QueueEditReply<bool>,
+        gap: crate::QueueGap,
+        reply: QueueEditReply<Option<u64>>,
     },
     /// Empty the manual lane, leaving the context lane playing.
     ClearUpNext(QueueEditReply<()>),
@@ -693,21 +692,22 @@ impl PlaybackHandle {
         let (reply, answer) = oneshot::channel();
         self.edit_queue(PlaybackCommand::RemoveFromQueue { entry_id, reply }, answer)
     }
-    /// Move `entry_id` to `position` among `lane`'s rows as the screens show
-    /// them, or to the lane's end when `position` is past the last row, and
-    /// answer whether it moved: `false` when the entry is no longer queued in
-    /// `lane`.
+    /// Move `entry_id` to `gap` among its lane's rows as the screens show
+    /// them: before the entry below the gap; when that one is not among those
+    /// rows, after the entry above it; and when neither is, first. Answers the
+    /// place the entry had among those rows, none when nothing moved: it has
+    /// left its lane, playback has reached it, or the gap names it.
     ///
     /// The command is sent at the call, in order with the commands sent
     /// before and after it; the answer is the future's.
     pub fn reorder_entry(
         &self,
         entry_id: QueueEntryId,
-        lane: crate::QueueLane,
-        position: u64,
-    ) -> impl std::future::Future<Output = Result<bool, QueueEditError>> + Send + 'static {
+        gap: crate::QueueGap,
+    ) -> impl std::future::Future<Output = Result<Option<u64>, QueueEditError>> + Send + 'static
+    {
         let (reply, answer) = oneshot::channel();
-        self.edit_queue(PlaybackCommand::ReorderQueue { entry_id, lane, position, reply }, answer)
+        self.edit_queue(PlaybackCommand::ReorderQueue { entry_id, gap, reply }, answer)
     }
     /// Empty the manual lane, answering once it is empty or why it isn't.
     pub fn clear_up_next(

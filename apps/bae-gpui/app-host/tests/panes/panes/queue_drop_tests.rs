@@ -7,46 +7,38 @@ use bae_gpui_playback_panes::{QueueDrop, QueuePayload, QueueTableLayout};
 const LAYOUT: QueueTableLayout =
     QueueTableLayout { manual_start: 1, manual_count: 3, context: Some((5, 4)) };
 
-fn row(lane: BridgeQueueLane, from: usize) -> QueuePayload {
-    QueuePayload::Entry { lane, from }
+fn row(lane: BridgeQueueLane) -> QueuePayload {
+    QueuePayload::Entry { lane }
 }
 
-fn reorder(to: usize) -> QueueDrop {
-    QueueDrop::Reorder { to }
+fn reorder(gap: usize) -> QueueDrop {
+    QueueDrop::Reorder { gap }
 }
 
 #[test]
 fn manual_reorder() {
     // The line is over the gap before the third row.
-    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Manual, 0), 3), Some((reorder(1), 3)));
-}
-
-#[test]
-fn stays() {
-    let above = LAYOUT.drop(row(BridgeQueueLane::Manual, 1), 2).map(|(drop, _)| drop);
-    let below = LAYOUT.drop(row(BridgeQueueLane::Manual, 1), 3).map(|(drop, _)| drop);
-    assert_eq!(above, Some(QueueDrop::Stay));
-    assert_eq!(below, Some(QueueDrop::Stay));
+    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Manual), 3), Some((reorder(2), 3)));
 }
 
 #[test]
 fn clamps_to_the_lane() {
-    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Context, 0), 100), Some((reorder(3), 9)));
+    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Context), 100), Some((reorder(4), 9)));
 }
 
 #[test]
 fn context_row_into_manual() {
-    let within = LAYOUT.drop(row(BridgeQueueLane::Context, 2), 3).map(|(drop, _)| drop);
+    let within = LAYOUT.drop(row(BridgeQueueLane::Context), 3).map(|(drop, _)| drop);
     assert_eq!(within, Some(QueueDrop::Insert { gap: 2 }));
     // Past the Up next rows, over the context heading, it goes last.
-    let end = LAYOUT.drop(row(BridgeQueueLane::Context, 2), 4).map(|(drop, _)| drop);
+    let end = LAYOUT.drop(row(BridgeQueueLane::Context), 4).map(|(drop, _)| drop);
     assert_eq!(end, Some(QueueDrop::Insert { gap: 3 }));
 }
 
 #[test]
 fn manual_row_stays_in_its_lane() {
-    let below = LAYOUT.drop(row(BridgeQueueLane::Manual, 0), 7).map(|(drop, _)| drop);
-    assert_eq!(below, Some(reorder(2)));
+    let below = LAYOUT.drop(row(BridgeQueueLane::Manual), 7).map(|(drop, _)| drop);
+    assert_eq!(below, Some(reorder(3)));
 }
 
 #[test]

@@ -7868,10 +7868,13 @@ it played everything named:
 | Nothing to play | what was named holds no tracks; the queue is as it was |
 | Start track gone | the track to start from is no longer on the release or in the library, or the list has none at its index; the queue is as it was |
 
-A reorder answers too, whether it moved its entry: one whose entry, or the
-entry it goes before, is no longer in that part moves nothing and answers that
-it moved nothing. A track that playback has reached is no longer in what's
-playing from.
+A reorder names the entry and the entries above and below the place where the
+person dropped it. bae puts the entry above the one below that place. When that
+one has left the part or playback has reached it, bae puts the entry below the
+one above. When both have, bae puts the entry first in the part, because
+playback takes entries from the front. A reorder of an entry that has left its
+part, or of a track that playback has reached, moves nothing. A reorder answers
+whether it moved its entry.
 A remove, a skip to an entry and either clear answer too: a remove or skip
 whose entry is no longer in its part changes nothing and answers that it is
 done, and a failed write answers its error. So does every other queue command:
@@ -7913,21 +7916,21 @@ read them again.
 
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
 one reorder, however many rows the held row passed. On a Mac, Windows and
-Linux, the dropped row shows once, where the person dropped it, while bae stores
-the move. There, when playback moves on during the drag, the drop still moves the
-row the person dragged. On Android and iOS a long
-press opens a row's menu and moving the held row moves it, and a tap on a row
-skips to it and closes the sheet. While the person drags,
-the queue indicates where the entry will land. On a Mac, Windows and Linux it
-gives no indication if the entry would stay where it is. There an entry moves
-only within its own part, and an entry of what's playing from dropped on Up next
-adds its track to Up next at that place. Tracks and albums dragged from
-elsewhere go into Up next where they're dropped, and at its start when nothing
-is queued. On a Mac, Windows and Linux, while a remove is out, no row of the
-queue starts a drag, and a removed row leaves at once; on Windows and Linux the
-rows under it move up over 200 ms, except at the queue's end, where the rows
-above it move down over the same time. With reduced motion the rows are in their
-places at once.
+Linux, the dropped row shows once, where the person dropped it, while bae
+stores the move. On a Mac, Windows, Linux and Android, when playback moves on
+during the drag, the drop still moves the row the person dragged. On Android
+and iOS a long press opens a row's menu and moving the held row moves it, and a
+tap on a row skips to it and closes the sheet. While the person drags, the
+queue indicates where the entry will land. On a Mac, Windows and Linux it gives
+no indication if the entry would stay where it is or if bae has read neither
+row beside the gap. There an entry moves only within its own part, and an entry
+of what's playing from dropped on Up next adds its track to Up next at that
+place. Tracks and albums dragged from elsewhere go into Up next where they're
+dropped, and at its start when nothing is queued. On a Mac, Windows and Linux,
+while a remove is out, no row of the queue starts a drag, and a removed row
+leaves at once; on Windows and Linux the rows under it move up over 200 ms,
+except at the queue's end, where the rows above it move down over the same
+time. With reduced motion the rows are in their places at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag
@@ -7944,17 +7947,17 @@ left them, so the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, a row the person
 removes leaves at once, and a part that empties shows no rows. While a move of
 an Up next row is out, Up next there takes no dropped tracks and shows no line
-for them, since its rows may differ from the stored ones. When the dragged
-row has left the part before the drop, the queue there still shows it at the
-place where the person dropped it until the move returns. During the move, the
-iPhone keeps the lifted track in the gap
-where the person dropped it, even if playback advances. The lane accepts
-another drag when the move finishes. When the move
-returns, the part draws its rows, which show what is stored: the row in its new
-place, or where it was when the move failed or moved nothing. A drop puts the
-entry at the place among its part's rows where the person dropped it (for
-what's playing from, among the tracks after the playing one), whether or not
-the screen has shown the row it then sits before.
+for them, since its rows may differ from the stored ones. When the dragged row
+has left the part before the drop, the queue on a Mac, Windows and Linux still
+shows it at the place where the person dropped it until the move returns.
+During the move, the iPhone keeps the lifted track in the gap where the person
+dropped it, even if playback advances. The lane accepts another drag when the
+move finishes. When the move returns, the part draws its rows, which show what
+is stored: the row in its new place, or where it was when the move failed or
+moved nothing. A drop puts the entry between the two rows where the person
+dropped it, also when entries have left the part during the drag. When bae has
+read one of the two rows, the entry goes beside that one. When bae has read
+neither, the drop moves nothing.
 
 A track deleted from the library leaves every place it sits in the queue. A
 deleted track that is playing stops, and playback goes on with what's next;

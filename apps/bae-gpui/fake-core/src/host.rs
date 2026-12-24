@@ -277,7 +277,7 @@ pub struct FakeLibrary {
     pub queue_add: Option<Result<Option<std::num::NonZeroU32>, BridgeError>>,
     /// What each other write of the queue answers, and what a reorder answers.
     pub queue_edit: Option<Result<(), BridgeError>>,
-    pub queue_move: Option<Result<bool, BridgeError>>,
+    pub queue_move: Option<Result<Option<u64>, BridgeError>>,
     /// The context's upcoming entries, which the upcoming list reads, reversed
     /// while shuffled, or what its reads fail with; without them opening the
     /// list fails the test.

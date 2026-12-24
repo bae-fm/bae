@@ -4,7 +4,7 @@ import uniffi.bae_bridge_playback.AirPlayCodePromptCallback
 import uniffi.bae_bridge_playback.BridgeBrowsingFor
 import uniffi.bae_bridge_playback.BridgeLocalTimeZone
 import uniffi.bae_bridge_playback.BridgePlayback
-import uniffi.bae_bridge_playback.BridgeQueueLane
+import uniffi.bae_bridge_playback.BridgeQueueGap
 import uniffi.bae_bridge_playback.BridgeRepeatMode
 import uniffi.bae_bridge_playback.CastPickerListsNothingSubscription
 import uniffi.bae_bridge_playback.PlaybackTimelineSubscription
@@ -230,9 +230,8 @@ internal open class FakePlayback(
 
     override suspend fun reorderEntry(
         entryId: String,
-        lane: BridgeQueueLane,
-        position: ULong,
-    ): Boolean = unfaked("reorderEntry")
+        gap: BridgeQueueGap,
+    ): ULong? = unfaked("reorderEntry")
 
     override suspend fun playPickedTracks(
         list: BridgeTrackList,

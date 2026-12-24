@@ -223,14 +223,10 @@
 
         public override func reorderEntry(
             entryId: String,
-            lane: BridgeQueueLane,
-            position: UInt64
-        ) async throws -> Bool {
-            try await line.write(
-                .reorderEntry,
-                "\(entryId), \(lane), \(position)"
-            ) {
-                true
+            gap: BridgeQueueGap
+        ) async throws -> UInt64? {
+            try await line.write(.reorderEntry, "\(entryId), \(gap)") {
+                0
             }
         }
 

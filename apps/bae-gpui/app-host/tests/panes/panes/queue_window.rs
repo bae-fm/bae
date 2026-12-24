@@ -197,7 +197,7 @@ impl QueueWindow {
         let mut fake = FakeLibrary::new("queue");
         fake.play = Some(Ok(BridgePlayOutcome::Playing));
         fake.queue_edit = Some(Ok(()));
-        fake.queue_move = Some(Ok(true));
+        fake.queue_move = Some(Ok(Some(0)));
         fake.queue_add = Some(Ok(std::num::NonZeroU32::new(1)));
         fake.upcoming = upcoming.map(Ok);
         fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));

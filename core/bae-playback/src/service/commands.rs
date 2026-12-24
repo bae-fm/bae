@@ -161,13 +161,13 @@ impl PlaybackService {
                     debug!("a remove answered a caller that stopped waiting");
                 }
             }
-            PlaybackCommand::ReorderQueue { entry_id, lane, position, reply } => {
-                let moved = match self.playback_queue.reorder(entry_id, lane, position).await {
-                    Ok(true) => {
+            PlaybackCommand::ReorderQueue { entry_id, gap, reply } => {
+                let moved = match self.playback_queue.reorder(entry_id, gap).await {
+                    Ok(Some(from)) => {
                         self.on_queue_mutated().await;
-                        Ok(true)
+                        Ok(Some(from))
                     }
-                    Ok(false) => Ok(false),
+                    Ok(None) => Ok(None),
                     Err(e) => {
                         self.queue_failed("reorder the queue", &e);
                         Err(super::api::QueueEditError::Queue(e))

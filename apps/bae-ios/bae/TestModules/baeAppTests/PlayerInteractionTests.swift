@@ -453,9 +453,13 @@ final class QueueInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let entry = FakePlaybackState.entry("Fifth Song")
+        // Above Third Song, the first row of what's playing from.
+        let gap = BridgeQueueGap.above(
+            entryId: FakePlaybackState.entry("Third Song").entryId
+        )
         XCTAssertEqual(
             player.library.calls(startingWith: reorder),
-            [RecordedCall(reorder, "\(entry.entryId), context, 0")]
+            [RecordedCall(reorder, "\(entry.entryId), \(gap)")]
         )
 
         func checkOrder(file: StaticString = #filePath, line: UInt = #line) throws {

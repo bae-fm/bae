@@ -88,7 +88,8 @@ pub use progress::{
     PlaybackChange, PlaybackProgress, PlaybackProgressFeed, PlaybackTimeline, PreviewState,
     PreviewTimelinePoint, RemotePlayback, TimelinePoint, POSITION_REPORT_INTERVAL_MS,
 };
-pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueLane};
+pub(crate) use queue::QueueLane;
+pub use queue::{NextEntry, PlaybackQueue, PreviousAction, QueueEntry, QueueEntryId, QueueGap};
 #[cfg(any(test, feature = "test-utils"))]
 pub use queue_values::{QueueStatus, ResolvedQueueSnapshot};
 pub use repeat_mode::RepeatMode;

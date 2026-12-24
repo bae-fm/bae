@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::tables::tests::*;
-use crate::QueueEntryId;
+use crate::{QueueEntryId, QueueGap};
 use bae_store::test_fixtures::query_plan::query_plan;
 /// Play `RELEASE_A` from `start`, returning the entry playing.
 async fn play(db: &Store, start: ReleaseStart) -> crate::QueueEntry {
@@ -186,6 +186,26 @@ async fn queue_changes_reject_a_shift_without_lane_positions() {
 
     assert!(result.unwrap_err().to_string().contains("UpNext"));
     assert_eq!(heard.take().len(), 1);
+}
+
+/// A gap names entries of the moved entry's own lane: one of the other lane is
+/// the caller's bug, and the reorder writes nothing.
+#[tokio::test]
+async fn a_reorder_gap_naming_an_entry_of_the_other_lane_is_a_bug() {
+    let (db, _tmp, heard) =
+        bae_store::test_fixtures::temp_db_hearing_bugs(crate::TEST_SCHEMA).await;
+    let tracks = seed_release_tracks(&db, 3).await;
+    play_tracks(&db, &tracks, 0).await;
+    let manual = queue_items(&db, &[&tracks[2]]).await[0].id.clone();
+    let context = queue_upcoming(&db).await.unwrap()[0].id.clone();
+    let before = upcoming(&db).await;
+
+    let tables = PlaybackQueueTables::new(db.clone());
+    let result = tables.reorder(manual, QueueGap::Above(context)).await;
+
+    assert!(result.unwrap_err().to_string().contains("other lane"));
+    assert_eq!(heard.take().len(), 1);
+    assert_eq!(upcoming(&db).await, before);
 }
 
 /// The context lane's last row leaving takes what it played from with it.

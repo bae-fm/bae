@@ -55,6 +55,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import uniffi.bae_bridge_playback.BridgePlaybackSourceKind
 import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueLane
+import uniffi.bae_bridge_playback.bridgeQueueGap
 import uniffi.bae_bridge_shared.bridgeClock
 
 private const val TAG = "bae.AndroidPlaybackQueue"
@@ -153,12 +154,16 @@ internal fun rememberReorderableQueue(
     // (and the sheet shows its error).
     val onDropped: () -> Unit = {
         order.released()?.let { drop ->
-            val place = drop.place
             scope.launch {
-                failures.answer("reorderEntry ${drop.entryId} to ${place.lane} ${place.position}") {
-                    session.appHandle.playbackArea.reorderEntry(drop.entryId, place.lane, place.position.toULong())
+                failures.answer("reorderEntry ${drop.entryId} below ${drop.above} above ${drop.below}") {
+                    // A step of the drag goes onto a read row, which stays beside the dragged one.
+                    val gap =
+                        checkNotNull(bridgeQueueGap(drop.above, drop.below)) {
+                            "the dragged row has no read row beside it"
+                        }
+                    session.appHandle.playbackArea.reorderEntry(drop.entryId, gap)
                 }
-                order.reorderReturned(place.lane)
+                order.reorderReturned(drop.lane)
             }
         }
     }

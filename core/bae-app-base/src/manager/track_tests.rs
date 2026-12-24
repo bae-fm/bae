@@ -244,7 +244,7 @@ async fn a_reordered_queue_shows_each_entry_in_its_new_place() {
             .map(|item| item.id.clone())
             .collect();
     let id = |index: usize| entries[index].clone();
-    tables.reorder(id(2), bae_playback::QueueLane::Manual, 0).await.unwrap();
+    tables.reorder(id(2), bae_playback::QueueGap::Above(id(0))).await.unwrap();
 
     let shown: Vec<(bae_playback::QueueEntryId, String)> =
         bae_playback::tables::queue_value(test.library.store())

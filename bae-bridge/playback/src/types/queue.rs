@@ -24,17 +24,41 @@ pub fn bridge_next_repeat_mode(mode: BridgeRepeatMode) -> BridgeRepeatMode {
 
 /// One of the queue's two lanes as the screens show it: Up Next with all its
 /// rows, or the context lane with the rows after the playing track.
-/// Mirrors `bae_playback::QueueLane`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeQueueLane {
     Manual,
     Context,
 }
 
-mirror_enum! {
-    BridgeQueueLane = bae_playback::QueueLane,
-    into_core: pub(crate) fn,
-    variants: { Manual, Context },
+/// The place between two rows of a lane where a reorder puts its entry, named
+/// by the entries of the rows beside it. Mirrors `bae_playback::QueueGap`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeQueueGap {
+    /// Above this entry. The gap names no entry above it.
+    Above {
+        entry_id: String,
+    },
+    /// Below this entry. The gap names no entry below it.
+    Below {
+        entry_id: String,
+    },
+    Between {
+        above: String,
+        below: String,
+    },
+}
+
+/// The gap between the row of the entry `above` and the row of the entry
+/// `below`, each none where the screen has no entry on that side: none with
+/// neither, which names no place.
+#[uniffi::export]
+pub fn bridge_queue_gap(above: Option<String>, below: Option<String>) -> Option<BridgeQueueGap> {
+    match (above, below) {
+        (Some(above), Some(below)) => Some(BridgeQueueGap::Between { above, below }),
+        (Some(above), None) => Some(BridgeQueueGap::Below { entry_id: above }),
+        (None, Some(below)) => Some(BridgeQueueGap::Above { entry_id: below }),
+        (None, None) => None,
+    }
 }
 
 /// Which kind of source the context plays from, so the UI labels the section

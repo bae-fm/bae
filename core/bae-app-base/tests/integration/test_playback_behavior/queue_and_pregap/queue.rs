@@ -247,8 +247,8 @@ async fn test_reorder_entry_displaces_preloaded_track() {
             |h, entries| {
                 // `play` left both tracks in the context lane, after the
                 // playing one: move the second to the lane's first place.
-                let moved =
-                    h.reorder_entry(entries[1].id.clone(), bae_playback::QueueLane::Context, 0);
+                let gap = bae_playback::QueueGap::Above(entries[0].id.clone());
+                let moved = h.reorder_entry(entries[1].id.clone(), gap);
                 let _answered = bae_util::test_spawn::task(async move {
                     moved.await.expect("the reorder moves the entry");
                 });
@@ -366,12 +366,12 @@ async fn play_tracks_tells_its_caller_which_tracks_it_left_out() {
     .await;
 }
 
-/// A reorder answers that it moved its entry, and one naming an entry the queue
-/// no longer holds answers that it moved nothing and leaves the queue as it
-/// was, so the screen that showed the move before the write finished shows
-/// the tables' order.
+/// A reorder answers the place its entry left, and one naming an entry the
+/// queue no longer holds answers none and leaves the queue as it was, so the
+/// screen that showed the move before the write finished shows the tables'
+/// order.
 #[tokio::test]
-async fn a_reorder_answers_whether_it_moved() {
+async fn a_reorder_answers_the_place_its_entry_left() {
     with_fixture(PlaybackTestFixture::new(), async |fixture| {
         let handle = &fixture.playback_handle;
         handle.add_to_queue(fixture.track_ids[..3].to_vec()).await.expect("add_to_queue succeeds");
@@ -380,22 +380,21 @@ async fn a_reorder_answers_whether_it_moved() {
         let id = |i: usize| entries[i].id.clone();
 
         let moved = handle
-            .reorder_entry(id(2), bae_playback::QueueLane::Manual, 0)
+            .reorder_entry(id(2), bae_playback::QueueGap::Above(id(0)))
             .await
             .expect("the playback handle answers the reorder");
-        assert!(moved, "the entry moves");
+        assert_eq!(moved, Some(2), "the entry moves from the third place");
         let value = handle.queue_value().await.expect("queue value");
         assert_eq!(value.manual[0].id, entries[2].id);
 
         let refused = handle
             .reorder_entry(
                 bae_playback::QueueEntryId::Manual(i64::MAX),
-                bae_playback::QueueLane::Manual,
-                0,
+                bae_playback::QueueGap::Above(id(0)),
             )
             .await
             .expect("the playback handle answers the reorder");
-        assert!(!refused, "no such entry is queued");
+        assert_eq!(refused, None, "no such entry is queued");
         assert_eq!(
             handle.queue_value().await.expect("queue value").manual,
             value.manual,

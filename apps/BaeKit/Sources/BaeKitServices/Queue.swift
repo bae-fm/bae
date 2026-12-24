@@ -23,15 +23,12 @@ public final class Queue: Sendable, Observable {
     public let clearUpNext: @Sendable () async throws -> Void
     /// Drop the context lane. The playing track keeps playing.
     public let clearPlayingFrom: @Sendable () async throws -> Void
-    /// Move `entryId` to `position` among the rows `lane` shows, or to the
-    /// lane's end when `position` is past the last row; core finds the row it
-    /// then sits before. Answers
-    /// whether it moved: `false` when the entry is no longer in `lane` and
-    /// core moved nothing.
+    /// Move `entryId` to `gap` among the rows its lane shows. Answers the
+    /// place the entry had among them, nil when core moved nothing.
     public let reorderEntry:
         @Sendable (
-            _ entryId: String, _ lane: BridgeQueueLane, _ position: UInt64
-        ) async throws -> Bool
+            _ entryId: String, _ gap: BridgeQueueGap
+        ) async throws -> UInt64?
     /// Skip to the row `entryId`. A row the queue no longer holds is not
     /// skipped to, and this answers as if it had been.
     public let skipToEntry: @Sendable (_ entryId: String) async throws -> Void
@@ -56,8 +53,8 @@ public final class Queue: Sendable, Observable {
         clearUpNext: @escaping @Sendable () async throws -> Void = {},
         clearPlayingFrom: @escaping @Sendable () async throws -> Void = {},
         reorderEntry:
-            @escaping @Sendable (String, BridgeQueueLane, UInt64) async throws
-            -> Bool = { _, _, _ in true },
+            @escaping @Sendable (String, BridgeQueueGap) async throws
+            -> UInt64? = { _, _ in 0 },
         skipToEntry: @escaping @Sendable (String) async throws -> Void = { _ in
         },
         setShuffle: @escaping @Sendable (Bool) -> Void = { _ in },
@@ -137,11 +134,7 @@ public final class Queue: Sendable, Observable {
             },
             reorderEntry: {
                 try await handle.playback()
-                    .reorderEntry(
-                        entryId: $0,
-                        lane: $1,
-                        position: $2
-                    )
+                    .reorderEntry(entryId: $0, gap: $1)
             },
             skipToEntry: {
                 try await handle.playback().skipToEntry(entryId: $0)

@@ -55,7 +55,7 @@ class QueueOrder {
         entryId: String,
         place: RowPlace,
     ) {
-        drag = QueueDrag(LaneDrop(entryId, place))
+        drag = QueueDrag(DraggedRow(entryId, place))
     }
 
     /**
@@ -65,7 +65,7 @@ class QueueOrder {
      * nothing until the drag ends: [released] returns the one reorder the drag's steps made, and
      * QueueOrder holds the lane from the first step so that core's read cannot undo the steps before then.
      */
-    fun step(onto: String): LaneDrop? {
+    fun step(onto: String): DraggedRow? {
         val drag = drag
         val from = drag?.row?.place
         val to = placed[onto]?.takeIf { it.lane == from?.lane && it != from }
@@ -75,17 +75,32 @@ class QueueOrder {
             BridgeQueueLane.CONTEXT -> context.move(from.position, to.position)
         }
         if (!drag.moved) moveSent(to.lane)
-        drag.row = LaneDrop(drag.row.entryId, to)
+        drag.row = DraggedRow(drag.row.entryId, to)
         drag.moved = true
         return drag.row
     }
 
-    /** The drag ended: the reorder to send core, where the dragged row now sits, or null when it moved nothing. */
+    /**
+     * The drag ended: the reorder to send core, with the entries of the rows beside the dragged row as the
+     * drag left them, or null when it moved nothing.
+     */
     fun released(): LaneDrop? {
         val ended = drag
         drag = null
-        return ended?.takeIf { it.moved }?.row
+        val row = ended?.takeIf { it.moved }?.row ?: return null
+        val (lane, position) = row.place
+        return LaneDrop(row.entryId, lane, above = entryIdAt(lane, position - 1), below = entryIdAt(lane, position + 1))
     }
+
+    /** The entry of the row shown at [position] of [lane], null where there is no row or it is not read. */
+    private fun entryIdAt(
+        lane: BridgeQueueLane,
+        position: Int,
+    ): String? =
+        when (lane) {
+            BridgeQueueLane.MANUAL -> manual.getOrNull(position)?.entryId
+            BridgeQueueLane.CONTEXT -> context.itemAt(position)?.entryId
+        }
 
     /** A drag is reordering the lanes; values wait until it ends. */
     fun dragging() {
@@ -189,7 +204,7 @@ class ContextLaneOrder {
     /** The tail index of the row shown at [index], undoing the drag's moves. */
     private fun readIndexAt(index: Int): Int = moves.asReversed().fold(index) { at, move -> move.sourceOf(at) }
 
-    /** Move the row shown at [from] to [to], as a drag does; core finds the row it then sits before. */
+    /** Move the row shown at [from] to [to], as a step of a drag does. */
     fun move(
         from: Int,
         to: Int,
@@ -204,15 +219,26 @@ data class RowPlace(
     val position: Int,
 )
 
-/** A row a drag moved, [entryId], and the [place] it then sits at, as the sheet sends it to core. */
-data class LaneDrop(
+/** The row of the entry [entryId] under a drag, and the [place] the sheet draws it at now. */
+data class DraggedRow(
     val entryId: String,
     val place: RowPlace,
 )
 
+/**
+ * The reorder a drag sends core: the entry [entryId] of [lane], and the entries of the rows the drag left
+ * [above] and [below] it, each null where there is no row or it is not read.
+ */
+data class LaneDrop(
+    val entryId: String,
+    val lane: BridgeQueueLane,
+    val above: String?,
+    val below: String?,
+)
+
 /** The row the person is dragging, where it sits now, and whether a step has moved it. */
 private class QueueDrag(
-    var row: LaneDrop,
+    var row: DraggedRow,
     var moved: Boolean = false,
 )
 

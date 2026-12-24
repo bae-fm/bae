@@ -48,46 +48,6 @@ coven::read!(
 "#
 );
 
-// The entry that a row moved to place `:offset` of the upcoming list goes
-// before: the entry there once the moved row `:moved` is left out.
-coven::read!(
-    EntryAtPlaceOrdered(moved: i64, offset: i64),
-    r#"
-    SELECT upcoming.entry
-    FROM @crate::tables::queue_upcoming::UpcomingOrdered AS upcoming
-    WHERE upcoming.entry <> :moved
-    ORDER BY upcoming.place
-    LIMIT 1 OFFSET :offset
-"#
-);
-
-coven::read!(
-    EntryAtPlaceShuffled(moved: i64, offset: i64),
-    r#"
-    SELECT upcoming.entry
-    FROM @crate::tables::queue_upcoming::UpcomingShuffled AS upcoming
-    WHERE upcoming.entry <> :moved
-    ORDER BY upcoming.place
-    LIMIT 1 OFFSET :offset
-"#
-);
-
-/// The entry among the upcoming rows of the `shuffled` order that the row
-/// `moved`, moved to `offset` among them, goes before; `None` when the offset
-/// is past their end.
-pub(super) fn upcoming_entry_at_on(
-    sql: &impl bae_store::ReadStatements,
-    shuffled: bool,
-    moved: i64,
-    offset: i64,
-) -> Result<Option<i64>, DbError> {
-    Ok(if shuffled {
-        statement_optional(sql, &EntryAtPlaceShuffledParams { moved, offset })?.map(|row| row.entry)
-    } else {
-        statement_optional(sql, &EntryAtPlaceOrderedParams { moved, offset })?.map(|row| row.entry)
-    })
-}
-
 /// The context lane's entries after the playing track, in playback order.
 #[cfg(any(test, feature = "test-utils"))]
 pub async fn queue_upcoming(store: &Store) -> Result<Vec<QueueEntry>, DbError> {

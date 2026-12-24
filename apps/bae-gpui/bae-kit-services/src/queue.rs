@@ -1,6 +1,6 @@
 use std::{future::Future, num::NonZeroU32, sync::Arc};
 
-use bae_bridge_playback::{BridgePlayback, BridgeQueueLane};
+use bae_bridge_playback::{BridgePlayback, BridgeQueueGap};
 use bae_bridge_shared::BridgeTrackList;
 use bae_gpui_bae_kit::BridgeError;
 
@@ -51,15 +51,13 @@ pub trait Queue: Send + Sync + 'static {
     fn clear_playing_from(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static;
-    /// Move `entry_id` to `position` among the rows `lane` shows, or to the lane's end when
-    /// `position` is past the last row. Answers `false` when the entry is no longer in `lane`
-    /// and core moved nothing.
+    /// Move `entry_id` to `gap` among the rows its lane shows. Answers the place the entry had
+    /// among them, `None` when core moved nothing.
     fn reorder_entry(
         self: Arc<Self>,
         entry_id: String,
-        lane: BridgeQueueLane,
-        position: u64,
-    ) -> impl Future<Output = Result<bool, BridgeError>> + Send + 'static;
+        gap: BridgeQueueGap,
+    ) -> impl Future<Output = Result<Option<u64>, BridgeError>> + Send + 'static;
     /// Skip to the row `entry_id`. A row the queue no longer holds is not skipped to, and this
     /// answers as if it had been.
     fn skip_to_entry(
@@ -137,10 +135,9 @@ impl Queue for BridgePlayback {
     fn reorder_entry(
         self: Arc<Self>,
         entry_id: String,
-        lane: BridgeQueueLane,
-        position: u64,
-    ) -> impl Future<Output = Result<bool, BridgeError>> + Send + 'static {
-        BridgePlayback::reorder_entry(self, entry_id, lane, position)
+        gap: BridgeQueueGap,
+    ) -> impl Future<Output = Result<Option<u64>, BridgeError>> + Send + 'static {
+        BridgePlayback::reorder_entry(self, entry_id, gap)
     }
 
     fn skip_to_entry(

@@ -90,8 +90,8 @@ impl QueueRows {
 /// What a drag over the queue carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueuePayload {
-    /// A row of a lane, at index `from` among the lane's rows.
-    Entry { lane: BridgeQueueLane, from: usize },
+    /// A row of a lane.
+    Entry { lane: BridgeQueueLane },
     /// Tracks, or albums that core orders, dragged from elsewhere in bae.
     Tracks,
 }
@@ -99,12 +99,10 @@ pub enum QueuePayload {
 /// What the person's drag over the queue would do if dropped at a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueDrop {
-    /// Move a row of its lane to index `to`.
-    Reorder { to: usize },
+    /// Move a row of its lane to the gap before the lane's place `gap`.
+    Reorder { gap: usize },
     /// Put tracks in Up next before its row `gap`.
     Insert { gap: usize },
-    /// The row would stay where it is.
-    Stay,
 }
 
 /// What the table's rows are made of: where each lane's entries start.
@@ -136,18 +134,13 @@ impl QueueTableLayout {
         let insert = (QueueDrop::Insert { gap: manual_gap }, self.manual_start + manual_gap);
         match payload {
             QueuePayload::Tracks => (proposed <= manual_end).then_some(insert),
-            QueuePayload::Entry { lane, from } => {
+            QueuePayload::Entry { lane } => {
                 if lane == BridgeQueueLane::Context && proposed <= manual_end {
                     return Some(insert);
                 }
                 let (start, count) = self.lane(lane)?;
                 let gap = proposed.saturating_sub(start).min(count);
-                let line = start + gap;
-                if gap == from || gap == from + 1 {
-                    return Some((QueueDrop::Stay, line));
-                }
-                let to = if gap > from { gap - 1 } else { gap };
-                Some((QueueDrop::Reorder { to }, line))
+                Some((QueueDrop::Reorder { gap }, start + gap))
             }
         }
     }

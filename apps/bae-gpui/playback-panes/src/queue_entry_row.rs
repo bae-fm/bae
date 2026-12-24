@@ -188,8 +188,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         );
         let view = view.when(self.can_drag, |view| {
             let entry = self.entry.clone();
-            let drag =
-                Rc::new(self.queue.entry_drag(self.lane, entry, self.handles.source.clone()));
+            let drag = Rc::new(self.queue.entry_drag(self.lane, entry));
             let list = self.list.clone();
             let (actions, images) = (self.actions.clone(), self.images.clone());
             view.on_drag(drag, move |drag: &QueueEntryDrag, _, _, cx| {

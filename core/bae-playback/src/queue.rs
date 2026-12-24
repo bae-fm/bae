@@ -30,9 +30,34 @@ pub enum QueueEntryId {
 /// rows, or the context lane with the rows after its playing track, in the
 /// order the screens list them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum QueueLane {
+pub(crate) enum QueueLane {
     Manual,
     Context,
+}
+
+/// The place between two rows of a lane where a reorder puts its entry, named
+/// by the entries of the rows beside it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueueGap {
+    /// Above this entry. The gap names no entry above it.
+    Above(QueueEntryId),
+    /// Below this entry. The gap names no entry below it.
+    Below(QueueEntryId),
+    Between {
+        above: QueueEntryId,
+        below: QueueEntryId,
+    },
+}
+
+impl QueueGap {
+    /// The entry the gap names above it, and the one it names below it.
+    pub(crate) fn entries(&self) -> (Option<&QueueEntryId>, Option<&QueueEntryId>) {
+        match self {
+            Self::Above(below) => (None, Some(below)),
+            Self::Below(above) => (Some(above), None),
+            Self::Between { above, below } => (Some(above), Some(below)),
+        }
+    }
 }
 
 impl std::str::FromStr for QueueEntryId {
@@ -158,18 +183,15 @@ impl PlaybackQueue {
         Ok(removed)
     }
 
-    /// Move the entry `id` to `position` among `lane`'s rows as the screens
-    /// show them, or to the lane's end when `position` is past the last row.
-    /// Returns whether the entry moved: `false` when the entry is not in
-    /// `lane`, so the caller can count the anomaly;
-    /// `PlaybackQueueTables::reorder` logs the mismatch.
+    /// Move the entry `id` to `gap` among its lane's rows as the screens show
+    /// them. Returns the place the entry had among those rows, none when it
+    /// did not move; `PlaybackQueueTables::reorder` logs why.
     pub async fn reorder(
         &mut self,
         id: QueueEntryId,
-        lane: QueueLane,
-        position: u64,
-    ) -> Result<bool, DbError> {
-        self.tables.reorder(id, lane, position).await
+        gap: QueueGap,
+    ) -> Result<Option<u64>, DbError> {
+        self.tables.reorder(id, gap).await
     }
 
     /// Make the entry current: an Up Next entry drains the ones ahead of it, a

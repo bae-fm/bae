@@ -12,7 +12,8 @@ import Testing
 
 extension QueueTableTests {
     /// A row dropped below another moves in the table, which holds it there
-    /// until core's write returns, and core is asked for the slot it took.
+    /// until core's write returns, and core is asked to put it between the
+    /// rows beside it.
     @MainActor
     @Test("a row dropped in its lane moves and is sent to core")
     func dropReorders() async throws {
@@ -43,7 +44,11 @@ extension QueueTableTests {
                 ]
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[0].id) manual 1"])
+            let gap = BridgeQueueGap.between(
+                above: items[1].id,
+                below: items[2].id
+            )
+            #expect(calls.reorders.all == ["\(items[0].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             // The table moves the row on its own layer: no row's body runs
             // again.
@@ -79,7 +84,11 @@ extension QueueTableTests {
                 ]
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[1].id) context 1"])
+            let gap = BridgeQueueGap.between(
+                above: items[2].id,
+                below: items[3].id
+            )
+            #expect(calls.reorders.all == ["\(items[1].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
             calls.releaseWrites()
@@ -112,7 +121,8 @@ extension QueueTableTests {
                 ]
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[2].id) context 0"])
+            let gap = BridgeQueueGap.above(entryId: items[1].id)
+            #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
             calls.releaseWrites()
@@ -144,7 +154,8 @@ extension QueueTableTests {
                 ]
             )
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[2].id) context 2"])
+            let gap = BridgeQueueGap.below(entryId: items[3].id)
+            #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
             calls.releaseWrites()
@@ -175,7 +186,11 @@ extension QueueTableTests {
             let before = try Self.bodies(recorder)
             Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[0].id) manual 1"])
+            let gap = BridgeQueueGap.between(
+                above: items[1].id,
+                below: items[2].id
+            )
+            #expect(calls.reorders.all == ["\(items[0].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
             lane.items = [items[1], items[0], items[2], items[3]]
@@ -196,28 +211,39 @@ extension QueueTableTests {
         }
     }
 
-    /// Playback takes the dragged entry itself before the drop, which then
-    /// moves no row; core answers whether the entry still moves.
+    /// Playback takes the dragged entry itself before the drop, which the
+    /// table still shows at the gap until the write returns; core answers
+    /// whether the entry still moves.
     @MainActor
-    @Test("a drop of an entry that left its lane moves no row")
+    @Test("a drop of an entry that left its lane shows until the write returns")
     func aDroppedEntryThatLeftItsLane() async throws {
         try await Self.withContextTable {
             table,
             host,
             context,
             calls,
-            recorder,
+            _,
             items in
             let payload = try #require(
                 try Self.startDrag(of: table, row: 1)
             )
             context.items.removeFirst()
             try await SnapshotTestSupport.settle(host)
-            let before = try Self.bodies(recorder)
             // Above the last row.
             Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[0].id) context 2"])
+            let gap = BridgeQueueGap.between(
+                above: items[2].id,
+                below: items[3].id
+            )
+            #expect(calls.reorders.all == ["\(items[0].id) \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 5)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...4) == [
+                    items[1].id, items[2].id, items[0].id, items[3].id,
+                ]
+            )
             calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
@@ -225,42 +251,120 @@ extension QueueTableTests {
                 try Self.shownEntries(of: table, rows: 1...3)
                     == context.items.map(\.id)
             )
-            #expect(try Self.bodies(recorder) == before)
         }
     }
 
     /// A long drag scrolls the dragged row's old place out of the window that
-    /// the lane's list reads, and the move still shows one row.
+    /// the lane's list reads. The table adds the entry at the gap, and the
+    /// old place stays a placeholder until the write returns.
     @MainActor
-    @Test("a held move shows one row when its old place is unread")
+    @Test("a held move keeps a placeholder at an unread old place")
     func aHeldMoveOfAnUnreadRow() async throws {
         try await Self.withContextTable {
             table,
             host,
             context,
             calls,
-            recorder,
+            _,
             items in
             let payload = try #require(
                 try Self.startDrag(of: table, row: 1)
             )
             context.unread = [0]
             try await SnapshotTestSupport.settle(host)
-            let before = try Self.bodies(recorder)
             Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
             try await Wait.until { !calls.reorders.all.isEmpty }
-            #expect(calls.reorders.all == ["\(items[0].id) context 1"])
+            let gap = BridgeQueueGap.between(
+                above: items[1].id,
+                below: items[2].id
+            )
+            #expect(calls.reorders.all == ["\(items[0].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
-            #expect(table.numberOfRows == 5)
+            // The heading, the placeholder, then the rows with the move made.
+            #expect(table.numberOfRows == 6)
             #expect(
-                try Self.shownEntries(of: table, rows: 1...4) == [
+                try Self.shownEntries(of: table, rows: 2...5) == [
                     items[1].id, items[0].id, items[2].id, items[3].id,
                 ]
             )
-            // The moved row draws the dragged entry, which its place had not
-            // read.
+            calls.releaseWrites()
+        }
+    }
+
+    /// A gap whose rows on both sides are unread names no entry, so the drop
+    /// sends nothing.
+    @MainActor
+    @Test("a drop between two unread rows sends nothing")
+    func aDropBetweenUnreadRows() async throws {
+        try await Self.withContextTable {
+            table,
+            host,
+            context,
+            calls,
+            _,
+            items in
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 1)
+            )
+            context.unread = [2, 3]
+            try await SnapshotTestSupport.settle(host)
+            // Between the third row and the fourth.
+            let drag = FakeDrag(
+                payload: payload,
+                at: table.convert(
+                    NSPoint(x: 100, y: table.rect(ofRow: 4).minY + 2),
+                    to: nil
+                )
+            )
+            #expect(table.draggingEntered(drag) == .move)
+            #expect(table.draggingUpdated(drag) == .move)
+            #expect(!table.performDragOperation(drag))
+            try await SnapshotTestSupport.settle(host)
+            #expect(calls.reorders.all.isEmpty)
             #expect(
-                try Self.bodies(recorder) == [before[0] + 1, before[1]]
+                try Self.shownEntries(of: table, rows: 1...2)
+                    == [items[0].id, items[1].id]
+            )
+        }
+    }
+
+    /// A long drag leaves the dragged row and the one above it unread, and
+    /// playback takes that one. The drop between the third and the fourth
+    /// entry names those two.
+    @MainActor
+    @Test("a drop names its gap after playback takes a row by an unread one")
+    func aDropNamesItsGapAfterPlaybackTakesARow() async throws {
+        try await Self.withContextTable {
+            table,
+            host,
+            context,
+            calls,
+            _,
+            items in
+            // A heading and four rows: the second entry is table row 2.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 2)
+            )
+            context.unread = [0, 1]
+            try await SnapshotTestSupport.settle(host)
+            context.unread = [0]
+            context.items.removeFirst()
+            try await SnapshotTestSupport.settle(host)
+            // Between the third entry and the fourth.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: items[2].id,
+                below: items[3].id
+            )
+            #expect(calls.reorders.all == ["\(items[1].id) \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            // The third and fourth entries both still show while the write is
+            // out.
+            let rows = table.numberOfRows
+            #expect(
+                try Self.shownEntries(of: table, rows: (rows - 3)...(rows - 1))
+                    == [items[2].id, items[1].id, items[3].id]
             )
             calls.releaseWrites()
         }

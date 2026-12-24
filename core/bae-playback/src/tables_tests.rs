@@ -31,8 +31,14 @@ pub(super) async fn release_db(
     count: usize,
 ) -> (Store, bae_util::test_files::TestFolder, Vec<String>) {
     let (db, tmp) = temp_db(crate::TEST_SCHEMA).await;
-    seed_person_album_release(&db).await;
-    let records = test_records(&db);
+    let track_ids = seed_release_tracks(&db, count).await;
+    (db, tmp, track_ids)
+}
+
+/// Seed `RELEASE_A` holding `count` tracks into `db`, and answer their ids.
+pub(super) async fn seed_release_tracks(db: &Store, count: usize) -> Vec<String> {
+    seed_person_album_release(db).await;
+    let records = test_records(db);
     records
         .insert_release_medium(&bae_records::DbReleaseMedium::new_test(RELEASE_A))
         .await
@@ -43,7 +49,7 @@ pub(super) async fn release_db(
         records.insert_track(&one_second_track(RELEASE_A, &track_id, index)).await.unwrap();
         track_ids.push(track_id);
     }
-    (db, tmp, track_ids)
+    track_ids
 }
 
 /// `count` tracks, each the one track of its own release on `ALBUM_A`, in

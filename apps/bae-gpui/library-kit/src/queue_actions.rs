@@ -1,11 +1,12 @@
 //! Reads the tracks a choice of albums or tracks names and plays or queues them,
 //! and shows the failures: the Mac's `QueueActions`.
 
-use std::{cell::Cell, future::Future, num::NonZeroU32, rc::Rc};
+use std::{future::Future, num::NonZeroU32, rc::Rc};
 
 use bae_gpui_album_grid::AlbumTargets;
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTrackChoice,
+    strings::Strings, BridgeError, BridgeQueueEntry, BridgeQueueGap, BridgeQueueLane,
+    BridgeTrackChoice,
 };
 use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, Playback, PlaybackStore, Queue,
@@ -71,20 +72,19 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         self.commands.write(remove, window, cx, move |_, cx| returned(cx));
     }
 
-    /// Move the entry `entry_id` to `position` among `lane`'s entries.
-    /// `returned` hears whether core moved it.
+    /// Move the entry `entry_id` to `gap` among its lane's entries. `returned`
+    /// hears the place the entry had among them when core moved it.
     pub fn reorder_entry(
         &self,
         entry_id: String,
-        lane: BridgeQueueLane,
-        position: u64,
+        gap: BridgeQueueGap,
         window: &Window,
         cx: &mut App,
-        returned: impl FnOnce(bool, &mut App) + 'static,
+        returned: impl FnOnce(Option<u64>, &mut App) + 'static,
     ) {
-        let reorder = self.library.queue().reorder_entry(entry_id, lane, position);
+        let reorder = self.library.queue().reorder_entry(entry_id, gap);
         self.commands.write(reorder, window, cx, move |moved, cx| {
-            returned(moved == Some(true), cx);
+            returned(moved.flatten(), cx);
         });
     }
 
@@ -111,9 +111,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         &self,
         lane: BridgeQueueLane,
         entry: BridgeQueueEntry,
-        from: Rc<Cell<usize>>,
     ) -> QueueEntryDragPayload {
-        QueueEntryDragPayload::new(&self.drag, lane, entry, from)
+        QueueEntryDragPayload::new(&self.drag, lane, entry)
     }
 
     /// Whether `drag` began in the open library.

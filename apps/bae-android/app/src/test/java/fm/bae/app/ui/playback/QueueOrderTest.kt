@@ -67,16 +67,16 @@ class QueueOrderTest {
     }
 
     /** A step of the drag onto the row [onto], with the rows placed where the sheet draws them now. */
-    private fun QueueOrder.stepOnto(onto: String): LaneDrop? {
+    private fun QueueOrder.stepOnto(onto: String): DraggedRow? {
         placeRows()
         return step(onto)
     }
 
-    private fun drop(
+    private fun dragged(
         lane: BridgeQueueLane,
         entryId: String,
         position: Int,
-    ) = LaneDrop(entryId, RowPlace(lane, position))
+    ) = DraggedRow(entryId, RowPlace(lane, position))
 
     @Test
     fun theLaneIsSizedToTheWholeTailAndShowsEachReadRow() {
@@ -190,37 +190,44 @@ class QueueOrderTest {
     }
 
     @Test
-    fun aDropTellsCoreThePlaceTheRowNowSitsAtInItsLane() {
+    fun aStepMovesTheDraggedRowWithinItsLane() {
         val order = QueueOrder()
         order.apply(
             listOf(entry("m"), entry("n")),
             context(total = 4, read = rows("a", "b", "c")),
         )
         order.start(BridgeQueueLane.MANUAL, "m", 0)
-        assertEquals(drop(BridgeQueueLane.MANUAL, "m", 1), order.stepOnto("n"))
+        assertEquals(dragged(BridgeQueueLane.MANUAL, "m", 1), order.stepOnto("n"))
         assertEquals(listOf("n", "m"), order.manual.map { it.entryId })
         assertNull("a step onto a row of the other lane moves nothing", order.stepOnto("a"))
         order.released()
 
         order.start(BridgeQueueLane.CONTEXT, "a", 0)
-        assertEquals(drop(BridgeQueueLane.CONTEXT, "a", 1), order.stepOnto("b"))
+        assertEquals(dragged(BridgeQueueLane.CONTEXT, "a", 1), order.stepOnto("b"))
         assertEquals(listOf("b", "a", "c", null), order.context.shown())
-        assertEquals(
-            "a drop just before a row not read yet moves, and core finds that row",
-            drop(BridgeQueueLane.CONTEXT, "a", 2),
-            order.stepOnto("c"),
-        )
-        assertEquals(listOf("b", "c", "a", null), order.context.shown())
         assertNull("a step onto a section header moves nothing", order.stepOnto("ctxhdr"))
     }
 
     @Test
-    fun aDropAfterTheLastRowSitsAtTheLanesLastPlace() {
+    fun aDropNamesTheEntriesBesideTheDraggedRow() {
         val order = QueueOrder()
-        order.apply(emptyList(), context(total = 3, read = rows("a", "b", "c")))
+        order.apply(listOf(entry("a"), entry("b"), entry("c"), entry("d"), entry("e")), null)
+        order.dragging()
+        order.start(BridgeQueueLane.MANUAL, "d", 3)
+        order.stepOnto("b")
+
+        assertEquals(LaneDrop("d", BridgeQueueLane.MANUAL, above = "a", below = "b"), order.released())
+    }
+
+    @Test
+    fun aDropNextToAnUnreadRowNamesTheReadOne() {
+        val order = QueueOrder()
+        order.apply(emptyList(), context(total = 4, read = rows("a", "b", "c")))
         order.start(BridgeQueueLane.CONTEXT, "a", 0)
-        assertEquals(drop(BridgeQueueLane.CONTEXT, "a", 2), order.stepOnto("c"))
-        assertEquals(listOf("b", "c", "a"), order.context.shown())
+        order.stepOnto("c")
+        assertEquals(listOf("b", "c", "a", null), order.context.shown())
+
+        assertEquals(LaneDrop("a", BridgeQueueLane.CONTEXT, above = "c", below = null), order.released())
     }
 
     @Test
@@ -239,7 +246,7 @@ class QueueOrderTest {
 
         assertEquals(
             "one reorder, for where the row now sits",
-            drop(BridgeQueueLane.MANUAL, "m", 2),
+            LaneDrop("m", BridgeQueueLane.MANUAL, above = "o", below = "p"),
             order.released(),
         )
         assertNull("a release sends once", order.released())

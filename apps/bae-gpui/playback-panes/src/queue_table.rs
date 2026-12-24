@@ -11,11 +11,13 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_queue_gap,
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
     text,
     theme::ThemeSpace,
-    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry, BridgeQueueLane,
+    BridgePlaybackContext, BridgePlaybackSourceKind, BridgeQueueEntry, BridgeQueueGap,
+    BridgeQueueLane,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
@@ -111,8 +113,6 @@ pub(crate) struct RowHandles {
     pub(crate) anchor: AnchorBounds,
     /// The list's item that the entry's row was last drawn as.
     pub(crate) item: Rc<Cell<usize>>,
-    /// The entry's index among its lane's entries as last drawn.
-    pub(crate) source: Rc<Cell<usize>>,
 }
 
 /// The focus of the headings' and the failure's controls.
@@ -442,18 +442,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
     }
 
-    /// Ask core to move the dragged entry to index `to` of its lane, and show
-    /// it above the list's item `line`, where the person dropped it, until the
+    /// Ask core to move the dragged entry to `gap` of its lane, and show it
+    /// above the list's item `line`, where the person dropped it, until the
     /// write returns. Core moves nothing for an entry that has left the lane.
     fn reorder(
         &mut self,
         drag: &QueueEntryDrag,
-        to: usize,
+        gap: BridgeQueueGap,
         line: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (lane, from) = (drag.lane, drag.from.get());
+        let lane = drag.lane;
         let (start, count) =
             self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
         let held = self.keep(&drag.entry, lane, (start, count), line - start, cx);
@@ -463,14 +463,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.notify();
         let table = cx.entity();
         let entry_id = drag.entry.entry_id.clone();
-        self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |moved, cx| {
+        self.queue.reorder_entry(entry_id, gap, window, cx, move |from, cx| {
             table.update(cx, |table, cx| {
                 // When core moved the entry, its old row is above the screen and
                 // the drop is not, the stored order has each row from the top of
                 // the screen to the drop one place higher, and the scroll moves
                 // up with them.
                 let top = table.list.logical_scroll_top();
-                if moved && start + from < top.item_ix && top.item_ix <= line {
+                let above_screen = from.is_some_and(|from| {
+                    let from = usize::try_from(from).expect("a place in a lane fits a usize");
+                    start + from < top.item_ix
+                });
+                if above_screen && top.item_ix <= line {
                     table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
                 }
                 table.held.retain(|held| held.lane != lane);
@@ -548,18 +552,47 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .filter(|(drop, _)| !(moving && matches!(drop, QueueDrop::Insert { .. })))
     }
 
+    /// The gap between the rows of `drag`'s lane around the lane's place
+    /// `place`, as the table draws them, which a drop of the dragged entry
+    /// there names. None when the drop moves nothing: a row beside the gap is
+    /// the dragged entry's own, or neither row beside it has been read.
+    fn gap_between(&self, drag: &QueueEntryDrag, place: usize, cx: &App) -> Option<BridgeQueueGap> {
+        let (_, count) = self.rows.layout().lane(drag.lane)?;
+        let entry_id = |place| match self.shown(drag.lane, place, cx) {
+            Shown::Entry(entry) => Some(entry.entry_id),
+            Shown::Placeholder | Shown::Nothing => None,
+        };
+        let above = place.checked_sub(1).and_then(entry_id);
+        let below = (place < count).then(|| entry_id(place)).flatten();
+        let dragged = Some(&drag.entry.entry_id);
+        if above.as_ref() == dragged || below.as_ref() == dragged {
+            return None;
+        }
+        bridge_queue_gap(above, below)
+    }
+
+    /// Draw the drop line where a drop of `drag`, or of tracks from elsewhere
+    /// without one, would change the queue.
     fn drag_over(
         &mut self,
-        payload: QueuePayload,
+        drag: Option<&QueueEntryDrag>,
         pointer: Point<Pixels>,
         bounds: Bounds<Pixels>,
         cx: &mut Context<Self>,
     ) {
+        let payload =
+            drag.map_or(QueuePayload::Tracks, |drag| QueuePayload::Entry { lane: drag.lane });
         let line = bounds
             .contains(&pointer)
             .then(|| self.drop_at(payload, self.gap_at(pointer.y)))
             .flatten()
-            .and_then(|(drop, line)| (drop != QueueDrop::Stay).then_some(line));
+            .filter(|(drop, _)| match (drop, drag) {
+                (QueueDrop::Reorder { gap }, Some(drag)) => {
+                    self.gap_between(drag, *gap, cx).is_some()
+                }
+                _ => true,
+            })
+            .map(|(_, line)| line);
         if self.line != line {
             self.line = line;
             cx.notify();
@@ -576,15 +609,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             );
             return;
         }
-        let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
+        let payload = QueuePayload::Entry { lane: drag.lane };
         let gap = self.gap_at(window.mouse_position().y);
         match self.drop_at(payload, gap) {
-            Some((QueueDrop::Reorder { to }, line)) => self.reorder(drag, to, line, window, cx),
+            Some((QueueDrop::Reorder { gap }, line)) => {
+                if let Some(gap) = self.gap_between(drag, gap, cx) {
+                    self.reorder(drag, gap, line, window, cx);
+                }
+            }
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
                 self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);
             }
-            Some((QueueDrop::Stay, _)) | None => {}
+            None => {}
         }
     }
 
@@ -745,11 +782,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 remove: cx.focus_handle(),
                 anchor: AnchorBounds::default(),
                 item: Rc::default(),
-                source: Rc::default(),
             })
             .clone();
         handles.item.set(index);
-        handles.source.set(place);
         let view = self.row_view(index, lane, entry, handles, cx);
         div()
             .debug_selector(move || format!("queue-row-{index}"))
@@ -872,9 +907,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .size_full()
             .role(Role::List)
             .on_drag_move(cx.listener(|table, event: &DragMoveEvent<QueueEntryDrag>, _, cx| {
-                let drag = event.drag(cx);
-                let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
-                table.drag_over(payload, event.event.position, event.bounds, cx);
+                let drag = event.drag(cx).clone();
+                table.drag_over(Some(&drag), event.event.position, event.bounds, cx);
             }))
             .on_drop(cx.listener(|table, drag: &QueueEntryDrag, window, cx| {
                 table.drop_entry(drag, window, cx);
@@ -883,7 +917,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let view = Dropped::follow_on(view, move |bounds, pointer, cx| {
             // A released table draws no line.
             drop(moved.update(cx, |table, cx| {
-                table.drag_over(QueuePayload::Tracks, pointer, bounds, cx);
+                table.drag_over(None, pointer, bounds, cx);
             }));
         });
         Dropped::take_on(view, move |what, window, cx| {

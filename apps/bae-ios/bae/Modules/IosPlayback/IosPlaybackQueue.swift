@@ -237,14 +237,12 @@ private struct IosQueueSheet: View {
     private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
         guard let from = from.first else { return }
         logger.debug("A drop in the \(lane) lane moves the row at \(from) to \(destination)")
-        let to = destination > from ? destination - 1 : destination
-        guard to != from else { return }
-        let entry: BridgeQueueEntry?
+        let entryAt: (Int) -> BridgeQueueEntry?
         switch lane {
-        case .manual: entry = playbackStore.manualQueue[safe: from]
-        case .context: entry = playbackStore.upcomingItem(at: from)
+        case .manual: entryAt = { playbackStore.manualQueue[safe: $0] }
+        case .context: entryAt = { playbackStore.upcomingItem(at: $0) }
         }
-        guard let entry else {
+        guard let entry = entryAt(from) else {
             // The sheet lifts only rows it has read, so a drop always names
             // one.
             let detail = "a drop in the \(lane) lane from \(from) found no row"
@@ -256,6 +254,13 @@ private struct IosQueueSheet: View {
             return
         }
         let entryId = entry.entryId
+        let above = entryAt(destination - 1)?.entryId
+        let below = entryAt(destination)?.entryId
+        // The row stays where it is, or goes back when neither row beside
+        // the gap has been read.
+        guard above != entryId, below != entryId,
+            let gap = bridgeQueueGap(above: above, below: below)
+        else { return }
         let move = LaneMove(entry: entry, gap: destination)
         moves[lane] = move
         commands.send(
@@ -265,8 +270,7 @@ private struct IosQueueSheet: View {
                 if moves[lane]?.id == move.id { moves[lane] = nil }
             }
         ) {
-            let moved = try await queue.reorderEntry(entryId, lane, UInt64(to))
-            if !moved {
+            if try await queue.reorderEntry(entryId, gap) == nil {
                 logger.debug("Reorder of \(entryId) moved nothing: the queue changed first")
             }
         }

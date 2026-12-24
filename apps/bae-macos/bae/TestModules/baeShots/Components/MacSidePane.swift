@@ -207,7 +207,7 @@ extension ShotScene {
                     onClearPlayingFrom: {},
                     onSkipTo: { _ in },
                     onRemove: { _ in },
-                    onReorder: { _, _, _ in },
+                    onReorder: { _, _ in },
                     onWriteFailed: { _ in },
                     onInsertTracks: { _, _ in },
                     onDropFailed: { _ in },

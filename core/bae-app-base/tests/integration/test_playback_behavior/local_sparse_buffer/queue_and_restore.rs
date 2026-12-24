@@ -442,8 +442,8 @@ async fn reorder_entry_displaces_preloaded_track_over_sparse_buffer() {
             |h, entries| {
                 // `play` left both tracks in the context lane, after the
                 // playing one: move the second to the lane's first place.
-                let moved =
-                    h.reorder_entry(entries[1].id.clone(), bae_playback::QueueLane::Context, 0);
+                let gap = bae_playback::QueueGap::Above(entries[0].id.clone());
+                let moved = h.reorder_entry(entries[1].id.clone(), gap);
                 let _answered = bae_util::test_spawn::task(async move {
                     moved.await.expect("the reorder moves the entry");
                 });

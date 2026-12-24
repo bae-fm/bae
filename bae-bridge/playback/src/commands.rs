@@ -8,9 +8,9 @@ use bae_bridge_shared::{
     BridgeError, BridgeErrorCategory, BridgePlayOutcome, BridgePreviewTarget, BridgeTrackList,
 };
 use bae_playback::tables::TracksStart;
-use bae_playback::QueueEntryId;
+use bae_playback::{QueueEntryId, QueueGap};
 
-use crate::{BridgePlayback, BridgeQueueLane, BridgeRepeatMode};
+use crate::{BridgePlayback, BridgeQueueGap, BridgeRepeatMode};
 
 forward! { BridgePlayback: save this => {
     /// Play a release from `start_track_id`, or from its first track, or
@@ -132,24 +132,23 @@ forward! { BridgePlayback: sync this => {
 
 #[uniffi::export(async_runtime = "tokio")]
 impl BridgePlayback {
-    /// Move the entry `entry_id` to `position` among `lane`'s rows as the
-    /// screens show them (for the context lane, the rows after its playing
-    /// track), or to the lane's end when `position` is past the last row, and
-    /// answer whether it moved: `false` when the entry is no longer queued in
-    /// `lane`, so nothing moved. Core finds the row the entry then sits
-    /// before. The call returns once the app has taken the lane's list with
-    /// the new order.
+    /// Move the entry `entry_id` to `gap` among its lane's rows as the screens
+    /// show them (for the context lane, the rows after its playing track):
+    /// before the entry below the gap; when that one has left those rows,
+    /// after the entry above it; and when both have, first. Answers the place
+    /// the entry had among those rows, none when nothing moved: it has left its
+    /// lane, playback has reached it, or the gap names it. The call returns
+    /// once the app has taken the lane's list with the new order.
     ///
     /// The move is sent before the call first waits, so moves sent one after
     /// another, as a drag sends its steps, reach the queue in that order.
     pub async fn reorder_entry(
         self: Arc<Self>,
         entry_id: String,
-        lane: BridgeQueueLane,
-        position: u64,
-    ) -> Result<bool, BridgeError> {
+        gap: BridgeQueueGap,
+    ) -> Result<Option<u64>, BridgeError> {
         let entry_id = parsed_queue_entry_id(&entry_id)?;
-        let answer = self.library.playback().reorder_entry(entry_id, lane.into_core(), position);
+        let answer = self.library.playback().reorder_entry(entry_id, parsed_queue_gap(&gap)?);
         self.runtime
             .clone()
             .save("BridgePlayback.reorder_entry", move || async move { Ok(answer.await?) })
@@ -360,6 +359,18 @@ impl BridgePlayback {
             })
             .await
     }
+}
+
+/// `gap` with its entries as the queue's ids.
+fn parsed_queue_gap(gap: &BridgeQueueGap) -> Result<QueueGap, BridgeError> {
+    Ok(match gap {
+        BridgeQueueGap::Above { entry_id } => QueueGap::Above(parsed_queue_entry_id(entry_id)?),
+        BridgeQueueGap::Below { entry_id } => QueueGap::Below(parsed_queue_entry_id(entry_id)?),
+        BridgeQueueGap::Between { above, below } => QueueGap::Between {
+            above: parsed_queue_entry_id(above)?,
+            below: parsed_queue_entry_id(below)?,
+        },
+    })
 }
 
 /// `entry_id` as the queue's id, or why it isn't one the queue hands out: a

@@ -101,19 +101,11 @@ pub struct QueueEntryDragPayload {
     session: Weak<()>,
     pub lane: BridgeQueueLane,
     pub entry: BridgeQueueEntry,
-    /// The entry's index among its lane's entries as the table last drew its
-    /// row, which playback moves while the drag goes on.
-    pub from: Rc<Cell<usize>>,
 }
 
 impl QueueEntryDragPayload {
-    pub fn new(
-        session: &DragSession,
-        lane: BridgeQueueLane,
-        entry: BridgeQueueEntry,
-        from: Rc<Cell<usize>>,
-    ) -> Self {
-        Self { session: Rc::downgrade(&session.0), lane, entry, from }
+    pub fn new(session: &DragSession, lane: BridgeQueueLane, entry: BridgeQueueEntry) -> Self {
+        Self { session: Rc::downgrade(&session.0), lane, entry }
     }
 
     /// Whether the drag began in `destination`'s open library.
