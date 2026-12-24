@@ -17,12 +17,17 @@ rust_test(
     deps = ["//apps/bae-gpui/shots:bae-gpui-shots", "@crates//:gpui-0.3.0"],
 )
 
+# A whole capture draws each GPUI scene on the CPU (lavapipe), in an app and a
+# window of its own. It runs in four shards, each a test of its own that takes
+# every fourth of the selected scenes in name order (CapturePlan in the shots
+# harness) and writes its own outputs.
 gpui_renderer_test(
     name = "capture",
     binary = ":capture_binary",
     data = ["//:artwork"],
     env_inherit = shots_env_inherit("gpui"),
     exec_properties = shots_properties("gpui", {}),
+    shard_count = 4,
     tags = shots_tags("gpui"),
     target_compatible_with = LINUX_X86_64,
 )
