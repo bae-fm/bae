@@ -20,6 +20,17 @@ use crate::{
 
 pub type ImportRows = PaginatedList<BridgeImportListItem, String, BridgeImportListCount>;
 
+/// The key of the release `item` shows; a group's header shows none.
+pub fn candidate_key(item: &BridgeImportListItem) -> Option<&[u8]> {
+    match item {
+        BridgeImportListItem::Candidate { row, .. } => Some(&row.candidate_key),
+        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
+            Some(&invalid_candidate.candidate_key)
+        }
+        BridgeImportListItem::GroupHeader { .. } => None,
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportListPlace {
     pub candidate_key: Option<Vec<u8>>,

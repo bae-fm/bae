@@ -18,6 +18,7 @@ use bae_gpui_bae_kit_services::{
     LibraryListCount,
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
+use bae_gpui_services::import_list_slot::candidate_key;
 
 use crate::{
     list_reads::{live_list_reads, Changes},
@@ -106,16 +107,6 @@ pub struct FakeImportList {
 
 /// What a list's window and its count answer from.
 type Window = (Arc<[BridgeImportListItem]>, LibraryListCount<BridgeImportListCount>);
-
-fn candidate_key(item: &BridgeImportListItem) -> Option<&Vec<u8>> {
-    match item {
-        BridgeImportListItem::Candidate { row, .. } => Some(&row.candidate_key),
-        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
-            Some(&invalid_candidate.candidate_key)
-        }
-        BridgeImportListItem::GroupHeader { .. } => None,
-    }
-}
 
 fn window(page: FakeImportListPage) -> Window {
     let count = LibraryListCount {
@@ -306,7 +297,7 @@ impl FakeImportList {
         let (line, arguments) = (self.line.clone(), format!("{asked:?}"));
         Box::pin(async move {
             let answer = page().map(|(rows, _)| {
-                let at = rows.iter().position(|row| candidate_key(row) == Some(&asked.1));
+                let at = rows.iter().position(|row| candidate_key(row) == Some(asked.1.as_slice()));
                 at.map(|at| at as u64)
             });
             line.call("candidate_position", &arguments, || answer).await
@@ -330,7 +321,7 @@ impl FakeImportList {
                     .iter()
                     .enumerate()
                     .filter_map(|(at, row)| {
-                        let candidate_key = candidate_key(row)?.clone();
+                        let candidate_key = candidate_key(row)?.to_vec();
                         Some(BridgeImportListRelease { candidate_key, position: at as u64 })
                     })
                     .collect();

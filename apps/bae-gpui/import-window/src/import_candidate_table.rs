@@ -23,7 +23,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_form_fields::edit_actions;
 use bae_gpui_services::{
     import_list_slot::{
-        ImportListPlace, ImportListRelease, ImportListScroll, ImportListSlot, ImportRows,
+        candidate_key, ImportListPlace, ImportListRelease, ImportListScroll, ImportListSlot,
+        ImportRows,
     },
     import_selection::SelectionGesture,
 };
@@ -60,17 +61,6 @@ pub enum ImportListGesture {
     Pick { key: Vec<u8>, gesture: SelectionGesture },
     /// Every release the list shows.
     SelectAll,
-}
-
-/// The key a row is selected by; a header has none.
-fn selection_key(row: &BridgeImportListItem) -> Option<&[u8]> {
-    match row {
-        BridgeImportListItem::Candidate { row, .. } => Some(&row.candidate_key),
-        BridgeImportListItem::Invalid { invalid_candidate, .. } => {
-            Some(&invalid_candidate.candidate_key)
-        }
-        BridgeImportListItem::GroupHeader { .. } => None,
-    }
 }
 
 pub struct ImportCandidateTable<H> {
@@ -257,7 +247,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             drop(table.update(cx, |table, cx| {
                 let ahead_of_rows = position
                     .and_then(|position| table.rows.read(cx).row(position))
-                    .is_some_and(|row| selection_key(row) != place.candidate_key.as_deref());
+                    .is_some_and(|row| candidate_key(row) != place.candidate_key.as_deref());
                 if ahead_of_rows {
                     return;
                 }
@@ -323,7 +313,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         }
         let mut focus = std::mem::take(&mut self.row_focus);
         let picked = self.slot.read(cx).picked_release(cx);
-        let held = self.rows.read(cx).delivered().iter().filter_map(selection_key);
+        let held = self.rows.read(cx).delivered().iter().filter_map(candidate_key);
         self.row_focus = held.chain(picked).filter_map(|key| focus.remove_entry(key)).collect();
     }
 
