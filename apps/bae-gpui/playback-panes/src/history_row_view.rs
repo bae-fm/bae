@@ -4,13 +4,13 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::ThemeSpace,
-    BridgeHistoryPlay, BridgeTrackList, BridgeTrackRating, ImageTurn,
+    BridgeHistoryPlay, BridgeTrackList, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle,
 };
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds};
-use bae_gpui_library_kit::{ListedTrackActions, ListedTrackRow, TrackListing};
+use bae_gpui_library_kit::{DrawnTrack, ListedTrackActions, ListedTrackRow, TrackListing};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
     div, px, ClickEvent, Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -62,12 +62,7 @@ pub(crate) struct HistoryRowView<
     list: BridgeTrackList,
     handles: HistoryRowHandles,
     hover: bool,
-    /// The tracks an action on this row runs on, as the row last drew them, and
-    /// whether the row is picked.
-    targets: Vec<String>,
-    picked: bool,
-    /// The rating the row drew last.
-    rating: BridgeTrackRating,
+    drawn: DrawnTrack,
     _subscriptions: [Subscription; 5],
 }
 
@@ -94,10 +89,7 @@ where
             cx.observe(actions.strings(), |_, _, cx| cx.notify()),
             cx.observe(&zone, |_, _, cx| cx.notify()),
         ];
-        let ui = actions.ui().read(cx);
-        let picked = ui.picked_tracks(cx).contains(&play.track.track_id);
-        let targets = ui.track_targets(&play.track.track_id, cx);
-        let rating = actions.shown_rating(&play.track.track_id, play.track.rating, cx);
+        let drawn = DrawnTrack::new(&actions, &play.track.track_id, play.track.rating, cx);
         Self {
             actions,
             images,
@@ -106,9 +98,7 @@ where
             list,
             handles,
             hover: false,
-            targets,
-            picked,
-            rating,
+            drawn,
             _subscriptions: subscriptions,
         }
     }
@@ -123,21 +113,14 @@ where
     }
 
     fn follow_picks(&mut self, cx: &mut Context<Self>) {
-        let ui = self.actions.ui().read(cx);
-        let picked = ui.picked_tracks(cx).contains(&self.play.track.track_id);
-        let targets = ui.track_targets(&self.play.track.track_id, cx);
-        if picked != self.picked || targets != self.targets {
-            self.picked = picked;
-            self.targets = targets;
+        if self.drawn.follow_picks(&self.actions, &self.play.track.track_id, cx) {
             cx.notify();
         }
     }
 
     fn follow_rating(&mut self, cx: &mut Context<Self>) {
         let track = &self.play.track;
-        let rating = self.actions.shown_rating(&track.track_id, track.rating, cx);
-        if rating != self.rating {
-            self.rating = rating;
+        if self.drawn.follow_rating(&self.actions, &track.track_id, track.rating, cx) {
             cx.notify();
         }
     }
@@ -186,8 +169,8 @@ where
                 },
             };
             row.hover = self.hover;
-            row.picked = self.picked;
-            row.rating = self.rating;
+            row.picked = self.drawn.picked;
+            row.rating = self.drawn.rating;
             row.load(ImageTurn::Visible, &self.images, theme, strings, window, cx)
         });
         let (album, release, track_id) = (
