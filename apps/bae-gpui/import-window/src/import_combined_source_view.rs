@@ -11,15 +11,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::symbol, control::Control, shot_elements::shot_text,
     view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiButton, GpuiMenuItem,
-    MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
+    MeasuredHeight, MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
 };
 use bae_gpui_services::{
     desktop_subscriptions::{HeadWatch, ImportSelectionObservation},
     importer::Importer,
 };
 use gpui::{
-    div, App, Context, Empty, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    SharedString, Styled, Subscription, Window,
+    div, App, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, SharedString,
+    Styled, Subscription, Window,
 };
 
 use crate::ImportCandidateCommands;
@@ -42,8 +42,8 @@ fn combined(head: Option<&BridgeImportCandidateHead>, selected: bool) -> Option<
     })
 }
 
-/// The shown candidate's folders, where it is read from several. It draws nothing for a release
-/// read from one folder.
+/// The shown candidate's folders, where it is read from several. It is empty, with no height,
+/// for a release read from one folder.
 pub struct ImportCombinedSourceView<I: Importer> {
     observation: Entity<ImportSelectionObservation>,
     commands: Entity<ImportCandidateCommands<I>>,
@@ -52,6 +52,7 @@ pub struct ImportCombinedSourceView<I: Importer> {
     theme: Entity<GpuiWindowTheme>,
     shown: Option<Combined>,
     head: HeadWatch,
+    height: MeasuredHeight,
     folders_focus: FocusHandle,
     folders_anchor: AnchorBounds,
     separate_focus: FocusHandle,
@@ -81,6 +82,7 @@ impl<I: Importer> ImportCombinedSourceView<I> {
             theme,
             shown: None,
             head: HeadWatch::default(),
+            height: MeasuredHeight::default(),
             folders_focus: cx.focus_handle(),
             folders_anchor: AnchorBounds::default(),
             separate_focus: cx.focus_handle(),
@@ -89,6 +91,11 @@ impl<I: Importer> ImportCombinedSourceView<I> {
         };
         view.follow(cx);
         view
+    }
+
+    /// What the view's cached view takes as its height.
+    pub(crate) fn height(&self) -> &MeasuredHeight {
+        &self.height
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
@@ -138,7 +145,14 @@ impl<I: Importer> ImportCombinedSourceView<I> {
 impl<I: Importer> Render for ImportCombinedSourceView<I> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let Some(shown) = &self.shown else { return Empty.into_any_element() };
+        let Some(shown) = &self.shown else {
+            // Measured while empty too, so that the pane gives it no room.
+            return div()
+                .w_full()
+                .relative()
+                .child(self.height.measure(cx).absolute().inset_0())
+                .into_any_element();
+        };
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
@@ -190,6 +204,8 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
             .child(heading)
             .child(div().relative().flex().child(folders).child(self.folders_anchor.record()))
             .child(keep)
+            .relative()
+            .child(self.height.measure(cx).absolute().inset_0())
             .into_any_element()
     }
 }

@@ -208,14 +208,20 @@ pub fn import_section_drag_away() -> WorkBudget {
         .allow_draws(3, "GPUI draws the drag's entry, its move over the section and its leaving")
 }
 
-/// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list as
-/// it was drawn.
+/// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list and
+/// the combined folders above the pane as they were drawn.
 pub fn import_pane_step() -> WorkBudget {
-    import_step_line().allow_renders(
-        "bae_gpui_import_window::gpui_import_sidebar::GpuiImportSidebar",
-        0,
-        "a step of the shown import draws nothing of the list",
-    )
+    import_step_line()
+        .allow_renders(
+            "bae_gpui_import_window::gpui_import_sidebar::GpuiImportSidebar",
+            0,
+            "a step of the shown import draws nothing of the list",
+        )
+        .allow_renders(
+            "bae_gpui_import_window::import_combined_source_view::ImportCombinedSourceView",
+            0,
+            "a step of the shown import changes nothing of the combined folders",
+        )
 }
 
 /// *Retry* on the pane of an imported release whose read failed, which then reads the release

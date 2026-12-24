@@ -4,10 +4,7 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use gpui::{
-    canvas, AnyElement, AnyView, Context, Entity, IntoElement, Pixels, Render, StyleRefinement,
-    Styled,
-};
+use gpui::{canvas, AnyElement, AnyView, Context, IntoElement, Pixels, StyleRefinement, Styled};
 
 /// The height a view last laid out at.
 #[derive(Clone, Default)]
@@ -50,11 +47,15 @@ impl MeasuredHeight {
 
     /// `view` at the width `room` gives it, which GPUI draws again only when it changes;
     /// uncached before its first layout.
-    pub fn cached<V: Render>(&self, view: &Entity<V>, room: StyleRefinement) -> AnyElement {
+    pub fn cached<V: Clone + Into<AnyView> + IntoElement>(
+        &self,
+        view: &V,
+        room: StyleRefinement,
+    ) -> AnyElement {
         match self.0.get() {
             Some(height) => {
-                let room = room.flex_none().h(height);
-                AnyView::from(view.clone()).cached(room).into_any_element()
+                let view: AnyView = view.clone().into();
+                view.cached(room.flex_none().h(height)).into_any_element()
             }
             None => view.clone().into_any_element(),
         }

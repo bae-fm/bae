@@ -401,6 +401,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             )
         });
         let views = ImportPaneViews {
+            combined_height: combined.read(cx).height().clone(),
             combined: combined.into(),
             found: found.into(),
             importing: importing.into(),

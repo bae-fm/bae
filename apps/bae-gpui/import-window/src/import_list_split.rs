@@ -4,7 +4,8 @@
 //! it between its floor and its ceiling, never leaving the pane less than the pane's own floor.
 //! The split lays its two sides out by flex, which narrows the list to what the window leaves it.
 //! Each side is a view the split was given: a move of the divider lays the two out again and
-//! makes no other.
+//! makes no other. The split caches the list's view. It leaves the pane's view uncached, because
+//! GPUI draws again every view under a cached view that draws, and the pane caches its own views.
 
 use std::{cell::Cell, rc::Rc};
 
@@ -89,7 +90,7 @@ impl Render for ImportListSplit {
         let direction = TextDirection::translated(self.strings.read(cx));
         let shown = self.shown.clone();
         let measure = canvas(move |bounds, _, _| shown.set(bounds.size.width), |_, (), _, _| {});
-        let side = |view: &AnyView| view.clone().cached(StyleRefinement::default().size_full());
+        let list = self.list.clone().cached(StyleRefinement::default().size_full());
         // The grip is wider than the hairline it is centered on.
         let grip_width = ThemeSpace::INLINE * 2.;
         let outset = -(grip_width + ThemeSpace::HAIRLINE) / 2.;
@@ -122,7 +123,7 @@ impl Render for ImportListSplit {
                     .h_full()
                     .w(self.width)
                     .min_w(FLOOR)
-                    .child(side(&self.list))
+                    .child(list)
                     .child(measure.absolute().inset_0()),
             )
             .child(div().flex_none().h_full().child(GpuiDivider::vertical().element(theme, window)))
@@ -132,7 +133,7 @@ impl Render for ImportListSplit {
                     .h_full()
                     .flex_1()
                     .min_w(self.pane_floor)
-                    .child(side(&self.pane))
+                    .child(self.pane.clone())
                     .child(grip),
             )
     }

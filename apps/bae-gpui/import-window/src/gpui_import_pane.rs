@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCandidateImportStatus, BridgeSingleSelection,
 };
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MeasuredHeight};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
     desktop_subscriptions::{
@@ -16,13 +16,14 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, AnyElement, AnyView, App, Context, Empty, Entity, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window,
+    StyleRefinement, Styled, Subscription, Window,
 };
 
 /// The views the pane shows. Each follows the selection's reads itself.
 pub(crate) struct ImportPaneViews {
     /// Above a found, importing or imported release, and empty for one read from one folder.
     pub(crate) combined: AnyView,
+    pub(crate) combined_height: MeasuredHeight,
     pub(crate) found: AnyView,
     pub(crate) importing: AnyView,
     pub(crate) imported: AnyView,
@@ -43,8 +44,9 @@ enum Shows {
     Several,
 }
 
-/// The pane draws again only when another of its views takes over, so an import's steps draw
-/// in the importing view alone.
+/// The pane caches each of its views, so a view that draws again leaves the others as they
+/// were drawn: an import's steps draw nothing of the combined folders. The split leaves the pane
+/// itself uncached, because GPUI draws again every view under a cached view that draws.
 pub(crate) struct GpuiImportPane {
     selection: Entity<ImportSelection>,
     observation: Entity<ImportSelectionObservation>,
@@ -131,14 +133,20 @@ impl GpuiImportPane {
 
     /// The view of one folder, under the folders a combined release is made of.
     fn folder(&self, view: &AnyView) -> AnyElement {
+        let room = StyleRefinement::default().w_full();
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(self.views.combined.clone())
-            .child(div().flex_1().min_h_0().child(view.clone()))
+            .child(self.views.combined_height.cached(&self.views.combined, room))
+            .child(div().flex_1().min_h_0().child(filling(view)))
             .into_any_element()
     }
+}
+
+/// `view`, cached at the size of the room around it.
+fn filling(view: &AnyView) -> AnyElement {
+    view.clone().cached(StyleRefinement::default().size_full()).into_any_element()
 }
 
 /// What the pane shows while no folder is selected.
@@ -165,8 +173,8 @@ impl Render for GpuiImportPane {
             Shows::Found => self.folder(&self.views.found),
             Shows::Importing => self.folder(&self.views.importing),
             Shows::Imported => self.folder(&self.views.imported),
-            Shows::Skipped => self.views.skipped.clone().into_any_element(),
-            Shows::Several => self.views.several.clone().into_any_element(),
+            Shows::Skipped => filling(&self.views.skipped),
+            Shows::Several => filling(&self.views.several),
         }
     }
 }
