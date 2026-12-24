@@ -43,6 +43,9 @@ pub enum CameraFailure {
     AccessOff,
     /// No camera opened, or the open one stopped.
     Unavailable,
+    /// Windows lacks Media Foundation, which reads the camera: the person adds
+    /// it with the Media Feature Pack.
+    NoMediaFoundation,
 }
 
 /// One picture from a camera.

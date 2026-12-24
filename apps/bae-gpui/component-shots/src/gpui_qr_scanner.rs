@@ -7,7 +7,7 @@ use image::RgbImage;
 
 use crate::scenes::{component, preview, ComponentDraw};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     component("gpui.component.qr-scanner.starting", |window, cx| {
         scanner("starting", || QrScannerState::Starting, window, cx)
     }),
@@ -16,6 +16,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     }),
     component("gpui.component.qr-scanner.no-camera", |window, cx| {
         scanner("unavailable", || QrScannerState::Failed(CameraFailure::Unavailable), window, cx)
+    }),
+    component("gpui.component.qr-scanner.no-media-feature-pack", |window, cx| {
+        let missing = || QrScannerState::Failed(CameraFailure::NoMediaFoundation);
+        scanner("no-media-feature-pack", missing, window, cx)
     }),
     component("gpui.component.qr-scanner.camera", |window, cx| {
         // A dark picture, as the board's camera view is.

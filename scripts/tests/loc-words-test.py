@@ -40,6 +40,7 @@ class EnglishTest(unittest.TestCase):
         self.assertEqual(capitals("Restore from iCloud Keychain"), [])
         self.assertEqual(capitals("Enable it in System Settings, or paste"), [])
         self.assertEqual(capitals("Signed in to this Apple Account."), [])
+        self.assertEqual(capitals("Add the Media Feature Pack under Optional features."), [])
 
     def test_settings_and_account_alone_are_ordinary_words(self):
         self.assertEqual(capitals("Open Settings"), ["Settings"])

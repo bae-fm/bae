@@ -23,7 +23,7 @@ fn load_libraries(load: impl Fn(&str) -> windows::core::Result<()>) -> Result<()
     for library in ["mf.dll", "mfplat.dll", "mfreadwrite.dll"] {
         load(library).map_err(|error| {
             tracing::warn!(%error, library, "could not load Media Foundation");
-            CameraFailure::Unavailable
+            CameraFailure::NoMediaFoundation
         })?;
     }
     Ok(())
@@ -57,12 +57,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_media_foundation_library_that_does_not_load_leaves_no_camera() {
+    fn a_library_that_does_not_load_is_no_media_foundation() {
         let loaded = load_libraries(|library| match library {
             "mfplat.dll" => Err(ERROR_MOD_NOT_FOUND.into()),
             _ => Ok(()),
         });
-        assert_eq!(loaded, Err(CameraFailure::Unavailable));
+        assert_eq!(loaded, Err(CameraFailure::NoMediaFoundation));
         assert_eq!(load_libraries(|_| Ok(())), Ok(()));
     }
 }

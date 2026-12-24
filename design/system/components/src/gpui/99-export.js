@@ -6,6 +6,7 @@
     deviceName: 'this computer',
     cameraDenied: 'Camera access is off. Give your user account access to the camera.',
     cameraUnavailable: 'No camera available.',
+    cameraNoMediaFoundation: 'The camera needs Windows’ Media Feature Pack. Add it in Windows Settings under Optional features.',
     cameraStartingSpinner: true,
     selectedPaneChip: 'solid',
     // A popover is drawn over the window inside it, so it is a dialog of that window.

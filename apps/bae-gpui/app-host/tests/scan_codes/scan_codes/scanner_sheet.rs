@@ -348,6 +348,21 @@ async fn no_camera_offers_the_code_field(cx: &mut TestAppContext) {
     offers_the_code_field(cx, CameraFailure::Unavailable).await;
 }
 
+#[gpui::test]
+async fn no_media_foundation_names_the_pack_to_add(cx: &mut TestAppContext) {
+    let mut scanner = Scanner::show(cx).await;
+    scanner.open_scanner(cx);
+
+    scanner.fail(cx, CameraFailure::NoMediaFoundation);
+
+    let line = "The camera needs Windows’ Media Feature Pack. \
+                Add it in Windows Settings under Optional features.";
+    let words = scanner.window.painted_words();
+    assert!(words.iter().any(|painted| painted == line), "{words:?}");
+    assert!(scanner.window.visual.debug_bounds("qr-scanner-enter-code").is_some());
+    scanner.finish();
+}
+
 async fn offers_the_code_field(cx: &mut TestAppContext, failure: CameraFailure) {
     let mut scanner = Scanner::show(cx).await;
     scanner.open_scanner(cx);

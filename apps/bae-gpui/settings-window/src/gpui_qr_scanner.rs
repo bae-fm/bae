@@ -106,6 +106,9 @@ impl Render for GpuiQrScanner {
             }
             CameraFailure::AccessOff => text!(strings, Core, "ui.gpui.scanner.access_off"),
             CameraFailure::Unavailable => text!(strings, Core, "ui.gpui.scanner.no_camera"),
+            CameraFailure::NoMediaFoundation => {
+                text!(strings, Core, "ui.gpui.scanner.no_media_foundation")
+            }
         };
         area.child(
             GpuiThemeTextStyle::BODY
