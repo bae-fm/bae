@@ -5596,6 +5596,17 @@ On iOS, *Done* closes the keyboard when saving begins.
 If saving fails, the sheet returns focus to *Name* if it had focus before.
 The app disables the New playlist form and keeps its sheet open while it saves.
 
+On macOS, Windows and Linux, *New playlist…* and *Edit playlist…* open a sheet
+over the window with *Name*, *Who sees it*, *Cancel* and *Create* or *Save*.
+*New playlist* starts with no name and *Only me*, and *Edit playlist* with what
+the playlist has, its name selected. *Create* and *Save* stay off while the name
+is blank.
+Creating a playlist opens its page in the side pane, and a failed create or
+save keeps the sheet open with its error. *Cancel* closes the sheet, and a
+playlist that the running write then makes does not open. On Windows and Linux,
+*Create* and *Save* also stay off while the write runs, and a write that fails
+after the sheet closed shows why in an alert.
+
 On macOS, Windows and Linux a track's menu offers *Add to playlist* when the
 person can make playlists: a submenu of their own playlists by name, which adds the track to the
 end of the one chosen, then *New playlist…*, which opens the sheet holding the

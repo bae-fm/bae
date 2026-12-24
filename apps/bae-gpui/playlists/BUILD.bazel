@@ -65,6 +65,7 @@ rust_library(
         "//bazel/config:dev": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -76,6 +77,7 @@ rust_library(
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -87,6 +89,7 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -98,6 +101,7 @@ rust_library(
         "//bazel/config:gpui_windows": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -109,6 +113,7 @@ rust_library(
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -120,6 +125,7 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -131,6 +137,7 @@ rust_library(
         "//bazel/config:windows": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -142,6 +149,7 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -153,6 +161,7 @@ rust_library(
         "//bazel/config:gpui_linux_release": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -164,6 +173,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",
@@ -175,6 +185,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//apps/bae-gpui/components:bae-gpui-components",

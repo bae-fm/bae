@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     strings::Strings,
     text, BridgeAlbumDetailRequest, BridgeError, BridgePendingFilter, BridgePersonLink,
-    BridgeTrackList, BridgeTriageTab,
+    BridgeSharing, BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Task, WindowId};
@@ -66,8 +66,10 @@ pub struct TrackFlash(pub String);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SheetRequest {
-    NewPlaylist { source: Option<BridgeTrackList>, tracks: Vec<String> },
-    EditPlaylist { playlist_id: String },
+    /// A playlist of the `tracks` picked in `list`, or an empty one when `tracks` is.
+    NewPlaylist { list: BridgeTrackList, tracks: Vec<String> },
+    /// A change to the playlist's `name` and `sharing`, which are the ones saved.
+    EditPlaylist { playlist_id: String, name: String, sharing: BridgeSharing },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

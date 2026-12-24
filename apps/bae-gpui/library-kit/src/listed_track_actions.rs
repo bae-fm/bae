@@ -257,7 +257,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
 
     /// Ask for the name of a new playlist of the tracks picked in `list`.
     pub fn new_playlist(&self, list: BridgeTrackList, tracks: Vec<String>, cx: &mut App) {
-        let request = SheetRequest::NewPlaylist { source: Some(list), tracks };
+        let request = SheetRequest::NewPlaylist { list, tracks };
         self.parts.ui.update(cx, |ui, cx| ui.present_sheet(request, cx));
     }
 

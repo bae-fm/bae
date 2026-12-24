@@ -100,7 +100,7 @@ pub use bae_bridge_settings::{
     BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::bridge_clock;
-pub use bae_bridge_shared::from_app::{path as path_from_bytes, path_bytes};
+pub use bae_bridge_shared::from_app::{entered_name_is_blank, path as path_from_bytes, path_bytes};
 pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};
 pub use bae_bridge_shared::{
     bridge_catalog_name, bridge_edition_terms, bridge_medium_label, BridgeBootstrapState,

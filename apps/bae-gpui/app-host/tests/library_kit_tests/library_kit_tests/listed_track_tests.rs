@@ -414,7 +414,7 @@ async fn new_playlist_asks_for_one_of_the_picked_tracks(_cx: &mut TestAppContext
         stage.window.app.cx.read(|cx| {
             stage.ui.read(cx).sheets().iter().map(|sheet| sheet.request.clone()).collect()
         });
-    assert_eq!(requests, [SheetRequest::NewPlaylist { source: Some(list()), tracks }]);
+    assert_eq!(requests, [SheetRequest::NewPlaylist { list: list(), tracks }]);
     stage.finish();
 }
 

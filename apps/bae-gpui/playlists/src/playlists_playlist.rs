@@ -193,9 +193,14 @@ where
         );
         let owner = summary.yours.then(|| PlaylistOwnerActions {
             edit: {
-                let (ui, playlist_id) = (self.parts.ui.clone(), self.playlist_id.clone());
+                let ui = self.parts.ui.clone();
+                let request = SheetRequest::EditPlaylist {
+                    playlist_id: self.playlist_id.clone(),
+                    name: summary.card.name.clone(),
+                    sharing: summary.card.sharing,
+                };
                 Rc::new(move |_, cx| {
-                    let request = SheetRequest::EditPlaylist { playlist_id: playlist_id.clone() };
+                    let request = request.clone();
                     ui.update(cx, |ui, cx| ui.present_sheet(request, cx));
                 })
             },

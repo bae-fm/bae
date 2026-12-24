@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeIcon, GpuiWindowTheme},
+    BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::LibraryProjectionStore;
 use bae_gpui_bae_kit_views::{
@@ -104,7 +105,8 @@ impl Render for GpuiPlaylistsPaneLeadContainer {
             PlaylistsPaneShown::List {
                 can_create: permission.is_some_and(|permission| permission.can_create),
                 on_new: Rc::new(move |_, cx| {
-                    let request = SheetRequest::NewPlaylist { source: None, tracks: Vec::new() };
+                    let list = BridgeTrackList::Release;
+                    let request = SheetRequest::NewPlaylist { list, tracks: Vec::new() };
                     ui.update(cx, |ui, cx| ui.present_sheet(request, cx));
                 }),
             }

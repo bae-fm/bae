@@ -1794,6 +1794,10 @@ task_types = [
     "SheetBand::new",
     "SheetFiles::new",
 ]
+# The window's playlist sheets are built over the open library, one sheet for each that is asked
+# for.
+"apps/bae-gpui/playlists/src/playlist_sheets.rs" = ["GpuiPlaylistSheets::new"]
+"apps/bae-gpui/playlists/src/playlist_sheet.rs" = ["PlaylistSheet::present", "PlaylistSheet::new"]
 # A window's track lists share its track actions, and its queue button and album grid its queue
 # actions.
 "apps/bae-gpui/library-kit/src/listed_track_actions.rs" = ["ListedTrackActions::new"]

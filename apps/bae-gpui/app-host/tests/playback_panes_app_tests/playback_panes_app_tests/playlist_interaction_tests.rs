@@ -8,16 +8,19 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeDurationUnits, BridgeError, BridgeErrorCategory, BridgeListedTrack,
     BridgeMemberRef, BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover,
     BridgePlaylistEntryRow, BridgePlaylistHead, BridgePlaylistListRow, BridgePlaylistSummary,
-    BridgeSharing, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
+    BridgeSharing, BridgeTrackDisplay, BridgeTrackList, BridgeTrackRating, BridgeTrackRow,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePlaylistPage, FakePlaylists};
 use bae_gpui_library_kit::Commands;
-use bae_gpui_playlists::{GpuiPlaylistsList, GpuiPlaylistsPaneLeadContainer, PlaylistParts};
+use bae_gpui_playlists::{
+    GpuiPlaylistSheets, GpuiPlaylistsList, GpuiPlaylistsPaneLeadContainer, PlaylistParts,
+};
 use bae_gpui_services::ui_store::{SheetRequest, UiStore};
 use bae_gpui_work_budgets::{
-    playlist_command, playlist_edit, playlist_entry_play, playlist_open, WorkBudget,
+    playlist_command, playlist_create, playlist_edit, playlist_entry_play, playlist_open,
+    WorkBudget,
 };
 use gpui::{
     div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
@@ -27,6 +30,8 @@ use gpui::{
 use crate::{
     component_window::ComponentWindow, test_strings::english, track_actions::TrackActionsFixture,
 };
+
+type Sheets = GpuiPlaylistSheets<bae_gpui_fake_core::FakeAppHandle>;
 
 type List = GpuiPlaylistsList<
     bae_gpui_fake_core::FakeAppHandle,
@@ -45,6 +50,8 @@ struct Pane {
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     shown: Option<(Entity<GpuiPlaylistsPaneLeadContainer>, Entity<List>)>,
+    /// Presents the sheets the pane asks for, over the window.
+    sheets: Option<Entity<Sheets>>,
 }
 
 impl Render for Pane {
@@ -139,11 +146,14 @@ fn household(library: &mut FakeLibrary) {
         .map(|(index, card)| BridgePlaylistListRow { playlist: card.clone(), yours: index == 0 })
         .collect();
     library.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
-    library.playlists.pages = Arc::new(HashMap::from(cards.map(|card| {
-        let yours = card.id == "playlist-1";
-        (card.id.clone(), page(card, yours))
-    })));
+    // The third page is the playlist that a create makes.
+    let made = card(3, BridgeSharing::Private);
+    library.playlists.pages = Arc::new(HashMap::from(
+        [(cards[0].clone(), true), (cards[1].clone(), false), (made, true)]
+            .map(|(card, yours)| (card.id.clone(), page(card, yours))),
+    ));
     library.play = Some(Ok(BridgePlayOutcome::Playing));
+    library.playlist_create = Some(Ok("playlist-3".into()));
     library.playlist_write = Some(Ok(()));
 }
 
@@ -157,6 +167,11 @@ struct Stage {
 impl Stage {
     /// The list of the household's playlists.
     async fn list() -> Self {
+        Self::list_over(|_| {}).await
+    }
+
+    /// The list over the household's library as `change` leaves it.
+    async fn list_over(change: impl FnOnce(&mut FakeLibrary)) -> Self {
         let window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiWindowTheme::fixed(
@@ -168,11 +183,12 @@ impl Stage {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
             });
-            Pane { root, stack, theme, shown: None }
+            Pane { root, stack, theme, shown: None, sheets: None }
         })
         .await;
         let mut fake = FakeLibrary::new("playlists");
         household(&mut fake);
+        change(&mut fake);
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let host = window.app.host.clone();
@@ -197,6 +213,19 @@ impl Stage {
                         cx,
                     );
                     let strings = cx.new(|_| english());
+                    let sheets = cx.new(|cx| {
+                        GpuiPlaylistSheets::new(
+                            services.library.clone(),
+                            services.ui.clone(),
+                            services.unanswered.clone(),
+                            strings.clone(),
+                            pane.theme.clone(),
+                            pane.stack.clone(),
+                            window,
+                            cx,
+                        )
+                    });
+                    pane.sheets = Some(sheets);
                     let parts = PlaylistParts::new(
                         services.library,
                         services.ui.clone(),
@@ -267,6 +296,19 @@ impl Stage {
         })
     }
 
+    /// Type `words` into the field with the keys, a key at a time.
+    fn type_words(&mut self, words: &str) {
+        for character in words.chars() {
+            self.window
+                .input("Type a character", |window| window.type_text(&character.to_string()));
+        }
+    }
+
+    /// Press the open sheet's *Create* or *Save*.
+    fn confirm(&mut self, budget: WorkBudget) {
+        self.click(budget, "playlist-sheet-confirm");
+    }
+
     /// Deliver what the reads were given since the last settle.
     fn settle(&mut self) {
         self.window.app.settle().unwrap();
@@ -302,8 +344,60 @@ async fn back_returns_to_the_list(_cx: &mut TestAppContext) {
 async fn new_playlist_opens_the_sheet(_cx: &mut TestAppContext) {
     let mut stage = Stage::list().await;
     stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
-    let request = SheetRequest::NewPlaylist { source: None, tracks: Vec::new() };
+    let request = SheetRequest::NewPlaylist { list: BridgeTrackList::Release, tracks: Vec::new() };
     assert_eq!(stage.sheets(), [request]);
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn create_opens_the_new_playlist(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    stage.confirm(playlist_create("Create"));
+    assert_eq!(stage.calls("create_of_picked"), ["Release, Evening, Private, []"]);
+    assert_eq!(stage.open_playlist().as_deref(), Some("playlist-3"));
+    assert!(!stage.shows("sheet") && stage.shows("entry-position-1"), "{:?}", stage.words());
+    assert!(stage.sheets().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_blank_name_creates_nothing(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("  ");
+    stage.window.input("Press Enter", |window| window.visual.simulate_keystrokes("enter"));
+    assert!(stage.calls("create_of_picked").is_empty());
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_cancelled_create_does_not_open_the_playlist(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    stage.window.app.host.line.hold("create_of_picked");
+    stage.confirm(playlist_command("Create"));
+    stage.click(WorkBudget::discrete("Cancel"), "playlist-sheet-cancel");
+    stage.window.app.host.line.release("create_of_picked");
+    stage.settle();
+    assert_eq!(stage.open_playlist(), None);
+    assert!(!stage.shows("sheet") && stage.shows(THEIRS), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_create_stays_in_the_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list_over(|library| library.playlist_create = Some(Err(busy()))).await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    stage.confirm(playlist_command("Create"));
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
+    assert!(stage.words().iter().any(|words| words == "Details"), "{:?}", stage.words());
+    assert_eq!(stage.open_playlist(), None);
     stage.finish();
 }
 
@@ -329,8 +423,30 @@ async fn edit_opens_the_sheet(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
     stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
     stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
-    let request = SheetRequest::EditPlaylist { playlist_id: "playlist-1".into() };
+    let request = SheetRequest::EditPlaylist {
+        playlist_id: "playlist-1".into(),
+        name: "Playlist Name 1".into(),
+        sharing: BridgeSharing::Private,
+    };
     assert_eq!(stage.sheets(), [request]);
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn saving_renames_the_playlist(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+    stage.type_words("Renamed");
+    stage.window.input.activate_accessibility();
+    stage.settle();
+    stage.window.counted(WorkBudget::discrete("Everyone"), |window| {
+        window.screen_reader_click("RadioButton", "Everyone")
+    });
+    stage.confirm(playlist_command("Save"));
+    assert_eq!(stage.calls("edit"), ["playlist-1, Renamed, Household"]);
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
     stage.finish();
 }
 

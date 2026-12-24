@@ -225,7 +225,9 @@ pub struct FakeLibrary {
     /// while shuffled, or what its reads fail with; without them opening the
     /// list fails the test.
     pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
-    /// What each write of a playlist answers.
+    /// What making a playlist answers: the new playlist's id.
+    pub playlist_create: Option<Result<String, BridgeError>>,
+    /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
@@ -285,6 +287,7 @@ impl FakeLibrary {
             queue_edit: None,
             queue_move: None,
             upcoming: None,
+            playlist_create: None,
             playlist_write: None,
             up_next: Ok(Vec::new()),
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
@@ -485,12 +488,9 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn playlist_writes(&self) -> Arc<FakePlaylistWrites> {
+        let create = self.settings.library.playlist_create.clone();
         let write = self.settings.library.playlist_write.clone();
-        Arc::new(FakePlaylistWrites {
-            line: self.settings.line.clone(),
-            write,
-            ..Default::default()
-        })
+        Arc::new(FakePlaylistWrites { line: self.settings.line.clone(), create, write })
     }
 
     fn cast(&self) -> Arc<FakeCast> {

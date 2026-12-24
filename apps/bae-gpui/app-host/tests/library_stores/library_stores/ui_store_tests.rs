@@ -313,7 +313,7 @@ fn opens_with_its_tracks(cx: &mut TestAppContext) {
     let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         let request = SheetRequest::NewPlaylist {
-            source: Some(BridgeTrackList::Release),
+            list: BridgeTrackList::Release,
             tracks: vec!["track-a".into(), "track-b".into()],
         };
         assert!(ui.sheets().is_empty());

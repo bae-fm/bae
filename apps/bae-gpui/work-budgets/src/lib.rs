@@ -312,6 +312,13 @@ pub fn playlist_command(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and core's answer")
 }
 
+/// A press on the New playlist sheet's Create, after which the new playlist's page opens.
+#[cfg(debug_assertions)]
+pub fn playlist_create(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "GPUI draws the press, the release, the new id, the head and the entries")
+}
+
 /// Two presses on an entry, then the answer to the play they ask for.
 #[cfg(debug_assertions)]
 pub fn playlist_entry_play(interaction: &'static str) -> WorkBudget {
