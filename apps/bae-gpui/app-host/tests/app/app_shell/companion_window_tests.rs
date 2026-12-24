@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets as budgets;
-use gpui::{px, size, TestAppContext, WindowId};
+use gpui::{px, size, AppContext, TestAppContext, WindowId};
 
 use super::{says, second_library, settings, storage_manager, with_a_release, RELEASE_TITLE};
 use crate::FakeApp;
@@ -86,6 +86,23 @@ async fn a_second_request_as_the_window_opens_opens_none(_cx: &mut TestAppContex
     });
 
     assert_eq!(app.cx.windows().len(), windows + 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_window_closed_as_it_opens_can_open_again(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let before = app.cx.windows();
+    app.root.update(&mut app.cx, |root, _, cx| root.show_storage_manager(cx)).unwrap();
+    // The window closes after GPUI makes it and before the app hears that it opened.
+    while app.cx.windows().len() == before.len() {
+        assert!(app.cx.executor().tick(), "the window opens");
+    }
+    let opened = app.cx.windows().into_iter().find(|window| !before.contains(window)).unwrap();
+    app.cx.update_window(opened, |_, window, _| window.remove_window()).unwrap();
+    app.settle().unwrap();
+
+    storage_manager(&mut app);
     app.finish();
 }
 

@@ -12,7 +12,7 @@ use bae_gpui_settings_window::{GpuiSettingsNoLibrary, GpuiSettingsWindow};
 use bae_gpui_storage_manager::GpuiStorageWindow;
 use gpui::{
     div, AnyView, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Render, Styled, Subscription, WeakEntity, Window, WindowHandle,
+    Render, Styled, Subscription, Task, WeakEntity, Window, WindowHandle,
 };
 
 use crate::{
@@ -23,8 +23,10 @@ use crate::{
 
 /// `RootView`'s hold on one companion window.
 pub(crate) enum CompanionSlot<H: LibraryBootstrapHost<Handle: DesktopServices>> {
-    /// GPUI has yet to make the window.
-    Opening,
+    /// GPUI has yet to open the window. Dropping the task ends the request.
+    Opening {
+        _open: Task<()>,
+    },
     Open(WindowHandle<CompanionRoot<H>>),
 }
 
@@ -197,7 +199,7 @@ where
             CompanionWindow::StorageManager => &self.storage_companion,
         };
         match slot {
-            Some(CompanionSlot::Opening) => {}
+            Some(CompanionSlot::Opening { .. }) => {}
             Some(CompanionSlot::Open(window)) => {
                 let window = *window;
                 // The window that asks may be the one that is updating now.
@@ -207,63 +209,71 @@ where
                 });
             }
             None => {
-                self.set_companion(role, Some(CompanionSlot::Opening));
-                let (main, root) = (self.window, cx.weak_entity());
-                // The main window may be the one that is updating now.
-                cx.defer(move |cx| {
-                    let opening = main.update(cx, |_, window, cx| {
+                let main = self.window;
+                // The task runs after the update that asks, which may be the main window's.
+                let open = cx.spawn(async move |root, cx| {
+                    let asked = main.update(cx, |_, window, cx| {
                         root.update(cx, |root, cx| root.open_companion(role, window, cx))
                     });
                     // The app quits with its main window, so a window that is gone ends this.
-                    if let Err(error) = opening.and_then(|opening| opening) {
-                        tracing::debug!(%error, "A window was asked for after the app's view closed");
+                    let opening = match asked.and_then(|asked| asked) {
+                        Ok(Some(opening)) => opening,
+                        // The alert says why the window did not open.
+                        Ok(None) => return,
+                        Err(error) => {
+                            tracing::debug!(%error, "A window was asked for after the app's view closed");
+                            return;
+                        }
+                    };
+                    let opened = opening.await;
+                    let kept = main.update(cx, |_, window, cx| {
+                        root.update(cx, |root, cx| match opened {
+                            Ok(opened) => {
+                                root.set_companion(role, Some(CompanionSlot::Open(opened)))
+                            }
+                            Err(error) => {
+                                let error =
+                                    WindowPlacementError::Desktop(std::io::Error::other(error));
+                                root.companion_failed(role, &error, window, cx);
+                            }
+                        })
+                    });
+                    if let Err(error) = kept.and_then(|kept| kept) {
+                        tracing::debug!(%error, "A window opened after the app's view closed");
                     }
                 });
+                self.set_companion(role, Some(CompanionSlot::Opening { _open: open }));
             }
         }
     }
 
-    /// Asks GPUI for the companion window `role`, placed beside `primary`, and keeps it once
-    /// it opens.
+    /// Asks GPUI for the companion window `role`, placed beside `primary`. `None` when bae
+    /// cannot place it, which the alert then says.
     fn open_companion(
         &mut self,
         role: CompanionWindow,
         primary: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<Task<gpui::Result<WindowHandle<CompanionRoot<H>>>>> {
         let directory = self.preferences_folder().to_owned();
         let prepared =
             CompanionPlacement::prepare(role, &directory, Some(primary), self.strings.read(cx), cx);
         let (options, placement, warnings) = match prepared {
             Ok(prepared) => prepared,
-            Err(error) => return self.companion_failed(role, &error, primary, cx),
+            Err(error) => {
+                self.companion_failed(role, &error, primary, cx);
+                return None;
+            }
         };
         let root = cx.entity();
-        let opening = cx.open_window(options, move |window, cx| {
+        Some(cx.open_window(options, move |window, cx| {
             let view = CompanionRoot::new(role, &root, placement, warnings, window, cx);
             root.update(cx, |_, cx| {
                 cx.observe_release(&view, move |root, _, _| root.set_companion(role, None))
                     .detach();
             });
             view
-        });
-        let main = self.window;
-        cx.spawn(async move |root, cx| {
-            let opened = opening.await;
-            let kept = main.update(cx, |_, window, cx| {
-                root.update(cx, |root, cx| match opened {
-                    Ok(opened) => root.set_companion(role, Some(CompanionSlot::Open(opened))),
-                    Err(error) => {
-                        let error = WindowPlacementError::Desktop(std::io::Error::other(error));
-                        root.companion_failed(role, &error, window, cx);
-                    }
-                })
-            });
-            if let Err(error) = kept.and_then(|kept| kept) {
-                tracing::debug!(%error, "A window opened after the app's view closed");
-            }
-        })
-        .detach();
+        }))
     }
 
     /// Forgets the companion window `role`, which did not open, and says why in `primary`.
