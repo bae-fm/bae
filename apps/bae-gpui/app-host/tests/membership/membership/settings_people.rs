@@ -64,6 +64,9 @@ impl SettingsPeople {
     )]
     pub(super) async fn open_on(host: FakeBridgeHost) -> Self {
         let mut app = FakeApp::open(host).await;
+        // Worker threads decode the pictures that the page and the main window show.
+        let root = app.root;
+        app.also_await(move |cx| root.read(cx).map_or(0, |root| root.unanswered_images()));
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
         let picker = Rc::new(RefCell::new(None));
@@ -129,6 +132,13 @@ impl SettingsPeople {
 
     pub(super) fn settle(&self) {
         self.app.settle().expect("the window settles");
+    }
+
+    /// Hands on each answer that the fake core owes and no test holds.
+    pub(super) fn hand_on_answers(&self) {
+        while self.app.host.line.hand_on_next() {
+            self.app.cx.run_until_parked();
+        }
     }
 
     /// The arguments of each call named `name` that the fake core has taken.

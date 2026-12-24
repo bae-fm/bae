@@ -101,8 +101,8 @@ async fn choosing_a_picture_sends_it(_cx: &mut TestAppContext) {
     settings.settle();
     WorkBudget::discrete("choosing_a_picture_sends_it, the answer")
         .allow_draws(
-            5,
-            "the write starting, its answer, the people, the picture and the main window",
+            6,
+            "the write starting, its answer, and the people and the picture in each window",
         )
         .check(&settings.app.take_work())
         .unwrap();

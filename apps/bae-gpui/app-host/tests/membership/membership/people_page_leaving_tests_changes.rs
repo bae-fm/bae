@@ -169,9 +169,7 @@ async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
     settings.app.cx.run_until_parked();
     assert_eq!(settings.calls("set_avatar").len(), 1, "the second change waits for the first");
     // The reopened page's own reads answer before the writes are counted.
-    while settings.app.host.line.hand_on_next() {
-        settings.app.cx.run_until_parked();
-    }
+    settings.hand_on_answers();
 
     settings.app.take_work();
     settings.app.host.line.release("set_avatar");
@@ -188,7 +186,8 @@ async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-/// The Settings window keeps its page while the library closes, so the page says why.
+/// The Settings window shows the next library while the replaced one closes, so the app's alert
+/// says why.
 #[gpui::test]
 async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) {
     let mut host = FakeBridgeHost::with_library(people::library());
@@ -199,18 +198,20 @@ async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) 
     settings.app.host.line.hold("set_member_role");
     settings.window.click("person-role");
     settings.app.cx.run_until_parked();
-    settings.app.host.line.hold("close_library");
-    let root = settings.app.root;
-    let switched = root
-        .update(&mut settings.app.cx, |root, _, cx| root.switch_library("library-2".into(), cx));
-    switched.expect("the app's window is open").expect("the app can switch libraries");
+    // The replaced library closes once its reads have ended.
+    settings.app.host.line.hold("subscribe_members_view.cancel");
+    settings.app.switch_library("library-2");
     settings.app.cx.run_until_parked();
+    // The next library's own reads answer before the refusal is counted.
+    settings.hand_on_answers();
+    assert_eq!(settings.calls("open_library").len(), 2);
+    assert!(settings.calls("close_library").is_empty(), "the replaced library is still closing");
 
     settings.app.take_work();
     settings.app.host.line.release("set_member_role");
-    settings.settle();
+    settings.hand_on_answers();
     WorkBudget::discrete("a_role_change_failing_during_the_close_shows")
-        .allow_draws(3, "the refusal and the closing library's windows")
+        .allow_draws(3, "the refusal and the alert opening")
         .check(&settings.app.take_work())
         .unwrap();
 
@@ -218,7 +219,8 @@ async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) 
     let texts = settings.texts();
     let line = "Something went wrong with your settings.";
     assert!(texts.contains(&line.to_string()), "{texts:?}");
-    settings.app.host.line.release("close_library");
+    settings.app.host.line.release("subscribe_members_view.cancel");
     settings.settle();
+    assert_eq!(settings.calls("close_library").len(), 1);
     settings.finish();
 }
