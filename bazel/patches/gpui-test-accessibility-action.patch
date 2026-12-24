@@ -1,4 +1,5 @@
-Let a test send a window the action a screen reader asks a control for.
+Let a test send a window the action a screen reader asks a control for, and read
+from the tree's dump whether a node is modal.
 
 diff --git a/src/app/test_context.rs b/src/app/test_context.rs
 --- a/src/app/test_context.rs
@@ -38,3 +39,16 @@ diff --git a/src/platform/test/window.rs b/src/platform/test/window.rs
      }
  
      pub(crate) fn new(
+diff --git a/src/window/a11y/debug.rs b/src/window/a11y/debug.rs
+--- a/src/window/a11y/debug.rs
++++ b/src/window/a11y/debug.rs
+@@ -310,6 +310,9 @@
+     if let Some(v) = node.column_count() {
+         aria.insert("column_count".into(), json!(v));
+     }
++    if node.is_modal() {
++        aria.insert("modal".into(), json!(true));
++    }
+ 
+     map.insert("aria".into(), serde_json::Value::Object(aria));
+ 

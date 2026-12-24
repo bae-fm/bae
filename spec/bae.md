@@ -8090,7 +8090,8 @@ Disabled checkboxes and plain buttons dim to 40% opacity.
   side or disc. The card stays until the person answers it or the pause ends,
   also when a sheet under it closes, and a sheet that opens over the card stays
   open when the card closes. The card takes one answer. A failure to save the
-  cleared box still plays or waits as answered, and bae states the failure.
+  cleared box still plays or waits as answered, and bae states the failure. bae
+  tells a screen reader that the card is modal.
 - **Settings.** Pausing is on by default: a side break is part of how the
   record was made. Turning it on also catches a crossing already prepared.
   Playback settings show *Pause between sides and discs*, then *Resume
