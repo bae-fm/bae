@@ -221,6 +221,74 @@ struct PersonMergeInteractionTests {
         }
     }
 
+    @Test(
+        "A failed search says why in the list's place, and Retry runs it again"
+    )
+    func failedSearchOffersRetry() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "locked"
+        )
+        let line = try #require(DisplayError(failure)).line
+        let clock = ManualClock()
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            debounceClock: clock
+        ) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let sheet = try await run.openMergeSheet()
+                try await run.typeFailingSearch(
+                    failure,
+                    into: sheet,
+                    clock: clock
+                )
+                let retry = try await run.layerControl(
+                    named: "Retry",
+                    "the failed search's Retry"
+                )
+                _ = try await run.layerControl(
+                    named: "Details",
+                    "the failed search's Details"
+                )
+                let failed = try run.layerWords(in: sheet)
+                #expect(failed.contains(line), "the sheet shows \(failed)")
+                #expect(
+                    !failed.contains { $0.hasPrefix("Composer 01") },
+                    "the sheet shows \(failed)"
+                )
+
+                run.handle.fakePeople.mergeFind.error.change { $0 = nil }
+                let asked = run.calls("people.subscribeListView").count
+                let over = try await run.overBudget(
+                    .retryMergeFind,
+                    settling: "the people found to list",
+                    until: { true }
+                ) {
+                    try run.press(retry)
+                    try await run.settled("the people found to list") {
+                        try run.layerWords(in: sheet)
+                            .contains { $0.hasPrefix("Composer 01") }
+                    }
+                }
+
+                let again = run.calls("people.subscribeListView")
+                    .dropFirst(asked)
+                #expect(
+                    again.count == 1
+                        && again.allSatisfy {
+                            $0.contains("text: \"Composer 0\"")
+                        },
+                    "Retry asked \(again)"
+                )
+                let words = try run.layerWords(in: sheet)
+                #expect(!words.contains(line), "the sheet shows \(words)")
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Merge… shows both people and asks which name the page keeps")
     func mergeShowsThePreview() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
@@ -275,6 +343,19 @@ extension HarnessWindow {
             try layerWords(in: sheet).contains("Merge Artist with")
         }
         return sheet
+    }
+
+    /// Types a text into the merge sheet's field while core fails the search
+    /// with `failure`, and lets the typing pause pass on `clock`.
+    fileprivate func typeFailingSearch(
+        _ failure: BridgeError,
+        into sheet: NSWindow,
+        clock: ManualClock
+    ) async throws {
+        handle.fakePeople.mergeFind.error.change { $0 = failure }
+        try await type("Composer 0", intoFieldOf: sheet, named: "Name")
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(200))
     }
 
     /// Whether the merge sheet's rows of Composer 01, whom the test picks,

@@ -1672,11 +1672,11 @@ it shows. On a Mac, Windows and Linux the list of found people is as tall as its
 rows, up to a height past which it scrolls. Each found person shows the sections
 their page has in place of a count. While the field finds anew, the screen
 keeps showing the people it found last until the new ones arrive. On a Mac,
-Windows and Linux a new text in the field drops the picked person. On a Mac the
-sheet's title follows the person's name, and a screen reader reads the picked
-person as selected. On Windows and Linux a failed search says why in the list's
-place, with **Retry** and **Details**. Picking one shows, before anything
-merges, both people, each with
+Windows and Linux a new text in the field drops the picked person, and a failed
+search says why in the list's place, with **Details** and, when another read can
+help, **Retry**, until the read answers again. On a Mac the sheet's title
+follows the person's name, and a screen reader reads the picked person as
+selected. Picking one shows, before anything merges, both people, each with
 the sections their page has and how many tiles or rows each lists, the one page
 they become with its main picture (the survivor's, else the other's) and the
 sections of both, each counted once for what both list, and asks which of the

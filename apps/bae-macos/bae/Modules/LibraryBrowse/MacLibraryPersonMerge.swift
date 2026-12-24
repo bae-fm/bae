@@ -28,8 +28,6 @@ struct MacLibraryPersonMerge: View {
     private var uiStore
     @State
     private var text: String
-    @State
-    private var search: LiveSearchResults<BridgeMergeCandidate>
     /// The id of the person picked to merge with, once the person goes on.
     @State
     private var pickedId: String?
@@ -62,11 +60,6 @@ struct MacLibraryPersonMerge: View {
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
         _pick = State(initialValue: MergePick(id: pickedId ?? selectedId))
-        _search = State(
-            initialValue: LiveSearchResults(open: { text in
-                reads.mergeFinder(personId, text)
-            })
-        )
     }
 
     var body: some View {
@@ -111,7 +104,12 @@ struct MacLibraryPersonMerge: View {
                 }
             }
             .modifier(
-                MacMergeResults(search: search, pick: pick)
+                MacMergeResults(
+                    personId: personId,
+                    reads: reads,
+                    text: $text,
+                    pick: pick
+                )
             )
         } footer: {
             MacSheetFooter {
@@ -122,12 +120,6 @@ struct MacLibraryPersonMerge: View {
                     .enabled(while: .live { pick.id != nil })
             }
         }
-        .readOnAppear { search.show(text) }
-        .readOnChange(of: text) {
-            pick.id = nil
-            search.search(text)
-        }
-        .onDisappear { search.close() }
     }
 
     // MARK: - Confirming
@@ -253,12 +245,20 @@ private struct MacMergeResultRow: View {
     }
 }
 
-/// The people the finder's text finds, under its field. This modifier alone
-/// reads the search's list, so an answer that arrives runs its body and leaves
-/// the sheet's alone.
+/// The finder's search and the people it finds, under its field, or why it
+/// failed. This modifier alone holds the search, so an answer that arrives
+/// runs its body and leaves the sheet's alone.
 private struct MacMergeResults: ViewModifier {
-    let search: LiveSearchResults<BridgeMergeCandidate>
+    let personId: String
+    let reads: PersonEditorReads
+    @Binding
+    var text: String
     let pick: MergePick
+
+    @Environment(\.debounceClock)
+    private var debounceClock
+    @State
+    private var search: LiveSearchResults<BridgeMergeCandidate>?
 
     func body(content: Content) -> some View {
         VStack(
@@ -266,7 +266,14 @@ private struct MacMergeResults: ViewModifier {
             spacing: ThemeSpace.related + ThemeSpace.line
         ) {
             content
-            if let list = search.list {
+            if let search, let error = search.error {
+                MacNotice(
+                    error: error,
+                    look: .quiet,
+                    action: error.retryAction { search.show(text) }
+                )
+            }
+            else if let list = search?.list {
                 BrowseList(list: list) { index in
                     MacMergeResultRow(
                         candidate: list.row(at: index),
@@ -282,6 +289,22 @@ private struct MacMergeResults: ViewModifier {
                     )
                 )
             }
+        }
+        .readOnChange(of: text) {
+            pick.id = nil
+            search?.search(text)
+        }
+        .readTask {
+            let opened = LiveSearchResults(
+                open: { [reads, personId] text in
+                    reads.mergeFinder(personId, text)
+                },
+                clock: debounceClock.clock
+            )
+            search = opened
+            opened.show(text)
+            await Task.untilCancelled()
+            opened.close()
         }
     }
 

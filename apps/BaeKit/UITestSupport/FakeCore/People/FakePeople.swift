@@ -6,11 +6,19 @@
     /// The people area, which answers the reads of a person's page, its
     /// editor, the pictures sheet and the merge sheet from the state its test
     /// gives (`FakePeopleState`), and records each write.
+    public struct FakeMergeFind: Sendable {
+        /// The people each text finds.
+        let answers: [String: [BridgeMergeCandidate]]
+        /// What the read of the found people fails with, when a test sets it.
+        public let error = Recorded<BridgeError?>(nil)
+    }
+
     public final class FakePeople: BridgePeople, @unchecked Sendable {
         private let line: OwedAnswers
         private let state: FakePeopleState?
 
-        private let mergeAnswers: [String: [BridgeMergeCandidate]]
+        /// What the merge sheet's search answers.
+        public let mergeFind: FakeMergeFind
         private let editor: FakePersonEditor?
         private let heads = Recorded<[String: BridgePersonHead?]>([:])
         private let headReads = CallLog<FakePersonHeadRead>()
@@ -29,7 +37,7 @@
         ) {
             self.line = line
             self.state = state
-            self.mergeAnswers = mergeAnswers
+            mergeFind = FakeMergeFind(answers: mergeAnswers)
             self.editor = editor
             pictures = .init(line: line, state: state, editor: editor)
             super.init(noHandle: BridgePeople.NoHandle())
@@ -227,7 +235,7 @@
             return FakePeopleListView(
                 line: line,
                 arguments: .of("\(list)"),
-                value: BridgePeopleListView(start: 0, rows: try rows(of: list))
+                answer: try viewAnswer(of: list)
             )
         }
 
@@ -290,6 +298,19 @@
     }
 
     extension FakePeople {
+        /// What the view of `list` answers: its rows, or the failure the
+        /// test set for the merge sheet's search.
+        private func viewAnswer(of list: BridgePeopleList) throws
+            -> Result<BridgePeopleListView, any Error>
+        {
+            if case .personMerge = list, let error = mergeFind.error.value {
+                return .failure(error)
+            }
+            return .success(
+                BridgePeopleListView(start: 0, rows: try rows(of: list))
+            )
+        }
+
         private func sectionsRead(_ personId: String, tilesPerRow: UInt64)
             -> FakePersonSectionsRead
         {
@@ -326,7 +347,8 @@
         {
             let state = try fixture(for: "personMerge(\(personId), \(text))")
             if let editor {
-                guard editor.personId == personId, let rows = mergeAnswers[text]
+                guard editor.personId == personId,
+                    let rows = mergeFind.answers[text]
                 else {
                     throw line.fail(
                         "The test gave no merge candidates for \(personId), \(text)"

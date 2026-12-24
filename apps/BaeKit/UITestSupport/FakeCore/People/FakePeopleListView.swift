@@ -3,7 +3,7 @@
     import BaeKitStore
     import Foundation
 
-    /// The rows of a people list, owed once.
+    /// The rows of a people list, or their read's failure, owed once.
     final class FakePeopleListView: PeopleListViewSubscription,
         @unchecked Sendable
     {
@@ -13,7 +13,7 @@
         init(
             line: OwedAnswers,
             arguments: ReadArguments,
-            value: BridgePeopleListView
+            answer: Result<BridgePeopleListView, any Error>
         ) {
             self.line = line
             values = PullQueue(
@@ -22,12 +22,12 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            values.owe(value)
+            values.owe(answer)
             super.init(noHandle: PeopleListViewSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:answer:)")
         }
 
         override func next() async throws -> BridgePeopleListView {

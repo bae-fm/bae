@@ -24,14 +24,16 @@ enum PeopleWindow {
     /// `row`. A test that names `artistPictures` gives them as the pictures
     /// the artist keeps, one that names `artistSources` gives them as what the
     /// linked sources answer for the artist, and one that names `sourceImage`
-    /// gives the bytes of the sources' pictures. The test reads the fake's
-    /// call log through `HarnessWindow.app`.
+    /// gives the bytes of the sources' pictures. The screen's debounced waits
+    /// run on `debounceClock`. The test reads the fake's call log through
+    /// `HarnessWindow.app`.
     static func open(
         _ mode: LibraryBrowserMode,
         listing row: String,
         artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
         sourceImage: Data? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
@@ -43,6 +45,7 @@ enum PeopleWindow {
             prepare: {
                 $0.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
             },
+            debounceClock: debounceClock,
             configureWindow: { window in
                 window.showOnlyWindowButtons()
                 window.identifier = ErrorAlertWindow.main.identifier

@@ -710,6 +710,8 @@ extension WorkBudgets {
         .openLinkCatalogSheet: 857,
         .openMergeSheet: 279,
         .findMergePerson: 0,
+        // The found people's list takes the failure's place and lays out.
+        .retryMergeFind: 92,
         // The pick changes no view's size or place.
         .pickMergePerson: 0,
         .previewMerge: 194,

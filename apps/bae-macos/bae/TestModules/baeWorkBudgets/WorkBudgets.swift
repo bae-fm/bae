@@ -531,6 +531,8 @@ enum Interaction: Hashable, Sendable {
     case openMergeSheet
     /// Typing in the merge sheet's field lists the people it finds.
     case findMergePerson
+    /// Retry under the merge sheet's failed search runs the search again.
+    case retryMergeFind
     /// A click on a found person in the merge sheet picks them.
     case pickMergePerson
     /// A click on Merge… in the merge sheet shows both people and the page
