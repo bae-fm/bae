@@ -1,4 +1,6 @@
+load("@coven//tools/bazel-build-gen:rust_facts.bzl", "generator_sources")
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 
@@ -16,12 +18,9 @@ CRATE_LOCK_CHECK = "@coven//tools/bazel-build-gen:crate_lock.py"
 # coven's generator of the Rust crates' BUILD files and the crate universes, at
 # the coven revision MODULE.bazel pins, which reads bae's settings
 # (bazel/build_gen_config.py). `bazel run //:format` runs it.
-GENERATOR = "@coven//tools/bazel-build-gen:gen.py"
-
-py_binary(
+alias(
     name = "gen",
-    srcs = [GENERATOR],
-    main = GENERATOR,
+    actual = "@coven//tools/bazel-build-gen:gen",
     visibility = ["//:__pkg__"],
 )
 
@@ -31,6 +30,30 @@ py_binary(
     name = "check_packages",
     srcs = ["check_packages.py"],
     visibility = ["//:__pkg__"],
+)
+
+# What the check below reads besides the manifests: the name of each Rust file
+# and what the generator reads of it, the name of each BUILD file, and the files
+# that the generator writes.
+generator_sources(
+    name = "sources",
+    named = ["//bazel/srcs:bazel"],
+    rust = ["//bazel/srcs:rs"],
+    written = [
+        "//bazel:crates.MODULE.bazel",
+        "//bazel:fragment_steps.bzl",
+        "//bazel:rust_targets.bzl",
+        "//bazel/bridge-crates:check_srcs_rs",
+        "//bazel/config:check_srcs_bazel",
+        "//bazel/dev-crates:check_srcs_rs",
+        "//bazel/motion-crates:check_srcs_rs",
+    ] + [
+        # The BUILD file of each package with a manifest but the top one, whose
+        # BUILD file is written by hand.
+        "//%s:check_srcs_bazel" % package
+        for package, kinds in PACKAGES.items()
+        if package and "cargo" in kinds
+    ],
 )
 
 # The check that the generated files match the Cargo manifests. cargo reads the
@@ -44,15 +67,15 @@ mac_sh_test(
     args = [
         "$(rootpath :gen)",
         "--check",
+        "--rust-facts",
+        package_name() + "/sources",
     ],
     data = [
         ":gen",
+        ":sources",
+        "//:.cargo/config.toml",
         "//bazel:build_gen_config.py",
-        "//bazel/srcs:bazel",
-        "//bazel/srcs:json",
-        "//bazel/srcs:lock",
-        "//bazel/srcs:rs",
-        "//bazel/srcs:toml",
+        "//bazel/srcs:cargo",
         CARGO,
         RUSTC,
         MAC_RUST + ":rustc_lib",
@@ -60,8 +83,6 @@ mac_sh_test(
     env = {
         "CARGO": "$(rootpath %s)" % CARGO,
         "RUSTC": "$(rootpath %s)" % RUSTC,
-        # .cargo/config.toml's sccache, which the test's PATH lacks.
-        "RUSTC_WRAPPER": "",
     },
     env_inherit = ["HOME"],
     tags = [

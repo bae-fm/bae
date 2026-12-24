@@ -6,7 +6,9 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 exports_files([
     "build_gen_config.py",
     "crates.MODULE.bazel",
+    "fragment_steps.bzl",
     "gazelle_check.sh",
+    "rust_targets.bzl",
     "rust_test_shard.sh",
     "swift.MODULE.bazel",
     "windows_test.py",

@@ -16,6 +16,7 @@ load("//bazel:mac.bzl", "mac_sh_binary")
 # gazelle:java_maven_install_file bazel/android/maven_install.json
 
 exports_files([
+    ".cargo/config.toml",
     ".shots",
     ".swiftlint.yml",
     "BUILD.bazel",
