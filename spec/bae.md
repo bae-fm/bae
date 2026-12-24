@@ -3274,11 +3274,13 @@ The pane shows the title search only for a run that searches by title, or that
 waits on its identifiers to decide; it shows none for a run whose identifiers
 answered or whose draft has no title.
 The title search is one chip that reads Artist, the artist's field, Title
-and the title's field, each field holding the words the run searches by.
-Leaving a changed field searches again by the new words. Spaces at a field's
-ends count for nothing, and a title left blank searches by the draft's own title
-again. The fields take no typing while the run has not reached the search, or
-while the pane is off, and then show their words in the secondary text colour.
+and the title's field, each field holding the words the run searches by until
+the person types in it. A field keeps what the person typed until the run's
+words change. Leaving a changed field searches again by the new words. Spaces
+at a field's ends count for nothing, and a title left blank searches by the
+draft's own title again. The fields take no typing while the run has not reached
+the search, or while the pane is off, and then show their words in the secondary
+text colour.
 
 A pressing's row lists every record's value where its records state a fact
 differently: the year, a catalog number, the country, the format.
@@ -3530,8 +3532,9 @@ finished, such as one clicked on a pane still drawing the draft, writes nothing 
 imported those files, naming the release they became, as a second Import is
 (§2.7). A command that replaces or moves what a field edits first stores the
 text of the field with the focus: *Reset to file metadata*, *Clear metadata*,
-*Unlink*, a CUE sheet's place or audio, combining, keeping as separate releases
-and the actions over a selection. On Windows and Linux, *Identify
+*Unlink*, picking a pressing, *Keep my info*, *Not sure*, a CUE sheet's place
+or audio, combining, keeping as separate releases and the actions over a
+selection. On Windows and Linux, *Identify
 automatically* and *Import* do too. There, when bae cannot store that text, bae
 says why and the command does nothing. Since each edit is written as it is made,
 the pane has no reset and no undo: to start over, the person applies a source
