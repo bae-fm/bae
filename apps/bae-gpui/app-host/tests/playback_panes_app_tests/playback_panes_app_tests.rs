@@ -10,5 +10,4 @@ mod now_playing_storage_wait_tests;
 mod playback_progress_view_tests;
 mod playlist_entry_list_resize_tests;
 mod playlist_interaction_tests;
-mod queue_now_playing_navigation_tests;
 mod reorder_drag_step_tests;

@@ -114,19 +114,8 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
         };
 
         let track = {
-            let navigation = NowPlayingNavigationAction::new(
-                store.clone(),
-                ui.clone(),
-                strings.clone(),
-                bugs.clone(),
-            );
-            let window = calls.window;
-            // A removed track still plays, and has no album to open.
-            let open: WindowAction = Rc::new(move |_, cx| {
-                if navigation.is_enabled(cx) {
-                    navigation.perform(window, cx);
-                }
-            });
+            let navigation = NowPlayingNavigationAction::new(store.clone(), ui.clone());
+            let open: WindowAction = Rc::new(move |_, cx| navigation.perform(cx));
             cx.new(|cx| {
                 TrackButton::new(
                     store.clone(),
