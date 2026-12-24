@@ -290,21 +290,10 @@ extension ImportPaneLookupTests {
             guard
                 case .track(var row) = candidate.tracks?.sides.first?.runs.first
             else { throw ImportPaneFixture.unexpected(command) }
-            switch change {
-            case .title(let title):
-                row.track.title = title
-            case .artists(let edit):
-                let own: [BridgeCredited] =
-                    if case .explicit(let assignments) =
-                        row.track.personAssignments
-                    {
-                        assignments
-                    }
-                    else { [] }
-                let assignments = bridgeCreditsAfter(credits: own, edit: edit)
-                row.track.personAssignments = .explicit(
-                    assignments: assignments
-                )
+            row.track = row.track.applying(change)
+            if case .artists = change,
+                case .explicit(let assignments) = row.track.personAssignments
+            {
                 row.artist = .own(field: field(credits(of: assignments)))
             }
             after.tracks = BridgeCandidateTracks(sides: [

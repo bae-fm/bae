@@ -431,28 +431,6 @@ public actor PreviewReleaseLibrary {
         release.values.pressing = pressing
     }
 
-    /// `track` with `change` made to it, as core changes a row.
-    private static func apply(
-        _ change: BridgeTrackChange,
-        to track: BridgeRawTrackEdit
-    ) -> BridgeRawTrackEdit {
-        var track = track
-        switch change {
-        case .title(let title):
-            track.title = title
-        case .artists(let edit):
-            let own: [BridgeCredited] =
-                if case .explicit(let assignments) = track.personAssignments {
-                    assignments
-                }
-                else { [] }
-            track.personAssignments = .explicit(
-                assignments: bridgeCreditsAfter(credits: own, edit: edit)
-            )
-        }
-        return track
-    }
-
     /// `release` linked to no record, as core's Unlink leaves a form.
     private static func unlink(_ release: inout PreviewReleaseEdit) {
         release.draft.head.records = nil
@@ -491,7 +469,7 @@ public actor PreviewReleaseLibrary {
             changeTrack: { id, change in
                 await session.change { release in
                     release.tracks = release.tracks.map {
-                        $0.id == id ? Self.apply(change, to: $0) : $0
+                        $0.id == id ? $0.applying(change) : $0
                     }
                 }
             },

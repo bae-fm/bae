@@ -278,21 +278,7 @@ extension EditorFixture {
         guard var request = tracks.first(where: { $0.id == id }) else {
             preconditionFailure("The fixture has no track \(id).")
         }
-        switch change {
-        case .title(let title):
-            request.title = title
-        case .artists(let edit):
-            let own: [BridgeCredited] =
-                if case .explicit(let assignments) =
-                    request.personAssignments
-                {
-                    assignments
-                }
-                else { [] }
-            request.personAssignments = .explicit(
-                assignments: bridgeCreditsAfter(credits: own, edit: edit)
-            )
-        }
+        request = request.applying(change)
         let artist: BridgeTrackArtistDisplay
         if case .explicit = request.personAssignments {
             artist = .own(

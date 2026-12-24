@@ -9,6 +9,7 @@ bae_swift_test_library(
         "BridgeDurationClock+Length.swift",
         "BridgeLabelRow+Fixtures.swift",
         "BridgeListPlace+Fixtures.swift",
+        "BridgeRawTrackEdit+Fixtures.swift",
         "BridgeReleaseGallery+Shown.swift",
         "CandidateRuntimeReader+Fixtures.swift",
         "Discogs+Fixtures.swift",
