@@ -292,8 +292,8 @@ extension AlbumLeavesTheListTests {
         of number: Int,
         in pass: MotionRecording.Pass
     ) -> CGFloat? {
-        pass.slots.first { $0.key.hasPrefix("album(\"leaving-\(number)\"") }?
-            .value.minY
+        GridMotionChecks.card(ofAlbum: "leaving-\(number)", in: pass)?.frame
+            .minY
     }
 
     /// The grid's last pass before a write and after it, and the offsets of

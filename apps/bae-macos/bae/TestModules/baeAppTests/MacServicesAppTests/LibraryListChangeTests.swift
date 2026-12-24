@@ -1,8 +1,10 @@
 import BaeKit
 import FakeCore
 import Foundation
+import MacServices
 import Testing
 
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -71,26 +73,52 @@ struct LibraryListChangeTests {
         }
     }
 
-    @Test("Grouping when core can't place the card on top keeps its position")
+    @Test("Grouping when core can't place the card on top says why")
     func groupingWhenThePlaceReadFails() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             // Few enough rows that the card on top has the same position in
             // the grouped list: the first artist's albums start both.
             try await run.scroll(by: 400)
             let anchor = try #require(run.recording.passes().last).anchor
-            let title = try #require(
+            let top = try #require(
                 run.recording.albumIds()
                     .first { "album \($0.value)" == anchor }
             )
-            .key
             let albums = try #require(run.handle.albumArea)
-            albums.placeFailure.change {
-                $0 = BridgeError.Diagnostic(
-                    category: .database,
-                    detail: "Core could not read the album's place."
+            let failure = BridgeError.Diagnostic(
+                category: .database,
+                detail: "Core could not read the album's place."
+            )
+            albums.placeFailure.change { $0 = failure }
+            // The app's alert shows in the window that is the main one.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            let made = run.handle.line.calls.all.count
+            // The alert takes the Mac's key focus.
+            try await run.withKeyFocus {
+                try await Self.expectTheCardToStayThroughGrouping(
+                    top.key,
+                    in: run
                 )
+                try await run.settled("the alert to show") {
+                    run.questionPanel != nil
+                }
+                // The grid asked core to place the card in the grouped list,
+                // and shows the person why it couldn't.
+                #expect(
+                    run.handle.line.calls.all.dropFirst(made)
+                        .contains {
+                            $0.name == "subscribeAlbumPlace"
+                                && $0.arguments.contains("\(top.value), true,")
+                        }
+                )
+                let shown = try #require(run.target.uiStore.error(in: .main))
+                #expect(shown.error == DisplayError(failure))
+                let alert = try #require(run.questionPanel)
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.questionPanel == nil
+                }
             }
-            try await Self.expectTheCardToStayThroughGrouping(title, in: run)
         }
     }
 
@@ -101,7 +129,6 @@ struct LibraryListChangeTests {
         in run: GridWindow
     ) async throws {
         let before = try #require(run.recording.passes().last)
-        let held = try #require(run.recording.key(of: title, in: before))
         let change = try await run.change(
             // Headings make the grouped content taller.
             until: { [content = before.content] pass in
@@ -109,16 +136,13 @@ struct LibraryListChangeTests {
             },
             perform: { try run.press("Group by artist", as: .checkBox) }
         )
-        let after = try #require(change.passes.last)
         let height = try run.slot(of: title, in: before).minY
-        let found = GridMotionChecks.steady(
-            held,
-            change.passes,
-            before: before,
-            after: before
-        )
-        #expect(abs(try run.slot(of: title, in: after).minY - height) < 0.5)
-        #expect(found.isEmpty, "\(found.prefix(4).joined(separator: " / "))")
+        let moved = try change.passes
+            .filter {
+                abs(try run.slot(of: title, in: $0).minY - height) >= 0.5
+            }
+            .map(\.offset)
+        #expect(moved.isEmpty, "moved at offsets \(moved)")
     }
 
     private func prepared(
