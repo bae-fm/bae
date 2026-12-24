@@ -4422,8 +4422,9 @@ applied one first) and the album those name. None of them is written yet, and
 the cover stays the release's own. Saving writes the whole form in one
 transaction: the edited fields, and where the person applied values, every one
 of them too, each track's listed length among them, so nothing a previous
-source credited survives. On the Mac, closing the editor leaves a save running,
-and one that fails after the editor closed shows why in an alert. Save writes the form's records and the place the
+source credited survives. On the Mac, Windows and Linux, closing the editor
+leaves a save running, and one that fails after the editor closed shows why in
+an alert. Save writes the form's records and the place the
 person picked for each CUE sheet, including *Ignored*. For each sheet the
 person leaves on a side or disc, Save writes the picks for its `FILE` lines as
 their bindings. For such a sheet, the save writes each track's
