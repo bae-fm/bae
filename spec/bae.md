@@ -256,8 +256,10 @@ screens with the same layout, colours and controls, with these differences:
   longer than a second starts the letters again. Return chooses the
   highlighted line, and so does Space when no letters are typed. The Right
   arrow key opens a submenu, as resting the pointer on its line for 180 ms
-  does; in right-to-left text the Left arrow key opens it. A right click, the
-  Menu key and Shift-F10 open a row's or a card's menu.
+  does; in right-to-left text the Left arrow key opens it. A submenu that a
+  key opens highlights its first line. A submenu that the pointer opens
+  highlights no line until the pointer or a key reaches one. A right click,
+  the Menu key and Shift-F10 open a row's or a card's menu.
 - Windows opens Explorer's file dialogs. Linux opens the desktop portal's
   file chooser. The dialog belongs to the window that opened it. bae asks
   for one folder to import or use as a destination, one existing picture,

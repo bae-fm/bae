@@ -556,6 +556,29 @@ async fn a_submenu_opens_after_the_pointer_rests_on_it(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn a_submenu_the_pointer_opens_highlights_no_line_until_a_key(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(vec![submenu("More", vec![answering("Inside", &answers)])]);
+    let more = stage.bounds("menu-line-0").center();
+    stage.layers.component.input.visual.simulate_mouse_move(more, None, Modifiers::none());
+    stage.layers.component.app.cx.background_executor.advance_clock(Duration::from_millis(180));
+    stage.settle();
+    assert!(!stage.highlighted("Inside"), "resting on the line highlights nothing under it");
+    stage.click_at(more);
+    assert!(!stage.highlighted("Inside"), "nor does a click on the line");
+    stage.keys("right");
+    assert!(stage.highlighted("Inside"), "the Right arrow moves into the submenu");
+    stage.click_at(more);
+    stage.keys("enter");
+    assert!(stage.highlighted("Inside"), "so does Return");
+    assert!(stage.answers().is_empty());
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["Inside"]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_long_submenu_at_a_lower_corner_stays_in_the_window(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();

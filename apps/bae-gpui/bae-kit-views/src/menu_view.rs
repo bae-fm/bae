@@ -281,6 +281,8 @@ impl GpuiMenu {
         cx.notify();
     }
 
+    /// Opens the submenu of the line `row` with no line of it highlighted, as the pointer
+    /// does: the pointer highlights a line when it reaches one.
     fn open_submenu(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
         let Some(MenuEntry::Submenu(submenu)) =
             self.levels.get(depth).and_then(|level| level.entries.get(row))
@@ -289,8 +291,7 @@ impl GpuiMenu {
         };
         let entries = submenu.entries.clone();
         self.levels.truncate(depth + 1);
-        let first = entries.iter().position(MenuEntry::is_choosable);
-        self.levels.push(Level::new(entries, first, row));
+        self.levels.push(Level::new(entries, None, row));
         cx.notify();
     }
 
@@ -332,7 +333,7 @@ impl GpuiMenu {
         cx.notify();
     }
 
-    /// Pick a line, as a click, Return and a screen reader's press do.
+    /// Pick a line, as a click does.
     fn pick(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
         self.hover = None;
         match self.levels.get(depth).and_then(|level| level.entries.get(row)) {
@@ -344,10 +345,32 @@ impl GpuiMenu {
         }
     }
 
+    /// Pick a line as Return, Space and a screen reader's press do, which also move into the
+    /// submenu that they open.
+    fn pick_without_pointer(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
+        self.pick(depth, row, cx);
+        if self.submenu_is_open(depth, row) {
+            self.highlight_first(depth + 1);
+        }
+    }
+
+    fn highlight_first(&mut self, depth: usize) {
+        let level = &mut self.levels[depth];
+        if let Some(row) = level.first_choosable() {
+            level.highlight(row);
+        }
+    }
+
     fn activate(&mut self, cx: &mut Context<Self>) {
         let depth = self.levels.len() - 1;
-        if let Some(row) = self.levels[depth].highlighted {
-            self.pick(depth, row, cx);
+        match self.levels[depth].highlighted {
+            Some(row) => self.pick_without_pointer(depth, row, cx),
+            // The pointer opened this submenu, so the key moves into it.
+            None if depth > 0 => {
+                self.highlight_first(depth);
+                cx.notify();
+            }
+            None => {}
         }
     }
 
@@ -370,11 +393,7 @@ impl GpuiMenu {
         match event.keystroke.key.as_str() {
             "up" => level.step(false),
             "down" => level.step(true),
-            "home" => {
-                if let Some(row) = level.first_choosable() {
-                    level.highlight(row);
-                }
-            }
+            "home" => self.highlight_first(depth),
             "end" => {
                 if let Some(row) = level.last_choosable() {
                     level.highlight(row);
@@ -387,8 +406,10 @@ impl GpuiMenu {
             "f10" if self.in_bar => cx.emit(MenuEvent::Dismissed),
             key if key == deeper => match level.highlighted {
                 Some(row) if matches!(level.entries[row], MenuEntry::Submenu(_)) => {
-                    self.open_submenu(depth, row, cx);
+                    self.pick_without_pointer(depth, row, cx);
                 }
+                // The pointer opened this submenu, so the key moves into it.
+                None if depth > 0 => self.highlight_first(depth),
                 _ if self.in_bar => cx.emit(MenuEvent::Beside(true)),
                 _ => {}
             },
@@ -440,7 +461,9 @@ impl GpuiMenu {
             .map(|(row, line)| match line {
                 MenuLine::Text(element) => element,
                 MenuLine::Control { view, enabled, submenu, semantics } => {
-                    let reader = cx.listener(move |menu, _: &(), _, cx| menu.pick(depth, row, cx));
+                    let reader = cx.listener(move |menu, _: &(), _, cx| {
+                        menu.pick_without_pointer(depth, row, cx)
+                    });
                     let view = view.when(enabled, |view| {
                         view.cursor_pointer()
                             .on_hover(cx.listener(move |menu, inside, _, cx| {
