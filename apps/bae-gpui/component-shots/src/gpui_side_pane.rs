@@ -112,7 +112,7 @@ fn pane(
     let header = header(tab, open, window, cx);
     let theme = BaeShotLook::COMPONENT.theme();
     let direction = TextDirection::LeftToRight;
-    let pane = GpuiSidePane { header, content, direction, theme }.element();
+    let pane = GpuiSidePane { header, content, direction, theme }.element(window);
     preview(div().h(px(600.)).flex().child(pane))
 }
 

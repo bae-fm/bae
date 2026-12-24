@@ -1,15 +1,19 @@
 //! The queue's card of the playing track, and the line of an empty queue.
 
+use std::{cell::RefCell, rc::Rc};
+
 use bae_gpui_bae_kit::{
     theme::{ThemeSize, ThemeSpace},
     BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackTimeline,
     BridgePlaybackValueState, BridgeTimelinePoint,
 };
 use bae_gpui_fake_core::fake_current_track;
+use bae_gpui_services::now_playing_navigation_action::NowPlayingNavigationAction;
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
-use gpui::{px, Modifiers, MouseButton, TestAppContext};
+use gpui::{px, AppContext, Modifiers, MouseButton, TestAppContext};
 
 use super::queue_window::{entries, playing, renders, QueueWindow};
+use crate::test_strings::english;
 
 /// Press the card's button `label` and take core's `answer`, holding the draws
 /// to the budget of `interaction`, which core answers with `answers` values.
@@ -142,6 +146,31 @@ async fn a_removed_track_has_nowhere_to_go(_cx: &mut TestAppContext) {
     queue.settle();
     queue.press("Go to now playing");
     assert_eq!(queue.went.get(), 0);
+    queue.finish();
+}
+
+/// Core's value that removes the playing track can arrive after the card drew its button
+/// enabled and before the person presses it.
+#[gpui::test]
+async fn going_to_a_removed_track_says_something_went_wrong(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(Vec::new(), None).await;
+    let mut track = fake_current_track("playing");
+    track.display = BridgeNowPlayingDisplay::Removed;
+    let (store, ui) = (queue.store.clone(), queue.ui.clone());
+    let reported = Rc::new(RefCell::new(Vec::new()));
+    let reports = reported.clone();
+    queue.window.input.visual.update(|window, cx| {
+        store.update(cx, |store, cx| store.apply(BridgePlaybackValueState::Playing { track }, cx));
+        let strings = cx.new(|_| english());
+        let report = Rc::new(move |bug: &str| reports.borrow_mut().push(bug.to_owned()));
+        NowPlayingNavigationAction::new(store.clone(), ui.clone(), strings, report)
+            .perform(window, cx);
+    });
+    queue.settle();
+
+    assert_eq!(*reported.borrow(), ["Go to Now Playing ran with no library track"]);
+    assert!(queue.window.app.cx.read(|cx| ui.read(cx).album_request().is_none()));
+    assert_eq!(queue.window.shown_error(&queue.alert).as_deref(), Some("Something went wrong."));
     queue.finish();
 }
 

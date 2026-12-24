@@ -1,5 +1,5 @@
-//! A window that docks the side pane at its end over a fake library, as the main
-//! window does: it makes the pane while the store presents it and drops it when not.
+//! A window that docks the side pane at its end over a fake library. It makes the pane while
+//! the store presents it and drops it when not.
 
 use std::{
     cell::{Cell, RefCell},
@@ -46,7 +46,7 @@ pub(super) const PLAYLIST: &str = "playlist-1";
 
 type Pane = GpuiSidePaneContainer<FakeAppHandle, FakeOutputs, FakeAlbumCommands, FakeImages>;
 
-/// Makes a pane, as the main window does each time it shows one.
+/// Makes the pane, each time the window shows it.
 type MakePane = Rc<dyn Fn(&mut Window, &mut Context<Root>) -> Entity<Pane>>;
 
 pub(super) struct Root {
@@ -277,12 +277,18 @@ impl SidePaneWindow {
     pub(super) fn reports(&mut self, state: BridgePlaybackValueState) {
         let store = self.store.clone();
         self.window.app.cx.update(|cx| {
-            store.update(cx, |store, cx| {
-                queue_window::answer(store, Vec::new(), false, false, cx);
-                store.apply(state, cx);
-            });
+            store.update(cx, |store, cx| Self::report(store, state, cx));
         });
         self.settle();
+    }
+
+    fn report(
+        store: &mut PlaybackStore,
+        state: BridgePlaybackValueState,
+        cx: &mut Context<PlaybackStore>,
+    ) {
+        queue_window::answer(store, Vec::new(), false, false, cx);
+        store.apply(state, cx);
     }
 
     pub(super) fn settle(&mut self) {
@@ -310,10 +316,39 @@ impl SidePaneWindow {
 
     /// Click the control of `role` named `name` as a person does, within `budget`.
     pub(super) fn press(&mut self, role: Role, name: &str, budget: WorkBudget) {
+        self.press_answered(role, name, None, budget);
+    }
+
+    /// [`Self::press`], then core's word that playback is in `answer`, within the same budget.
+    pub(super) fn press_answered(
+        &mut self,
+        role: Role,
+        name: &str,
+        answer: Option<BridgePlaybackValueState>,
+        budget: WorkBudget,
+    ) {
         let at = self.find(role, name).unwrap_or_else(|| panic!("{name} shows"));
         self.window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
         self.settle();
-        self.window.counted(budget, |input| input.visual.simulate_click(at, Modifiers::none()));
+        let store = self.store.clone();
+        let input = &mut self.window.input;
+        self.window.app.counted(budget, |app| {
+            input.visual.simulate_click(at, Modifiers::none());
+            if let Some(state) = answer {
+                app.settle().unwrap();
+                app.cx.update(|cx| {
+                    store.update(cx, |store, cx| Self::report(store, state, cx));
+                });
+            }
+        });
+    }
+
+    /// Show or hide the pane as the window bar's *Queue* button does, within `budget`.
+    pub(super) fn toggle(&mut self, budget: WorkBudget) {
+        let ui = self.ui.clone();
+        self.window.app.counted(budget, |app| {
+            app.cx.update(|cx| ui.update(cx, |ui, cx| ui.toggle_side_pane(cx)));
+        });
     }
 
     pub(super) fn finish(self) {

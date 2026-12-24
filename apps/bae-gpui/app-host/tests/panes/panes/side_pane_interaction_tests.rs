@@ -6,8 +6,8 @@ use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::fake_current_track;
 use bae_gpui_services::ui_store::SidePaneTab;
 use bae_gpui_work_budgets::{
-    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_queue_heart,
-    side_pane_tab,
+    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_left_tab_answers,
+    side_pane_queue_button, side_pane_queue_heart, side_pane_tab, WorkBudget,
 };
 use gpui::TestAppContext;
 
@@ -22,6 +22,12 @@ const PLAYLISTS: &str = "Playlists";
 const QUEUE: &str = "Queue";
 const EMPTY_QUEUE: &str = "No tracks in the queue";
 
+/// Hold the work since it was last counted to `budget`.
+fn check(window: &mut SidePaneWindow, budget: WorkBudget) {
+    let work = window.window.app.take_work();
+    budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
+}
+
 /// A window on `tab` whose queue core has said is empty.
 async fn open(tab: SidePaneTab) -> SidePaneWindow {
     let mut window = SidePaneWindow::open(tab, give_three).await;
@@ -35,9 +41,7 @@ async fn open_queue_shows_queue_and_keeps_the_top_album(_cx: &mut TestAppContext
     window.reports(BridgePlaybackValueState::Stopped);
     assert!(window.find(Role::Radio, QUEUE).is_none());
 
-    let ui = window.ui.clone();
-    window.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.toggle_side_pane(cx)));
-    window.settle();
+    window.toggle(side_pane_queue_button("open_queue", 0));
 
     assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
     window.finish();
@@ -47,9 +51,7 @@ async fn open_queue_shows_queue_and_keeps_the_top_album(_cx: &mut TestAppContext
 async fn close_queue_with_queue_button_widens_grid(_cx: &mut TestAppContext) {
     let mut window = open(SidePaneTab::Queue).await;
 
-    let ui = window.ui.clone();
-    window.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.toggle_side_pane(cx)));
-    window.settle();
+    window.toggle(side_pane_queue_button("close_queue", 0));
 
     assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
     assert!(window.find(Role::Radio, QUEUE).is_none());
@@ -124,8 +126,8 @@ async fn card_playback(was_playing: bool, call: &str) {
     window.reports(before);
     let (pressed, offered) = if was_playing { ("Pause", "Play") } else { ("Play", "Pause") };
 
-    window.press(Role::Button, pressed, side_pane_card_press("card_playback"));
-    window.reports(after);
+    let budget = side_pane_card_press("card_playback", 1);
+    window.press_answered(Role::Button, pressed, Some(after), budget);
 
     assert_eq!(window.window.calls(call).len(), 1);
     assert!(window.find(Role::Button, offered).is_some());
@@ -148,7 +150,7 @@ async fn queue_card_reveals_the_playing_track(_cx: &mut TestAppContext) {
     window.press(
         Role::Button,
         "Go to now playing",
-        side_pane_card_press("go_to_now_playing_from_queue"),
+        side_pane_card_press("go_to_now_playing_from_queue", 0),
     );
 
     let ui = window.ui.clone();
@@ -177,14 +179,8 @@ async fn each_tab_comes_back_as_it_was_left(_cx: &mut TestAppContext) {
     window.settle();
 
     // The pane closes and opens again, on the tab and the playlist it was left on.
-    for presented in [false, true] {
-        window
-            .window
-            .app
-            .cx
-            .update(|cx| ui.update(cx, |ui, cx| ui.set_side_pane_presented(presented, cx)));
-        window.settle();
-    }
+    window.toggle(side_pane_queue_button("close_playlist", 0));
+    window.toggle(side_pane_queue_button("reopen_playlist", 2));
     assert!(window.find(Role::Button, "Back to Playlists").is_some(), "the playlist is open");
 
     window.press(Role::Radio, HISTORY, side_pane_tab("Show History again", 3));
@@ -202,16 +198,22 @@ async fn a_change_of_tab_during_a_read_shows_no_row_of_the_earlier_tab(_cx: &mut
         line.hold(operation);
     }
 
-    // The window cannot settle while the reads are held.
-    for tab in [HISTORY, QUEUE] {
+    // The window cannot settle while the reads are held, so each step runs what is ready and
+    // counts its own work.
+    for (tab, press) in [(HISTORY, "Show History held"), (QUEUE, "Show Queue held")] {
         let at = window.find(Role::Radio, tab).expect("the tabs show");
+        window.window.input.visual.simulate_mouse_move(at, None, gpui::Modifiers::none());
+        window.window.app.cx.run_until_parked();
+        window.window.app.take_work();
         window.window.input.visual.simulate_click(at, gpui::Modifiers::none());
         window.window.app.cx.run_until_parked();
+        check(&mut window, side_pane_tab(press, 0));
     }
     for operation in held {
         line.release(operation);
     }
     window.settle();
+    check(&mut window, side_pane_left_tab_answers());
 
     assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
     assert!(!window.shows(&title(1)), "{:?}", window.words());

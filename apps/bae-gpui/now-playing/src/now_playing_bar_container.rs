@@ -114,8 +114,20 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
         };
 
         let track = {
-            let navigation = NowPlayingNavigationAction::new(store.clone(), ui.clone());
-            let open: WindowAction = Rc::new(move |_, cx| navigation.perform(cx));
+            let bugs = bugs.clone();
+            let navigation = NowPlayingNavigationAction::new(
+                store.clone(),
+                ui.clone(),
+                strings.clone(),
+                Rc::new(move |detail| {
+                    report_bug(bugs.as_ref(), "Go to Now Playing", detail, detail)
+                }),
+            );
+            let open: WindowAction = Rc::new(move |window, cx| {
+                if navigation.is_enabled(cx) {
+                    navigation.perform(window, cx);
+                }
+            });
             cx.new(|cx| {
                 TrackButton::new(
                     store.clone(),

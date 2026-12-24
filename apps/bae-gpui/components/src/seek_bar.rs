@@ -8,13 +8,11 @@ use bae_gpui_bae_kit::{
     playback_line::{PlaybackLine, SeekDrop},
     strings::Strings,
     text,
-    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiWindowTheme, ThemeSpace},
     BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_store::LatestSource;
-use bae_gpui_bae_kit_views::{
-    shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter, TickingLabel,
-};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, TickingLabel};
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div, Entity,
     InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString, Stateful,
@@ -22,7 +20,7 @@ use gpui::{
 };
 
 use crate::{
-    clock_label::{clock_color, clock_label, measure_clock},
+    clock_label::{clock_color, clock_label, clock_words, measure_clock},
     slim_track::{GpuiSlimTrack, SlimTrackEvent, TrackLevel},
 };
 
@@ -279,23 +277,14 @@ impl Render for GpuiSeekBar {
                 view.on_click(cx.listener(Self::choose_clock))
             });
         let duration = self.clock("seek-bar-duration", &duration_text, &self.duration, window, cx);
-        // A shot records the words in the text style around them.
-        let color = clock_color(&self.theme, cx);
-        let words = |view, text, cx: &App| {
-            GpuiThemeTextStyle::FINE
-                .styled_div(true)
-                .flex_none()
-                .text_color(color)
-                .child(shot_painted_text(view, text, cx))
-        };
         div()
             .flex()
             .items_center()
             .w_full()
             .h(px(20.))
             .gap(ThemeSpace::GROUP - ThemeSpace::HAIRLINE)
-            .child(words(elapsed, elapsed_text, cx))
+            .child(clock_words(elapsed, elapsed_text, &self.theme, cx))
             .child(div().flex_1().min_w_0().child(GpuiSlimTrack::cached(&self.track)))
-            .child(words(duration, duration_text, cx))
+            .child(clock_words(duration, duration_text, &self.theme, cx))
     }
 }

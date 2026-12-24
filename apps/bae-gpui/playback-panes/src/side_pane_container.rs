@@ -149,8 +149,10 @@ where
                 let navigation = NowPlayingNavigationAction::new(
                     parts.playback.clone(),
                     parts.actions.ui().clone(),
+                    parts.actions.strings().clone(),
+                    parts.report_bug.clone(),
                 );
-                let go: WindowAction = Rc::new(move |_, cx| navigation.perform(cx));
+                let go: WindowAction = Rc::new(move |window, cx| navigation.perform(window, cx));
                 Shown::Queue(cx.new(|cx| {
                     GpuiPlaybackQueue::new(
                         &parts.playback,
@@ -234,6 +236,6 @@ where
         let (header, direction) = strings.update(cx, |strings, cx| {
             (header.element(strings, window, cx), TextDirection::translated(strings))
         });
-        GpuiSidePane { header, content, direction, theme }.element()
+        GpuiSidePane { header, content, direction, theme }.element(window)
     }
 }

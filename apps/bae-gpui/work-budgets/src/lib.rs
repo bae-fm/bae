@@ -350,10 +350,26 @@ pub fn side_pane_close() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the window without the pane")
 }
 
-/// A press on the queue's card or its Play and Pause.
+/// The window bar's *Queue* button putting the side pane on the window or taking it off, which
+/// core answers with `answers` values that each show apart.
 #[cfg(debug_assertions)]
-pub fn side_pane_card_press(interaction: &'static str) -> WorkBudget {
+pub fn side_pane_queue_button(interaction: &'static str, answers: usize) -> WorkBudget {
     WorkBudget::discrete(interaction)
+        .allow_draws(1 + answers, "GPUI draws the changed window and each of core's answers")
+}
+
+/// A press on the queue's card or its Play and Pause, which core answers with `answers` values.
+#[cfg(debug_assertions)]
+pub fn side_pane_card_press(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each of core's answers")
+}
+
+/// Core's answers to reads whose tab the person has left.
+#[cfg(debug_assertions)]
+pub fn side_pane_left_tab_answers() -> WorkBudget {
+    WorkBudget::discrete("side_pane_left_tab_answers")
+        .allow_draws(0, "Nothing on screen shows what a left tab read")
 }
 
 /// Core's answer that puts a heart on a queued track in the side pane.

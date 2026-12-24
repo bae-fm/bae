@@ -6,12 +6,30 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
 };
-use bae_gpui_bae_kit_views::TickingLabel;
-use gpui::{App, AppContext, Context, Entity, Hsla, TextAlign};
+use bae_gpui_bae_kit_views::{shot_elements::shot_painted_text, TickingLabel};
+use gpui::{
+    App, AppContext, Context, Div, Entity, Hsla, IntoElement, ParentElement, SharedString, Styled,
+    TextAlign,
+};
 
 /// The color a clock reads in.
 pub fn clock_color(theme: &Entity<GpuiWindowTheme>, cx: &App) -> Hsla {
     theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY).into()
+}
+
+/// A `clock` that reads `text`, in the clock's type and color. A shot records the words in the
+/// text style around them.
+pub fn clock_words(
+    clock: impl IntoElement,
+    text: SharedString,
+    theme: &Entity<GpuiWindowTheme>,
+    cx: &App,
+) -> Div {
+    GpuiThemeTextStyle::FINE
+        .styled_div(true)
+        .flex_none()
+        .text_color(clock_color(theme, cx))
+        .child(shot_painted_text(clock, text, cx))
 }
 
 /// Size the clock `label` to the widest it can read in the person's language.

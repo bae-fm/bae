@@ -10,14 +10,15 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_views::{
-    playback_fill, shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter,
-    GlideFrames, TickingLabel,
+    playback_fill, view_work_counter::ViewWorkCounter, GlideFrames, TickingLabel,
 };
-use bae_gpui_components::{clock_color, clock_label, measure_clock, GpuiProgress, ProgressFill};
+use bae_gpui_components::{
+    clock_color, clock_label, clock_words, measure_clock, GpuiProgress, ProgressFill,
+};
 use gpui::{
     div, px, AnyView, App, Context, Entity, IntoElement, ParentElement, Pixels, Render,
     StyleRefinement, Styled, TextAlign, ViewElement, Window,
@@ -156,12 +157,6 @@ impl Render for GpuiProgressStrip {
             .items_center()
             .gap(ThemeSpace::RELATED)
             .child(div().flex_1().min_w_0().child(bar))
-            .child(
-                GpuiThemeTextStyle::FINE
-                    .styled_div(true)
-                    .flex_none()
-                    .text_color(clock_color(&self.theme, cx))
-                    .child(shot_painted_text(time, elapsed, cx)),
-            )
+            .child(clock_words(time, elapsed, &self.theme, cx))
     }
 }

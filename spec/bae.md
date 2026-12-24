@@ -7478,7 +7478,9 @@ playlist or whose plays History shows, also after the pane was closed. The
 Queue tab starts with the now-playing card, which shows the playing track, its
 position and *Play* or *Pause*. A click elsewhere on the card opens the playing
 album at the track and leaves the pane open. For a track the library no longer
-has, a click on the card does nothing.
+has, a click on the card does nothing. When the library loses the track after
+the card offered the click and before the person clicked, bae says that
+something went wrong.
 
 Ana plays her CD rip from its third track. The release becomes what she is
 playing from, with the cursor on track 3. She then adds two tracks of Ben's
