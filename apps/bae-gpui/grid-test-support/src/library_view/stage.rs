@@ -38,7 +38,7 @@ use gpui::{
 };
 
 use crate::{
-    album_page::stage::{page, page_parts, Wiring},
+    album_page::stage::{owe_album_page, page, page_parts, Wiring},
     grid_fixture::{artist_sections, HostedLibrary},
     grid_window::GridWindowParts,
 };
@@ -479,10 +479,7 @@ impl LibraryStage {
         if let Some(track_id) = &request.track_id {
             detail.track_list.track_groups[0].tracks[0].id.clone_from(track_id);
         }
-        let reads = self.browse.handle.album_page_reads();
-        reads.answer_head(request.album_id.clone(), Some(detail.head.clone()));
-        reads.answer_release(request.clone(), Some(detail.release.clone()));
-        reads.answer_choices_and_tracks(&request, Some(&detail));
+        owe_album_page(&self.browse.handle, &request, &detail);
         self.settle();
     }
 
