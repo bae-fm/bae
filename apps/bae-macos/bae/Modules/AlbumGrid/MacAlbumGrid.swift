@@ -331,6 +331,8 @@ extension MacAlbumGrid {
 
     /// The cards the drawn list marks, with the list that takes them.
     private struct ListMarks: Equatable {
+        // periphery:ignore - compared, never read: a list that replaces the
+        // drawn one takes the cards again.
         let epoch: LoadEpoch
         let cards: [BridgeAlbumCard]
     }

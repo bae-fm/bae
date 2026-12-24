@@ -147,6 +147,8 @@ final class AlbumGridDocumentView: NSView {
     private struct Placed: Equatable {
         let card: AlbumGridOpenCard
         let reader: ObjectIdentifier
+        // periphery:ignore - compared, never read: a changed listing places
+        // the detail again.
         let listing: AlbumGridState.Listing
     }
     /// How many toggles of the side pane the grid has seen, nil before its
