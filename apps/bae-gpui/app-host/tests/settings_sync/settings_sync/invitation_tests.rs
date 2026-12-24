@@ -290,7 +290,7 @@ impl Sheets {
     fn alerted(&mut self) -> Option<(Option<String>, String)> {
         let window = self.window.visual.update(|window, _| window.window_handle().window_id());
         self.app.cx.update(|cx| match &self.alert.read(cx).shown(window)?.alert {
-            AppAlert::Error { error, title } => Some((title.clone(), error.line.clone())),
+            AppAlert::Error { error, title, .. } => Some((title.clone(), error.line.clone())),
             AppAlert::CutOff { .. } => panic!("the invite sheets ask about no removed device"),
         })
     }

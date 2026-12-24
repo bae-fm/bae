@@ -14,8 +14,8 @@ use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::test_strings::english;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeError, BridgeHost, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset,
-    BridgeTransfers, RecordingBugReporter,
+    AppHandle, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, BridgeTransfers,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -84,7 +84,6 @@ impl OpenLibrary {
 /// What the album page over the real library is made of, besides the grid's window.
 struct SmokePage {
     handle: Arc<AppHandle>,
-    host: Arc<BridgeHost>,
     preferences: PathBuf,
     unanswered: UnansweredCount,
     images: ImageStore<AppHandle>,
@@ -281,7 +280,6 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
     let images = reads.images.clone();
     let parts = SmokePage {
         handle: library.handle.clone(),
-        host: library.fixture.host.clone(),
         preferences: preferences.path().to_owned(),
         unanswered: unanswered.clone(),
         images: images.clone(),

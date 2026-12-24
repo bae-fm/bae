@@ -4,8 +4,6 @@ use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeScreen, BugReporter};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::desktop_services::DesktopServices;
-#[cfg(all(debug_assertions, feature = "test-utils"))]
-use bae_gpui_services::settings_navigation::SettingsNavigation;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_settings_window::GpuiSettingsWindow;
