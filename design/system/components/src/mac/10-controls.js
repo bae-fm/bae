@@ -338,7 +338,7 @@
     // `native` gives the save panel a filled button. AppKit supplies it on the Mac.
     // `open` draws its menu over the control, the chosen item on the button's line with its words over the value's,
     // `items` the choices in order ("-" for a line between groups), `chosen` the checked one when its words differ from the value, `highlighted` the one under the pointer.
-    // A board whose window would crop the menu moves it as macOS keeps a menu on screen: `menuInside` sets its right edge at the control's, `menuTop` its top against the control's.
+    // A board whose window would crop the menu moves it as the app keeps a menu on screen: `menuInside` sets its right edge at the control's, `menuRight` how far that edge is from the control's where the app moves it elsewhere, `menuTop` its top against the control's.
     function PopUpButton(props) {
       var value = props.children != null ? props.children : props.value;
       var btn = h(P.PopUpFace, props, value);
@@ -346,7 +346,7 @@
       var checked = props.chosen || String(value), items = list(props.items), chosen = items.indexOf(checked), seps = items.slice(0, Math.max(chosen, 0)).filter(function (t) { return t === '-'; }).length;
       var top = -(6 + (Math.max(chosen, 0) - seps) * 24 + seps * 11);
       return h('span', { className: cx('bae-m-popupbutton-open', props.native && 'bae-m-popupbutton-open-native') }, btn,
-        h('div', { className: 'bae-m-popupbutton-menu', style: props.menuInside ? { top: props.menuTop != null ? Number(props.menuTop) : top, left: 'auto', right: -6 } : { top: props.menuTop != null ? Number(props.menuTop) : top } }, h(P.Menu, null, items.map(function (t, i) {
+        h('div', { className: 'bae-m-popupbutton-menu', style: props.menuInside ? { top: props.menuTop != null ? Number(props.menuTop) : top, left: 'auto', right: props.menuRight != null ? Number(props.menuRight) : -6 } : { top: props.menuTop != null ? Number(props.menuTop) : top } }, h(P.Menu, null, items.map(function (t, i) {
           return t === '-' ? h(P.MenuItem, { key: i, divider: true }) : h(P.MenuItem, { key: i, checked: t === checked, highlighted: t === (props.highlighted || checked) }, t);
         }))));
     }

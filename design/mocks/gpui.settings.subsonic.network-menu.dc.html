@@ -22,7 +22,7 @@ body{margin:0;background:var(--background)}
         <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Subsonic server"></x-import>
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiRow" label="Available on" note="Apps connect at" copy="http://192.168.1.20:4533">
-        <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Available on" menu-inside="{{yes}}" open="{{yes}}" items="This computer only,-,Wi-Fi · 192.168.1.20,Tailscale · 100.64.0.3,-,Every network" chosen="Wi-Fi · 192.168.1.20">Wi-Fi</x-import>
+        <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Available on" menu-inside="{{yes}}" menu-right="{{ -27.5 }}" open="{{yes}}" items="This computer only,-,Wi-Fi · 192.168.1.20,Tailscale · 100.64.0.3,-,Every network" chosen="Wi-Fi · 192.168.1.20">Wi-Fi</x-import>
       </x-import>
       <x-import component-from-global-scope="Bae.GpuiRow" label="Port">
         <x-import component-from-global-scope="Bae.GpuiPortField" value="4533"></x-import>
