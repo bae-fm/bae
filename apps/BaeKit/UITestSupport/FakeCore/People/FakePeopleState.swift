@@ -23,9 +23,9 @@
         /// The artist picker results for each text the test types.
         public var artistMatches: [String: [BridgeArtistSearchResult]] = [:]
         /// What the two catalogs' combined read for a name typed into an artist
-        /// picker answers, in turn: an answer or a failed read.
+        /// picker answers: an answer or a failed read.
         public var catalogPeople:
-            [String: [Result<BridgeCatalogPeopleState, BridgeError>]] = [:]
+            [String: Result<BridgeCatalogPeopleState, BridgeError>] = [:]
 
         public init(
             artists: [BridgeArtistSummary] = [],

@@ -12,6 +12,8 @@ extension WorkBudgets {
         .releaseEditor(.removeLibraryReleaseArtist): 267,
         // The artist field adds the “1 new” badge beside the updated credit line.
         .releaseEditor(.addLibraryReleaseArtist): 145,
+        // The Details button's error box answers as it opens the alert.
+        .releaseEditor(.openArtistCatalogsFailureDetails): 8,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,

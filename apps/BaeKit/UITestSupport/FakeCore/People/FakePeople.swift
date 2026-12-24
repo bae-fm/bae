@@ -14,6 +14,7 @@
         private let editor: FakePersonEditor?
         private let heads = Recorded<[String: BridgePersonHead]>([:])
         private let headReads = CallLog<FakePersonHeadRead>()
+        private let catalogPeopleReads = FakeCatalogPeopleReads()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let pictures: FakePersonPictures
@@ -511,15 +512,10 @@
                 let fixture = try fixture(
                     for: "subscribeCatalogPeople(\(name))"
                 )
-                guard let answers = fixture.catalogPeople[name] else {
-                    throw line.fail(
-                        "The test gave no catalog people answer for \(name)"
-                    )
-                }
-                return FakeCatalogPeopleRead(
+                return try catalogPeopleReads.open(
                     line: line,
-                    arguments: .of("\(name)"),
-                    answers: answers
+                    name: name,
+                    fixtureAnswer: fixture.catalogPeople[name]
                 )
             }
         }
@@ -552,6 +548,15 @@
         public func publishHead(_ head: BridgePersonHead, for id: String) {
             heads.change { $0[id] = head }
             for read in headReads.all { read.changed(id: id) }
+        }
+
+        /// Makes the catalogs' read for `name` answer `answer`, which its open
+        /// reads then owe.
+        public func publishCatalogPeople(
+            _ answer: Result<BridgeCatalogPeopleState, BridgeError>,
+            for name: String
+        ) {
+            catalogPeopleReads.publish(answer, for: name)
         }
     }
 #endif

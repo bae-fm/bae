@@ -8,6 +8,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case removeLibraryReleaseArtist
     /// Add credits a typed name in the artist dropdown.
     case addLibraryReleaseArtist
+    /// Details in the artist dropdown opens why the catalogs' read failed.
+    case openArtistCatalogsFailureDetails
     /// Close dismisses the editor and leaves the release as it was.
     case closeLibraryReleaseEditor
     /// Return commits the typed album title to the form.
@@ -130,6 +132,7 @@ extension WorkBudgets {
         openLibraryReleaseEditorExceptions,
         removeLibraryReleaseArtistExceptions,
         addLibraryReleaseArtistExceptions,
+        openArtistCatalogsFailureDetailsExceptions,
         addReleaseTrackArtistExceptions,
         searchCatalogExceptions,
         identifyReleaseAutomaticallyExceptions,
@@ -475,6 +478,17 @@ extension WorkBudgets {
         ]
     )
 
+    static let openArtistCatalogsFailureDetailsExceptions = exceptions(
+        of: .releaseEditor(.openArtistCatalogsFailureDetails),
+        [
+            (
+                "the Details button redraws for its pressed state and release",
+                [
+                    "MacBorderlessButtonStyle.Face": [.body: 2]
+                ]
+            )
+        ]
+    )
     static let removeLibraryReleaseArtistExceptions = exceptions(
         of: .releaseEditor(.removeLibraryReleaseArtist),
         [
