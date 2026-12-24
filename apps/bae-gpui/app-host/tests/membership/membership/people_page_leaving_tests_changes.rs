@@ -146,6 +146,10 @@ async fn removing_on_the_question_removes_after_the_pane_closes(_cx: &mut TestAp
     settings.interaction(budget, |window| window.click("alert-answer-0"));
 
     assert_eq!(settings.calls("remove_member"), [people::BEN]);
+    // The question is closed, and no window says that the removal failed.
+    settings.read_aloud();
+    assert_eq!(settings.window.alert_message(), None);
+    assert_eq!(settings.main_window().alert_message(), None);
     settings.finish();
 }
 

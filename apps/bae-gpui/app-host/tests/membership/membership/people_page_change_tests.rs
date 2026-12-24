@@ -68,8 +68,9 @@ async fn everyone_shares_the_plays(_cx: &mut TestAppContext) {
     settings.settle();
 
     settings.app.host.line.hold("set_history_sharing");
-    settings.window.shortcut("enter");
-    settings.app.cx.run_until_parked();
+    let budget = WorkBudget::discrete("everyone_shares_the_plays, the press")
+        .allow_draws(3, "the key, the menu closing and the choice");
+    settings.interaction(budget, |window| window.shortcut("enter"));
 
     let texts = settings.texts();
     assert!(texts.contains(&"Everyone".to_string()), "while the write runs: {texts:?}");
