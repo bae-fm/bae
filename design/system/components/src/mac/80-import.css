@@ -77,6 +77,7 @@
 .bae-m-icue-disc { display: inline-flex; align-items: center; gap: var(--space-inline); padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); background: var(--hover); }
 .bae-m-fo { display: flex; flex-direction: column; overflow: hidden; }
 .bae-m-fo-head { position: relative; height: 42px; display: flex; align-items: center; padding: 0 var(--space-group); }
+.bae-m-fo-notices { display: flex; flex-direction: column; gap: var(--space-group); padding: var(--space-group); }
 .bae-m-fo-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-related); padding: var(--space-section) var(--space-edge); }
 /* The empty zone's own padding is all the space around it, as the app draws it. Alone in the section, it takes back the section's padding; under the band, the section's gap above it and its padding below. */
 .bae-m-fo-empty-alone { margin-block: calc(-1 * var(--space-inline)) calc(-1 * var(--space-group)); }

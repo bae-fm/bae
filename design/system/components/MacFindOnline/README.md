@@ -2,6 +2,8 @@
 
 Identify: the Back button and Identify, the Discogs bar, a `MacNotice` with Open settings and the × that dismisses it, then Automatic and Search, each heading a button that opens its section, one open at a time. The open section's button reads selected. The children fill Search when it is open.
 
+`commandFailure` is why the pane's last command failed: a danger `MacNotice` with Details, under the Discogs bar and above the two sections. The notice has no Retry.
+
 Automatic draws itself from its run's state (`automatic`), as the app's MacFindOnline draws from the run:
 
 | `automatic` | Header | Section |
