@@ -1,6 +1,7 @@
 use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
+    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePattern, BridgeSaveFormat,
+    BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset,
 };
 use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
 use bae_gpui_fixtures::settings::save_as::every_format;
@@ -379,16 +380,38 @@ async fn requesting_deletion_names_the_format(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
+/// A file name pattern whose preview ends in `extension`.
+fn file_name_preview(extension: &str) -> BridgeSaveFilenamePattern {
+    BridgeSaveFilenamePattern {
+        pieces: Vec::new(),
+        note: BridgeSaveNameNote::Preview {
+            parts: vec![
+                BridgeSaveNamePreviewPart::TrackTitle,
+                BridgeSaveNamePreviewPart::Text { text: extension.into() },
+            ],
+        },
+        add_values: None,
+    }
+}
+
 #[gpui::test]
-async fn confirming_deletion_updates_the_formats(_cx: &mut TestAppContext) {
-    let mut settings = open_pane(two_formats()).await;
+async fn confirming_deletion_updates_formats_and_the_preview(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    let saving = &mut library.seed.as_mut().expect("the library has a seed").saving;
+    saving.last_save_preset = flac();
+    saving.filename_pattern = file_name_preview(".flac");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let mut previews = stored.previews.lock().unwrap();
+        previews.set(mp3().codec, vec![Ok(file_name_preview(".mp3"))]);
+    });
+    let mut settings = open_pane(library).await;
     settings.window.click("save-format-more-flac");
     settings.app.settle().expect("the menu opens");
     settings.window.shortcut("down down enter");
     settings.app.settle().expect("the alert asks");
     settings.read_aloud();
 
-    let budget = WorkBudget::discrete("confirming_deletion_updates_the_formats")
+    let budget = WorkBudget::discrete("confirming_deletion_updates_formats_and_the_preview")
         .allow_draws(4, "the press, the release, core's answer and the formats");
     settings.interaction(budget, |window| window.screen_reader_click("Button", "Delete"));
 
@@ -396,6 +419,7 @@ async fn confirming_deletion_updates_the_formats(_cx: &mut TestAppContext) {
     let texts = settings.texts();
     assert!(!texts.contains(&"FLAC".to_string()), "{texts:?}");
     assert!(texts.contains(&"MP3".to_string()), "{texts:?}");
+    assert!(texts.iter().any(|text| text.ends_with(".mp3")), "{texts:?}");
     settings.finish();
 }
 
