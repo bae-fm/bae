@@ -670,7 +670,7 @@ impl<H: ImageCore> Render for GpuiTable<H> {
             })
             .fold(Pixels::ZERO, |a, b| a + b);
         let count = self.manager.read(cx).position_count(cx);
-        let headings = self.headings(&places, theme, cx);
+        let headings = self.headings(&places, theme, window, cx);
         let rows = uniform_list("storage-rows", count, cx.processor(Self::row_elements))
             .track_scroll(&self.scroll)
             .with_decoration(SeenRows(cx.entity()))

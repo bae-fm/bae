@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     line_width,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
+    GpuiDivider, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
 };
 use bae_gpui_storage_cells::{StorageColumnPlace, StorageTableColumn};
 use gpui::{
@@ -60,6 +60,7 @@ impl<H: ImageCore> GpuiTable<H> {
         &self,
         places: &[StorageColumnPlace],
         theme: GpuiTheme,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let strings = self.strings.read(cx);
@@ -186,8 +187,7 @@ impl<H: ImageCore> GpuiTable<H> {
                     .bottom_0()
                     .left_0()
                     .right_0()
-                    .h(px(1.))
-                    .bg(theme.color(GpuiThemeColor::HAIRLINE)),
+                    .child(GpuiDivider::horizontal().element(theme, window)),
             )
     }
 
