@@ -39,6 +39,16 @@ pub(crate) const GRID: [GridRow; 4] = [
     ("album-4", "release-4", "Copper Sky", "Odile Fen", 1972),
 ];
 
+/// The person the boards' library belongs to.
+pub(crate) fn person() -> BridgeMemberRef {
+    BridgeMemberRef {
+        member: "member-1".into(),
+        name: "Ana".into(),
+        initials: "A".into(),
+        avatar_version: None,
+    }
+}
+
 /// The line that credits `artist` alone.
 pub fn credit(artist: &str) -> BridgeCreditLine {
     let name = BridgeCreditedName { name: artist.into(), join: None, link: None };
@@ -97,13 +107,7 @@ pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridRow]) {
 pub fn library() -> FakeLibrary {
     let mut library = FakeLibrary::new("library-1");
     show_grid(&mut library, &GRID);
-    let person = BridgeMemberRef {
-        member: "member-1".into(),
-        name: "Ana".into(),
-        initials: "A".into(),
-        avatar_version: None,
-    };
-    library.set_members(Ok(fake_alone(person)));
+    library.set_members(Ok(fake_alone(person())));
     // Casting turned on and a receiver found, so the bar offers Play on….
     library.config.as_mut().expect("the fixture has settings").cast_enabled = true;
     let kind = BridgeRendererKind::Cast;
@@ -118,9 +122,12 @@ pub fn library() -> FakeLibrary {
     library
 }
 
-/// Has the core of `host`'s first library say where the playing track stands, at 1:42.
+/// Has the core of `host`'s first library say where the playing track stands, at 1:42. A
+/// library that plays nothing says no place.
 pub fn publish_position(host: &FakeBridgeHost) {
-    publish_position_at(host, 102_000);
+    if !matches!(host.libraries[0].playback, BridgePlaybackValueState::Stopped) {
+        publish_position_at(host, 102_000);
+    }
 }
 
 /// Has the core of `host`'s first library say where the playing track stands, at
@@ -153,7 +160,7 @@ pub(crate) fn playing_track() -> BridgeNowPlayingTrack {
         },
         duration_clock: BridgeDurationClock::of_length(PLAYING_MS),
         duration_ms: PLAYING_MS,
-        rating: BridgeTrackRating::Hidden,
+        rating: BridgeTrackRating::Stars { mine: None },
     };
     BridgeNowPlayingTrack {
         track: BridgePlayingTrack {

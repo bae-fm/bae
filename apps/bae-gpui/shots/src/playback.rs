@@ -83,9 +83,7 @@ fn cast_picker(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    grid(renderer, name, board, fixture::casting(true), |hands| {
-        hands.press("Playing on Living Room")
-    })
+    grid(renderer, name, board, fixture::casting(true), |hands| hands.press("Play on…"))
 }
 
 fn casting(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
@@ -153,7 +151,7 @@ fn queue_track_menu(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    queue_menu(renderer, name, board, point(px(900.), px(262.)))
+    queue_menu(renderer, name, board, point(px(900.), px(300.)))
 }
 
 fn tail_failed(

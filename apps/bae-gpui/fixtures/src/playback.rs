@@ -18,6 +18,7 @@ use crate::{
         self, cover, credit, playing_track, show_grid, GridRow, ALBUM, ALBUM_ID, PLAYING_TRACK_ID,
         RELEASE_ID,
     },
+    playlists,
     settings::playback::receiver,
 };
 
@@ -34,6 +35,7 @@ const MORE: [GridRow; 4] = [
 pub fn library() -> FakeLibrary {
     let mut library = main_window::library();
     show_grid(&mut library, &[main_window::GRID, MORE].concat());
+    playlists::give(&mut library);
     library
 }
 
@@ -93,27 +95,28 @@ pub fn casting(takes_volume: bool) -> FakeLibrary {
     library
 }
 
+/// A track that the person has given no stars.
+const UNRATED: BridgeTrackRating = BridgeTrackRating::Stars { mine: None };
+
 /// A track of the queue: its title, album, length and rating.
 type Queued = (&'static str, &'static str, u64, BridgeTrackRating);
 
 /// The tracks the person queued.
-const UP_NEXT: [Queued; 2] = [
-    ("Margins", "Northbound", 295_000, BridgeTrackRating::Hidden),
-    ("Night Ferry", "Driftwood", 276_000, BridgeTrackRating::Hidden),
-];
+const UP_NEXT: [Queued; 2] =
+    [("Margins", "Northbound", 295_000, UNRATED), ("Night Ferry", "Driftwood", 276_000, UNRATED)];
 
 /// The tracks of [`ALBUM`] that follow.
 const UPCOMING: [Queued; 5] = [
-    ("Tin Roof", ALBUM, 341_000, BridgeTrackRating::Hidden),
-    ("Margins", ALBUM, 295_000, BridgeTrackRating::Hidden),
+    ("Tin Roof", ALBUM, 341_000, UNRATED),
+    ("Margins", ALBUM, 295_000, UNRATED),
     (
         "Weather Report Card",
         ALBUM,
         276_000,
         BridgeTrackRating::Stars { mine: Some(BridgeStars::Three) },
     ),
-    ("Old Dog", ALBUM, 177_000, BridgeTrackRating::Hidden),
-    ("Night Ferry", ALBUM, 276_000, BridgeTrackRating::Hidden),
+    ("Old Dog", ALBUM, 177_000, UNRATED),
+    ("Night Ferry", ALBUM, 276_000, UNRATED),
 ];
 
 /// The queue's entries of `queued`, whose ids start with `id`.

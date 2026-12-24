@@ -19,6 +19,8 @@ pub mod main_window;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod playback;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+pub mod playlists;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod pressings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod settings;
