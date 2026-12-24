@@ -747,6 +747,22 @@ async fn a_move_that_fails_puts_the_row_back(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_read_that_fails_during_a_move_takes_the_rows_away(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let line = stage.window.app.host.line.clone();
+    line.hold("move_entry");
+    let below_the_third = stage.quarter(ENTRIES[2], 3.);
+    stage.drag("Drag the first entry below the third", ENTRIES[0], below_the_third);
+    stage.release("Drop it", below_the_third, 0);
+    stage.reads.fail_entries("playlist-1", busy());
+    stage.settle();
+    assert!(ENTRIES.iter().all(|entry| !stage.shows(entry)), "{:?}", stage.words());
+    line.release("move_entry");
+    stage.settle();
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_playlist_that_stops_being_yours_mid_drag_takes_no_drop(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
     let above_the_first = stage.quarter(ENTRIES[0], 1.);

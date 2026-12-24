@@ -147,11 +147,13 @@ where
     }
 
     /// The entries the page shows, in order: while a move's write runs, the
-    /// rows as the move left them, else the rows read.
+    /// rows as the move left them, else the rows read. None shows in place of a
+    /// read that failed.
     fn shown_entries<'a>(&'a self, cx: &'a App) -> &'a [BridgePlaylistEntryRow] {
+        let Some((_, entries)) = self.read_page(cx) else { return &[] };
         match &self.pending {
             Some(PendingDrop::Move(rows)) => rows,
-            _ => self.read_page(cx).map_or(&[], |(_, entries)| entries),
+            _ => entries,
         }
     }
 
