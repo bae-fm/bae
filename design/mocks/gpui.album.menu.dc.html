@@ -16,8 +16,8 @@ body{margin:0;background:var(--background)}
 
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiMainWindow" height="1020" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
-  <div style="position:relative">
+<div style="position:relative">
+  <x-import component-from-global-scope="Bae.GpuiMainWindow" height="1020" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
     <x-import component-from-global-scope="Bae.GpuiLibraryHeading" view="Albums">
       <x-import component-from-global-scope="Bae.GpuiCheckbox" label="Group by artist"></x-import>
       <x-import component-from-global-scope="Bae.GpuiSortCriteria" criteria="Date added:down"></x-import>
@@ -48,25 +48,25 @@ body{margin:0;background:var(--background)}
         </x-import>
       </x-import>
     </div>
-    <div style="position:absolute;right:anchor(--bae-album-options right);top:calc(anchor(--bae-album-options bottom) + var(--space-inline));z-index:5">
-      <x-import component-from-global-scope="Bae.GpuiMenu">
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Shuffle</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Play next</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Add to queue</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" submenu="{{yes}}">Rate</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Edit…</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" highlighted="{{yes}}">Manage storage…</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Export…</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Save as…</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Delete release</x-import>
-        <x-import component-from-global-scope="Bae.GpuiMenuItem">Delete album…</x-import>
-      </x-import>
-    </div>
+  </x-import>
+  <div style="position:absolute;right:anchor(--bae-album-options right);top:calc(anchor(--bae-album-options bottom) + var(--space-inline));z-index:5">
+    <x-import component-from-global-scope="Bae.GpuiMenu">
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Shuffle</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Play next</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Add to queue</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem" submenu="{{yes}}">Rate</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Edit…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem" highlighted="{{yes}}">Manage storage…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Export…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Save as…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Delete release</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Delete album…</x-import>
+    </x-import>
   </div>
-</x-import>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1020}}'>
 class Component extends DCLogic {
