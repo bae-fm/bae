@@ -4,6 +4,53 @@
 
 use super::*;
 
+/// Reads the draft of `candidate` from its file tags, in which its first audio
+/// file, last changed at `modified_at_ns`, embeds a front picture, and makes
+/// that picture the cover. Returns the picture.
+pub async fn read_embedded_cover(
+    db: &Store,
+    candidate: &FolderCandidate,
+    modified_at_ns: i64,
+) -> bae_import_base::file_tag_snapshot::EmbeddedPictureFact {
+    use bae_import_base::file_tag_snapshot::{
+        EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot,
+        FileTags, TagReading,
+    };
+    let tables = crate::ImportTables::new(db.clone());
+    let hash = candidate.files.content_hash();
+    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
+    let audio = candidate.files.audio().next().unwrap();
+    let picture = EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
+    let snapshot = FileTagSnapshot {
+        scan_generation: 1,
+        file_edit_revision: 0,
+        files: vec![FileTagFact {
+            pictures: vec![FilePictureFact {
+                hash: picture.hash.clone(),
+                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
+            }],
+            observation: FileObservation {
+                relative_path: audio.relative_path.clone(),
+                size: audio.version.size,
+                modified_at_ns,
+            },
+            tags: TagReading::Stated(FileTags::untagged()),
+        }],
+        pictures: vec![picture.clone()],
+    };
+    tables
+        .apply_file_metadata(
+            &candidate.key(),
+            &as_read(&tables, &hash).await,
+            &snapshot,
+            &draft,
+            Some(&bae_import_base::cover_art::PreparedCover::Embedded(picture.hash.clone())),
+        )
+        .await
+        .unwrap();
+    picture
+}
+
 impl Library {
     /// The pane's controls over the release at `display_path`.
     pub fn pane(&self, display_path: &str) -> crate::import_state::tests::PaneControls {

@@ -4,7 +4,7 @@
 use crate::tests::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_import_base::folder_scanner::{CandidateFile, FileRole, ScanItem, ScannedFile};
-use bae_import_tables::test_library::as_read;
+use bae_import_tables::test_library::read_embedded_cover;
 use bae_store::test_fixtures::window_cost::{report, report_cost, LIMIT, RUNS};
 use std::time::{Duration, Instant};
 
@@ -121,45 +121,7 @@ async fn library_of(kind: Kind, rows: u64) -> Library {
             for path in &paths {
                 lib.run(lib.scan(path)).await;
                 let candidate = lib.candidate(path);
-                let hash = candidate.files.content_hash();
-                let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
-                let audio = candidate.files.audio().next().unwrap();
-                let relative_path = audio.relative_path.clone();
-                let picture =
-                    bae_import_base::file_tag_snapshot::EmbeddedPictureFact::test_jpeg(vec![
-                        1, 2, 3, 4,
-                    ]);
-                let snapshot = bae_import_base::file_tag_snapshot::FileTagSnapshot {
-                    scan_generation: 1,
-                    file_edit_revision: 0,
-                    files: vec![bae_import_base::file_tag_snapshot::FileTagFact {
-                        pictures: vec![bae_import_base::file_tag_snapshot::FilePictureFact {
-                            hash: picture.hash.clone(),
-                            picture_type: bae_catalogs::remote_image::CoverImageType::Front,
-                        }],
-                        observation: bae_import_base::file_tag_snapshot::FileObservation {
-                            relative_path: relative_path.clone(),
-                            size: audio.version.size,
-                            modified_at_ns: audio.version.modified_at_ns,
-                        },
-                        tags: bae_import_base::file_tag_snapshot::TagReading::Stated(
-                            bae_import_base::file_tag_snapshot::FileTags::untagged(),
-                        ),
-                    }],
-                    pictures: vec![picture.clone()],
-                };
-                tables
-                    .apply_file_metadata(
-                        &candidate.key(),
-                        &as_read(&tables, &hash).await,
-                        &snapshot,
-                        &draft,
-                        Some(&bae_import_base::cover_art::PreparedCover::Embedded(
-                            picture.hash.clone(),
-                        )),
-                    )
-                    .await
-                    .unwrap();
+                read_embedded_cover(&lib.db, &candidate, 1).await;
             }
         }
     }

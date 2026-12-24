@@ -7,6 +7,7 @@
 use super::*;
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::records::{LookupRef, MetadataRef, ReleaseRecord};
+use bae_import_tables::test_library::read_embedded_cover;
 use bae_import_tables::tests::candidate_with;
 use bae_import_tables::tests::folder_below;
 
@@ -128,10 +129,6 @@ async fn pane_draft(
 /// its folder has an image, or when its audio embeds a picture.
 #[tokio::test]
 async fn the_pane_says_whether_there_is_artwork_to_pick_from() {
-    use bae_import_base::file_tag_snapshot::{
-        EmbeddedPictureFact, FileObservation, FilePictureFact, FileTagFact, FileTagSnapshot,
-        FileTags, TagReading,
-    };
     use bae_import_base::folder_scanner::{CandidateFile, CategorizedFiles, FileRole, ScannedFile};
     let (db, _tmp, root) = watched_root_over(crate::TEST_SCHEMA).await;
     let tables = bae_import_tables::ImportTables::new(db.clone());
@@ -170,40 +167,7 @@ async fn the_pane_says_whether_there_is_artwork_to_pick_from() {
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
 
     link(&db, &linked).await;
-    let hash = embedded.files.content_hash();
-    let picture = EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
-    let snapshot = FileTagSnapshot {
-        scan_generation: generation,
-        file_edit_revision: 0,
-        files: vec![FileTagFact {
-            pictures: vec![FilePictureFact {
-                hash: picture.hash.clone(),
-                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
-            }],
-            observation: FileObservation {
-                relative_path: "Embedded.flac".to_string(),
-                size: 1_000,
-                modified_at_ns: 1,
-            },
-            tags: TagReading::Stated(FileTags::untagged()),
-        }],
-        pictures: vec![picture],
-    };
-    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
-    tables
-        .apply_file_metadata(
-            &embedded.key(),
-            &bae_import_tables::preparations::CandidateAsRead {
-                content_hash: hash,
-                file_edit_revision: 0,
-                metadata_revision: 0,
-            },
-            &snapshot,
-            &draft,
-            None,
-        )
-        .await
-        .unwrap();
+    read_embedded_cover(&db, &embedded, 1).await;
 
     assert!(!pane_draft(&db, &bare).await.has_cover_options);
     assert!(pane_draft(&db, &linked).await.has_cover_options);

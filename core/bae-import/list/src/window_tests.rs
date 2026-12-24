@@ -16,6 +16,7 @@ use bae_import_base::folder_scanner::{
 use bae_import_base::folder_scanner::{CategorizedFiles, ReleaseFileScope};
 use bae_import_base::MetadataProvenance;
 use bae_import_base::TriageTab;
+use bae_import_tables::test_library::read_embedded_cover;
 use bae_import_tables::tests::candidate_with;
 use bae_import_tables::tests::folder_below;
 use bae_import_tables::tests::*;
@@ -422,44 +423,8 @@ async fn the_list_projects_the_persisted_embedded_file_metadata_cover() {
     let import_list = crate::ImportList::new(db.clone());
     let tables = bae_import_tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
-    let hash = candidate.files.content_hash();
-    let draft = tables.load_import_candidate_pane_rows(&hash).await.unwrap().draft;
-    let picture =
-        bae_import_base::file_tag_snapshot::EmbeddedPictureFact::test_jpeg(vec![1, 2, 3, 4]);
-    let snapshot = bae_import_base::file_tag_snapshot::FileTagSnapshot {
-        scan_generation: 1,
-        file_edit_revision: 0,
-        files: vec![bae_import_base::file_tag_snapshot::FileTagFact {
-            pictures: vec![bae_import_base::file_tag_snapshot::FilePictureFact {
-                hash: picture.hash.clone(),
-                picture_type: bae_catalogs::remote_image::CoverImageType::Front,
-            }],
-            // Read after the scan: the file was touched, its size unchanged.
-            observation: bae_import_base::file_tag_snapshot::FileObservation {
-                relative_path: "01.flac".to_string(),
-                size: 1_000,
-                modified_at_ns: 5,
-            },
-            tags: bae_import_base::file_tag_snapshot::TagReading::Stated(
-                bae_import_base::file_tag_snapshot::FileTags::untagged(),
-            ),
-        }],
-        pictures: vec![picture.clone()],
-    };
-    bae_import_tables::ImportTables::new(db.clone())
-        .apply_file_metadata(
-            &candidate.key(),
-            &bae_import_tables::preparations::CandidateAsRead {
-                content_hash: hash.clone(),
-                file_edit_revision: 0,
-                metadata_revision: 0,
-            },
-            &snapshot,
-            &draft,
-            Some(&bae_import_base::cover_art::PreparedCover::Embedded(picture.hash.clone())),
-        )
-        .await
-        .unwrap();
+    // Read after the scan: the file was touched, its size unchanged.
+    let picture = read_embedded_cover(&db, &candidate, 5).await;
 
     let projection =
         import_list.load_import_list_read(request(TriageTab::Pending).await).await.unwrap();
