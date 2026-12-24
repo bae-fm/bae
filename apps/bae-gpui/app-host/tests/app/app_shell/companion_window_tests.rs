@@ -54,7 +54,8 @@ fn close_library(app: &mut FakeApp) {
 
 #[gpui::test]
 async fn a_second_request_brings_the_open_window_to_the_front(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let mut storage = storage_manager(&mut app);
     app.window.visual.update(|window, _| window.activate_window());
     app.settle().unwrap();
@@ -72,8 +73,8 @@ async fn a_second_request_brings_the_open_window_to_the_front(_cx: &mut TestAppC
 
 #[gpui::test]
 async fn a_second_request_as_the_window_opens_opens_none(_cx: &mut TestAppContext) {
-    let mut app =
-        FakeApp::open_following_preferences(FakeBridgeHost::device_with_a_library()).await;
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
     let windows = app.cx.windows().len();
 
     app.counted(budgets::companion_opens("Ask for Settings twice"), |app| {
@@ -91,7 +92,8 @@ async fn a_second_request_as_the_window_opens_opens_none(_cx: &mut TestAppContex
 
 #[gpui::test]
 async fn a_window_closed_as_it_opens_can_open_again(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let before = app.cx.windows();
     app.root.update(&mut app.cx, |root, _, cx| root.show_storage_manager(cx)).unwrap();
     // The window closes after GPUI makes it and before the app hears that it opened.
@@ -111,7 +113,8 @@ async fn both_windows_follow_a_switch_of_library(_cx: &mut TestAppContext) {
     let mut host =
         FakeBridgeHost::with_library(with_a_release(FakeLibrary::new("library-1"), RELEASE_TITLE));
     host.libraries.push(std::sync::Arc::new(with_a_release(second_library(), "Second Release")));
-    let mut app = FakeApp::open_following_preferences(host).await;
+    let mut app = FakeApp::open(host).await;
+    app.settle().expect("the library opens");
     let mut settings = settings(&mut app);
     let mut storage = storage_manager(&mut app);
     settings.click("settings-pane-1");
@@ -134,7 +137,8 @@ async fn both_windows_follow_a_switch_of_library(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn both_windows_say_no_library_as_it_starts_to_close(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let mut settings = settings(&mut app);
     let mut storage = storage_manager(&mut app);
     app.host.line.hold("close_library");
@@ -152,7 +156,8 @@ async fn both_windows_say_no_library_as_it_starts_to_close(_cx: &mut TestAppCont
 async fn a_write_that_fails_during_the_close_shows_in_settings(_cx: &mut TestAppContext) {
     let library = FakeLibrary::new("library-1");
     library.publish_device_storage(Ok(a_cache()));
-    let mut app = FakeApp::open_following_preferences(FakeBridgeHost::with_library(library)).await;
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().expect("the library opens");
     let mut settings = settings(&mut app);
     settings.click("settings-pane-4");
     app.settle().unwrap();
@@ -184,7 +189,8 @@ fn reads_the_storage_list(app: &FakeApp) -> bool {
 
 #[gpui::test]
 async fn a_closed_storage_manager_reads_no_list(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let mut storage = storage_manager(&mut app);
     assert!(reads_the_storage_list(&app));
 
@@ -198,7 +204,8 @@ async fn a_closed_storage_manager_reads_no_list(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn edit_formats_opens_settings_on_save_as_and_keeps_its_sheet(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let mut storage = storage_manager(&mut app);
     step(&mut app, &mut storage, WindowStep::MenuPress(RELEASE_TITLE));
     step(&mut app, &mut storage, WindowStep::Press("Save as…"));
@@ -220,7 +227,8 @@ async fn edit_formats_opens_settings_on_save_as_and_keeps_its_sheet(_cx: &mut Te
 /// Resizes the Storage Manager, closes it with `close` before its debounced save, and opens it
 /// again at the same size.
 async fn closed_window_saves_its_place(close: impl FnOnce(&mut HarnessWindow)) {
-    let mut app = FakeApp::open_following_preferences(releases_host()).await;
+    let mut app = FakeApp::open(releases_host()).await;
+    app.settle().expect("the library opens");
     let mut storage = storage_manager(&mut app);
     let resized = size(px(1000.), px(640.));
     storage.visual.simulate_resize(resized);

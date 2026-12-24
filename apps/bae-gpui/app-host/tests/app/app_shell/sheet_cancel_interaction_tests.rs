@@ -29,8 +29,8 @@ fn calls(app: &FakeApp, name: &str) -> usize {
 
 #[gpui::test]
 async fn rename_library_stays_closed(_cx: &mut TestAppContext) {
-    let mut app =
-        FakeApp::open_following_preferences(FakeBridgeHost::device_with_a_library()).await;
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
     rename_library(&mut app);
     app.window.type_text("M");
     app.settle().unwrap();
@@ -51,7 +51,8 @@ async fn renaming_goes_on_after_the_library_closes(_cx: &mut TestAppContext) {
     let refusal = BridgeError::config("Test refusal");
     let mut library = FakeLibrary::new("library-1");
     library.rename = Err(refusal);
-    let mut app = FakeApp::open_following_preferences(FakeBridgeHost::with_library(library)).await;
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().expect("the library opens");
     rename_library(&mut app);
     app.window.type_text("Music");
     app.settle().unwrap();
@@ -85,7 +86,8 @@ async fn renaming_goes_on_after_the_library_closes(_cx: &mut TestAppContext) {
 async fn rename_library_closes_with_a_replaced_library(_cx: &mut TestAppContext) {
     let mut host = FakeBridgeHost::device_with_a_library();
     host.libraries.push(std::sync::Arc::new(second_library()));
-    let mut app = FakeApp::open_following_preferences(host).await;
+    let mut app = FakeApp::open(host).await;
+    app.settle().expect("the library opens");
     rename_library(&mut app);
 
     let budget = budgets::library_replaced("Open a library under Rename library");

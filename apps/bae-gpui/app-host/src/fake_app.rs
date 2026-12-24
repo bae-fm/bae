@@ -600,16 +600,6 @@ impl FakeApp {
         window
     }
 
-    /// [`Self::open`], settled, on a computer whose appearance preferences the companion
-    /// windows follow.
-    pub async fn open_following_preferences(host: FakeBridgeHost) -> Self {
-        let app = Self::open(host).await;
-        let preferences = GpuiAppearancePreferences::open(app.preferences_folder());
-        app.cx.update(|cx| cx.set_global(preferences));
-        app.settle().expect("the library opens");
-        app
-    }
-
     /// The companion window that `show` opens, which draws its own caption.
     pub fn open_companion(
         &mut self,

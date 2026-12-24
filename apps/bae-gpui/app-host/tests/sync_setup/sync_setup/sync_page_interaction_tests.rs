@@ -280,7 +280,8 @@ async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppC
 /// and its button go as the close starts.
 #[gpui::test]
 async fn a_fix_that_closes_the_library_takes_the_page_with_it(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open_following_preferences(fixture::new_restore_code()).await;
+    let mut app = FakeApp::open(fixture::new_restore_code()).await;
+    app.settle().expect("the library opens");
     let window = app.open_companion(RootView::show_settings);
     let mut page = Page { app, window };
     page.click("settings-pane-1");
