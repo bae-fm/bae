@@ -1,0 +1,155 @@
+//! A switch between the Library's views: each keeps its scroll, and the heading matches it.
+
+use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
+use bae_gpui_work_budgets::{library_press, scroll_person_list};
+use gpui::TestAppContext;
+
+use super::stage::{Fixture, LibraryStage};
+
+/// Scroll the artists or composers list down until the heading has collapsed.
+fn scroll_down(stage: &mut LibraryStage) {
+    stage.wheel(-20.);
+}
+
+#[gpui::test]
+async fn lists_keep_their_scroll(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture { albums: 80, ..Fixture::default() }, cx).await;
+    let expanded = stage.heading();
+    stage.show_mode(Artists);
+    let top = stage.painted("Artist 0");
+    scroll_down(&mut stage);
+    let collapsed = stage.heading();
+    let left = stage.painted("Artist 0");
+    assert!(collapsed < expanded, "{collapsed} is not above {expanded}");
+    assert_ne!(left.first(), top.first());
+
+    stage.within(library_press("Show the albums after a scroll of the artists", 1), |stage| {
+        stage.show_mode(Albums);
+    });
+    assert_eq!(stage.heading(), expanded, "over the albums at their top");
+    scroll_down(&mut stage);
+    assert_eq!(stage.heading(), collapsed, "over the scrolled albums");
+    let cards = stage.painted("Album ");
+
+    stage.within(library_press("Return to the artists from the albums", 2), |stage| {
+        stage.show_mode(Artists);
+    });
+    assert_eq!(stage.painted("Artist 0"), left);
+    assert_eq!(stage.heading(), collapsed);
+
+    stage.within(library_press("Show the composers after a scroll", 3), |stage| {
+        stage.show_mode(Composers);
+    });
+    assert_eq!(stage.painted("Composer 0").first().map(String::as_str), Some("Composer 000"));
+    assert_eq!(stage.heading(), expanded);
+
+    stage.within(library_press("Return to the artists from the composers", 2), |stage| {
+        stage.show_mode(Artists);
+    });
+    assert_eq!(stage.painted("Artist 0"), left);
+    assert_eq!(stage.heading(), collapsed);
+
+    stage.show_mode(Albums);
+    assert_eq!(stage.painted("Album "), cards, "the grid kept its scroll");
+    assert_eq!(stage.heading(), collapsed);
+    stage.close();
+}
+
+/// Scroll the artists, then show a view that has no list, and expect the heading expanded.
+async fn expanded_after_the_artists(
+    fixture: Fixture,
+    fails: bool,
+    words: &str,
+    cx: &mut TestAppContext,
+) {
+    let mut stage = LibraryStage::open(fixture, cx).await;
+    let expanded = stage.heading();
+    stage.show_mode(Artists);
+    scroll_down(&mut stage);
+    assert!(stage.heading() < expanded);
+    if fails {
+        stage.fail_lists(true);
+    }
+
+    stage.within(library_press("Show a view with no list", 2), |stage| {
+        stage.show_mode(Composers);
+    });
+
+    assert_eq!(stage.heading(), expanded);
+    assert!(stage.paints(words), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+async fn heading_expands_over_an_empty_composers_view(cx: &mut TestAppContext) {
+    let fixture = Fixture { composers: Vec::new(), ..Fixture::default() };
+    expanded_after_the_artists(fixture, false, "No composer credits in your library", cx).await;
+}
+
+#[gpui::test]
+async fn heading_expands_over_an_unreadable_composers_view(cx: &mut TestAppContext) {
+    expanded_after_the_artists(Fixture::default(), true, "Could not read your library", cx).await;
+}
+
+/// Show the albums, which have no grid, after a scroll of the artists.
+fn expanded_over_albums(mut stage: LibraryStage, expanded: gpui::Pixels, words: &str) {
+    stage.show_mode(Artists);
+    scroll_down(&mut stage);
+    assert!(stage.heading() < expanded);
+
+    stage.within(library_press("Show albums with no grid", 1), |stage| {
+        stage.show_mode(Albums);
+    });
+
+    assert_eq!(stage.heading(), expanded);
+    assert!(stage.paints(words), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+async fn heading_expands_over_empty_albums(cx: &mut TestAppContext) {
+    let fixture = Fixture { albums: 0, ..Fixture::default() };
+    let mut stage = LibraryStage::open(fixture, cx).await;
+    let expanded = stage.heading();
+    expanded_over_albums(stage, expanded, "No albums");
+}
+
+#[gpui::test]
+async fn heading_expands_over_unreadable_albums(cx: &mut TestAppContext) {
+    let fixture = Fixture { lists_fail: true, ..Fixture::default() };
+    let mut stage = LibraryStage::open(fixture, cx).await;
+    let expanded = stage.heading();
+    stage.fail_lists(false);
+    expanded_over_albums(stage, expanded, "Could not read your library");
+}
+
+#[gpui::test]
+async fn a_failed_read_of_the_albums_is_retried_in_its_place(cx: &mut TestAppContext) {
+    let fixture = Fixture { lists_fail: true, ..Fixture::default() };
+    let mut stage = LibraryStage::open(fixture, cx).await;
+    assert!(stage.paints("Could not read your library"), "{:?}", stage.words());
+    stage.fail_lists(false);
+
+    stage.within(library_press("Retry the read of the albums", 7), |stage| {
+        stage.click_named("Retry");
+    });
+
+    assert!(stage.shows("album-card-album-40-"), "{:?}", stage.words());
+    stage.close();
+}
+
+/// Each step of a scroll through the collapse draws once: the heading reads how far it has
+/// collapsed as it lays out, and nothing draws again for it.
+#[gpui::test]
+async fn scroll_gives_the_heading_no_input(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    let expanded = stage.heading();
+    stage.show_mode(Artists);
+
+    for _ in 0..5 {
+        stage.within(scroll_person_list(), |stage| stage.wheel(-1.));
+    }
+
+    assert!(stage.heading() < expanded);
+    stage.close();
+}

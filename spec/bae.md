@@ -873,7 +873,9 @@ and *Add next* on
 the picked albums when the card is one of them and on its album otherwise, and
 *Delete album…* when they act on one album. Acting on more than one album, the
 first three read *Play N albums*, *Add N albums to queue* and *Add N albums
-next*, with N the number of albums. While the pointer isn't over a card, the ⋯
+next*, with N the number of albums. *Play* plays the albums' primary releases in
+the order the grid shows them, and a second *Play* chosen before core has named
+the first one's releases replaces it. While the pointer isn't over a card, the ⋯
 button has no keyboard focus and its menu is closed, the button draws nothing
 and keeps its corner, so a press on the rest of the cover opens the album. A
 drag of a card starts once the pointer has moved 2 points with the button down.
@@ -10880,9 +10882,8 @@ shows the error in its alert. The window does the same when the album list, the
 artists list or the composers list fails to read after its first answer, and
 GPUI's window does so when History's plays fail to read after they show. The
 album grid and those two lists show a failed first read in their own place, with
-no alert. The artists and composers lists show *Could not read your library*
-there, with *Details* for the causes and *Retry* when the same read can get past
-the failure. On macOS, Windows and Linux the window also shows in
+no alert: *Could not read your library*, with *Details* for the causes and
+*Retry* when the same read can get past the failure. On macOS, Windows and Linux the window also shows in
 its alert a failed read of the name Back shows. Back keeps the name it has, and
 says only *Back* when the read failed before its first answer.
 

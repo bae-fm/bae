@@ -31,6 +31,9 @@ pub mod now_playing_window;
 pub mod painted_scene;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod people_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod people_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]

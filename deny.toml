@@ -178,6 +178,7 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-bae-kit-store", wrappers = [
+        "bae-gpui-library-screen",
         "bae-gpui-playlists",
         "bae-gpui-picture-gallery",
         "bae-gpui-bae-kit-services",
@@ -377,6 +378,8 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-picture-gallery", wrappers = [
+        "bae-gpui-grid-test-support",
+        "bae-gpui-library-screen",
         "bae-gpui-album-page",
         "bae-gpui-app-host",
         "bae-gpui-import-confirmation",
@@ -481,6 +484,7 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-library-browse", wrappers = [
+        "bae-gpui-grid-test-support",
         "bae-gpui-playback-panes",
         "bae-gpui-library-screen",
         "bae-gpui-app-host", # Hosted library page tests.

@@ -6,6 +6,7 @@ mod dropped;
 mod library_browse_session;
 mod library_empty_state;
 mod library_row;
+mod list_read_failure;
 mod listed_track_actions;
 mod page_track_row;
 mod pointer_rest;
@@ -25,6 +26,7 @@ pub use library_row::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
     LibraryRowPress, LibraryRowShown,
 };
+pub use list_read_failure::{list_read_failure, ReadFailureFocus};
 pub use listed_track_actions::{
     clear_picks_while_shown, DrawnTrack, ListedTrackActions, ListedTrackRow, TrackDrag,
     TrackListing, TrackRowDragCopy,

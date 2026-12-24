@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_album_grid::{GpuiLibraryHeading, GpuiLibraryViewTitle};
 use bae_gpui_bae_kit::text;
-use bae_gpui_bae_kit_views::control::Control;
+use bae_gpui_bae_kit_views::{control::Control, AnchorBounds};
 use bae_gpui_components::GpuiBackButton;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -65,6 +65,7 @@ fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
     };
     let title = GpuiLibraryViewTitle {
         control: Control::new("library-view", name, &cx.focus_handle()),
+        anchor: AnchorBounds::default(),
         menu_open: false,
         open_menu: Box::new(|_, _| {}),
     };
@@ -75,8 +76,9 @@ fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
     }
     let collapse = Rc::new(RefCell::new(collapse));
     preview(
-        div()
-            .w_full()
-            .child(GpuiLibraryHeading::Titled { back, title, controls, collapse }.element(theme)),
+        div().w_full().child(
+            GpuiLibraryHeading::Titled { back, title, controls, full_width: false, collapse }
+                .element(theme),
+        ),
     )
 }

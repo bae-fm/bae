@@ -217,6 +217,16 @@ impl LibraryBrowseSession {
         &self.album_selection
     }
 
+    /// The albums list, and the slot that keeps its sort.
+    pub fn albums(&self) -> (&Entity<AlbumGridListSlot>, &Entity<AlbumGridList>) {
+        (&self.lists.albums, &self.lists.album_list)
+    }
+
+    /// Whether the albums are listed in a group for each artist.
+    pub fn albums_grouped_by_artist(&self) -> bool {
+        self.lists.grouped_by_artist.get()
+    }
+
     /// The artists list, and the slot that keeps its sort.
     pub fn artists(&self) -> (&Entity<ArtistListSlot>, &Entity<PersonList<BridgeArtistSummary>>) {
         (&self.lists.artists, &self.lists.artist_list)
@@ -260,6 +270,7 @@ impl LibraryBrowseSession {
     pub fn set_group_albums_by_artist(&self, enabled: bool, cx: &mut Context<Self>) {
         if self.lists.grouped_by_artist.replace(enabled) != enabled {
             self.lists.albums.update(cx, BrowseListSlot::reload);
+            cx.notify();
         }
     }
 

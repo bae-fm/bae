@@ -51,7 +51,7 @@ use crate::{
     grid_window::GridWindowParts,
 };
 
-type Parts = AlbumPageParts<
+pub(crate) type Parts = AlbumPageParts<
     FakeAppHandle,
     FakeOutputs,
     FakeAlbumCommands,
@@ -66,7 +66,7 @@ const WINDOW_WIDTH: f32 = 1100.;
 pub(super) const WINDOW_HEIGHT: f32 = 1400.;
 
 /// The panels for a track's file that wait for an answer, each with the name it offers.
-pub(super) type SavePanels = Rc<RefCell<Vec<(String, PathAnswer)>>>;
+pub(crate) type SavePanels = Rc<RefCell<Vec<(String, PathAnswer)>>>;
 
 /// The track `number` of disc `disc` of album `album`.
 fn track(album: usize, disc: usize, number: usize) -> BridgeTrack {
@@ -100,7 +100,7 @@ pub(super) fn tracks(album: usize, discs: usize, count: usize) -> BridgeAlbumTra
 
 /// What core's reads answer for the page of album `number` showing `shown`, one of its
 /// `releases`, the first of which is primary. The release has four tracks.
-pub(super) fn page(number: usize, releases: &[&str], shown: &str) -> AlbumDetail {
+pub(crate) fn page(number: usize, releases: &[&str], shown: &str) -> AlbumDetail {
     let fake = fake_album_page(&format!("album-{number}"), shown);
     let name = |release: &str| BridgeReleaseName::Named { name: format!("Edition {release}") };
     let artist = BridgeCreditedName {
@@ -147,13 +147,13 @@ pub(super) fn page(number: usize, releases: &[&str], shown: &str) -> AlbumDetail
 
 /// What the page asks of the window around it, as the test's window records it.
 #[derive(Clone)]
-struct Wiring {
-    asked: Rc<RefCell<Vec<String>>>,
-    panels: OpenPanels,
-    saves: SavePanels,
-    preset: Rc<RefCell<Option<BridgeSavePreset>>>,
+pub(crate) struct Wiring {
+    pub(crate) asked: Rc<RefCell<Vec<String>>>,
+    pub(crate) panels: OpenPanels,
+    pub(crate) saves: SavePanels,
+    pub(crate) preset: Rc<RefCell<Option<BridgeSavePreset>>>,
     /// Where the output folder is kept.
-    preferences: PathBuf,
+    pub(crate) preferences: PathBuf,
 }
 
 /// Says that Edit's opening of the release editor was dropped.
@@ -165,7 +165,7 @@ impl Drop for Dropped {
     }
 }
 
-fn page_parts(
+pub(crate) fn page_parts(
     hosted: &HostedLibrary,
     window: &GridWindowParts,
     storage: &FakeStorage,

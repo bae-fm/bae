@@ -10,4 +10,4 @@ mod album_page_reading_tests;
 mod album_page_release_tests;
 mod album_page_storage_action_tests;
 mod album_page_track_menu_tests;
-mod stage;
+pub(crate) mod stage;

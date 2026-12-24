@@ -1,80 +1,17 @@
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeCreditsSection, BridgeDetailsWork, BridgeDurationClock, BridgeLinkSite,
-    BridgeListedTrack, BridgePeopleListRows, BridgePersonSectionKind, BridgePersonWork,
-    BridgeReleaseName, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
-    BridgeWebLink, BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgeCreditsSection, BridgeDetailsWork, BridgeLinkSite, BridgePeopleListRows,
+    BridgePersonSectionKind, BridgePersonWork, BridgeTrackCredits, BridgeWebLink,
     BridgeWorksHeading,
 };
-use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{work_back, work_credits, work_open};
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
+use bae_gpui_app_host::people_fixtures::{work_pages, work_summary, PART, WORK};
+
 use super::person_stage::{fixtures, list_key, section, Credits, PersonStage};
-
-const WORK: &str = "Work Title";
-const PART: &str = "Movement One";
-
-fn summary(id: &str, title: &str) -> BridgeWorkSummary {
-    BridgeWorkSummary {
-        work_id: id.into(),
-        title: title.into(),
-        composer_names: Some("Person Name".into()),
-        representative_cover: None,
-    }
-}
-
-fn recording(number: usize) -> BridgeTrackRow {
-    let track = BridgeListedTrack {
-        track_id: format!("track-{number}"),
-        display: BridgeTrackDisplay {
-            title: format!("Track Title {number}"),
-            artist_line: BridgeCreditLine { names: Vec::new() },
-            album_id: "album-1".into(),
-            release_id: "release-1".into(),
-            album_title: "Album Title".into(),
-            cover_image: None,
-        },
-        duration_clock: BridgeDurationClock {
-            negative: false,
-            hours: None,
-            minutes: 3,
-            seconds: 0,
-        },
-        duration_ms: 180_000,
-        rating: BridgeTrackRating::Hidden,
-    };
-    BridgeTrackRow { track, current: None }
-}
-
-/// The work, with a part, a release and two recordings, and the part, with none.
-pub(super) fn pages() -> Arc<[WorkPageValue]> {
-    let release = BridgeWorkReleaseSummary {
-        release_id: "release-1".into(),
-        album_id: "album-1".into(),
-        album_title: "Album Title".into(),
-        name: BridgeReleaseName::Named { name: "Release Name".into() },
-        media: Vec::new(),
-        cover: None,
-    };
-    let work = WorkPageValue {
-        work: summary("work-0", WORK),
-        parts: vec![summary("work-part", PART)],
-        releases: vec![release],
-        tracks: vec![recording(1), recording(2)],
-        sections: BridgeWorkSections { child_work_count: 1, release_count: 1, track_count: 2 },
-    };
-    let part = WorkPageValue {
-        work: summary("work-part", PART),
-        parts: Vec::new(),
-        releases: Vec::new(),
-        tracks: Vec::new(),
-        sections: BridgeWorkSections { child_work_count: 0, release_count: 0, track_count: 0 },
-    };
-    [work, part].into()
-}
 
 /// The page of a composer whose works list the work and its part.
 fn composer_stage(credits: Credits, cx: &mut TestAppContext) -> PersonStage {
@@ -91,13 +28,13 @@ fn linked_composer_stage(
     let mut fixtures = fixtures(vec![section(kind.clone(), 2, 2)], links);
     let row = |id, work_id: &str, title, part| BridgePersonWork {
         id,
-        work: summary(work_id, title),
+        work: work_summary(work_id, title),
         part,
         page_work_id: "work-0".into(),
     };
     let rows = vec![row(0, "work-0", WORK, false), row(1, "work-part", PART, true)];
     fixtures.lists.set(list_key(kind), vec![Ok(BridgePeopleListRows::PersonWorks { rows })]);
-    fixtures.works = Some(pages());
+    fixtures.works = Some(work_pages());
     PersonStage::open_with_works(fixtures, credits, cx)
 }
 

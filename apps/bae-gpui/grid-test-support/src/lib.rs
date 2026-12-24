@@ -23,6 +23,8 @@ mod grid_window;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grouped_grid_app_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod library_view;
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod main_window;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod main_window_parts;

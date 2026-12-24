@@ -19,8 +19,10 @@ bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
 bae-gpui-fake-core = { workspace = true }
+bae-gpui-library-browse = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-library-screen = { workspace = true }
+bae-gpui-picture-gallery = { workspace = true }
 bae-gpui-playback-panes = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
@@ -53,8 +55,10 @@ ignored = [
     "bae-gpui-bae-kit-views",
     "bae-gpui-components",
     "bae-gpui-fake-core",
+    "bae-gpui-library-browse",
     "bae-gpui-library-kit",
     "bae-gpui-library-screen",
+    "bae-gpui-picture-gallery",
     "bae-gpui-playback-panes",
     "bae-gpui-services",
     "bae-gpui-shots-harness",

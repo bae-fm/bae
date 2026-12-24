@@ -131,6 +131,14 @@ pub fn activity_push(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "One draw shows the value")
 }
 
+/// A press in the Library that changes what it shows: GPUI draws the press and the release,
+/// then each answer the window shows once.
+#[cfg(debug_assertions)]
+pub fn library_press(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+}
+
 /// A press on a control, a track's row or a menu line of the album page: GPUI draws the press and
 /// the release, then each answer the window shows once.
 #[cfg(debug_assertions)]

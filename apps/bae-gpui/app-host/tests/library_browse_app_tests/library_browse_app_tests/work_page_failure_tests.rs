@@ -8,7 +8,7 @@ use super::person_stage::{fixtures, Credits, PersonStage};
 #[gpui::test]
 fn failed_read_is_shown_and_retried(cx: &mut TestAppContext) {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
-    fixtures.works = Some(super::work_page_interaction_tests::pages());
+    fixtures.works = Some(bae_gpui_app_host::people_fixtures::work_pages());
     let mut stage = PersonStage::open_with_works(fixtures, Credits::default(), cx);
     stage.people.works().fail_next_head(failure());
     stage.browse.ui.update(cx, |ui, cx| ui.open_work("work-0".into(), cx));
@@ -30,7 +30,7 @@ fn failed_read_is_shown_and_retried(cx: &mut TestAppContext) {
 #[gpui::test]
 fn each_failure_over_a_shown_work_is_shown(cx: &mut TestAppContext) {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
-    fixtures.works = Some(super::work_page_interaction_tests::pages());
+    fixtures.works = Some(bae_gpui_app_host::people_fixtures::work_pages());
     let mut stage = PersonStage::open_with_works(fixtures, Credits::default(), cx);
     stage.browse.ui.update(cx, |ui, cx| ui.open_work("work-0".into(), cx));
     stage.settle(cx);

@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     shot_elements::{Role, Semantics},
+    AnchorBounds,
 };
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
@@ -19,6 +20,8 @@ type OpenMenu = Box<dyn Fn(&mut Window, &mut App)>;
 /// The view's name, which opens the menu of the library's views.
 pub struct GpuiLibraryViewTitle {
     pub control: Control,
+    /// Where the name is in the window, which its menu opens under.
+    pub anchor: AnchorBounds,
     pub menu_open: bool,
     pub open_menu: OpenMenu,
 }
@@ -33,6 +36,8 @@ pub enum GpuiLibraryHeading {
         back: Option<AnyElement>,
         title: GpuiLibraryViewTitle,
         controls: Option<AnyElement>,
+        /// The heading spans the window instead of the Library's column.
+        full_width: bool,
         /// How collapsed the heading is, which the view below it changes as it
         /// scrolls. The heading reads it as it lays out, so that no view's
         /// inputs change while the person scrolls.
@@ -44,20 +49,25 @@ impl GpuiLibraryHeading {
     pub fn element(self, theme: GpuiTheme) -> AnyElement {
         match self {
             // Back alone stands further from the edges than the name does.
-            Self::Back(back) => Self::row()
+            Self::Back(back) => Self::row(false)
                 .py(ThemeSpace::GROUP)
                 .px(ThemeSpace::SECTION)
                 .child(back)
                 .into_any_element(),
-            Self::Titled { back, title, controls, collapse } => {
-                Titled { parts: Some(TitledParts { back, title, controls }), collapse, theme }
-                    .into_any_element()
+            Self::Titled { back, title, controls, full_width, collapse } => {
+                let parts = TitledParts { back, title, controls, full_width };
+                Titled { parts: Some(parts), collapse, theme }.into_any_element()
             }
         }
     }
 
-    fn row() -> gpui::Div {
-        div().w_full().max_w(px(1240.)).mx_auto().flex().items_center().gap(ThemeSpace::GROUP)
+    fn row(full_width: bool) -> gpui::Div {
+        div()
+            .w_full()
+            .when(!full_width, |row| row.max_w(px(1240.)).mx_auto())
+            .flex()
+            .items_center()
+            .gap(ThemeSpace::GROUP)
     }
 }
 
@@ -65,6 +75,7 @@ struct TitledParts {
     back: Option<AnyElement>,
     title: GpuiLibraryViewTitle,
     controls: Option<AnyElement>,
+    full_width: bool,
 }
 
 impl TitledParts {
@@ -84,7 +95,7 @@ impl TitledParts {
     /// The row at `collapse`, which runs from 0, at full size, to 1,
     /// collapsed.
     fn element(self, collapse: f32, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let Self { back, title, controls } = self;
+        let Self { back, title, controls, full_width } = self;
         let (top, line, bottom) = Self::lines(collapse);
         let typography =
             if collapse < 0.5 { GpuiThemeTextStyle::DISPLAY } else { GpuiThemeTextStyle::TITLE };
@@ -125,9 +136,11 @@ impl TitledParts {
         semantics.label = Some(name.to_string());
         let view =
             title.control.element(button, gpui::Role::Button, theme).aria_expanded(title.menu_open);
+        let record = title.anchor.record();
         let button =
             title.control.action(view, false, title.open_menu).menu(true).observed(semantics, cx);
-        GpuiLibraryHeading::row()
+        let button = div().relative().flex().child(button).child(record);
+        GpuiLibraryHeading::row(full_width)
             .pt(top)
             .pb(bottom)
             .px(ThemeSpace::EDGE + ThemeSpace::COMPACT)

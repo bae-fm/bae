@@ -11,10 +11,8 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgePeopleList, BridgePeopleListRows,
-    BridgePersonHead, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
-    BridgePersonShownText, BridgePersonWork, BridgeTrackCredits, BridgeWebLink, BridgeWorkSummary,
-    RecordingBugReporter,
+    BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgePeopleListRows, BridgePersonWork,
+    BridgeTrackCredits, BridgeWorkSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -42,6 +40,10 @@ use gpui::{
     Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
 };
 
+pub(super) use bae_gpui_app_host::people_fixtures::{
+    add_person, fixtures, head, list_key, section, PERSON,
+};
+
 use crate::{
     browse::Browse,
     stage::theme,
@@ -51,8 +53,6 @@ use crate::{
 
 pub(super) type Page = GpuiPersonPage<FakePeople, FakeImages>;
 type WorkPage = GpuiWorkPage<FakePeople, FakeImages, FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
-
-pub(super) const PERSON: &str = "person-1";
 
 /// What the page's menu asked its host to open.
 pub(super) enum Asked {
@@ -452,56 +452,6 @@ impl PersonStage {
     pub(super) fn close(mut self) {
         self.window.visual.update(|window, _| window.remove_window());
     }
-}
-
-pub(super) fn section(
-    kind: BridgePersonSectionKind,
-    count: u64,
-    shown: u64,
-) -> BridgePersonSection {
-    BridgePersonSection { kind, count, shown, shows_see_all: count > shown }
-}
-
-pub(super) fn head(person_id: &str, name: &str) -> BridgePersonHead {
-    BridgePersonHead {
-        person_id: person_id.into(),
-        name: name.into(),
-        picture: None,
-        also_known_as: None,
-        linked: Vec::new(),
-        unlinked: Vec::new(),
-    }
-}
-
-/// A library that holds [`PERSON`] with `sections` and `links`, and answers any count of tiles.
-pub(super) fn fixtures(
-    sections: Vec<BridgePersonSection>,
-    links: Vec<BridgeWebLink>,
-) -> FakePeopleFixtures {
-    let mut fixtures = FakePeopleFixtures::default();
-    add_person(&mut fixtures, PERSON, "Person Name", sections, links);
-    fixtures
-}
-
-pub(super) fn add_person(
-    fixtures: &mut FakePeopleFixtures,
-    person_id: &str,
-    name: &str,
-    sections: Vec<BridgePersonSection>,
-    links: Vec<BridgeWebLink>,
-) {
-    fixtures.head.set(person_id.into(), vec![Ok(Some(head(person_id, name)))]);
-    let text = BridgePersonShownText { bio: None, links: Some(links) };
-    fixtures.shown_text.set((person_id.into(), "en-US".into()), vec![Ok(text)]);
-    for tiles in 1..=12 {
-        let sections = BridgePersonSections { sections: sections.clone() };
-        fixtures.sections.set((person_id.into(), tiles), vec![Ok(sections)]);
-    }
-}
-
-/// The key of the list of `section` on the page of [`PERSON`].
-pub(super) fn list_key(section: BridgePersonSectionKind) -> String {
-    format!("{:?}", BridgePeopleList::PersonSection { person_id: PERSON.into(), section })
 }
 
 pub(super) fn albums(count: usize) -> BridgePeopleListRows {

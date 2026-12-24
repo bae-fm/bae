@@ -1,22 +1,19 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayName, LocalizedFailure},
-    strings::Strings,
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeArtistSummary, BridgeComposerSummary, BridgeConfig, BridgeError, BridgeImageRef,
-    ImageTurn,
+    bridge_words::DisplayName, strings::Strings, text_direction::TextDirection,
+    theme::GpuiWindowTheme, BridgeArtistSummary, BridgeComposerSummary, BridgeConfig,
+    BridgeImageRef, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, view_work_counter::ViewWorkCounter, LibraryReadFailure, Presentations,
-    WindowAction,
+    focus::kept_focus, view_work_counter::ViewWorkCounter, Presentations,
 };
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{
-    GpuiLibraryRow, LibraryBrowseSession, LibraryEmptyState, LibraryRowAction, LibraryRowFace,
-    LibraryRowPicture, LibraryRowPlace, LibraryRowPress, LibraryRowShown, PersonList,
+    list_read_failure, GpuiLibraryRow, LibraryBrowseSession, LibraryEmptyState, LibraryRowAction,
+    LibraryRowFace, LibraryRowPicture, LibraryRowPlace, LibraryRowPress, LibraryRowShown,
+    PersonList, ReadFailureFocus,
 };
 use bae_gpui_page_heading::LibraryPageScrolls;
 use bae_gpui_services::{
@@ -24,8 +21,8 @@ use bae_gpui_services::{
     ui_store::{LibraryBrowserMode, UiStore},
 };
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
+    div, AnyView, App, AppContext, Context, ElementId, Entity, IntoElement, ParentElement, Render,
+    SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -204,8 +201,7 @@ pub struct GpuiLibraryPeople<Row: BrowseSummaryDisplay> {
     stack: Entity<Presentations>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    retry_focus: FocusHandle,
-    details_focus: FocusHandle,
+    failure_focus: ReadFailureFocus,
 }
 
 impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
@@ -258,8 +254,10 @@ impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
             stack,
             strings,
             theme,
-            retry_focus: cx.focus_handle(),
-            details_focus: cx.focus_handle(),
+            failure_focus: ReadFailureFocus {
+                retry: cx.focus_handle(),
+                details: cx.focus_handle(),
+            },
         };
         view.follow_pick(window, cx);
         view
@@ -277,23 +275,6 @@ impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
             (person_id, page)
         });
         cx.notify();
-    }
-
-    /// The notice of a first read that failed, in the view's place.
-    fn failure(&self, error: &BridgeError, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let notice = error.display_error(self.strings.read(cx)).map(|error| {
-            let list = self.list.clone();
-            let retry: WindowAction =
-                Rc::new(move |_, cx| list.update(cx, |list, cx| list.retry(cx)));
-            LibraryReadFailure {
-                id: "library-people-failure",
-                error: &error,
-                retry: Some((retry, &self.retry_focus)),
-                details_focus: self.details_focus.clone(),
-            }
-            .element(&self.stack, &self.strings, theme, cx)
-        });
-        div().size_full().flex().flex_col().justify_center().children(notice).into_any_element()
     }
 }
 
@@ -351,7 +332,16 @@ impl<Row: BrowseSummaryDisplay> Render for GpuiLibraryPeople<Row> {
         let theme = self.theme.read(cx).theme();
         let list = self.list.read(cx);
         if let Some(error) = list.initial_error().cloned() {
-            return self.failure(&error, theme, cx);
+            return list_read_failure(
+                "library-people-failure",
+                &self.list,
+                &error,
+                &self.failure_focus,
+                &self.stack,
+                &self.strings,
+                theme,
+                cx,
+            );
         }
         if list.count().is_some() && list.position_count() == 0 {
             return self.empty.clone().into_any_element();

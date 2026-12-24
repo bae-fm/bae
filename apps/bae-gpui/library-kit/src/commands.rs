@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::PlaybackStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
-use gpui::{App, Entity, Window, WindowId};
+use gpui::{App, Entity, Task, Window, WindowId};
 
 /// Says in `window` what a play left out, or that it did not start.
 pub fn show_play_outcome(
@@ -101,6 +101,48 @@ impl Commands {
         self.run(play, window, cx, move |outcome, cx| {
             show_play_outcome(outcome, &ui, &strings, window_id, cx);
         });
+    }
+
+    /// Read what a play plays with `read`, then play it with `play`. Dropping the task before
+    /// `read` answers plays nothing.
+    pub fn play_read<R: 'static, F>(
+        &self,
+        read: impl Future<Output = Result<R, BridgeError>> + 'static,
+        play: impl FnOnce(R) -> F + 'static,
+        window: &Window,
+        cx: &mut App,
+    ) -> Task<()>
+    where
+        F: Future<Output = Result<BridgePlayOutcome, BridgeError>> + 'static,
+    {
+        let ui = self.ui.clone();
+        let strings = self.strings.clone();
+        let unanswered = self.unanswered.clone();
+        let window = window.window_handle().window_id();
+        ui_store::run_command(
+            &self.unanswered,
+            &self.ui,
+            &self.strings,
+            window,
+            read,
+            cx,
+            move |read, cx| {
+                let done_ui = ui.clone();
+                let done_strings = strings.clone();
+                ui_store::run_command(
+                    &unanswered,
+                    &ui,
+                    &strings,
+                    window,
+                    play(read),
+                    cx,
+                    move |outcome, cx| {
+                        show_play_outcome(outcome, &done_ui, &done_strings, window, cx);
+                    },
+                )
+                .detach();
+            },
+        )
     }
 
     /// Tracks that went into the queue show on the queue button.

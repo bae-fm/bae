@@ -15,7 +15,7 @@ use bae_gpui_services::{
     drag_payload::{DragSession, QueueEntryDragPayload},
     ui_store::UiStore,
 };
-use gpui::{App, Entity, Window};
+use gpui::{App, Entity, Task, Window};
 
 use crate::{commands::Commands, Dropped, DroppedTracks};
 
@@ -122,14 +122,15 @@ impl<H: LibrarySessionHandle + LibraryCalls> QueueActions<H> {
         self.commands.add(self.library.queue().insert_in_queue(track_ids, index), window, cx);
     }
 
-    /// Play the primary releases of the grid's albums, in the grid's order.
-    pub fn play_albums(&self, albums: AlbumTargets, window: &Window, cx: &mut App) {
+    /// Play the primary releases of the grid's albums, in the grid's order. Dropping the task
+    /// before core has named the releases plays nothing.
+    pub fn play_albums(&self, albums: AlbumTargets, window: &Window, cx: &mut App) -> Task<()> {
         let AlbumTargets { album_ids, order } = albums;
         let releases =
             self.library.release_ids_in_browse_order(order.sort, order.grouping, album_ids);
         let playback = self.library.playback();
-        let play = async move { playback.play_releases(releases.await?).await };
-        self.commands.play(play, window, cx);
+        let play = move |releases| playback.play_releases(releases);
+        self.commands.play_read(releases, play, window, cx)
     }
 
     /// Append the grid's albums to the end of the queue, in the grid's order.

@@ -46,6 +46,7 @@ pub fn rows(ids: &[&str]) -> impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows +
 
 /// An open library's browse session over a fake library that holds `albums`.
 pub struct Browse {
+    pub host: Arc<FakeBridgeHost>,
     pub line: OwedAnswers,
     pub listing: FakeAlbumListing,
     pub ui: Entity<UiStore>,
@@ -115,6 +116,7 @@ impl Browse {
         });
         let session = Some(session);
         Self {
+            host,
             line,
             listing,
             ui,

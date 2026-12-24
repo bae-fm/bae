@@ -1931,11 +1931,12 @@ task_types = [
     "AppService::shared_mut",
 ]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
-# The open library's browse session, which builds the artists and composers lists and gives each,
-# with the slot that keeps its sort, to the view that shows it.
+# The open library's browse session, which builds the albums, artists and composers lists and gives
+# each, with the slot that keeps its sort, to the view that shows it.
 "apps/bae-gpui/library-kit/src/library_browse_session.rs" = [
     "BrowseLists::new",
     "LibraryBrowseSession::new",
+    "LibraryBrowseSession::albums",
     "LibraryBrowseSession::artists",
     "LibraryBrowseSession::composers",
 ]
@@ -1954,6 +1955,10 @@ task_types = [
 # A work's page builds the detail of the work it shows, which goes when it shows another.
 "apps/bae-gpui/library-browse/src/work_page.rs" = ["GpuiWorkPage::new", "GpuiWorkPage::follow_work"]
 "apps/bae-gpui/library-browse/src/work_detail.rs" = ["GpuiWorkDetail::new"]
+# The Library builds the views it shows, each with the stores it is given: the albums view with its
+# grid, the artists and composers views and the pages opened in place.
+"apps/bae-gpui/library-screen/src/library_view.rs" = ["LibraryViewStores::new", "LibraryViewHost::new", "LibraryViewParts::new", "LibraryView::new", "PeopleBuilder::build", "person_page"]
+"apps/bae-gpui/library-screen/src/library_albums.rs" = ["LibraryAlbumsStores::new", "LibraryAlbumsLook::new", "GpuiLibraryAlbums::new"]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # The invite's code sheet keeps its request to sync often until it closes.

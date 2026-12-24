@@ -1,0 +1,124 @@
+//! A fake library's person and work pages.
+
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{
+    BridgeCreditLine, BridgeDurationClock, BridgeListedTrack, BridgePeopleList, BridgePersonHead,
+    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
+    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+};
+use bae_gpui_bae_kit_services::WorkPageValue;
+use bae_gpui_fake_core::FakePeopleFixtures;
+
+/// The person whose page [`fixtures`] gives.
+pub const PERSON: &str = "person-1";
+
+pub fn section(kind: BridgePersonSectionKind, count: u64, shown: u64) -> BridgePersonSection {
+    BridgePersonSection { kind, count, shown, shows_see_all: count > shown }
+}
+
+pub fn head(person_id: &str, name: &str) -> BridgePersonHead {
+    BridgePersonHead {
+        person_id: person_id.into(),
+        name: name.into(),
+        picture: None,
+        also_known_as: None,
+        linked: Vec::new(),
+        unlinked: Vec::new(),
+    }
+}
+
+/// A library that holds [`PERSON`] with `sections` and `links`, and answers any count of tiles.
+pub fn fixtures(
+    sections: Vec<BridgePersonSection>,
+    links: Vec<BridgeWebLink>,
+) -> FakePeopleFixtures {
+    let mut fixtures = FakePeopleFixtures::default();
+    add_person(&mut fixtures, PERSON, "Person Name", sections, links);
+    fixtures
+}
+
+pub fn add_person(
+    fixtures: &mut FakePeopleFixtures,
+    person_id: &str,
+    name: &str,
+    sections: Vec<BridgePersonSection>,
+    links: Vec<BridgeWebLink>,
+) {
+    fixtures.head.set(person_id.into(), vec![Ok(Some(head(person_id, name)))]);
+    let text = BridgePersonShownText { bio: None, links: Some(links) };
+    fixtures.shown_text.set((person_id.into(), "en-US".into()), vec![Ok(text)]);
+    for tiles in 1..=12 {
+        let sections = BridgePersonSections { sections: sections.clone() };
+        fixtures.sections.set((person_id.into(), tiles), vec![Ok(sections)]);
+    }
+}
+
+/// The key of the list of `section` on the page of [`PERSON`].
+pub fn list_key(section: BridgePersonSectionKind) -> String {
+    format!("{:?}", BridgePeopleList::PersonSection { person_id: PERSON.into(), section })
+}
+
+/// The title of the work of [`work_pages`], and of its part.
+pub const WORK: &str = "Work Title";
+pub const PART: &str = "Movement One";
+
+pub fn work_summary(id: &str, title: &str) -> BridgeWorkSummary {
+    BridgeWorkSummary {
+        work_id: id.into(),
+        title: title.into(),
+        composer_names: Some("Person Name".into()),
+        representative_cover: None,
+    }
+}
+
+fn recording(number: usize) -> BridgeTrackRow {
+    let track = BridgeListedTrack {
+        track_id: format!("track-{number}"),
+        display: BridgeTrackDisplay {
+            title: format!("Track Title {number}"),
+            artist_line: BridgeCreditLine { names: Vec::new() },
+            album_id: "album-1".into(),
+            release_id: "release-1".into(),
+            album_title: "Album Title".into(),
+            cover_image: None,
+        },
+        duration_clock: BridgeDurationClock {
+            negative: false,
+            hours: None,
+            minutes: 3,
+            seconds: 0,
+        },
+        duration_ms: 180_000,
+        rating: BridgeTrackRating::Hidden,
+    };
+    BridgeTrackRow { track, current: None }
+}
+
+/// The work, with a part, a release and two recordings, and the part, with none.
+pub fn work_pages() -> Arc<[WorkPageValue]> {
+    let release = BridgeWorkReleaseSummary {
+        release_id: "release-1".into(),
+        album_id: "album-1".into(),
+        album_title: "Album Title".into(),
+        name: BridgeReleaseName::Named { name: "Release Name".into() },
+        media: Vec::new(),
+        cover: None,
+    };
+    let work = WorkPageValue {
+        work: work_summary("work-0", WORK),
+        parts: vec![work_summary("work-part", PART)],
+        releases: vec![release],
+        tracks: vec![recording(1), recording(2)],
+        sections: BridgeWorkSections { child_work_count: 1, release_count: 1, track_count: 2 },
+    };
+    let part = WorkPageValue {
+        work: work_summary("work-part", PART),
+        parts: Vec::new(),
+        releases: Vec::new(),
+        tracks: Vec::new(),
+        sections: BridgeWorkSections { child_work_count: 0, release_count: 0, track_count: 0 },
+    };
+    [work, part].into()
+}
