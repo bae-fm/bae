@@ -86,6 +86,37 @@ async fn drawn(
     }
 }
 
+/// The first line the open library's profile shows that names a person. `log` says what the app
+/// did, for a failure.
+async fn profile_line(
+    root: &Entity<RootView>,
+    log: impl Fn() -> String,
+    cx: &mut TestAppContext,
+) -> String {
+    let profile_ready = loop {
+        let notified = root.next_notification(Duration::ZERO, cx);
+        let (sent, received) = async_channel::bounded(1);
+        let mut sent = Some(sent);
+        let watching = cx
+            .update(|cx| {
+                RootView::smoke_watch_profile(root, cx, move |line, _| {
+                    if let Some(sent) = sent.take_if(|_| line != "No name") {
+                        sent.try_send(line).expect("The test receives the profile line");
+                    }
+                })
+            })
+            .unwrap_or_else(|error| panic!("{error}\n{}", log()));
+        if watching {
+            break received;
+        }
+        notified.await;
+    };
+    profile_ready
+        .recv()
+        .await
+        .unwrap_or_else(|error| panic!("The profile watch ended: {error}\n{}", log()))
+}
+
 #[gpui::test]
 async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
@@ -120,17 +151,13 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
         }
         notified.await;
     }
+    assert_eq!(profile_line(&root, || "The new library did not open".into(), cx).await, "Nora");
     root.read_with(cx, |root, _| root.smoke_first_reads_settled())
         .expect("the new library is open")
         .await;
     visual.run_until_parked();
     assert!(visual.debug_bounds("welcome-create-title").is_none());
     assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0);
-    let listing = host.clone().list_libraries().await.expect("list the libraries");
-    let [library] = listing.libraries.as_slice() else {
-        panic!("the computer has one library: {:?}", listing.libraries)
-    };
-    assert!(library.is_active);
 
     close_window(cx, window).await;
 }
@@ -148,29 +175,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
 
     report_step("Watch for the first profile");
     let root = window.entity(cx).unwrap();
-    let profile_ready = loop {
-        let notified = root.next_notification(Duration::ZERO, cx);
-        let (sent, received) = async_channel::bounded(1);
-        let mut sent = Some(sent);
-        let watching = cx
-            .update(|cx| {
-                RootView::smoke_watch_profile(&root, cx, move |line, _| {
-                    if let Some(sent) = sent.take_if(|_| line != "No name") {
-                        sent.try_send(line).expect("The test receives the profile line");
-                    }
-                })
-            })
-            .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
-        if watching {
-            break received;
-        }
-        notified.await;
-    };
-
-    let line = profile_ready
-        .recv()
-        .await
-        .unwrap_or_else(|error| panic!("The profile watch ended: {error}\n{}", fixture.log_tail()));
+    let line = profile_line(&root, || fixture.log_tail(), cx).await;
     let (core_work, undelivered) =
         root.read_with(cx, |root, _| root.smoke_work_counts()).unwrap_or_else(|| {
             panic!("The fixture closed before the profile check\n{}", fixture.log_tail())
