@@ -9,9 +9,9 @@ name: macOS tests
 # Every job builds from source through Bazel on this runner (`bae-bazel`, from
 # .github/actions/setup-bazel): no remote cache, no remote executor and no
 # connection to our machines. GitHub cancels a job that has waited about 15
-# minutes for a Mac, and at busy times it has no third one for this account, so
-# the app's jobs run one after another: a check asks for one Mac here and one
-# for the iPhone app, and a release for one here and one for the crates.
+# minutes for a Mac, and it often has one free Mac for this account, so the
+# app's jobs run one after another: a check asks for one Mac at a time, and a
+# release for one here and one for the crates.
 
 on:
   workflow_call:

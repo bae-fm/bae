@@ -37,8 +37,13 @@ jobs:
     with:
       crates: false
 
+  # GitHub often has one free Mac for this account and cancels a job that has
+  # waited about 15 minutes for one, so this job asks for its Mac after the Mac
+  # app's jobs end.
   ios:
     name: iPhone
+    needs: macos
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/test-ios.yml
 
   windows:
