@@ -24,8 +24,19 @@ async fn a_quick_change_ends_the_earlier_read(_cx: &mut TestAppContext) {
     sheet.app.counted(cover_press("a_press_on_a_tile_asks_for_its_picture"), |_| {
         window.click(format!("cover-tile:{earlier:?}").leak());
     });
-    sheet.reads.answer(request(Some(earlier.clone())), Some(gallery(&samples, &earlier)));
-    sheet.press_tile(cover_browse("a_second_press_shows_the_later_picture"), later);
+    sheet.app.counted(cover_press("a_second_press_asks_for_the_later_picture"), |_| {
+        window.click(format!("cover-tile:{later:?}").leak());
+    });
+    let reads = sheet.reads.clone();
+    sheet.app.counted(cover_press("the_earlier_gallery_arrives_late"), |app| {
+        reads.answer(request(Some(earlier.clone())), Some(gallery(&samples, &earlier)));
+        app.settle().expect("the earlier gallery arrives");
+    });
+    assert!(sheet.shows("1 of 3"), "the earlier gallery is not shown");
+    sheet.app.counted(cover_browse("the_later_gallery_arrives"), |app| {
+        reads.answer(request(Some(later.clone())), Some(gallery(&samples, &later)));
+        app.settle().expect("the later gallery arrives");
+    });
     assert!(sheet.shows("3 of 3"));
 
     sheet.save(cover_save("return_saves_the_later_picture"), "enter");
