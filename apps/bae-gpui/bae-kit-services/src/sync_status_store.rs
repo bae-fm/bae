@@ -58,23 +58,18 @@ impl SyncStatusStore {
     }
 
     pub fn apply(&self, snapshot: BridgeSyncStatusSnapshot, cx: &mut App) {
+        let offline = matches!(
+            snapshot.shown.status,
+            BridgeSyncStatusWord::Offline | BridgeSyncStatusWord::OfflineWithUnsentChanges
+        );
         write(&self.snapshot, Some(snapshot), cx);
         write(&self.read_error, None, cx);
-        self.follow_offline(cx);
+        write(&self.offline, offline, cx);
     }
 
     pub fn fail(&self, error: BridgeError, cx: &mut App) {
         write(&self.read_error, Some(error), cx);
-        self.follow_offline(cx);
-    }
-
-    fn follow_offline(&self, cx: &mut App) {
-        let offline = self.shown(cx).is_some_and(|shown| {
-            matches!(
-                shown.status,
-                BridgeSyncStatusWord::Offline | BridgeSyncStatusWord::OfflineWithUnsentChanges
-            )
-        });
-        write(&self.offline, offline, cx);
+        // A status that can't be read says nothing about the connection.
+        write(&self.offline, false, cx);
     }
 }
