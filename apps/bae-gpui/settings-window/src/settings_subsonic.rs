@@ -262,9 +262,8 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         write: impl Future<Output = Result<(), BridgeError>> + 'static,
         cx: &mut Context<Self>,
     ) {
-        let report = self.parts.report.clone();
-        let sent = self.parts.command();
-        setting.send(self, chosen, sent, write, move |error, cx| report(operation, error, cx), cx);
+        let parts = self.parts.clone();
+        setting.save(self, chosen, operation, write, &parts, cx);
     }
 
     fn switch_row(&self, cx: &mut Context<Self>) -> GpuiRow {
