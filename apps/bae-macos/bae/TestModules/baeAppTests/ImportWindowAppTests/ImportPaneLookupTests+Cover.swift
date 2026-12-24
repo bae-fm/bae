@@ -24,7 +24,9 @@ extension ImportPaneLookupTests {
             // The picker is a sheet, which takes the key focus for its life.
             try await run.withKeyFocus {
                 let picker = try await Self.openPicker(in: run)
-                try Self.pressInPicker(Self.back.name, picker, in: run)
+                try run.press(
+                    run.listedControl(named: Self.back.name, in: picker)
+                )
                 let use = try await run.layerControl(
                     named: "Use as cover",
                     "the picker's Use as cover"
@@ -59,7 +61,9 @@ extension ImportPaneLookupTests {
         ) { run in
             try await run.withKeyFocus {
                 let picker = try await Self.openPicker(in: run)
-                try Self.pressInPicker(Self.back.name, picker, in: run)
+                try run.press(
+                    run.listedControl(named: Self.back.name, in: picker)
+                )
                 let use = try await run.layerControl(
                     named: "Use as cover",
                     "the picker's Use as cover"
@@ -166,7 +170,9 @@ extension ImportPaneLookupTests {
         ) { run in
             try await run.withKeyFocus {
                 let picker = try await Self.openPicker(in: run)
-                try Self.pressInPicker(Self.back.name, picker, in: run)
+                try run.press(
+                    run.listedControl(named: Self.back.name, in: picker)
+                )
                 let importing = run.app.handle.fakeImport
                 var candidate = try #require(
                     importing.candidates.candidates.value[ImportPaneFixture.key]
@@ -201,22 +207,6 @@ extension ImportPaneLookupTests {
             "the cover picker's Done button"
         )
         return try #require(run.window.attachedSheet)
-    }
-
-    /// Clicks the enabled button of `picker` named `name`.
-    static func pressInPicker(
-        _ name: String,
-        _ picker: NSWindow,
-        in run: HarnessWindow
-    ) throws {
-        try run.press(
-            LayerControl(
-                window: picker,
-                node: try #require(
-                    try run.enabledLayerControl(named: name, in: picker)
-                )
-            )
-        )
     }
 
     /// A fake whose folder has no picture for its picker to offer.

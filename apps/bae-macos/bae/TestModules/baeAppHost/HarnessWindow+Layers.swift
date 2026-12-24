@@ -154,6 +154,17 @@ extension HarnessWindow {
         try await settled("the field \(name) to show \(text)")
     }
 
+    /// The enabled button of `sheet` named `name`, which it must list, as a
+    /// control to press.
+    func listedControl(named name: String, in sheet: NSWindow) throws
+        -> LayerControl
+    {
+        let node = try #require(
+            try enabledLayerControl(named: name, in: sheet)
+        )
+        return LayerControl(window: sheet, node: node)
+    }
+
     /// The enabled button of `sheet` named `name`, when it lists one.
     func enabledLayerControl(named name: String, in sheet: NSWindow) throws
         -> AccessibilityTree.Node?

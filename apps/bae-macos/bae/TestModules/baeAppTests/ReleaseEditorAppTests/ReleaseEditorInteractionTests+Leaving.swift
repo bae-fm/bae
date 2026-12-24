@@ -166,18 +166,10 @@ extension ReleaseEditorInteractionTests {
         let picker = try #require(cover.window.attachedSheet)
         try await run.settled()
         try run.press(
-            try EditorMedia.control(
-                EditorMedia.back.name,
-                in: picker,
-                run: run
-            )
+            try run.listedControl(named: EditorMedia.back.name, in: picker)
         )
         try await run.settled()
-        let use = try EditorMedia.control(
-            "Use as cover",
-            in: picker,
-            run: run
-        )
+        let use = try run.listedControl(named: "Use as cover", in: picker)
         return LayerControl(window: picker, node: use.node)
     }
 

@@ -29,7 +29,7 @@ extension ReleaseEditorInteractionTests {
                 "the cover picker's Done button"
             )
             let picker = try #require(cover.window.attachedSheet)
-            let done = try EditorMedia.control("Done", in: picker, run: run)
+            let done = try run.listedControl(named: "Done", in: picker)
             let over = try await run.overBudget(
                 .releaseEditor(.closeEditorCoverPicker)
             ) {
@@ -88,11 +88,7 @@ extension ReleaseEditorInteractionTests {
                     !run.calls("readReleaseDocument").isEmpty
                 }
                 let text = try await run.layerElement(EditorMedia.document)
-                let done = try EditorMedia.control(
-                    "Done",
-                    in: text.window,
-                    run: run
-                )
+                let done = try run.listedControl(named: "Done", in: text.window)
                 let over = try await run.overBudget(
                     .releaseEditor(.closeEditorDocument)
                 ) {
@@ -156,18 +152,10 @@ extension ReleaseEditorInteractionTests {
             // The picker opens on the saved cover, so choose the other one.
             try await run.settled()
             try run.press(
-                try EditorMedia.control(
-                    EditorMedia.back.name,
-                    in: picker,
-                    run: run
-                )
+                try run.listedControl(named: EditorMedia.back.name, in: picker)
             )
             try await run.settled()
-            let use = try EditorMedia.control(
-                "Use as cover",
-                in: picker,
-                run: run
-            )
+            let use = try run.listedControl(named: "Use as cover", in: picker)
             #expect(try !EditorMedia.drawsNewCover(in: cover.window))
             #expect(EditorMedia.fetched(EditorMedia.openingCover, in: run))
             #expect(!EditorMedia.fetched(EditorMedia.cover, in: run))
@@ -470,16 +458,6 @@ enum EditorMedia {
             focus: key
         )
         #expect(run.calls("releaseGallery.setRelease").contains("\(request)"))
-    }
-
-    @MainActor
-    static func control(_ name: String, in window: NSWindow, run: HarnessWindow)
-        throws -> LayerControl
-    {
-        let node = try #require(
-            try run.enabledLayerControl(named: name, in: window)
-        )
-        return LayerControl(window: window, node: node)
     }
 
     private static func image(_ stem: String) -> BridgeReleaseImage {
