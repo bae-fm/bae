@@ -504,6 +504,21 @@ async fn a_cancelled_create_does_not_open_the_playlist(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn escape_closes_the_sheet_while_create_runs(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    stage.type_words("Evening");
+    stage.window.app.host.line.hold("create_of_picked");
+    stage.confirm(playlist_command("Create"));
+    stage.window.input("Press Escape", |window| window.visual.simulate_keystrokes("escape"));
+    assert!(!stage.shows("sheet") && stage.shows(THEIRS), "{:?}", stage.words());
+    assert_eq!(stage.calls("create_of_picked").len(), 1);
+    stage.window.app.host.line.release("create_of_picked");
+    stage.settle();
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_failed_create_stays_in_the_sheet(_cx: &mut TestAppContext) {
     let mut stage = Stage::list_over(|library| library.playlist_create = Some(Err(busy()))).await;
     stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
@@ -561,6 +576,22 @@ async fn saving_renames_the_playlist(_cx: &mut TestAppContext) {
     stage.confirm(playlist_command("Save"));
     assert_eq!(stage.calls("edit"), ["playlist-1, Renamed, Household"]);
     assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn escape_closes_the_sheet_a_menu_opened_while_save_runs(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+    stage.type_words("Renamed");
+    stage.window.app.host.line.hold("edit");
+    stage.confirm(playlist_command("Save"));
+    stage.window.input("Press Escape", |window| window.visual.simulate_keystrokes("escape"));
+    assert!(!stage.shows("sheet") && stage.shows("entry-position-1"), "{:?}", stage.words());
+    assert_eq!(stage.calls("edit").len(), 1);
+    stage.window.app.host.line.release("edit");
+    stage.settle();
     stage.finish();
 }
 

@@ -105,11 +105,12 @@ fn open_sheet(
     })
 }
 
-/// A sheet's content: a field and a button that is off.
+/// A sheet's content: a field, a button that is off and a button that a busy sheet turns off.
 struct SheetContent {
     field: Entity<GpuiSearchField>,
     off: FocusHandle,
     close: FocusHandle,
+    busy: bool,
 }
 
 impl Render for SheetContent {
@@ -124,7 +125,7 @@ impl Render for SheetContent {
             .flex_col()
             .child(self.field.clone())
             .child(button(Control::new("off", "Off", &self.off).enabled(false)))
-            .child(button(Control::new("close", "Close", &self.close)))
+            .child(button(Control::new("close", "Close", &self.close).enabled(!self.busy)))
     }
 }
 
@@ -151,11 +152,18 @@ fn search_field(window: &mut Window, cx: &mut App) -> Entity<GpuiSearchField> {
 }
 
 fn sheet_content(window: &mut Window, cx: &mut App) -> (AnyView, FocusHandle) {
-    let field = search_field(window, cx);
-    let content =
-        cx.new(|cx| SheetContent { field, off: cx.focus_handle(), close: cx.focus_handle() });
-    let close = content.read(cx).close.clone().tab_stop(true);
+    let (content, close) = sheet_view(window, cx);
     (content.into(), close)
+}
+
+fn sheet_view(window: &mut Window, cx: &mut App) -> (Entity<SheetContent>, FocusHandle) {
+    let field = search_field(window, cx);
+    let content = cx.new(|cx| {
+        let (off, close) = (cx.focus_handle(), cx.focus_handle());
+        SheetContent { field, off, close, busy: false }
+    });
+    let close = content.read(cx).close.clone().tab_stop(true);
+    (content, close)
 }
 
 #[gpui::test]
@@ -263,6 +271,34 @@ async fn withdrawing_all_leaves_a_failures_alert(_cx: &mut TestAppContext) {
     stage.keys("enter");
     assert!(!stage.is_open(failure));
     assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_closing_alert_leaves_the_keys_in_a_sheet_whose_button_is_off(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let held = Rc::new(std::cell::RefCell::new(None));
+    let view = held.clone();
+    let sheet = open_sheet(&mut stage, move |window, cx| {
+        let (content, close) = sheet_view(window, cx);
+        *view.borrow_mut() = Some(content.clone());
+        (content.into(), close)
+    });
+    let content = held.borrow().clone().expect("the sheet has its content");
+    // The button with the keys turns off as the alert opens over it.
+    let request = alert_request(&stage, "Remove Home music?", false);
+    stage.update(|stage, window, cx| {
+        content.update(cx, |content, cx| {
+            content.busy = true;
+            cx.notify();
+        });
+        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
+    });
+    stage.input("Cancel the alert", |window| window.shortcut("escape"));
+    stage.input("Cancel the sheet", |window| window.shortcut("escape"));
+    assert_eq!(stage.answers(), ["cancel", "closed the sheet"]);
+    assert!(!stage.is_open(sheet));
+    assert!(stage.layers.component.input.visual.debug_bounds("open-sheet").is_none());
     stage.finish();
 }
 

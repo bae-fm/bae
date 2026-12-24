@@ -135,17 +135,6 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         list.set_scroll_handler(move |_, _, cx| {
             drop(scrolled.update(cx, |table, cx| table.scrolled(cx)));
         });
-        // The row that has the keys can stop being drawn, as when it scrolls away or leaves the
-        // list. The table then takes the keys from it.
-        cx.on_focus_lost(window, |table, window, cx| {
-            let from_table = window
-                .focus_lost_restore_target(cx)
-                .is_some_and(|under| table.focus.contains(&under, window));
-            if from_table {
-                window.focus(&table.focus, cx);
-            }
-        })
-        .detach();
         let place = slot.read(cx).place().clone();
         let mut table = Self {
             environment,

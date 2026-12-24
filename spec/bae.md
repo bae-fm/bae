@@ -338,7 +338,9 @@ pointer and accessibility actions on the covered controls. Return invokes the
 sheet's safe default when that action is enabled. Escape dismisses the top
 menu or sheet. When it closes, bae returns focus to the control that opened it.
 If that control is gone, focus moves to the next control, or to the scope
-underneath when no next control is left.
+underneath when no next control is left. On Windows and Linux, when the focused
+control of an open sheet or alert turns off, the sheet or alert keeps the
+keyboard, so that Tab, Return and Escape go on working.
 
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click

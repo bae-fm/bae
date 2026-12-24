@@ -469,9 +469,6 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             .detach();
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
-            // A screen that replaces another can take the focused control with it, and keys
-            // reach the window's commands only while something in the window has the focus.
-            cx.on_focus_lost(window, |view, window, cx| window.focus(&view.focus, cx)).detach();
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
             let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
             let wake_root = cx.weak_entity();

@@ -147,21 +147,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         picker: Entity<CoverPickerState>,
         actions: CoverActions,
         list: ListState,
-        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&covers, |_, _, cx| cx.notify()).detach();
-        // The control with the keyboard can stop being drawn, as when a failure's notice goes
-        // or the release leaves the library. The gallery then takes the keyboard from it.
-        cx.on_focus_lost(window, |gallery, window, cx| {
-            let from_gallery = window
-                .focus_lost_restore_target(cx)
-                .is_some_and(|under| gallery.focus.contains(&under, window));
-            if from_gallery {
-                window.focus(&gallery.focus, cx);
-            }
-        })
-        .detach();
         cx.observe(&picker, |_, _, cx| cx.notify()).detach();
         if let Some(held) = actions.find_release.as_ref().and_then(|find| find.held.as_ref()) {
             cx.observe(held, |_, _, cx| cx.notify()).detach();

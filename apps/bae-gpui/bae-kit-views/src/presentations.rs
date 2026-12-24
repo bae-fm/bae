@@ -243,8 +243,8 @@ pub struct Presentations {
     bundled_fonts: bool,
     open: Vec<Presented>,
     next: u64,
-    /// Where focus goes if the control it returned to leaves the window.
-    fallback: Option<FocusHandle>,
+    /// The control the keys last went back to, and where they go if it leaves the window.
+    fallback: Option<(FocusHandle, FocusHandle)>,
     _window: [Subscription; 4],
 }
 
@@ -265,9 +265,16 @@ impl Presentations {
             }
         });
         let bounds = cx.observe_window_bounds(window, Self::dismiss_transient);
+        // The control with the keys can stop taking them, as when it leaves the window or turns
+        // off, and keys reach a window, a sheet or an alert only while something in it has them.
         let lost = cx.on_focus_lost(window, |stack, window, cx| {
-            if let Some(fallback) = stack.fallback.take() {
-                stack.focus_survivor([Some(fallback)], window, cx);
+            let lost = window.focused(cx);
+            match stack.fallback.take().filter(|(returned, _)| lost.as_ref() == Some(returned)) {
+                Some((_, then)) => stack.focus_survivor([Some(then)], window, cx),
+                None => {
+                    let under = window.focus_lost_restore_target(cx);
+                    window.focus(under.as_ref().unwrap_or(&stack.root), cx);
+                }
             }
         });
         // What is open ends with its window. A sheet's face holds its view, which may hold this
@@ -525,7 +532,7 @@ impl Presentations {
                 }
             }
             None => {
-                self.fallback = peer.clone();
+                self.fallback = invoker.clone().zip(peer.clone());
                 self.focus_survivor([invoker, peer], window, cx);
             }
         }
@@ -536,16 +543,27 @@ impl Presentations {
         cx.notify();
     }
 
+    /// Give the keys to the first of `candidates` that is still in the top entry, or in the
+    /// window when nothing is open over it, and else to the top entry.
     fn focus_survivor<const N: usize>(
         &self,
         candidates: [Option<FocusHandle>; N],
         window: &mut Window,
         cx: &mut App,
     ) {
+        let top = self.open.last();
+        let within = top.map_or(&self.root, |presented| &presented.scope);
         let survivor = candidates.into_iter().flatten().find(|handle| {
-            self.root.contains(handle, window) && !focus::is_leaving(handle, window, cx)
+            within.contains(handle, window) && !focus::is_leaving(handle, window, cx)
         });
-        let under = self.open.last().map_or(&self.root, |presented| &presented.keys);
+        // A control that is off takes no keys, so its entry's layer does.
+        let under = top.map_or(&self.root, |presented| {
+            if presented.scope.contains(&presented.keys, window) {
+                &presented.keys
+            } else {
+                &presented.scope
+            }
+        });
         window.focus(survivor.as_ref().unwrap_or(under), cx);
     }
 
