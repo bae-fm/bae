@@ -26,14 +26,16 @@ pub struct ActivityProblems {
 }
 
 impl ActivityProblems {
+    /// List the problems there are now, and say whether they are others than before.
     pub fn update(
         &mut self,
         app: &[AppProblem],
         indicator: Option<&BridgeSyncIndicator>,
         status_error: Option<&BridgeError>,
         subsonic: Option<&BridgeSubsonicStatus>,
-    ) {
+    ) -> bool {
         use ActivityProblemId::*;
+        let before = std::mem::take(&mut self.listed);
         self.listed = app.iter().map(|problem| problem.id).collect();
         if status_error.is_some_and(has_diagnostic) {
             self.listed.push(SyncStatusUnread);
@@ -45,6 +47,7 @@ impl ActivityProblems {
             self.listed.push(SubsonicNotRunning);
         }
         self.dismissed.retain(|id| self.listed.contains(id));
+        self.listed != before
     }
 
     pub fn listed(&self) -> &[ActivityProblemId] {

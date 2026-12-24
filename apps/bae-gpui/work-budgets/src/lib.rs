@@ -117,6 +117,12 @@ pub fn activity_bar_glide_at_120_hz() -> WorkBudget {
         .allow_draws(GLIDE_AT_120_HZ_DRAWS, "A quarter-second glide includes its endpoints")
 }
 
+/// One value core pushes while the Activity button or its panel shows.
+#[cfg(debug_assertions)]
+pub fn activity_push(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "One draw shows the value")
+}
+
 /// A press on a control, a track's row or a menu line of the album page: GPUI draws the press and
 /// the release, then each answer the window shows once.
 #[cfg(debug_assertions)]

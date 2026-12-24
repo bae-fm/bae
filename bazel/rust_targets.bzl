@@ -115,6 +115,7 @@ RUST_TARGETS = {
     },
     "apps/bae-gpui/app-host": {
         "apps/bae-gpui/app-host/src/lib.rs": False,
+        "apps/bae-gpui/app-host/tests/activity/main.rs": True,
         "apps/bae-gpui/app-host/tests/album_page/main.rs": True,
         "apps/bae-gpui/app-host/tests/app/main.rs": True,
         "apps/bae-gpui/app-host/tests/bae_app_tests/main.rs": True,

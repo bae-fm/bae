@@ -1,0 +1,189 @@
+//! The title bar's Activity button.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone,
+    text,
+    theme::{GpuiThemeColor, GpuiThemeIcon, ThemeRadius, ThemeSize, ThemeSpace},
+};
+use bae_gpui_bae_kit_services::ActivityProblems;
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, symbol, Control},
+    view_work_counter::ViewWorkCounter,
+    AnchorBounds, GpuiSpinner, PopoverPlacement, PopoverRequest, PresentationId, StatusGlyph,
+    WindowAction,
+};
+use bae_gpui_storage_manager::QueuePauses;
+use gpui::{
+    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, Role, StatefulInteractiveElement, Styled, Window,
+};
+
+use crate::activity::{activity_problems, ActivityParts, GpuiActivity};
+
+/// The panel's width inside its popover, whose padding makes the face 360 wide.
+const PANEL_WIDTH: Pixels = px(332.);
+const SPINNER: Pixels = px(14.);
+
+/// A spinner while bytes move, a pause symbol while a queue is held and nothing moves, a warning
+/// symbol while a problem the person hasn't dismissed is listed, and no button otherwise. A press
+/// opens the Activity panel under it.
+pub struct GpuiActivityButton {
+    parts: ActivityParts,
+    pauses: QueuePauses,
+    problems: Entity<ActivityProblems>,
+    focus: FocusHandle,
+    anchor: AnchorBounds,
+    /// The popover this button opened last.
+    presented: Option<PresentationId>,
+}
+
+/// What the button shows.
+#[derive(Clone, Copy)]
+struct Glyphs {
+    moving: bool,
+    held: bool,
+    attention: bool,
+}
+
+impl GpuiActivityButton {
+    pub fn new(
+        parts: ActivityParts,
+        pauses: QueuePauses,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let problems = activity_problems(&parts, cx);
+        cx.observe_in(parts.activity.indicator(), window, |button, _, window, cx| {
+            button.changed(window, cx)
+        })
+        .detach();
+        cx.observe_in(&problems, window, |button, _, window, cx| button.changed(window, cx))
+            .detach();
+        cx.observe(&parts.look.strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&parts.look.theme, |_, _, cx| cx.notify()).detach();
+        cx.on_release_in(window, Self::close).detach();
+        Self {
+            parts,
+            pauses,
+            problems,
+            focus: cx.focus_handle(),
+            anchor: AnchorBounds::default(),
+            presented: None,
+        }
+    }
+
+    /// What the button shows, or `None` when there is no button.
+    fn glyphs(&self, cx: &App) -> Option<Glyphs> {
+        let indicator = self.parts.activity.indicator().read(cx).as_ref();
+        let glyphs = Glyphs {
+            moving: indicator.is_some_and(|indicator| indicator.moving),
+            held: indicator.is_some_and(|indicator| indicator.held),
+            attention: self.problems.read(cx).needs_attention(),
+        };
+        (glyphs.moving || glyphs.held || glyphs.attention).then_some(glyphs)
+    }
+
+    /// A button that goes takes its panel with it.
+    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.glyphs(cx).is_none() {
+            self.close(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn close(&mut self, window: &mut Window, cx: &mut App) {
+        if let Some(presented) = self.presented.take() {
+            self.parts.stack.update(cx, |stack, cx| stack.withdraw(presented, window, cx));
+        }
+    }
+
+    fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let button = cx.weak_entity();
+        let close: WindowAction = Rc::new(move |window, cx| {
+            // A released button has closed its panel.
+            drop(button.update(cx, |button, cx| button.close(window, cx)));
+        });
+        let panel = cx.new(|cx| {
+            let (parts, pauses) = (self.parts.clone(), self.pauses.clone());
+            GpuiActivity::new(parts, pauses, self.problems.clone(), close, cx)
+        });
+        let request = PopoverRequest {
+            anchor: self.anchor.get(),
+            placement: PopoverPlacement::Trailing,
+            width: PANEL_WIDTH,
+            flush: false,
+            focus: panel.read(cx).focus(),
+            content: panel.into(),
+        };
+        self.presented =
+            self.parts.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx));
+    }
+
+    fn content(&self, glyphs: Glyphs, cx: &mut Context<Self>) -> AnyElement {
+        let theme = self.parts.look.theme.read(cx).theme();
+        let strings = self.parts.look.strings.read(cx);
+        let title = text!(strings, Core, "core.activity.title").into_owned();
+        let control = Control::new("activity-button", title, &self.focus);
+        let warning = glyphs
+            .attention
+            .then(|| {
+                StatusGlyph {
+                    tone: StatusTone::Warning,
+                    icon: GpuiThemeIcon::LARGE,
+                    muted: false,
+                    label: None,
+                }
+                .element(theme, cx)
+            })
+            .flatten();
+        let view = div()
+            .h(ThemeSize::HIT_TARGET)
+            .min_w(ThemeSize::HIT_TARGET)
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(ThemeSpace::INLINE)
+            .rounded(ThemeRadius::CONTROL)
+            .children(glyphs.moving.then(|| GpuiSpinner::unread(theme).sized(SPINNER)))
+            .children(glyphs.held.then(|| {
+                symbol(
+                    "pause.svg",
+                    GpuiThemeIcon::LARGE.symbol_size(),
+                    theme.color(GpuiThemeColor::TEXT_SECONDARY),
+                )
+            }))
+            .children(warning);
+        let view = control
+            .element(view, Role::Button, theme)
+            .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
+            .active(|style| style.bg(theme.color(GpuiThemeColor::PRESSED)))
+            .tooltip(help_tip(control.label.clone(), theme));
+        let button = cx.weak_entity();
+        control.pressed_button(
+            view,
+            false,
+            move |window, cx| {
+                // A removed button opens nothing.
+                drop(button.update(cx, |button, cx| button.open(window, cx)));
+            },
+            cx,
+        )
+    }
+}
+
+impl Render for GpuiActivityButton {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        match self.glyphs(cx) {
+            Some(glyphs) => div()
+                .relative()
+                .flex()
+                .child(self.content(glyphs, cx))
+                .child(self.anchor.record())
+                .into_any_element(),
+            None => gpui::Empty.into_any_element(),
+        }
+    }
+}

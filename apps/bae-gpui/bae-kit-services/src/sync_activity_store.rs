@@ -82,6 +82,11 @@ impl SyncActivityStore {
         self.failures.read(cx).values().next()
     }
 
+    /// The reads that failed and have not been read again, for a view to observe.
+    pub fn failures(&self) -> &Entity<BTreeMap<SyncActivityRead, BridgeError>> {
+        &self.failures
+    }
+
     /// The share of a transfer line's batch bytes done, which the stream hands the view that draws
     /// its bar.
     pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {

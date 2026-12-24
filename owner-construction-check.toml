@@ -923,6 +923,9 @@ non_owner_types = [
     # What each row of GPUI's import list is drawn with: the window's entities
     # and stores. Each clone shares them, and none ends one.
     "bae_gpui_import_window::import_list_row_environment::ImportListRowEnvironment",
+    # What the Activity button and its panel are started with: the open library's stores, and
+    # the window's entities and actions. Each clone shares them, and none ends one.
+    "bae_gpui::activity::ActivityParts",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -1068,6 +1071,11 @@ task_types = [
     "bae_gpui_storage_manager::queue_pause_button::QueuePauseButton",
     "bae_gpui_storage_manager::storage_footer::GpuiStorageFooter",
     "bae_gpui_storage_manager::transfer_queue_rate::GpuiTransferQueueRate",
+    # The title bar's Activity button, the panel it opens and the panel's lines are built over
+    # the open library's stores and writes for as long as they show.
+    "bae_gpui::activity_button::GpuiActivityButton",
+    "bae_gpui::activity::GpuiActivity",
+    "bae_gpui::transfer_line::GpuiTransferLine",
     # The Storage Manager window shows the open library for as long as it is open, with its
     # content and table.
     "bae_gpui_storage_manager::storage_window::GpuiStorageWindow",

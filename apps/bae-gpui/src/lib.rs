@@ -1,5 +1,7 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
+mod activity;
+mod activity_button;
 mod app_screen;
 mod app_service;
 mod application_services;
@@ -24,6 +26,7 @@ mod restore_choice;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod session_unlock;
 mod startup_failure;
+mod transfer_line;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod updates;
 mod window_frame;
@@ -31,6 +34,8 @@ mod window_titles;
 #[cfg(windows)]
 mod windows_handle;
 
+pub use activity::{activity_problems, ActivityParts, GpuiActivity};
+pub use activity_button::GpuiActivityButton;
 pub use application_services::ApplicationServices;
 pub use bae_gpui_settings_window::BuildStamp;
 pub use launch_notice::show_launch_error;
@@ -43,6 +48,7 @@ pub use main_window_layout::{GpuiMainWindowLayout, MainWindowLayoutState, MainWi
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
+pub use transfer_line::{GpuiTransferLine, TransferLineKind};
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
 };

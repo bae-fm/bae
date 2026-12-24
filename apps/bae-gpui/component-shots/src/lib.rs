@@ -5,6 +5,10 @@ mod gallery_pictures;
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_activity;
+#[cfg(target_os = "linux")]
+mod gpui_activity_button;
+#[cfg(target_os = "linux")]
 mod gpui_album_artist_field;
 #[cfg(target_os = "linux")]
 mod gpui_album_header;
@@ -323,6 +327,8 @@ mod gpui_track_lead;
 #[cfg(target_os = "linux")]
 mod gpui_track_row;
 #[cfg(target_os = "linux")]
+mod gpui_transfer_line;
+#[cfg(target_os = "linux")]
 mod gpui_transfer_queue_rate;
 #[cfg(target_os = "linux")]
 mod gpui_transfer_readout;
@@ -412,6 +418,9 @@ mod scenes {
             &super::gpui_storage_window::SCENES,
             &super::gpui_table::SCENES,
             &super::gpui_transfer_queue_rate::SCENES,
+            &super::gpui_activity::SCENES,
+            &super::gpui_activity_button::SCENES,
+            &super::gpui_transfer_line::SCENES,
             &super::gpui_window::SCENES,
             &super::gpui_welcome_actions::SCENES,
             &super::gpui_welcome_home::SCENES,

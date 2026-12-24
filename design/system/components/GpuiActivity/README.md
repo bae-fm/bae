@@ -6,6 +6,4 @@ The panel calls a move to the local device “Moving to This computer”.
 
 See `MacActivity` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiActivity` (`apps/bae-gpui/src/activity.rs`).

@@ -6,6 +6,4 @@ The preview keeps the Mac row name “Moving to This Mac” for comparison. The 
 
 See `MacTransferLine` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiTransferLine` (`apps/bae-gpui/src/transfer_line.rs`), with `QueuePauseButton` (`apps/bae-gpui/storage-manager/src/queue_pause_button.rs`).

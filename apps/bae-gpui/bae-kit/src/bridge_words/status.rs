@@ -10,7 +10,8 @@ use bae_bridge_playlists::BridgeSharing;
 use bae_bridge_settings::{
     bridge_provider_sign_out_key, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState,
     BridgeDeviceStop, BridgeInvite, BridgeInviteProgress, BridgeInviteShown, BridgeJoinRequest,
-    BridgeMemberAccess, BridgeMemberRole, BridgeOperationRejection, BridgeProviderSignOut,
+    BridgeMemberAccess, BridgeMemberRole, BridgeNotRunningTone, BridgeOperationRejection,
+    BridgeProviderSignOut,
 };
 use bae_bridge_shared::{
     bridge_cloud_provider_label_key, BridgeCloudProvider, BridgeCountdown, BridgeFolderLabel,
@@ -29,6 +30,15 @@ pub enum StatusTone {
     Success,
     Warning,
     Danger,
+}
+
+impl From<BridgeNotRunningTone> for StatusTone {
+    fn from(tone: BridgeNotRunningTone) -> Self {
+        match tone {
+            BridgeNotRunningTone::Warning => Self::Warning,
+            BridgeNotRunningTone::Danger => Self::Danger,
+        }
+    }
 }
 
 pub trait StatusWords {

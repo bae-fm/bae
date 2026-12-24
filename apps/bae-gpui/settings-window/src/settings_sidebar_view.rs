@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::GpuiWindowTheme,
-    BridgeNotRunningTone, BridgeSubsonicStatus,
+    BridgeSubsonicStatus,
 };
 use bae_gpui_bae_kit_services::{AppService, LibrarySessionHandle, SyncStatusStore};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore};
@@ -101,10 +101,7 @@ impl SettingsSidebarView {
                     page: SettingsPage::Subsonic,
                     label: words.clone().into(),
                     spoken: words.into(),
-                    tone: match tone {
-                        BridgeNotRunningTone::Warning => StatusTone::Warning,
-                        BridgeNotRunningTone::Danger => StatusTone::Danger,
-                    },
+                    tone: StatusTone::from(*tone),
                 })
             }
             BridgeSubsonicStatus::Off | BridgeSubsonicStatus::Running { .. } => None,

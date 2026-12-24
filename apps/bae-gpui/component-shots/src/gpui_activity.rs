@@ -1,0 +1,157 @@
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui::{activity_problems, ActivityParts, GpuiActivity};
+use bae_gpui_bae_kit::{
+    BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider, BridgeDownloadQueueActivity,
+    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeQueueWait,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
+    RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{LaunchProblems, SyncActivityRead, SyncActivityStore};
+use bae_gpui_bae_kit_store::LatestFeed;
+use bae_gpui_services::{
+    network_names::NetworkNames, settings_navigation::SettingsNavigation,
+    subsonic_store::SubsonicStore,
+};
+use bae_gpui_shots_harness::Scene;
+use gpui::{AnyElement, App, AppContext, Entity, IntoElement, Task, Window};
+
+use crate::{
+    gpui_presentations::stack,
+    gpui_transfer_queue_rate::{look, pauses, Answered},
+    scenes::{component, preview, ComponentDraw},
+};
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+    component("gpui.component.activity.up-to-date", |window, cx| {
+        draw(|_, _| {}, UPLOADS_SHARE, window, cx)
+    }),
+    component("gpui.component.activity.transfers", |window, cx| draw(transfers, 0.43, window, cx)),
+    component("gpui.component.activity.queues-held", |window, cx| {
+        draw(queues_held, UPLOADS_SHARE, window, cx)
+    }),
+    component("gpui.component.activity.status-unknown", |window, cx| {
+        draw(status_unknown, UPLOADS_SHARE, window, cx)
+    }),
+    component("gpui.component.activity.sync-needs-you", |window, cx| {
+        draw(sync_needs_you, UPLOADS_SHARE, window, cx)
+    }),
+];
+
+/// The share the board's component gives uploads where a row of the preview gives none.
+const UPLOADS_SHARE: f64 = 0.4;
+
+/// Writes the values a row of the preview shows into the activity store.
+pub(super) type Show = fn(&SyncActivityStore, &mut App);
+
+/// An activity store that reads what `show` writes, with the feed that fills its bars.
+pub(super) struct Shown {
+    pub(super) activity: SyncActivityStore,
+    _bars: LatestFeed<f64>,
+}
+
+impl Shown {
+    /// `show`'s values, with each of `shares` in its line's bar.
+    pub(super) fn new(show: Show, shares: &[(BridgeActivityLine, f64)], cx: &mut App) -> Self {
+        let activity = SyncActivityStore::new(cx);
+        show(&activity, cx);
+        let changes = shares
+            .iter()
+            .map(|&(line, fraction)| BridgeFastValueChange {
+                key: number(line).into(),
+                value: Some(BridgeFastValue::ActivityBar {
+                    bar: BridgeActivityBar::Share { fraction },
+                }),
+            })
+            .collect();
+        let bars = activity.feed_bars(
+            Answered::new(changes),
+            Arc::new(RecordingBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        );
+        Self { activity, _bars: bars }
+    }
+
+    /// The parts the Activity button and panel take, over this store.
+    pub(super) fn parts(&self, window: &mut Window, cx: &mut App) -> ActivityParts {
+        ActivityParts {
+            activity: self.activity.clone(),
+            subsonic: cx.new(|_| SubsonicStore::default()),
+            launch: LaunchProblems::default(),
+            library_load: None,
+            read_names: Rc::new(|_, _| Task::ready(NetworkNames::default())),
+            stack: stack(window, cx),
+            navigation: cx.new(|_| SettingsNavigation::default()),
+            open_settings: Rc::new(|_, _| {}),
+            open_storage_manager: Rc::new(|_, _| {}),
+            look: look(cx),
+        }
+    }
+}
+
+/// The number of a line's bar, as the stream keys it.
+fn number(line: BridgeActivityLine) -> &'static [u8] {
+    match line {
+        BridgeActivityLine::Uploads => b"0",
+        BridgeActivityLine::Pins => b"1",
+        BridgeActivityLine::MovingToThisDevice => b"2",
+    }
+}
+
+pub(super) fn batch(done: u32, total: u32) -> BridgeTransferBatch {
+    BridgeTransferBatch { done, total }
+}
+
+fn transfers(activity: &SyncActivityStore, cx: &mut App) {
+    activity.apply_syncing(true, cx);
+    activity.apply_uploads(Some(BridgeUploadQueueActivity { batch: batch(1, 2), wait: None }), cx);
+    let pins = BridgeDownloadQueueActivity { batch: batch(1, 3), wait: None, paused: false };
+    activity.apply_pins(Some(pins), cx);
+    let moving = BridgeDownloadQueueActivity { batch: batch(0, 1), wait: None, paused: false };
+    activity.apply_moving_to_this_device(Some(moving), cx);
+}
+
+fn queues_held(activity: &SyncActivityStore, cx: &mut App) {
+    let wait = Some(BridgeUploadQueueWait::Metered);
+    activity.apply_uploads(Some(BridgeUploadQueueActivity { batch: batch(1, 2), wait }), cx);
+    let held = |batch| BridgeDownloadQueueActivity {
+        batch,
+        wait: Some(BridgeQueueWait::Paused),
+        paused: true,
+    };
+    activity.apply_pins(Some(held(batch(1, 3))), cx);
+    activity.apply_moving_to_this_device(Some(held(batch(0, 1))), cx);
+}
+
+fn status_unknown(activity: &SyncActivityStore, cx: &mut App) {
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
+    activity.fail(error, SyncActivityRead::Indicator, cx);
+}
+
+fn sync_needs_you(activity: &SyncActivityStore, cx: &mut App) {
+    let category = BridgeErrorCategory::SignedOut { provider: BridgeCloudProvider::Dropbox };
+    let failure = Some(BridgeError::diagnostic(category, "the token was revoked"));
+    activity.apply_indicator(BridgeSyncIndicator { moving: false, held: false, failure }, cx);
+    activity.apply_syncing(true, cx);
+}
+
+fn draw(show: Show, uploads_share: f64, window: &mut Window, cx: &mut App) -> AnyElement {
+    let shown: Entity<(Shown, Entity<GpuiActivity>)> =
+        window.use_keyed_state("activity", cx, |window, cx| {
+            let shares = [
+                (BridgeActivityLine::Uploads, uploads_share),
+                (BridgeActivityLine::Pins, 0.3),
+                (BridgeActivityLine::MovingToThisDevice, 0.2),
+            ];
+            let shown = Shown::new(show, &shares, cx);
+            let parts = shown.parts(window, cx);
+            let problems = activity_problems(&parts, cx);
+            let pauses = pauses(cx);
+            let panel =
+                cx.new(|cx| GpuiActivity::new(parts, pauses, problems, Rc::new(|_, _| {}), cx));
+            (shown, panel)
+        });
+    let panel = shown.read(cx).1.clone();
+    preview(panel).into_any_element()
+}

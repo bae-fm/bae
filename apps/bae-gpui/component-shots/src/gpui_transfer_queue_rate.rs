@@ -88,10 +88,16 @@ pub(super) fn pauses(cx: &mut App) -> QueuePauses {
 }
 
 /// A stream that answers once with `changes`.
-struct Answered(Mutex<Vec<BridgeTransfersFastValueChange>>);
+pub(super) struct Answered<C>(Mutex<Vec<C>>);
 
-impl FastStream for Answered {
-    type Change = BridgeTransfersFastValueChange;
+impl<C> Answered<C> {
+    pub(super) fn new(changes: Vec<C>) -> Arc<Self> {
+        Arc::new(Self(Mutex::new(changes)))
+    }
+}
+
+impl<C: Send + 'static> FastStream for Answered<C> {
+    type Change = C;
 
     async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
         let changes = std::mem::take(&mut *self.0.lock().expect("no reader panicked"));
@@ -104,10 +110,13 @@ impl FastStream for Answered {
     fn cancel(&self) {}
 }
 
-fn answered(key: &str, value: BridgeTransfersFastValue) -> Arc<Answered> {
+fn answered(
+    key: &str,
+    value: BridgeTransfersFastValue,
+) -> Arc<Answered<BridgeTransfersFastValueChange>> {
     let change =
         BridgeTransfersFastValueChange { key: key.as_bytes().to_vec(), value: Some(value) };
-    Arc::new(Answered(Mutex::new(vec![change])))
+    Answered::new(vec![change])
 }
 
 /// The queues' stores with the boards' rates and percent, and the feeds that fill them.
@@ -136,7 +145,7 @@ impl Streams {
                 transfer: BridgeUploadTransfer { bar: None, throughput_bps: 6_400_000 },
             },
         );
-        let nothing = Arc::new(Answered(Mutex::default()));
+        let nothing = Answered::new(Vec::new());
         let sent =
             stores.outbox.read(cx).feed_transfers(nothing, total, reporter.clone(), failed, cx);
         let progress = BridgeDownloadTransferProgress {
