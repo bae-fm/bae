@@ -5,7 +5,7 @@ use bae_bridge::{
 };
 use bae_gpui_bae_kit::{BridgeMembersView, MembersViewSubscription};
 use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
-use gpui::{block_on, AppContext, TestAppContext};
+use gpui::{block_on, AppContext, FutureExt, TestAppContext};
 use std::future::{poll_fn, Future};
 use std::sync::Mutex;
 use std::task::Poll;
@@ -21,17 +21,12 @@ const WAIT_LIMIT: Duration = Duration::from_secs(10);
 /// [`WAIT_LIMIT`].
 #[track_caller]
 fn wait_for<F: Future>(cx: &TestAppContext, step: &str, future: F) -> F::Output {
-    let mut future = std::pin::pin!(future);
     // The dispatcher's clock advances with real time while a test parks, so a
     // timer on it ends a wait that nothing else wakes.
-    let mut limit = std::pin::pin!(cx.executor().timer(WAIT_LIMIT));
-    let output = cx.foreground_executor().block_test(poll_fn(|context| {
-        if let Poll::Ready(output) = future.as_mut().poll(context) {
-            return Poll::Ready(Some(output));
-        }
-        limit.as_mut().poll(context).map(|()| None)
-    }));
-    let Some(output) = output else { panic!("{step} did not come within {WAIT_LIMIT:?}") };
+    let limited = future.with_timeout(WAIT_LIMIT, &cx.executor());
+    let Ok(output) = cx.foreground_executor().block_test(limited) else {
+        panic!("{step} did not come within {WAIT_LIMIT:?}")
+    };
     output
 }
 
