@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "StorageManagerAppTests",
     srcs = [
         "StorageManagerActionTests.swift",
+        "StorageManagerActionTests+UploadQueue.swift",
         "StorageManagerFixture.swift",
         "StorageManagerLayoutTests.swift",
         "StorageManagerListTests.swift",
