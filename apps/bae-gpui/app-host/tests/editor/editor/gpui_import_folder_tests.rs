@@ -439,8 +439,7 @@ fn pane_failure_of_the_tags() -> BridgePaneFailure {
 fn times_stated(stage: &mut FolderStage) -> usize {
     let line =
         pane_failure_of_the_tags().line(&strings_in("en-US")).expect("the failure is worded");
-    let painted = stage.window.input.painted_words().into_iter();
-    painted.filter(|painted| painted.replace('\u{a0}', " ") == line).count()
+    stage.window.times_painted(&line)
 }
 
 #[gpui::test]

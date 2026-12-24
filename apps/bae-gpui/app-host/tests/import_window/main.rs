@@ -2,4 +2,4 @@
 
 mod import_window;
 
-use bae_gpui_app_host::{import_fixtures, stage, test_strings};
+use bae_gpui_app_host::{component_window, import_fixtures, stage, test_strings};

@@ -5,10 +5,14 @@ use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     theme::{AccentChoice, GpuiTheme, SurfaceTone},
 };
+use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Context, Entity, Render, Window, WindowAppearance, WindowHandle};
+use gpui::{
+    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Subscription, Window, WindowAppearance, WindowHandle,
+};
 
 use crate::FakeApp;
 
@@ -25,6 +29,24 @@ pub fn takes_clicks(node: &serde_json::Value) -> bool {
     node["aria"]["on_action"]
         .as_array()
         .is_some_and(|actions| actions.iter().any(|action| action == "Click"))
+}
+
+/// The root of a window of one pane under the window's presentations.
+pub struct PaneHost<Pane> {
+    pub pane: Entity<Pane>,
+    pub stack: Entity<Presentations>,
+    pub root: FocusHandle,
+    /// What the pane's services follow while the window lives.
+    pub following: Vec<Subscription>,
+}
+
+impl<Pane: Render> Render for PaneHost<Pane> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let content =
+            div().size_full().relative().child(self.pane.clone()).child(self.stack.clone());
+        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
+    }
 }
 
 /// An 800 by 600 window of one view, active and settled, on an empty device.
@@ -99,9 +121,14 @@ impl<View: Render> ComponentWindow<View> {
 
     /// Whether `words` are painted anywhere in the window.
     pub fn paints(&mut self, words: &str) -> bool {
+        self.times_painted(words) > 0
+    }
+
+    /// How many times `words` are painted in the window.
+    pub fn times_painted(&mut self, words: &str) -> usize {
         let painted = self.input.painted_words().into_iter();
         // A block of text ties its last words together with a space that does not break.
-        painted.map(|painted| painted.replace('\u{a0}', " ")).any(|painted| painted == words)
+        painted.filter(|painted| painted.replace('\u{a0}', " ") == words).count()
     }
 
     /// The arguments of each call `name` that the view's core received.

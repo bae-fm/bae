@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::{
     fake_config, FakeBridgeHost, FakeCandidateSearch, FakeImages, FakeImportCandidateQueries,
     FakeImporter, OwedAnswers, RecordedCall,
@@ -28,34 +28,20 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use bae_gpui_work_budgets::pressing_answer;
-use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
-};
+use gpui::{AppContext, Entity};
 
 use super::{bare_run, KEY, SELECT};
 use crate::{
-    component_window::ComponentWindow, import_fixtures::candidate_head, stage::theme,
-    test_strings::english, FakeApp,
+    component_window::{ComponentWindow, PaneHost},
+    import_fixtures::candidate_head,
+    stage::theme,
+    test_strings::english,
+    FakeApp,
 };
 
 type Browser = ImportOnlineMetadataBrowser<FakeImporter, FakeImages>;
 
-pub(super) struct Host {
-    browser: Entity<Browser>,
-    stack: Entity<Presentations>,
-    root: FocusHandle,
-    _following: [Subscription; 2],
-}
-
-impl Render for Host {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.browser.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
+pub(super) type Host = PaneHost<Browser>;
 
 pub(super) struct BrowserStage {
     pub(super) window: ComponentWindow<Host>,
@@ -157,7 +143,7 @@ impl BrowserStage {
                 )
             });
             *made.borrow_mut() = Some((selection, picks));
-            Host { browser, stack, root, _following: following }
+            PaneHost { pane: browser, stack, root, following: following.into() }
         })
         .await;
         let (selection, picks) = parts.borrow_mut().take().expect("the window was built");
@@ -283,9 +269,7 @@ impl BrowserStage {
     }
 
     pub(super) fn times_painted(&mut self, words: &str) -> usize {
-        let painted = self.window.input.painted_words().into_iter();
-        // A block of text ties its last words together with a space that does not break.
-        painted.filter(|painted| painted.replace('\u{a0}', " ") == words).count()
+        self.window.times_painted(words)
     }
 
     /// The line of the failure the folder's row states.

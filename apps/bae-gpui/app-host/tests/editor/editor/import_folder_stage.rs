@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCandidateCards, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateRuntimeSnapshot, BridgeCandidateTracks, BridgeCoverImageSource, BridgeError,
-    BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage, BridgeMetadataPresentation,
-    BridgeSearchCards, BridgeSearchHead, BridgeSearchSources, BridgeShownIdentifyState,
+    BridgeFileVersion, BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage,
+    BridgeMetadataPresentation, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
+    BridgeShownIdentifyState,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -36,12 +37,11 @@ use gpui::{px, size, AppContext, Entity, Task};
 
 use super::{
     host::people_services,
-    pane_host::{picture_of, PaneHost},
     release_editor_stage::album_services,
     release_table_fixtures::{one_side, track_row},
 };
 use crate::{
-    component_window::{dark_theme, ComponentWindow},
+    component_window::{dark_theme, ComponentWindow, PaneHost},
     import_fixtures::{candidate_head, candidate_summary},
     pictures,
     test_strings::strings_in,
@@ -51,6 +51,11 @@ use crate::{
 /// The two folders the tests select between.
 pub(super) const FIRST: &[u8] = b"first";
 pub(super) const SECOND: &[u8] = b"second";
+
+/// The folder's one picture file.
+pub(super) fn picture_of(key: &[u8]) -> BridgeFileVersion {
+    BridgeFileVersion { path: key.to_vec(), size: 1, modified_at_ns: 0 }
+}
 
 pub(super) type Folder = GpuiImportFolder<FakeImporter, FakePreviewAudio, FakePeople, FakeImages>;
 
@@ -280,7 +285,7 @@ impl FolderStage {
             );
             let folder = cx.new(|cx| GpuiImportFolder::new(parts, window, cx));
             *made.borrow_mut() = Some((pane, picks));
-            PaneHost { pane: folder, stack, root, _following: following.into() }
+            PaneHost { pane: folder, stack, root, following: following.into() }
         })
         .await;
         window.input.visual.simulate_resize(size(px(900.), px(1600.)));

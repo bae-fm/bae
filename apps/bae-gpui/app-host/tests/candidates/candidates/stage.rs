@@ -8,44 +8,27 @@ use bae_gpui_bae_kit::{
     BridgeImportListOrder, BridgePendingFilter, BridgePendingFilterEntry, BridgeScanningFolder,
     BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
 };
-use bae_gpui_bae_kit_views::{
-    focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
-};
+use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_import_window::{
     CandidateListMenuActions, CandidateListMenuState, ImportListControls,
     ImportListControlsActions, ImportListControlsState,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Render,
-    Styled, Window,
-};
+use gpui::{AppContext, Context, Entity, Modifiers, Render, Window};
 
-use crate::layer_window::{LayerParts, LayerWindow};
+use crate::{
+    component_window::PaneHost,
+    layer_window::{LayerParts, LayerWindow},
+};
 
 /// What the handlers were asked, in order.
 pub(super) type Log = Rc<RefCell<Vec<String>>>;
 
 type Act<Value> = Box<dyn Fn(Value, &mut Window, &mut gpui::App)>;
 
-pub(super) struct Host<V> {
-    root: FocusHandle,
-    stack: Entity<Presentations>,
-    view: Entity<V>,
-}
-
-impl<V: Render> Render for Host<V> {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.view.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
-
 /// A settled window over one part, which `V` draws.
 pub(super) struct Stage<V: Render> {
-    pub(super) layers: LayerWindow<Host<V>>,
+    pub(super) layers: LayerWindow<PaneHost<V>>,
     pub(super) view: Entity<V>,
     pub(super) log: Log,
 }
@@ -58,11 +41,11 @@ impl<V: Render> Stage<V> {
         let seen = log.clone();
         let layers = LayerWindow::open("en-US", move |parts, window, cx| {
             let view = build(&parts, seen, window, cx);
-            Host { root: parts.root, stack: parts.stack, view }
+            PaneHost { pane: view, stack: parts.stack, root: parts.root, following: Vec::new() }
         })
         .await;
         let host = layers.view.clone();
-        let view = layers.component.app.cx.update(|cx| host.read(cx).view.clone());
+        let view = layers.component.app.cx.update(|cx| host.read(cx).pane.clone());
         Self { layers, view, log }
     }
 

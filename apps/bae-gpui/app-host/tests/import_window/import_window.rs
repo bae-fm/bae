@@ -22,12 +22,9 @@ use bae_gpui_services::{
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{
-    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    Styled, TestAppContext, Window, WindowHandle,
-};
+use gpui::{px, size, AppContext, Entity, TestAppContext, WindowHandle};
 
-use crate::import_fixtures;
+use crate::{component_window::PaneHost, import_fixtures};
 use crate::{stage::theme, test_strings::english};
 
 const HERE: &[u8] = b"/music/Here";
@@ -35,20 +32,7 @@ const THERE: &[u8] = b"/music/There";
 
 /// A window of the pane for several folders over the fake import list, with the stack its
 /// pop-up opens in.
-struct PaneWindow {
-    pane: Entity<GpuiImportBulk>,
-    stack: Entity<Presentations>,
-    root: FocusHandle,
-}
-
-impl Render for PaneWindow {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().child(self.pane.clone()).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
+type PaneWindow = PaneHost<GpuiImportBulk>;
 
 struct Bulk {
     line: OwedAnswers,
@@ -164,7 +148,7 @@ impl Bulk {
                         cx,
                     )
                 });
-                PaneWindow { pane, stack, root }
+                PaneHost { pane, stack, root, following: Vec::new() }
             }
         });
         let mut window = HarnessWindow::new(handle.into(), cx);

@@ -26,12 +26,11 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, AppContext, Entity, TestAppContext};
 
 use super::{
-    import_folder_stage::{FIRST, SECOND},
-    pane_host::{picture_of, PaneHost},
+    import_folder_stage::{picture_of, FIRST, SECOND},
     release_table_fixtures::{assert_focus_order, named, owned},
 };
 use crate::{
-    component_window::{dark_theme, ComponentWindow},
+    component_window::{dark_theme, ComponentWindow, PaneHost},
     pictures,
     test_strings::strings_in,
     FakeApp,
@@ -164,7 +163,7 @@ impl Stage {
             );
             let pane = cx.new(|cx| GpuiImportFolderSkipped::new(parts, cx));
             *made.borrow_mut() = Some(observation);
-            PaneHost { pane, stack, root, _following: Vec::new() }
+            PaneHost { pane, stack, root, following: Vec::new() }
         })
         .await;
         window.input.visual.simulate_resize(size(px(900.), px(1200.)));
