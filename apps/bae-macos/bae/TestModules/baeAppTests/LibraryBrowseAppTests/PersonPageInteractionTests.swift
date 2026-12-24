@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import LibraryKit
@@ -8,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person works in a person's page, in a window of the test's own over a
@@ -63,6 +65,44 @@ struct PersonPageInteractionTests {
 
             #expect(try run.element(named: "See all", as: .link) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A new name of the person shows over the whole list and on Back")
+    func newNameShowsOverTheWholeList() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try run.pressElement(of: .link) { $0 == "See all" }
+            try await run.settled("the whole list to show") {
+                run.session.seeAll != nil
+            }
+
+            run.handle.fakePeople.publishHead(
+                BridgePersonHead(
+                    personId: FakePeopleState.personId("Artist"),
+                    name: "Renamed Artist",
+                    picture: nil,
+                    alsoKnownAs: nil,
+                    linked: [],
+                    unlinked: [.musicBrainz, .discogs]
+                ),
+                for: FakePeopleState.personId("Artist")
+            )
+            try await run.settled()
+
+            #expect(
+                try run.lists("Renamed Artist"),
+                "the list shows \(run.shownWords())"
+            )
+            #expect(
+                run.buttonNames().contains("Back to Renamed Artist"),
+                "the buttons are \(run.buttonNames())"
+            )
+            try run.pressBack()
+            try await run.settled("the page to show again") {
+                run.session.seeAll == nil
+            }
+            #expect(try run.element(named: "See all", as: .link) != nil)
         }
     }
 

@@ -13,6 +13,9 @@ struct MacPersonSeeAll: View {
     private var countsBody
 
     let seeAll: PersonSeeAll
+    /// The page's read of the person, which names them under the section's
+    /// name once it has delivered.
+    let headReader: PersonHeadReader
 
     @Environment(Library.self)
     private var library
@@ -28,10 +31,12 @@ struct MacPersonSeeAll: View {
 
     init(
         seeAll: PersonSeeAll,
+        headReader: PersonHeadReader,
         list: PersonSectionList?,
         columns: Int?
     ) {
         self.seeAll = seeAll
+        self.headReader = headReader
         _list = State(initialValue: list)
         _columns = State(initialValue: columns)
     }
@@ -42,9 +47,11 @@ struct MacPersonSeeAll: View {
                 VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                     Text(seeAll.section.title)
                         .themeText(.title)
-                    Text(seeAll.personName)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+                    if let name = headReader.value?.name {
+                        Text(name)
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
                 if let list {
                     PersonSectionReadNotice(list: list, look: .centered)

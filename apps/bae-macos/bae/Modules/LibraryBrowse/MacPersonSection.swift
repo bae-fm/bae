@@ -12,7 +12,6 @@ struct MacPersonSection: View {
     private var countsBody
 
     let personId: String
-    let personName: String
     let section: BridgePersonSection
     private let columns: Int?
 
@@ -24,7 +23,6 @@ struct MacPersonSection: View {
 
     init(
         personId: String,
-        personName: String,
         section: BridgePersonSection,
         columns: Int,
         reads: PersonReads,
@@ -32,7 +30,6 @@ struct MacPersonSection: View {
         showAll: @escaping (PersonSeeAll, PersonSectionList?) -> Void
     ) {
         self.personId = personId
-        self.personName = personName
         self.section = section
         self.showAll = showAll
         self.columns = columns > 0 ? columns : nil
@@ -104,11 +101,7 @@ struct MacPersonSection: View {
         return {
             transferred = list.hasLiveCount
             showAll(
-                PersonSeeAll(
-                    personId: personId,
-                    personName: personName,
-                    section: section.kind
-                ),
+                PersonSeeAll(personId: personId, section: section.kind),
                 transferred ? list : nil
             )
         }

@@ -55,6 +55,7 @@ public struct MacPersonPage: View {
             if let seeAll = session.seeAll, seeAll.personId == personId {
                 MacPersonSeeAll(
                     seeAll: seeAll,
+                    headReader: reader.headReader,
                     list: reader.expandedList,
                     columns: reader.fullWidthColumns
                 )
@@ -119,7 +120,6 @@ public struct MacPersonPage: View {
                         ForEach(reader.sections ?? [], id: \.kind) { section in
                             MacPersonSection(
                                 personId: personId,
-                                personName: head.name,
                                 section: section,
                                 columns: columns,
                                 reads: library.personReads,

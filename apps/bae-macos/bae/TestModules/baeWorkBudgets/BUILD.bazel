@@ -113,6 +113,7 @@ bae_swift_test_library(
         "WorkBudgets+OpenSearchComposer.swift",
         "WorkBudgets+OpenSearchTrack.swift",
         "WorkBudgets+OpenSearchWork.swift",
+        "WorkBudgets+OpenSeeAll.swift",
         "WorkBudgets+OpenSettingsSaveFormat.swift",
         "WorkBudgets+OpenSubsonicSettings.swift",
         "WorkBudgets+OpenWelcomeCodeEntry.swift",

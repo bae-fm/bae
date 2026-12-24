@@ -52,11 +52,8 @@ struct PersonSeeAllVirtualizationTests {
         let size = NSSize(width: 620, height: 720)
         try await SnapshotTestSupport.withHostedWindow(
             MacPersonSeeAll(
-                seeAll: PersonSeeAll(
-                    personId: "composer-0",
-                    personName: "Composer Name",
-                    section: .works
-                ),
+                seeAll: PersonSeeAll(personId: "composer-0", section: .works),
+                headReader: PersonHeadReader(),
                 list: nil,
                 columns: nil
             )

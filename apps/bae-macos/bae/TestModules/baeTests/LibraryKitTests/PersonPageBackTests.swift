@@ -62,16 +62,9 @@ struct PersonPageBackTests {
         let session = session()
         session.selectArtist("artist-1")
         session.openSeeAll(
-            PersonSeeAll(
-                personId: "artist-1",
-                personName: "Mara Quill",
-                section: .albums
-            )
+            PersonSeeAll(personId: "artist-1", section: .albums)
         )
-        #expect(
-            session.backTarget(in: .artists)
-                == .seeAll(personName: "Mara Quill")
-        )
+        #expect(session.backTarget(in: .artists) == .page(.person("artist-1")))
 
         goBack(session, in: .artists)
         #expect(session.seeAll == nil)
@@ -85,11 +78,7 @@ struct PersonPageBackTests {
         let session = session()
         session.selectArtist("artist-1")
         session.openSeeAll(
-            PersonSeeAll(
-                personId: "artist-1",
-                personName: "Mara Quill",
-                section: .albums
-            )
+            PersonSeeAll(personId: "artist-1", section: .albums)
         )
         #expect(session.backTarget(in: .albums) == nil)
 
@@ -103,11 +92,7 @@ struct PersonPageBackTests {
         let session = session()
         session.selectArtist("artist-1")
         session.openSeeAll(
-            PersonSeeAll(
-                personId: "artist-1",
-                personName: "Mara Quill",
-                section: .works
-            )
+            PersonSeeAll(personId: "artist-1", section: .works)
         )
         session.selectArtist("artist-2")
         #expect(session.seeAll == nil)
@@ -173,15 +158,9 @@ struct PersonPageBackTests {
         let session = session(uiStore)
         uiStore.openPerson("artist-1")
         session.openSeeAll(
-            PersonSeeAll(
-                personId: "artist-1",
-                personName: "Mara Quill",
-                section: .works
-            )
+            PersonSeeAll(personId: "artist-1", section: .works)
         )
-        #expect(
-            session.backTarget(in: .albums) == .seeAll(personName: "Mara Quill")
-        )
+        #expect(session.backTarget(in: .albums) == .page(.person("artist-1")))
 
         goBack(session, in: .albums)
         #expect(session.seeAll == nil)

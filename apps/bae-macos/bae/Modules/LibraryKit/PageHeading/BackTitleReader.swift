@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The live read of the title of the place the Library's Back goes to: the
 /// person's name, the work's title or the album's title, which follows the
-/// database while Back shows it. A target that is a view's name or a
-/// person's whole list has its title already and reads nothing.
+/// database while Back shows it. A target that is a view's name has its title
+/// already and reads nothing.
 @MainActor
 @Observable
 final class BackTitleReader {
@@ -38,7 +38,7 @@ final class BackTitleReader {
         stopReading()
         if let lastTitle, lastTitle.target != target { self.lastTitle = nil }
         switch target {
-        case .seeAll, .view:
+        case .view:
             break
         case .page(.person(let personId)):
             let reader = DetailReader<BridgePersonHead>(

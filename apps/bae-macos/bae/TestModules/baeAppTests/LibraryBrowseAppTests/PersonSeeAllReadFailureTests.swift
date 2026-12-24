@@ -28,11 +28,8 @@ struct PersonSeeAllReadFailureTests {
         )
         try await SnapshotTestSupport.withHostedWindow(
             MacPersonSeeAll(
-                seeAll: PersonSeeAll(
-                    personId: "composer-0",
-                    personName: "Composer Name",
-                    section: .works
-                ),
+                seeAll: PersonSeeAll(personId: "composer-0", section: .works),
+                headReader: PersonHeadReader(),
                 list: nil,
                 columns: nil
             )

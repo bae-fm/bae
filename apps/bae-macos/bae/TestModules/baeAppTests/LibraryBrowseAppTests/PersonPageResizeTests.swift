@@ -88,11 +88,8 @@ struct PersonPageResizeTests {
         let recorder = MotionRecorder()
         try await HostedInApp.hosting(
             MacPersonSeeAll(
-                seeAll: PersonSeeAll(
-                    personId: "person-0",
-                    personName: "Person Name",
-                    section: .works
-                ),
+                seeAll: PersonSeeAll(personId: "person-0", section: .works),
+                headReader: PersonHeadReader(),
                 list: nil,
                 columns: nil
             )

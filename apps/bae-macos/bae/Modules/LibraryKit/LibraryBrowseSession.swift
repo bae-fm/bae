@@ -72,20 +72,13 @@ private final class SelectedAlbums {
 // MARK: - PersonSeeAll
 
 /// A section of a person's page opened to its whole list in the page's
-/// place: the person and the section, with the words its title and its Back
-/// button use.
+/// place: the person and the section.
 public struct PersonSeeAll {
     public let personId: String
-    public let personName: String
     public let section: BridgePersonSectionKind
 
-    public init(
-        personId: String,
-        personName: String,
-        section: BridgePersonSectionKind
-    ) {
+    public init(personId: String, section: BridgePersonSectionKind) {
         self.personId = personId
-        self.personName = personName
         self.section = section
     }
 }
@@ -94,9 +87,6 @@ public struct PersonSeeAll {
 
 /// What the Library's Back goes back to.
 public enum LibraryBackTarget: Hashable {
-    /// A section of a person's page shown as its whole list, which goes back
-    /// to the page.
-    case seeAll(personName: String)
     case album(String)
     /// A person's or a work's page.
     case page(LibraryPage)
@@ -311,7 +301,7 @@ public final class LibraryBrowseSession {
     /// opened, else the list a picked person was picked from.
     public func backTarget(in mode: LibraryBrowserMode) -> LibraryBackTarget? {
         if let seeAll = shownSeeAll(in: mode) {
-            return .seeAll(personName: seeAll.personName)
+            return .page(.person(seeAll.personId))
         }
         let pages = uiStore.libraryPages
         if pages.count >= 2 {

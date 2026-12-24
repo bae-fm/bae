@@ -45,11 +45,10 @@ struct MacLibraryBack: View {
         .countsLayout(countsBody)
     }
 
-    /// The name of `target`: the view's or the person's, known already, or the
-    /// read's title once it has delivered.
+    /// The name of `target`: the view's, known already, or the read's title
+    /// once it has delivered.
     private func title(of target: LibraryBackTarget) -> String? {
         switch target {
-        case .seeAll(let personName): personName
         case .view(let mode): mode.displayName
         case .album, .page: reader.title(for: target)
         }

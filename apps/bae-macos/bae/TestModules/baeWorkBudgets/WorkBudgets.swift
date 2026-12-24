@@ -916,6 +916,7 @@ extension WorkBudgets {
         unheartAlbumExceptions,
         unheartTrackExceptions,
         openWorkFromComposerPageExceptions,
+        openSeeAllExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,
         openReleaseFromWorkPageExceptions,
