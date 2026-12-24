@@ -29,7 +29,10 @@ use bae_gpui_fake_core::{
 use bae_gpui_library_kit::{Commands, QueueActions};
 use bae_gpui_playback_panes::{GpuiSidePaneContainer, SidePaneParts};
 use bae_gpui_playlists::PlaylistParts;
-use bae_gpui_services::ui_store::{SidePaneTab, UiStore};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
+    ui_store::{SidePaneTab, UiStore},
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
@@ -90,6 +93,10 @@ pub(super) struct SidePaneWindow {
     pub history: Arc<FakeHistory>,
     /// How many times the pane asked to be closed.
     pub closed: Rc<Cell<usize>>,
+    /// The alert that shows a failed call's error.
+    pub alert: Entity<AppErrorAlert>,
+    /// The bugs the pane has reported that its test has not taken.
+    pub bugs: Rc<RefCell<Vec<String>>>,
 }
 
 /// One playlist the person owns, with no tracks.
@@ -171,6 +178,8 @@ impl SidePaneWindow {
         let host = window.app.host.clone();
         let closed = Rc::new(Cell::new(0));
         let closing = closed.clone();
+        let bugs = Rc::new(RefCell::new(Vec::new()));
+        let reported = bugs.clone();
         let made = Rc::new(RefCell::new(None));
         let shown = made.clone();
         let view = window.window;
@@ -246,7 +255,10 @@ impl SidePaneWindow {
                             history_list.clone(),
                             zone.clone(),
                             now,
-                            Rc::new(|bug| panic!("{bug}")),
+                            {
+                                let reported = reported.clone();
+                                Rc::new(move |bug| reported.borrow_mut().push(bug.to_owned()))
+                            },
                             Rc::new(|_, error| panic!("{error}")),
                             Rc::new(|_, error, _| panic!("{error}")),
                         );
@@ -262,14 +274,15 @@ impl SidePaneWindow {
                     if let Some(tab) = tab {
                         ui.update(cx, |ui, cx| ui.open_side_pane(tab, cx));
                     }
-                    *shown.borrow_mut() = Some((ui, store, services.unanswered));
+                    *shown.borrow_mut() = Some((ui, store, services.alert, services.unanswered));
                 })
             })
             .unwrap();
-        let (ui, store, unanswered) = made.borrow_mut().take().expect("the pane's parts were made");
+        let (ui, store, alert, unanswered) =
+            made.borrow_mut().take().expect("the pane's parts were made");
         window.app.also_await(move |_| unanswered.value());
         window.app.settle().unwrap();
-        Self { window, ui, store, history, closed }
+        Self { window, ui, store, history, closed, alert, bugs }
     }
 
     /// Core says playback is in `state`, over an empty queue.
@@ -351,6 +364,7 @@ impl SidePaneWindow {
     }
 
     pub(super) fn finish(self) {
+        assert_eq!(*self.bugs.borrow(), Vec::<String>::new());
         self.window.finish();
     }
 }

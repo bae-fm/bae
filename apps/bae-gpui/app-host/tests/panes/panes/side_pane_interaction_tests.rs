@@ -9,7 +9,7 @@ use bae_gpui_work_budgets::{
     answered_input, side_pane_close, side_pane_history_change, side_pane_left_tab_answers,
     side_pane_queue_button, side_pane_queue_heart, side_pane_tab, WorkBudget,
 };
-use gpui::TestAppContext;
+use gpui::{Modifiers, MouseButton, MouseUpEvent, PlatformInput, TestAppContext};
 
 use super::{
     history_stage::{give_three, play, title, GUEST},
@@ -158,6 +158,44 @@ async fn queue_card_reveals_the_playing_track(_cx: &mut TestAppContext) {
         window.window.app.cx.read(|cx| ui.read(cx).album_request().map(|request| request.album_id));
     assert_eq!(shown, Some(album));
     assert!(window.find(Role::Radio, HISTORY).is_some());
+    window.finish();
+}
+
+/// Core's value that removes the playing track can arrive after the card offered the click and
+/// before the person releases it.
+#[gpui::test]
+async fn going_to_a_removed_track_says_something_went_wrong(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+    window.reports(playing("Current song"));
+    let at = window.find(Role::Button, "Go to now playing").expect("the card shows");
+    window.window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
+    window.settle();
+    let calls = window.window.app.host.line.calls().len();
+    let mut track = fake_current_track("playing");
+    track.display = BridgeNowPlayingDisplay::Removed;
+    let removed = BridgePlaybackValueState::Playing { track };
+    let (store, input) = (window.store.clone(), &mut window.window.input);
+
+    window.window.app.counted(answered_input("go_to_a_removed_track", 1), |_| {
+        input.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+        // In one update, so that the release reaches the card before it draws again.
+        input.visual.update(|window, cx| {
+            store.update(cx, |store, cx| store.apply(removed, cx));
+            let release = MouseUpEvent {
+                position: at,
+                button: MouseButton::Left,
+                modifiers: Modifiers::none(),
+                click_count: 1,
+            };
+            window.dispatch_event(PlatformInput::MouseUp(release), cx);
+        });
+    });
+
+    assert_eq!(window.bugs.take(), ["Go to Now Playing ran with no library track"]);
+    assert_eq!(window.window.shown_error(&window.alert).as_deref(), Some("Something went wrong."));
+    assert_eq!(window.window.app.host.line.calls().len(), calls);
+    let ui = window.ui.clone();
+    assert!(window.window.app.cx.read(|cx| ui.read(cx).album_request().is_none()));
     window.finish();
 }
 
