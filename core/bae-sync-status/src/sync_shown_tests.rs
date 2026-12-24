@@ -336,10 +336,6 @@ fn sync_failed_says_why_and_offers_retry_now() {
         SyncCauseLine::BaeProblemOnDevice
     );
     assert_eq!(
-        cause(coven::PendingReason::Refused(coven::Refusal::ContentHash)),
-        SyncCauseLine::ChangeDamaged
-    );
-    assert_eq!(
         cause(coven::PendingReason::Storage {
             provider: P::Dropbox,
             failure: coven::StorageFailure::Protocol,
@@ -347,6 +343,35 @@ fn sync_failed_says_why_and_offers_retry_now() {
         }),
         SyncCauseLine::ProviderError { provider: P::Dropbox, detail: String::new() }
     );
+}
+
+/// What coven refuses as damaged reads the same on every retry, so the device
+/// needs a reset: where the pass stopped at it, where a record names it, and
+/// where it is what a cleanup waits on.
+#[test]
+fn a_damaged_change_needs_a_reset() {
+    let refused = || coven::PendingReason::Refused(coven::Refusal::ContentHash);
+    let slot = coven::PendingSubject::Slot(coven::Slot::new(3).unwrap());
+    let cleanup = coven::PendingReason::Cleanup {
+        operation: Box::new(coven::PendingReason::Failed(coven::LocalFailure::DiskOther)),
+        cleanup: Box::new(refused()),
+    };
+    for state in [
+        blocked(refused(), None, coven::SyncState::Failed),
+        named_by(coven::PendingRecord::new(slot.clone(), refused()), coven::SyncState::Failed),
+        named_by(coven::PendingRecord::new(slot, cleanup), coven::SyncState::Failed),
+    ] {
+        let shown = shown_on(coven::CloudProvider::Dropbox, state);
+        assert_eq!(
+            (shown.status, shown.tone, shown.cause, shown.fix),
+            (
+                SyncStatusWord::DeviceNeedsReset,
+                SyncTone::Danger,
+                Some(SyncCauseLine::ChangeDamaged),
+                Some(SyncFix::ResetDevice),
+            )
+        );
+    }
 }
 
 /// When sync last finished shows under a problem state, amber or red, and

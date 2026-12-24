@@ -7206,10 +7206,13 @@ storage* where the line names the place the library is kept.
     person: *An admin removed you from the library, so this Mac no longer
     syncs.* / *To reconnect, ask an admin to re-add you.* Both have *Remove
     from this Mac…* (on Android and iOS, *Remove from this device*).
-  - Device needs reset, when a change from another device is damaged: *A
-    change from another device arrived damaged, so this Mac cannot take in new
-    changes.* / *Reset to reload the library from the cloud.*, with *Reset from
-    cloud…*.
+  - Device needs reset, when a change from another device is damaged, or
+    coven refuses an upload or other work of this device as damaged: *A change
+    from another device is damaged and cannot be applied.*, with *Reset from
+    cloud…*. A retry reads the same bytes, so the page offers none. The reset
+    loads the newest snapshot, which gets past a damaged change that the
+    snapshot covers. Until a snapshot covers it, the reset device stops at the
+    same change. It shows where Sync failed would in the order above.
   - No access to the cloud: *This Mac can no longer reach the library in
     Dropbox.* / *Ask the person who shared it to give you access again.*, with
     *Reconnect*.
@@ -7458,7 +7461,8 @@ doesn't match the app's (the failure's Details name the object that differs),
 and sync can find that another installation replaced
 this one
 ([coven §19.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#193-another-copy-of-the-same-device)),
-which coven reports as the last pass's failure. There, and only there (a copy
+which coven reports as the last pass's failure, or that a change from another
+device arrived damaged. There, and only there (a copy
 behind another installation resets at once, below), bae
 offers Reset from cloud: load the library from storage again under a fresh
 device id. A failed open offers Reset from cloud only when the library has
@@ -7468,7 +7472,7 @@ Before bae resets, a warning says
 that bae will discard edits on this device that haven't synced. bae warned
 the person before they chose, so bae shows nothing after; bae doesn't
 present coven's reset notice. When sync
-finds another installation, the screen says why and offers *Reset from cloud…*
+finds either, the screen says why and offers *Reset from cloud…*
 (on Windows and Linux it is titled "Device needs reset" and says "Another copy
 of bae replaced this computer in the library."). Either way, *Reset from cloud…* opens an
 alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
@@ -11976,7 +11980,7 @@ detail:
 | `DatabaseBusy` | asks again: the library's database was busy with other work, or what the call read changed under it |
 | `DatabaseDamaged` | can't go on with this device's copy: the library's database file is damaged, or holds a value nothing writes; a failed open with it on a library that has storage offers Reset from cloud (§6.4) |
 | `SyncUpdateRequired` | updates the app |
-| `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one or the member's keys changed, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
+| `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one, the member's keys changed or coven refuses data as damaged, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
 | `Import`, `ImportData` | reads the detail: an import couldn't finish, because what a catalog answered, a file or a picture couldn't be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; an import that could not look up a person it creates names the person in the detail; or a release editor's save or a link stored nothing because Discogs' picture of a person it looks up is no image, and the detail names the person |
 | `UnreadablePicture` | picks another picture: the one they added, or the release's file or embedded picture they picked in *Change cover*, is not an image bae can read, and nothing was stored; for a cover, the detail names the file or says that the picture is embedded |

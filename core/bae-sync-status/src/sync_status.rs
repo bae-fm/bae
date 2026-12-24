@@ -100,7 +100,10 @@ fn sync_failure_category(error: &coven::SyncFailure) -> bae_diagnostics::UiError
         // admin admitted the device (coven §13.2).
         coven::SyncFailure::Removed(_) => C::DeviceRemoved,
         coven::SyncFailure::Storage(error) => bae_diagnostics::storage_error_category(error),
-        coven::SyncFailure::Operation(_) | coven::SyncFailure::Other(_) => C::Internal,
+        coven::SyncFailure::Operation(record) => {
+            bae_diagnostics::pending_reason_category(&record.reason)
+        }
+        coven::SyncFailure::Other(_) => C::Internal,
     }
 }
 
@@ -113,7 +116,10 @@ fn status_failure_category(failure: &coven::StatusFailure) -> bae_diagnostics::U
         coven::StatusFailure::DeviceIdInUse(_) => C::DeviceResetRequired,
         coven::StatusFailure::Removed(_) => C::DeviceRemoved,
         coven::StatusFailure::Storage(failure) => bae_diagnostics::storage_category(*failure),
-        coven::StatusFailure::Operation(_) | coven::StatusFailure::Other => C::Internal,
+        coven::StatusFailure::Operation(record) => {
+            bae_diagnostics::pending_reason_category(&record.reason)
+        }
+        coven::StatusFailure::Other => C::Internal,
     }
 }
 

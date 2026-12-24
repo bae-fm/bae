@@ -310,6 +310,38 @@ fn a_retry_held_by_a_slot_blocked_before_opening_names_its_reason() {
     );
 }
 
+/// A retry held by a change coven refuses as damaged, or by coven's own work
+/// meeting one, says the device needs a reset, as the status line does.
+#[test]
+fn a_retry_held_by_a_damaged_change_says_the_device_needs_a_reset() {
+    let refused = || coven::PendingReason::Refused(coven::Refusal::ContentHash);
+    for failure in [
+        coven::PassFailure::Blocked {
+            slot: coven::Slot::new(7).unwrap(),
+            reason: refused(),
+            error: None,
+        },
+        coven::PassFailure::Failed {
+            error: coven::SyncFailure::Operation(Box::new(record(refused()))),
+        },
+    ] {
+        let answer = SyncRetryOutcome::from(coven::RetryOutcome::Failed(failure));
+        assert!(
+            matches!(
+                answer,
+                SyncRetryOutcome::Failed(UiError::Diagnostic {
+                    category: bae_diagnostics::UiErrorCategory::DeviceResetRequired,
+                    ..
+                })
+            ),
+            "{answer:?}"
+        );
+    }
+    let operation = coven::StatusFailure::Operation(record(refused()));
+    let listed = alone(failed_status(operation, coven::SyncState::Failed));
+    assert_eq!(category(&listed), bae_diagnostics::UiErrorCategory::DeviceResetRequired);
+}
+
 /// The provider's cooldown keeps its end, and sync not running says so.
 #[test]
 fn a_retry_that_could_not_run_says_why() {

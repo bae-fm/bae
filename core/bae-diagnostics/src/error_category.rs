@@ -142,7 +142,10 @@ pub fn pending_reason_category(reason: &coven::PendingReason) -> C {
     match reason {
         R::Storage { failure, .. } => storage_category(*failure),
         R::NoStorage => C::Config,
-        R::UpdateRequired(_) | R::Refused(_) => C::SyncUpdateRequired,
+        R::UpdateRequired(_) => C::SyncUpdateRequired,
+        // The same build refuses the same bytes on every read (coven §19.1),
+        // so only replacing this device's copy gets past them.
+        R::Refused(_) => C::DeviceResetRequired,
         // An admin removed this device or its person from the library, or
         // refused the device after it joined; only removing the library from
         // this device fixes either (coven §13.2).

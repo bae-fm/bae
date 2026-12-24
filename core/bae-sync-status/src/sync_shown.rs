@@ -238,9 +238,18 @@ impl SyncStatusSnapshot {
                 reason: ResetReason::Replaced | ResetReason::DeviceIdInUse,
                 ..
             } => SyncShown::new(W::DeviceNeedsReset, T::Danger).fixed_by(SyncFix::ResetDevice),
-            SyncState::Failed(cause) => SyncShown::new(W::SyncFailed, T::Danger)
-                .because(self.failure_cause(cause))
-                .fixed_by(self.failed_pass_fix()),
+            // A retry reads the same damaged bytes, so only a reset gets
+            // past them.
+            SyncState::Failed(cause) => match self.failure_cause(cause) {
+                damaged @ SyncCauseLine::ChangeDamaged => {
+                    SyncShown::new(W::DeviceNeedsReset, T::Danger)
+                        .because(damaged)
+                        .fixed_by(SyncFix::ResetDevice)
+                }
+                line => SyncShown::new(W::SyncFailed, T::Danger)
+                    .because(line)
+                    .fixed_by(self.failed_pass_fix()),
+            },
         }
     }
 
