@@ -23,10 +23,11 @@ pub(crate) struct GpuiReleaseAreaPicker {
 impl RenderOnce for GpuiReleaseAreaPicker {
     fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
         let Self { id, name, area, setup } = self;
-        let shown = area.as_ref().map(|area| area.text(&setup.strings).into());
+        let shown = area.as_ref().map(|area| area.text(setup.strings.read(cx)).into());
         let strings = setup.strings.clone();
         let write = setup.write.clone();
-        let lines = Rc::new(move |_: &mut gpui::App| Self::lines(area.as_ref(), &strings, &write));
+        let lines =
+            Rc::new(move |cx: &mut gpui::App| Self::lines(area.as_ref(), strings.read(cx), &write));
         setup.button(id, name, shown, lines, window, cx)
     }
 }

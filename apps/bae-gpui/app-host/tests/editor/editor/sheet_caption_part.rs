@@ -30,7 +30,7 @@ pub(super) struct Caption {
 
 impl Caption {
     fn new(setup: PartSetup, _: &mut Window, cx: &mut Context<Self>) -> Self {
-        let PartSetup { writer, theme, form, stack, live_strings: strings, .. } = setup;
+        let PartSetup { writer, theme, form, stack, strings, .. } = setup;
         let theme = theme.read(cx).theme();
         Self { sheet: sheet_of(form.snapshot()), actions: actions(writer), stack, strings, theme }
     }

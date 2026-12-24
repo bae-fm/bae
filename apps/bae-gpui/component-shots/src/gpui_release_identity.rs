@@ -12,7 +12,9 @@ use bae_gpui_release_editing::{
     ReleaseIdentitySlots, ReleaseMetadataLayout, ReleaseSlot,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Role, Styled, Task, Window};
+use gpui::{
+    div, px, AnyElement, App, AppContext, IntoElement, ParentElement, Role, Styled, Task, Window,
+};
 
 use crate::{
     gpui_album_picker::library_album_picker,
@@ -137,7 +139,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack,
-            strings: Rc::new(look.strings()),
+            strings: cx.new(|_| look.strings()),
             theme: GpuiWindowTheme::fixed(look.theme(), cx),
         };
         let values = BridgeRawReleaseEdit {

@@ -54,7 +54,7 @@ impl Documents {
             form,
             line,
             stack,
-            live_strings: strings,
+            strings,
             theme,
             images: store,
             fake_images,

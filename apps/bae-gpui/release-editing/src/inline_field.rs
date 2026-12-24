@@ -77,6 +77,12 @@ impl GpuiInlineField {
         self.field.update(cx, |field, cx| field.update_stored(value, window, cx));
     }
 
+    /// Takes the field's name and placeholder in a new language.
+    pub(crate) fn set_words(&self, label: String, placeholder: String, cx: &mut App) {
+        let editor = self.field.read(cx).editor().clone();
+        editor.update(cx, |editor, cx| editor.set_words(label.into(), placeholder.into(), cx));
+    }
+
     pub fn set_enabled(&self, enabled: bool, window: &mut Window, cx: &mut App) {
         let editor = self.field.read(cx).editor().clone();
         editor.update(cx, |editor, cx| editor.set_enabled(enabled, window, cx));

@@ -251,6 +251,7 @@ impl FolderStage {
                 line.clone(),
                 images.clone(),
                 theme.clone(),
+                strings.clone(),
                 unanswered.clone(),
                 FakePeopleFixtures::default(),
                 cx,
@@ -280,7 +281,6 @@ impl FolderStage {
                 store,
                 stack.clone(),
                 strings,
-                Rc::new(strings_in("en-US")),
                 theme,
             );
             let folder = cx.new(|cx| GpuiImportFolder::new(parts, window, cx));

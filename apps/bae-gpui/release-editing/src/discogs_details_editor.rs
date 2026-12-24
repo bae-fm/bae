@@ -32,7 +32,7 @@ impl RenderOnce for GpuiDiscogsDetailsEditor {
         let theme = setup.theme;
         let mut rows = Vec::new();
         for (index, detail) in details.into_iter().enumerate() {
-            let name = bridge_discogs_detail_label(detail).text(&strings);
+            let name = bridge_discogs_detail_label(detail).text(strings.read(cx));
             let write = setup.write.clone();
             rows.push(
                 div()
@@ -59,11 +59,11 @@ impl RenderOnce for GpuiDiscogsDetailsEditor {
         let choices = offered
             .into_iter()
             .map(|detail| {
-                let title = bridge_discogs_detail_label(detail).text(&strings);
+                let title = bridge_discogs_detail_label(detail).text(strings.read(cx));
                 (title, BridgePressingFactEdit::AddDiscogsDetail { detail })
             })
             .collect();
-        let words = text!(&strings, Localizable, "Add detail").into_owned();
+        let words = text!(strings.read(cx), Localizable, "Add detail").into_owned();
         let add = setup.add_button("add-detail", words, is_empty, choices, window, cx);
         GpuiThemeTextStyle::BODY
             .styled_div(true)

@@ -61,7 +61,7 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let title_name = text!(&setup.strings, Localizable, "Album title").into_owned();
+        let title_name = text!(setup.strings.read(cx), Localizable, "Album title").into_owned();
         let title = album_field(
             &setup,
             AlbumField { field: BridgeCandidateEditField::AlbumTitle, name: title_name },
@@ -69,7 +69,7 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
             window,
             cx,
         );
-        let year_name = text!(&setup.strings, Localizable, "Album year").into_owned();
+        let year_name = text!(setup.strings.read(cx), Localizable, "Album year").into_owned();
         let year = album_field(
             &setup,
             AlbumField { field: BridgeCandidateEditField::AlbumYear, name: year_name },
@@ -81,7 +81,18 @@ impl<S: PersonSources, H: ImageCore> GpuiReleaseIdentity<S, H> {
         let album_people = cx.new(|_| album_people);
         let artists = album_artists(&setup, people, &album_people, shown, cx);
         cx.observe(&setup.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&setup.strings, |identity, _, cx| identity.rename(cx)).detach();
         Self { setup, slots, title, album_people, artists, year }
+    }
+
+    /// Names the title and the year in the window's new language.
+    fn rename(&mut self, cx: &mut Context<Self>) {
+        let strings = self.setup.strings.read(cx);
+        let title = text!(strings, Localizable, "Album title").into_owned();
+        let year = text!(strings, Localizable, "Album year").into_owned();
+        self.title.update(cx, |field, cx| field.set_words(title.clone(), title, cx));
+        self.year.update(cx, |field, cx| field.set_words(year.clone(), year, cx));
+        cx.notify();
     }
 
     /// Turns the title, the artists and the year off while the form takes no change.

@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeBarcodeRow, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace,
     BridgeMediaCount, BridgeMedium, BridgePackaging, BridgePressingFacts, BridgePressingOffers,
@@ -9,7 +7,9 @@ use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, MenuKind};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_release_editing::{GpuiReleaseFields, ReleaseFieldWriter, ReleaseFieldsSetup};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Task, Window};
+use gpui::{
+    div, px, AnyElement, App, AppContext, IntoElement, ParentElement, Styled, Task, Window,
+};
 
 use crate::{
     gpui_menu::face,
@@ -116,7 +116,7 @@ fn fields(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack,
-            strings: Rc::new(look.strings()),
+            strings: cx.new(|_| look.strings()),
             theme: GpuiWindowTheme::fixed(look.theme(), cx),
         };
         let offers = BridgePressingOffers {

@@ -65,9 +65,10 @@ impl<Value: BridgeText + Clone + PartialEq + 'static> RenderOnce for GpuiOptiona
     fn render(self, window: &mut gpui::Window, cx: &mut gpui::App) -> impl IntoElement {
         let Self { id, name, value, options, edit, setup } = self;
         let strings = setup.strings.clone();
-        let shown = value.as_ref().map(|value| value.text(&strings).into());
+        let shown = value.as_ref().map(|value| value.text(strings.read(cx)).into());
         let write = setup.write.clone();
-        let lines = Rc::new(move |_: &mut gpui::App| {
+        let lines = Rc::new(move |cx: &mut gpui::App| {
+            let strings = strings.read(cx);
             let line = |title: String, choice: Option<Value>| {
                 let checked = choice == value;
                 let write = write.clone();
@@ -78,8 +79,8 @@ impl<Value: BridgeText + Clone + PartialEq + 'static> RenderOnce for GpuiOptiona
                     .checked(checked),
                 )
             };
-            let none = line(text!(&strings, Localizable, "Not stated").into_owned(), None);
-            let rest = options().into_iter().map(|value| line(value.text(&strings), Some(value)));
+            let none = line(text!(strings, Localizable, "Not stated").into_owned(), None);
+            let rest = options().into_iter().map(|value| line(value.text(strings), Some(value)));
             std::iter::once(none).chain(rest).collect()
         });
         setup.button(id, name, shown, lines, window, cx)

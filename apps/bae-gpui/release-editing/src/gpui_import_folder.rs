@@ -75,8 +75,6 @@ pub struct ImportFolderParts<I: Importer, P: PreviewAudio, S, H: ImageCore> {
     config: ConfigStore,
     stack: Entity<Presentations>,
     strings: Entity<Strings>,
-    /// The same words for the fields, which read them while they build their menus and names.
-    field_strings: Rc<Strings>,
     theme: Entity<GpuiWindowTheme>,
 }
 
@@ -94,7 +92,6 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
         config: ConfigStore,
         stack: Entity<Presentations>,
         strings: Entity<Strings>,
-        field_strings: Rc<Strings>,
         theme: Entity<GpuiWindowTheme>,
     ) -> Self {
         Self {
@@ -110,7 +107,6 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
             config,
             stack,
             strings,
-            field_strings,
             theme,
         }
     }
@@ -306,7 +302,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             writer: shown.actions.mapping.writer.clone(),
             commands: parts.editing.clone(),
             stack: parts.stack.clone(),
-            strings: parts.field_strings.clone(),
+            strings: parts.strings.clone(),
             theme: parts.theme.clone(),
         };
         let setup = ReleaseEditorSetup::new(

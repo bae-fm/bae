@@ -432,7 +432,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             writer: ReleaseFieldWriter::new(|_, _, _| Task::ready(Ok(()))),
             commands: EditingCommitCommands::new(cx),
             stack: stack.clone(),
-            strings: Rc::new(look.strings()),
+            strings: strings.clone(),
             theme: GpuiWindowTheme::fixed(look.theme(), cx),
         };
         let albums = AlbumSearchServices::new(

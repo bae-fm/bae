@@ -40,7 +40,7 @@ impl Files {
         cx: &mut Context<Self>,
         list: impl FnOnce(&FakeReleaseEditSnapshot, &Calls) -> ReleaseFileList,
     ) -> Self {
-        let PartSetup { form, stack, live_strings: strings, theme, .. } = setup;
+        let PartSetup { form, stack, strings, theme, .. } = setup;
         let theme = theme.read(cx).theme();
         let calls = Calls::default();
         let list = list(form.snapshot(), &calls);

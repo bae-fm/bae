@@ -47,7 +47,7 @@ pub struct ReleaseFieldsSetup {
     pub commands: EditingCommitCommands,
     /// Where the menus open.
     pub stack: Entity<Presentations>,
-    pub strings: Rc<Strings>,
+    pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
 }
 
@@ -180,7 +180,7 @@ impl GpuiReleaseFields {
         cx: &mut Context<Self>,
     ) -> Self {
         let writer = setup.writer.clone();
-        let name = text!(&setup.strings, Localizable, "Year").into_owned();
+        let name = text!(setup.strings.read(cx), Localizable, "Year").into_owned();
         let year = field(
             &setup,
             "release-year".into(),
@@ -197,6 +197,7 @@ impl GpuiReleaseFields {
             cx,
         );
         cx.observe(&setup.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&setup.strings, |fields, _, cx| fields.rename(cx)).detach();
         let shown = cx.new(|_| pressing);
         let labels = cx.new(|_| ListRows::empty());
         let barcodes = cx.new(|_| ListRows::empty());
@@ -217,6 +218,31 @@ impl GpuiReleaseFields {
         self.shown.update(cx, |shown, _| *shown = pressing);
         self.offers = offers;
         self.show_rows(window, cx);
+        cx.notify();
+    }
+
+    /// Names each field in the window's new language.
+    fn rename(&mut self, cx: &mut Context<Self>) {
+        let strings = self.setup.strings.read(cx);
+        let year = text!(strings, Localizable, "Year").into_owned();
+        let label = text!(strings, Localizable, "Label").into_owned();
+        let catalog = text!(strings, Localizable, "Catalog number").into_owned();
+        let barcode = text!(strings, Localizable, "Barcode").into_owned();
+        let labels = self.labels.read(cx).rows.iter();
+        let named: Vec<_> = std::iter::once((self.year.clone(), year))
+            .chain(labels.flat_map(|row| {
+                [
+                    (row.fields.name.clone(), label.clone()),
+                    (row.fields.catalog_number.clone(), catalog.clone()),
+                ]
+            }))
+            .chain(
+                self.barcodes.read(cx).rows.iter().map(|row| (row.fields.clone(), barcode.clone())),
+            )
+            .collect();
+        for (field, name) in named {
+            field.update(cx, |field, cx| field.set_words(name, EMPTY_MARK.into(), cx));
+        }
         cx.notify();
     }
 
@@ -309,7 +335,7 @@ impl GpuiReleaseFields {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> LabelFields {
-        let strings = &self.setup.strings;
+        let strings = self.setup.strings.read(cx);
         let name = text!(strings, Localizable, "Label").into_owned();
         let catalog = text!(strings, Localizable, "Catalog number").into_owned();
         let name = self.entry_field(
@@ -338,7 +364,7 @@ impl GpuiReleaseFields {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<GpuiInlineField> {
-        let name = text!(&self.setup.strings, Localizable, "Barcode").into_owned();
+        let name = text!(self.setup.strings.read(cx), Localizable, "Barcode").into_owned();
         self.entry_field(
             BARCODES,
             (&self.barcodes, key),
@@ -519,10 +545,13 @@ impl Render for GpuiReleaseFields {
         let grid = Grid { direction: self.setup.stack.read(cx).direction(cx), theme };
         let facts = self.fact_setup(cx);
         let pressing = self.shown.read(cx).clone();
-        let year =
-            grid.row(text!(&strings, Localizable, "Year").into_owned(), self.year.clone(), cx);
+        let year = grid.row(
+            text!(strings.read(cx), Localizable, "Year").into_owned(),
+            self.year.clone(),
+            cx,
+        );
         let media = grid.row(
-            text!(&strings, Core, "core.release.media").into_owned(),
+            text!(strings.read(cx), Core, "core.release.media").into_owned(),
             GpuiMediaCountsEditor {
                 media: pressing.facts.media,
                 is_empty: pressing.media_is_empty,
@@ -554,7 +583,7 @@ impl Render for GpuiReleaseFields {
                 }
             })
             .collect();
-        let add_label = text!(&strings, Localizable, "Add label").into_owned();
+        let add_label = text!(strings.read(cx), Localizable, "Add label").into_owned();
         let label_lines = self.list_lines(
             LABELS,
             &self.labels.clone(),
@@ -563,9 +592,9 @@ impl Render for GpuiReleaseFields {
             window,
             cx,
         );
-        let label_name = text!(&strings, Localizable, "Label").into_owned();
+        let label_name = text!(strings.read(cx), Localizable, "Label").into_owned();
         let labels = grid.row(label_name, label_lines, cx);
-        let country_name = text!(&strings, Localizable, "Country").into_owned();
+        let country_name = text!(strings.read(cx), Localizable, "Country").into_owned();
         let country = grid.row(
             country_name.clone(),
             GpuiReleaseAreaPicker {
@@ -588,7 +617,7 @@ impl Render for GpuiReleaseFields {
                 fields: vec![row.fields.clone().into_any_element()],
             })
             .collect();
-        let add_barcode = text!(&strings, Localizable, "Add barcode").into_owned();
+        let add_barcode = text!(strings.read(cx), Localizable, "Add barcode").into_owned();
         let barcode_lines = self.list_lines(
             BARCODES,
             &self.barcodes.clone(),
@@ -597,15 +626,15 @@ impl Render for GpuiReleaseFields {
             window,
             cx,
         );
-        let barcode_name = text!(&strings, Localizable, "Barcode").into_owned();
+        let barcode_name = text!(strings.read(cx), Localizable, "Barcode").into_owned();
         let barcodes = grid.row(barcode_name, barcode_lines, cx);
-        let status_name = text!(&strings, Localizable, "Status").into_owned();
+        let status_name = text!(strings.read(cx), Localizable, "Status").into_owned();
         let status = grid.row(
             status_name.clone(),
             GpuiOptionalFactPicker::status(pressing.facts.status, status_name, facts.clone()),
             cx,
         );
-        let packaging_name = text!(&strings, Localizable, "Packaging").into_owned();
+        let packaging_name = text!(strings.read(cx), Localizable, "Packaging").into_owned();
         let packaging = grid.row(
             packaging_name.clone(),
             GpuiOptionalFactPicker::packaging(
@@ -616,7 +645,7 @@ impl Render for GpuiReleaseFields {
             cx,
         );
         let details = grid.row(
-            text!(&strings, Localizable, "Details").into_owned(),
+            text!(strings.read(cx), Localizable, "Details").into_owned(),
             GpuiDiscogsDetailsEditor {
                 details: pressing.facts.discogs_details,
                 is_empty: pressing.discogs_details_are_empty,
@@ -644,7 +673,7 @@ impl Render for GpuiReleaseFields {
             .flex_col()
             .gap(ThemeSpace::GROUP)
             .child(GpuiFormHeading {
-                title: text!(&strings, Localizable, "Release").into_owned().into(),
+                title: text!(strings.read(cx), Localizable, "Release").into_owned().into(),
                 theme,
             })
             .child(rows)

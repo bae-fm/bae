@@ -73,7 +73,7 @@ pub(super) async fn open(sides: Vec<BridgeTrackTableSide>) -> EditorWindow {
         let albums = album_services(
             setup.line.clone(),
             theme.clone(),
-            setup.live_strings.clone(),
+            strings.clone(),
             setup.unanswered.clone(),
         );
         let fields = ReleaseFieldsSetup { writer, commands: fields, stack, strings, theme };

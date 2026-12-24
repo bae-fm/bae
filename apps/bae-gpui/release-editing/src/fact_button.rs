@@ -34,7 +34,7 @@ pub(crate) struct FactPickerSetup {
     pub write: PressingFactWrite,
     pub enabled: bool,
     pub stack: Entity<Presentations>,
-    pub strings: Rc<Strings>,
+    pub strings: Entity<Strings>,
     pub theme: GpuiTheme,
 }
 
@@ -73,7 +73,7 @@ impl FactPickerSetup {
         let face = if alone {
             words.clone()
         } else {
-            text!(&self.strings, Localizable, "Add").into_owned()
+            text!(self.strings.read(cx), Localizable, "Add").into_owned()
         };
         let write = self.write.clone();
         let lines: MenuLines = Rc::new(move |_: &mut App| {

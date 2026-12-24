@@ -41,8 +41,8 @@ impl RenderOnce for GpuiMediaCountsEditor {
         let mut rows = Vec::new();
         for (index, counted) in media.into_iter().enumerate() {
             let medium = counted.medium;
-            let name = bridge_medium_label(medium).text(&strings);
-            let label = text!(&strings, Localizable, "Number of %@", name).into_owned();
+            let name = bridge_medium_label(medium).text(strings.read(cx));
+            let label = text!(strings.read(cx), Localizable, "Number of %@", name).into_owned();
             let id: ElementId = ("medium-count", index).into();
             let focus = kept_focus(id.clone(), window, cx);
             let step = count.clone();
@@ -64,8 +64,13 @@ impl RenderOnce for GpuiMediaCountsEditor {
                             .font(GpuiThemeTextStyle::BODY.tabular_font())
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                             .child(shot_text(
-                                text!(&strings, Localizable, "×%lld", i64::from(counted.count))
-                                    .into_owned(),
+                                text!(
+                                    strings.read(cx),
+                                    Localizable,
+                                    "×%lld",
+                                    i64::from(counted.count)
+                                )
+                                .into_owned(),
                                 cx,
                             )),
                     )
@@ -83,12 +88,12 @@ impl RenderOnce for GpuiMediaCountsEditor {
         let choices = offered
             .into_iter()
             .map(|medium| {
-                let title = bridge_medium_label(medium).text(&strings);
+                let title = bridge_medium_label(medium).text(strings.read(cx));
                 let media_count = BridgeMediaCount { medium, count: 1 };
                 (title, BridgePressingFactEdit::MediumCount { media_count })
             })
             .collect();
-        let words = text!(&strings, Localizable, "Add medium").into_owned();
+        let words = text!(strings.read(cx), Localizable, "Add medium").into_owned();
         let add = setup.add_button("add-medium", words, is_empty, choices, window, cx);
         GpuiThemeTextStyle::BODY
             .styled_div(true)

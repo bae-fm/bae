@@ -2,7 +2,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeError,
+};
 use bae_gpui_release_editing::{
     ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
@@ -106,6 +108,42 @@ async fn an_album_that_arrives_or_goes_shows_in_the_row(_cx: &mut TestAppContext
                 .unwrap();
         });
         assert_eq!(shows(&mut window), shown, "{name}");
+    }
+    window.finish();
+}
+
+#[gpui::test]
+async fn an_open_editor_takes_a_new_language(_cx: &mut TestAppContext) {
+    let mut window = open(one_side(vec![track_row(1)])).await;
+    window.input.resize(size(px(800.), px(1400.)));
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    let names = |window: &mut EditorWindow| -> Vec<String> {
+        let nodes = window.input.read_in_order();
+        nodes.iter().filter_map(|node| node["aria"]["label"].as_str().map(str::to_owned)).collect()
+    };
+    // The title's field, the status picker and the card's Cancel.
+    let in_language = |language: &str| {
+        let strings = strings_in(language);
+        [
+            text!(&strings, Localizable, "Album title").into_owned(),
+            text!(&strings, Localizable, "Status").into_owned(),
+            text!(&strings, Localizable, "Cancel").into_owned(),
+        ]
+    };
+    let shown = names(&mut window);
+    for name in in_language("en-US") {
+        assert!(shown.contains(&name), "{name}: {shown:?}");
+    }
+
+    let locales = LocalePreferences { languages: vec!["de".into()], ..Default::default() };
+    window.update("The window takes a new language", |host, _, cx| {
+        host.strings.update(cx, |strings, cx| strings.refresh(locales.resolve(), cx))
+    });
+
+    let shown = names(&mut window);
+    for name in in_language("de") {
+        assert!(shown.contains(&name), "{name}: {shown:?}");
     }
     window.finish();
 }

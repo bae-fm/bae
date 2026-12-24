@@ -56,9 +56,8 @@ pub(super) struct PartSetup {
     pub(super) form: FakeReleaseEditForm,
     /// The window's menus and layers.
     pub(super) stack: Entity<Presentations>,
-    pub(super) strings: Rc<Strings>,
-    /// The strings of a part that follows the window's language.
-    pub(super) live_strings: Entity<Strings>,
+    /// The window's strings, which a part follows to a new language.
+    pub(super) strings: Entity<Strings>,
     pub(super) credits: AlbumCredits,
     pub(super) line: OwedAnswers,
     /// The window's pictures, whose decodes a settle waits for.
@@ -97,8 +96,9 @@ impl PartSetup {
         fixtures: FakePeopleFixtures,
         cx: &mut App,
     ) -> PeoplePickerServices<FakePeople, FakeImages> {
-        let (theme, unanswered) = (self.theme.clone(), self.unanswered.clone());
-        people_services(self.line.clone(), self.images.clone(), theme, unanswered, fixtures, cx)
+        let (theme, strings) = (self.theme.clone(), self.strings.clone());
+        let (line, images) = (self.line.clone(), self.images.clone());
+        people_services(line, images, theme, strings, self.unanswered.clone(), fixtures, cx)
     }
 }
 
@@ -107,6 +107,7 @@ pub(super) fn people_services(
     line: OwedAnswers,
     images: ImageStore<FakeImages>,
     theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
     unanswered: UnansweredCount,
     fixtures: FakePeopleFixtures,
     cx: &mut App,
@@ -117,7 +118,7 @@ pub(super) fn people_services(
         people.clone(),
         images.clone(),
         cx.new(|cx| UiStore::new(alert, cx)),
-        cx.new(|_| strings_in("en-US")),
+        strings,
         theme,
         Arc::new(RecordingBugReporter::default()),
         Rc::new(|error| panic!("A read did not cancel: {error}")),
@@ -143,6 +144,8 @@ pub(super) struct EditorHost<Part: Render> {
     /// Takes the focus from a field.
     pub(super) root: FocusHandle,
     stack: Entity<Presentations>,
+    /// The window's strings, which a test gives a new language.
+    pub(super) strings: Entity<Strings>,
 }
 
 impl<Part: Render> EditorHost<Part> {
@@ -224,8 +227,7 @@ impl<Part: Render> EditorHost<Part> {
                 theme: window_theme.clone(),
                 form: form.clone(),
                 stack: stack.clone(),
-                strings: Rc::new(strings_in("en-US")),
-                live_strings: strings,
+                strings: strings.clone(),
                 credits,
                 line,
                 images,
@@ -233,7 +235,7 @@ impl<Part: Render> EditorHost<Part> {
                 unanswered,
             };
             let part = cx.new(|cx| build(setup, window, cx));
-            Self { form, part, commands, show, held: VecDeque::new(), root, stack }
+            Self { form, part, commands, show, held: VecDeque::new(), root, stack, strings }
         })
         .await
     }
