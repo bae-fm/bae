@@ -128,8 +128,8 @@ impl CommittedTextField {
         .detach();
     }
 
-    /// Takes the stored value, which the field shows once it is left and its writes have
-    /// answered.
+    /// Takes the stored value, which the field shows once it is left and core has stored what
+    /// it sent.
     pub fn update_stored(&mut self, text: String, window: &Window, cx: &mut Context<Self>) {
         if self.stored == text {
             return;
@@ -172,13 +172,13 @@ impl CommittedTextField {
     /// Shows a stored value that the field held back, once nothing is in its way. Text that
     /// differs from what was last sent is still to be sent: the focus moves before the field is
     /// told that it was left, which sends that text. An answer that arrives while a later write
-    /// waits is older than what the field shows.
+    /// waits is older than what the field shows. A text that core refused stays.
     fn show_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
         let editor = self.editor.read(cx);
         if self.stored_unshown
             && !editor.focus_handle(cx).is_focused(window)
             && editor.text() == self.sent
-            && self.write.as_ref().is_none_or(|write| write.answer.peek().is_some())
+            && self.write.as_ref().is_none_or(|write| matches!(write.answer.peek(), Some(Ok(()))))
         {
             self.restore_stored(window, cx);
         }
@@ -244,12 +244,13 @@ impl CommittedTextField {
         let answer = save(next, window, cx);
         let answered = answer.clone();
         let shows_stored = cx.spawn_in(window, async move |field, cx| {
-            // Stored or refused, a value that the field held back can now show.
-            let (Ok(()) | Err(FieldNotStored)) = answered.await;
-            if let Err(error) =
-                field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
-            {
-                debug_answered_field_gone(&error);
+            // Once the text is stored, a value that the field held back can show.
+            if answered.await.is_ok() {
+                if let Err(error) =
+                    field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
+                {
+                    debug_answered_field_gone(&error);
+                }
             }
         });
         self.write = Some(SentWrite { answer, _shows_stored: shows_stored });

@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
-use bae_gpui_services::commit_fields::Stored;
+use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle, IntoElement,
@@ -77,13 +77,13 @@ impl Fixture {
         Self::open_saving(value, note, accent, InputKind::Text, None).await
     }
 
-    /// A field whose writes stay unanswered until `held` receives one value for each.
+    /// A field whose writes stay unanswered until `held` receives one answer for each.
     async fn open_saving(
         value: String,
         note: Option<SharedString>,
         accent: AccentChoice,
         input: InputKind,
-        held: Option<async_channel::Receiver<()>>,
+        held: Option<async_channel::Receiver<Stored>>,
     ) -> Self {
         let commits = Rc::new(RefCell::new(Vec::new()));
         let theme = dark_theme(accent);
@@ -108,8 +108,7 @@ impl Fixture {
                             return Task::ready(Ok(()));
                         };
                         cx.spawn(async move |_| {
-                            held.recv().await.expect("the test answers each write");
-                            Ok(())
+                            held.recv().await.expect("the test answers each write")
                         })
                     },
                     window,
@@ -165,6 +164,19 @@ impl Fixture {
             .unwrap();
         self.app.settle().unwrap();
         done
+    }
+
+    /// What `drain` answered, once it has.
+    fn answer_of(&self, drain: Task<Stored>) -> Rc<Cell<Option<Stored>>> {
+        let answer = Rc::new(Cell::new(None));
+        let answered = answer.clone();
+        self.app
+            .cx
+            .foreground_executor()
+            .spawn(async move { answered.set(Some(drain.await)) })
+            .detach();
+        self.app.settle().unwrap();
+        answer
     }
 
     fn editor(&self) -> Entity<TextEditor> {
@@ -379,22 +391,11 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
     assert_eq!(&*fixture.commits.borrow(), &["A"]);
 
     let drain = fixture.drain();
-    let drained = Rc::new(Cell::new(false));
-    let mark = drained.clone();
-    fixture
-        .app
-        .cx
-        .foreground_executor()
-        .spawn(async move {
-            drain.await.expect("the text is stored");
-            mark.set(true);
-        })
-        .detach();
+    let drained = fixture.answer_of(drain);
+    assert!(drained.get().is_none(), "the drain ended before the write was answered");
+    answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
-    assert!(!drained.get(), "the drain ended before the write was answered");
-    answer.try_send(()).unwrap();
-    fixture.app.settle().unwrap();
-    assert!(drained.get());
+    assert!(matches!(drained.get(), Some(Ok(()))));
     fixture.finish();
 }
 
@@ -460,6 +461,36 @@ async fn an_undo_after_a_dropped_character_takes_the_typing_back(_cx: &mut TestA
     assert_eq!(fixture.text(), "");
     fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
     assert_eq!(fixture.text(), "12");
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppContext) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture = Fixture::open_saving(
+        "stored".into(),
+        None,
+        AccentChoice::Mint,
+        InputKind::Text,
+        Some(held),
+    )
+    .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
+    fixture.type_keys("Type another name", "typed");
+    fixture.blur();
+    answer.try_send(Err(FieldNotStored)).unwrap();
+    fixture.app.settle().unwrap();
+
+    fixture.update_stored("changed");
+    assert_eq!(fixture.text(), "typed");
+
+    let drain = fixture.drain();
+    let drained = fixture.answer_of(drain);
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert!(matches!(drained.get(), Some(Ok(()))));
+    assert_eq!(&*fixture.commits.borrow(), &["typed", "typed"]);
     fixture.finish();
 }
 
