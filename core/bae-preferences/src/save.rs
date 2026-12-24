@@ -556,33 +556,13 @@ pub(super) fn default_save_presets() -> Vec<SavePreset> {
 /// The rules that keep the save presets right: no two share a name or an id,
 /// one is always left, and the last-used one is always a preset that exists.
 impl super::SaveSettings {
-    /// Add `preset` after the other save presets. This returns `NameTaken`
-    /// when another preset has its name, and an `Invalid` error when a preset
-    /// already has its id.
-    pub fn add_save_preset(&mut self, preset: SavePreset) -> Result<(), PreferencesError> {
-        preset.validate()?;
-        if self.presets.iter().any(|stored| stored.id == preset.id) {
-            return Err(PreferencesError::Invalid(format!(
-                "duplicate export preset id {}",
-                preset.id
-            )));
-        }
-        self.refuse_taken_name(&preset)?;
-        self.presets.push(preset);
-        Ok(())
-    }
-
     /// Add a FLAC preset after the others, as [`SavePreset::new_flac`] makes it beside the
     /// stored ones, and answer its id.
-    pub fn add_new_save_preset(
-        &mut self,
-        ids: &dyn coven::IdSource,
-        numerals: Numerals,
-    ) -> Result<String, PreferencesError> {
+    pub fn add_new_save_preset(&mut self, ids: &dyn coven::IdSource, numerals: Numerals) -> String {
         let preset = SavePreset::new_flac(ids, &self.presets, numerals);
         let id = preset.id.clone();
-        self.add_save_preset(preset)?;
-        Ok(id)
+        self.presets.push(preset);
+        id
     }
 
     /// Replace the save preset with `preset`'s id by `preset`, in its place.

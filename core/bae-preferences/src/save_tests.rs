@@ -326,10 +326,10 @@ fn the_only_format_left_is_never_deleted() {
     assert_eq!(saving.presets.len(), 1);
 }
 
-/// The save settings refuse to add a format, or rename one, to a name another
-/// format has, and a format keeps its own name.
+/// The save settings refuse to rename a format to a name another format has,
+/// and a format keeps its own name.
 #[test]
-fn adding_or_changing_a_format_refuses_a_name_another_format_has() {
+fn changing_a_format_refuses_a_name_another_format_has() {
     let mut saving = default_settings();
     let mut mp3 = saving.presets[1].clone();
 
@@ -339,10 +339,8 @@ fn adding_or_changing_a_format_refuses_a_name_another_format_has() {
         matches!(&replaced, Err(PreferencesError::NameTaken(name)) if name == "FLAC"),
         "{replaced:?}"
     );
-    let added = saving.add_save_preset(SavePreset { id: "other".to_string(), ..mp3.clone() });
-    assert!(matches!(added, Err(PreferencesError::NameTaken(_))), "{added:?}");
     let names: Vec<_> = saving.presets.iter().map(|preset| preset.name.as_str()).collect();
-    assert_eq!(names, ["FLAC", "MP3"], "the refused writes change no format");
+    assert_eq!(names, ["FLAC", "MP3"], "the refused write changes no format");
 
     mp3.name = "MP3".to_string();
     mp3.codec = SaveCodec::Mp3 { bitrate_kbps: 192 };
@@ -357,8 +355,8 @@ fn each_new_format_is_named_beside_the_stored_ones() {
     let ids = coven::SequentialIds::new();
     let mut saving = default_settings();
 
-    let first = saving.add_new_save_preset(&ids, Numerals::LATIN).unwrap();
-    let second = saving.add_new_save_preset(&ids, Numerals::LATIN).unwrap();
+    let first = saving.add_new_save_preset(&ids, Numerals::LATIN);
+    let second = saving.add_new_save_preset(&ids, Numerals::LATIN);
 
     assert_ne!(first, second);
     let added: Vec<_> = saving.presets.iter().skip(2).map(|preset| preset.name.as_str()).collect();

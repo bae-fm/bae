@@ -245,13 +245,11 @@ async fn the_save_choice_marks_the_selected_format_or_the_last_used() {
     assert_eq!(next_choice().await.1, ["flac"], "no row holds the selection: the last used");
 
     set_saving(&store, |saving| {
-        saving
-            .add_save_preset(SavePreset {
-                id: "car".to_string(),
-                name: "Car".to_string(),
-                codec: SaveCodec::Mp3 { bitrate_kbps: 192 },
-            })
-            .unwrap()
+        saving.presets.push(SavePreset {
+            id: "car".to_string(),
+            name: "Car".to_string(),
+            codec: SaveCodec::Mp3 { bitrate_kbps: 192 },
+        })
     })
     .await;
     let (ids, chosen) = next_choice().await;

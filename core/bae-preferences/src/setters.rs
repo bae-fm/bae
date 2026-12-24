@@ -179,8 +179,10 @@ impl PreferencesRow {
         ids: coven::IdSourceRef,
         numerals: Numerals,
     ) -> Result<String, PreferencesError> {
-        self.edit_save_settings(move |saving| saving.add_new_save_preset(ids.as_ref(), numerals))
-            .await
+        self.edit_save_settings(
+            move |saving| Ok(saving.add_new_save_preset(ids.as_ref(), numerals)),
+        )
+        .await
     }
 
     /// Replace the save preset with `preset`'s id by `preset`, as
