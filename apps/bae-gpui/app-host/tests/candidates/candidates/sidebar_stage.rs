@@ -17,7 +17,9 @@ use bae_gpui_bae_kit::{
     BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
-use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::WindowWork, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus, shot_elements::Role, view_work_counter::WindowWork, Presentations,
+};
 use bae_gpui_fake_core::{
     fake_config, fake_seed, FakeBridgeHost, FakeImages, FakeImportList, FakeImportListFixtures,
     FakeImportListPage, FakeImporter,
@@ -27,7 +29,8 @@ use bae_gpui_import_window::{
     ImportSidebarActions, ImportSidebarStores, PerformOffer,
 };
 use bae_gpui_services::{
-    file_panels::{FilePanelSession, FilePanels},
+    app_error_alert::AppErrorAlert,
+    file_panels::{FilePanel, FilePanelSession, FilePanels},
     import_folder_entry::ImportFolderEntry,
     import_list_slot::ImportListSlot,
     import_selection::ImportSelection,
@@ -203,6 +206,9 @@ pub(super) struct SidebarStage {
     empty: Rc<Cell<bool>>,
     /// What the sidebar asked of the window around it, in order.
     pub(super) asked: Rc<RefCell<Vec<String>>>,
+    /// Whether another file picker is open when the sidebar asks for one.
+    pub(super) picker_busy: Rc<Cell<bool>>,
+    alert: Entity<AppErrorAlert>,
     reported: Rc<RefCell<Vec<BridgeError>>>,
     _directory: tempfile::TempDir,
 }
@@ -250,6 +256,7 @@ impl SidebarStage {
             rows,
             store,
             ui,
+            alert,
             selection,
             environment,
             theme,
@@ -267,6 +274,8 @@ impl SidebarStage {
             *given.borrow_mut() = Some(FilePanels::new(window, cx));
         });
 
+        let picker_busy: Rc<Cell<bool>> = Rc::default();
+        app.cx.update(focus::bind_keys);
         let settings = app.cx.update(|cx| cx.new(|_| SettingsNavigation::default()));
         let (stores, actions, pane_parts) = app.cx.update(|cx| {
             let revealed = log.clone();
@@ -287,13 +296,23 @@ impl SidebarStage {
             let confirm: PerformOffer = Rc::new(move |offer, _, _| {
                 confirmed.borrow_mut().push(format!("confirm {:?}", offer.action));
             });
-            let session = FilePanelSession::default();
-            let (opened, bugs) = (log.clone(), log.clone());
+            let (opened, bugs, picked) = (log.clone(), log.clone(), log.clone());
+            let (busy, words) = (picker_busy.clone(), strings.clone());
             let folder_entry =
                 Rc::new(ImportFolderEntry::new(importer.clone(), ui.clone(), strings.clone()));
             let file_panels: ImportFilePanels = Rc::new(move |open, cx| {
+                picked.borrow_mut().push("file panel".into());
                 let mut panels = panels.borrow_mut();
-                open(panels.as_mut().expect("the window has panels"), &session, cx)
+                let panels = panels.as_mut().expect("the window has panels");
+                // The session ends with this call, so a picker it opens answers as a
+                // cancelled one and reaches no desktop portal.
+                let session = FilePanelSession::default();
+                if busy.get() {
+                    let other = FilePanel::directory(None);
+                    let opened = panels.open(&session, other, words.read(cx), |_, _, _| {});
+                    opened.expect("no picker is open yet");
+                }
+                open(panels, &session, cx)
             });
             let actions = ImportSidebarActions::new(
                 commands.clone(),
@@ -318,6 +337,9 @@ impl SidebarStage {
             (stores, actions, pane_parts)
         });
         slot.update(&mut app.cx, ImportListSlot::show);
+        // The window has an alert, so an error it reports waits for it.
+        let id = window.visual.update(|window, _| window.window_handle().window_id());
+        alert.update(&mut app.cx, |alert, cx| alert.place_pending(id, cx));
         app.settle().unwrap();
 
         let mounted = window.visual.update(|window, cx| {
@@ -343,6 +365,8 @@ impl SidebarStage {
             pane,
             empty,
             asked,
+            picker_busy,
+            alert,
             reported,
             _directory: directory,
         };
@@ -380,6 +404,15 @@ impl SidebarStage {
         self.window.activate_accessibility();
         self.redraw();
         names(&mut self.window, role)
+    }
+
+    /// The line of the error the window's alert shows, if it shows one.
+    pub(super) fn error(&mut self) -> Option<String> {
+        let window = self.window.visual.update(|window, _| window.window_handle().window_id());
+        let shown = self.alert.read_with(&self.app.cx, |alert, _| {
+            alert.shown_error(window).map(|error| error.line.clone())
+        });
+        shown
     }
 
     /// Draw the sidebar's empty state in the list's place, as the window does while bae watches

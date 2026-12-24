@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListItem, BridgeImportListReveal, BridgeImportedRelease, BridgeTriageImportStatus,
 };
 use bae_gpui_services::settings_navigation::SettingsPage;
-use bae_gpui_work_budgets::import_list_add_discogs_key;
+use bae_gpui_work_budgets::{import_list_add_discogs_key, import_list_add_folder};
 use gpui::{Modifiers, MouseButton, MouseDownEvent, TestAppContext};
 
 use super::sidebar_stage::{answered, found_releases, page, release_key, releases, SidebarStage};
@@ -34,6 +34,65 @@ async fn add_discogs_key_opens_the_import_settings(_cx: &mut TestAppContext) {
     let page = stage.settings.read_with(&stage.app.cx, |settings, _| settings.selected_page());
     assert_eq!(page, SettingsPage::Import);
     assert_eq!(*stage.asked.borrow(), ["settings"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn import_folder_asks_for_a_folder(_cx: &mut TestAppContext) {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    stage.show_empty_state();
+    stage.counted(import_list_add_folder(), |stage| {
+        stage.click_named("Import folder…");
+    });
+    assert_eq!(*stage.asked.borrow(), ["file panel"]);
+    assert_eq!(stage.error(), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_folder_picker_that_fails_says_so(_cx: &mut TestAppContext) {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    stage.picker_busy.set(true);
+    stage.open_menu();
+    stage.counted(import_list_add_folder(), |stage| stage.click("Add a folder…"));
+    assert_eq!(*stage.asked.borrow(), ["file panel"]);
+    assert_eq!(stage.error().as_deref(), Some("The file picker could not finish."));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_sidebar_is_read_in_order_and_reached_by_tab(_cx: &mut TestAppContext) {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    stage.window.activate_accessibility();
+    stage.redraw();
+    let read: Vec<(String, String)> = stage
+        .window
+        .read_in_order()
+        .iter()
+        .filter_map(|node| {
+            let role = node["aria"]["role"].as_str()?;
+            let label = node["aria"]["label"].as_str()?;
+            Some((role.to_owned(), label.split(',').next()?.to_owned()))
+        })
+        .collect();
+    let expected = [
+        ("Tab", "Found"),
+        ("Tab", "Imported"),
+        ("Tab", "Skipped"),
+        ("SearchInput", "Filter"),
+        ("Button", "Sorting"),
+        ("ListItem", "Release 1"),
+        ("ListItem", "Release 2"),
+        ("ListItem", "Release 3"),
+    ];
+    assert_eq!(read, expected.map(|(role, name)| (role.to_owned(), name.to_owned())));
+    // Nothing has the keyboard yet, so the first stop takes it as the window's first Tab does.
+    stage.window.visual.update(|window, cx| window.focus_next(cx));
+    stage.app.settle().unwrap();
+    for name in ["Found, 3", "Filter", "Sorting, filtering and watched folders"] {
+        assert_eq!(stage.window.focused_aria()["label"], name);
+        stage.keys("tab");
+    }
     stage.finish();
 }
 

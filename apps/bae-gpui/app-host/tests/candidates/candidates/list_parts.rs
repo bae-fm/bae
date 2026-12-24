@@ -27,6 +27,7 @@ pub(super) struct ListParts {
     pub(super) rows: Entity<ImportRows>,
     pub(super) store: Entity<ImportStore>,
     pub(super) ui: Entity<UiStore>,
+    pub(super) alert: Entity<AppErrorAlert>,
     pub(super) selection: Entity<ImportSelection>,
     pub(super) environment: ImportListRowEnvironment<FakeImages>,
     /// The window's theme and words, which the environment draws the rows with.
@@ -65,9 +66,9 @@ impl ListParts {
         let (theme, strings) =
             app.cx.update(|cx| (GpuiWindowTheme::fixed(stage::theme(), cx), cx.new(|_| english())));
         let words = (theme.clone(), strings.clone());
-        let (slot, rows, store, ui, selection, environment) = app.cx.update(|cx| {
+        let (slot, rows, store, ui, alert, selection, environment) = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
+            let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
             let selection = cx.new(|_| {
                 ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
                     panic!("{error}")
@@ -95,7 +96,7 @@ impl ListParts {
                 cx.new(|_| OutboxStore::new(false)),
                 menus,
             );
-            (slot, rows, store, ui, selection, environment)
+            (slot, rows, store, ui, alert, selection, environment)
         });
         Self {
             list,
@@ -103,6 +104,7 @@ impl ListParts {
             rows,
             store,
             ui,
+            alert,
             selection,
             environment,
             theme,

@@ -891,6 +891,13 @@ pub fn import_list_add_discogs_key() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the focus it moves")
 }
 
+/// A press on *Import folder…* or *Add a folder…*, which asks for the folder picker.
+#[cfg(debug_assertions)]
+pub fn import_list_add_folder() -> WorkBudget {
+    WorkBudget::discrete("add a folder")
+        .allow_draws(3, "GPUI draws the press, the release and the focus it moves")
+}
+
 /// A press on a tab of the import list.
 #[cfg(debug_assertions)]
 pub fn import_list_tab(interaction: &'static str) -> WorkBudget {
