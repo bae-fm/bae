@@ -178993,7 +178993,7 @@
       }
     },
     "Your changes stay on this Mac until you sign in to iCloud in System Settings." : {
-      "comment" : "Sync status line while this Mac is signed out of iCloud: the person signs in from System Settings.",
+      "comment" : "Sync status line while iCloud refuses this Mac's account: the person signs in from System Settings.",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

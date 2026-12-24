@@ -36,11 +36,14 @@ pub enum BridgeSyncCause {
         made_on: Option<BridgeMessage>,
     },
     /// This device is signed out of the provider, so the changes it made
-    /// stay on it until the person signs in again. An S3 library has no
-    /// sign-in: its storage refuses the access key.
+    /// stay on it until the person signs in again from bae. An S3 library
+    /// has no sign-in: its storage refuses the access key.
     SignedOut {
         provider: BridgeCloudProvider,
     },
+    /// iCloud refuses the account, so the changes this device made stay on it
+    /// until the person signs in to iCloud in the system's settings.
+    ICloudAccountRefused,
 }
 
 /// Why this device needs a reset from the cloud.
@@ -167,6 +170,7 @@ impl BridgeSyncCause {
             C::SignedOut(provider) => {
                 return Self::SignedOut { provider: BridgeCloudProvider::from_core(provider) }
             }
+            C::ICloudAccountRefused => return Self::ICloudAccountRefused,
             C::ProviderError { provider, detail } => BridgeMessage {
                 key: "core.sync.cause.provider_error".to_string(),
                 args: vec![

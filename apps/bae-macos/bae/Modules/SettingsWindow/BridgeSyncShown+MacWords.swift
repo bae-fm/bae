@@ -5,13 +5,7 @@ extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and this Mac's
     /// terms.
     public var causeLine: String? {
-        // With iCloud refusing the account the person signs in from System
-        // Settings. Where the fix signs in from bae, this Mac holds no sign-in
-        // for the storage, so the line names no settings.
-        if case .signedOut(.cloudKit)? = cause, case .signIn? = fix {
-            return BridgeCloudProvider.cloudKit.macSignInAgainLine
-        }
-        return cause?.macLine
+        cause?.macLine
     }
 }
 
@@ -56,6 +50,13 @@ extension BridgeSyncCause {
             .joined(separator: " ")
         case .signedOut(let provider):
             provider.macSignedOutLine
+        case .iCloudAccountRefused:
+            String(
+                localized:
+                    "Your changes stay on this Mac until you sign in to iCloud in System Settings.",
+                comment:
+                    "Sync status line while iCloud refuses this Mac's account: the person signs in from System Settings."
+            )
         }
     }
 }
@@ -65,31 +66,19 @@ extension BridgeCloudProvider {
     /// provider. An S3 library has no sign-in, so its line names none.
     fileprivate var macSignedOutLine: String {
         switch self {
-        case .dropbox, .oneDrive:
-            macSignInAgainLine
+        case .dropbox, .oneDrive, .cloudKit:
+            String(
+                localized:
+                    "Your changes stay on this Mac until you sign in to \(displayName) again.",
+                comment:
+                    "Sync status line while this Mac is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this Mac changed waits here until the person signs in again."
+            )
         case .s3:
             String(
                 localized: "Your changes stay on this Mac.",
                 comment:
                     "Sync status line while S3 storage refuses this Mac's access key: what this Mac changed waits here until the person signs in again."
             )
-        case .cloudKit:
-            String(
-                localized:
-                    "Your changes stay on this Mac until you sign in to iCloud in System Settings.",
-                comment:
-                    "Sync status line while this Mac is signed out of iCloud: the person signs in from System Settings."
-            )
         }
-    }
-
-    /// The line of a sign-out that the person mends by signing in from bae.
-    fileprivate var macSignInAgainLine: String {
-        String(
-            localized:
-                "Your changes stay on this Mac until you sign in to \(displayName) again.",
-            comment:
-                "Sync status line while this Mac is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this Mac changed waits here until the person signs in again."
-        )
     }
 }

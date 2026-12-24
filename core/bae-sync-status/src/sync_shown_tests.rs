@@ -166,7 +166,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         shown_on(P::CloudKit, refused),
         W::SignedOut(P::CloudKit),
         T::Warning,
-        Some(C::SignedOut(P::CloudKit)),
+        Some(C::ICloudAccountRefused),
         Some(F::OpenSystemSettings),
     );
 

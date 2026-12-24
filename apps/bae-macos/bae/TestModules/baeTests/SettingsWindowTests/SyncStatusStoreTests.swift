@@ -115,6 +115,10 @@ struct SyncStatusStoreTests {
         )
         #expect(
             BridgeSyncCause.signedOut(provider: .cloudKit).macLine
+                == "Your changes stay on this Mac until you sign in to iCloud again."
+        )
+        #expect(
+            BridgeSyncCause.iCloudAccountRefused.macLine
                 == "Your changes stay on this Mac until you sign in to iCloud in System Settings."
         )
     }
@@ -128,19 +132,6 @@ struct SyncStatusStoreTests {
         #expect(
             BridgeSyncCause.enterNewRestoreCode(madeOn: madeOn).macLine
                 == "You made the new code on your iPhone. Enter the new restore code to restore the library on this Mac. The restore discards any changes this Mac has not sent."
-        )
-    }
-
-    /// A sign-out of iCloud that bae's button mends is this Mac holding no
-    /// sign-in for the library's storage, which System Settings does not have.
-    @Test("an iCloud sign-out that bae mends names no settings")
-    func aSignInFromBaeNamesNoSettings() {
-        var shown = BridgeSyncShown.fixtureOffline
-        shown.cause = .signedOut(provider: .cloudKit)
-        shown.fix = .signIn(provider: .cloudKit)
-        #expect(
-            shown.causeLine
-                == "Your changes stay on this Mac until you sign in to iCloud again."
         )
     }
 

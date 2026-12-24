@@ -50,6 +50,11 @@ internal fun syncCauseText(
         is BridgeSyncCause.SignedOut -> {
             signedOutCauseText(context, cause.provider)
         }
+
+        // Android offers no iCloud; its line is iCloud's sign-out.
+        BridgeSyncCause.ICloudAccountRefused -> {
+            signedOutCauseText(context, BridgeCloudProvider.CLOUD_KIT)
+        }
     }
 
 /**

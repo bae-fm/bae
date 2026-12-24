@@ -49409,7 +49409,7 @@
       }
     },
     "Sign in to %@" : {
-      "comment" : "Sync page: the fix of a sign-out; %@ is Dropbox or OneDrive.",
+      "comment" : "Sync page: the fix of a sign-out; %@ is Dropbox, OneDrive or iCloud.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -49582,7 +49582,7 @@
       }
     },
     "Sign in to iCloud in Settings to keep syncing." : {
-      "comment" : "Sync status line while this iPhone is signed out of iCloud: the person signs in from the Settings app.",
+      "comment" : "Sync status line while iCloud refuses this iPhone's account: the person signs in from the Settings app.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

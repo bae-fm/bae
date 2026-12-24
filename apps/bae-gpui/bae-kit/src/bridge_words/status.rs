@@ -116,6 +116,10 @@ impl SyncWords for BridgeSyncShown {
                 }
             }
             BridgeSyncCause::SignedOut { provider } => signed_out_line(provider, strings),
+            // These desktops offer no iCloud; its line is iCloud's sign-out.
+            BridgeSyncCause::ICloudAccountRefused => {
+                signed_out_line(&BridgeCloudProvider::CloudKit, strings)
+            }
         })
     }
 

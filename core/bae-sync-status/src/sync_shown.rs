@@ -66,9 +66,12 @@ pub enum SyncCauseLine {
     OldCopy,
     FreeStorageSpace,
     /// This device is signed out of the provider, so the changes it made
-    /// stay on it until the person signs in again. An S3 library has no
-    /// sign-in: its storage refuses the access key.
+    /// stay on it until the person signs in again from bae. An S3 library
+    /// has no sign-in: its storage refuses the access key.
     SignedOut(CloudProvider),
+    /// iCloud refuses the account, so the changes this device made stay on it
+    /// until the person signs in to iCloud in the system's settings.
+    ICloudAccountRefused,
     /// A file this device uploads is missing or changed since import; it
     /// stays in the way until it is back as it was.
     FileMissingOrChanged,
@@ -310,19 +313,19 @@ impl SyncStatusSnapshot {
 
     fn signed_out(&self, provider: CloudProvider, cause: Option<&SyncCause>) -> SyncShown {
         use SyncStatusWord::SignedOut;
-        let fix = match provider {
-            CloudProvider::S3 => SyncFix::EnterAccessKey,
+        let (line, fix) = match provider {
+            CloudProvider::S3 => (SyncCauseLine::SignedOut(provider), SyncFix::EnterAccessKey),
             // A cause says iCloud refused the account, which signs in from
             // the system's settings. With none, this device holds no sign-in
             // for the location, and bae sets it up again.
-            CloudProvider::CloudKit if cause.is_some() => SyncFix::OpenSystemSettings,
+            CloudProvider::CloudKit if cause.is_some() => {
+                (SyncCauseLine::ICloudAccountRefused, SyncFix::OpenSystemSettings)
+            }
             CloudProvider::CloudKit | CloudProvider::Dropbox | CloudProvider::OneDrive => {
-                SyncFix::SignIn(provider)
+                (SyncCauseLine::SignedOut(provider), SyncFix::SignIn(provider))
             }
         };
-        SyncShown::new(SignedOut(provider), SyncTone::Warning)
-            .because(SyncCauseLine::SignedOut(provider))
-            .fixed_by(fix)
+        SyncShown::new(SignedOut(provider), SyncTone::Warning).because(line).fixed_by(fix)
     }
 
     /// The words for a failure no state of its own names: what the last pass

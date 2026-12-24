@@ -5,13 +5,7 @@ extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and an
     /// iPhone's terms.
     var iosCauseLine: String? {
-        // With iCloud refusing the account the person signs in from Settings.
-        // Where the fix signs in from bae, this iPhone holds no sign-in for the
-        // storage, so the line names no settings.
-        if case .signedOut(.cloudKit)? = cause, case .signIn? = fix {
-            return BridgeCloudProvider.cloudKit.iosSignInAgainLine
-        }
-        return cause?.iosLine
+        cause?.iosLine
     }
 }
 
@@ -54,40 +48,34 @@ extension BridgeSyncCause {
             .joined(separator: " ")
         case .signedOut(let provider):
             provider.iosSignedOutLine
+        case .iCloudAccountRefused:
+            String(
+                localized: "Sign in to iCloud in Settings to keep syncing.",
+                comment:
+                    "Sync status line while iCloud refuses this iPhone's account: the person signs in from the Settings app."
+            )
         }
     }
 }
 
 extension BridgeCloudProvider {
     /// What to say while this iPhone is signed out of the provider. An S3
-    /// library has no sign-in, so its line names none, and an iPhone whose
-    /// iCloud account is refused signs in to it in Settings.
+    /// library has no sign-in, so its line names none.
     fileprivate var iosSignedOutLine: String {
         switch self {
-        case .dropbox, .oneDrive:
-            iosSignInAgainLine
+        case .dropbox, .oneDrive, .cloudKit:
+            String(
+                localized:
+                    "Your changes stay on this device until you sign in to \(displayName) again.",
+                comment:
+                    "Sync status line while this iPhone is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this iPhone changed waits here until the person signs in again."
+            )
         case .s3:
             String(
                 localized: "Your changes stay on this device.",
                 comment:
                     "Sync status line while S3 storage refuses this iPhone's access key: what this iPhone changed waits here until the person signs in again."
             )
-        case .cloudKit:
-            String(
-                localized: "Sign in to iCloud in Settings to keep syncing.",
-                comment:
-                    "Sync status line while this iPhone is signed out of iCloud: the person signs in from the Settings app."
-            )
         }
-    }
-
-    /// The line of a sign-out that the person mends by signing in from bae.
-    fileprivate var iosSignInAgainLine: String {
-        String(
-            localized:
-                "Your changes stay on this device until you sign in to \(displayName) again.",
-            comment:
-                "Sync status line while this iPhone is signed out of Dropbox, OneDrive or iCloud (%@ is its name): what this iPhone changed waits here until the person signs in again."
-        )
     }
 }

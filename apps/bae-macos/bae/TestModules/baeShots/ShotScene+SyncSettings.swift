@@ -167,7 +167,7 @@ extension ShotScene {
         statusKey: "core.sync.status.signed_out_icloud",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
-        cause: .signedOut(provider: .cloudKit),
+        cause: .iCloudAccountRefused,
         fix: .openSystemSettings,
         lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
     )

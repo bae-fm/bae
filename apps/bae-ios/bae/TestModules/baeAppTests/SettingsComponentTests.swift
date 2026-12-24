@@ -45,34 +45,31 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertEqual(scroll.strength, 0)
     }
 
-    /// A signed-out state's line says what signing in to each provider takes:
-    /// an iPhone signs in to iCloud in Settings, where no button of bae's can
-    /// take the person, and an S3 library has no sign-in.
+    /// A signed-out state's line says what signing in takes: an iPhone signs
+    /// in from bae where it holds no sign-in, and in Settings where iCloud
+    /// refuses the account, and an S3 library has no sign-in.
     @MainActor
     func testASignOutSaysWhereToSignIn() {
-        let line = { (provider: BridgeCloudProvider) in
+        let line = { (cause: BridgeSyncCause) in
             var shown = BridgeSyncShown.fixtureOffline
-            shown.cause = .signedOut(provider: provider)
+            shown.cause = cause
             return shown.iosCauseLine
         }
-        XCTAssertEqual(line(.cloudKit), "Sign in to iCloud in Settings to keep syncing.")
         XCTAssertEqual(
-            line(.dropbox),
+            line(.iCloudAccountRefused),
+            "Sign in to iCloud in Settings to keep syncing."
+        )
+        XCTAssertEqual(
+            line(.signedOut(provider: .cloudKit)),
+            "Your changes stay on this device until you sign in to iCloud again."
+        )
+        XCTAssertEqual(
+            line(.signedOut(provider: .dropbox)),
             "Your changes stay on this device until you sign in to Dropbox again."
         )
-        XCTAssertEqual(line(.s3), "Your changes stay on this device.")
-    }
-
-    /// A sign-out of iCloud that bae's button mends is this iPhone holding no
-    /// sign-in for the library's storage, which Settings does not have.
-    @MainActor
-    func testASignInFromBaeNamesNoSettings() {
-        var shown = BridgeSyncShown.fixtureOffline
-        shown.cause = .signedOut(provider: .cloudKit)
-        shown.fix = .signIn(provider: .cloudKit)
         XCTAssertEqual(
-            shown.iosCauseLine,
-            "Your changes stay on this device until you sign in to iCloud again."
+            line(.signedOut(provider: .s3)),
+            "Your changes stay on this device."
         )
     }
 
