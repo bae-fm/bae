@@ -413,7 +413,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.line = None;
         cx.notify();
         if !self.queue.takes(drag) {
-            tracing::info!(
+            tracing::warn!(
                 entry = %drag.entry.entry_id,
                 "Skipped a dropped queue entry: its drag began in a library that has closed or in another library"
             );
