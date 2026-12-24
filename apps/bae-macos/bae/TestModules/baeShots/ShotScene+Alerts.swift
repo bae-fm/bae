@@ -606,6 +606,7 @@ extension ShotScene {
                         asked: pinned.sorted(),
                         held: BridgeHeldStorageSelection(
                             releaseIds: selected,
+                            releaseCount: Int64(selected.count),
                             sole: nil,
                             actions: [],
                             cancelOnly: false
@@ -633,7 +634,10 @@ extension ShotScene {
                     height: storageManagerSize.height
                 )
             let alert = UnpinConfirmation.alert(
-                for: PendingUnpin(releaseIds: pinned.sorted(), title: nil),
+                for: PendingUnpin(
+                    releaseIds: pinned.sorted(),
+                    naming: .releases(count: Int64(pinned.count))
+                ),
                 dontShowAgain: .constant(false)
             ) { _ in }
             return ShotStage(
@@ -667,6 +671,7 @@ extension ShotScene {
                         asked: selected.sorted(),
                         held: BridgeHeldStorageSelection(
                             releaseIds: selected.sorted(),
+                            releaseCount: Int64(selected.count),
                             sole: nil,
                             actions: [.upload],
                             cancelOnly: false

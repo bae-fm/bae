@@ -24,6 +24,7 @@ pub fn request(filter: BridgeStorageFilter) -> StorageListRequest {
 pub fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
     let held = (!held.is_empty()).then(|| BridgeHeldStorageSelection {
         release_ids: held.iter().map(|id| (*id).into()).collect(),
+        release_count: held.len().try_into().unwrap(),
         sole: (held.len() == 1).then(|| BridgeStorageSoleRelease {
             release_id: held[0].into(),
             album_title: "Album".into(),

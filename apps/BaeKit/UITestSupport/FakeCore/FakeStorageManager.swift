@@ -165,6 +165,7 @@
                 asked: asked,
                 held: BridgeHeldStorageSelection(
                     releaseIds: held.map(\.id),
+                    releaseCount: Int64(held.count),
                     sole: held.count == 1
                         ? BridgeStorageSoleRelease(
                             releaseId: first.id,

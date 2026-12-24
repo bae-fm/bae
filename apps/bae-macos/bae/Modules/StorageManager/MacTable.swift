@@ -555,7 +555,7 @@ extension MacTable.Coordinator {
                         runner.run(
                             action,
                             releaseIds: releaseIds,
-                            soleTitle: targets.soleTitle
+                            naming: targets.naming
                         )
                     }
                 )
@@ -599,7 +599,9 @@ extension MacTable.Coordinator {
                     releaseIds: held.releaseIds,
                     actions: held.actions,
                     cancelOnly: held.cancelOnly,
-                    soleTitle: held.sole?.albumTitle
+                    naming: held.sole.map {
+                        .release(title: $0.albumTitle)
+                    } ?? .releases(count: held.releaseCount)
                 )
             }
         }
@@ -610,18 +612,18 @@ extension MacTable.Coordinator {
             releaseIds: [clicked.id],
             actions: clicked.release.storageActions,
             cancelOnly: clicked.cancelOnly,
-            soleTitle: clicked.album.title
+            naming: .release(title: clicked.album.title)
         )
     }
 
     /// The releases a menu acts on, the storage actions they all allow,
-    /// whether Cancel is the only action one of them offers, and the album
-    /// title of the one release it acts on, when it acts on one.
+    /// whether Cancel is the only action one of them offers, and how the Unpin
+    /// alert names them.
     private struct MenuTargets {
         let releaseIds: [String]
         let actions: [BridgeReleaseStorageAction]
         let cancelOnly: Bool
-        let soleTitle: String?
+        let naming: PendingUnpin.Naming
     }
 
     private func setInspectorPresented(

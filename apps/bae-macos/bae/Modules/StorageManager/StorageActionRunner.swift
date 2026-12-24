@@ -130,9 +130,8 @@ public final class StorageActionRunner {
         }
     }
 
-    /// Run `action` against every release `releaseIds` names. `soleTitle` is
-    /// the album title core gives when the action targets one release, which
-    /// the Unpin alert names. Moving to cloud
+    /// Run `action` against every release `releaseIds` names, which the Unpin
+    /// alert names as `naming` says. Moving to cloud
     /// defers to the confirm sheet; moving to This Mac asks for a destination folder
     /// once and queues the whole batch on the download queue, each release in
     /// a folder of its own below it; pin enqueues the whole batch on the
@@ -141,7 +140,7 @@ public final class StorageActionRunner {
     func run(
         _ action: BridgeReleaseStorageAction,
         releaseIds: [String],
-        soleTitle: String?
+        naming: PendingUnpin.Naming
     ) {
         switch action {
         case .upload:
@@ -162,7 +161,7 @@ public final class StorageActionRunner {
             ) {
                 pendingUnpin = PendingUnpin(
                     releaseIds: releaseIds,
-                    title: soleTitle
+                    naming: naming
                 )
             }
             else {

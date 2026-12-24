@@ -5,36 +5,47 @@ import SwiftUI
 
 /// The releases an Unpin alert is asking about.
 public struct PendingUnpin: Equatable {
+    /// How the alert names the releases it asks about.
+    public enum Naming: Equatable {
+        /// One release, by its album's title.
+        case release(title: String)
+        /// Several releases, as many as core counted.
+        case releases(count: Int64)
+    }
+
     let releaseIds: [String]
-    /// The album's title when the alert is about one release.
-    let title: String?
+    let naming: Naming
 
     public init(
         releaseIds: [String],
-        title: String?
+        naming: Naming
     ) {
         self.releaseIds = releaseIds
-        self.title = title
+        self.naming = naming
     }
 
-    /// The alert's title: the release by name when it is one, else how many.
     var alertTitle: String {
-        if let title, releaseIds.count == 1 {
-            return String(localized: "Unpin \(title)?")
+        switch naming {
+        case .release(let title):
+            String(localized: "Unpin \(title)?")
+        case .releases(let count):
+            String(localized: "Unpin \(count) releases?")
         }
-        return String(localized: "Unpin \(releaseIds.count) releases?")
     }
 
     var alertMessage: String {
-        releaseIds.count == 1
-            ? String(
+        switch naming {
+        case .release:
+            String(
                 localized:
                     "bae will remove its files from this Mac now. The release stays in the cloud and plays from there while you are online."
             )
-            : String(
+        case .releases:
+            String(
                 localized:
                     "bae will remove their files from this Mac now. The releases stay in the cloud and play from there while you are online."
             )
+        }
     }
 }
 

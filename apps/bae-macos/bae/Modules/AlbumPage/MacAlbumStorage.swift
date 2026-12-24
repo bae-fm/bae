@@ -136,7 +136,7 @@ private struct ReleaseStorageSheetBand: View {
         {
             pendingUnpin = PendingUnpin(
                 releaseIds: [releaseId],
-                title: albumTitle
+                naming: .release(title: albumTitle)
             )
         }
         else {

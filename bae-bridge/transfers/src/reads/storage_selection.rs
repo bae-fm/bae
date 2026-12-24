@@ -5,12 +5,14 @@ use bae_store::{DbError, Store};
 use std::collections::BTreeSet;
 
 // The releases among `selected` (a JSON array of ids) that the list under a
-// filter and a search keeps, with what every one of them allows, whether a
+// filter and a search keeps, with how many they are, what every one of them
+// allows, whether a
 // release's only action is Cancel, and, when the list keeps exactly one of
 // them, that release with its album's title; no row when it keeps none.
 coven::read!(
     StorageSelectionOf(selected: String, stored: Option<i64>, search: Option<String>) {
         held_release_ids: String,
+        held_release_count: i64,
         sole_release_id: Option<String>,
         sole_album_title: Option<String>,
         every_can_upload: bool,
@@ -22,6 +24,7 @@ coven::read!(
     record Option<BridgeHeldStorageSelection> {
         release_ids: Vec<String> =
             crate::reads::storage_selection::release_ids(held_release_ids)?,
+        release_count = held_release_count,
         sole: Option<crate::screens::BridgeStorageSoleRelease> =
             crate::reads::storage_selection::sole(sole_release_id, sole_album_title),
         actions: Vec<crate::types::BridgeReleaseStorageAction> =
@@ -36,6 +39,7 @@ coven::read!(
     },
     r#"
     SELECT json_group_array(entry.release_id ORDER BY entry.release_id) AS held_release_ids,
+           COUNT(*) AS held_release_count,
            CASE WHEN COUNT(*) = 1 THEN MIN(entry.release_id) END AS sole_release_id,
            CASE WHEN COUNT(*) = 1 THEN MIN(album.title) END AS sole_album_title,
            MIN(actions.can_upload) AS every_can_upload,

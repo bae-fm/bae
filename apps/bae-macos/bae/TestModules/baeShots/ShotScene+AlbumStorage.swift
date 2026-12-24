@@ -89,7 +89,7 @@ extension ShotScene {
                         UnpinConfirmation.alert(
                             for: PendingUnpin(
                                 releaseIds: [release.id],
-                                title: title
+                                naming: .release(title: title)
                             ),
                             dontShowAgain: .constant(false)
                         ) { _ in },
