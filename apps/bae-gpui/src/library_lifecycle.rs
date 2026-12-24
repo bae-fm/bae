@@ -3,9 +3,10 @@ use std::io;
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, restore_preference::GpuiRestorePreference, text, BridgeError,
-    BridgeErrorCategory, BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval, BugReporter,
-    CauseChain,
+    bridge_words::{DisplayError, LocalizedFailure},
+    restore_preference::GpuiRestorePreference,
+    text, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval,
+    BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost,
@@ -29,7 +30,7 @@ use bae_gpui_settings_window::BuildStamp;
 use bae_gpui_welcome_screen::{LibraryRestore, ResetPrompt};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
-    Task, WeakEntity, Window,
+    Task, WeakEntity, Window, WindowId,
 };
 
 use crate::{
@@ -485,6 +486,20 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         };
         let window = self.window.window_id();
         self.alert.update(cx, |alert, cx| alert.report_with_fix(window, error, fix, cx));
+    }
+
+    /// Says `error` in `window`'s alert. An error with no line, such as a cancellation, shows
+    /// nothing.
+    fn alert_failure(
+        &self,
+        window: WindowId,
+        error: &BridgeError,
+        title: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(shown) = error.display_error(self.strings.read(cx)) {
+            self.alert.update(cx, |alert, cx| alert.report(window, shown, title, cx));
+        }
     }
 
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {

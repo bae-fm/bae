@@ -1,7 +1,7 @@
 //! Closing the open library: for another request, for the window's close and for the quit.
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, text, BridgeError};
+use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{AnyWindowHandle, App, Context, Task};
@@ -56,11 +56,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     pub(super) fn report_close_failure(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
         let strings = self.strings.read(cx);
         let title = text!(strings, Core, "ui.gpui.library_close.title").into_owned();
-        // A cancelled close is no failure.
-        if let Some(shown) = error.display_error(strings) {
-            let window = self.window.window_id();
-            self.alert.update(cx, |alert, cx| alert.report(window, shown, Some(title), cx));
-        }
+        // A cancelled close has no line, so it shows nothing.
+        self.alert_failure(self.window.window_id(), error, Some(title), cx);
     }
 
     /// Closes the open library for this request and each one that comes while it closes. A

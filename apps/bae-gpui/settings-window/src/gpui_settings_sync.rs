@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{
     diagnostics::report_bug,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle},
-    BridgeCountdown, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix, BugReporter,
+    BridgeCountdown, BridgeError, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
+    BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, DeviceTimeZone, RestoreCodeReveal, S3KeyReplacement, Sync as LibrarySync,
@@ -20,7 +21,9 @@ use bae_gpui_bae_kit_views::{
     GpuiButton, GpuiSection, WindowAction,
 };
 use bae_gpui_components::GpuiRestoreCode;
-use bae_gpui_services::{cloud_sync_setup::CloudSyncSetup, web_links::open_website};
+use bae_gpui_services::{
+    cloud_sync_setup::CloudSyncSetup, ui_store::show_error, web_links::open_website,
+};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Render, SharedString, Styled, Subscription, Task, Window,
@@ -206,6 +209,9 @@ where
         let Some(location) = self.of.config.storage(cx).cloned() else {
             let detail = "The Sync page offers Print for a library with no storage recorded";
             report_bug(self.of.reporter.as_ref(), "Print the restore code", detail, detail);
+            let parts = &self.of.parts;
+            let window = window.window_handle().window_id();
+            show_error(&parts.ui, &parts.strings, window, &BridgeError::internal(detail), None, cx);
             return;
         };
         let parts = &self.of.parts;

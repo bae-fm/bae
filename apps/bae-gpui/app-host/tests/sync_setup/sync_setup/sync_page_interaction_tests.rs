@@ -263,6 +263,21 @@ async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppC
     page.finish();
 }
 
+/// The Settings window stays open over a library that closed under it, so a second press of its
+/// fix finds no library.
+#[gpui::test]
+async fn a_fix_with_no_library_open_says_something_went_wrong(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::new_restore_code()).await;
+    page.click("sync-fix");
+    assert!(page.main_says("Restore this library"));
+    assert!(!page.says(FAILURE));
+
+    page.click("sync-fix");
+
+    assert!(page.says(FAILURE));
+    page.finish();
+}
+
 #[gpui::test]
 async fn dismiss_removes_the_undone_setup_notice(_cx: &mut TestAppContext) {
     let mut page = Page::open(library::not_synced()).await;

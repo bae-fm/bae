@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeScreen, BugReporter,
+    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen, BugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
@@ -57,7 +57,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     fn sync_fix_actions(&self, cx: &Context<Self>) -> SyncFixActions {
         let fix = |run: fn(&mut Self, String, &mut Context<Self>)| -> WindowAction {
             let root = cx.weak_entity();
-            Rc::new(move |_, cx| {
+            Rc::new(move |window, cx| {
+                let pressed = window.window_handle().window_id();
                 // A released view has no library left to fix.
                 drop(root.update(cx, |root, cx| {
                     let service = root.lifecycle.service.as_ref();
@@ -66,6 +67,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     else {
                         let detail = "The Sync page offers a fix with no library open";
                         report_bug(&root.reporter, "Fix what stops sync", detail, detail);
+                        root.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
                         return;
                     };
                     drop(root.window.update(cx, |_, window, _| window.activate_window()));
