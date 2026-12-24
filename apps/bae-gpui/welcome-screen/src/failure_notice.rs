@@ -20,12 +20,17 @@ use crate::{WelcomeChoice, WelcomeChoose};
 pub(crate) struct FailureNotice<'a> {
     pub(crate) id: &'static str,
     /// What failed. Without one the error's line stands alone.
-    pub(crate) title: Option<Cow<'a, str>>,
-    pub(crate) under: UnderTitle,
+    pub(crate) title: Option<FailureTitle<'a>>,
     pub(crate) error: &'a BridgeError,
     /// The button that does something about the failure.
     pub(crate) button: Option<FailureButton>,
     pub(crate) look: NoticeLook,
+}
+
+/// A failure notice's title, with what stands under it.
+pub(crate) struct FailureTitle<'a> {
+    pub(crate) words: Cow<'a, str>,
+    pub(crate) under: UnderTitle,
 }
 
 /// What stands under a failure notice's title.
@@ -58,9 +63,9 @@ impl FailureNotice<'_> {
     ) -> Option<AnyElement> {
         let shown = self.error.display_error(strings.read(cx))?;
         let (title, advice, heading) = match self.title {
-            Some(title) => {
-                let title: SharedString = title.into_owned().into();
-                let advice: Option<SharedString> = match self.under {
+            Some(FailureTitle { words, under }) => {
+                let title: SharedString = words.into_owned().into();
+                let advice: Option<SharedString> = match under {
                     UnderTitle::ErrorLine => Some(shown.line.clone().into()),
                     UnderTitle::Advice(advice) => Some(advice.into()),
                     UnderTitle::Nothing => None,
@@ -143,8 +148,7 @@ pub(crate) fn load_error_notice(
     };
     FailureNotice {
         id: "library",
-        title: Some(title.into()),
-        under,
+        title: Some(FailureTitle { words: title.into(), under }),
         error: &failure.error,
         button,
         look,

@@ -18,7 +18,7 @@ use gpui::{
 };
 
 use crate::{
-    failure_notice::{load_error_notice, FailureButton, FailureNotice, UnderTitle},
+    failure_notice::{load_error_notice, FailureButton, FailureNotice, FailureTitle, UnderTitle},
     GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice, WelcomeChoose,
 };
 
@@ -205,8 +205,10 @@ impl GpuiWelcomeHome {
         let problem = self.launch_problem.as_ref()?;
         FailureNotice {
             id: "sign-in-settings",
-            title: Some(problem.title.as_str().into()),
-            under: problem.advice.clone().map_or(UnderTitle::ErrorLine, UnderTitle::Advice),
+            title: Some(FailureTitle {
+                words: problem.title.as_str().into(),
+                under: problem.advice.clone().map_or(UnderTitle::ErrorLine, UnderTitle::Advice),
+            }),
             error: &problem.error,
             button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -218,7 +220,6 @@ impl GpuiWelcomeHome {
         FailureNotice {
             id: "unfinished-setup",
             title: None,
-            under: UnderTitle::ErrorLine,
             error: self.setup_error.as_ref()?,
             button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -242,8 +243,7 @@ impl GpuiWelcomeHome {
         });
         let notice = FailureNotice {
             id: "removal",
-            title: Some(title.into()),
-            under: UnderTitle::ErrorLine,
+            title: Some(FailureTitle { words: title.into(), under: UnderTitle::ErrorLine }),
             error: &unfinished.error,
             button: retry.map(|(id, press)| FailureButton::Retry(id, press)),
             look: NoticeLook::Filled(NoticeRow::default()),
@@ -278,8 +278,7 @@ fn listing_failure(
         Rc::new(move |window, cx| choose(WelcomeChoice::RetryListing, window, cx));
     FailureNotice {
         id: "library-list",
-        title: Some(title.into()),
-        under: UnderTitle::ErrorLine,
+        title: Some(FailureTitle { words: title.into(), under: UnderTitle::ErrorLine }),
         error,
         button: Some(FailureButton::Retry("retry-listing", press)),
         look: NoticeLook::Filled(NoticeRow::default()),

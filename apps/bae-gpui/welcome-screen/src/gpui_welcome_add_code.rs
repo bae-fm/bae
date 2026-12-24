@@ -488,7 +488,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 crate::failure_notice::FailureNotice {
                     id: "welcome-key-failure",
                     title: None,
-                    under: crate::failure_notice::UnderTitle::ErrorLine,
                     error: &error,
                     button: None,
                     look: NoticeLook::Quiet(NoticeRow::default()),

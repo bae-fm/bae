@@ -13,7 +13,9 @@ use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use bae_gpui_services::load_error::{LoadAction, LoadError};
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
-use crate::failure_notice::{damaged_library_line, FailureButton, FailureNotice, UnderTitle};
+use crate::failure_notice::{
+    damaged_library_line, FailureButton, FailureNotice, FailureTitle, UnderTitle,
+};
 
 /// Why the screen asks for a reset.
 #[derive(Clone, Copy)]
@@ -134,8 +136,7 @@ impl GpuiWelcomeReset {
         };
         FailureNotice {
             id: "device-reset",
-            title: Some(title.into()),
-            under,
+            title: Some(FailureTitle { words: title.into(), under }),
             error: &failure.error,
             button,
             look,
@@ -165,7 +166,6 @@ impl GpuiWelcomeReset {
             FailureNotice {
                 id: "reset-failure",
                 title: None,
-                under: UnderTitle::ErrorLine,
                 error: &failure.error,
                 button: None,
                 look: NoticeLook::Filled(NoticeRow {

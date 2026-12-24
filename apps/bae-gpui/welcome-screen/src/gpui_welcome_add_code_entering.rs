@@ -15,7 +15,7 @@ use gpui::{
     div, px, App, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
 };
 
-use crate::failure_notice::{FailureNotice, UnderTitle};
+use crate::failure_notice::FailureNotice;
 
 /// The sheet that asks for a restore code or an invite to a library, or for the code that
 /// finishes a restore under way.
@@ -79,7 +79,6 @@ impl RenderOnce for GpuiWelcomeAddCodeEntering {
             FailureNotice {
                 id: "welcome-code-failure",
                 title: None,
-                under: UnderTitle::ErrorLine,
                 error: &error,
                 button: None,
                 look: NoticeLook::Quiet(NoticeRow::default()),
