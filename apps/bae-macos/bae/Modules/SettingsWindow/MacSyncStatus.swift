@@ -261,6 +261,16 @@ struct SyncFixButton: View {
             string:
                 "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"
         )!
-        openURL(settings)
+        openURL(settings) { opened in
+            guard !opened else { return }
+            logger.warning("nothing opened System Settings at \(settings)")
+            error = DisplayError(
+                line: String(
+                    localized: "System Settings did not open.",
+                    comment:
+                        "Sync settings: shown when Open System Settings… did not open System Settings."
+                )
+            )
+        }
     }
 }

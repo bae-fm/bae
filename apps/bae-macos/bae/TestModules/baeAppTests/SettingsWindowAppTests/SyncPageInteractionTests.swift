@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import BaeKit
 import FakeCore
+import SwiftUI
 import Testing
 
 @testable import ShotsHarness
@@ -115,7 +116,10 @@ struct SyncPageInteractionTests {
     @Test("Open System Settings… opens the settings and sets no storage up")
     func openSystemSettingsSetsNothingUp() async throws {
         var opened: [URL] = []
-        let record: @MainActor (URL) -> Void = { opened.append($0) }
+        let record: @MainActor (URL) -> OpenURLAction.Result = {
+            opened.append($0)
+            return .handled
+        }
         try await Self.open(
             shown: Self.offline(fix: .openSystemSettings),
             openURL: record
@@ -144,6 +148,29 @@ struct SyncPageInteractionTests {
                 object: NSApp
             )
             #expect(settings.app.line.unanswered.commandsRunning == 0)
+        }
+    }
+
+    @Test("Open System Settings… says so when the settings do not open")
+    func openSystemSettingsSaysWhenNothingOpens() async throws {
+        let discard: @MainActor (URL) -> OpenURLAction.Result = { _ in
+            .discarded
+        }
+        try await Self.open(
+            shown: Self.offline(fix: .openSystemSettings),
+            openURL: discard
+        ) { settings in
+            let button = try settings.control(
+                "Open System Settings…",
+                role: kAXButtonRole
+            )
+            try await settings.interact(
+                .syncPage(.openSystemSettingsRefused)
+            ) {
+                try settings.click(button)
+            } check: {
+                try settings.expectText("System Settings did not open.")
+            }
         }
     }
 
@@ -253,6 +280,9 @@ struct SyncPageInteractionTests {
         }
     }
 
+}
+
+extension SyncPageInteractionTests {
     private static func expectKeySheet(_ settings: SettingsInteractionWindow)
         throws
     {
@@ -285,7 +315,9 @@ struct SyncPageInteractionTests {
     /// shows `shown`, once it shows the Sync row.
     private static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
-        openURL: @escaping @MainActor (URL) -> Void = { _ in },
+        openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
+            .handled
+        },
         withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -311,7 +343,9 @@ struct SyncPageInteractionTests {
     /// `shown`.
     private static func open(
         shown: BridgeSyncShown = .fixtureSynced,
-        openURL: @escaping @MainActor (URL) -> Void = { _ in },
+        openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
+            .handled
+        },
         withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {

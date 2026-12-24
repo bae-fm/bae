@@ -10,6 +10,9 @@ enum SyncPageInteraction: Hashable, Sendable {
     case retrySyncNow
     /// Open System Settings… under a status opens the Apple Account settings.
     case openSystemSettings
+    /// Open System Settings… when the settings do not open says so under the
+    /// button.
+    case openSystemSettingsRefused
     /// Sign in to Dropbox… under a signed-out status signs in again and
     /// reconnects the library's storage.
     case signInToStorage
