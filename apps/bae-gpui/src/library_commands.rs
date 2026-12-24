@@ -16,7 +16,7 @@ use bae_gpui_library_kit::{show_play_outcome, LibraryBrowseSession};
 use bae_gpui_services::ui_store::{self, UiStore};
 use gpui::{App, Entity, Window};
 
-use crate::menu_command::MenuCommand;
+use crate::{diagnostics::log_failure, menu_command::MenuCommand};
 
 /// The state of the open library's commands, read from its stores, which the menus, their keys and
 /// the buttons of the same commands share.
@@ -95,11 +95,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
             MenuCommand::ShuffleLibrary => self.shuffle(window, cx),
             MenuCommand::PauseBetweenSides(enabled) => {
                 let write = self.library.playback().set_pause_between_sides(*enabled);
-                self.call(write, window, cx, |(), _| {});
+                self.call("Set pause between sides", write, window, cx, |(), _| {});
             }
             MenuCommand::FullWidth(enabled) => {
                 let write = self.library.set_library_full_width(*enabled);
-                self.call(write, window, cx, |(), _| {});
+                self.call("Set the library's full width", write, window, cx, |(), _| {});
             }
             MenuCommand::Browse(mode) => self.ui.update(cx, |ui, cx| {
                 ui.navigate_to_library_root(cx);
@@ -126,27 +126,30 @@ impl<H: LibrarySessionHandle + LibraryCalls> LibraryCommands<H> {
 
     fn set_repeat_mode(&self, mode: BridgeRepeatMode, window: &Window, cx: &mut App) {
         let write = self.library.playback().set_repeat_mode(mode);
-        self.call(write, window, cx, |(), _| {});
+        self.call("Set the repeat mode", write, window, cx, |(), _| {});
     }
 
     fn shuffle(&self, window: &Window, cx: &mut App) {
         let play = self.library.playback().play_library_shuffled();
         let (ui, strings) = (self.ui.clone(), self.strings.clone());
         let window_id = window.window_handle().window_id();
-        self.call(play, window, cx, move |outcome, cx| {
+        self.call("Shuffle the library", play, window, cx, move |outcome, cx| {
             show_play_outcome(outcome, &ui, &strings, window_id, cx);
         });
     }
 
-    /// Make `call`, which goes on whether or not the menus stay, and show a failure in `window`.
+    /// Make `call`, which goes on whether or not the menus stay. A failure of `operation` is
+    /// logged and shown in `window`.
     fn call<T: 'static>(
         &self,
+        operation: &'static str,
         call: impl Future<Output = Result<T, BridgeError>> + 'static,
         window: &Window,
         cx: &mut App,
         done: impl FnOnce(T, &mut App) + 'static,
     ) {
         let window = window.window_handle().window_id();
+        let call = async move { call.await.inspect_err(|error| log_failure(operation, error)) };
         ui_store::run_command(&self.unanswered, &self.ui, &self.strings, window, call, cx, done)
             .detach();
     }

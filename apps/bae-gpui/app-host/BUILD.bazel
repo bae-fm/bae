@@ -360,6 +360,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -399,6 +400,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -440,6 +442,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -479,6 +482,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -518,6 +522,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -656,6 +661,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -695,6 +701,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -736,6 +743,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -775,6 +783,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -814,6 +823,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -952,6 +962,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -991,6 +1002,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1032,6 +1044,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1071,6 +1084,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1110,6 +1124,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -1248,6 +1263,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1287,6 +1303,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1328,6 +1345,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1367,6 +1385,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1406,6 +1425,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -1544,6 +1564,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1583,6 +1604,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1624,6 +1646,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1663,6 +1686,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1702,6 +1726,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -1840,6 +1865,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1879,6 +1905,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1920,6 +1947,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1959,6 +1987,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -1998,6 +2027,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -2136,6 +2166,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2175,6 +2206,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2216,6 +2248,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2255,6 +2288,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2294,6 +2328,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -2432,6 +2467,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2471,6 +2507,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2512,6 +2549,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2551,6 +2589,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2590,6 +2629,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -2728,6 +2768,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2767,6 +2808,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2808,6 +2850,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2847,6 +2890,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -2886,6 +2930,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -3024,6 +3069,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3063,6 +3109,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3104,6 +3151,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3143,6 +3191,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3182,6 +3231,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -3320,6 +3370,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3359,6 +3410,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3400,6 +3452,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3439,6 +3492,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3478,6 +3532,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -3616,6 +3671,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3655,6 +3711,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3696,6 +3753,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3735,6 +3793,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3774,6 +3833,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -3912,6 +3972,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3951,6 +4012,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -3992,6 +4054,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4031,6 +4094,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4070,6 +4134,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -4208,6 +4273,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4247,6 +4313,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4288,6 +4355,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4327,6 +4395,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4366,6 +4435,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -4504,6 +4574,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4543,6 +4614,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4584,6 +4656,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4623,6 +4696,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4662,6 +4736,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -4800,6 +4875,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4839,6 +4915,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4880,6 +4957,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4919,6 +4997,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -4958,6 +5037,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -5096,6 +5176,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5135,6 +5216,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5176,6 +5258,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5215,6 +5298,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5254,6 +5338,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -5392,6 +5477,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5431,6 +5517,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5472,6 +5559,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5511,6 +5599,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5550,6 +5639,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -5688,6 +5778,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5727,6 +5818,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5768,6 +5860,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5807,6 +5900,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -5846,6 +5940,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -5984,6 +6079,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6023,6 +6119,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6064,6 +6161,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6103,6 +6201,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6142,6 +6241,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -6280,6 +6380,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6319,6 +6420,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6360,6 +6462,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6399,6 +6502,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6438,6 +6542,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -6576,6 +6681,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6615,6 +6721,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6656,6 +6763,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6695,6 +6803,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6734,6 +6843,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -6872,6 +6982,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6911,6 +7022,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6952,6 +7064,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -6991,6 +7104,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7030,6 +7144,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -7168,6 +7283,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7207,6 +7323,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7248,6 +7365,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7287,6 +7405,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7326,6 +7445,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -7464,6 +7584,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7503,6 +7624,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7544,6 +7666,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7583,6 +7706,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7622,6 +7746,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -7760,6 +7885,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7799,6 +7925,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7840,6 +7967,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7879,6 +8007,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -7918,6 +8047,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -8056,6 +8186,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8095,6 +8226,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8136,6 +8268,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8175,6 +8308,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8214,6 +8348,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -8352,6 +8487,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8391,6 +8527,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8432,6 +8569,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8471,6 +8609,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8510,6 +8649,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -8648,6 +8788,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8687,6 +8828,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8728,6 +8870,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8767,6 +8910,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8806,6 +8950,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -8944,6 +9089,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -8983,6 +9129,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9024,6 +9171,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9063,6 +9211,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9102,6 +9251,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -9240,6 +9390,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9279,6 +9430,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9320,6 +9472,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9359,6 +9512,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9398,6 +9552,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -9536,6 +9691,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9575,6 +9731,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9616,6 +9773,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9655,6 +9813,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9694,6 +9853,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -9832,6 +9992,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9871,6 +10032,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9912,6 +10074,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9951,6 +10114,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -9990,6 +10154,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -10128,6 +10293,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10167,6 +10333,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10208,6 +10375,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10247,6 +10415,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10286,6 +10455,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -10424,6 +10594,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10463,6 +10634,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10504,6 +10676,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10543,6 +10716,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10582,6 +10756,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -10720,6 +10895,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10759,6 +10935,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10800,6 +10977,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10839,6 +11017,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -10878,6 +11057,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -11016,6 +11196,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11055,6 +11236,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11096,6 +11278,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11135,6 +11318,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11174,6 +11358,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -11312,6 +11497,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11351,6 +11537,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11392,6 +11579,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11431,6 +11619,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11470,6 +11659,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -11608,6 +11798,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11647,6 +11838,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11688,6 +11880,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11727,6 +11920,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11766,6 +11960,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -11904,6 +12099,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11943,6 +12139,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -11984,6 +12181,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -12023,6 +12221,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/album-page:bae-gpui-album-page",
@@ -12062,6 +12261,7 @@ rust_test(
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),

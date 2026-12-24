@@ -1576,6 +1576,7 @@ dependencies = [
  "qrcode",
  "serde_json",
  "tempfile",
+ "tracing",
 ]
 
 [[package]]

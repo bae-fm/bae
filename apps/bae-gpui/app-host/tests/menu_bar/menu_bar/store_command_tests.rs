@@ -1,5 +1,10 @@
 //! The commands that the menus carry out over the library's stores and the window.
 
+use std::{
+    fmt,
+    sync::{Arc, Mutex},
+};
+
 use bae_gpui::MenuCommand;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgePlayOutcome, BridgePlaybackPauseReason,
@@ -8,9 +13,57 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AnyWindowHandle, TestAppContext};
+use tracing::{
+    field::{Field, Visit},
+    span, Event, Level, Metadata, Subscriber,
+};
 
 use super::{handlers, library, open_menu_bar, Handled, MenuWindow};
 use crate::FakeApp;
+
+/// The operation that each error in the app's log names.
+#[derive(Clone, Default)]
+struct FailureLog(Arc<Mutex<Vec<String>>>);
+
+impl FailureLog {
+    fn operations(&self) -> Vec<String> {
+        self.0.lock().unwrap().clone()
+    }
+}
+
+struct Operation<'a>(&'a FailureLog);
+
+impl Visit for Operation<'_> {
+    fn record_str(&mut self, field: &Field, value: &str) {
+        if field.name() == "operation" {
+            self.0 .0.lock().unwrap().push(value.to_owned());
+        }
+    }
+
+    fn record_debug(&mut self, _: &Field, _: &dyn fmt::Debug) {}
+}
+
+impl Subscriber for FailureLog {
+    fn enabled(&self, metadata: &Metadata<'_>) -> bool {
+        metadata.is_event() && *metadata.level() == Level::ERROR
+    }
+
+    fn event(&self, event: &Event<'_>) {
+        event.record(&mut Operation(self));
+    }
+
+    fn new_span(&self, _: &span::Attributes<'_>) -> span::Id {
+        unreachable!("no span is enabled")
+    }
+
+    fn record(&self, _: &span::Id, _: &span::Record<'_>) {}
+
+    fn record_follows_from(&self, _: &span::Id, _: &span::Id) {}
+
+    fn enter(&self, _: &span::Id) {}
+
+    fn exit(&self, _: &span::Id) {}
+}
 
 /// The app over `library`, with a menu window, and the calls that core took before the test's
 /// command.
@@ -125,6 +178,8 @@ async fn a_repeat_mode_in_the_submenu_sets_it(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_repeat_mode_that_cannot_be_saved_says_so(_cx: &mut TestAppContext) {
+    let log = FailureLog::default();
+    let _logging = tracing::subscriber::set_default(log.clone());
     let mut library = library();
     let failure = BridgeError::diagnostic(BridgeErrorCategory::DatabaseDamaged, "x");
     library.playback_write = Some(Err(failure));
@@ -134,6 +189,7 @@ async fn a_repeat_mode_that_cannot_be_saved_says_so(_cx: &mut TestAppContext) {
     assert_eq!(chosen.calls(), [RecordedCall::new("set_repeat_mode", "Off")]);
     let shown = chosen.menu.input.alert_message();
     assert_eq!(shown.as_deref(), Some("Something went wrong reading your library."));
+    assert_eq!(log.operations(), ["Set the repeat mode"]);
     chosen.app.finish();
 }
 
