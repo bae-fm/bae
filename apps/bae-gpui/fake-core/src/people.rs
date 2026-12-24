@@ -139,6 +139,8 @@ pub struct FakePeople {
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
     edits: Mutex<Vec<BridgePersonEdit>>,
+    /// What each person's next edits answer in place of the fixture's answer.
+    edit_answers: Mutex<HashMap<String, Result<BridgePersonHead, BridgeError>>>,
     /// The live reads of the person pages, by the person or the list they read.
     sections: Mutex<KeyedReaders<String, BridgePersonSections>>,
     windows: Mutex<KeyedReaders<String, BridgePeopleListView>>,
@@ -160,6 +162,7 @@ impl FakePeople {
             works,
             heads: Arc::default(),
             edits: Mutex::default(),
+            edit_answers: Mutex::default(),
             sections: Mutex::default(),
             windows: Mutex::default(),
             counts: Mutex::default(),
@@ -202,6 +205,11 @@ impl FakePeople {
     ) {
         let key = (person_id.to_owned(), other_id.to_owned());
         self.previews.lock().unwrap().owe(&key, preview);
+    }
+
+    /// Answer the edits of `person_id` with `answer` from now on.
+    pub fn answer_edit(&self, person_id: &str, answer: Result<BridgePersonHead, BridgeError>) {
+        self.edit_answers.lock().unwrap().insert(person_id.to_owned(), answer);
     }
 
     pub fn edits(&self) -> Vec<BridgePersonEdit> {
@@ -603,7 +611,11 @@ impl PersonWrites for FakePeople {
         self.line
             .write(call, &format!("{key:?}"), || {
                 self.edits.lock().unwrap().push(edit);
-                let head = single_answer(&self.fixtures.editor.edit, call, &key)?;
+                let answer = self.edit_answers.lock().unwrap().get(&key).cloned();
+                let head = match answer {
+                    Some(answer) => answer?,
+                    None => single_answer(&self.fixtures.editor.edit, call, &key)?,
+                };
                 self.heads.lock().unwrap().publish(key, head);
                 Ok(())
             })

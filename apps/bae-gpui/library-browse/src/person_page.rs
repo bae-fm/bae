@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgePersonSectionKind,
 };
-use bae_gpui_bae_kit_services::{ImageCore, PersonReads};
+use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions};
 use bae_gpui_library_kit::PersonSeeAll;
 use bae_gpui_page_heading::PageScroll;
@@ -17,9 +17,10 @@ use gpui::{
 };
 
 use crate::{
-    page_parts::follow_scroll, person_page_reader::PersonPageReader,
-    person_section_list::PersonSectionList, GpuiArtistAlbumGrid, GpuiLibraryPage, LibraryPagePlace,
-    LibraryPageServices, PersonHeadReader,
+    page_parts::follow_scroll, person_edit::GpuiLibraryPersonEdit,
+    person_page_reader::PersonPageReader, person_section_list::PersonSectionList,
+    GpuiArtistAlbumGrid, GpuiLibraryPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader,
+    PersonPageCore,
 };
 use rows::Row;
 use sidebar::GpuiPersonSidebar;
@@ -40,12 +41,9 @@ pub struct PersonToMerge {
 
 /// What the person page's menu opens, which the page's host presents.
 pub struct PersonPageActions {
-    /// *Edit…*, with the live read of the head, which the editor keeps.
-    pub edit: EditPerson,
     pub merge: MergePerson,
 }
 
-type EditPerson = Box<dyn Fn(Entity<PersonHeadReader>, &mut Window, &mut App)>;
 type MergePerson = Box<dyn Fn(PersonToMerge, &mut Window, &mut App)>;
 
 /// How many tiles a row holds in the page's column, beside the sidebar, and in the whole card,
@@ -75,7 +73,7 @@ pub(crate) struct SeeAll {
 }
 
 /// What the page keeps for the person it shows, all of which another person's page replaces.
-struct ShownPerson<S: PersonReads, H: ImageCore> {
+struct ShownPerson<S: PersonPageCore, H: ImageCore> {
     person_id: String,
     /// The head, which an editor opened from the page keeps.
     head: Entity<PersonHeadReader>,
@@ -91,7 +89,7 @@ struct ShownPerson<S: PersonReads, H: ImageCore> {
     sidebar: Entity<GpuiPersonSidebar<S, H>>,
 }
 
-impl<S: PersonReads, H: ImageCore> ShownPerson<S, H> {
+impl<S: PersonPageCore, H: ImageCore> ShownPerson<S, H> {
     /// Start the reads of the page of `person_id`.
     fn open(
         services: &LibraryPageServices<S, H>,
@@ -129,7 +127,7 @@ impl<S: PersonReads, H: ImageCore> ShownPerson<S, H> {
 /// A person's page: the header, the bio, the sections with their first rows, and beside them
 /// the page's menu and the person's links. *See all* shows one section's whole list in the
 /// page's place.
-pub struct GpuiPersonPage<S: PersonReads, H: ImageCore> {
+pub struct GpuiPersonPage<S: PersonPageCore, H: ImageCore> {
     services: LibraryPageServices<S, H>,
     place: LibraryPagePlace,
     actions: PersonPageActions,
@@ -139,7 +137,7 @@ pub struct GpuiPersonPage<S: PersonReads, H: ImageCore> {
     shown: ShownPerson<S, H>,
 }
 
-impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
+impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     pub fn new(
         person_id: String,
         place: LibraryPagePlace,
@@ -316,7 +314,8 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         if head.read(cx).value().is_none() {
             return self.person_disappeared(cx);
         }
-        (self.actions.edit)(head, window, cx);
+        let (services, person_id) = (self.services.clone(), self.shown.person_id.clone());
+        GpuiLibraryPersonEdit::present(services, person_id, head, window, cx);
     }
 
     /// *Merge…* over the person the library still holds.
@@ -508,7 +507,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     }
 }
 
-impl<S: PersonReads, H: ImageCore> Render for GpuiPersonPage<S, H> {
+impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonPage<S, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.pictures.theme().read(cx).theme();

@@ -17,6 +17,7 @@ use bae_gpui_bae_kit::{
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
 };
@@ -26,7 +27,7 @@ use bae_gpui_fake_core::{
 };
 use bae_gpui_library_browse::{
     GpuiLibraryPersonMerge, GpuiPersonPage, GpuiWorkPage, LibraryPagePlace, LibraryPageServices,
-    PersonHeadReader, PersonPageActions, PersonToMerge,
+    PersonPageActions, PersonToMerge,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
 use bae_gpui_picture_gallery::PictureServices;
@@ -38,7 +39,7 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Point, Render, Styled, TestAppContext, Window,
+    Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
 };
 
 use crate::{
@@ -55,7 +56,6 @@ pub(super) const PERSON: &str = "person-1";
 
 /// What the page's menu asked its host to open.
 pub(super) enum Asked {
-    Edit(Entity<PersonHeadReader>),
     Merge { person_id: String, name: String },
 }
 
@@ -92,7 +92,8 @@ impl Works {
 
 struct Root {
     back: Entity<GpuiLibraryBack>,
-    page: Entity<Page>,
+    /// The person's page, none once it left the window.
+    page: Option<Entity<Page>>,
     works: Option<Works>,
     stack: Entity<Presentations>,
     focus: FocusHandle,
@@ -103,21 +104,22 @@ impl Render for Root {
         ViewWorkCounter::render(window, cx);
         let work = self.works.as_ref().and_then(|works| works.page.clone());
         let page = match work {
-            Some(work) => work.into_any_element(),
-            None => self.page.clone().into_any_element(),
+            Some(work) => Some(work.into_any_element()),
+            None => self.page.clone().map(|page| page.into_any_element()),
         };
         let content = div()
             .size_full()
             .flex()
             .flex_col()
             .child(self.back.clone())
-            .child(div().flex_1().min_h_0().child(page))
+            .child(div().flex_1().min_h_0().children(page))
             .child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.focus), cx)
     }
 }
 
 pub(super) struct PersonStage {
+    handle: WindowHandle<Root>,
     pub(super) browse: Browse,
     pub(super) window: HarnessWindow,
     pub(super) page: Entity<Page>,
@@ -207,7 +209,7 @@ impl PersonStage {
         let (ui, count, reports) =
             (browse.ui.clone(), browse.count.clone(), browse.reports.clone());
         let read = people.clone();
-        let (shown, edits, merges) = (store.clone(), asked.clone(), asked.clone());
+        let (shown, merges) = (store.clone(), asked.clone());
         let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
         let strings = cx.new(|_| english());
         let words = strings.clone();
@@ -240,7 +242,9 @@ impl PersonStage {
                 window_theme.clone(),
                 Arc::new(RecordingBugReporter::default()),
                 Rc::new(|error| panic!("a read did not cancel: {error}")),
-                count.clone(),
+                // The settle wait counts what the fake still owes: a read the editor opens
+                // waits on the fake's own answer.
+                UnansweredCount::default(),
             );
             let merge_pictures = opens_merge.then(|| pictures.clone());
             let merge_stack = stack.clone();
@@ -266,7 +270,6 @@ impl PersonStage {
                 }),
             );
             let actions = PersonPageActions {
-                edit: Box::new(move |head, _, _| edits.borrow_mut().push(Asked::Edit(head))),
                 merge: Box::new(move |person, window, cx| {
                     let PersonToMerge { person_id, name } = person;
                     merges
@@ -324,9 +327,12 @@ impl PersonStage {
                     cx,
                 )
             });
-            Root { back, page, works, stack, focus: focus_handle }
+            Root { back, page: Some(page), works, stack, focus: focus_handle }
         });
-        let page = handle.update(cx, |root, _, _| root.page.clone()).expect("the window is open");
+        let page = handle
+            .update(cx, |root, _, _| root.page.clone())
+            .expect("the window is open")
+            .expect("the window starts with the page");
         let mut window = HarnessWindow::new(handle.into(), cx);
         window.set_viewport();
         // As the window's error box does, so the alert gives the window its errors.
@@ -337,6 +343,7 @@ impl PersonStage {
         });
         window.resize(size(px(1000.), px(700.)));
         let mut stage = Self {
+            handle,
             browse,
             window,
             page,
@@ -425,6 +432,16 @@ impl PersonStage {
                 Some(line)
             })
         })
+    }
+
+    /// Take the page out of the window.
+    pub(super) fn release_page(&mut self, cx: &mut TestAppContext) {
+        let released = self.handle.update(cx, |root, _, cx| {
+            root.page = None;
+            cx.notify();
+        });
+        released.expect("the window is open");
+        self.settle(cx);
     }
 
     pub(super) fn close(mut self) {

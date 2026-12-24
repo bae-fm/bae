@@ -1,8 +1,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use bae_bridge_people::{
-    bridge_person_edit_is_savable, BridgeLanguageTextEdit, BridgeNameChange, BridgeNameEdit,
-    BridgePersonEdit,
+    BridgeLanguageTextEdit, BridgeNameChange, BridgeNameEdit, BridgePersonEdit,
 };
 
 /// The editor's pending changes, independent of the fields its live reads show.
@@ -37,17 +36,22 @@ impl PersonEditDraft {
         })
     }
 
-    pub fn edit(&self, pending_name: Option<String>) -> Option<BridgePersonEdit> {
+    /// What the person changed in `language`, none while its fields are as the library has them.
+    pub fn text_edit(&self, language: &str) -> Option<&BridgeLanguageTextEdit> {
+        self.texts.get(language)
+    }
+
+    /// The write Save sends, none while the person changed nothing.
+    pub fn edit(&self) -> Option<BridgePersonEdit> {
         let texts: Vec<_> = self
             .texts
             .values()
             .filter(|text| text.bio.is_some() || text.links.is_some())
             .cloned()
             .collect();
-        let added_names: Vec<_> = self.added_names.iter().cloned().chain(pending_name).collect();
         if self.name.is_none()
             && self.name_changes.is_empty()
-            && added_names.is_empty()
+            && self.added_names.is_empty()
             && texts.is_empty()
         {
             return None;
@@ -55,12 +59,8 @@ impl PersonEditDraft {
         Some(BridgePersonEdit {
             name: self.name.clone(),
             name_changes: self.name_changes.clone(),
-            added_names,
+            added_names: self.added_names.clone(),
             texts,
         })
-    }
-
-    pub fn is_savable(&self, pending_name: Option<String>) -> bool {
-        self.edit(pending_name).is_none_or(bridge_person_edit_is_savable)
     }
 }

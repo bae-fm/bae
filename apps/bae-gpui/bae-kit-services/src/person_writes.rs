@@ -49,9 +49,8 @@ pub trait PersonWrites: Sized + Send + Sync + 'static {
         self: Arc<Self>,
         person_id: String,
         draft: &PersonEditDraft,
-        pending_name: Option<String>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + use<Self> {
-        let edit = draft.edit(pending_name);
+        let edit = draft.edit();
         async move {
             if let Some(edit) = edit {
                 self.edit_person(person_id, edit).await?;

@@ -170,7 +170,7 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
         stack.clone(),
         Rc::new(|_, _, _| unreachable!("a shot opens no page")),
     );
-    let actions = PersonPageActions { edit: Box::new(|_, _, _| {}), merge: Box::new(|_, _, _| {}) };
+    let actions = PersonPageActions { merge: Box::new(|_, _, _| {}) };
     let page = cx.new(|cx| {
         let place = LibraryPagePlace::InPlace;
         GpuiPersonPage::new(PERSON.into(), place, services, actions, window, cx)

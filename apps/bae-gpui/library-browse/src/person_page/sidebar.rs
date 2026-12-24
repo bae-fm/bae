@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::ThemeSpace,
     BridgeWebLink, SiteMarkKind,
 };
-use bae_gpui_bae_kit_services::{ImageCore, PersonReads};
+use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest,
     GpuiMenuItem, GpuiNotice, MenuEntry, NoticeHeading, NoticeLook, NoticeRow, WindowAction,
@@ -23,10 +23,10 @@ use gpui::{
 use url::Url;
 
 use super::{GpuiPersonPage, SIDEBAR};
-use crate::{person_page_reader::PersonPageReader, LibraryPageServices};
+use crate::{person_page_reader::PersonPageReader, LibraryPageServices, PersonPageCore};
 
 /// The page's menu and the person's links.
-pub(super) struct GpuiPersonSidebar<S: PersonReads, H: ImageCore> {
+pub(super) struct GpuiPersonSidebar<S: PersonPageCore, H: ImageCore> {
     services: LibraryPageServices<S, H>,
     /// The page, which the menu's choices act on.
     page: WeakEntity<GpuiPersonPage<S, H>>,
@@ -36,7 +36,7 @@ pub(super) struct GpuiPersonSidebar<S: PersonReads, H: ImageCore> {
     menu_focus: FocusHandle,
 }
 
-impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
+impl<S: PersonPageCore, H: ImageCore> GpuiPersonSidebar<S, H> {
     pub(super) fn new(
         services: &LibraryPageServices<S, H>,
         page: WeakEntity<GpuiPersonPage<S, H>>,
@@ -126,7 +126,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
     }
 }
 
-impl<S: PersonReads, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
+impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.pictures.theme().read(cx).theme();

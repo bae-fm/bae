@@ -1,0 +1,463 @@
+//! The person editor, which *Edit…* opens as a sheet over the window.
+
+use std::borrow::Cow;
+use bae_gpui_bae_kit::{
+    bridge_words::{comma_line, SourceNamed},
+    diagnostics::error_failed_call,
+    strings::Strings,
+    text,
+    theme::GpuiTheme,
+    BridgeBioEdit, BridgeLinksEdit, BridgeNameEdit, BridgePersonEditText,
+    BridgePersonEditTextRequest,
+};
+use bae_gpui_bae_kit_services::{ImageCore, KeyedDetailReader, PersonEditDraft};
+use bae_gpui_bae_kit_store::Delivery;
+use bae_gpui_bae_kit_views::{
+    choice_group::{Choice, ChoiceGroup},
+    control::Control,
+    focus::ConfirmControl,
+    view_work_counter::ViewWorkCounter,
+    ButtonAction, ButtonKind, EntitySheet, GpuiButton, WindowAction,
+};
+use bae_gpui_components::{
+    GpuiModalHeader, GpuiSegmentedControl, GpuiSheet, GpuiSheetFooter, Segment, SheetLayout,
+};
+use gpui::{
+    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, SharedString, StatefulInteractiveElement, Styled,
+    Window,
+};
+
+use crate::{
+    edit_form::GpuiEditForm,
+    edit_section::{EditSectionOpening, GpuiEditSection},
+    other_names::OtherNameChange,
+    source_field::GpuiSourceField,
+    source_field_menu::{GpuiSourceFieldMenu, SourcePicked, SourceValue},
+    GpuiOtherNames, LibraryPageServices, PersonField, PersonHeadReader, PersonPageCore,
+};
+
+const WIDTH: Pixels = px(900.);
+const HEIGHT: Pixels = px(720.);
+
+/// The editor of one person: their name, the bio and links of each library language. Save writes
+/// what the person changed in one write, which runs on after the editor closes.
+pub(crate) struct GpuiLibraryPersonEdit<S: PersonPageCore, H: ImageCore> {
+    services: LibraryPageServices<S, H>,
+    person_id: String,
+    head: Entity<PersonHeadReader>,
+    /// The text the fields show, with the request it answers.
+    text: Option<(BridgePersonEditTextRequest, BridgePersonEditText)>,
+    read: KeyedDetailReader<BridgePersonEditTextRequest, BridgePersonEditText>,
+    draft: PersonEditDraft,
+    other_names: Entity<GpuiOtherNames>,
+    name: Entity<GpuiSourceFieldMenu<S, H>>,
+    bio: Entity<GpuiSourceFieldMenu<S, H>>,
+    links: Entity<GpuiSourceFieldMenu<S, H>>,
+    saving: bool,
+    presented: Option<EntitySheet>,
+    focus: FocusHandle,
+    cancel: FocusHandle,
+    save: FocusHandle,
+}
+
+impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
+    /// Open the editor of the person `head` reads over the window.
+    pub(crate) fn present(
+        services: LibraryPageServices<S, H>,
+        person_id: String,
+        head: Entity<PersonHeadReader>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let stack = services.stack.clone();
+        let editor = cx.new(|cx| Self::new(services, person_id, head, window, cx));
+        let focus = editor.read(cx).focus.clone();
+        let presented =
+            EntitySheet::open(&stack, &editor, focus, Self::face, Self::close, window, cx);
+        editor.update(cx, |editor, _| editor.presented = Some(presented));
+    }
+
+    fn new(
+        services: LibraryPageServices<S, H>,
+        person_id: String,
+        head: Entity<PersonHeadReader>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe_in(&head, window, |editor, _, window, cx| editor.follow_names(window, cx))
+            .detach();
+        cx.observe(services.pictures.strings(), |_, _, cx| cx.notify()).detach();
+        cx.observe(services.pictures.theme(), |_, _, cx| cx.notify()).detach();
+        let (theme, strings) =
+            (services.pictures.theme().clone(), services.pictures.strings().clone());
+        let other_names =
+            cx.new(|cx| GpuiOtherNames::new(String::new(), theme, strings, window, cx));
+        cx.subscribe(&other_names, |editor, _, change: &OtherNameChange, _| {
+            editor.change_name(change)
+        })
+        .detach();
+        let mut field = |field| {
+            let (pictures, stack) = (services.pictures.clone(), services.stack.clone());
+            let id = person_id.clone();
+            let menu = cx.new(|cx| GpuiSourceFieldMenu::new(field, id, pictures, stack, cx));
+            cx.subscribe(&menu, move |editor, _, picked: &SourcePicked, cx| {
+                editor.pick(field, picked, cx)
+            })
+            .detach();
+            menu
+        };
+        let (name, bio, links) =
+            (field(PersonField::Name), field(PersonField::Bio), field(PersonField::Links));
+        let mut editor = Self {
+            services,
+            person_id,
+            head,
+            text: None,
+            read: KeyedDetailReader::default(),
+            draft: PersonEditDraft::default(),
+            other_names,
+            name,
+            bio,
+            links,
+            saving: false,
+            presented: None,
+            focus: cx.focus_handle(),
+            cancel: cx.focus_handle(),
+            save: cx.focus_handle(),
+        };
+        editor.show_language(None, window, cx);
+        editor.follow_names(window, cx);
+        editor
+    }
+
+    /// Show the person's name and other names as the head has them.
+    fn follow_names(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.notify();
+        let Some(head) = self.head.read(cx).value() else { return };
+        let names = head.also_known_as.clone().unwrap_or_default();
+        let changes = self.draft.name_changes();
+        self.other_names.update(cx, |list, cx| list.follow(&names, changes, window, cx));
+    }
+
+    fn change_name(&mut self, change: &OtherNameChange) {
+        match change {
+            OtherNameChange::Renamed { key, name } => self.draft.rename(key.clone(), name.clone()),
+            OtherNameChange::Removed { key } => self.draft.remove(key.clone()),
+            OtherNameChange::Added(names) => self.draft.added_names = names.clone(),
+        }
+    }
+
+    /// Show the fields of the library language `language`, the library's first for none.
+    fn show_language(
+        &mut self,
+        language: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let request = BridgePersonEditTextRequest { person_id: self.person_id.clone(), language };
+        let people = self.services.pictures.people().clone();
+        let failures = self.services.pictures.clone();
+        let in_window = window.window_handle().window_id();
+        let shown = self.read.show_with_context(
+            request,
+            |request| people.person_edit_text(request.clone()),
+            self.services.pictures.unanswered(),
+            cx,
+            move |editor: &mut Self, request, answer, cx| match answer {
+                Ok(text) => {
+                    editor.text = text.map(|text| (request, text));
+                    editor.follow_fields(cx);
+                    Delivery::Changed
+                }
+                Err(error) => {
+                    failures.show_error(in_window, &error, cx);
+                    Delivery::Unchanged
+                }
+            },
+            self.services.pictures.cancel_failed(),
+        );
+        if let Err(error) = shown {
+            self.services.pictures.show_error(in_window, &error, cx);
+        }
+    }
+
+    /// Give each field's menu the request of the text shown and the source of its value.
+    fn follow_fields(&mut self, cx: &mut Context<Self>) {
+        let Some((request, text)) = &self.text else { return };
+        let edit = self.draft.text_edit(&text.language);
+        let name = self.draft.name.as_ref().and_then(|name| name.source).or(text.name_source);
+        let bio = edit
+            .and_then(|edit| edit.bio.as_ref())
+            .and_then(|bio| bio.picked)
+            .or_else(|| text.bio.as_ref().map(|bio| bio.source));
+        let links = edit
+            .and_then(|edit| edit.links.as_ref())
+            .and_then(|links| links.source)
+            .or(text.links_source);
+        for (menu, checked) in [(&self.name, name), (&self.bio, bio), (&self.links, links)] {
+            menu.update(cx, |menu, cx| menu.follow(request.clone(), checked, cx));
+        }
+    }
+
+    /// Fill `field` with the value the person picked from a source.
+    fn pick(&mut self, field: PersonField, picked: &SourcePicked, cx: &mut Context<Self>) {
+        let Some((_, text)) = &self.text else { return };
+        let (language, source) = (text.language.clone(), picked.source);
+        match (field, picked.value.clone()) {
+            (PersonField::Name, SourceValue::Text(name)) => {
+                self.draft.name = Some(BridgeNameEdit { name, source: Some(source) });
+            }
+            (PersonField::Bio, SourceValue::Text(text)) => {
+                self.draft.text(language).bio = Some(BridgeBioEdit { text, picked: Some(source) });
+            }
+            (PersonField::Links, SourceValue::Links(urls)) => {
+                self.draft.text(language).links =
+                    Some(BridgeLinksEdit { urls, source: Some(source) });
+            }
+            (PersonField::Name | PersonField::Bio, SourceValue::Links(_))
+            | (PersonField::Links, SourceValue::Text(_)) => {
+                unreachable!("a field's menu picks the field's kind of value")
+            }
+        }
+        self.follow_fields(cx);
+        cx.notify();
+    }
+
+    /// Whether the editor has the person and their text, which Save writes from.
+    fn ready(&self, cx: &App) -> bool {
+        self.head.read(cx).value().is_some() && self.text.is_some()
+    }
+
+    /// Write what the person changed and close. A write that fails keeps the editor and what
+    /// they changed, and shows why, also after the editor closed.
+    fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saving || !self.ready(cx) {
+            return;
+        }
+        if self.draft.edit().is_none() {
+            return self.close(window, cx);
+        }
+        self.saving = true;
+        let write =
+            self.services.pictures.people().clone().save(self.person_id.clone(), &self.draft);
+        let mut sent = self.services.pictures.unanswered().command();
+        let failures = self.services.pictures.clone();
+        let window = window.window_handle();
+        cx.spawn(async move |editor, cx| {
+            match sent.run(write).await {
+                // A window that has closed took its editor with it.
+                Ok(()) => drop(window.update(cx, |_, window, cx| {
+                    editor.update(cx, |editor, cx| editor.close(window, cx))
+                })),
+                Err(error) => {
+                    error_failed_call("Save the person edit", &error);
+                    // A closed editor has no button to turn back on.
+                    drop(editor.update(cx, |editor, cx| {
+                        editor.saving = false;
+                        cx.notify();
+                    }));
+                    cx.update(|cx| failures.show_error(window.window_id(), &error, cx));
+                }
+            }
+            drop(sent);
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// *Cancel*, Escape and a finished save, which leave a write that is running.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(presented) = self.presented.take() {
+            presented.withdraw(window, cx);
+        }
+    }
+
+    /// The name, the language control, the bio and the links, which the text read fills.
+    fn fields(
+        &self,
+        name: &str,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let Some((_, text)) = &self.text else { return Vec::new() };
+        let strings = self.services.pictures.strings().read(cx);
+        let edit = self.draft.text_edit(&text.language);
+        let field = |field: PersonField, value: String, menu: &Entity<_>| {
+            GpuiSourceField {
+                id: match field {
+                    PersonField::Name => "person-name".into(),
+                    PersonField::Bio => "person-bio".into(),
+                    PersonField::Links => "person-links".into(),
+                },
+                label: field.label(strings),
+                value: value.into(),
+                pop_up: menu.clone().into_any_element(),
+                theme,
+            }
+            .into_any_element()
+        };
+        let name = self.draft.name.as_ref().map_or(name, |edit| &edit.name).to_owned();
+        let bio = match edit.and_then(|edit| edit.bio.as_ref()) {
+            Some(picked) => picked.text.clone(),
+            None => text.bio.as_ref().map(|bio| bio.text.clone()).unwrap_or_default(),
+        };
+        let links = match edit.and_then(|edit| edit.links.as_ref()) {
+            Some(picked) => comma_line(picked.urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings),
+            None => {
+                let sites: Vec<_> = text.links.iter().map(|link| link.site.name(strings)).collect();
+                comma_line(sites.iter().map(|site| Cow::Borrowed(site.as_ref())), strings)
+            }
+        };
+        let name = field(PersonField::Name, name, &self.name);
+        let bio = field(PersonField::Bio, bio, &self.bio);
+        let links = field(PersonField::Links, links.unwrap_or_default(), &self.links);
+        let mut rows = vec![name];
+        rows.extend(self.language_control(theme, window, cx));
+        rows.extend([bio, links]);
+        rows
+    }
+
+    /// The control that lists the library's languages, each by its own name, while the library
+    /// has several.
+    fn language_control(
+        &self,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let (_, text) = self.text.as_ref()?;
+        let languages = text.languages.as_ref()?;
+        let strings = self.services.pictures.strings().read(cx);
+        let group = ChoiceGroup {
+            id: "person-language".into(),
+            label: text!(strings, Localizable, "Language").into_owned().into(),
+            selected: Some(SharedString::from(text.language.clone())),
+            enabled: true,
+            direction: bae_gpui_bae_kit::text_direction::TextDirection::translated(strings),
+            theme,
+        };
+        let segments = languages
+            .iter()
+            .map(|language| Segment {
+                choice: Choice::new(language.tag.clone(), language.name.clone()),
+                icon: None,
+            })
+            .collect();
+        let editor = cx.weak_entity();
+        let control = GpuiSegmentedControl { group, segments, fills_width: false }.element(
+            move |tag, window, cx| {
+                let language = Some(tag.to_string());
+                // A released editor has no fields to switch.
+                drop(editor.update(cx, |editor, cx| editor.show_language(language, window, cx)));
+            },
+            window,
+            cx,
+        );
+        Some(
+            GpuiEditSection { opening: EditSectionOpening::Language(control), theme }
+                .into_any_element(),
+        )
+    }
+
+    fn strings<'a>(&self, cx: &'a App) -> &'a Strings {
+        self.services.pictures.strings().read(cx)
+    }
+
+    fn footer(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
+        let strings = self.services.pictures.strings().read(cx);
+        let editor = cx.weak_entity();
+        let cancel = GpuiButton::default().element(
+            Control::new(
+                "person-edit-cancel",
+                text!(strings, Localizable, "Cancel").into_owned(),
+                &self.cancel,
+            ),
+            theme,
+            ButtonAction::Press,
+            move |window, cx| {
+                // A released editor has closed.
+                drop(editor.update(cx, |editor, cx| editor.close(window, cx)));
+            },
+            cx,
+        );
+        let editor = cx.weak_entity();
+        let save = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+            Control::new(
+                "person-edit-save",
+                text!(strings, Localizable, "Save").into_owned(),
+                &self.save,
+            )
+            .enabled(self.ready(cx) && !self.saving),
+            theme,
+            ButtonAction::Default,
+            move |window, cx| {
+                // A released editor has closed.
+                drop(editor.update(cx, |editor, cx| editor.save(window, cx)));
+            },
+            cx,
+        );
+        GpuiSheetFooter { leading: Vec::new(), trailing: vec![cancel, save] }.into_any_element()
+    }
+
+    fn face(&self, editor: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
+        let strings = self.services.pictures.strings().read(cx);
+        let name = text!(strings, Localizable, "Edit").into_owned();
+        GpuiSheet {
+            width: WIDTH,
+            layout: SheetLayout::Fixed { height: HEIGHT, name: Some(name.into()) },
+            content: div().flex_1().min_h_0().child(editor.clone()).into_any_element(),
+            footer: None,
+            theme: self.services.pictures.theme().read(cx).theme(),
+            dimmed: covered,
+        }
+        .into_any_element()
+    }
+}
+
+fn section(title: String, theme: GpuiTheme) -> AnyElement {
+    GpuiEditSection { opening: EditSectionOpening::Title(title.into()), theme }.into_any_element()
+}
+
+impl<S: PersonPageCore, H: ImageCore> Render for GpuiLibraryPersonEdit<S, H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let strings = self.services.pictures.strings().read(cx);
+        let title = text!(strings, Localizable, "Edit").into_owned();
+        let name = self.head.read(cx).value().map(|head| head.name.clone());
+        let header = GpuiModalHeader {
+            title: title.into(),
+            subtitle: name.clone().map(Into::into),
+            large: false,
+            actions: Vec::new(),
+            theme,
+        };
+        let mut rows = Vec::new();
+        if let Some(name) = name {
+            rows.extend(self.fields(&name, theme, window, cx));
+            let title = text!(self.strings(cx), Localizable, "Other names").into_owned();
+            rows.push(section(title, theme));
+            rows.push(self.other_names.clone().into_any_element());
+        }
+        rows.push(self.footer(theme, cx));
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .track_focus(&self.focus)
+            .on_action(
+                cx.listener(|editor, _: &ConfirmControl, window, cx| editor.save(window, cx)),
+            )
+            .child(header)
+            .child(
+                div()
+                    .id("person-edit-form")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(GpuiEditForm { rows, theme }),
+            )
+    }
+}

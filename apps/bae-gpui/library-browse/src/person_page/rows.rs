@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeCoverImageSource, BridgePersonMember, BridgePersonSectionKind,
     BridgePersonSource, BridgePersonWork, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PersonReads};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, GpuiNotice, NoticeAction, NoticeCentered,
     NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, VisiblePositions,
@@ -29,6 +29,7 @@ use super::{GpuiPersonPage, SIDEBAR};
 use crate::{
     cut_text::GpuiCutText, page_parts::row_press, person_section_list::SectionContent,
     GpuiArtistAlbumGrid, GpuiArtistAlbumTile, GpuiLibraryPage, GpuiListHeading, ListHeadingSeeAll,
+    PersonPageCore,
 };
 
 /// The side of the header's round picture.
@@ -72,7 +73,7 @@ fn element_key(kind: &BridgePersonSectionKind) -> String {
     format!("{kind:?}")
 }
 
-impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
+impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     /// The rows the preview shows: the header, the bio and each section's first rows.
     pub(crate) fn preview_rows(&self, cx: &Context<Self>) -> Vec<Row> {
         let reader = self.shown.reader.read(cx);

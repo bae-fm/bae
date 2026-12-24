@@ -1517,8 +1517,8 @@ that linked no other name links it, so the credit goes on printing it. The survi
 the artist that had that name. A merge of an artist with itself, or of an
 artist deleted or merged away meanwhile, is refused.
 
-**Editing a person.** **Edit…** opens a dialog on a Mac, a sheet on iOS and a
-screen on Android. A person's name, bio, links and other names change in one
+**Editing a person.** **Edit…** opens a dialog on a Mac, Windows and Linux, a
+sheet on iOS and a screen on Android. A person's name, bio, links and other names change in one
 write. Each field shows its value as text the person can't type into, with a
 menu beside it that names the source the value came from: the source the
 person picked it from, which the library stores with the bio, with the links
@@ -1529,9 +1529,9 @@ field's stores that source. A merge gives the survivor the other artist's links
 with their source where the survivor has none, and the survivor takes the
 kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
-now, and each source shows a spinner until it answers. On a Mac the menu opens
-under the field, with its right edge on the pop-up's. A source that is still
-asking shows its name in full but can't be picked yet, and the menu checks the
+now, and each source shows a spinner until it answers. On a Mac, Windows and
+Linux the menu opens under the field, with its right edge on the pop-up's. A
+source that is still asking shows its name in full but can't be picked yet, and the menu checks the
 field's source only once that source has answered. The menu has a row
 for each linked source that can give the field, Wikimedia Commons, which gives
 pictures only, never among them. A row shows the source's value for the
@@ -1551,8 +1551,8 @@ as the library holds it. On Windows and Linux, the editor keeps pending changes
 while the library updates its fields. If saving fails, the editor shows the
 failure and keeps those changes. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
-from no source. On the Mac, closing the editor leaves a save running, and one
-that fails after the editor closed shows why in an alert.
+from no source. On the Mac, Windows and Linux, closing the editor leaves a save
+running, and one that fails after the editor closed shows why in an alert.
 The editor first shows the person's kept pictures with **Browse sources…** and
 the button that opens the picture picker. The editor then shows the name and,
 for each library language the bio and the links (§5.3); a control that lists

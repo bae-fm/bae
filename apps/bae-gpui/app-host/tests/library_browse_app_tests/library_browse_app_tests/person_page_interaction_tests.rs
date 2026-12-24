@@ -94,28 +94,6 @@ fn the_menu_hands_its_host_the_person(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// The editor holds the head of the person it opened on after the page moves on.
-#[gpui::test]
-fn an_editor_keeps_the_head_it_was_given(cx: &mut TestAppContext) {
-    let mut fixtures = fixtures(Vec::new(), Vec::new());
-    add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
-    let mut stage = PersonStage::open(fixtures, cx);
-    choose_from_menu(&mut stage, "Edit…", cx);
-    let head = match stage.asked.borrow_mut().pop() {
-        Some(Asked::Edit(head)) => head,
-        _ => panic!("Edit… hands its host the head"),
-    };
-    stage.page.update(cx, |page, cx| page.show(OTHER.into(), cx));
-    stage.settle(cx);
-    let name = head.read_with(cx, |head, _| head.value().map(|head| head.name.clone()));
-    assert_eq!(name.as_deref(), Some("Person Name"));
-    let released = head.downgrade();
-    drop(head);
-    cx.run_until_parked();
-    assert!(released.upgrade().is_none(), "the page keeps the head it left");
-    stage.close();
-}
-
 /// The page's menu leaves with the person, so a choice made on it asks for nothing.
 #[gpui::test]
 fn a_menu_over_a_person_who_disappeared_asks_nothing(cx: &mut TestAppContext) {
@@ -126,7 +104,7 @@ fn a_menu_over_a_person_who_disappeared_asks_nothing(cx: &mut TestAppContext) {
     assert!(!named(&mut stage, "Person Name"));
     let calls = stage.browse.line.calls().len();
     stage.press(Role::Text, "Edit…", cx);
-    assert!(stage.asked.borrow().is_empty());
+    assert!(!named(&mut stage, "Other names"));
     assert_eq!(stage.browse.line.calls().len(), calls);
     stage.close();
 }

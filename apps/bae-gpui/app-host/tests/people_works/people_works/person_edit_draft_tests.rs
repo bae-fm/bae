@@ -12,12 +12,12 @@ use gpui::TestAppContext;
 #[gpui::test]
 async fn untouched_writes_nothing(cx: &mut TestAppContext) {
     let draft = PersonEditDraft::default();
-    assert!(draft.edit(None).is_none());
+    assert!(draft.edit().is_none());
 
     let line = OwedAnswers::default();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let people = Arc::new(FakePeople::new(line.clone(), Arc::default()));
-    let save = people.save("person-1".into(), &draft, None);
+    let save = people.save("person-1".into(), &draft);
     let task = cx.background_executor.spawn(save);
     settling.wait(cx, |_| 0).unwrap();
     task.await.unwrap();
@@ -28,7 +28,7 @@ async fn untouched_writes_nothing(cx: &mut TestAppContext) {
 fn rename_goes_by_key() {
     let mut draft = PersonEditDraft::default();
     draft.rename("key-1".into(), "M. Quill".into());
-    let edit = draft.edit(None).unwrap();
+    let edit = draft.edit().unwrap();
     assert!(edit.name.is_none());
     assert!(edit.texts.is_empty());
     assert!(
@@ -41,7 +41,7 @@ fn remove_wins_over_rename() {
     let mut draft = PersonEditDraft::default();
     draft.rename("key-1".into(), "M. Quill".into());
     draft.remove("key-1".into());
-    let edit = draft.edit(None).unwrap();
+    let edit = draft.edit().unwrap();
     assert!(matches!(&edit.name_changes["key-1"], BridgeNameChange::Remove));
 }
 
@@ -49,9 +49,8 @@ fn remove_wins_over_rename() {
 fn added_name_goes_along() {
     let mut draft = PersonEditDraft::default();
     draft.added_names.push("Mara Q.".into());
-    let edit = draft.edit(None).unwrap();
+    let edit = draft.edit().unwrap();
     assert_eq!(edit.added_names, ["Mara Q."]);
-    assert_eq!(draft.edit(Some("Quill".into())).unwrap().added_names, ["Mara Q.", "Quill"]);
     assert!(edit.name_changes.is_empty());
 }
 
@@ -62,7 +61,7 @@ fn picked_bio_goes_with_source() {
         text: "En sångerska.".into(),
         picked: Some(BridgePersonSource::Wikipedia),
     });
-    let edit = draft.edit(None).unwrap();
+    let edit = draft.edit().unwrap();
     let text = &edit.texts[0];
     assert_eq!(text.language, "sv");
     let bio = text.bio.as_ref().unwrap();
@@ -82,7 +81,7 @@ fn picked_name_and_links() {
         urls: vec!["https://example.com/a".into()],
         source: Some(BridgePersonSource::MusicBrainz),
     });
-    let edit = draft.edit(None).unwrap();
+    let edit = draft.edit().unwrap();
     let name = edit.name.unwrap();
     assert_eq!(name.name, "Mara Quill");
     assert_eq!(name.source, Some(BridgePersonSource::Discogs));
@@ -102,9 +101,8 @@ async fn save_submits_once_and_preserves_the_failed_draft(cx: &mut TestAppContex
     let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
     let mut draft = PersonEditDraft::default();
     draft.added_names.push("Mara Q.".into());
-    assert!(draft.is_savable(None));
 
-    let save = cx.executor().spawn(people.clone().save("person-1".into(), &draft, None));
+    let save = cx.executor().spawn(people.clone().save("person-1".into(), &draft));
     settling.wait(cx, |_| 0).unwrap();
     assert!(save.await.is_err());
     assert_eq!(people.edits().len(), 1);

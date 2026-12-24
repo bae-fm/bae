@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Entity, IntoElement, ParentElement, Pixels,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -39,12 +39,65 @@ pub struct GpuiPopUpButton {
 impl RenderOnce for GpuiPopUpButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let (entries, record) = (self.entries, opener.anchor().record());
+        let inset = if self.native { NATIVE_INSET } else { px(0.) };
+        let button = PopUpButtonFace {
+            control: self.control,
+            value: self.value,
+            native: self.native,
+            width: self.width,
+            expanded: opener.is_open(cx),
+            direction: self.stack.read(cx).direction(cx),
+            theme: self.theme,
+        }
+        .element(
+            move |window, cx| {
+                let entries = entries.clone();
+                opener.open(
+                    |anchor, cx| {
+                        let entries = entries(cx);
+                        let chosen = entries.iter().position(
+                            |entry| matches!(entry, MenuEntry::Item(item) if item.checked),
+                        );
+                        MenuRequest {
+                            entries,
+                            kind: MenuKind::PopUp,
+                            placement: MenuPlacement::Over { anchor, inset, chosen },
+                            highlighted: chosen,
+                        }
+                    },
+                    window,
+                    cx,
+                );
+            },
+            cx,
+        );
+        div().relative().flex().child(button).child(record)
+    }
+}
+
+/// The button of a pop-up apart from the menu it opens, for a caller that opens the menu itself.
+pub struct PopUpButtonFace {
+    /// Its label names what the pop-up chooses.
+    pub control: Control,
+    pub value: SharedString,
+    /// The filled button of the Save as sheet.
+    pub native: bool,
+    pub width: Option<Pixels>,
+    /// Whether the menu it opens is open.
+    pub expanded: bool,
+    pub direction: TextDirection,
+    pub theme: GpuiTheme,
+}
+
+impl PopUpButtonFace {
+    /// The button, which runs `press` when the person presses it.
+    pub fn element(self, press: impl Fn(&mut Window, &mut App) + 'static, cx: &App) -> AnyElement {
         let face = PopUpFace {
             value: self.value.clone(),
             native: self.native,
             width: self.width,
-            direction: self.stack.read(cx).direction(cx),
+            direction: self.direction,
             theme: self.theme,
         };
         let view = face
@@ -54,37 +107,13 @@ impl RenderOnce for GpuiPopUpButton {
             .control
             .element(view, Role::ComboBox, self.theme)
             .aria_value(self.value.clone())
-            .aria_expanded(expanded);
+            .aria_expanded(self.expanded);
         let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
         semantics.label = Some(self.control.label.to_string());
         semantics.value = Some(self.value.to_string());
         semantics.enabled = self.control.enabled;
-        let (entries, record) = (self.entries, opener.anchor().record());
-        let inset = if self.native { NATIVE_INSET } else { px(0.) };
-        let button = self.control.action(view, false, move |window, cx| {
-            let entries = entries.clone();
-            opener.open(
-                |anchor, cx| {
-                    let entries = entries(cx);
-                    let chosen = entries
-                        .iter()
-                        .position(|entry| matches!(entry, MenuEntry::Item(item) if item.checked));
-                    MenuRequest {
-                        entries,
-                        kind: MenuKind::PopUp,
-                        placement: MenuPlacement::Over { anchor, inset, chosen },
-                        highlighted: chosen,
-                    }
-                },
-                window,
-                cx,
-            );
-        });
-        div()
-            .relative()
-            .flex()
-            .child(shot_button(button.menu(true), semantics, &self.control.focus, cx))
-            .child(record)
+        let button = self.control.action(view, false, press);
+        shot_button(button.menu(true), semantics, &self.control.focus, cx).into_any_element()
     }
 }
 

@@ -260,6 +260,36 @@ pub fn person_drag(steps: usize, answers: usize) -> WorkBudget {
     )
 }
 
+/// *Edit…* on a person's page: the menu's choice opens the editor, whose text read answers.
+#[cfg(debug_assertions)]
+pub fn person_edit_open() -> WorkBudget {
+    WorkBudget::discrete("person-edit-open")
+        .allow_draws(3, "GPUI draws the press, the editor it opens and the text read's answer")
+}
+
+/// A press in the person editor that no read answers.
+#[cfg(debug_assertions)]
+pub fn person_edit_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and what the press changed")
+}
+
+/// A press on a source pop-up of the person editor, whose menu the sources' read then fills.
+#[cfg(debug_assertions)]
+pub fn person_edit_menu() -> WorkBudget {
+    WorkBudget::discrete("person-source-menu")
+        .allow_draws(3, "GPUI draws the press, the menu and the sources' answer")
+}
+
+/// *Save* in the person editor: the write closes the editor and publishes the person's head.
+#[cfg(debug_assertions)]
+pub fn person_edit_save() -> WorkBudget {
+    WorkBudget::discrete("person-edit-save").allow_draws(
+        4,
+        "GPUI draws the press, the release, the closed editor and the new head on the page",
+    )
+}
+
 /// A press on History's choice of whose plays, which opens its menu.
 #[cfg(debug_assertions)]
 pub fn history_press() -> WorkBudget {

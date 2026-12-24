@@ -96,7 +96,7 @@ pub use notice::{
 };
 pub use pasteboard::Pasteboard;
 pub use play_pause_control::{PlayPauseControl, PlayPauseLook};
-pub use pop_up_button::{GpuiPopUpButton, POP_UP_HEIGHT};
+pub use pop_up_button::{GpuiPopUpButton, PopUpButtonFace, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{
     AlertAnswer, AlertRequest, AlertSuppression, EntitySheet, PopoverRequest, PresentationId,
