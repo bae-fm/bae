@@ -536,6 +536,7 @@
     <string name="track_run_span">%1$s έως %2$s</string>
     <string name="set_primary_release">Ορισμός ως κύρια κυκλοφορία</string>
     <string name="sync_cause_changes_stay">Οι αλλαγές σας παραμένουν σε αυτή τη συσκευή.</string>
+    <string name="sync_cause_sign_in_again">Οι αλλαγές σας παραμένουν σε αυτή τη συσκευή μέχρι να συνδεθείτε ξανά στο %1$s.</string>
     <string name="s3_replace_key">Αντικατάσταση κλειδιού</string>
     <string name="s3_key_message">Εισαγάγετε ένα κλειδί που μπορεί να χρησιμοποιήσει τον αποθηκευτικό χώρο S3 αυτής της βιβλιοθήκης.</string>
     <string name="s3_key_checking">Έλεγχος του κλειδιού…</string>

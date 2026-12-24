@@ -624,6 +624,7 @@
     <string name="track_run_span">%1$s to %2$s</string>
     <string name="set_primary_release">Set as primary release</string>
     <string name="sync_cause_changes_stay">Your changes stay on this device.</string>
+    <string name="sync_cause_sign_in_again">Your changes stay on this device until you sign in to %1$s again.</string>
     <string name="s3_replace_key">Replace key</string>
     <string name="s3_key_message">Enter a key that can use this library’s S3 storage.</string>
     <string name="s3_key_checking">Checking the key…</string>

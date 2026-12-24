@@ -556,6 +556,7 @@
     <string name="track_run_span">%1$s do %2$s</string>
     <string name="set_primary_release">Ustaw jako wydanie główne</string>
     <string name="sync_cause_changes_stay">Twoje zmiany pozostają na tym urządzeniu.</string>
+    <string name="sync_cause_sign_in_again">Twoje zmiany pozostają na tym urządzeniu, dopóki nie zalogujesz się ponownie do %1$s.</string>
     <string name="s3_replace_key">Zastąp klucz</string>
     <string name="s3_key_message">Wpisz klucz, który może korzystać z magazynu S3 tej biblioteki.</string>
     <string name="s3_key_checking">Sprawdzanie klucza…</string>

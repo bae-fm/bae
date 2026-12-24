@@ -63,6 +63,7 @@ class SettingsSyncShots : BaeBoardShot() {
                     syncShown(
                         "core.sync.status.signed_out_dropbox",
                         BridgeSyncTone.WARNING,
+                        cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.DROPBOX),
                         fix = BridgeSyncFix.SignIn(BridgeCloudProvider.DROPBOX),
                         lastSyncedAgo = threeDaysAgo,
                     ),
@@ -114,7 +115,7 @@ private val signedOutOfS3 =
         syncShown(
             "core.sync.status.signed_out_s3",
             BridgeSyncTone.WARNING,
-            cause = BridgeSyncCause.ChangesStayOnDevice,
+            cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.S3),
             fix = BridgeSyncFix.EnterAccessKey,
             lastSyncedAgo = threeDaysAgo,
         ),

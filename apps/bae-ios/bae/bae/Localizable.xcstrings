@@ -58057,6 +58057,179 @@
         }
       }
     },
+    "Your changes stay on this device until you sign in to %@ again." : {
+      "comment" : "Sync status line while this iPhone is signed out of Dropbox or OneDrive (%@ is its name): what this iPhone changed waits here until the person signs in again.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى تغييراتك على هذا الجهاز حتى تسجّل الدخول إلى %@ مرة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Промените ви остават на това устройство, докато не влезете отново в %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše změny zůstanou na tomto zařízení, dokud se znovu nepřihlásíte do %@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine ændringer bliver på denne enhed, indtil du logger ind på %@ igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen bleiben auf diesem Gerät, bis du dich wieder bei %@ anmeldest."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι αλλαγές σας παραμένουν σε αυτή τη συσκευή μέχρι να συνδεθείτε ξανά στο %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes stay on this device until you sign in to %@ again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cambios se quedan en este dispositivo hasta que vuelvas a iniciar sesión en %@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muutoksesi pysyvät tällä laitteella, kunnes kirjaudut uudelleen palveluun %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications restent sur cet appareil jusqu’à ce que vous vous reconnectiez à %@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השינויים שלך נשארים במכשיר הזה עד שתיכנס שוב ל-%@."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše promjene ostaju na ovom uređaju dok se ponovno ne prijavite u %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A módosításaid ezen az eszközön maradnak, amíg újra be nem jelentkezel ide: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue modifiche restano su questo dispositivo finché non accedi di nuovo a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ にもう一度サインインするまで、変更内容はこのデバイスに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 다시 로그인할 때까지 변경 사항은 이 기기에 남아 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endringene dine blir på denne enheten til du logger på %@ igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wijzigingen blijven op dit apparaat tot je weer inlogt bij %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje zmiany pozostają na tym urządzeniu, dopóki nie zalogujesz się ponownie do %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas alterações ficam neste dispositivo até você entrar no %@ novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas alterações ficam neste dispositivo até voltar a iniciar sessão no %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificările tale rămân pe acest dispozitiv până te conectezi din nou la %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje zmeny zostanú na tomto zariadení, kým sa znova neprihlásiš do %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina ändringar stannar på den här enheten tills du loggar in på %@ igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumunu yeniden açana kadar değişiklikleriniz bu cihazda kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші зміни залишаються на цьому пристрої, доки ви знову не ввійдете в %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你重新登录 %@ 之前，你的更改会保留在此设备上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你重新登入 %@ 之前，你的變更會保留在此裝置上。"
+          }
+        }
+      }
+    },
     "Your libraries" : {
       "comment" : "Welcome screen: header above multiple on-device libraries",
       "localizations" : {

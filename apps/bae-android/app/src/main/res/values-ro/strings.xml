@@ -545,6 +545,7 @@
     <string name="track_run_span">%1$s până la %2$s</string>
     <string name="set_primary_release">Setează ca ediție principală</string>
     <string name="sync_cause_changes_stay">Modificările tale rămân pe acest dispozitiv.</string>
+    <string name="sync_cause_sign_in_again">Modificările tale rămân pe acest dispozitiv până te conectezi din nou la %1$s.</string>
     <string name="s3_replace_key">Înlocuiește cheia</string>
     <string name="s3_key_message">Introdu o cheie care poate folosi stocarea S3 a acestei biblioteci.</string>
     <string name="s3_key_checking">Se verifică cheia…</string>

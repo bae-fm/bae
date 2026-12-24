@@ -529,6 +529,7 @@
     <string name="track_run_span">%1$s~%2$s</string>
     <string name="set_primary_release">기본 릴리스로 설정</string>
     <string name="sync_cause_changes_stay">변경 사항은 이 기기에 남아 있습니다.</string>
+    <string name="sync_cause_sign_in_again">%1$s에 다시 로그인할 때까지 변경 사항은 이 기기에 남아 있습니다.</string>
     <string name="s3_replace_key">키 교체</string>
     <string name="s3_key_message">이 라이브러리의 S3 스토리지를 사용할 수 있는 키를 입력하세요.</string>
     <string name="s3_key_checking">키 확인 중…</string>

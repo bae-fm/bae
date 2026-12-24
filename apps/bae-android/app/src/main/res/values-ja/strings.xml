@@ -529,6 +529,7 @@
     <string name="track_run_span">%1$s〜%2$s</string>
     <string name="set_primary_release">主要リリースに設定</string>
     <string name="sync_cause_changes_stay">変更内容はこのデバイスに残ります。</string>
+    <string name="sync_cause_sign_in_again">%1$s にもう一度サインインするまで、変更内容はこのデバイスに残ります。</string>
     <string name="s3_replace_key">キーを置き換える</string>
     <string name="s3_key_message">このライブラリの S3 ストレージを使用できるキーを入力してください。</string>
     <string name="s3_key_checking">キーを確認しています…</string>

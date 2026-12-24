@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge_settings.BridgeRestoreCodeShare
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeCountdown
 import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
@@ -153,6 +154,25 @@ class AndroidSettingsSyncContainerTest {
         }
 
         compose.onNodeWithText("This device is out of space. Free some up and bae will try again.").assertExists()
+    }
+
+    /** A sign-out of Dropbox says the changes stay on the phone until the person signs in to Dropbox again. */
+    @Test
+    fun aSignOutOfDropboxSaysTheChangesStayUntilSignIn() {
+        val signedOut =
+            BridgeSyncShown(
+                statusKey = "core.sync.status.signed_out_dropbox",
+                shortStatusKey = "core.sync.status.signed_out",
+                tone = BridgeSyncTone.WARNING,
+                cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.DROPBOX),
+                fix = BridgeSyncFix.SignIn(BridgeCloudProvider.DROPBOX),
+                lastSynced = null,
+            )
+        compose.setContent { TestTheme { AndroidSyncStatus(line = SyncLine.Read(signedOut), onFix = {}) } }
+
+        compose
+            .onNodeWithText("Your changes stay on this device until you sign in to Dropbox again.")
+            .assertExists()
     }
 
     /** The provider's wait says who asked bae to slow down, and the line under it counts down to when sync resumes. */
@@ -326,7 +346,7 @@ class AndroidSettingsSyncContainerTest {
             statusKey = "core.sync.status.signed_out_s3",
             shortStatusKey = "core.sync.status.signed_out",
             tone = BridgeSyncTone.WARNING,
-            cause = BridgeSyncCause.ChangesStayOnDevice,
+            cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.S3),
             fix = BridgeSyncFix.EnterAccessKey,
             lastSynced = null,
         )

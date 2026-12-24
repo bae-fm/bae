@@ -157,7 +157,7 @@ extension ShotScene {
         statusKey: "core.sync.status.signed_out_dropbox",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
-        cause: nil,
+        cause: .signedOut(provider: .dropbox),
         fix: .signIn(provider: .dropbox),
         lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
     )
@@ -167,13 +167,7 @@ extension ShotScene {
         statusKey: "core.sync.status.signed_out_icloud",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
-        cause: .message(
-            message: BridgeMessage(
-                key: "core.sync.cause.sign_in_icloud",
-                args: []
-            ),
-            countdown: nil
-        ),
+        cause: .signedOut(provider: .cloudKit),
         fix: .openSystemSettings,
         lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
     )
@@ -282,7 +276,7 @@ extension ShotScene {
         statusKey: "core.sync.status.signed_out_s3",
         shortStatusKey: "core.sync.status.signed_out",
         tone: .warning,
-        cause: .changesStayOnDevice,
+        cause: .signedOut(provider: .s3),
         fix: .enterAccessKey,
         lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
     )

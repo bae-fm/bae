@@ -45,13 +45,22 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertEqual(scroll.strength, 0)
     }
 
-    /// An iPhone signs in to iCloud in Settings, where no button of bae's can
-    /// take the person, so the state's line says to do so.
+    /// A signed-out state's line says what signing in to each provider takes:
+    /// an iPhone signs in to iCloud in Settings, where no button of bae's can
+    /// take the person, and an S3 library has no sign-in.
     @MainActor
-    func testAStateFixedInSystemSettingsSaysToSignInToICloudThere() {
-        var shown = BridgeSyncShown.fixtureOffline
-        shown.fix = .openSystemSettings
-        XCTAssertEqual(shown.iosCauseLine, "Sign in to iCloud in Settings to keep syncing.")
+    func testASignOutSaysWhereToSignIn() {
+        let line = { (provider: BridgeCloudProvider) in
+            var shown = BridgeSyncShown.fixtureOffline
+            shown.cause = .signedOut(provider: provider)
+            return shown.iosCauseLine
+        }
+        XCTAssertEqual(line(.cloudKit), "Sign in to iCloud in Settings to keep syncing.")
+        XCTAssertEqual(
+            line(.dropbox),
+            "Your changes stay on this device until you sign in to Dropbox again."
+        )
+        XCTAssertEqual(line(.s3), "Your changes stay on this device.")
     }
 
     @MainActor

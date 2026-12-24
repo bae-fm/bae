@@ -536,6 +536,7 @@
     <string name="track_run_span">%1$s til %2$s</string>
     <string name="set_primary_release">Angi som primær utgivelse</string>
     <string name="sync_cause_changes_stay">Endringene dine blir på denne enheten.</string>
+    <string name="sync_cause_sign_in_again">Endringene dine blir på denne enheten til du logger på %1$s igjen.</string>
     <string name="s3_replace_key">Bytt nøkkel</string>
     <string name="s3_key_message">Skriv inn en nøkkel som kan bruke S3-lagringen til dette biblioteket.</string>
     <string name="s3_key_checking">Sjekker nøkkelen…</string>

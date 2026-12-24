@@ -130,11 +130,11 @@ pub fn pending() -> FakeBridgeHost {
 /// The state of a sign-out, which last synced three days ago.
 fn signed_out(
     status_key: &str,
-    cause: Option<BridgeSyncCause>,
+    provider: BridgeCloudProvider,
     fix: BridgeSyncFix,
 ) -> BridgeSyncShown {
     BridgeSyncShown {
-        cause,
+        cause: Some(BridgeSyncCause::SignedOut { provider }),
         fix: Some(fix),
         last_synced: Some(fake_now() - Duration::from_secs(3 * 24 * 60 * 60)),
         short_status_key: "core.sync.status.signed_out".into(),
@@ -145,14 +145,18 @@ fn signed_out(
 /// A library whose Dropbox sign-in is gone.
 pub fn signed_out_dropbox() -> FakeBridgeHost {
     let fix = BridgeSyncFix::SignIn { provider: BridgeCloudProvider::Dropbox };
-    let shown = signed_out("core.sync.status.signed_out_dropbox", None, fix);
+    let shown =
+        signed_out("core.sync.status.signed_out_dropbox", BridgeCloudProvider::Dropbox, fix);
     stored(Some(dropbox_location()), None, shown)
 }
 
 /// A library whose S3 storage refuses this computer's access key.
 pub fn signed_out_s3() -> FakeBridgeHost {
-    let cause = Some(BridgeSyncCause::ChangesStayOnDevice);
-    let shown = signed_out("core.sync.status.signed_out_s3", cause, BridgeSyncFix::EnterAccessKey);
+    let shown = signed_out(
+        "core.sync.status.signed_out_s3",
+        BridgeCloudProvider::S3,
+        BridgeSyncFix::EnterAccessKey,
+    );
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 

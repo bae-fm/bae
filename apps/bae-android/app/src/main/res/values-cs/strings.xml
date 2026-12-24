@@ -556,6 +556,7 @@
     <string name="track_run_span">%1$s až %2$s</string>
     <string name="set_primary_release">Nastavit jako primární vydání</string>
     <string name="sync_cause_changes_stay">Vaše změny zůstanou na tomto zařízení.</string>
+    <string name="sync_cause_sign_in_again">Vaše změny zůstanou na tomto zařízení, dokud se znovu nepřihlásíte do %1$s.</string>
     <string name="s3_replace_key">Nahradit klíč</string>
     <string name="s3_key_message">Zadejte klíč, který může používat úložiště S3 této knihovny.</string>
     <string name="s3_key_checking">Kontrola klíče…</string>

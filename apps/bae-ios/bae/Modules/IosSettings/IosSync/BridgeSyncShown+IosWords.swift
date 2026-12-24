@@ -3,17 +3,9 @@ import Foundation
 
 extension BridgeSyncShown {
     /// Why the state is what it is, in the person's language and an
-    /// iPhone's terms. An iPhone signs in to iCloud in Settings, where core's
-    /// line names the Mac's System Settings.
+    /// iPhone's terms.
     var iosCauseLine: String? {
-        if fix == .openSystemSettings {
-            return String(
-                localized: "Sign in to iCloud in Settings to keep syncing.",
-                comment:
-                    "Sync status line while this iPhone is signed out of iCloud: the person signs in from the Settings app."
-            )
-        }
-        return cause?.iosLine
+        cause?.iosLine
     }
 }
 
@@ -54,11 +46,36 @@ extension BridgeSyncCause {
             ]
             .compactMap { $0 }
             .joined(separator: " ")
-        case .changesStayOnDevice:
+        case .signedOut(let provider):
+            provider.iosSignedOutLine
+        }
+    }
+}
+
+extension BridgeCloudProvider {
+    /// What to say while this iPhone is signed out of the provider. An S3
+    /// library has no sign-in, so its line names none, and an iPhone signs in
+    /// to iCloud in Settings.
+    fileprivate var iosSignedOutLine: String {
+        switch self {
+        case .dropbox, .oneDrive:
+            String(
+                localized:
+                    "Your changes stay on this device until you sign in to \(displayName) again.",
+                comment:
+                    "Sync status line while this iPhone is signed out of Dropbox or OneDrive (%@ is its name): what this iPhone changed waits here until the person signs in again."
+            )
+        case .s3:
             String(
                 localized: "Your changes stay on this device.",
                 comment:
                     "Sync status line while S3 storage refuses this iPhone's access key: what this iPhone changed waits here until the person signs in again."
+            )
+        case .cloudKit:
+            String(
+                localized: "Sign in to iCloud in Settings to keep syncing.",
+                comment:
+                    "Sync status line while this iPhone is signed out of iCloud: the person signs in from the Settings app."
             )
         }
     }

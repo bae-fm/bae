@@ -538,6 +538,7 @@
     <string name="track_run_span">%1$s–%2$s</string>
     <string name="set_primary_release">Birincil yayın olarak ayarla</string>
     <string name="sync_cause_changes_stay">Değişiklikleriniz bu cihazda kalır.</string>
+    <string name="sync_cause_sign_in_again">%1$s oturumunu yeniden açana kadar değişiklikleriniz bu cihazda kalır.</string>
     <string name="s3_replace_key">Anahtarı değiştir</string>
     <string name="s3_key_message">Bu kitaplığın S3 depolamasını kullanabilen bir anahtar girin.</string>
     <string name="s3_key_checking">Anahtar denetleniyor…</string>

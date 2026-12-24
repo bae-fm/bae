@@ -755,7 +755,6 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
         C::CheckTheClock,
         C::OldCopy,
         C::FreeStorageSpace,
-        C::SignInToICloud,
         C::FileMissingOrChanged,
         C::DeviceDiskDenied,
         C::ProviderError {
@@ -818,8 +817,8 @@ fn device_causes_are_the_platforms_to_word() {
         }
     );
     assert_eq!(
-        BridgeSyncCause::from_core(C::ChangesStayOnDevice),
-        BridgeSyncCause::ChangesStayOnDevice
+        BridgeSyncCause::from_core(C::SignedOut(coven::CloudProvider::Dropbox)),
+        BridgeSyncCause::SignedOut { provider: bae_bridge_shared::BridgeCloudProvider::Dropbox }
     );
 }
 

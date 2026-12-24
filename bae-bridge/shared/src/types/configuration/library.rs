@@ -35,8 +35,12 @@ pub enum BridgeSyncCause {
         /// code was made on one of the person's own devices.
         made_on: Option<BridgeMessage>,
     },
-    /// The changes this device made stay on it until it signs in again.
-    ChangesStayOnDevice,
+    /// This device is signed out of the provider, so the changes it made
+    /// stay on it until the person signs in again. An S3 library has no
+    /// sign-in: its storage refuses the access key.
+    SignedOut {
+        provider: BridgeCloudProvider,
+    },
 }
 
 /// What the person can do about a sync state. The button's words are the
@@ -134,7 +138,6 @@ impl BridgeSyncCause {
             C::CheckTheClock => plain("core.error.storage.clock_skew"),
             C::OldCopy => plain("core.sync.cause.old_copy"),
             C::FreeStorageSpace => plain("core.sync.cause.free_space"),
-            C::SignInToICloud => plain("core.sync.cause.sign_in_icloud"),
             C::FileMissingOrChanged => plain("core.sync.cause.file_changed"),
             C::DeviceDiskFull => return Self::DeviceDiskFull,
             C::DeviceDiskDenied => plain("core.sync.cause.disk_denied"),
@@ -148,7 +151,9 @@ impl BridgeSyncCause {
                     }),
                 }
             }
-            C::ChangesStayOnDevice => return Self::ChangesStayOnDevice,
+            C::SignedOut(provider) => {
+                return Self::SignedOut { provider: BridgeCloudProvider::from_core(provider) }
+            }
             C::ProviderError { provider, detail } => BridgeMessage {
                 key: "core.sync.cause.provider_error".to_string(),
                 args: vec![

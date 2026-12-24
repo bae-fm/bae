@@ -538,6 +538,7 @@
     <string name="track_run_span">%1$s bis %2$s</string>
     <string name="set_primary_release">Als primäre Veröffentlichung festlegen</string>
     <string name="sync_cause_changes_stay">Deine Änderungen bleiben auf diesem Gerät.</string>
+    <string name="sync_cause_sign_in_again">Deine Änderungen bleiben auf diesem Gerät, bis du dich wieder bei %1$s anmeldest.</string>
     <string name="s3_replace_key">Schlüssel ersetzen</string>
     <string name="s3_key_message">Gib einen Schlüssel ein, der den S3-Speicher dieser Bibliothek nutzen darf.</string>
     <string name="s3_key_checking">Schlüssel wird geprüft…</string>

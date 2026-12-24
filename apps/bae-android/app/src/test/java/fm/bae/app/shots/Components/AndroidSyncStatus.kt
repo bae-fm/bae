@@ -5,6 +5,7 @@ import fm.bae.app.data.SyncLine
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.settings.AndroidSyncStatus
 import org.junit.Test
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
 import uniffi.bae_bridge_shared.BridgeSyncTone
@@ -20,7 +21,7 @@ class AndroidSyncStatusShots : BaeBoardShot() {
     @Test
     fun androidComponentSyncStatusCause() =
         component("android.component.sync-status.cause") {
-            SignedOutOfS3(BridgeSyncTone.WARNING, cause = BridgeSyncCause.ChangesStayOnDevice)
+            SignedOutOfS3(BridgeSyncTone.WARNING, cause = BridgeSyncCause.SignedOut(BridgeCloudProvider.S3))
         }
 
     @Test

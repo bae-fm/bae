@@ -47,8 +47,26 @@ internal fun syncCauseText(
             ).joinToString(" ")
         }
 
-        BridgeSyncCause.ChangesStayOnDevice -> {
+        is BridgeSyncCause.SignedOut -> {
+            signedOutCauseText(context, cause.provider)
+        }
+    }
+
+/**
+ * What happens to this device's changes while it is signed out of [provider]. An S3 library has no sign-in, so its line
+ * names none.
+ */
+private fun signedOutCauseText(
+    context: Context,
+    provider: BridgeCloudProvider,
+): String =
+    when (provider) {
+        BridgeCloudProvider.S3 -> {
             context.getString(R.string.sync_cause_changes_stay)
+        }
+
+        BridgeCloudProvider.DROPBOX, BridgeCloudProvider.ONE_DRIVE, BridgeCloudProvider.CLOUD_KIT -> {
+            context.getString(R.string.sync_cause_sign_in_again, context.getString(cloudProviderName(provider)))
         }
     }
 

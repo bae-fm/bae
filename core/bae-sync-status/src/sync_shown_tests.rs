@@ -126,28 +126,28 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         signed_out(P::Dropbox),
         W::SignedOut(P::Dropbox),
         T::Warning,
-        None,
+        Some(C::SignedOut(P::Dropbox)),
         Some(F::SignIn(P::Dropbox)),
     );
     check(
         signed_out(P::OneDrive),
         W::SignedOut(P::OneDrive),
         T::Warning,
-        None,
+        Some(C::SignedOut(P::OneDrive)),
         Some(F::SignIn(P::OneDrive)),
     );
     check(
         signed_out(P::S3),
         W::SignedOut(P::S3),
         T::Warning,
-        Some(C::ChangesStayOnDevice),
+        Some(C::SignedOut(P::S3)),
         Some(F::EnterAccessKey),
     );
     check(
         signed_out(P::CloudKit),
         W::SignedOut(P::CloudKit),
         T::Warning,
-        Some(C::SignInToICloud),
+        Some(C::SignedOut(P::CloudKit)),
         Some(F::OpenSystemSettings),
     );
 

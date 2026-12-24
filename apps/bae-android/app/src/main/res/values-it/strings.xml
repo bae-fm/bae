@@ -545,6 +545,7 @@
     <string name="track_run_span">%1$s a %2$s</string>
     <string name="set_primary_release">Imposta come pubblicazione principale</string>
     <string name="sync_cause_changes_stay">Le tue modifiche restano su questo dispositivo.</string>
+    <string name="sync_cause_sign_in_again">Le tue modifiche restano su questo dispositivo finché non accedi di nuovo a %1$s.</string>
     <string name="s3_replace_key">Sostituisci chiave</string>
     <string name="s3_key_message">Inserisci una chiave che possa usare l’archiviazione S3 di questa libreria.</string>
     <string name="s3_key_checking">Verifica della chiave…</string>

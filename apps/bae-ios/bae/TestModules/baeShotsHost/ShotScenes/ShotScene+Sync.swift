@@ -63,6 +63,7 @@ extension ShotScene {
                 BoardSync.dropbox,
                 shown: shown(
                     key: "core.sync.status.signed_out_dropbox",
+                    cause: .signedOut(provider: .dropbox),
                     fix: .signIn(provider: .dropbox),
                     lastSynced: threeDaysAgo
                 )
@@ -159,7 +160,7 @@ extension ShotScene {
     private static var signedOutOfS3: BridgeSyncShown {
         shown(
             key: "core.sync.status.signed_out_s3",
-            cause: .changesStayOnDevice,
+            cause: .signedOut(provider: .s3),
             fix: .enterAccessKey,
             lastSynced: threeDaysAgo
         )

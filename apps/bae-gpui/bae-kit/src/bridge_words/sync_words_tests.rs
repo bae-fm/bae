@@ -1,7 +1,8 @@
 use std::time::{Duration, SystemTime};
 
 use bae_bridge_shared::{
-    BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown, BridgeSyncTone,
+    BridgeCloudProvider, BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
+    BridgeSyncTone,
 };
 
 use super::{strings, CountdownWords, LastSyncedWords, StatusTone, StatusWords, SyncWords};
@@ -126,4 +127,25 @@ fn a_new_restore_code_names_the_device_that_made_it() {
              library on this computer. You will lose changes this computer has not sent."
         )
     );
+}
+
+#[test]
+fn a_sign_out_names_the_provider_to_sign_in_to() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::SignedOut { provider: BridgeCloudProvider::Dropbox }),
+        "Your changes stay on this computer until you sign in to Dropbox again."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::SignedOut { provider: BridgeCloudProvider::S3 }),
+        "Your changes stay on this computer."
+    );
+}
+
+#[test]
+fn a_sign_in_fix_alone_gives_no_cause() {
+    let shown = BridgeSyncShown {
+        fix: Some(BridgeSyncFix::SignIn { provider: BridgeCloudProvider::Dropbox }),
+        ..shown("core.sync.status.signed_out_dropbox")
+    };
+    assert_eq!(shown.cause_line(&strings("en-US")), None);
 }

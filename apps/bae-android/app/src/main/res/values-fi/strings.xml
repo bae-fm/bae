@@ -536,6 +536,7 @@
     <string name="track_run_span">%1$s–%2$s</string>
     <string name="set_primary_release">Aseta ensisijaiseksi julkaisuksi</string>
     <string name="sync_cause_changes_stay">Muutoksesi pysyvät tällä laitteella.</string>
+    <string name="sync_cause_sign_in_again">Muutoksesi pysyvät tällä laitteella, kunnes kirjaudut uudelleen palveluun %1$s.</string>
     <string name="s3_replace_key">Vaihda avain</string>
     <string name="s3_key_message">Syötä avain, jolla voi käyttää tämän kirjaston S3-tallennustilaa.</string>
     <string name="s3_key_checking">Tarkistetaan avainta…</string>

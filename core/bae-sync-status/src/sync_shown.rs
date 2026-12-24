@@ -64,10 +64,10 @@ pub enum SyncCauseLine {
     CheckTheClock,
     OldCopy,
     FreeStorageSpace,
-    /// The changes this device made stay on it: storage refuses the access
-    /// it signs in with until the person signs in again.
-    ChangesStayOnDevice,
-    SignInToICloud,
+    /// This device is signed out of the provider, so the changes it made
+    /// stay on it until the person signs in again. An S3 library has no
+    /// sign-in: its storage refuses the access key.
+    SignedOut(CloudProvider),
     /// A file this device uploads is missing or changed since import; it
     /// stays in the way until it is back as it was.
     FileMissingOrChanged,
@@ -274,18 +274,14 @@ impl SyncStatusSnapshot {
 
     fn signed_out(&self, provider: CloudProvider) -> SyncShown {
         use SyncStatusWord::SignedOut;
-        let amber = SyncShown::new(SignedOut(provider), SyncTone::Warning);
-        match provider {
-            CloudProvider::S3 => {
-                amber.because(SyncCauseLine::ChangesStayOnDevice).fixed_by(SyncFix::EnterAccessKey)
-            }
-            CloudProvider::Dropbox | CloudProvider::OneDrive => {
-                amber.fixed_by(SyncFix::SignIn(provider))
-            }
-            CloudProvider::CloudKit => {
-                amber.because(SyncCauseLine::SignInToICloud).fixed_by(SyncFix::OpenSystemSettings)
-            }
-        }
+        let fix = match provider {
+            CloudProvider::S3 => SyncFix::EnterAccessKey,
+            CloudProvider::Dropbox | CloudProvider::OneDrive => SyncFix::SignIn(provider),
+            CloudProvider::CloudKit => SyncFix::OpenSystemSettings,
+        };
+        SyncShown::new(SignedOut(provider), SyncTone::Warning)
+            .because(SyncCauseLine::SignedOut(provider))
+            .fixed_by(fix)
     }
 
     /// The words for a failure no state of its own names: what the last pass

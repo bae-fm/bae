@@ -178305,6 +178305,354 @@
         }
       }
     },
+    "Your changes stay on this Mac until you sign in to %@ again." : {
+      "comment" : "Sync status line while this Mac is signed out of Dropbox or OneDrive (%@ is its name): what this Mac changed waits here until the person signs in again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى تغييراتك على هذا الـ Mac حتى تسجّل الدخول إلى %@ مرة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Промените ви остават на този Mac, докато не влезете отново в %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše změny zůstanou na tomto Macu, dokud se znovu nepřihlásíte do %@."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine ændringer bliver på denne Mac, indtil du logger ind på %@ igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen bleiben auf diesem Mac, bis du dich wieder bei %@ anmeldest."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι αλλαγές σας παραμένουν σε αυτό το Mac μέχρι να συνδεθείτε ξανά στο %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes stay on this Mac until you sign in to %@ again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cambios se quedan en este Mac hasta que vuelvas a iniciar sesión en %@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muutoksesi pysyvät tällä Macilla, kunnes kirjaudut uudelleen palveluun %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications restent sur ce Mac jusqu’à ce que vous vous reconnectiez à %@."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השינויים שלך נשארים ב-Mac הזה עד שתתחבר שוב ל־%@."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše promjene ostaju na ovom Macu dok se ponovno ne prijavite u %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A módosításaid ezen a Macen maradnak, amíg újra be nem jelentkezel ide: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue modifiche restano su questo Mac finché non accedi di nuovo a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@にもう一度サインインするまで、変更内容はこの Mac に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 다시 로그인할 때까지 변경 사항은 이 Mac에 남아 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endringene dine blir på denne Macen til du logger på %@ igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wijzigingen blijven op deze Mac tot je weer inlogt bij %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje zmiany pozostają na tym Macu, dopóki nie zalogujesz się ponownie do %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas alterações ficam neste Mac até você entrar no %@ novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas alterações ficam neste Mac até voltar a iniciar sessão no %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificările tale rămân pe acest Mac până te conectezi din nou la %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje zmeny zostanú na tomto Macu, kým sa znova neprihlásiš do %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina ändringar stannar på den här Macen tills du loggar in på %@ igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ oturumunu yeniden açana kadar değişiklikleriniz bu Mac’te kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші зміни залишаються на цьому Mac, доки ви знову не ввійдете в %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你重新登录 %@ 之前，你的更改会保留在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你重新登入 %@ 之前，你的變更會保留在這台 Mac 上。"
+          }
+        }
+      }
+    },
+    "Your changes stay on this Mac until you sign in to iCloud in System Settings." : {
+      "comment" : "Sync status line while this Mac is signed out of iCloud: the person signs in from System Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى تغييراتك على هذا الـ Mac حتى تسجّل الدخول إلى iCloud في إعدادات النظام."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Промените ви остават на този Mac, докато не влезете в iCloud от системните настройки."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše změny zůstanou na tomto Macu, dokud se nepřihlásíte k iCloudu v Nastavení systému."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine ændringer bliver på denne Mac, indtil du logger ind på iCloud i Systemindstillinger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Änderungen bleiben auf diesem Mac, bis du dich in den Systemeinstellungen bei iCloud anmeldest."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι αλλαγές σας παραμένουν σε αυτό το Mac μέχρι να συνδεθείτε στο iCloud από τις Ρυθμίσεις συστήματος."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes stay on this Mac until you sign in to iCloud in System Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus cambios se quedan en este Mac hasta que inicies sesión en iCloud en Ajustes del Sistema."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muutoksesi pysyvät tällä Macilla, kunnes kirjaudut iCloudiin Järjestelmäasetuksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications restent sur ce Mac jusqu’à ce que vous vous connectiez à iCloud dans Réglages Système."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השינויים שלך נשארים ב-Mac הזה עד שתתחבר ל-iCloud בהגדרות המערכת."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše promjene ostaju na ovom Macu dok se ne prijavite na iCloud u Postavkama sustava."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A módosításaid ezen a Macen maradnak, amíg be nem jelentkezel az iCloudba a Rendszerbeállításokban."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue modifiche restano su questo Mac finché non accedi a iCloud in Impostazioni di Sistema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定で iCloud にサインインするまで、変更内容はこの Mac に残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정에서 iCloud에 로그인할 때까지 변경 사항은 이 Mac에 남아 있습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endringene dine blir på denne Macen til du logger inn på iCloud i Systeminnstillinger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je wijzigingen blijven op deze Mac tot je je in Systeeminstellingen aanmeldt bij iCloud."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje zmiany pozostają na tym Macu, dopóki nie zalogujesz się do iCloud w Ustawieniach systemowych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas alterações ficam neste Mac até você entrar no iCloud nos Ajustes do Sistema."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas alterações ficam neste Mac até iniciar sessão no iCloud nas Definições do Sistema."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificările tale rămân pe acest Mac până te conectezi la iCloud din Setări de sistem."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tvoje zmeny zostanú na tomto Macu, kým sa neprihlásiš do iCloudu v Nastaveniach systému."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina ändringar stannar på den här Macen tills du loggar in på iCloud i Systeminställningar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları’nda iCloud’da oturum açana kadar değişiklikleriniz bu Mac’te kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші зміни залишаються на цьому Mac, доки ви не ввійдете в iCloud у системних параметрах."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你于系统设置中登录 iCloud 之前，你的更改会保留在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你於系統設定中登入 iCloud 之前，你的變更會保留在這台 Mac 上。"
+          }
+        }
+      }
+    },
     "Replace key…" : {
       "comment" : "Sync page, S3 library: the button beside the access key ID that opens the sheet for a new S3 key.",
       "extractionState" : "manual",

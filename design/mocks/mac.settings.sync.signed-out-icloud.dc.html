@@ -25,7 +25,7 @@ body{margin:0;background:var(--elevated)}
 </style>
 </helmet>
 <x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Library" title="Sync" back="Library" status-pane="Library" status="Signed out" status-tone="warning">
-  <x-import component-from-global-scope="Bae.MacSyncStatus" status="Signed out of iCloud" tone="warning" cause="Sign in to iCloud in System Settings to keep syncing." fix="Open System Settings…" last-synced="3 days ago"></x-import>
+  <x-import component-from-global-scope="Bae.MacSyncStatus" status="Signed out of iCloud" tone="warning" cause="Your changes stay on this Mac until you sign in to iCloud in System Settings." fix="Open System Settings…" last-synced="3 days ago"></x-import>
   <x-import component-from-global-scope="Bae.MacCloudHome" provider="icloud"></x-import>
 <x-import component-from-global-scope="Bae.MacSection" title="Restore code"><x-import component-from-global-scope="Bae.MacRestoreCode"></x-import></x-import>
 </x-import>

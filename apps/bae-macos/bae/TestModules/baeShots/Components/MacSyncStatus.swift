@@ -23,7 +23,7 @@ extension ShotScene {
         syncStatus(
             "mac.component.sync-status.cause",
             height: 150,
-            cause: .changesStayOnDevice
+            cause: .signedOut(provider: .s3)
         ),
         syncStatus(
             "mac.component.sync-status.countdown",

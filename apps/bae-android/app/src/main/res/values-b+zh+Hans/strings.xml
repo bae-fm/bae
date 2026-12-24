@@ -529,6 +529,7 @@
     <string name="track_run_span">%1$s 至 %2$s</string>
     <string name="set_primary_release">设为主版本</string>
     <string name="sync_cause_changes_stay">你的更改会保留在此设备上。</string>
+    <string name="sync_cause_sign_in_again">在你重新登录 %1$s 之前，你的更改会保留在此设备上。</string>
     <string name="s3_replace_key">替换密钥</string>
     <string name="s3_key_message">请输入可以使用此库 S3 存储的密钥。</string>
     <string name="s3_key_checking">正在检查密钥…</string>

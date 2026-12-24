@@ -547,6 +547,7 @@
     <string name="track_run_span">%1$s עד %2$s</string>
     <string name="set_primary_release">הגדר כמהדורה ראשית</string>
     <string name="sync_cause_changes_stay">השינויים שלך נשארים במכשיר הזה.</string>
+    <string name="sync_cause_sign_in_again">השינויים שלך נשארים במכשיר הזה עד שתיכנס שוב ל-%1$s.</string>
     <string name="s3_replace_key">החלפת מפתח</string>
     <string name="s3_key_message">הזן מפתח שיכול להשתמש באחסון S3 של הספרייה הזו.</string>
     <string name="s3_key_checking">בודק את המפתח…</string>

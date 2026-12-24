@@ -574,6 +574,7 @@
     <string name="track_run_span">%1$s إلى %2$s</string>
     <string name="set_primary_release">تعيين كإصدار رئيسي</string>
     <string name="sync_cause_changes_stay">تبقى تغييراتك على هذا الجهاز.</string>
+    <string name="sync_cause_sign_in_again">تبقى تغييراتك على هذا الجهاز حتى تسجّل الدخول إلى %1$s مرة أخرى.</string>
     <string name="s3_replace_key">استبدال المفتاح</string>
     <string name="s3_key_message">أدخل مفتاحًا يمكنه استخدام تخزين S3 لهذه المكتبة.</string>
     <string name="s3_key_checking">جارٍ التحقق من المفتاح…</string>

@@ -48,11 +48,36 @@ extension BridgeSyncCause {
             ]
             .compactMap { $0 }
             .joined(separator: " ")
-        case .changesStayOnDevice:
+        case .signedOut(let provider):
+            provider.macSignedOutLine
+        }
+    }
+}
+
+extension BridgeCloudProvider {
+    /// What happens to this Mac's changes while it is signed out of the
+    /// provider. An S3 library has no sign-in, so its line names none.
+    fileprivate var macSignedOutLine: String {
+        switch self {
+        case .dropbox, .oneDrive:
+            String(
+                localized:
+                    "Your changes stay on this Mac until you sign in to \(displayName) again.",
+                comment:
+                    "Sync status line while this Mac is signed out of Dropbox or OneDrive (%@ is its name): what this Mac changed waits here until the person signs in again."
+            )
+        case .s3:
             String(
                 localized: "Your changes stay on this Mac.",
                 comment:
                     "Sync status line while S3 storage refuses this Mac's access key: what this Mac changed waits here until the person signs in again."
+            )
+        case .cloudKit:
+            String(
+                localized:
+                    "Your changes stay on this Mac until you sign in to iCloud in System Settings.",
+                comment:
+                    "Sync status line while this Mac is signed out of iCloud: the person signs in from System Settings."
             )
         }
     }

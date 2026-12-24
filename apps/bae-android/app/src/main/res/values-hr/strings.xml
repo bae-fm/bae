@@ -547,6 +547,7 @@
     <string name="track_run_span">%1$s do %2$s</string>
     <string name="set_primary_release">Postavi kao primarno izdanje</string>
     <string name="sync_cause_changes_stay">Vaše promjene ostaju na ovom uređaju.</string>
+    <string name="sync_cause_sign_in_again">Vaše promjene ostaju na ovom uređaju dok se ponovno ne prijavite u %1$s.</string>
     <string name="s3_replace_key">Zamijeni ključ</string>
     <string name="s3_key_message">Unesite ključ koji može koristiti S3 pohranu ove knjižnice.</string>
     <string name="s3_key_checking">Provjera ključa…</string>

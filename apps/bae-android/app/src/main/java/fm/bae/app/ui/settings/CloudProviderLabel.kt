@@ -1,5 +1,6 @@
 package fm.bae.app.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
@@ -8,12 +9,16 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The provider's name as the person knows it. */
 @Composable
-internal fun cloudProviderLabel(provider: BridgeCloudProvider): String =
+internal fun cloudProviderLabel(provider: BridgeCloudProvider): String = stringResource(cloudProviderName(provider))
+
+/** The string resource of the provider's name, for code that reads resources through a context. */
+@StringRes
+internal fun cloudProviderName(provider: BridgeCloudProvider): Int =
     when (provider) {
-        BridgeCloudProvider.S3 -> stringResource(R.string.cloud_provider_s3)
-        BridgeCloudProvider.CLOUD_KIT -> stringResource(R.string.cloud_provider_icloud)
-        BridgeCloudProvider.DROPBOX -> stringResource(R.string.cloud_provider_dropbox)
-        BridgeCloudProvider.ONE_DRIVE -> stringResource(R.string.cloud_provider_onedrive)
+        BridgeCloudProvider.S3 -> R.string.cloud_provider_s3
+        BridgeCloudProvider.CLOUD_KIT -> R.string.cloud_provider_icloud
+        BridgeCloudProvider.DROPBOX -> R.string.cloud_provider_dropbox
+        BridgeCloudProvider.ONE_DRIVE -> R.string.cloud_provider_onedrive
     }
 
 /**

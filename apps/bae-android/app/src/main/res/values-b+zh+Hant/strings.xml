@@ -529,6 +529,7 @@
     <string name="track_run_span">%1$s 至 %2$s</string>
     <string name="set_primary_release">設為主要發行</string>
     <string name="sync_cause_changes_stay">你的變更會保留在此裝置上。</string>
+    <string name="sync_cause_sign_in_again">在你重新登入 %1$s 之前，你的變更會保留在此裝置上。</string>
     <string name="s3_replace_key">取代金鑰</string>
     <string name="s3_key_message">請輸入可使用此資料庫 S3 儲存空間的金鑰。</string>
     <string name="s3_key_checking">正在檢查金鑰…</string>

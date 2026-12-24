@@ -538,6 +538,7 @@
     <string name="track_run_span">%1$s до %2$s</string>
     <string name="set_primary_release">Задаване като основно издание</string>
     <string name="sync_cause_changes_stay">Промените ви остават на това устройство.</string>
+    <string name="sync_cause_sign_in_again">Промените ви остават на това устройство, докато не влезете отново в %1$s.</string>
     <string name="s3_replace_key">Замяна на ключа</string>
     <string name="s3_key_message">Въведете ключ, който има достъп до хранилището S3 на тази библиотека.</string>
     <string name="s3_key_checking">Ключът се проверява…</string>

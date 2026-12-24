@@ -536,6 +536,7 @@
     <string name="track_run_span">%1$s till %2$s</string>
     <string name="set_primary_release">Ange som primär utgåva</string>
     <string name="sync_cause_changes_stay">Dina ändringar stannar på den här enheten.</string>
+    <string name="sync_cause_sign_in_again">Dina ändringar stannar på den här enheten tills du loggar in på %1$s igen.</string>
     <string name="s3_replace_key">Byt nyckel</string>
     <string name="s3_key_message">Ange en nyckel som kan använda det här bibliotekets S3-lagring.</string>
     <string name="s3_key_checking">Kontrollerar nyckeln…</string>

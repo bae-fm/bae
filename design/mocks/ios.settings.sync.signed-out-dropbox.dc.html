@@ -16,7 +16,7 @@ body{margin:0}
 </style>
 </helmet>
 <x-import component-from-global-scope="Bae.IosScreen" title="Sync" back="Library">
-  <x-import component-from-global-scope="Bae.IosSyncStatus" status="Signed out of Dropbox" tone="warning" fix="Sign in to Dropbox" last-synced="3 days ago"></x-import>
+  <x-import component-from-global-scope="Bae.IosSyncStatus" status="Signed out of Dropbox" tone="warning" cause="Your changes stay on this device until you sign in to Dropbox again." fix="Sign in to Dropbox" last-synced="3 days ago"></x-import>
   <x-import component-from-global-scope="Bae.IosCloudHome" provider="dropbox" account="name@example.com" folder="Music"></x-import>
   <x-import component-from-global-scope="Bae.IosRestoreCode"></x-import>
 </x-import>

@@ -556,6 +556,7 @@
     <string name="track_run_span">%1$s до %2$s</string>
     <string name="set_primary_release">Зробити основним релізом</string>
     <string name="sync_cause_changes_stay">Ваші зміни залишаються на цьому пристрої.</string>
+    <string name="sync_cause_sign_in_again">Ваші зміни залишаються на цьому пристрої, доки ви знову не ввійдете в %1$s.</string>
     <string name="s3_replace_key">Замінити ключ</string>
     <string name="s3_key_message">Введіть ключ, який може використовувати сховище S3 цієї бібліотеки.</string>
     <string name="s3_key_checking">Перевірка ключа…</string>

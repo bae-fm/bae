@@ -536,6 +536,7 @@
     <string name="track_run_span">%1$s–%2$s</string>
     <string name="set_primary_release">Beállítás elsődleges kiadásként</string>
     <string name="sync_cause_changes_stay">A módosításaid ezen az eszközön maradnak.</string>
+    <string name="sync_cause_sign_in_again">A módosításaid ezen az eszközön maradnak, amíg újra be nem jelentkezel ide: %1$s.</string>
     <string name="s3_replace_key">Kulcs cseréje</string>
     <string name="s3_key_message">Adj meg egy kulcsot, amely használhatja ennek a könyvtárnak az S3-tárhelyét.</string>
     <string name="s3_key_checking">A kulcs ellenőrzése…</string>

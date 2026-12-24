@@ -16,7 +16,7 @@ use bae_bridge_settings::{
 use bae_bridge_shared::{
     bridge_cloud_provider_label_key, BridgeCloudProvider, BridgeCountdown, BridgeFolderLabel,
     BridgeFormerDeviceState, BridgeLibraryStanding, BridgeS3ProfileName, BridgeStandingState,
-    BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown, BridgeSyncTone,
+    BridgeStorageLocation, BridgeSyncCause, BridgeSyncShown, BridgeSyncTone,
 };
 use bae_bridge_shared::{BridgeMessage, BridgeMessageArg};
 
@@ -69,6 +69,23 @@ pub trait SyncWords: StatusWords {
     fn cause_countdown(&self) -> Option<&BridgeCountdown>;
 }
 
+/// What happens to this computer's changes while it is signed out of the
+/// provider. An S3 library has no sign-in, so its line names none.
+fn signed_out_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'static, str> {
+    match provider {
+        BridgeCloudProvider::S3 => text!(strings, Core, "ui.gpui.sync.cause.changes_stay"),
+        BridgeCloudProvider::Dropbox
+        | BridgeCloudProvider::OneDrive
+        | BridgeCloudProvider::CloudKit => {
+            let provider = provider.display_name(strings).into_owned();
+            strings.message(&BridgeMessage {
+                key: "ui.gpui.sync.cause.sign_in_again".into(),
+                args: vec![BridgeMessageArg::new("provider", provider)],
+            })
+        }
+    }
+}
+
 /// When sync last finished, as the time since, and nothing before it ever did.
 pub trait LastSyncedWords {
     fn last_synced_line(&self, now: SystemTime, strings: &Strings) -> Option<String>;
@@ -80,16 +97,7 @@ impl SyncWords for BridgeSyncShown {
     }
 
     fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
-        let Some(cause) = self.cause.as_ref() else {
-            // Core gives no cause for a sign-in that bae runs, whose line names the provider.
-            let Some(BridgeSyncFix::SignIn { provider }) = &self.fix else { return None };
-            let provider = provider.display_name(strings).into_owned();
-            return Some(strings.message(&BridgeMessage {
-                key: "ui.gpui.sync.cause.sign_in_again".into(),
-                args: vec![BridgeMessageArg::new("provider", provider)],
-            }));
-        };
-        Some(match cause {
+        Some(match self.cause.as_ref()? {
             BridgeSyncCause::Message { message, .. } => strings.message(message),
             BridgeSyncCause::DeviceDiskFull => {
                 text!(strings, Core, "ui.gpui.sync.cause.disk_full")
@@ -107,9 +115,7 @@ impl SyncWords for BridgeSyncShown {
                     None => enter,
                 }
             }
-            BridgeSyncCause::ChangesStayOnDevice => {
-                text!(strings, Core, "ui.gpui.sync.cause.changes_stay")
-            }
+            BridgeSyncCause::SignedOut { provider } => signed_out_line(provider, strings),
         })
     }
 

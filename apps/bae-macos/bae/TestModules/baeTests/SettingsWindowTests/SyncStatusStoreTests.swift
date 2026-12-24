@@ -104,6 +104,18 @@ struct SyncStatusStoreTests {
             BridgeSyncCause.enterNewRestoreCode(madeOn: nil).macLine
                 == "Enter the new restore code to restore the library on this Mac. The restore discards any changes this Mac has not sent."
         )
+        #expect(
+            BridgeSyncCause.signedOut(provider: .dropbox).macLine
+                == "Your changes stay on this Mac until you sign in to Dropbox again."
+        )
+        #expect(
+            BridgeSyncCause.signedOut(provider: .s3).macLine
+                == "Your changes stay on this Mac."
+        )
+        #expect(
+            BridgeSyncCause.signedOut(provider: .cloudKit).macLine
+                == "Your changes stay on this Mac until you sign in to iCloud in System Settings."
+        )
     }
 
     @Test("a new restore code made on the person's device names it")
