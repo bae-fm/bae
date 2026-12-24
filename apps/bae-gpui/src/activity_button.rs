@@ -16,8 +16,9 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_storage_manager::QueuePauses;
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Render, Role, StatefulInteractiveElement, Styled, Window,
+    div, px, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
+    StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 use crate::activity::{activity_problems, ActivityParts, GpuiActivity};
@@ -47,11 +48,39 @@ struct Glyphs {
     attention: bool,
 }
 
+impl Glyphs {
+    /// How wide the button is with these.
+    fn width(self) -> Pixels {
+        let glyphs = [
+            self.moving.then_some(SPINNER),
+            self.held.then(|| GpuiThemeIcon::LARGE.symbol_size()),
+            self.attention.then(|| GpuiThemeIcon::LARGE.circle_symbol_size()),
+        ];
+        glyphs
+            .into_iter()
+            .flatten()
+            .reduce(|width, glyph| width + ThemeSpace::INLINE + glyph)
+            .map_or(ThemeSize::HIT_TARGET, |width| width.max(ThemeSize::HIT_TARGET))
+    }
+}
+
 impl GpuiActivityButton {
     /// How wide the button is at its widest, with the pause and the warning together. Core
     /// says a queue is held only while nothing moves, and the pause is wider than the spinner.
     pub(crate) fn widest() -> Pixels {
-        GpuiThemeIcon::LARGE.symbol_size() * 2. + ThemeSpace::INLINE
+        Glyphs { moving: false, held: true, attention: true }.width()
+    }
+
+    /// `button` as a view of the width of what it shows and of the gap after it, which GPUI
+    /// draws again only when the button changes. A button that shows nothing takes no room, and
+    /// stays in the window's tree, so that its next change also draws the views around it.
+    pub(crate) fn cached(button: &Entity<Self>, cx: &App) -> AnyElement {
+        let (width, gap) = match button.read(cx).glyphs(cx) {
+            Some(glyphs) => (glyphs.width(), ThemeSpace::GROUP),
+            None => (px(0.), px(0.)),
+        };
+        let room = StyleRefinement::default().flex_none().w(width).h(ThemeSize::HIT_TARGET).mr(gap);
+        AnyView::from(button.clone()).cached(room).into_any_element()
     }
 
     pub fn new(

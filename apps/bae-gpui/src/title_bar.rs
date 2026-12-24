@@ -157,11 +157,11 @@ impl<I: ImageCore> GpuiTitleBar<I> {
         cx: &App,
     ) -> Div {
         let avatar_room = size(ThemeSize::HIT_TARGET, ThemeSize::HIT_TARGET);
+        // The Activity button brings the gap after it, so that a hidden one leaves none.
         let controls = div()
             .flex()
             .items_center()
-            .gap(ThemeSpace::GROUP)
-            .child(self.activity.clone())
+            .child(GpuiActivityButton::cached(&self.activity, cx))
             .child(leaf(self.avatar.clone(), avatar_room));
         let toolbar = WindowToolbar {
             tabs: GpuiSectionTabs::cached(&self.tabs, window, cx),

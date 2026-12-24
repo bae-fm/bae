@@ -13,7 +13,7 @@
 .bae-g.bae-m-titlebar > .bae-m-titlebar-trail { margin-left: 0; justify-content: flex-end; }
 .bae-g.bae-m-sfield-search { min-width: 0; anchor-name: --bae-window-search; }
 /* The field keeps its width as the Activity button comes and goes: it leaves room for the button at its widest, the pause beside the warning, and for the avatar and the window's buttons after it. */
-.bae-g.bae-m-titlebar .bae-m-sfield-search { max-width: calc(100% - 2 * var(--icon-large) * var(--icon-gpui-scale) - var(--space-inline) - 4 * var(--size-hit-target) - 2 * var(--space-inline) - 2 * var(--space-group) - var(--space-section)); }
+.bae-g.bae-m-titlebar .bae-m-sfield-search { max-width: calc(100% - var(--icon-large) * (var(--icon-gpui-scale) + var(--icon-gpui-circle-scale)) - var(--space-inline) - 4 * var(--size-hit-target) - 2 * var(--space-inline) - 2 * var(--space-group) - var(--space-section)); }
 /* Keep the open menus with their controls as the text and window buttons change their positions. */
 .bae-g.bae-m-albumhead .bae-m-iconbtn-boxed[aria-haspopup="menu"] { anchor-name: --bae-album-options; }
 .bae-g.bae-m-avatarbtn { anchor-name: --bae-window-avatar; }

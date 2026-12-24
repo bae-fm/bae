@@ -426,7 +426,8 @@ async fn a_library_with_no_cloud_home_asks_for_one_first(_cx: &mut TestAppContex
 
 /// How often each view of `View` rendered in `work`.
 fn renders_of<View>(work: &HashMap<WindowId, WindowWork>) -> usize {
-    let view = std::any::type_name::<View>();
+    // The counter names a generic view without its type arguments.
+    let view = std::any::type_name::<View>().split('<').next().expect("a type name");
     let instances = work.values().filter_map(|window| window.renders.get(view));
     instances.flat_map(|renders| renders.values()).sum()
 }
@@ -451,6 +452,28 @@ async fn a_change_of_activity_renders_the_button_alone(_cx: &mut TestAppContext)
     assert_eq!(renders_of::<GpuiSectionTabs>(&work), 0);
     assert_eq!(renders_of::<GpuiSearchField>(&work), 0);
     assert_eq!(renders_of::<GpuiAvatarButton<FakeImages>>(&work), 0);
+    bar.finish();
+}
+
+#[gpui::test]
+async fn a_change_of_the_persons_role_leaves_the_activity_button_as_drawn(
+    _cx: &mut TestAppContext,
+) {
+    let mut bar = Bar::open().await;
+    let sync = bar.sync.clone();
+    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
+        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
+    });
+    let library = &bar.host.libraries[0];
+    let budget = title_bar_push("Change the person's role");
+    let work = bar
+        .layers
+        .component
+        .app
+        .counted(budget, |_| library.set_members(Ok(person(BridgeMemberRole::Admin))));
+    // The avatar, which reads the people, shows that the window drew.
+    assert_eq!(renders_of::<GpuiAvatarButton<FakeImages>>(&work), 1);
+    assert_eq!(renders_of::<GpuiActivityButton>(&work), 0);
     bar.finish();
 }
 
