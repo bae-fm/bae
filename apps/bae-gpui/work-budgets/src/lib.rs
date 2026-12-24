@@ -481,6 +481,12 @@ pub fn cover_lightbox_double_press(interaction: &'static str, images: usize) -> 
     )
 }
 
+/// Two presses in a row on a tile that is off, which change nothing.
+#[cfg(debug_assertions)]
+pub fn cover_off_double_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(4, "GPUI draws the two presses and releases")
+}
+
 /// A press that closes the cover sheet's lightbox.
 #[cfg(debug_assertions)]
 pub fn cover_lightbox_close(interaction: &'static str) -> WorkBudget {

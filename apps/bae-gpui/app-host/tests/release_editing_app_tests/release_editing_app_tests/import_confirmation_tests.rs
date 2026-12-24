@@ -126,38 +126,48 @@ async fn a_release_the_library_lacks_says_nothing(_cx: &mut TestAppContext) {
 }
 
 /// One album in the library gives *View in library*, which views it.
+async fn one_album_views_it(status: BridgeLibraryStatus, words: &str) {
+    let library_status = Some(status);
+    let mut banners = Banners::open(Shown { library_status, ..Default::default() }).await;
+    assert!(banners.shows(words));
+    banners.click("view_the_album", "import-view-in-library");
+    assert_eq!(*banners.asked.borrow(), ["first"]);
+    banners.finish();
+}
+
 #[gpui::test]
-async fn one_album_views_it(_cx: &mut TestAppContext) {
-    for (status, words) in [
-        (BridgeLibraryStatus::ReleaseHeld { albums: one() }, HELD),
-        (BridgeLibraryStatus::AlbumHeld { albums: one() }, ALBUM_HELD),
-    ] {
-        let library_status = Some(status);
-        let mut banners = Banners::open(Shown { library_status, ..Default::default() }).await;
-        assert!(banners.shows(words), "{words}");
-        banners.click("view_the_album", "import-view-in-library");
-        assert_eq!(*banners.asked.borrow(), ["first"], "{words}");
-        banners.finish();
-    }
+async fn one_album_with_this_release_views_it(_cx: &mut TestAppContext) {
+    one_album_views_it(BridgeLibraryStatus::ReleaseHeld { albums: one() }, HELD).await;
+}
+
+#[gpui::test]
+async fn one_album_with_another_release_views_it(_cx: &mut TestAppContext) {
+    one_album_views_it(BridgeLibraryStatus::AlbumHeld { albums: one() }, ALBUM_HELD).await;
 }
 
 /// Several albums give a menu of their titles, which views the one picked.
+async fn several_albums_open_a_menu_of_their_titles(status: BridgeLibraryStatus, words: &str) {
+    let library_status = Some(status);
+    let mut banners = Banners::open(Shown { library_status, ..Default::default() }).await;
+    assert!(banners.shows(words));
+    banners.click("open_the_albums", "import-view-in-library");
+    assert!(banners.shows("Low Tide Hours") && banners.shows("Paper Lanterns"));
+    assert!(banners.asked.borrow().is_empty());
+    banners.click("view_the_second_album", "menu-line-1");
+    assert_eq!(*banners.asked.borrow(), ["second"]);
+    banners.finish();
+}
+
 #[gpui::test]
-async fn several_albums_open_a_menu_of_their_titles(_cx: &mut TestAppContext) {
-    for (status, words) in [
-        (BridgeLibraryStatus::ReleaseHeld { albums: several() }, HELD),
-        (BridgeLibraryStatus::AlbumHeld { albums: several() }, ALBUM_HELD),
-    ] {
-        let library_status = Some(status);
-        let mut banners = Banners::open(Shown { library_status, ..Default::default() }).await;
-        assert!(banners.shows(words), "{words}");
-        banners.click("open_the_albums", "import-view-in-library");
-        assert!(banners.shows("Low Tide Hours") && banners.shows("Paper Lanterns"));
-        assert!(banners.asked.borrow().is_empty());
-        banners.click("view_the_second_album", "menu-line-1");
-        assert_eq!(*banners.asked.borrow(), ["second"], "{words}");
-        banners.finish();
-    }
+async fn several_albums_with_this_release_open_a_menu(_cx: &mut TestAppContext) {
+    let status = BridgeLibraryStatus::ReleaseHeld { albums: several() };
+    several_albums_open_a_menu_of_their_titles(status, HELD).await;
+}
+
+#[gpui::test]
+async fn several_albums_with_another_release_open_a_menu(_cx: &mut TestAppContext) {
+    let status = BridgeLibraryStatus::AlbumHeld { albums: several() };
+    several_albums_open_a_menu_of_their_titles(status, ALBUM_HELD).await;
 }
 
 /// A stored failure shows before the failure of the run that goes on, and the pane's own error

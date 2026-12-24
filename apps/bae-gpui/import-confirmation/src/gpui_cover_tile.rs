@@ -120,7 +120,7 @@ impl GpuiCoverTile {
         // read inside it.
         let pressed =
             div().id("cover-tile-face").child(column).on_click(move |event, window, cx| {
-                if event.click_count() == 2 {
+                if enabled && event.click_count() == 2 {
                     open(window, cx);
                 }
             });

@@ -31,7 +31,7 @@ pub struct CoverSheetParts {
     /// Looks the catalogs up for their pictures.
     pub refresh: Rc<dyn Fn() -> ImportAnswer<()>>,
     pub find_release: Option<WindowAction>,
-    /// The picture the sheet opens on, with the lightbox up once the gallery arrives.
+    /// The picture the sheet opens on, with the lightbox up once a picture arrives.
     pub opens_on: Option<BridgeCoverKey>,
     pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
 }
@@ -44,7 +44,7 @@ pub struct GpuiAlbumChangeCover<H> {
     gallery: Entity<GpuiCoverGallery<H>>,
     picker: Entity<CoverPickerState>,
     presented: Option<EntitySheet>,
-    /// Waits for the gallery, to open the lightbox the caller asked for.
+    /// Waits for a picture, to open the lightbox the caller asked for.
     awaits_lightbox: Option<Subscription>,
 }
 
@@ -82,7 +82,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
             let actions = CoverActions { saved_cover, save, find_release, done };
             let awaits_lightbox = opens_lightbox.then(|| {
                 cx.observe_in(&covers, window, |sheet: &mut Self, covers, window, cx| {
-                    if covers.read(cx).content().is_some() {
+                    if covers.read(cx).shows_picture() {
                         sheet.awaits_lightbox = None;
                         sheet.gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx));
                     }

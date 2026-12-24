@@ -509,11 +509,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             cx,
         );
         let gallery = cx.weak_entity();
-        let open: WindowAction = Rc::new(move |window, cx| {
-            // A released gallery has closed.
-            drop(gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx)));
-        });
-        let gallery = cx.weak_entity();
         let id = picture.id.clone();
         let enabled = !self.picker.read(cx).is_saving();
         GpuiCoverTile {
@@ -522,7 +517,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             cover: picture.is_cover,
             selected,
             width,
-            open,
+            open: Self::lightbox_opener(cx),
             theme,
         }
         .element(
@@ -809,15 +804,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     total: shown.total,
                     steps,
                     use_cover,
-                    view: {
-                        let gallery = cx.weak_entity();
-                        Rc::new(move |window, cx| {
-                            // A released gallery has closed.
-                            drop(gallery.update(cx, |gallery, cx| {
-                                gallery.open_lightbox(window, cx);
-                            }));
-                        })
-                    },
+                    view: Self::lightbox_opener(cx),
                     theme,
                 };
                 column.push(preview.element(

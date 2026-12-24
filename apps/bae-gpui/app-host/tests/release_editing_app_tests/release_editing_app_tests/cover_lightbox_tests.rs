@@ -1,9 +1,11 @@
-use bae_gpui_bae_kit::BridgeCoverImageType;
+use bae_gpui_bae_kit::{
+    BridgeCoverImageType, BridgeError, BridgeErrorCategory, BridgeReleaseGallery,
+};
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_services::artwork::ReadLine;
 use bae_gpui_work_budgets::{
     cover_browse, cover_lightbox_close, cover_lightbox_double_press, cover_lightbox_open,
-    cover_lightbox_select, cover_press, cover_save,
+    cover_lightbox_select, cover_off_double_press, cover_press, cover_save,
 };
 use gpui::{
     point, size, Bounds, ClipboardItem, DevicePixels, Modifiers, MouseButton, TestAppContext,
@@ -147,6 +149,38 @@ async fn opens_on_the_lightbox_once_the_gallery_arrives(_cx: &mut TestAppContext
     sheet.finish();
 }
 
+/// A sheet asked to open on a picture waits for one, while its gallery has none yet.
+#[gpui::test]
+async fn opens_on_the_lightbox_once_a_picture_arrives(_cx: &mut TestAppContext) {
+    let [front, booklet, _] = three_pictures();
+    let asked = booklet.picture.key.clone();
+    let mut sheet = CoverSheet::start(vec![front, booklet], Some(asked.clone())).await;
+    let empty = emptied(&sheet);
+    sheet.reads.answer(request(Some(asked.clone())), Some(empty));
+    sheet.app.settle().expect("the gallery shows nothing");
+    assert!(!sheet.lightbox_is_up());
+
+    sheet.answer(Some(asked));
+
+    assert!(sheet.lightbox_is_up());
+    sheet.finish();
+}
+
+/// The gallery of `sheet` with no picture left.
+fn emptied(sheet: &CoverSheet) -> BridgeReleaseGallery {
+    let mut gone = gallery(&sheet.samples, &sheet.samples[0].picture.key);
+    gone.groups.clear();
+    gone.shown = None;
+    gone.shows_strip = false;
+    gone
+}
+
+/// Deliver `gallery` as the read's new value.
+fn deliver(sheet: &mut CoverSheet, gallery: BridgeReleaseGallery) {
+    sheet.reads.answer(request(None), Some(gallery));
+    sheet.app.settle().expect("the gallery shows its new value");
+}
+
 /// A picture that leaves the gallery while its lightbox is open leaves a message, which closes
 /// the lightbox.
 #[gpui::test]
@@ -156,18 +190,102 @@ async fn a_picture_that_leaves_while_its_lightbox_is_open(_cx: &mut TestAppConte
     sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
     assert!(sheet.lightbox_is_up());
 
-    let mut gone = gallery(&sheet.samples, &sheet.samples[0].picture.key);
-    gone.groups.clear();
-    gone.shown = None;
-    gone.shows_strip = false;
-    sheet.reads.answer(request(None), Some(gone));
-    sheet.app.settle().expect("the gallery shows nothing");
+    let gone = emptied(&sheet);
+    deliver(&mut sheet, gone);
     assert!(sheet.shows("No cover art available"));
     assert!(sheet.lightbox_is_up());
 
     sheet.press(cover_lightbox_close("done_closes_the_message"), "enter");
     assert!(!sheet.lightbox_is_up());
     assert!(sheet.saved.borrow().is_empty());
+    sheet.finish();
+}
+
+/// The lightbox has the keys again once a picture returns in place of its message.
+#[gpui::test]
+async fn a_picture_that_returns_takes_the_keys_back(_cx: &mut TestAppContext) {
+    let [front, ..] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front]).await;
+    sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
+    let gone = emptied(&sheet);
+    deliver(&mut sheet, gone);
+    let back = gallery(&sheet.samples, &sheet.samples[0].picture.key);
+    deliver(&mut sheet, back);
+    assert!(!sheet.shows("No cover art available"));
+
+    sheet.press(cover_lightbox_close("escape_closes_the_lightbox"), "escape");
+
+    assert!(!sheet.lightbox_is_up());
+    sheet.finish();
+}
+
+/// A picture that leaves while the alert with its failure's causes is open leaves the alert the
+/// keys, so Return answers the alert and the lightbox stays.
+#[gpui::test]
+async fn a_picture_that_leaves_under_the_causes_alert(_cx: &mut TestAppContext) {
+    let [front, ..] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front.clone()]).await;
+    let original = ImageContent::from(front.picture.image);
+    let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    sheet.images.answer_image(&original, 1200, Err(offline));
+    sheet.press(cover_lightbox_open("open_the_only_picture", 1), "space");
+    sheet.click(cover_press("details_opens_the_causes"), "lightbox-failure-details");
+    assert!(sheet.has("alert-answer-0"));
+
+    let gone = emptied(&sheet);
+    deliver(&mut sheet, gone);
+    sheet.press(cover_press("return_answers_the_alert"), "enter");
+
+    assert!(!sheet.has("alert-answer-0"));
+    assert!(sheet.lightbox_is_up());
+    sheet.press(cover_lightbox_close("escape_closes_the_message"), "escape");
+    assert!(!sheet.lightbox_is_up());
+    sheet.finish();
+}
+
+/// A read of the gallery that fails while the lightbox is open closes it, so that the sheet
+/// under it says why.
+#[gpui::test]
+async fn a_read_that_fails_closes_the_lightbox(_cx: &mut TestAppContext) {
+    let [front, booklet, _] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front, booklet]).await;
+    sheet.press(cover_lightbox_open("open_with_space", 3), "space");
+
+    let reads = sheet.reads.clone();
+    sheet.counted(cover_press("a_failed_read_closes_the_lightbox"), |_| {
+        reads.fail(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"));
+    });
+
+    assert!(!sheet.lightbox_is_up());
+    assert!(sheet.has("cover-read-retry"));
+    sheet.finish();
+}
+
+/// A gallery with no picture opens no lightbox.
+#[gpui::test]
+async fn a_gallery_without_pictures_opens_no_lightbox(_cx: &mut TestAppContext) {
+    let [front, ..] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front]).await;
+    let gone = emptied(&sheet);
+    deliver(&mut sheet, gone);
+
+    sheet.press(cover_press("space_opens_nothing"), "space");
+
+    assert!(!sheet.lightbox_is_up());
+    sheet.finish();
+}
+
+/// A tile that is off while a cover saves opens no lightbox.
+#[gpui::test]
+async fn a_tile_that_is_off_opens_no_lightbox(_cx: &mut TestAppContext) {
+    let [front, booklet, _] = three_pictures();
+    let mut sheet = CoverSheet::open(vec![front, booklet.clone()]).await;
+    sheet.press(cover_press("return_starts_a_save"), "enter");
+
+    sheet.double_press_tile(cover_off_double_press("a_tile_that_is_off"), &booklet.picture.key);
+
+    assert!(!sheet.lightbox_is_up());
+    sheet.answer_save(Ok(()));
     sheet.finish();
 }
 

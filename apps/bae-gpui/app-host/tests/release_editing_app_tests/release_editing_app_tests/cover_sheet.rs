@@ -368,20 +368,17 @@ impl CoverSheet {
 
     /// Press `keys`, whose work `budget` bounds.
     pub(super) fn press(&mut self, budget: WorkBudget, keys: &str) {
-        let window = &mut self.window;
-        self.app.counted(budget, |app| {
-            window.shortcut(keys);
-            app.settle().expect("the press is handled");
-        });
+        self.counted(budget, |window| window.shortcut(keys));
     }
 
     /// Click the control `id` names, whose work `budget` bounds.
     pub(super) fn click(&mut self, budget: WorkBudget, id: &'static str) {
-        let window = &mut self.window;
-        self.app.counted(budget, |app| {
-            window.click(id);
-            app.settle().expect("the press is handled");
-        });
+        self.counted(budget, |window| window.click(id));
+    }
+
+    /// Whether the control `id` names is drawn.
+    pub(super) fn has(&mut self, id: &'static str) -> bool {
+        self.window.visual.debug_bounds(id).is_some()
     }
 
     /// The image reads of the catalog's pictures, in the order they started.

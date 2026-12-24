@@ -131,11 +131,11 @@ impl ImportConfirmationBanners {
         };
         let error: DisplayError = error.display_error(words)?;
         let mut notice = self.danger("import-failure", error.line.clone().into());
-        if stored && error.offers_retry {
-            let label = text!(words, Localizable, "Retry").into_owned();
-            let control = Control::new("import-retry", label, &focus.retry).enabled(self.can_edit);
+        if stored {
             let retry = self.retry.clone();
-            notice.action = Some(NoticeAction::new(control, move |window, cx| retry(window, cx)));
+            let press = move |window: &mut Window, cx: &mut App| retry(window, cx);
+            let action = NoticeAction::retry(&error, "import-retry", &focus.retry, words, press);
+            notice.action = action.map(|action| action.enabled(self.can_edit));
         }
         let (stack, strings) = (stack.downgrade(), strings.clone());
         notice.details = NoticeDetails::alert(stack, strings, focus.details.clone(), &error);

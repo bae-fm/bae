@@ -105,6 +105,12 @@ impl NoticeAction {
         Self { control, way: NoticeWay::Choose { choices, stack: stack.clone() } }
     }
 
+    /// The button, off where it isn't `enabled`.
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.control = self.control.enabled(enabled);
+        self
+    }
+
     /// Retry for a failure, or nothing when core says the same call again
     /// cannot get past it.
     pub fn retry(

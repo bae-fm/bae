@@ -17,19 +17,28 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox};
 use bae_gpui_services::{cover_gallery_state::CoverGalleryState, gallery_content::GalleryContent};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    WeakEntity, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement,
+    StyleRefinement, Styled, WeakEntity, Window,
 };
 
 use super::GpuiCoverGallery;
 use crate::CoverServices;
 
 impl<H: ImageCore> GpuiCoverGallery<H> {
-    /// Open the lightbox over the window at the picture in view, once the gallery arrived. Its
-    /// sheet takes the keys, the pointer and the screen reader from the window under it.
+    /// What opens the lightbox at the picture in view.
+    pub(super) fn lightbox_opener(cx: &Context<Self>) -> WindowAction {
+        let gallery = cx.weak_entity();
+        Rc::new(move |window, cx| {
+            // A released gallery has closed.
+            drop(gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx)));
+        })
+    }
+
+    /// Open the lightbox over the window at the picture in view, where there is one. Its sheet
+    /// takes the keys, the pointer and the screen reader from the window under it.
     pub(crate) fn open_lightbox(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.content(cx).is_none() {
+        if !self.covers.read(cx).shows_picture() {
             return;
         }
         // A released stack's window is gone, with the gallery in it.
@@ -46,8 +55,10 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             let (focus, dismiss) = (focus.clone(), dismiss.clone());
             GpuiCoverLightbox::new(services, gallery, stack_of, covers, focus, dismiss, window, cx)
         });
-        let face: SheetFace =
-            Rc::new(move |_, _, _| div().size_full().child(lightbox.clone()).into_any_element());
+        let face: SheetFace = Rc::new(move |_, _, _| {
+            let size = StyleRefinement::default().size_full();
+            AnyView::from(lightbox.clone()).cached(size).into_any_element()
+        });
         let request = SheetRequest { face, focus, cancel: Some(dismiss), scrim: false };
         self.lightbox = Some(stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx)));
     }
@@ -59,7 +70,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             return;
         };
         stack.update(cx, |stack, cx| stack.withdraw(lightbox, window, cx));
-        let shown = self.content(cx).is_some_and(|content| content.shown.is_some());
+        let shown = self.covers.read(cx).shows_picture();
         window.focus(if shown { &self.preview_focus.view } else { &self.focus }, cx);
     }
 
@@ -72,7 +83,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 }
 
 /// The lightbox over the gallery's pictures, whose steps move the gallery's picture in view. A
-/// picture that has gone leaves a message that closes it.
+/// gallery left with no picture leaves a message that closes it, and a read that fails closes it,
+/// so that the sheet under it says why.
 struct GpuiCoverLightbox<H> {
     services: CoverServices<H>,
     gallery: WeakEntity<GpuiCoverGallery<H>>,
@@ -82,6 +94,8 @@ struct GpuiCoverLightbox<H> {
     focus: FocusHandle,
     done_focus: FocusHandle,
     dismiss: WindowAction,
+    /// Whether the gallery's read had failed when it last changed.
+    read_failed: bool,
 }
 
 impl<H: ImageCore> GpuiCoverLightbox<H> {
@@ -98,16 +112,35 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
     ) -> Self {
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
-        cx.observe_in(&covers, window, |lightbox: &mut Self, covers, window, cx| {
-            // The picture's controls leave with it, so the message's button takes their keys.
-            if covers.read(cx).content().and_then(GalleryContent::place).is_none() {
-                window.focus(&lightbox.done_focus, cx);
-            }
-            cx.notify();
-        })
-        .detach();
+        cx.observe_in(&covers, window, Self::follow).detach();
         let done_focus = cx.focus_handle();
-        Self { services, gallery, stack, covers, focus, done_focus, dismiss }
+        let read_failed = covers.read(cx).read_failure().is_some();
+        Self { services, gallery, stack, covers, focus, done_focus, dismiss, read_failed }
+    }
+
+    /// Take the gallery's new state: close on a read that failed, and keep the keys on what
+    /// shows.
+    fn follow(
+        &mut self,
+        covers: Entity<CoverGalleryState>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let covers = covers.read(cx);
+        let (failed, shows) = (covers.read_failure().is_some(), covers.shows_picture());
+        if failed && !std::mem::replace(&mut self.read_failed, failed) {
+            (self.dismiss)(window, cx);
+            return;
+        }
+        self.read_failed = failed;
+        // The picture's controls and the message's button replace each other. The keys move
+        // with them, and stay with an alert that is open over the lightbox.
+        if shows && self.done_focus.is_focused(window) {
+            window.focus(&self.focus, cx);
+        } else if !shows && self.focus.contains_focused(window, cx) {
+            window.focus(&self.done_focus, cx);
+        }
+        cx.notify();
     }
 
     /// The message in place of a picture that has gone.
@@ -155,6 +188,7 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
         let dismiss = self.dismiss.clone();
         let (stack, strings) = (self.stack.clone(), self.services.strings.clone());
         let report_bug = self.services.report_bug.clone();
+        let report_no_causes = report_bug.clone();
         GpuiLightbox::new(
             place,
             self.services.images.clone(),
@@ -166,11 +200,15 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
                 drop(gallery.update(cx, |gallery, cx| gallery.show(key, cx)));
             },
             move |window, cx| dismiss(window, cx),
-            move |title, error, window, cx| {
-                let opener = error_details_opener(error, title, None, stack.clone(), &strings);
-                if let Some(open) = opener {
-                    open(window, cx);
-                }
+            move |title, error, window, cx| match error_details_opener(
+                error,
+                title,
+                None,
+                stack.clone(),
+                &strings,
+            ) {
+                Some(open) => open(window, cx),
+                None => report_no_causes("The lightbox's Details had no causes to show"),
             },
             move |bug| report_bug(bug),
             self.services.text_reader.clone(),

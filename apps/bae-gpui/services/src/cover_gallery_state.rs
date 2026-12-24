@@ -86,6 +86,11 @@ impl CoverGalleryState {
         self.content.as_ref()
     }
 
+    /// Whether a picture is in view.
+    pub fn shows_picture(&self) -> bool {
+        self.content.as_ref().is_some_and(|content| content.shown.is_some())
+    }
+
     pub fn read_failure(&self) -> Option<&DisplayError> {
         self.read_failure.as_ref()
     }
