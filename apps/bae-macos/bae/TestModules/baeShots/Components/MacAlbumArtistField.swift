@@ -52,6 +52,13 @@ extension ShotScene {
             placeholder: "Artist",
             column: true
         ),
+        albumArtistFieldScene(
+            "mac.component.album-artist-field.turned-off",
+            artist: .own(
+                field: PreviewData.boardLibraryArtists("Mara Quill")
+            ),
+            off: true
+        ),
     ]
 
     /// Mara Quill, who the library has, with Juno Vale, who is new.
@@ -69,13 +76,15 @@ extension ShotScene {
 
     /// One `MacAlbumArtistField`: on a header line as wide as its value, or
     /// (`column`) filling a 240pt table column; `secondary` is the album
-    /// identity's text.
+    /// identity's text, and `off` turns the field off, as a form around it
+    /// does.
     private static func albumArtistFieldScene(
         _ id: String,
         artist: BridgeTrackArtistDisplay,
         placeholder: String = "Album artist",
         secondary: Bool = false,
-        column: Bool = false
+        column: Bool = false,
+        off: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -95,6 +104,7 @@ extension ShotScene {
                     secondary ? Theme.textSecondary : Theme.textPrimary
                 )
                 .frame(width: column ? 240 : 284, alignment: .leading)
+                .disabled(off)
             )
         }
     }
