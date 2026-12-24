@@ -157,27 +157,29 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut Context<Self>,
     ) {
         let library_id = library_id.to_owned();
-        let device_name = || {
-            let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
-            services.computer.name.clone()
-        };
         let reset = match (choice, prompt) {
             (ResetChoice::Leave, _) => {
                 self.leave_for_welcome(cx);
                 return;
             }
             (ResetChoice::SignIn, ResetPrompt::Offered(_)) => {
-                ResetLibrary::ConfirmSignedIn { library_id, device_name: device_name() }
+                ResetLibrary::ConfirmSignedIn { library_id, device_name: self.reset_device_name() }
             }
             (ResetChoice::SignIn, ResetPrompt::Unfinished) => {
                 ResetLibrary::ResumeSignedIn { library_id }
             }
             (ResetChoice::Reset, ResetPrompt::Offered(_)) => {
-                ResetLibrary::Confirm { library_id, device_name: device_name() }
+                ResetLibrary::Confirm { library_id, device_name: self.reset_device_name() }
             }
             (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
         };
         self.request(LibraryRequest::Reset(reset, prompt), cx);
+    }
+
+    /// The name of this computer, which a confirmed reset sends.
+    pub(super) fn reset_device_name(&self) -> String {
+        let services = self.lifecycle.services.as_ref().expect("a reset runs on the host");
+        services.computer.name.clone()
     }
 
     /// Runs `reset`, and shows its steps.
