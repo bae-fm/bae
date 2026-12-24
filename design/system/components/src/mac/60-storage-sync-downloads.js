@@ -96,7 +96,7 @@
   // A table's columns: "Title:width[:right][:up|:down]", the first taking the room the others leave; `up` or `down` marks the column the table sorts by, ascending or descending. Its header's chevron points up for `up` and down for `down`, as AppKit's sort indicators do.
   function cols(s) { return list(s).map(function (c) { var p = c.split(':'); return { title: p[0], w: Number(p[1] || 100), right: p.indexOf('right') > 1, sort: p.indexOf('up') > 1 ? 'up' : p.indexOf('down') > 1 ? 'down' : null }; }); }
   function tableHead(cs, glyphs) {
-    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: glyphs, name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
+    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h(c.plain ? 'span' : 'button', { key: i, type: c.plain ? null : 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: glyphs, name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
   }
   function tableTemplate(cs) { return cs.map(function (c, i) { return i === 0 ? 'minmax(' + c.w + 'px, 1fr)' : c.w + 'px'; }).join(' '); }
   // The Storage Manager and the Storage sheet use the same layout and states on the desktop platforms.
@@ -105,7 +105,7 @@
     // Name, Size and Kind sort the table. `sort` marks the column and direction (Name:up by default). `files` supplies semicolon-separated "name|audio|size|kind" entries in display order.
     function ReleaseFileTable(props) {
       var sort = String(props.sort || 'Name:up').split(':');
-      var cs = cols('Name:200,Audio:120,Size:80,Kind:130').map(function (c) { if (c.title === sort[0]) c.sort = sort[1] || 'up'; return c; });
+      var cs = cols('Name:200,Audio:120,Size:80,Kind:130').map(function (c) { if (c.title === sort[0]) c.sort = sort[1] || 'up'; c.plain = c.title === 'Audio' && !P.everyHeadingIsAButton; return c; });
       var rows = entries(props.files).map(function (f, i) {
         return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
           h('div', { className: 'bae-m-table-row' },

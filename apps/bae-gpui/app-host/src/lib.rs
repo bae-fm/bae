@@ -43,6 +43,9 @@ pub mod sort_row;
 pub mod stage;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod storage_action_stage;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod storage_fixtures;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]

@@ -1027,6 +1027,8 @@ task_types = [
     "bae_gpui_playback_panes::queue_now_playing_card::GpuiQueueNowPlayingCard",
     "bae_gpui_playback_panes::queue_table::GpuiQueueTable",
     "bae_gpui_playback_panes::queue_table::DragPreview",
+    # The album page builds what a Storage sheet reads and draws with as it opens one.
+    "bae_gpui_album_page::album_storage::AlbumStorageServices",
     # The artists and composers views are built over the open library's stores for as long as the
     # Library shows them, each with its list, and the list's one decoration is built for each draw.
     "bae_gpui_library_browse::library_people::LibraryPeopleStores",
@@ -1786,6 +1788,12 @@ task_types = [
 "apps/bae-gpui/playlists/src/playlists_list.rs" = ["GpuiPlaylistsList::new", "GpuiPlaylistsList::follow_open_playlist"]
 "apps/bae-gpui/playlists/src/playlists_pane_lead.rs" = ["GpuiPlaylistsPaneLeadContainer::new"]
 "apps/bae-gpui/playlists/src/playlists_playlist.rs" = ["GpuiPlaylistsPlaylist::new"]
+# A Storage sheet's open reads close with the sheet.
+"apps/bae-gpui/album-page/src/album_storage.rs" = [
+    "GpuiAlbumStorage::open",
+    "SheetBand::new",
+    "SheetFiles::new",
+]
 # A window's track lists share its track actions, and its queue button and album grid its queue
 # actions.
 "apps/bae-gpui/library-kit/src/listed_track_actions.rs" = ["ListedTrackActions::new"]

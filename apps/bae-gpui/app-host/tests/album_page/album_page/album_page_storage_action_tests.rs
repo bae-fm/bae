@@ -1,0 +1,157 @@
+//! The person pins, unpins, moves or saves a release from its Storage sheet.
+
+use std::path::PathBuf;
+
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
+    BridgeReleaseStorageState,
+};
+use bae_gpui_services::file_panels::FilePanel;
+use bae_gpui_work_budgets::{storage_sheet_press, WorkBudget};
+use gpui::TestAppContext;
+
+use super::storage_sheet_stage::{band, Sheet};
+
+const RELEASES: &str = r#"["release-1"]"#;
+
+const CLOUD: BridgeReleaseStorageState = BridgeReleaseStorageState::InStorage { pinned: false };
+const PINNED: BridgeReleaseStorageState = BridgeReleaseStorageState::InStorage { pinned: true };
+const LOCAL: BridgeReleaseStorageState = BridgeReleaseStorageState::OnOneDevice;
+
+/// A release in the cloud whose pin stands at `status`.
+fn pin_standing_at(status: BridgeReleaseDownloadStatus) -> BridgeReleaseStorageBand {
+    BridgeReleaseStorageBand {
+        download_status: Some(status),
+        ..band(CLOUD, &[BridgeReleaseStorageAction::Pin])
+    }
+}
+
+#[gpui::test]
+async fn pin_queues_the_release(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(CLOUD, &[BridgeReleaseStorageAction::Pin])).await;
+    sheet.click("Press Pin", "storage-pin");
+    assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);
+    sheet.answer_band(Some(pin_standing_at(BridgeReleaseDownloadStatus::Queued)));
+    assert!(sheet.shows("storage-cancel-pinning"));
+    assert!(sheet.words().iter().any(|word| word == "Queued to pin"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn cancel_pinning_ends_the_queued_pin(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(pin_standing_at(BridgeReleaseDownloadStatus::Queued)).await;
+    sheet.click("Press Cancel pinning", "storage-cancel-pinning");
+    assert_eq!(sheet.arguments("cancel_download"), ["release-1"]);
+    sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
+    assert!(sheet.shows("storage-pin"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn unpin_asks_first(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(PINNED, &[BridgeReleaseStorageAction::Unpin])).await;
+    sheet.click("Press Unpin", "storage-unpin");
+    assert!(sheet.arguments("unpin_releases").is_empty());
+    let words = sheet.words();
+    // The title keeps the album's words on one line.
+    assert!(words.iter().any(|word| word == "Unpin Low Tide\u{a0}Hours?"), "{words:?}");
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn move_to_cloud_asks_first(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(LOCAL, &[BridgeReleaseStorageAction::Upload])).await;
+    sheet.click("Press Move to cloud", "storage-move-to-cloud");
+    assert!(sheet.arguments("upload_releases").is_empty());
+    assert!(sheet.shows("alert-answer-0"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn unpin_on_the_question_unpins(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(PINNED, &[BridgeReleaseStorageAction::Unpin])).await;
+    sheet.click("Press Unpin", "storage-unpin");
+    sheet.click("Confirm the unpin", "alert-answer-0");
+    assert_eq!(sheet.arguments("unpin_releases"), [RELEASES]);
+    sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
+    assert!(sheet.shows("storage-pin"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn move_to_cloud_on_the_question_moves(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(LOCAL, &[BridgeReleaseStorageAction::Upload])).await;
+    sheet.click("Press Move to cloud", "storage-move-to-cloud");
+    sheet.click("Confirm the move", "alert-answer-0");
+    assert_eq!(sheet.arguments("upload_releases"), [RELEASES]);
+    let actions = [BridgeReleaseStorageAction::Pin, BridgeReleaseStorageAction::MoveToThisDevice];
+    sheet.answer_band(Some(band(CLOUD, &actions)));
+    assert!(sheet.shows("storage-pin"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn pin_retries_the_failed_pin(_cx: &mut TestAppContext) {
+    let error = "The download stopped".to_owned();
+    let failed = BridgeReleaseDownloadStatus::Failed { error };
+    let mut sheet = Sheet::open(pin_standing_at(failed)).await;
+    assert!(sheet.words().iter().any(|word| word == "Could not pin"));
+    sheet.click("Press Pin", "storage-pin");
+    assert_eq!(sheet.arguments("queue_pin_releases"), [RELEASES]);
+    sheet.answer_band(Some(pin_standing_at(BridgeReleaseDownloadStatus::Queued)));
+    assert!(sheet.shows("storage-cancel-pinning"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn move_to_this_mac_asks_for_a_folder(_cx: &mut TestAppContext) {
+    let actions = [BridgeReleaseStorageAction::MoveToThisDevice];
+    let mut sheet = Sheet::open(band(CLOUD, &actions)).await;
+    sheet.click("Press Move to This computer", "storage-move-to-this-device");
+    assert_eq!(sheet.actions.panel(), format!("{:?}", FilePanel::<PathBuf>::directory(None)));
+    assert!(sheet.arguments("move_releases_to_this_device").is_empty());
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn export_asks_for_a_folder(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(LOCAL, &[])).await;
+    sheet.click("Press Export", "storage-export");
+    let panel = FilePanel::<PathBuf>::output_directory(None);
+    assert_eq!(sheet.actions.panel(), format!("{panel:?}"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn save_as_asks_in_which_format(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(band(LOCAL, &[])).await;
+    sheet.actions.stage.counted(storage_sheet_press("Press Save as"), |window| {
+        window.click("storage-save-as");
+    });
+    let words = sheet.words();
+    assert!(words.iter().any(|word| word == "Car"), "{words:?}");
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn closing_the_sheet_leaves_the_move_running(_cx: &mut TestAppContext) {
+    let refused = BridgeError::config("The cloud refused the move");
+    let answer = refused.clone();
+    let mut sheet = Sheet::open_with(
+        band(LOCAL, &[BridgeReleaseStorageAction::Upload]),
+        Vec::new(),
+        |editor| editor.upload = Some(Err(answer)),
+    )
+    .await;
+    sheet.click("Press Move to cloud", "storage-move-to-cloud");
+    let budget = WorkBudget::discrete("Confirm the move and close the sheet")
+        .allow_draws(5, "GPUI draws each press, each release and the failure's alert");
+    sheet.actions.stage.counted(budget, |window| {
+        window.click("alert-answer-0");
+        window.click("storage-done");
+    });
+    assert_eq!(sheet.arguments("upload_releases"), [RELEASES]);
+    assert!(!sheet.shows("storage-done"));
+    assert!(sheet.actions.error().is_some(), "the move's failure shows after the sheet closed");
+    sheet.finish();
+}

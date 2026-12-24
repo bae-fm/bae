@@ -116,9 +116,9 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,
-    BridgeLibraryImageType, BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeOpenError,
-    BridgeOpenProgress, BridgeOpenStep, BridgePictureTurn, BridgePictureTurnSignal,
-    BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
+    BridgeLibraryImageType, BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeMessageArg,
+    BridgeOpenError, BridgeOpenProgress, BridgeOpenStep, BridgePictureTurn,
+    BridgePictureTurnSignal, BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{
     BridgeCountLabel, BridgePausedBy, BridgeQueueWait, BridgeReleaseStorageAction,
@@ -225,10 +225,12 @@ pub use bae_bridge_albums::{
     BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField,
     BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCopyLine, BridgeCoveredTracks,
     BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork, BridgeFactLine, BridgeHearter,
-    BridgeLibraryBrowseSection, BridgeNameLink, BridgePeopleLine, BridgeRater, BridgeRelease,
-    BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeReleaseHead, BridgeReleasePlayability,
-    BridgeReleaseStorageBand, BridgeRevealedTrackPlace, BridgeTrack, BridgeTrackCredits,
+    BridgeLibraryBrowseSection, BridgeMoveToThisDeviceStatus, BridgeNameLink, BridgePeopleLine,
+    BridgeRater, BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails,
+    BridgeReleaseDownloadStatus, BridgeReleaseFileColumn, BridgeReleaseFileOrder,
+    BridgeReleaseFilesRequest, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleaseHead, BridgeReleasePlayability, BridgeReleaseStorageBand,
+    BridgeReleaseStorageState, BridgeRevealedTrackPlace, BridgeTrack, BridgeTrackCredits,
     BridgeTrackGroup, BridgeTrackRun, BridgeWorksHeading,
 };
 pub use bae_bridge_people::{

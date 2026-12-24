@@ -8,10 +8,13 @@ mod album_page_playback_tests;
 mod album_page_rating_tests;
 mod album_page_reading_tests;
 mod album_page_row_tests;
+mod album_page_storage_action_tests;
 mod album_page_track_menu_tests;
+mod gpui_album_storage_tests;
 mod mac_album_header_lines_tests;
 mod release_details_tests;
 mod stage;
+mod storage_sheet_stage;
 
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 

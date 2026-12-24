@@ -6,7 +6,7 @@ use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_storage_manager::{unpin_confirmation, PendingUnpin};
 use gpui::{App, AppContext, TestAppContext, Window};
 
-use super::storage_action_stage::Actions;
+use crate::storage_action_stage::Actions;
 use crate::test_strings::english;
 
 const UNPINNING: &[&str] = &["set_ask_before_unpinning", "unpin_releases"];

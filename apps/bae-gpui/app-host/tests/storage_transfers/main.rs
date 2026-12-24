@@ -3,5 +3,5 @@
 mod storage_transfers;
 
 use bae_gpui_app_host::{
-    component_window, painted_scene, progress, storage_fixtures, test_strings,
+    painted_scene, progress, storage_action_stage, storage_fixtures, test_strings,
 };

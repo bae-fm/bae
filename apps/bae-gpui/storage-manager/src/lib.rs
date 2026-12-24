@@ -22,7 +22,9 @@ mod transfer_summary;
 mod unpin_confirmation;
 
 pub use commands::{CommandCall, ReleaseCommand, StorageInspectorCommands};
-pub use failed_transfer_row::{FailedTransfer, FailedTransferFocus, GpuiFailedTransferRow};
+pub use failed_transfer_row::{
+    notice_details, FailedTransfer, FailedTransferFocus, GpuiFailedTransferRow,
+};
 pub use file_details::GpuiFileDetails;
 pub use file_row::{FilePlace, FileShares, GpuiFileRow};
 pub use inspector::{GpuiStorageInspector, StorageInspectorServices};

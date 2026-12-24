@@ -210,7 +210,7 @@ pub(crate) fn absence(missing: &str, strings: &Strings) -> SharedString {
 }
 
 /// The Details of a notice titled `title`, when `error` says more than the title does.
-pub(crate) fn notice_details(
+pub fn notice_details(
     error: DisplayError,
     title: SharedString,
     advice: Option<SharedString>,

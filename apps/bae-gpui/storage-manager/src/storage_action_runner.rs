@@ -186,6 +186,12 @@ where
         ReleaseSavePanel::open(self.clone(), asked, window, cx);
     }
 
+    /// Cancel the release's pin, which leaves it in the cloud, unpinned.
+    pub fn cancel_pin(&self, release_id: String, window: &Window, cx: &mut App) {
+        let cancelling = self.0.downloads.clone().cancel_download(release_id);
+        self.call(cancelling, self.failures(window), cx);
+    }
+
     /// Cancel each release's pin, upload or move, which leaves it where it was.
     pub fn cancel_transitions(&self, release_ids: Vec<String>, window: &Window, cx: &mut App) {
         let sync = self.0.sync.clone();

@@ -195,6 +195,8 @@ mod gpui_release_details;
 #[cfg(target_os = "linux")]
 mod gpui_release_file_row;
 #[cfg(target_os = "linux")]
+mod gpui_release_file_table;
+#[cfg(target_os = "linux")]
 mod gpui_release_files;
 #[cfg(target_os = "linux")]
 mod gpui_release_group;
@@ -256,11 +258,15 @@ mod gpui_step_actions;
 #[cfg(target_os = "linux")]
 mod gpui_stepper;
 #[cfg(target_os = "linux")]
+mod gpui_storage_band;
+#[cfg(target_os = "linux")]
 mod gpui_storage_cell;
 #[cfg(target_os = "linux")]
 mod gpui_storage_chip;
 #[cfg(target_os = "linux")]
 mod gpui_storage_footer;
+#[cfg(target_os = "linux")]
+mod gpui_storage_state;
 #[cfg(target_os = "linux")]
 mod gpui_storage_toolbar;
 #[cfg(target_os = "linux")]
@@ -439,6 +445,9 @@ mod scenes {
             &super::gpui_status_chip::SCENES,
             &super::gpui_storage_cell::SCENES,
             &super::gpui_storage_chip::SCENES,
+            &super::gpui_storage_band::SCENES,
+            &super::gpui_storage_state::SCENES,
+            &super::gpui_release_file_table::SCENES,
             &super::gpui_status_glyph::SCENES,
             &super::gpui_error_line::SCENES,
             &super::gpui_form_field::SCENES,

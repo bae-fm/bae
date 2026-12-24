@@ -10,7 +10,7 @@ use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_services::{file_panels::FilePanel, settings_navigation::SettingsPage};
 use gpui::TestAppContext;
 
-use super::storage_action_stage::{ids, named, Actions};
+use crate::storage_action_stage::{ids, named, Actions};
 
 const OUTPUTS: &[&str] = &["enqueue_export", "enqueue_release_save"];
 

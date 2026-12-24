@@ -1784,7 +1784,7 @@ storage. On Android the release choices, shown release and track list name
 the request they answer, even when the library has no matching album. The
 page uses only answers to the current request when it assembles a new page
 and keeps showing the previous release while those reads wait.
-The Mac's Storage sheet and a phone's album page read a release's
+The desktop apps' Storage sheet and a phone's album page read a release's
 storage with a query of their own, named by the release: where its files are,
 the storage actions it offers, what of it waits in the upload queue, where
 its pin or its move to the device stands and which change is on its way, which
@@ -4683,6 +4683,20 @@ and the export and save queue read each return what holds their queue back and
 the release it runs. The footer shows a queue exactly while its read returns a
 row.
 
+On desktop, a release's Storage sheet says where its files are (*Local*,
+*Pinned* or *In cloud*), with at most one chip for the change on its way: an
+upload, a pin or a move to this computer, waiting or running. A notice names an
+original that the upload waits for, and another says that a pin or a move
+failed, with the reason behind *Details*. The sheet says why this computer can't
+play the release, offers the storage actions that apply to it, and *Export…*
+and *Save as…*, and hides them all while a change is under way. Under them a
+table lists the release's files with their audio, size and kind. The person
+sorts the table by *Name*, *Size* or *Kind*, by *Name* at first, and a second
+press on a heading reverses it. A release that the library no longer has says
+so, and a failed read of the files shows why, with *Retry* when a retry can
+help. Closing the sheet leaves a started action running, and its failure shows
+in an alert.
+
 ### 4.3 Pinning and the cache
 
 An uploaded release can be pinned to stay on a device; otherwise its files are
@@ -4852,9 +4866,9 @@ rest unpin. coven has nothing to remove for a file only this device holds, so
 unpinning a local release leaves its files here and refuses nothing.
 
 Unpin asks first while the device's `ask_before_unpinning` setting is on, in
-both apps and everywhere Unpin is offered: the Mac's Storage sheet for a
-release, the desktop Storage Manager's row menu (one alert for the selection,
-naming one release by its album title and counting several), the
+both apps and everywhere Unpin is offered: the desktop apps' Storage sheet
+for a release, the desktop Storage Manager's row menu (one alert for the
+selection, naming one release by its album title and counting several), the
 Android album's ⋮ menu and the iOS album's More. The alert says the files
 leave this device now and the release stays in the cloud and plays from there
 while online. Unpin in the alert unpins; with "Do not show this again" ticked
