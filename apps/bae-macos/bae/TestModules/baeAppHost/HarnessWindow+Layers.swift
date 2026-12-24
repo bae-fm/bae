@@ -72,7 +72,7 @@ extension HarnessWindow {
     /// Waits for an element of the sheet or popover over the window that
     /// reads or is named `words`, a link or a text among them.
     func layerElement(_ words: String) async throws -> LayerControl {
-        func found() throws -> LayerControl? {
+        try await layerControl("a layer to show \(words)") {
             for window in layers() {
                 let nodes = try AccessibilityTree.layerNodes(in: window)
                 if let node = nodes.first(where: {
@@ -83,35 +83,32 @@ extension HarnessWindow {
             }
             return nil
         }
-        var control: LayerControl?
-        try await settled("a layer to show \(words)") {
-            control = try found()
-            return control != nil
-        }
-        return try #require(control)
     }
 
     /// Waits for a button of a layer that one of its names is `name`.
     func layerControl(named name: String, _ what: String) async throws
         -> LayerControl
     {
-        try await layerControl(what) { $0 == name }
+        try await layerControl(what) { try layerButton { $0 == name } }
     }
 
     /// Waits for a button of a layer that one of its names contains `words`.
     func layerControl(containing words: String, _ what: String) async throws
         -> LayerControl
     {
-        try await layerControl(what) { $0.contains(words) }
+        try await layerControl(what) {
+            try layerButton { $0.contains(words) }
+        }
     }
 
+    /// Waits until `find` finds a control in a layer, and returns that control.
     private func layerControl(
         _ what: String,
-        where matches: @escaping (String) -> Bool
+        _ find: () throws -> LayerControl?
     ) async throws -> LayerControl {
         var control: LayerControl?
         try await settled(what) {
-            control = try layerButton(where: matches)
+            control = try find()
             return control != nil
         }
         return try #require(control)
