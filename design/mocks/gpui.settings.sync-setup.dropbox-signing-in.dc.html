@@ -26,10 +26,21 @@ body{margin:0}
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiSection">
     <x-import component-from-global-scope="Bae.GpuiBox">
-      <x-import component-from-global-scope="Bae.GpuiRow" label="Sync" value="Not synced" chevron="{{yes}}" note="This library is only on this computer.">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Sync" value="Not synced" chevron="{{yes}}" note="Your library stays on this computer.">
         <x-import component-from-global-scope="Bae.GpuiButton">Set up a cloud home…</x-import>
       </x-import>
     </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Ratings">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Albums">
+        <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Albums" value="Stars"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Tracks">
+        <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Tracks" value="Heart"></x-import>
+      </x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiNote">Applies to everyone in this library</x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiSheet" title="Set up a cloud home: Dropbox" overlay="{{yes}}">
     <x-import component-from-global-scope="Bae.GpuiProgress" label="Signing in to Dropbox in your browser…"></x-import>
