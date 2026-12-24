@@ -221,7 +221,9 @@ screens with the same layout, colours and controls, with these differences:
   an accepted edit, on Enter or when focus leaves. The Subsonic password field
   differs (§8.1). A screen can finish and
   await a pending edit before it changes values. The resulting blur does not
-  send a second save.
+  send a second save. A save format's name and the two name patterns send as
+  §4.6 says instead: the name on Enter or when focus leaves, and a pattern as
+  each change is made.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
   Settings and the welcome screen use *this computer* and *this Mac* in running text.
