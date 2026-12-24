@@ -9,10 +9,12 @@
 .bae-g.bae-m-storewin-bar > .bae-m-storewin-centre { position: static; }
 .bae-g-storewin-controls { display: flex; justify-content: flex-end; align-items: center; align-self: stretch; }
 
-/* The app draws each count and dot of a release transfer's counts as its own text, whose width GPUI rounds up to a whole point. */
+/* The app draws each count and dot of a release transfer's counts as its own text. */
 .bae-g.bae-m-tsum .bae-m-tsum-counts { display: flex; flex-wrap: wrap; white-space: pre; }
-.bae-g.bae-m-tsum .bae-m-tsum-counts > span { width: calc-size(max-content, round(up, size, 1px)); }
 
 /* Standalone previews need the same face as the surrounding window. */
 .bae-g.bae-m-actline-xfer { font-family: var(--font-sans); }
 .bae-g.bae-m-relcell, .bae-g.bae-m-storecell-text, .bae-g.bae-m-storefoot-q { font-family: var(--font-sans); }
+
+/* GPUI rounds the width of a rate's widest text up to a device pixel, half a point at the boards' scale. */
+.bae-g .bae-m-storefoot-rate > span:first-child { width: calc-size(max-content, round(up, size, 0.5px)); }
