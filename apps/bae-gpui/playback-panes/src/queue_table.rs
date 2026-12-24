@@ -433,8 +433,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     }
 
     /// Ask core to move the dragged entry to index `to` of its lane, and show
-    /// the move as made until the write returns. An entry that left the place
-    /// it was dragged from shows no move, and core answers whether it moved.
+    /// the move as made until the write returns.
     fn reorder(
         &mut self,
         drag: &QueueEntryDrag,
@@ -443,35 +442,26 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx: &mut Context<Self>,
     ) {
         let (lane, from) = (drag.lane, drag.from.get());
-        let entry_id = drag.entry.entry_id.clone();
         let (start, count) =
             self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
-        // The one row at the drag's own index says whether the entry is still
-        // there; an unread place leaves the index as last drawn.
-        let left = from >= count
-            || self.entry_at(lane, from, cx).is_some_and(|at| at.entry_id != entry_id);
-        if !left {
-            let held = self.keep(&drag.entry, lane, from, to, cx);
-            // When the entry's old row is above the screen and the entry lands on
-            // it, each row from the top of the screen to the drop takes the place
-            // above its own, and the scroll moves up with them. An entry that
-            // lands above the screen leaves the screen's rows at their places.
-            let top = self.list.logical_scroll_top();
-            if start + from < top.item_ix && top.item_ix <= start + to + 1 {
-                self.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
-            }
-            self.held.push(held);
-            self.sync(cx);
-            self.follow_rows(cx);
-            cx.notify();
+        let held = self.keep(&drag.entry, lane, (start, count), from, to, cx);
+        // When the entry's old row is above the screen and the entry lands on
+        // it, each row from the top of the screen to the drop takes the place
+        // above its own, and the scroll moves up with them. An entry that lands
+        // above the screen leaves the screen's rows at their places.
+        let top = self.list.logical_scroll_top();
+        if start + from < top.item_ix && top.item_ix <= start + to + 1 {
+            self.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
         }
+        self.held.push(held);
+        self.sync(cx);
+        self.follow_rows(cx);
+        cx.notify();
         let table = cx.entity();
+        let entry_id = drag.entry.entry_id.clone();
         self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |cx| {
             table.update(cx, |table, cx| {
-                // A call that held no rows leaves those of a later move.
-                if !left {
-                    table.held.retain(|held| held.lane != lane);
-                }
+                table.held.retain(|held| held.lane != lane);
                 table.sync(cx);
                 table.follow_rows(cx);
                 cx.notify();
@@ -481,17 +471,16 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     /// The rows of `lane` around the screen as a move of `entry` from place
     /// `from` to place `to` leaves them: the screen's, and as many again above
-    /// and below.
+    /// and below. The lane's `count` rows start at item `start`.
     fn keep(
         &self,
         entry: &BridgeQueueEntry,
         lane: BridgeQueueLane,
+        (start, count): (usize, usize),
         from: usize,
         to: usize,
         cx: &App,
     ) -> Held {
-        let (start, count) =
-            self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
         let screen = self.painted.len();
         let first = self.painted.start.saturating_sub(screen).max(start) - start;
         let end = (self.painted.end + screen).min(start + count).saturating_sub(start);
@@ -567,7 +556,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
         let gap = self.gap_at(window.mouse_position().y);
         match self.rows.layout().drop(payload, gap) {
-            Some((QueueDrop::Reorder { to, .. }, _)) => self.reorder(drag, to, window, cx),
+            Some((QueueDrop::Reorder { to }, _)) => self.reorder(drag, to, window, cx),
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
                 self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);

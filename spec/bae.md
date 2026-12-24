@@ -7881,8 +7881,9 @@ returns. On Windows and Linux the part keeps its other rows too as the drop
 left them, so the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, a row the person
 removes leaves at once, and a part that empties shows no rows. When the dragged
-row has left the part before the drop, the queue there shows no move, and the
-part's rows can start another drag. During the move, the iPhone keeps the lifted track in the gap
+row has left the part before the drop, the queue there still shows it at the
+place where the person dropped it until the move returns. During the move, the
+iPhone keeps the lifted track in the gap
 where the person dropped it, even if playback advances. The lane accepts
 another drag when the move finishes. When the move
 returns, the part draws its rows, which show what is stored: the row in its new

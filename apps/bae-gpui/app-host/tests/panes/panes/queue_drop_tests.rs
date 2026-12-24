@@ -11,17 +11,14 @@ fn row(lane: BridgeQueueLane, from: usize) -> QueuePayload {
     QueuePayload::Entry { lane, from }
 }
 
-fn reorder(lane: BridgeQueueLane, to: usize) -> QueueDrop {
-    QueueDrop::Reorder { lane, to }
+fn reorder(to: usize) -> QueueDrop {
+    QueueDrop::Reorder { to }
 }
 
 #[test]
 fn manual_reorder() {
     // The line is over the gap before the third row.
-    assert_eq!(
-        LAYOUT.drop(row(BridgeQueueLane::Manual, 0), 3),
-        Some((reorder(BridgeQueueLane::Manual, 1), 3))
-    );
+    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Manual, 0), 3), Some((reorder(1), 3)));
 }
 
 #[test]
@@ -34,10 +31,7 @@ fn stays() {
 
 #[test]
 fn clamps_to_the_lane() {
-    assert_eq!(
-        LAYOUT.drop(row(BridgeQueueLane::Context, 0), 100),
-        Some((reorder(BridgeQueueLane::Context, 3), 9))
-    );
+    assert_eq!(LAYOUT.drop(row(BridgeQueueLane::Context, 0), 100), Some((reorder(3), 9)));
 }
 
 #[test]
@@ -52,7 +46,7 @@ fn context_row_into_manual() {
 #[test]
 fn manual_row_stays_in_its_lane() {
     let below = LAYOUT.drop(row(BridgeQueueLane::Manual, 0), 7).map(|(drop, _)| drop);
-    assert_eq!(below, Some(reorder(BridgeQueueLane::Manual, 2)));
+    assert_eq!(below, Some(reorder(2)));
 }
 
 #[test]

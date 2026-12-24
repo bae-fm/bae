@@ -100,7 +100,7 @@ pub enum QueuePayload {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueDrop {
     /// Move a row of its lane to index `to`.
-    Reorder { lane: BridgeQueueLane, to: usize },
+    Reorder { to: usize },
     /// Put tracks in Up next before its row `gap`.
     Insert { gap: usize },
     /// The row would stay where it is.
@@ -147,7 +147,7 @@ impl QueueTableLayout {
                     return Some((QueueDrop::Stay, line));
                 }
                 let to = if gap > from { gap - 1 } else { gap };
-                Some((QueueDrop::Reorder { lane, to }, line))
+                Some((QueueDrop::Reorder { to }, line))
             }
         }
     }

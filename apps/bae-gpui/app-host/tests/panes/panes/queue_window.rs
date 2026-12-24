@@ -31,7 +31,7 @@ use bae_gpui_playback_panes::GpuiPlaybackQueue;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, drag_payload::TrackDragPayload, ui_store::UiStore,
 };
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{
     div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Point, Render,
@@ -349,6 +349,21 @@ impl QueueWindow {
             app.settle().unwrap();
             app.cx.update(|cx| store.update(cx, answer));
         })
+    }
+
+    /// Drop what is dragged at `at`, holding the draws to the budget of the
+    /// input `interaction`, which core answers with `answers` values.
+    pub(super) fn drop_counted(
+        &mut self,
+        interaction: &'static str,
+        answers: usize,
+        at: Point<Pixels>,
+    ) {
+        self.counted(
+            answered_input(interaction, answers),
+            |window| window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none()),
+            |_, _| {},
+        );
     }
 
     pub(super) fn settle(&mut self) {

@@ -366,7 +366,8 @@ async fn moving() -> QueueWindow {
     let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
     queue.window.app.host.line.hold("reorder_entry");
     let end = queue.drag(1, 3);
-    queue.release(end);
+    queue.drop_counted("move_a_row_and_hold_the_write", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), ["a, Manual, 1"]);
     assert_eq!(queue.titles(), ["Track b", "Track a", "Track c", "Track d"]);
     queue
 }
@@ -404,7 +405,8 @@ async fn a_lane_emptied_during_a_move_shows_no_rows(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(entries(&["a", "b", "c"]), Some(entries(&["d"]))).await;
     queue.window.app.host.line.hold("reorder_entry");
     let end = queue.drag(1, 3);
-    queue.release(end);
+    queue.drop_counted("move_a_row_of_a_lane_that_then_empties", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), ["a, Manual, 1"]);
     queue.status(Vec::new(), true);
     assert_eq!(queue.titles(), ["Track d"]);
     assert!(!queue.words().contains(&"Up next".into()));
@@ -419,7 +421,8 @@ async fn rows_past_the_kept_ones_wait_for_the_move(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(entries(&ids), None).await;
     queue.window.app.host.line.hold("reorder_entry");
     let end = queue.drag(1, 3);
-    queue.release(end);
+    queue.drop_counted("move_a_row_of_a_long_lane", 0, end);
+    assert_eq!(queue.window.calls("reorder_entry"), ["0, Manual, 1"]);
     scroll_down(&mut queue, end, 40);
     // Rows past the ones that the held move kept.
     assert!(queue.titles().is_empty(), "{:?}", queue.titles());
@@ -430,22 +433,27 @@ async fn rows_past_the_kept_ones_wait_for_the_move(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_entry_that_left_before_the_drop_shows_no_move(_cx: &mut TestAppContext) {
-    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+async fn a_drop_shows_its_move_after_playback_passes_the_row_off_screen(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(entries(&ids), None).await;
     queue.window.app.host.line.hold("reorder_entry");
-    queue.drag(1, 3);
-    queue.status(entries(&["b", "c", "d"]), false);
-    // Under c, the second row.
-    let row = queue.row(2);
-    let end = point(row.center().x, row.bottom() - px(2.));
-    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
-    queue.settle();
-    queue.release(end);
-    assert_eq!(queue.titles(), ["Track b", "Track c", "Track d"]);
-    assert_eq!(queue.window.calls("reorder_entry"), ["a, Manual, 1"]);
+    // The third entry, which scrolls off screen under the drag.
+    let end = queue.drag(3, 4);
+    scroll_down(&mut queue, end, 40);
+    queue.status(entries(&ids[1..]), false);
+    // The dragged entry's own words show under the pointer.
+    let mut expected = queue.titles();
+    expected.retain(|title| title != "Track 2");
+    queue.drop_counted("move_a_row_that_playback_passed_off_screen", 0, end);
+    let calls = queue.window.calls("reorder_entry");
+    assert!(matches!(calls.as_slice(), [call] if call.starts_with("2, Manual, ")), "{calls:?}");
+    let moved = queue.titles();
+    let gap = moved.iter().position(|title| title == "Track 2").expect("the moved row shows");
+    expected.insert(gap, "Track 2".into());
+    expected.truncate(moved.len());
+    assert_eq!(moved, expected);
     queue.window.app.host.line.release("reorder_entry");
-    queue.settle();
-    assert_eq!(queue.titles(), ["Track b", "Track c", "Track d"]);
     queue.finish();
 }
 
@@ -460,7 +468,7 @@ async fn a_drop_after_playback_advances_moves_the_dragged_entry(_cx: &mut TestAp
     let end = point(row.center().x, row.top() + px(2.));
     queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
     queue.settle();
-    queue.release(end);
+    queue.drop_counted("move_a_row_after_playback_advances", 0, end);
     assert_eq!(queue.window.calls("reorder_entry"), ["c, Manual, 0"]);
     assert_eq!(queue.titles(), ["Track c", "Track b", "Track d"]);
     queue.window.app.host.line.release("reorder_entry");
@@ -486,7 +494,8 @@ async fn an_entry_dropped_past_a_lane_above_the_screen_keeps_the_rows(_cx: &mut 
     };
     let before = context_rows(&mut queue);
     assert!(!before.is_empty());
-    queue.release(at);
+    queue.drop_counted("move_a_row_past_a_lane_above_the_screen", 0, at);
+    assert_eq!(queue.window.calls("reorder_entry"), ["u0, Manual, 19"]);
     assert_eq!(context_rows(&mut queue), before);
     queue.window.app.host.line.release("reorder_entry");
     queue.finish();
