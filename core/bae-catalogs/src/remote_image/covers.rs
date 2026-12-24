@@ -3,6 +3,7 @@
 //! surface offers.
 
 use crate::catalog::Catalog;
+use crate::person_sources::FetchedSource;
 
 /// Where the Cover Art Archive serves images from. Every path under it is fixed
 /// by the entity's MusicBrainz id, so an image's address is knowable without
@@ -16,15 +17,14 @@ pub const ARCHIVE: &str = "https://coverartarchive.org";
 pub fn service_of(url: &str) -> String {
     let parsed = url::Url::parse(url);
     match parsed.as_ref().map(url::Url::host_str) {
-        Ok(Some("coverartarchive.org")) => Catalog::MusicBrainz.cover_source_name(),
-        Ok(Some("commons.wikimedia.org")) => "Wikimedia Commons",
+        Ok(Some("coverartarchive.org")) => Catalog::MusicBrainz.cover_source_name().to_string(),
+        Ok(Some("commons.wikimedia.org")) => FetchedSource::Commons.to_string(),
         Ok(Some(host)) if host == "discogs.com" || host.ends_with(".discogs.com") => {
-            Catalog::Discogs.display_name()
+            Catalog::Discogs.display_name().to_string()
         }
-        Ok(Some(host)) => host,
-        Ok(None) | Err(_) => url,
+        Ok(Some(host)) => host.to_string(),
+        Ok(None) | Err(_) => url.to_string(),
     }
-    .to_string()
 }
 
 /// A remote cover art option from an external source: where the image and its
