@@ -5,6 +5,7 @@ import Foundation
 import Testing
 
 @testable import Fixtures
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -130,6 +131,33 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A picker with no picture keeps Use as cover, off")
+    func keepsUseAsCoverWithNoPicture() async throws {
+        try await ImportPaneFixture.open(prepare: Self.offerNoCovers) { run in
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .importPane(.openCoverPicker)
+                ) {
+                    _ = try await Self.openPicker(in: run)
+                }
+                let picker = try #require(run.window.attachedSheet)
+                let tree = try AccessibilityTree.layerNodes(in: picker)
+                let use = try #require(
+                    tree.first { $0.controlName == "Use as cover" },
+                    "the picker lists no Use as cover"
+                )
+                #expect(use.enabled == false)
+                #expect(
+                    try run.layerWords(in: picker)
+                        .contains(
+                            "No cover art available"
+                        )
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     /// Presses the pane's *Change cover* and waits for the picker it opens.
     static func openPicker(in run: HarnessWindow) async throws -> NSWindow {
         try run.press("Change cover")
@@ -154,6 +182,20 @@ extension ImportPaneLookupTests {
                 )
             )
         )
+    }
+
+    /// A fake whose folder has no picture for its picker to offer.
+    nonisolated static func offerNoCovers(in fake: FakeImport) {
+        fake.candidates.gallery.change {
+            $0 = { _, _ in
+                BridgeCoverGallery(
+                    fetch: .linked,
+                    groups: [],
+                    showsStrip: false,
+                    shown: nil
+                )
+            }
+        }
     }
 
     /// A fake whose folder has the front cover, whose picker offers the

@@ -12,7 +12,8 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('First', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 6 }))),
     N('Booklet spread', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours booklet', source: 'Your files', ratio: 2, position: 1, count: 6 }))),
-    N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 6, saved: true })))));
+    N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 6, saved: true }))),
+    N('No picture', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { empty: true })))));
 </script>
 </body>
 </html>

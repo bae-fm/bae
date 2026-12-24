@@ -8,8 +8,8 @@ import SwiftUI
 /// stage holds, in its own shape, with its name and source, the buttons to
 /// step to the picture before or after it with its place among them all, and
 /// Use as cover, which is off while the preview shows the saved cover; an empty
-/// notice where no picture is focused. A click on the picture opens the
-/// lightbox.
+/// notice over Use as cover, off, where no picture is focused. A click on the
+/// picture opens the lightbox.
 struct MacCoverPreview: View {
     @CountsBody(MacCoverPreview.self)
     private var countsBody
@@ -89,16 +89,22 @@ struct MacCoverPreview: View {
                     }
                     .buttonStyle(.accentPlain)
                     .disabled(neighbors == nil || isSaving)
-                    MacButton("Use as cover", kind: .primary, action: onUse)
-                        .keyboardShortcut(.defaultAction)
-                        .disabled(!canUse || isSaving)
+                    useAsCover
                 }
             }
             else {
-                MacContentUnavailable(title: "No cover art available")
+                MacContentUnavailable(title: "No cover art available") {
+                    useAsCover
+                }
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private var useAsCover: some View {
+        MacButton("Use as cover", kind: .primary, action: onUse)
+            .keyboardShortcut(.defaultAction)
+            .disabled(!canUse || isSaving)
     }
 
     /// A step to the neighbouring picture: the board's 12 by 16 plain button.

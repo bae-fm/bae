@@ -19,6 +19,15 @@ extension ShotScene {
             position: 1,
             isCover: true
         ),
+        component(
+            "mac.component.cover-preview.no-picture",
+            width: 440,
+            height: 560
+        ) {
+            // The pane the gallery gives the message: 240 points high, the
+            // least the message takes.
+            stagedPreview(picture: nil, position: 0, count: 0, height: 240)
+        },
     ]
 
     /// The preview of `front.jpg`, the `position`th of six images, between
@@ -36,26 +45,38 @@ extension ShotScene {
             height: 560,
             images: coverImages()
         ) {
-            CoverPreviewStage(
+            stagedPreview(
                 picture: coverPicture(
                     "front.jpg",
                     isCover: isCover,
                     spread: spread
                 ),
-                position: position - 1
+                position: position - 1,
+                count: 6
             )
-            .frame(width: 400 - 2 * ThemeSpace.section)
+        }
+    }
+
+    /// The preview as wide as the gallery gives it, on the well.
+    private static func stagedPreview(
+        picture: GalleryPicture?,
+        position: Int,
+        count: Int,
+        height: CGFloat? = nil
+    ) -> some View {
+        CoverPreviewStage(picture: picture, position: position, count: count)
+            .frame(width: 400 - 2 * ThemeSpace.section, height: height)
             .padding(ThemeSpace.section)
             .background(Theme.well)
-        }
     }
 }
 
 /// `MacCoverPreview` with the keyboard focus binding the gallery owns, among
-/// six images.
+/// `count` images, with arrows to step between them when there are any.
 private struct CoverPreviewStage: View {
-    let picture: GalleryPicture
+    let picture: GalleryPicture?
     let position: Int
+    let count: Int
 
     @FocusState
     private var focused: Bool
@@ -64,12 +85,14 @@ private struct CoverPreviewStage: View {
         MacCoverPreview(
             picture: picture,
             position: position,
-            count: 6,
-            neighbors: LightboxNeighbors(
-                previous: .file(fileId: "disc.jpg"),
-                next: .file(fileId: "back.jpg")
-            ),
-            canUse: !picture.isCover,
+            count: count,
+            neighbors: picture.map { _ in
+                LightboxNeighbors(
+                    previous: .file(fileId: "disc.jpg"),
+                    next: .file(fileId: "back.jpg")
+                )
+            },
+            canUse: picture.map { !$0.isCover } ?? false,
             isSaving: false,
             previewFocused: $focused,
             onOpenLightbox: {},

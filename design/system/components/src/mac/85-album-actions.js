@@ -59,8 +59,9 @@
         h('span', { className: 'bae-m-ctile-title' }, h('span', { className: 'bae-ellipsis bae-m-ctile-name' }, props.name), props.cover ? h(StatusChip, null, 'Cover') : null),
         props.detail ? h('span', { className: 'bae-ellipsis bae-muted bae-m-detail' }, props.detail) : null);
     }
-    // The cover gallery's preview: the picked image as large as a 300px-tall stage holds, in its own shape (`image`, seeded as a tile's; `ratio` as a tile's), a button named View in lightbox that opens it there, its name in the heading type, where it comes from (`source`) in secondary text, its place among the images (`position` of `count`) between the Previous image and Next image buttons, then Use as cover, off while the preview shows the saved cover (`saved`).
+    // The cover gallery's preview: the picked image as large as a 300px-tall stage holds, in its own shape (`image`, seeded as a tile's; `ratio` as a tile's), a button named View in lightbox that opens it there, its name in the heading type, where it comes from (`source`) in secondary text, its place among the images (`position` of `count`) between the Previous image and Next image buttons, then Use as cover, off while the preview shows the saved cover (`saved`). With no picture (`empty`), it says No cover art available over Use as cover, off.
     function CoverPreview(props) {
+      if (props.empty) return h('div', { className: 'bae-m-cpreview' }, h(P.ContentUnavailable, { title: 'No cover art available' }, h(P.Button, { kind: 'primary', off: true }, 'Use as cover')));
       var ratio = Number(props.ratio || 1);
       return h('div', { className: 'bae-m-cpreview' },
         h('div', { className: 'bae-m-cpreview-stage' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-cpreview-pic', 'aria-label': 'View in lightbox', title: 'View in lightbox', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: props.image || props.name, className: 'bae-m-ctile-fill', radius: 'radius-artwork' }))),
