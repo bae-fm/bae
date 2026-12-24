@@ -405,6 +405,13 @@ impl PlaybackStore {
         list.read_error().or(list.initial_error())
     }
 
+    /// Whether the queue has a part of what's playing from to show: a context
+    /// plays, and its upcoming list has counted tracks or failed to read.
+    pub fn shows_playing_from(&self, cx: &App) -> bool {
+        self.queue_context(cx).is_some()
+            && (self.upcoming_total(cx) > 0 || self.upcoming_failure(cx).is_some())
+    }
+
     /// Open the upcoming list in the lane's current order, shuffled or not, while a context plays.
     /// The lane keeps showing the list in the other order until the new list's first read returns,
     /// so turning shuffle on or off does not empty the lane.

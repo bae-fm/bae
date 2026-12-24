@@ -216,10 +216,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             LaneItems::new(count, held.map(|held| held.gap))
         };
         let manual_count = store.up_next_count(cx) as usize;
-        let total = store.upcoming_total(cx);
-        let failure = store.upcoming_failure(cx).is_some();
-        let context = (store.queue_context(cx).is_some() && (total > 0 || failure))
-            .then(|| ContextRows { entries: items(BridgeQueueLane::Context, total), failure });
+        let context = store.shows_playing_from(cx).then(|| ContextRows {
+            entries: items(BridgeQueueLane::Context, store.upcoming_total(cx)),
+            failure: store.upcoming_failure(cx).is_some(),
+        });
         QueueRows {
             manual_header: manual_count > 0,
             manual: items(BridgeQueueLane::Manual, manual_count),
