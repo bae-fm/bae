@@ -1954,7 +1954,7 @@ task_types = [
 "apps/bae-gpui/src/launch_window.rs" = ["receive_launches"]
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
-"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen"]
+"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen", "RootView::take_library"]
 "apps/bae-gpui/src/library_lifecycle/setup_screens.rs" = ["RootView::make_welcome", "RootView::start_reset"]
 # A companion window's root, its content and RootView's hold on it are composed over the library
 # that is open, and the content again as that library changes.

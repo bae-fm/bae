@@ -123,8 +123,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     pub(crate) fn shutdown(&mut self, cx: &mut App) -> Task<()> {
         let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
         self.screen = AppScreen::Home;
-        self.main_window = None;
-        let service = self.lifecycle.service.take();
+        let service = self.take_library();
         let background = cx.background_executor().clone();
         let closing = service.map(|service| service.close(background, None, cx));
         cx.foreground_executor().spawn(async move {

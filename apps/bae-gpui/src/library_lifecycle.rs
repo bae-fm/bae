@@ -447,6 +447,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         }
     }
 
+    /// Takes the open library's service, and releases the main window over it with it.
+    pub(super) fn take_library(&mut self) -> Option<AppService<H::Handle>> {
+        self.main_window = None;
+        self.lifecycle.service.take()
+    }
+
     #[cfg(test)]
     pub(super) fn active_service(&self) -> Option<&AppService<H::Handle>> {
         self.lifecycle.service.as_ref()
@@ -706,11 +712,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 None
             }
             LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
-            _ => {
-                // The window of a library that closes goes with it.
-                self.main_window = None;
-                self.lifecycle.service.take()
-            }
+            _ => self.take_library(),
         };
         if previous.is_some() {
             self.library_changed(cx);
@@ -935,8 +937,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let window = root.window.window_id();
                 service.show_error(window, warning, None, &root.strings, cx);
             }
-            let mut replaced = root.lifecycle.service.take();
-            root.main_window = None;
+            let mut replaced = root.take_library();
             let released = replaced.as_mut().and_then(|old| old.release_media(cx));
             if released.is_none() {
                 service.open_media(root, cx);
