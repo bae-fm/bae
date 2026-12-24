@@ -14,6 +14,8 @@ target-macos
 target-android
 target-android-host
 target-iso/
+# The folder a release workflow gathers its files in.
+/dist
 **/*.rs.bk
 # The typed lints' driver, a link to CI's build (tools/typed-lints/driver.sh).
 /tools/typed-lints/built

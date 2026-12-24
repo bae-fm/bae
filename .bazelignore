@@ -2,6 +2,7 @@ target
 target-macos
 target-android
 target-android-host
+dist
 shots
 node_modules
 website/node_modules
