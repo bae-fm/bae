@@ -58,6 +58,7 @@ impl UiErrorCategory {
             | Self::Config
             | Self::NoCatalogAsked
             | Self::DiscogsKeyMissing
+            | Self::CatalogAnswerUnreadable { .. }
             | Self::Internal
             // Only another call answers these: updating the app, resetting
             // or removing this device, finishing a reset, a restore or a

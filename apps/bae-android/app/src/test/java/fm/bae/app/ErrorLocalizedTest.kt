@@ -16,6 +16,16 @@ class ErrorLocalizedTest {
     private val context: Context = RuntimeEnvironment.getApplication()
 
     @Test
+    fun anUnreadableCatalogAnswerNamesTheCatalog() {
+        val unreadable = BridgeErrorCategory.CatalogAnswerUnreadable("Discogs")
+
+        assertEquals(
+            "Discogs sent an answer bae cannot read.",
+            context.localizedLine(BridgeException.Diagnostic(unreadable, "invalid JSON")),
+        )
+    }
+
+    @Test
     fun aFailedCatalogLookupNamesTheCatalog() {
         val unreached = BridgeErrorCategory.CatalogLookupFailed("Discogs", BridgeLookupFailure.Network)
 

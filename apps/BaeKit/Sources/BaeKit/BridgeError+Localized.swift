@@ -25,7 +25,8 @@ extension BridgeErrorCategory {
             return String(format: line, locale: Locale.current, headings)
         case .personLookupFailed(let person):
             return String(format: line, locale: Locale.current, person)
-        case .catalogLookupFailed(let catalog, _):
+        case .catalogLookupFailed(let catalog, _),
+            .catalogAnswerUnreadable(let catalog):
             return String(format: line, locale: Locale.current, catalog)
         default:
             return line

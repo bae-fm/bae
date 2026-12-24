@@ -55,11 +55,16 @@ pub enum CatalogError {
 
 impl CatalogError {
     /// The class a surface words this failure in: a catalog's failure to
-    /// answer names the catalog, apart from data bae cannot read and its own
-    /// faults.
+    /// answer, or an answer bae cannot read, names the catalog, apart from
+    /// bae's own faults.
     pub fn category(&self) -> UiErrorCategory {
         match self {
-            Self::SourceData { .. } | Self::InvalidKey(_) => UiErrorCategory::ImportData,
+            Self::SourceData { catalog, .. } => {
+                RequestFailure::Unreadable.category(catalog.display_name())
+            }
+            Self::InvalidKey(invalid) => {
+                RequestFailure::Unreadable.category(invalid.catalog.display_name())
+            }
             Self::DiscogsNotConfigured => UiErrorCategory::DiscogsKeyMissing,
             Self::MusicBrainz(error) => {
                 musicbrainz_failure(error).category(Catalog::MusicBrainz.display_name())
@@ -89,6 +94,7 @@ impl crate::remote_image::RemoteImageError {
     pub fn category(&self) -> UiErrorCategory {
         match artwork_failure(self) {
             RequestFailure::Catalog(_) => UiErrorCategory::Import,
+            RequestFailure::Unreadable => UiErrorCategory::ImportData,
             RequestFailure::Other(category) => category,
         }
     }

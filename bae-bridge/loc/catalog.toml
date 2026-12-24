@@ -4173,6 +4173,40 @@ da = "{catalog} svarede ikke i tide."
 nb = "{catalog} svarte ikke i tide."
 fi = "{catalog} ei vastannut ajoissa."
 
+[messages."core.lookup.catalog_failure.unreadable"]
+comment = "Failure line: a catalog answered with something bae cannot read. {catalog} is the name of the catalog, such as Discogs. The line shows where reading or linking a release from a catalog failed, and after \"Failed to load covers: \" in the Change cover sheet, where {catalog} can be Cover Art Archive."
+args = { catalog = "Str" }
+value = "{catalog} sent an answer bae cannot read."
+
+[messages."core.lookup.catalog_failure.unreadable".translations]
+es = "{catalog} envió una respuesta que bae no puede leer."
+fr = "{catalog} a envoyé une réponse que bae ne peut pas lire."
+de = "{catalog} hat eine Antwort gesendet, die bae nicht lesen kann."
+pt-BR = "O {catalog} enviou uma resposta que o bae não consegue ler."
+ja = "{catalog}から、bae が読み取れない応答が返されました。"
+ko = "{catalog}에서 bae가 읽을 수 없는 응답을 보냈습니다."
+zh-Hans = "{catalog} 发来了 bae 无法读取的响应。"
+ar = "أرسل {catalog} ردًّا لا يستطيع bae قراءته."
+he = "{catalog} שלח תשובה ש־bae לא מצליח לקרוא."
+uk = "{catalog} надіслав відповідь, яку bae не може прочитати."
+bg = "{catalog} изпрати отговор, който bae не може да прочете."
+pl = "{catalog} przysłał odpowiedź, której bae nie potrafi odczytać."
+cs = "{catalog} poslal odpověď, kterou bae neumí přečíst."
+hr = "{catalog} poslao je odgovor koji bae ne može pročitati."
+zh-Hant = "{catalog} 傳來了 bae 無法讀取的回應。"
+it = "{catalog} ha inviato una risposta che bae non riesce a leggere."
+tr = "{catalog}, bae’nin okuyamadığı bir yanıt gönderdi."
+nl = "{catalog} stuurde een antwoord dat bae niet kan lezen."
+sk = "{catalog} poslal odpoveď, ktorú bae nevie prečítať."
+hu = "A(z) {catalog} olyan választ küldött, amelyet a bae nem tud elolvasni."
+ro = "{catalog} a trimis un răspuns pe care bae nu îl poate citi."
+el = "Το {catalog} έστειλε μια απάντηση που το bae δεν μπορεί να διαβάσει."
+pt-PT = "O {catalog} enviou uma resposta que o bae não consegue ler."
+sv = "{catalog} skickade ett svar som bae inte kan läsa."
+da = "{catalog} sendte et svar, som bae ikke kan læse."
+nb = "{catalog} sendte et svar som bae ikke kan lese."
+fi = "{catalog} lähetti vastauksen, jota bae ei pysty lukemaan."
+
 [messages."core.lookup.catalog_failure.network"]
 comment = "Find online failure line: a lookup got no response from a catalog. {catalog} is the catalog's name, such as Discogs. The line also follows \"Failed to load covers: \" in the Change cover sheet, where {catalog} can be Cover Art Archive."
 args = { catalog = "Str" }

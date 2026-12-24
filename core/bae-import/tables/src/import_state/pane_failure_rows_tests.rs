@@ -18,6 +18,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::Import,
         C::ImportData,
         C::DiscogsKeyMissing,
+        C::CatalogAnswerUnreadable { catalog: "Cover Art Archive".into() },
         C::CandidateImportInProgress,
         C::CandidateBeingIdentified,
         C::FilesAlreadyImported,

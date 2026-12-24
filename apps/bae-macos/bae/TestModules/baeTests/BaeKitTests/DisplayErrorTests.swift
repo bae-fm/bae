@@ -332,6 +332,23 @@ extension DisplayErrorTests {
         #expect(displayed.detail?.contains("Wikipedia") == true)
     }
 
+    /// An answer bae cannot read names the catalog that sent it, and keeps
+    /// the cause for the details.
+    @Test("an unreadable catalog answer's line names the catalog")
+    func unreadableCatalogAnswerLineNamesTheCatalog() throws {
+        let displayed = try #require(
+            DisplayError(
+                BridgeError.Diagnostic(
+                    category: .catalogAnswerUnreadable(catalog: "MusicBrainz"),
+                    detail: "MusicBrainz API error: missing field `title`"
+                ) as any Error
+            )
+        )
+
+        #expect(displayed.line == "MusicBrainz sent an answer bae cannot read.")
+        #expect(displayed.detail?.contains("missing field") == true)
+    }
+
     /// A catalog's failed lookup names the catalog and what happened in its
     /// line, and keeps the cause for the details.
     @Test("a failed catalog lookup's line names the catalog")

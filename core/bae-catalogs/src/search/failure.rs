@@ -16,8 +16,10 @@ use tracing::warn;
 pub(crate) enum RequestFailure {
     /// The catalog's: it sent no answer, or an error for one.
     Catalog(LookupFailure),
-    /// None of the catalog's failures, such as a request bae could not build
-    /// or an answer it could not read, by the class a surface words it in.
+    /// The catalog answered, with something bae cannot read.
+    Unreadable,
+    /// None of the catalog's failures, such as a request bae could not build,
+    /// by the class a surface words it in.
     Other(UiErrorCategory),
 }
 
@@ -25,7 +27,7 @@ impl RequestFailure {
     fn lookup_failure(self) -> Option<LookupFailure> {
         match self {
             Self::Catalog(failure) => Some(failure),
-            Self::Other(_) => None,
+            Self::Unreadable | Self::Other(_) => None,
         }
     }
 
@@ -34,6 +36,9 @@ impl RequestFailure {
         match self {
             Self::Catalog(failure) => {
                 UiErrorCategory::CatalogLookupFailed { catalog: catalog.to_owned(), failure }
+            }
+            Self::Unreadable => {
+                UiErrorCategory::CatalogAnswerUnreadable { catalog: catalog.to_owned() }
             }
             Self::Other(category) => category,
         }
@@ -54,7 +59,8 @@ pub(crate) fn musicbrainz_failure(error: &MusicBrainzError) -> RequestFailure {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
         MusicBrainzError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
-        MusicBrainzError::Other(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+        MusicBrainzError::NothingAsked(_) => RequestFailure::Other(UiErrorCategory::Internal),
+        MusicBrainzError::Other(_) => RequestFailure::Unreadable,
     }
 }
 
@@ -70,7 +76,7 @@ pub(crate) fn wikidata_failure(error: &WikidataError) -> RequestFailure {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
         WikidataError::Request(_) => RequestFailure::Other(UiErrorCategory::Internal),
-        WikidataError::Other(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+        WikidataError::Other(_) => RequestFailure::Unreadable,
     }
 }
 
@@ -87,7 +93,7 @@ pub(crate) fn discogs_failure(error: &DiscogsError) -> RequestFailure {
         DiscogsError::NotFound => {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(404) })
         }
-        DiscogsError::Serialization(_) => RequestFailure::Other(UiErrorCategory::ImportData),
+        DiscogsError::Serialization(_) => RequestFailure::Unreadable,
     }
 }
 
@@ -99,7 +105,7 @@ pub(crate) fn artwork_failure(error: &RemoteImageError) -> RequestFailure {
         RemoteImageError::Status { status, .. } => {
             RequestFailure::Catalog(LookupFailure::Provider { status: Some(*status) })
         }
-        RemoteImageError::Unusable { .. } => RequestFailure::Other(UiErrorCategory::ImportData),
+        RemoteImageError::Unusable { .. } => RequestFailure::Unreadable,
         RemoteImageError::NoImage { .. } => RequestFailure::Other(UiErrorCategory::Import),
     }
 }

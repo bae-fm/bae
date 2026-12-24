@@ -54,6 +54,12 @@ pub enum UiErrorCategory {
         catalog: String,
         failure: LookupFailure,
     },
+    /// A catalog, or an archive bae reads its pictures from, answered with
+    /// something bae cannot read. The line names it by `catalog`, its own
+    /// name.
+    CatalogAnswerUnreadable {
+        catalog: String,
+    },
     /// The candidate's import is already running.
     CandidateImportInProgress,
     /// Identification is still answering for the candidate.

@@ -5,22 +5,35 @@ use bae_import::ImportError;
 
 #[test]
 fn unexpected_import_data_is_distinct_from_domain_refusals() {
+    let error = ImportError::CoverArt { detail: "unsupported image decoder".into() };
+    let expected_detail = error.to_string();
+    let BridgeError::Diagnostic { category, detail } = BridgeError::from(error) else {
+        panic!("unexpected data must retain a diagnostic");
+    };
+    assert_eq!(detail, expected_detail);
+    assert_eq!(category, BridgeErrorCategory::ImportData);
+}
+
+#[test]
+fn a_catalog_answer_bae_cannot_read_names_the_catalog() {
     for error in [
         ImportError::Catalog(CatalogError::SourceData {
             catalog: Catalog::MusicBrainz,
             detail: "missing track title".into(),
         }),
-        ImportError::CoverArt { detail: "unsupported image decoder".into() },
         ImportError::from(bae_catalogs::musicbrainz::MusicBrainzError::Other(
             "invalid release JSON".into(),
         )),
     ] {
         let expected_detail = error.to_string();
         let BridgeError::Diagnostic { category, detail } = BridgeError::from(error) else {
-            panic!("unexpected data must retain a diagnostic");
+            panic!("an unreadable answer must retain a diagnostic");
         };
         assert_eq!(detail, expected_detail);
-        assert_eq!(category, BridgeErrorCategory::ImportData);
+        assert_eq!(
+            category,
+            BridgeErrorCategory::CatalogAnswerUnreadable { catalog: "MusicBrainz".into() }
+        );
     }
 }
 

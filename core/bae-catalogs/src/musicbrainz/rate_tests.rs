@@ -220,8 +220,9 @@ async fn only_transient_musicbrainz_failures_are_retried() {
     assert_eq!(repeat_mb(&MusicBrainzError::NotFound("disc".into())), Repeat::Never);
     assert_eq!(provider(Some(404), None), Repeat::Never);
     assert_eq!(provider(Some(400), None), Repeat::Never);
+    assert_eq!(repeat_mb(&MusicBrainzError::Other("Failed to parse JSON".into())), Repeat::Never);
     assert_eq!(
-        repeat_mb(&MusicBrainzError::Other("At least one search field must be provided".into())),
+        repeat_mb(&MusicBrainzError::NothingAsked("At least one search field must be provided")),
         Repeat::Never
     );
     assert_eq!(

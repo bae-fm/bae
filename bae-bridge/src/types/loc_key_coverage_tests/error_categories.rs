@@ -30,6 +30,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::CandidateBeingIdentified,
         BridgeErrorCategory::NoCatalogAsked,
         BridgeErrorCategory::DiscogsKeyMissing,
+        BridgeErrorCategory::CatalogAnswerUnreadable { catalog: "MusicBrainz".into() },
         BridgeErrorCategory::FilesAlreadyImported,
         BridgeErrorCategory::AlbumGone,
         BridgeErrorCategory::PlaylistGone,

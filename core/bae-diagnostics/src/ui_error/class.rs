@@ -20,6 +20,7 @@ pub enum UiErrorClass {
     UnreadablePicture,
     PersonLookupFailed,
     CatalogLookupFailed,
+    CatalogAnswerUnreadable,
     DiscogsKeyMissing,
     CandidateImportInProgress,
     CandidateBeingIdentified,
@@ -81,7 +82,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 70] = [
+    const ALL: [Self; 71] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -95,6 +96,7 @@ impl UiErrorClass {
         Self::UnreadablePicture,
         Self::PersonLookupFailed,
         Self::CatalogLookupFailed,
+        Self::CatalogAnswerUnreadable,
         Self::DiscogsKeyMissing,
         Self::CandidateImportInProgress,
         Self::CandidateBeingIdentified,
@@ -171,6 +173,7 @@ impl UiErrorClass {
             Self::PersonLookupFailed => "person_lookup_failed",
             Self::CatalogLookupFailed => "catalog_lookup_failed",
             Self::DiscogsKeyMissing => "discogs_key_missing",
+            Self::CatalogAnswerUnreadable => "catalog_answer_unreadable",
             Self::CandidateImportInProgress => "candidate_import_in_progress",
             Self::CandidateBeingIdentified => "candidate_being_identified",
             Self::NoCatalogAsked => "no_catalog_asked",
@@ -260,6 +263,8 @@ impl UiErrorClass {
             | Self::PersonLookupFailed
             // The status the catalog answered with, or what stopped the request.
             | Self::CatalogLookupFailed
+            // What in the answer couldn't be read.
+            | Self::CatalogAnswerUnreadable
             | Self::Export
             | Self::Save
             | Self::Keyring
@@ -363,6 +368,7 @@ impl UiErrorCategory {
             Self::PersonLookupFailed { .. } => K::PersonLookupFailed,
             Self::CatalogLookupFailed { .. } => K::CatalogLookupFailed,
             Self::DiscogsKeyMissing => K::DiscogsKeyMissing,
+            Self::CatalogAnswerUnreadable { .. } => K::CatalogAnswerUnreadable,
             Self::CandidateImportInProgress => K::CandidateImportInProgress,
             Self::CandidateBeingIdentified => K::CandidateBeingIdentified,
             Self::NoCatalogAsked => K::NoCatalogAsked,
@@ -484,6 +490,7 @@ impl UiErrorCategory {
             | K::S3VersioningUnsupported
             | K::PersonLookupFailed
             | K::CatalogLookupFailed
+            | K::CatalogAnswerUnreadable
             | K::AirPlayPairingFailed
             | K::AirPlayLockedOut
             | K::AirPlayBusy

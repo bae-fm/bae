@@ -39,7 +39,8 @@ pub(super) fn repeat_mb(error: &MusicBrainzError) -> Repeat {
         }
         MusicBrainzError::NotFound(_)
         | MusicBrainzError::Request(_)
-        | MusicBrainzError::Other(_) => Repeat::Never,
+        | MusicBrainzError::Other(_)
+        | MusicBrainzError::NothingAsked(_) => Repeat::Never,
     }
 }
 

@@ -92,6 +92,10 @@ private fun Context.localizedError(error: BridgeException): LocalizedError? {
             LocalizedError(coreString(key, mapOf("catalog" to category.catalog)))
         }
 
+        category is BridgeErrorCategory.CatalogAnswerUnreadable -> {
+            LocalizedError(coreString(key, mapOf("catalog" to category.catalog)))
+        }
+
         else -> {
             LocalizedError(coreString(key))
         }

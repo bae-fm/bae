@@ -154,6 +154,10 @@ pub enum MusicBrainzError {
     /// search answer missing a field.
     #[error("MusicBrainz API error: {0}")]
     Other(String),
+    /// A search was asked for with nothing to search by, so no request was
+    /// made.
+    #[error("MusicBrainz was asked for nothing: {0}")]
+    NothingAsked(&'static str),
 }
 
 impl std::fmt::Debug for MusicBrainzError {
@@ -517,9 +521,7 @@ impl MusicBrainz {
     ) -> Result<Vec<SearchRecording>, MusicBrainzError> {
         // Outside the retry: no request is made, so repeating cannot help.
         if isrcs.is_empty() {
-            return Err(MusicBrainzError::Other(
-                "An ISRC search needs at least one code".to_string(),
-            ));
+            return Err(MusicBrainzError::NothingAsked("An ISRC search needs at least one code"));
         }
         let query = format!("isrc:({})", isrcs.join(" OR "));
         let mut recordings = Vec::new();
@@ -571,8 +573,8 @@ impl MusicBrainz {
     ) -> Result<Vec<SearchRelease>, MusicBrainzError> {
         // Outside the retry: no request is made, so repeating cannot help.
         if !params.has_any_field() {
-            return Err(MusicBrainzError::Other(
-                "At least one search field must be provided".to_string(),
+            return Err(MusicBrainzError::NothingAsked(
+                "At least one search field must be provided",
             ));
         }
         self.retried("MusicBrainz search", || self.search_releases_with_params_once(params, class))

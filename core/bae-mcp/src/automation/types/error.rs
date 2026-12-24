@@ -140,6 +140,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             | UiErrorCategory::ImportData
             | UiErrorCategory::PersonLookupFailed { .. }
             | UiErrorCategory::CatalogLookupFailed { .. }
+            | UiErrorCategory::CatalogAnswerUnreadable { .. }
             | UiErrorCategory::CandidateImportInProgress
             | UiErrorCategory::CandidateBeingIdentified
             | UiErrorCategory::FilesAlreadyImported

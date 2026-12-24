@@ -3953,8 +3953,9 @@ is off. A section that waits for its catalog's list shows *Fetching pictures…*
 pictures shows its reason and *Retry* there, also where the lookup before it
 found no linked release. When a service did not answer, the reason names it and
 says what happened in the words Find online uses (§3.5): "Failed to load covers:
-Could not reach Discogs.". The Cover Art Archive goes by its own name there, not
-by MusicBrainz's. On a device with no Discogs key the lookup does not ask
+Could not reach Discogs.". An answer bae cannot read names the service too:
+"Failed to load covers: Cover Art Archive sent an answer bae cannot read.". The
+Cover Art Archive goes by its own name there, not by MusicBrainz's. On a device with no Discogs key the lookup does not ask
 Discogs, and offers the other catalogs' pictures. When they offer none, the
 reason says that Discogs needs a key in Import settings. A scrolled list keeps the picture at its top in place
 when the window's width or a picture's arrival regroups the rows.
@@ -12048,10 +12049,11 @@ detail:
 | `SyncUpdateRequired` | updates the app |
 | `DeviceResetRequired` | resets the device (§6.4): when another installation replaced this one, the member's keys changed or coven refuses data as damaged, bae asks first and shows the reset's warning; when another installation uses this device's id and this copy is the one behind, bae resets at once without asking |
 | `DeviceRemoved` | stops syncing this library on this device for good: the device, or its person, was removed from the library, or the library refused a joined device's admission |
-| `Import`, `ImportData` | reads the detail: an import couldn't finish, because what a catalog answered, a file or a picture couldn't be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; an import that could not look up a person it creates names the person in the detail; or a release editor's save or a link stored nothing because Discogs' picture of a person it looks up is no image, and the detail names the person |
+| `Import`, `ImportData` | reads the detail: an import couldn't finish, because a file or a picture couldn't be read, or its candidate or the library's artists changed before its write, and importing again works on what now stands; an import that could not look up a person it creates names the person in the detail; or a release editor's save or a link stored nothing because Discogs' picture of a person it looks up is no image, and the detail names the person |
 | `UnreadablePicture` | picks another picture: the one they added, or the release's file or embedded picture they picked in *Change cover*, is not an image bae can read, and nothing was stored; for a cover, the detail names the file or says that the picture is embedded |
 | `PersonLookupFailed` | tries again later, or removes the credit's record and enters the person by hand: a source of a person that a release editor's save or a link looks up could not be reached, or the download of Discogs' picture of them failed in a way that asking again can pass, so the write stored nothing; the line names the person and the detail names the source (§2.3, "A person's data") |
 | `CatalogLookupFailed` | tries again later: MusicBrainz, Discogs, Wikidata or the Cover Art Archive did not answer a lookup, and the line names which one and says whether bae could not reach it, it did not answer in time or it returned an error; the detail gives the cause |
+| `CatalogAnswerUnreadable` | reads the detail: MusicBrainz, Discogs, Wikidata or the Cover Art Archive answered with something bae cannot read, and the line names which one |
 | `PlaylistGone` | stops: the playlist they changed was deleted, as from another device, and nothing was written |
 | `PlaylistEntryGone` | looks at the playlist as it now stands: a track the change names, such as the track dragged or the one it was dropped beside, is no longer in the playlist, and nothing was written |
 | `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an embedded picture that left the release before *Use as cover* saved it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |

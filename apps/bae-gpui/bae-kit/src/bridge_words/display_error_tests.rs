@@ -196,6 +196,18 @@ fn person_lookup_line_names_the_person() {
 }
 
 #[test]
+fn unreadable_catalog_answer_line_names_the_catalog() {
+    let error = diagnostic(
+        Category::CatalogAnswerUnreadable { catalog: "MusicBrainz".into() },
+        "MusicBrainz API error: missing field `title`",
+    );
+    let displayed = error.display_error(&strings("en-US")).expect("unreadable answer");
+    assert_eq!(displayed.line, "MusicBrainz sent an answer bae cannot read.");
+    assert!(displayed.detail.expect("detail").contains("missing field"));
+    assert!(!displayed.offers_retry);
+}
+
+#[test]
 fn catalog_lookup_line_names_the_catalog() {
     let error = diagnostic(
         Category::CatalogLookupFailed {

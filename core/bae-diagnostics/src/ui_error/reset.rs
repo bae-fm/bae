@@ -34,6 +34,7 @@ impl UiErrorCategory {
             | Self::Config
             | Self::NoCatalogAsked
             | Self::DiscogsKeyMissing
+            | Self::CatalogAnswerUnreadable { .. }
             | Self::Internal
             | Self::SyncUpdateRequired
             | Self::DeviceResetRequired

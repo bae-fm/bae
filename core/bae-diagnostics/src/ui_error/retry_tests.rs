@@ -95,3 +95,10 @@ fn a_change_to_a_gone_playlist_or_entry_is_not_worth_retrying() {
 fn a_missing_discogs_key_is_not_worth_retrying() {
     assert!(!UiErrorCategory::DiscogsKeyMissing.retry_can_help());
 }
+
+/// The same call usually reads the same bytes.
+#[test]
+fn an_unreadable_catalog_answer_is_not_worth_retrying() {
+    assert!(!UiErrorCategory::CatalogAnswerUnreadable { catalog: "MusicBrainz".to_string() }
+        .retry_can_help());
+}

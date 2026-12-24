@@ -102,6 +102,7 @@ impl FailureColumns {
             | K::PersonLookupFailed
             | K::CatalogLookupFailed
             | K::DiscogsKeyMissing
+            | K::CatalogAnswerUnreadable
             | K::CandidateImportInProgress
             | K::CandidateBeingIdentified
             | K::NoCatalogAsked

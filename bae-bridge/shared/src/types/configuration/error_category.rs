@@ -39,6 +39,11 @@ pub enum BridgeErrorCategory {
         catalog: String,
         failure: crate::BridgeLookupFailure,
     },
+    /// A catalog, or an archive bae reads its pictures from, answered with
+    /// something bae cannot read; the line takes the catalog's name.
+    CatalogAnswerUnreadable {
+        catalog: String,
+    },
     /// A lookup needed Discogs, and this device has no Discogs key bae can
     /// use.
     DiscogsKeyMissing,
@@ -290,6 +295,9 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         }
         BridgeErrorCategory::CatalogLookupFailed { failure, .. } => failure.catalog_key(),
         BridgeErrorCategory::DiscogsKeyMissing => "core.error.discogs_key_missing",
+        BridgeErrorCategory::CatalogAnswerUnreadable { .. } => {
+            "core.lookup.catalog_failure.unreadable"
+        }
         BridgeErrorCategory::CandidateImportInProgress => {
             "core.import.error.candidate_import_in_progress"
         }
@@ -475,6 +483,7 @@ mirror_enum! {
         UnreadablePicture,
         PersonLookupFailed { person },
         CatalogLookupFailed { catalog, failure: (crate::BridgeLookupFailure) },
+        CatalogAnswerUnreadable { catalog },
         DiscogsKeyMissing,
         CandidateImportInProgress,
         CandidateBeingIdentified,

@@ -87,6 +87,7 @@ fn category_column(category: UiErrorCategory) -> String {
         | C::AirPlayAdminsOnly { receiver }
         | C::AirPlayOwnerOnly { receiver } => format!("{class}.{receiver}"),
         C::PersonLookupFailed { person } => format!("{class}.{person}"),
+        C::CatalogAnswerUnreadable { catalog } => format!("{class}.{catalog}"),
         C::CatalogLookupFailed { catalog, failure } => {
             let failure = serde_json::to_string(&failure).expect("a lookup failure serializes");
             format!("{class}.{failure}.{catalog}")
@@ -260,6 +261,7 @@ fn category_of(column: &str) -> Result<UiErrorCategory, DbError> {
         K::AirPlayAdminsOnly => C::AirPlayAdminsOnly { receiver: stored.to_owned() },
         K::AirPlayOwnerOnly => C::AirPlayOwnerOnly { receiver: stored.to_owned() },
         K::PersonLookupFailed => C::PersonLookupFailed { person: stored.to_owned() },
+        K::CatalogAnswerUnreadable => C::CatalogAnswerUnreadable { catalog: stored.to_owned() },
         K::CatalogLookupFailed => {
             let (failure, catalog) = stored.split_once('.').ok_or_else(unreadable)?;
             C::CatalogLookupFailed {
