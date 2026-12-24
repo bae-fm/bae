@@ -24,7 +24,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_fake_core::{
     fake_current_track, fake_queue_entry, FakeAlbumCommands, FakeAppHandle, FakeImages,
-    FakeLibrary, FakeOutputs,
+    FakeLibrary, FakeOutputs, FakeUpcoming,
 };
 use bae_gpui_library_kit::{QueueActions, TrackDrag};
 use bae_gpui_playback_panes::GpuiPlaybackQueue;
@@ -92,6 +92,8 @@ pub(super) struct QueueWindow {
     pub went: Rc<Cell<usize>>,
     /// The alert that shows a failed call's error.
     pub alert: Entity<AppErrorAlert>,
+    /// What a test gives the context's upcoming entries through.
+    pub upcoming: FakeUpcoming,
 }
 
 /// The playing state of a track titled `title`.
@@ -200,6 +202,7 @@ impl QueueWindow {
         fake.upcoming = upcoming.map(Ok);
         fake.tracks_of_choices = Some(Ok(ELSEWHERE.map(str::to_owned).to_vec()));
         change(&mut fake);
+        let upcoming = fake.upcoming_given.clone();
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let host = window.app.host.clone();
@@ -260,7 +263,7 @@ impl QueueWindow {
             })
             .unwrap();
         let (store, ui, alert) = made.borrow_mut().take().expect("the queue was made");
-        let mut queue = Self { window, store, ui, went, alert };
+        let mut queue = Self { window, store, ui, went, alert, upcoming };
         queue.settle();
         queue
     }

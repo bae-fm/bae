@@ -7,20 +7,18 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
-    LibraryHost, LibraryListCount, LibrarySessionHandle, LibrarySessionSeed, PlaybackSources,
-    PreparedLibrary, StorageManagerReads, StorageReads, SyncSources, TransferSources,
-    UpcomingQueries,
+    LibraryHost, LibrarySessionHandle, LibrarySessionSeed, PlaybackSources, PreparedLibrary,
+    StorageManagerReads, StorageReads, SyncSources, TransferSources,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
-use crate::list_reads::list_reads;
 use crate::progress::Progress;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
     FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakeClosing, FakeOpening, FakePeople,
     FakePeopleFixtures, FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio,
-    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, OwedAnswers, RecordedCall,
+    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, FakeUpcoming, OwedAnswers, RecordedCall,
 };
 
 use crate::{storage::StockStorage, FakeStream};
@@ -275,9 +273,8 @@ pub struct FakeLibrary {
     pub upcoming: Option<Result<Vec<BridgeQueueEntry>, BridgeError>>,
     /// What making a playlist answers: the new playlist's id.
     pub playlist_create: Option<Result<String, BridgeError>>,
-    /// The tracks that the upcoming list's reads opened from now on answer in
-    /// place of `upcoming`, once a test gives them.
-    pub upcoming_again: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
+    /// The entries that a test gives the upcoming list in place of `upcoming`.
+    pub upcoming_given: FakeUpcoming,
     /// What each other write of a playlist answers.
     pub playlist_write: Option<Result<(), BridgeError>>,
     /// The error with which core refuses to queue a pin.
@@ -394,7 +391,7 @@ impl FakeLibrary {
             queue_move: None,
             upcoming: None,
             playlist_create: None,
-            upcoming_again: Arc::default(),
+            upcoming_given: FakeUpcoming::default(),
             playlist_write: None,
             pin_refusal: None,
             up_next: Ok(Vec::new()),
@@ -627,9 +624,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn queue(&self) -> Arc<FakeQueue> {
         let library = &self.settings.library;
         let line = self.settings.line.clone();
-        let again = library.upcoming_again.clone();
         let upcoming =
-            library.upcoming.clone().map(|rows| upcoming_reads(line.clone(), rows, again));
+            library.upcoming.clone().map(|rows| library.upcoming_given.reads(&line, rows));
         Arc::new(FakeQueue {
             line,
             add: library.queue_add.clone(),
@@ -901,21 +897,4 @@ fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
         BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
         BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
     }
-}
-
-/// The upcoming list's queries over `rows`, in each order.
-fn upcoming_reads(
-    line: OwedAnswers,
-    rows: Result<Vec<BridgeQueueEntry>, BridgeError>,
-    again: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
-) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
-    Box::new(move |shuffled| {
-        let mut rows = again.lock().unwrap().clone().map_or_else(|| rows.clone(), Ok);
-        if let (true, Ok(rows)) = (shuffled, &mut rows) {
-            rows.reverse();
-        }
-        let count = rows.as_ref().map(|rows| rows.len()).map_err(Clone::clone);
-        let count = count.map(|rows| LibraryListCount { rows, items: rows, extra: () });
-        list_reads(&line, "upcoming", format!("upcoming {shuffled}"), rows, count, None)
-    })
 }

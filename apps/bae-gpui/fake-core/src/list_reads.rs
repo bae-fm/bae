@@ -39,37 +39,11 @@ impl Changes {
     }
 }
 
-/// A list's window over `rows` and its `count`, read under `key`. A window move is recorded under
-/// `list_view`.
-pub(super) fn list_reads<Row, Extra, Sections>(
-    line: &OwedAnswers,
-    list_view: &'static str,
-    key: String,
-    rows: Result<Vec<Row>, BridgeError>,
-    count: Result<LibraryListCount<Extra>, BridgeError>,
-    sections: Option<OpenSections<Sections>>,
-) -> BridgeListQueries<Row, Extra, Sections>
-where
-    Row: Clone + Send + Sync + 'static,
-    Extra: Clone + Send + Sync + 'static,
-    Sections: Send + 'static,
-{
-    let rows = rows.map(Arc::<[Row]>::from);
-    live_list_reads(
-        line,
-        &Changes::default(),
-        list_view,
-        key,
-        move || rows.clone(),
-        |_, _, _: &[()]| Vec::new(),
-        move || count.clone(),
-        sections,
-    )
-}
-
-/// The reads of [`list_reads`], whose open window and count answer from `rows` and `count` again
-/// each time `changes` changes. The window's answer says what `marked` says of
-/// its marks, from the list's rows and the positions the window has.
+/// A list's window over `rows` and its `count`, read under `key`: the open
+/// window and count answer from `rows` and `count` again each time `changes`
+/// changes. A window move is recorded under `list_view`. The window's answer
+/// says what `marked` says of its marks, from the list's rows and the positions
+/// the window has.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,

@@ -1,7 +1,7 @@
 //! What a person does in the queue: the Mac's `QueueInteractionTests`.
 
 use bae_gpui_work_budgets::answered_input;
-use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext};
+use gpui::{point, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext};
 
 use super::queue_window::{answer, entries, playing, QueueWindow};
 
@@ -202,6 +202,68 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
     // Core's rows arrive before its write returns.
     queue.status(entries(&["m2", "m1", "m3"]), false);
     assert_eq!(queue.titles(), moved);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), moved);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| format!("c{number}")).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // The first entry, under the context's heading.
+    let at = queue.drag(1, 2);
+    let first_read = |queue: &QueueWindow| {
+        let windows = queue.window.calls("upcoming.set_visible");
+        let first = windows.last().and_then(|window| window.split(", ").next());
+        first.map_or(0, |first| first.parse::<usize>().expect("a row number"))
+    };
+    for _ in 0..8 {
+        if first_read(&queue) > 0 {
+            break;
+        }
+        queue.window.input.wheel(at, point(0., -10.));
+        queue.settle();
+    }
+    assert!(first_read(&queue) > 0, "the entry's old place is past the read rows");
+    // The pointer moves to the gap above a row on screen, under two others.
+    let texts = queue.window.input.painted_texts();
+    let mut tops: Vec<_> = texts
+        .into_iter()
+        .filter(|(words, _)| words.starts_with("Track ") && words != "Track c0")
+        .map(|(_, bounds)| bounds.top())
+        .collect();
+    tops.sort_by(|a, b| a.partial_cmp(b).expect("a painted place"));
+    let end = point(at.x, tops[2]);
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    let before = queue.titles();
+    queue.counted(
+        // Core answers the read of the rows that the drop brings on screen.
+        answered_input("reorder_upcoming_entry_past_the_read_rows", 1),
+        |window| window.visual.simulate_mouse_up(end, MouseButton::Left, Modifiers::none()),
+        |_, _| {},
+    );
+    let calls = queue.window.calls("reorder_entry");
+    let [call] = calls.as_slice() else { panic!("one move: {calls:?}") };
+    let to: usize = call.rsplit(", ").next().and_then(|to| to.parse().ok()).expect("an index");
+    assert!(call.starts_with("c0, Context, "), "{call}");
+    let moved = queue.titles();
+    let gap = moved.iter().position(|title| title == "Track c0").expect("the moved row shows");
+    let mut expected: Vec<_> =
+        before.iter().filter(|title| *title != "Track c0").cloned().collect();
+    expected.insert(gap, "Track c0".into());
+    expected.truncate(moved.len());
+    assert_eq!(moved, expected);
+    // Core's rows arrive in the new order before its write returns.
+    let mut order = ids.clone();
+    let entry = order.remove(0);
+    order.insert(to, entry);
+    queue.upcoming.give(entries(&order));
+    queue.settle();
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
     assert_eq!(queue.titles(), moved);

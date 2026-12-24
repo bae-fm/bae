@@ -27,7 +27,7 @@ pub use queue_now_playing_card::GpuiQueueNowPlayingCard;
 pub use queue_placeholder_row::GpuiQueuePlaceholderRow;
 pub use queue_section::{GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle};
 pub use queue_table::GpuiQueueTable;
-pub use queue_table_layout::{LaneItem, LaneItems, QueueDrop, QueuePayload, QueueTableLayout};
+pub use queue_table_layout::{QueueDrop, QueuePayload, QueueTableLayout};
 pub use shuffle_button::{GpuiShuffleButton, SetShuffle};
 pub use side_pane::GpuiSidePane;
 pub use side_pane_container::{GpuiSidePaneContainer, SidePaneParts};

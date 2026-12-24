@@ -1,10 +1,8 @@
 //! The queue's table: the Mac's `QueueTableTests`.
 
-use std::sync::{Arc, Mutex};
-
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry, BridgeTrackRating};
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackRating};
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
-use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
+use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
 use super::queue_window::{answer, entries, entry, renders, QueueWindow};
 
@@ -174,29 +172,24 @@ async fn a_playing_from_row_dropped_on_up_next_adds_its_track(_cx: &mut TestAppC
     queue.finish();
 }
 
-/// The queue whose read of what's playing from failed, with the tracks that the
-/// reads opened after it answer, once a test gives them.
-async fn failed_read() -> (QueueWindow, Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>) {
-    let again = Arc::<Mutex<Option<Vec<BridgeQueueEntry>>>>::default();
-    let given = again.clone();
-    let queue = QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
+/// The queue whose read of what's playing from failed.
+async fn failed_read() -> QueueWindow {
+    QueueWindow::open_with(Vec::new(), Some(Vec::new()), |fake| {
         fake.upcoming = Some(Err(BridgeError::Diagnostic {
             category: BridgeErrorCategory::DatabaseBusy,
             detail: "Test read failure".into(),
         }));
-        fake.upcoming_again = given;
     })
-    .await;
-    (queue, again)
+    .await
 }
 
 #[gpui::test]
 async fn retry_reads_what_is_playing_from_again(_cx: &mut TestAppContext) {
-    let (mut queue, again) = failed_read().await;
+    let mut queue = failed_read().await;
     assert!(queue.words().contains(&"Could not read the rest of the queue".into()));
     let reads = queue.window.calls("upcoming_queries").len();
     let at = queue.button("Retry").expect("the failure offers Retry");
-    *again.lock().unwrap() = Some(entries(&["x", "y"]));
+    queue.upcoming.give(entries(&["x", "y"]));
     queue.counted(
         // The count and the rows each answer, and the row that appears under the
         // pointer takes the hover.
@@ -212,7 +205,7 @@ async fn retry_reads_what_is_playing_from_again(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn details_opens_why_the_read_failed(_cx: &mut TestAppContext) {
-    let (mut queue, _) = failed_read().await;
+    let mut queue = failed_read().await;
     let at = queue.button("Details").expect("the failure offers Details");
     queue.counted(
         answered_input("queue_failure_details", 0),
@@ -250,8 +243,8 @@ async fn tracks_dropped_during_a_move_go_where_the_line_shows(_cx: &mut TestAppC
     // Move a above c, so that the rows show b, a, c, d while the write is out.
     let end = queue.drag(1, 3);
     queue.release(end);
-    // The gap above c, which is table item 4.
-    let row = queue.row(4);
+    // The gap above c, which is table item 3.
+    let row = queue.row(3);
     let end = point(row.center().x, row.top() + px(2.));
     queue.drag_tracks(end);
     queue.counted(
@@ -353,5 +346,146 @@ async fn a_hover_renders_the_row_left_and_the_row_entered(_cx: &mut TestAppConte
     let remove = queue.buttons("Remove from queue");
     assert_eq!(remove.len(), 1);
     assert!(queue.row(2).contains(&remove[0]));
+    queue.finish();
+}
+
+/// Turn the wheel at `position` `rows` times. Each turn goes a row down the
+/// list, which lays out one row past its end.
+fn scroll_down(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
+    for _ in 0..rows {
+        queue.window.input.wheel(position, point(0., -5.));
+        queue.settle();
+    }
+}
+
+/// Up next a, b, c, d with a moved above c and the write held, so that the rows
+/// show b, a, c, d.
+async fn moving() -> QueueWindow {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(1, 3);
+    queue.release(end);
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track c", "Track d"]);
+    queue
+}
+
+#[gpui::test]
+async fn rows_that_change_during_a_move_show_when_it_returns(_cx: &mut TestAppContext) {
+    let mut queue = moving().await;
+    queue.status(entries(&["a", "c", "d"]), false);
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track c", "Track d"]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), ["Track a", "Track c", "Track d"]);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_row_removed_during_a_move_stays_away(_cx: &mut TestAppContext) {
+    let mut queue = moving().await;
+    queue.window.app.host.line.hold("remove_entry");
+    // c's row, under the heading, b and a.
+    queue.remove_from_menu(3);
+    assert_eq!(queue.window.calls("remove_entry"), ["c"]);
+    queue.status(entries(&["b", "a", "d"]), false);
+    queue.window.app.host.line.release("remove_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track d"]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), ["Track b", "Track a", "Track d"]);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_lane_emptied_during_a_move_shows_no_rows(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c"]), Some(entries(&["d"]))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(1, 3);
+    queue.release(end);
+    queue.status(Vec::new(), true);
+    assert_eq!(queue.titles(), ["Track d"]);
+    assert!(!queue.words().contains(&"Up next".into()));
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn rows_past_the_kept_ones_wait_for_the_move(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(entries(&ids), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(1, 3);
+    queue.release(end);
+    scroll_down(&mut queue, end, 40);
+    // Rows past the ones that the held move kept.
+    assert!(queue.titles().is_empty(), "{:?}", queue.titles());
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert!(queue.titles().contains(&"Track 45".to_string()), "{:?}", queue.titles());
+    queue.finish();
+}
+
+#[gpui::test]
+async fn an_entry_that_left_before_the_drop_shows_no_move(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    queue.drag(1, 3);
+    queue.status(entries(&["b", "c", "d"]), false);
+    // Under c, the second row.
+    let row = queue.row(2);
+    let end = point(row.center().x, row.bottom() - px(2.));
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    queue.release(end);
+    assert_eq!(queue.titles(), ["Track b", "Track c", "Track d"]);
+    assert_eq!(queue.window.calls("reorder_entry"), ["a, Manual, 1"]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), ["Track b", "Track c", "Track d"]);
+    queue.finish();
+}
+
+#[gpui::test]
+async fn a_drop_after_playback_advances_moves_the_dragged_entry(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d"]), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    queue.drag(3, 2);
+    queue.status(entries(&["b", "c", "d"]), false);
+    // Above b, the first row.
+    let row = queue.row(1);
+    let end = point(row.center().x, row.top() + px(2.));
+    queue.window.input.visual.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    queue.release(end);
+    assert_eq!(queue.window.calls("reorder_entry"), ["c, Manual, 0"]);
+    assert_eq!(queue.titles(), ["Track c", "Track b", "Track d"]);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
+#[gpui::test]
+async fn an_entry_dropped_past_a_lane_above_the_screen_keeps_the_rows(_cx: &mut TestAppContext) {
+    let up_next: Vec<String> = (0..20).map(|number| format!("u{number}")).collect();
+    let up_next: Vec<&str> = up_next.iter().map(String::as_str).collect();
+    let upcoming: Vec<String> = (0..40).map(|number| format!("c{number}")).collect();
+    let upcoming: Vec<&str> = upcoming.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(entries(&up_next), Some(entries(&upcoming))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let at = queue.drag(1, 2);
+    scroll_down(&mut queue, at, 30);
+    // A drop over what's playing from moves the entry to the end of Up next,
+    // which is above the screen.
+    let context_rows = |queue: &mut QueueWindow| {
+        let mut titles = queue.titles();
+        titles.retain(|title| title.starts_with("Track c"));
+        titles
+    };
+    let before = context_rows(&mut queue);
+    assert!(!before.is_empty());
+    queue.release(at);
+    assert_eq!(context_rows(&mut queue), before);
+    queue.window.app.host.line.release("reorder_entry");
     queue.finish();
 }

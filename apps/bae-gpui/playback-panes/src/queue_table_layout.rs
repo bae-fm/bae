@@ -3,55 +3,14 @@
 
 use bae_gpui_bae_kit::BridgeQueueLane;
 
-/// One lane's items: one for each of the lane's entries and, while a reorder's
-/// write is out, one more for the moved entry, above the entry it was dropped
-/// above. The table draws nothing for the moved entry where the lane's rows
-/// have it, so the lane shows the move whether or not core's rows do yet.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct LaneItems {
-    count: usize,
-    /// The index of the lane's entry that the moved entry shows above, which is
-    /// `count` below the last entry.
-    moved: Option<usize>,
-}
-
-/// What one of a lane's items shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LaneItem {
-    /// The lane's entry at this index.
-    Entry(usize),
-    /// The entry of the reorder whose write is out.
-    Moved,
-}
-
-impl LaneItems {
-    /// A lane of `count` entries, with a moved entry dropped in the gap
-    /// `moved`; a lane that has since lost entries shows it last.
-    pub fn new(count: usize, moved: Option<usize>) -> Self {
-        Self { count, moved: moved.map(|gap| gap.min(count)) }
-    }
-
-    pub(crate) fn len(&self) -> usize {
-        self.count + usize::from(self.moved.is_some())
-    }
-
-    /// What the lane's item `at` shows.
-    pub fn item(&self, at: usize) -> LaneItem {
-        match self.moved {
-            Some(gap) if at == gap => LaneItem::Moved,
-            Some(gap) if at > gap => LaneItem::Entry(at - 1),
-            _ => LaneItem::Entry(at),
-        }
-    }
-}
-
 /// One row of the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QueueRow {
     Header(BridgeQueueLane),
+    /// The lane's row at this place, counted from the lane's first.
     Item {
         lane: BridgeQueueLane,
-        item: LaneItem,
+        place: usize,
     },
     /// The read of the context's tracks failed.
     Failure,
@@ -60,7 +19,7 @@ pub(crate) enum QueueRow {
 /// The context lane's rows under its heading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ContextRows {
-    pub(crate) entries: LaneItems,
+    pub(crate) entries: usize,
     /// A row after the entries says that reading them failed.
     pub(crate) failure: bool,
 }
@@ -70,7 +29,7 @@ pub(crate) struct ContextRows {
 pub(crate) struct QueueRows {
     /// Up next has a heading only while it holds entries.
     pub(crate) manual_header: bool,
-    pub(crate) manual: LaneItems,
+    pub(crate) manual: usize,
     pub(crate) context: Option<ContextRows>,
 }
 
@@ -80,9 +39,9 @@ impl QueueRows {
     pub(crate) fn parts(&self) -> [usize; 5] {
         [
             usize::from(self.manual_header),
-            self.manual.len(),
+            self.manual,
             usize::from(self.context.is_some()),
-            self.context.map_or(0, |context| context.entries.len()),
+            self.context.map_or(0, |context| context.entries),
             usize::from(self.context.is_some_and(|context| context.failure)),
         ]
     }
@@ -102,16 +61,14 @@ impl QueueRows {
         if within(manual_header).is_some() {
             return Some(QueueRow::Header(BridgeQueueLane::Manual));
         }
-        if let Some(at) = within(manual) {
-            let item = self.manual.item(at);
-            return Some(QueueRow::Item { lane: BridgeQueueLane::Manual, item });
+        if let Some(place) = within(manual) {
+            return Some(QueueRow::Item { lane: BridgeQueueLane::Manual, place });
         }
         if within(context_header).is_some() {
             return Some(QueueRow::Header(BridgeQueueLane::Context));
         }
-        if let Some(at) = within(context) {
-            let item = self.context?.entries.item(at);
-            return Some(QueueRow::Item { lane: BridgeQueueLane::Context, item });
+        if let Some(place) = within(context) {
+            return Some(QueueRow::Item { lane: BridgeQueueLane::Context, place });
         }
         within(failure).map(|_| QueueRow::Failure)
     }
@@ -142,8 +99,8 @@ pub enum QueuePayload {
 /// What the person's drag over the queue would do if dropped at a row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QueueDrop {
-    /// Move a row of its lane, dropped in the lane's gap `gap`, to index `to`.
-    Reorder { lane: BridgeQueueLane, to: usize, gap: usize },
+    /// Move a row of its lane to index `to`.
+    Reorder { lane: BridgeQueueLane, to: usize },
     /// Put tracks in Up next before its row `gap`.
     Insert { gap: usize },
     /// The row would stay where it is.
@@ -162,6 +119,14 @@ pub struct QueueTableLayout {
 }
 
 impl QueueTableLayout {
+    /// The first row of `lane`, and how many it has; `None` without the lane.
+    pub(crate) fn lane(&self, lane: BridgeQueueLane) -> Option<(usize, usize)> {
+        match lane {
+            BridgeQueueLane::Manual => Some((self.manual_start, self.manual_count)),
+            BridgeQueueLane::Context => self.context,
+        }
+    }
+
     /// What `payload` dropped over the gap before table row `proposed` does,
     /// and the table row the drop line is drawn before; `None` when the drop
     /// goes nowhere.
@@ -175,18 +140,29 @@ impl QueueTableLayout {
                 if lane == BridgeQueueLane::Context && proposed <= manual_end {
                     return Some(insert);
                 }
-                let (start, count) = match lane {
-                    BridgeQueueLane::Manual => (self.manual_start, self.manual_count),
-                    BridgeQueueLane::Context => self.context?,
-                };
+                let (start, count) = self.lane(lane)?;
                 let gap = proposed.saturating_sub(start).min(count);
                 let line = start + gap;
                 if gap == from || gap == from + 1 {
                     return Some((QueueDrop::Stay, line));
                 }
                 let to = if gap > from { gap - 1 } else { gap };
-                Some((QueueDrop::Reorder { lane, to, gap }, line))
+                Some((QueueDrop::Reorder { lane, to }, line))
             }
         }
+    }
+}
+
+/// The place that the row at place `after` had before a move of one row from
+/// place `from` to place `to`.
+pub(crate) fn place_before_move(after: usize, from: usize, to: usize) -> usize {
+    if after == to {
+        from
+    } else if (from..to).contains(&after) {
+        after + 1
+    } else if to < after && after <= from {
+        after - 1
+    } else {
+        after
     }
 }

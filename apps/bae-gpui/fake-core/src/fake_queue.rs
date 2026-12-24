@@ -1,9 +1,72 @@
-use std::{future::Future, num::NonZeroU32, sync::Arc};
+use std::{
+    future::Future,
+    num::NonZeroU32,
+    sync::{Arc, Mutex},
+};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeQueueLane, BridgeTrackList};
-use bae_gpui_bae_kit_services::{Queue, UpcomingQueries};
+use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTrackList};
+use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
 
-use crate::{OwedAnswers, RecordedCall};
+use crate::{
+    list_reads::{live_list_reads, Changes},
+    OwedAnswers, RecordedCall,
+};
+
+/// The entries that a test gives the upcoming list in place of the ones it
+/// opened with.
+#[derive(Clone, Default)]
+pub struct FakeUpcoming {
+    entries: Arc<Mutex<Option<Vec<BridgeQueueEntry>>>>,
+    changes: Changes,
+}
+
+impl FakeUpcoming {
+    /// Answer the upcoming list's reads with `entries`, the open reads now and
+    /// the later ones as they open. A read that opened on a failure stays
+    /// failed.
+    pub fn give(&self, entries: Vec<BridgeQueueEntry>) {
+        *self.entries.lock().unwrap() = Some(entries);
+        self.changes.changed();
+    }
+
+    /// The upcoming list's queries in each order, over `first` until a test
+    /// gives entries.
+    pub(super) fn reads(
+        &self,
+        line: &OwedAnswers,
+        first: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    ) -> Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync> {
+        let (given, line) = (self.clone(), line.clone());
+        Box::new(move |shuffled| {
+            let (entries, first) = (given.entries.clone(), first.clone());
+            let rows = move || -> Result<Arc<[BridgeQueueEntry]>, BridgeError> {
+                let given = entries.lock().unwrap().clone();
+                let mut rows = given.map_or_else(|| first.clone(), Ok)?;
+                if shuffled {
+                    rows.reverse();
+                }
+                Ok(rows.into())
+            };
+            // Only a new read answers after a failure, as the person's Retry
+            // makes one.
+            let changes = if rows().is_ok() { given.changes.clone() } else { Changes::default() };
+            let counted = rows.clone();
+            live_list_reads(
+                &line,
+                &changes,
+                "upcoming",
+                format!("upcoming {shuffled}"),
+                rows,
+                |_, _, _: &[()]| Vec::new(),
+                move || {
+                    let rows = counted()?.len();
+                    Ok(LibraryListCount { rows, items: rows, extra: () })
+                },
+                None,
+            )
+        })
+    }
+}
 
 #[derive(Default)]
 pub struct FakeQueue {

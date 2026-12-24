@@ -87,7 +87,7 @@ pub use {
     fake_playlist_writes::FakePlaylistWrites,
     fake_playlists::{FakePlaylistPage, FakePlaylists},
     fake_preview_audio::FakePreviewAudio,
-    fake_queue::FakeQueue,
+    fake_queue::{FakeQueue, FakeUpcoming},
     fake_settings::FakeSettings,
     fixtures::*,
     history::FakeHistory,

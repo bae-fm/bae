@@ -38,7 +38,7 @@ use crate::{
     queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_shifted_item::{RowsShift, ShiftedItem},
     queue_table_layout::{
-        ContextRows, LaneItem, LaneItems, QueueDrop, QueuePayload, QueueRow, QueueRows,
+        place_before_move, ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows,
     },
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
 };
@@ -49,12 +49,26 @@ pub(crate) const PITCH: Pixels = px(53.);
 /// How long a removed row's place takes to close.
 const MOTION: Duration = Duration::from_millis(200);
 
-/// A reorder whose write has not returned, which the rows show as made.
+/// A reorder whose write has not returned. Its lane shows the rows as the drop
+/// left them.
 struct Held {
     lane: BridgeQueueLane,
-    /// The lane's gap that the entry was dropped in.
-    gap: usize,
-    entry: BridgeQueueEntry,
+    /// How many entries the lane had at the drop.
+    count: usize,
+    /// The place of the first of `rows`.
+    first: usize,
+    /// The lane's rows around the screen in the order the drop made, each an
+    /// entry, or none where the lane had not read it.
+    rows: Vec<Option<BridgeQueueEntry>>,
+    /// The entries whose removal returned while the move was out, which `rows`
+    /// still have.
+    removed: BTreeSet<String>,
+}
+
+impl Held {
+    fn entry(&self, place: usize) -> Option<&BridgeQueueEntry> {
+        self.rows.get(place.checked_sub(self.first)?)?.as_ref()
+    }
 }
 
 /// The removed row whose place closes over [`MOTION`].
@@ -112,7 +126,7 @@ pub struct GpuiQueueTable<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave,
     list: ListState,
     /// What the list's items stand for.
     rows: QueueRows,
-    /// Reorders whose writes have not returned, which the rows show as made.
+    /// Reorders whose writes have not returned, one at most for each lane.
     held: Vec<Held>,
     /// The removed entries whose writes have not returned, whose rows draw
     /// nothing.
@@ -223,20 +237,23 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
 
     fn rows_now(&self, cx: &App) -> QueueRows {
         let store = self.store.read(cx);
-        let items = |lane, count| {
-            let held = self.held.iter().find(|held| held.lane == lane);
-            LaneItems::new(count, held.map(|held| held.gap))
+        // A lane that core counts as empty has no rows, whatever a held move
+        // kept of it.
+        let places = |lane, counted: usize| match self.held_move(lane) {
+            Some(held) if counted > 0 => held.count,
+            _ => counted,
         };
-        let manual_count = store.up_next_count(cx) as usize;
+        let manual = places(BridgeQueueLane::Manual, store.up_next_count(cx) as usize);
         let context = store.shows_playing_from(cx).then(|| ContextRows {
-            entries: items(BridgeQueueLane::Context, store.upcoming_total(cx)),
+            entries: places(BridgeQueueLane::Context, store.upcoming_total(cx)),
             failure: store.upcoming_failure(cx).is_some(),
         });
-        QueueRows {
-            manual_header: manual_count > 0,
-            manual: items(BridgeQueueLane::Manual, manual_count),
-            context,
-        }
+        QueueRows { manual_header: manual > 0, manual, context }
+    }
+
+    /// The reorder of `lane` whose write is out.
+    fn held_move(&self, lane: BridgeQueueLane) -> Option<&Held> {
+        self.held.iter().find(|held| held.lane == lane)
     }
 
     /// Bring the list's items to the lanes. Each part of the table grows and
@@ -266,26 +283,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         .cloned()
     }
 
-    /// What the lane's item `item` shows: an entry, a placeholder while the
-    /// entry has not arrived, or nothing, for a removed entry and for a moved
-    /// entry where the lane's rows have it.
-    fn shown(&self, lane: BridgeQueueLane, item: LaneItem, cx: &App) -> Shown {
-        let held = self.held.iter().find(|held| held.lane == lane);
-        let entry = match item {
-            LaneItem::Moved => Some(held.expect("a moved item has its held reorder").entry.clone()),
-            LaneItem::Entry(source) => {
-                let entry = self.entry_at(lane, source, cx);
-                let moved = |entry: &BridgeQueueEntry| {
-                    held.is_some_and(|held| held.entry.entry_id == entry.entry_id)
-                };
-                if entry.as_ref().is_some_and(moved) {
-                    return Shown::Nothing;
-                }
-                entry
-            }
+    /// What the lane's row at `place` shows: an entry, a placeholder while the
+    /// entry has not arrived, or nothing for a removed entry.
+    fn shown(&self, lane: BridgeQueueLane, place: usize, cx: &App) -> Shown {
+        let held = self.held_move(lane);
+        let entry = match held {
+            Some(held) => held.entry(place).cloned(),
+            None => self.entry_at(lane, place, cx),
+        };
+        let removed = |entry: &BridgeQueueEntry| {
+            self.removing.contains(&entry.entry_id)
+                || held.is_some_and(|held| held.removed.contains(&entry.entry_id))
         };
         match entry {
-            Some(entry) if self.removing.contains(&entry.entry_id) => Shown::Nothing,
+            Some(entry) if removed(&entry) => Shown::Nothing,
             Some(entry) => Shown::Entry(entry),
             None => Shown::Placeholder,
         }
@@ -295,8 +306,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// the first one under items that draw nothing, whose place it takes.
     fn hover_row(&self, cx: &App) -> Option<usize> {
         let nothing = |index: &usize| match self.rows.row(*index) {
-            Some(QueueRow::Item { lane, item }) => {
-                matches!(self.shown(lane, item, cx), Shown::Nothing)
+            Some(QueueRow::Item { lane, place }) => {
+                matches!(self.shown(lane, place, cx), Shown::Nothing)
             }
             _ => false,
         };
@@ -307,19 +318,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
     /// Read the context's tracks around the rows on screen.
     fn hold(&mut self, visible: Range<usize>, cx: &mut Context<Self>) {
         self.painted = visible.clone();
-        let (Some((start, count)), Some(context)) = (self.rows.layout().context, self.rows.context)
-        else {
-            return;
-        };
+        let Some((start, count)) = self.rows.layout().context else { return };
         let (first, end) = (visible.start.max(start), visible.end.min(start + count));
-        let mut sources =
-            (first..end).filter_map(|index| match context.entries.item(index - start) {
-                LaneItem::Entry(source) => Some(source),
-                LaneItem::Moved => None,
-            });
-        let Some(one) = sources.next() else { return };
-        let other = sources.next_back().unwrap_or(one);
-        self.store.update(cx, |store, cx| store.hold_upcoming(one..other + 1, cx));
+        if first < end {
+            self.store.update(cx, |store, cx| store.hold_upcoming(first - start..end - start, cx));
+        }
     }
 
     /// Take the row of the entry `entry_id`, the list's item `item`, out at
@@ -344,6 +347,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             // failed comes back.
             table.update(cx, |table, cx| {
                 table.removing.remove(&returned);
+                // The rows that a held move kept still have the entry.
+                for held in &mut table.held {
+                    held.removed.insert(returned.clone());
+                }
                 table.follow_rows(cx);
                 cx.notify();
             });
@@ -400,23 +407,78 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
     }
 
-    /// Show the reorder `held` as made and ask core to move its entry to index
-    /// `to` of its lane.
-    fn reorder(&mut self, held: Held, to: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let (lane, entry_id) = (held.lane, held.entry.entry_id.clone());
-        self.held.push(held);
-        self.sync(cx);
-        self.follow_rows(cx);
-        cx.notify();
+    /// Ask core to move the dragged entry to index `to` of its lane, and show
+    /// the move as made until the write returns. An entry that left the place
+    /// it was dragged from shows no move, and core answers whether it moved.
+    fn reorder(
+        &mut self,
+        drag: &QueueEntryDrag,
+        to: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (lane, from) = (drag.lane, drag.from.get());
+        let entry_id = drag.entry.entry_id.clone();
+        let (start, count) =
+            self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
+        // The one row at the drag's own index says whether the entry is still
+        // there; an unread place leaves the index as last drawn.
+        let left = from >= count
+            || self.entry_at(lane, from, cx).is_some_and(|at| at.entry_id != entry_id);
+        if !left {
+            let held = self.keep(&drag.entry, lane, from, to, cx);
+            // When the entry's old row is above the screen and the entry lands on
+            // it, each row from the top of the screen to the drop takes the place
+            // above its own, and the scroll moves up with them. An entry that
+            // lands above the screen leaves the screen's rows at their places.
+            let top = self.list.logical_scroll_top();
+            if start + from < top.item_ix && top.item_ix <= start + to + 1 {
+                self.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
+            }
+            self.held.push(held);
+            self.sync(cx);
+            self.follow_rows(cx);
+            cx.notify();
+        }
         let table = cx.entity();
         self.queue.reorder_entry(entry_id, lane, to as u64, window, cx, move |cx| {
             table.update(cx, |table, cx| {
-                table.held.retain(|held| held.lane != lane);
+                // A call that held no rows leaves those of a later move.
+                if !left {
+                    table.held.retain(|held| held.lane != lane);
+                }
                 table.sync(cx);
                 table.follow_rows(cx);
                 cx.notify();
             });
         });
+    }
+
+    /// The rows of `lane` around the screen as a move of `entry` from place
+    /// `from` to place `to` leaves them: the screen's, and as many again above
+    /// and below.
+    fn keep(
+        &self,
+        entry: &BridgeQueueEntry,
+        lane: BridgeQueueLane,
+        from: usize,
+        to: usize,
+        cx: &App,
+    ) -> Held {
+        let (start, count) =
+            self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
+        let screen = self.painted.len();
+        let first = self.painted.start.saturating_sub(screen).max(start) - start;
+        let end = (self.painted.end + screen).min(start + count).saturating_sub(start);
+        let row = |place| {
+            if place == to {
+                Some(entry.clone())
+            } else {
+                self.entry_at(lane, place_before_move(place, from, to), cx)
+            }
+        };
+        let rows = (first..end).map(row).collect();
+        Held { lane, count, first, rows, removed: BTreeSet::new() }
     }
 
     /// Whether a row of `lane` may start a drag: while a reorder of the lane or
@@ -425,15 +487,13 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         self.removing.is_empty() && self.held.iter().all(|held| held.lane != lane)
     }
 
-    /// Up next's gap `gap`, a place among its items, as core's insert takes it:
-    /// the number of entries above it. A removed entry's item draws nothing and
-    /// counts as none, and so does a moved entry's item where the lane's rows
-    /// still have it.
+    /// Up next's gap `gap`, a place among its rows, as core's insert takes it:
+    /// the number of entries above it. A removed entry's row draws nothing and
+    /// counts as none.
     fn up_next_position(&self, gap: usize, cx: &App) -> u32 {
         let entries = (0..gap)
-            .filter(|at| {
-                let item = self.rows.manual.item(*at);
-                !matches!(self.shown(BridgeQueueLane::Manual, item, cx), Shown::Nothing)
+            .filter(|place| {
+                !matches!(self.shown(BridgeQueueLane::Manual, *place, cx), Shown::Nothing)
             })
             .count();
         u32::try_from(entries).expect("Up next's length is a u32")
@@ -482,10 +542,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let payload = QueuePayload::Entry { lane: drag.lane, from: drag.from.get() };
         let gap = self.gap_at(window.mouse_position().y);
         match self.rows.layout().drop(payload, gap) {
-            Some((QueueDrop::Reorder { lane, to, gap }, _)) => {
-                let held = Held { lane, gap, entry: drag.entry.clone() };
-                self.reorder(held, to, window, cx);
-            }
+            Some((QueueDrop::Reorder { to, .. }, _)) => self.reorder(drag, to, window, cx),
             Some((QueueDrop::Insert { gap }, _)) => {
                 let tracks = vec![drag.entry.track.track_id.clone()];
                 self.queue.insert_tracks(tracks, self.up_next_position(gap, cx), window, cx);
@@ -529,10 +586,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let painted = self.painted.start..self.painted.end.min(self.rows.len());
         let shown: Vec<_> = painted
             .filter_map(|index| {
-                let Some(QueueRow::Item { lane, item }) = self.rows.row(index) else {
+                let Some(QueueRow::Item { lane, place }) = self.rows.row(index) else {
                     return None;
                 };
-                let Shown::Entry(entry) = self.shown(lane, item, cx) else { return None };
+                let Shown::Entry(entry) = self.shown(lane, place, cx) else { return None };
                 let view = self.views.get(&entry.entry_id)?.clone();
                 Some((view, index, lane, entry))
             })
@@ -555,7 +612,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let row = self.rows.row(index).expect("the list has one item for each of the rows");
         let content = match row {
             QueueRow::Header(lane) => self.heading(lane, cx),
-            QueueRow::Item { lane, item } => self.entry(index, lane, item, cx),
+            QueueRow::Item { lane, place } => self.entry(index, lane, place, cx),
             QueueRow::Failure => self.failure(cx),
         };
         let theme = self.actions.theme().read(cx).theme();
@@ -625,10 +682,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         &mut self,
         index: usize,
         lane: BridgeQueueLane,
-        item: LaneItem,
+        place: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let entry = match self.shown(lane, item, cx) {
+        let entry = match self.shown(lane, place, cx) {
             Shown::Nothing => return div().into_any_element(),
             Shown::Placeholder => {
                 let theme = self.actions.theme().read(cx).theme();
@@ -657,9 +714,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             })
             .clone();
         handles.item.set(index);
-        if let LaneItem::Entry(source) = item {
-            handles.source.set(source);
-        }
+        handles.source.set(place);
         let view = self.row_view(index, lane, entry, handles, cx);
         div()
             .debug_selector(move || format!("queue-row-{index}"))
@@ -746,7 +801,7 @@ enum Shown {
     Entry(BridgeQueueEntry),
     /// An entry that has not arrived.
     Placeholder,
-    /// An entry that is removed, or that shows where it was moved to.
+    /// An entry that is removed.
     Nothing,
 }
 
