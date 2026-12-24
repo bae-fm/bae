@@ -20,7 +20,7 @@ use gpui::{
     WeakEntity, Window,
 };
 
-use crate::{GpuiLightboxCaption, GpuiThumbnailStrip};
+use crate::{GpuiLightboxCaption, GpuiThumbnailStrip, WindowFrame};
 
 mod shown_picture;
 mod stage;
@@ -247,7 +247,8 @@ where
         let filling = StyleRefinement::default().size_full();
         let pixels = AnyView::from(bound.pixels.clone()).cached(filling.clone());
         let stage = AnyView::from(bound.stage.clone()).cached(filling);
-        let view = div()
+        let view = WindowFrame::for_window(window)
+            .round(div())
             .id("lightbox")
             .role(Role::Dialog)
             .aria_label(label.clone())

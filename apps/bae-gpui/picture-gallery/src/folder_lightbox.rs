@@ -64,7 +64,7 @@ impl<H: ImageCore> Render for GpuiFolderLightbox<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme().read(cx).theme();
         let Some(place) = self.images.read(cx).place(cx) else {
-            return waiting_stage("folder-lightbox-waiting", &self.focus, theme);
+            return waiting_stage("folder-lightbox-waiting", &self.focus, theme, window);
         };
         let images = self.images.clone();
         let dismiss = self.dismiss.clone();

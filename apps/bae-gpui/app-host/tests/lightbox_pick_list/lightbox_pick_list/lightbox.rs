@@ -3,8 +3,9 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureFit,
-    BridgePictureTiles, BridgeTileLevel,
+    strings::Strings,
+    theme::{AccentChoice, ThemeRadius},
+    BridgeError, BridgeErrorCategory, BridgePictureFit, BridgePictureTiles, BridgeTileLevel,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PictureTileKey};
 use bae_gpui_bae_kit_views::{
@@ -18,9 +19,9 @@ use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, Lightbo
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
-    MouseDownEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render, ScrollDelta,
-    ScrollEvent, Styled, TestAppContext, TouchPhase, Window, WindowId,
+    div, point, px, Bounds, Context, Corners, Decorations, Entity, FocusHandle, IntoElement,
+    Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point,
+    Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, Tiling, TouchPhase, Window, WindowId,
 };
 
 use crate::{
@@ -919,4 +920,30 @@ async fn change_cover_lightbox(_cx: &mut TestAppContext) {
     });
     assert!(!stage.open_now(), "the lightbox closes with its sheet");
     stage.finish();
+}
+
+#[gpui::test]
+async fn the_backdrop_rounds_the_corners_of_a_window_the_app_frames(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    let ComponentWindow { app, input, .. } = &mut stage.layer.component;
+    let window = input.visual.update(|window, _| window.window_handle());
+    let client = Decorations::Client { tiling: Tiling::default() };
+    app.cx.simulate_window_decorations_change(window, client);
+    input.visual.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    });
+
+    let (corners, painted) = input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let whole = Bounds::new(point(px(0.), px(0.)), window.viewport_size()).scale(scale);
+        let painted: Vec<_> = window
+            .painted_quads()
+            .iter()
+            .filter(|quad| quad.bounds == whole)
+            .map(|quad| quad.corner_radii)
+            .collect();
+        (Corners::all(ThemeRadius::WINDOW.scale(scale)), painted)
+    });
+    assert!(painted.contains(&corners), "the window's whole quads have the corners {painted:?}");
 }

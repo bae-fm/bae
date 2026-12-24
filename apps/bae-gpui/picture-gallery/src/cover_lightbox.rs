@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     ButtonAction, GpuiButton, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
-use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox};
+use bae_gpui_components::{GpuiContentUnavailable, GpuiLightbox, WindowFrame};
 use bae_gpui_services::{
     artwork::PictureTextReader,
     cover_gallery_state::{CoverGalleryState, ReadFailed},
@@ -161,7 +161,7 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
     }
 
     /// The message in place of a picture that has gone.
-    fn gone(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
+    fn gone(&self, theme: GpuiTheme, window: &Window, cx: &App) -> AnyElement {
         let theme = theme.on_stage();
         let strings = self.parts.strings.read(cx);
         let title: SharedString =
@@ -178,7 +178,8 @@ impl<H: ImageCore> GpuiCoverLightbox<H> {
         );
         let unavailable =
             GpuiContentUnavailable { title: title.clone(), description: None, actions: vec![done] };
-        let view = div()
+        let view = WindowFrame::for_window(window)
+            .round(div())
             .id("cover-lightbox-gone")
             .role(Role::Dialog)
             .aria_label(title)
@@ -199,10 +200,10 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
         let Some(content) = self.covers.read(cx).content() else {
-            return waiting_stage("cover-lightbox-waiting", &self.focus, theme);
+            return waiting_stage("cover-lightbox-waiting", &self.focus, theme, window);
         };
         let Some(place) = GalleryContent::place(content) else {
-            return self.gone(theme, cx);
+            return self.gone(theme, window, cx);
         };
         let show = self.show.clone();
         let dismiss = self.dismiss.clone();
@@ -220,9 +221,15 @@ impl<H: ImageCore> Render for GpuiCoverLightbox<H> {
 }
 
 /// The stage before a lightbox's first answer, which takes Escape.
-pub(crate) fn waiting_stage(id: &'static str, focus: &FocusHandle, theme: GpuiTheme) -> AnyElement {
+pub(crate) fn waiting_stage(
+    id: &'static str,
+    focus: &FocusHandle,
+    theme: GpuiTheme,
+    window: &Window,
+) -> AnyElement {
     let theme = theme.on_stage();
-    let view = div()
+    let view = WindowFrame::for_window(window)
+        .round(div())
         .id(id)
         .debug_selector(move || id.into())
         .role(Role::Dialog)
