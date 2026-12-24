@@ -4,10 +4,10 @@ use bae_gpui_bae_kit::{
     bridge_words::{
         DisplayError, DisplayName, InviteProgress, LocalizedFailure, MemberAccessWords,
     },
-    diagnostics::report_bug,
+    diagnostics::{error_failed_call, report_bug},
     strings::Strings,
     text,
-    theme::GpuiTheme,
+    theme::{GpuiTheme, ThemeSpace},
     BridgeError, BridgeInvite, BridgeInviteProgress, BridgeInviteShown, BridgeJoinRequest,
     BridgeStorageLocation,
 };
@@ -19,6 +19,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 #[cfg(target_os = "windows")]
 use bae_gpui_services::share::{share_text, ShareError};
+use bae_gpui_services::ui_store::{show_error, show_reworded_error};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Render, Styled, Subscription, Window,
@@ -26,9 +27,10 @@ use gpui::{
 
 use crate::{
     gpui_invite::{
-        button, code_waits_message, done_button, GpuiInvite, ShareCode, SheetButton, INVITE_WIDTH,
+        button, code_waits_message, done_button, held_failure, GpuiInvite, ShareCode, SheetButton,
+        INVITE_WIDTH,
     },
-    gpui_invite_parts::{alert_failure, sheet_failure},
+    gpui_invite_parts::sheet_failure,
     gpui_settings_invite_request::{
         request_content, request_heading, RequestButtons, REQUEST_WIDTH,
     },
@@ -65,6 +67,17 @@ enum InviteCall {
     Decline,
 }
 
+impl InviteCall {
+    /// The call's name in the log.
+    fn operation(self) -> &'static str {
+        match self {
+            Self::Cancel => "Cancel an invite",
+            Self::Approve => "Approve a join request",
+            Self::Decline => "Decline a join request",
+        }
+    }
+}
+
 /// One of this computer's open invites, over its live read: its code, or the
 /// request to join that it waits to decide. While the sheet is open this
 /// computer syncs every few seconds, so the request arrives soon after it is
@@ -85,6 +98,8 @@ pub struct GpuiSettingsInviteCode<S, R: MembershipReads> {
     decline: FocusHandle,
     approve: FocusHandle,
     details: FocusHandle,
+    /// *Details* of why the invite couldn't be read, or of why coven holds it.
+    state_details: FocusHandle,
     _invite: Subscription,
 }
 
@@ -130,6 +145,7 @@ where
                 decline: cx.focus_handle().tab_stop(true),
                 approve: cx.focus_handle().tab_stop(true),
                 details: cx.focus_handle(),
+                state_details: cx.focus_handle(),
                 _invite: invite,
             }
         });
@@ -228,6 +244,9 @@ where
         let window = window.window_handle().window_id();
         cx.spawn(async move |sheet, cx| {
             let answer = command.run(call).await;
+            if let Err(error) = &answer {
+                error_failed_call(which.operation(), error);
+            }
             cx.update(|cx| {
                 let shown = sheet.upgrade().filter(|sheet| {
                     sheet.read(cx).presented.as_ref().is_some_and(|sheet| sheet.is_open(cx))
@@ -253,14 +272,15 @@ where
                         }
                     }
                 };
-                let reword = |strings: &Strings, line: &str| match which {
-                    InviteCall::Cancel => {
-                        text!(strings, Localizable, "Could not cancel the invite: %@", line)
-                            .into_owned()
-                    }
-                    InviteCall::Approve | InviteCall::Decline => line.to_owned(),
+                if !matches!(which, InviteCall::Cancel) {
+                    show_error(&ui, &strings, window, &error, title, cx);
+                    return;
+                }
+                let reword = |strings: &Strings, line: &str| {
+                    text!(strings, Localizable, "Could not cancel the invite: %@", line)
+                        .into_owned()
                 };
-                alert_failure(&ui, &strings, window, &error, title, reword, cx);
+                show_reworded_error(&ui, &strings, window, &error, title, reword, cx);
             });
             drop(command);
         })
@@ -448,9 +468,23 @@ where
         .into_any_element()
     }
 
-    fn sheet_failure(&self, error: &DisplayError, theme: GpuiTheme, cx: &App) -> AnyElement {
+    /// Why the last action did nothing.
+    fn action_failure(&self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
+        let error = self.failure(self.parts.strings.read(cx))?;
         let (stack, strings) = (&self.parts.stack, &self.parts.strings);
-        sheet_failure(error, &self.details, stack, theme, strings, cx)
+        Some(sheet_failure("invite-failure", &error, &self.details, stack, theme, strings, cx))
+    }
+
+    /// What is wrong with the invite itself: its failed read, or coven's hold.
+    fn state_failure(
+        &self,
+        id: &'static str,
+        error: &DisplayError,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> AnyElement {
+        let (stack, strings) = (&self.parts.stack, &self.parts.strings);
+        sheet_failure(id, error, &self.state_details, stack, theme, strings, cx)
     }
 }
 
@@ -466,22 +500,30 @@ where
         let theme = self.parts.theme.read(cx).theme();
         let share = Self::share(cx);
         let strings = self.parts.strings.clone();
-        let failed = self.failure(strings.read(cx));
-        let failed = failed.map(|error| self.sheet_failure(&error, theme, cx));
+        let failed = self.action_failure(theme, cx);
         let content = match self.showing(cx) {
-            Showing::Unread(error) => error
-                .display_error(strings.read(cx))
-                .map(|error| self.sheet_failure(&error, theme, cx)),
+            Showing::Unread(error) => {
+                let unread = error
+                    .display_error(strings.read(cx))
+                    .map(|error| self.state_failure("invite-unread", &error, theme, cx));
+                let notices = div().flex().flex_col().gap(ThemeSpace::GROUP);
+                Some(notices.children(unread).children(failed).into_any_element())
+            }
             Showing::Nothing => None,
             Showing::Request(request) => {
                 Some(request_content(request.info().confirmation, failed, theme))
             }
             Showing::Invite(invite) => {
+                let held = invite.held.as_ref().map(|held| {
+                    let error = held_failure(held, strings.read(cx));
+                    self.state_failure("invite-held", &error, theme, cx)
+                });
                 let invite = invite.clone();
                 let reporter = self.parts.bug_reporter.clone();
                 let content = GpuiInvite {
                     invite: &invite,
                     offline: self.parts.sync_status.offline(cx),
+                    held,
                     failure: failed,
                     share,
                     report_bug: Rc::new(move |detail| {

@@ -556,7 +556,22 @@ pub fn show_error(
     title: Option<String>,
     cx: &mut App,
 ) {
-    let Some(error) = error.display_error(strings.read(cx)) else { return };
+    show_reworded_error(ui, strings, window, error, title, |_, line| line.to_owned(), cx);
+}
+
+/// [show_error], with the error's line worded by `reword`.
+pub fn show_reworded_error(
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    error: &BridgeError,
+    title: Option<String>,
+    reword: impl FnOnce(&Strings, &str) -> String,
+    cx: &mut App,
+) {
+    let strings = strings.read(cx);
+    let Some(error) = error.display_error(strings) else { return };
+    let error = error.rewording(|line| reword(strings, line));
     ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
 }
 

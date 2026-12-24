@@ -1,21 +1,23 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, text, BridgeError, BridgeInviteAccess};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, diagnostics::error_failed_call, text, BridgeError,
+    BridgeInviteAccess,
+};
 use bae_gpui_bae_kit_services::{InviteStorage, MembershipReads, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
     GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
+use bae_gpui_services::ui_store::show_reworded_error;
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, IntoElement, Render,
     Subscription, Window,
 };
 
 use crate::{
-    gpui_invite::INVITE_WIDTH,
-    gpui_invite_fields::Choose,
-    gpui_invite_parts::{alert_failure, sheet_failure},
+    gpui_invite::INVITE_WIDTH, gpui_invite_fields::Choose, gpui_invite_parts::sheet_failure,
     GpuiInviteFields, GpuiInviteParts, InviteAccessFields, InviteChoice,
 };
 
@@ -140,6 +142,9 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
         let handle = window.window_handle();
         cx.spawn(async move |sheet, cx| {
             let answer = command.run(call).await;
+            if let Err(error) = &answer {
+                error_failed_call("Create an invite", error);
+            }
             cx.update(|cx| {
                 let shown = sheet.upgrade().filter(|sheet| {
                     sheet.read(cx).presented.as_ref().is_some_and(|sheet| sheet.is_open(cx))
@@ -159,7 +164,8 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
                 let reword = |strings: &bae_gpui_bae_kit::strings::Strings, line: &str| {
                     text!(strings, Localizable, "Could not invite: %@", line).into_owned()
                 };
-                alert_failure(&ui, &strings, handle.window_id(), &error, None, reword, cx);
+                let window = handle.window_id();
+                show_reworded_error(&ui, &strings, window, &error, None, reword, cx);
             });
             drop(command);
         })
@@ -274,7 +280,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> Render for GpuiSettingsInvite
         let error = error.and_then(|error| error.display_error(self.parts.strings.read(cx)));
         let failure = error.map(|error| {
             let (stack, strings) = (&self.parts.stack, &self.parts.strings);
-            sheet_failure(&error, &self.details, stack, theme, strings, cx)
+            sheet_failure("invite-failure", &error, &self.details, stack, theme, strings, cx)
         });
         self.parts.strings.clone().update(cx, |strings, cx| {
             let choose: Choose = Rc::new(move |choice, _, cx| {

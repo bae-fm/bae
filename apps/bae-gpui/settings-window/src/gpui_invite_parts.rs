@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::DisplayError,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeError, BridgeInvite, BugReporter,
@@ -10,7 +10,7 @@ use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown, SyncSta
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::{FailureNotice, NoticeLook, Presentations};
 use bae_gpui_services::ui_store::UiStore;
-use gpui::{AnyElement, App, Entity, FocusHandle, WeakEntity, WindowId};
+use gpui::{AnyElement, App, Entity, FocusHandle, WeakEntity};
 
 /// What the invitation sheets take from the window that opens them.
 pub struct GpuiInviteParts<S, R: MembershipReads> {
@@ -78,6 +78,7 @@ pub(crate) type ShownInvite = Option<Shown<String, Option<BridgeInvite>>>;
 
 /// A failure as a sheet states it: quietly, with *Details* for its causes.
 pub(crate) fn sheet_failure(
+    id: &'static str,
     error: &DisplayError,
     details_focus: &FocusHandle,
     stack: &WeakEntity<Presentations>,
@@ -86,7 +87,7 @@ pub(crate) fn sheet_failure(
     cx: &App,
 ) -> AnyElement {
     FailureNotice {
-        id: "invite-failure",
+        id,
         title: None,
         error,
         look: NoticeLook::Quiet(Default::default()),
@@ -94,21 +95,4 @@ pub(crate) fn sheet_failure(
         details_focus: details_focus.clone(),
     }
     .element(stack.clone(), strings, theme, cx)
-}
-
-/// Shows in the app's alert a call that failed once its sheet was gone, under
-/// `title`, its line worded by `reword`. A cancelled call shows nothing.
-pub(crate) fn alert_failure(
-    ui: &Entity<UiStore>,
-    strings: &Entity<Strings>,
-    window: WindowId,
-    error: &BridgeError,
-    title: Option<String>,
-    reword: impl FnOnce(&Strings, &str) -> String,
-    cx: &mut App,
-) {
-    let strings = strings.read(cx);
-    let Some(error) = error.display_error(strings) else { return };
-    let error = error.rewording(|line| reword(strings, line));
-    ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
 }

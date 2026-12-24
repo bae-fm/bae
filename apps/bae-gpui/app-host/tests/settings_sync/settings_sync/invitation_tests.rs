@@ -5,8 +5,9 @@ use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeInvite, BridgeInviteProgress,
-    BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgeStorageFailure,
-    BridgeStorageLocation, BridgeSyncStatusWord, RecordingBugReporter,
+    BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgePendingReason,
+    BridgePendingWait, BridgeStorageFailure, BridgeStorageLocation, BridgeSyncStatusWord,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     InviteStorage, LibrarySessionHandle, MembershipStore, PreparedLibrary, SyncStatusStore,
@@ -641,6 +642,45 @@ async fn a_failed_read_shows_in_the_sheet(_cx: &mut TestAppContext) {
     assert!(sheets.shows(&refusal_line()));
     assert!(!sheets.shows("Cancel invite"));
     sheets.press("invite-done", 0);
+    sheets.finish();
+}
+
+#[gpui::test]
+async fn a_held_invitation_keeps_its_cause_behind_details(_cx: &mut TestAppContext) {
+    let mut sheets = Sheets::show().await;
+    let cause = "the fixture's storage refused the request";
+    let reason = BridgePendingReason {
+        key: "core.pending.reason.storage".into(),
+        detail: Some(cause.into()),
+        causes: Vec::new(),
+    };
+    sheets.open_row(BridgeInvite { held: Some(BridgePendingWait { reason }), ..granting() });
+    assert!(sheets.shows("Cloud request failed"));
+    assert!(!sheets.shows(cause));
+
+    sheets.press("invite-held-details", 1);
+
+    assert!(sheets.words().join(" ").contains(cause));
+    sheets.finish();
+}
+
+#[gpui::test]
+async fn a_failed_call_shows_beside_a_failed_read(_cx: &mut TestAppContext) {
+    let mut sheets = Sheets::show().await;
+    sheets.open_row(waiting());
+    sheets.refuse_writes();
+    sheets.press("invite-cancel-invite", 0);
+    sheets.app.host.line.hold("cancel_invite");
+    sheets.window.click("alert-answer-0");
+    sheets.app.cx.run_until_parked();
+    sheets.members.fail_invite_reads(INVITE, refusal());
+    sheets.app.cx.run_until_parked();
+    sheets.app.host.line.release("cancel_invite");
+    sheets.app.settle().unwrap();
+
+    let line = refusal_line();
+    assert_eq!(sheets.words().iter().filter(|words| **words == line).count(), 2);
+    assert_eq!(sheets.alerted(), None);
     sheets.finish();
 }
 

@@ -6195,7 +6195,8 @@ the creation running: the invite then waits in People with no sheet opened for i
 creation that fails shows why in an alert. When sync can't share it, or
 the library refuses the invite (Ana is no longer an admin, say), the invite
 says why in its row and where its code would be, and **Cancel invite** ends
-it. A grant the provider refuses for good, for a reason only a person can
+it. On Windows and Linux, where its code would be, **Details** opens the error
+behind the reason. A grant the provider refuses for good, for a reason only a person can
 fix (Dropbox has no account for the address, the inviter's email is
 unverified, their team doesn't share outside the team, their plan has no
 sharing, or the folder holds as many people as the plan allows), ends the

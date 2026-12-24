@@ -136,6 +136,11 @@ impl<K: PartialEq + Debug + Clone, V: Clone + PartialEq + Send + 'static> ReadFi
         self.readers.owe(&key, value);
     }
 
+    fn fail(&mut self, key: K, error: BridgeError) {
+        self.fixtures.set(key.clone(), vec![Err(error.clone())]);
+        self.readers.fail(&key, error);
+    }
+
     fn update(&mut self, apply: impl Fn(&K, &mut V)) {
         for (key, values) in self.fixtures.entries_mut() {
             if let Some(Ok(value)) = values.last_mut() {
@@ -258,10 +263,11 @@ impl FakeMemberSettings {
         Ok(())
     }
 
-    /// Each read of the invite that starts from here on fails with `error`.
+    /// Fail the invite's reads with `error`: each live one, and each that starts
+    /// from here on.
     pub fn fail_invite_reads(&self, id: &str, error: BridgeError) {
         let mut state = self.invitations.lock().unwrap();
-        state.invite.fixtures.set(id.to_owned(), vec![Err(error)]);
+        state.invite.fail(id.to_owned(), error);
     }
 
     pub fn publish_waiting_request(&self, mut closed: Vec<String>, invite: Option<BridgeInvite>) {

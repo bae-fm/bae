@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::MemberAccessWords,
+    bridge_words::{DisplayError, MemberAccessWords},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -9,8 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton,
-    GpuiErrorLine, WindowAction,
+    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressTrack, GpuiScanCode, ProgressFill, SelectableText,
@@ -59,6 +58,8 @@ pub(crate) struct GpuiInvite<'a> {
     pub invite: &'a BridgeInvite,
     /// Whether the sync state says this computer can't reach its storage.
     pub offline: bool,
+    /// Why coven holds the invite's work, when it does.
+    pub held: Option<AnyElement>,
     pub failure: Option<AnyElement>,
     pub share: Option<ShareCode>,
     /// Takes a code that no QR symbol holds.
@@ -74,8 +75,8 @@ impl GpuiInvite<'_> {
         cx: &mut App,
     ) -> AnyElement {
         let body = match &self.invite.shown {
-            BridgeInviteShown::Granting => match &self.invite.held {
-                Some(held) => Some(held_reason(held, theme, strings, cx)),
+            BridgeInviteShown::Granting => match self.held.take() {
+                Some(held) => Some(held),
                 None if !self.offline => Some(self.sharing(theme, strings, window, cx)),
                 None => None,
             },
@@ -172,36 +173,12 @@ impl GpuiInvite<'_> {
     }
 }
 
-/// Why coven holds the invite's work: a refused check or a failed grant, which
-/// cancelling the invite ends.
-fn held_reason(
-    held: &BridgePendingWait,
-    theme: GpuiTheme,
-    strings: &Strings,
-    cx: &App,
-) -> AnyElement {
+/// Why coven holds the invite's work, a refused check or a failed grant, which
+/// cancelling the invite ends. *Details* has the error behind it.
+pub(crate) fn held_failure(held: &BridgePendingWait, strings: &Strings) -> DisplayError {
     let key = held.reason.key.clone();
-    let reason = strings.message(&BridgeMessage { key, args: Vec::new() });
-    let detail = held.reason.detail.as_ref().map(|detail| {
-        GpuiThemeTextStyle::MONO
-            .styled_div(true)
-            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(SelectableText {
-                id: "invite-held-detail".into(),
-                text: detail.clone().into(),
-                cut: None,
-                single_line: false,
-                theme,
-            })
-    });
-    div()
-        .w_full()
-        .flex()
-        .flex_col()
-        .gap(ThemeSpace::RELATED)
-        .child(GpuiErrorLine::element("invite-held", reason, theme, cx))
-        .children(detail)
-        .into_any_element()
+    let line = strings.message(&BridgeMessage { key, args: Vec::new() });
+    DisplayError { detail: held.reason.detail.clone(), ..DisplayError::new(line.to_string()) }
 }
 
 /// *Done*, which closes the invite's sheet.
