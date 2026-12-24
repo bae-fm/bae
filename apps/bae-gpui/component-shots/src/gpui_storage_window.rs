@@ -53,7 +53,7 @@ impl Render for OwnFrame {
 /// What a person does in the window before the picture of `scene`.
 fn steps(scene: &str) -> &'static [WindowStep] {
     match scene.strip_prefix("gpui.component.storage-window.") {
-        Some("inspector-open") => &[WindowStep::DoublePress("Field Recordings")],
+        Some("inspector-open") => &[WindowStep::DoublePress("Glass Harbor")],
         Some("filtered") => &[
             WindowStep::Click("Cloud"),
             WindowStep::Click("Filter"),

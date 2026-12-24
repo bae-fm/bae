@@ -462,7 +462,7 @@ impl StorageBoard {
 
     /// The component previews' three releases, whose footer shows no rate.
     pub fn preview() -> Self {
-        let resting = inspector(Vec::new(), files(&FIELD_RECORDINGS, |_| FileAt::Rest));
+        let resting = inspector(Vec::new(), files(&GLASS_HARBOR, |_| FileAt::Rest));
         let mut board = Self::of(&[RELEASES[1], RELEASES[3], RELEASES[4]]).inspecting(resting);
         board.queues = false;
         board
