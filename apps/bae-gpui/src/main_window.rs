@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    window_frame::{self, UsableDisplay},
+    window_frame::{self, Display},
     LibraryBootstrapHost, RootView, WindowPlacementError,
 };
 
@@ -83,8 +83,9 @@ impl MainWindowLimits {
 
 /// The size a library opens at on a display, or without one, as on a Wayland desktop that
 /// names none.
-fn opening_size(display: Option<UsableDisplay>) -> Size<Pixels> {
-    display.map_or(MainWindow::DEFAULT_SIZE, |display| MainWindow::size_fitting(display.area.size))
+fn opening_size(display: Option<&Display>) -> Size<Pixels> {
+    display
+        .map_or(MainWindow::DEFAULT_SIZE, |display| MainWindow::size_fitting(display.usable.size))
 }
 
 /// Gives `window`, which shows a setup screen as a library opens, the library's limits and
@@ -94,7 +95,7 @@ pub(crate) fn open_library_size(window: &mut Window, cx: &App) -> Result<(), Win
     match window_frame::usable_display(Some(window), cx) {
         Ok(display) => {
             window.set_size_limits(MainWindow::MIN_SIZE, None);
-            window.resize(opening_size(display));
+            window.resize(opening_size(display.as_ref()));
             Ok(())
         }
         Err(error) => {
@@ -113,10 +114,10 @@ fn options(cx: &App) -> (WindowOptions, Option<WindowPlacementError>) {
         Ok(display) => (display, None),
         Err(error) => (None, Some(error)),
     };
-    let size = opening_size(display);
-    let origin = display.map_or_else(Point::default, |display| {
-        let centre = display.area.center();
-        point(centre.x - size.width / 2., centre.y - size.height / 2.).max(&display.area.origin)
+    let size = opening_size(display.as_ref());
+    let origin = display.as_ref().map_or_else(Point::default, |display| {
+        let centre = display.usable.center();
+        point(centre.x - size.width / 2., centre.y - size.height / 2.).max(&display.usable.origin)
     });
     options.window_bounds = Some(WindowBounds::Windowed(bounds(origin, size)));
     options.display_id = display.and_then(|display| display.gpui_id);

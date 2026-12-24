@@ -28,13 +28,14 @@ use std::{
 
 use bae_gpui_bae_kit::{strings::Strings, text};
 use gpui::{
-    App, AppContext, Bounds, Context, DisplayId, Entity, Pixels, SharedString, Size, Subscription,
-    Task, Window, WindowBounds,
+    App, AppContext, Context, Entity, Pixels, SharedString, Size, Subscription, Task, Window,
+    WindowBounds,
 };
 
 use crate::window_titles::set_window_title;
 
 use placement::valid_size;
+pub(super) use placement::Display;
 use preferences::FramePreferences;
 
 const SETTLE: Duration = Duration::from_millis(300);
@@ -202,25 +203,16 @@ impl WindowFrameAutosave {
     }
 }
 
-/// Where a display has room for a window.
-#[derive(Clone, Copy)]
-pub(super) struct UsableDisplay {
-    pub(super) area: Bounds<Pixels>,
-    /// GPUI's id of the display, where GPUI has one for it.
-    pub(super) gpui_id: Option<DisplayId>,
-}
-
 /// The display that shows `window`, or else the primary display. None when the desktop names no
 /// display.
 pub(super) fn usable_display(
     window: Option<&Window>,
     cx: &App,
-) -> Result<Option<UsableDisplay>, WindowPlacementError> {
+) -> Result<Option<Display>, WindowPlacementError> {
     let displays = platform::displays(cx, window)?;
     let shown =
         window.and_then(|window| platform::find_display(cx, &displays, window, window.bounds()));
-    Ok(placement::Display::preferred_or_primary(&displays, shown)
-        .map(|display| UsableDisplay { area: display.usable, gpui_id: display.gpui_id }))
+    Ok(Display::preferred_or_primary(&displays, shown).cloned())
 }
 
 pub(super) fn toggle_maximize(window: &Window) {

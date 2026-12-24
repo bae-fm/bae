@@ -46,11 +46,14 @@ impl SavedFrame {
 }
 
 #[derive(Clone)]
-pub(super) struct Display {
+pub(crate) struct Display {
     pub(super) key: Option<String>,
+    /// The whole display.
     pub(super) area: Bounds<Pixels>,
-    pub(super) usable: Bounds<Pixels>,
-    pub(super) gpui_id: Option<DisplayId>,
+    /// The part of the display that has room for a window.
+    pub(crate) usable: Bounds<Pixels>,
+    /// GPUI's id of the display, where GPUI has one for it.
+    pub(crate) gpui_id: Option<DisplayId>,
     pub(super) primary: bool,
 }
 
