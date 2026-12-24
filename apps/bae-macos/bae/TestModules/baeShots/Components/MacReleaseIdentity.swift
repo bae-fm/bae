@@ -114,11 +114,6 @@ extension ShotScene {
 
     /// The scan's reading of the folder's audio, which the audio line shows.
     private static func folderAudio() -> BridgeSourceAudioSummary? {
-        draftSummary().sourceAudio
-    }
-
-    /// What the draft card knows of the folder: its audio.
-    private static func draftSummary() -> ImportReleaseSummary {
         let edit = lowTideEdit()
         let files = PreviewData.boardFolderFiles(
             tracks: [PreviewData.northboundTracks[0]],
@@ -140,7 +135,7 @@ extension ShotScene {
         guard let summary = candidate.draft.summary else {
             preconditionFailure("the pane candidate holds a draft")
         }
-        return ImportReleaseSummary(summary: summary)
+        return summary.sourceAudio
     }
 
     private static func coverWell(_ cover: Bool, canEdit: Bool = true) throws
