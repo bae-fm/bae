@@ -21,6 +21,29 @@ impl BridgeJoinRequest {
         Self { request, name }
     }
 }
+#[cfg(feature = "test-utils")]
+impl BridgeJoinRequest {
+    /// A request that no device sent, for a test to decide: it answers the
+    /// invite with the id `invite` from someone who typed `name` on
+    /// `device_name`, whose device shows `confirmation`.
+    pub fn fixture(invite: &str, name: &str, device_name: &str, confirmation: u32) -> Self {
+        let id = uuid::Uuid::parse_str(invite).expect("an invite's id is a UUID");
+        let keys = coven::MemberKeys::generate().expect("the system makes a key pair");
+        Self::new(
+            coven::JoinRequest {
+                invite: coven::InviteId(id),
+                member: coven::MemberId(id),
+                keys: keys.public_keys(),
+                device_name: device_name.into(),
+                joiner: coven::Joiner::MemberKeys,
+                provider_account_email: None,
+                confirmation: coven::ConfirmationNumber(confirmation),
+                record: Vec::new(),
+            },
+            name.into(),
+        )
+    }
+}
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeJoinRequestInfo {
     pub invite: String,

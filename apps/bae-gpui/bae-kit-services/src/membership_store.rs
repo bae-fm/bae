@@ -143,6 +143,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.invite.shown()
     }
 
+    /// Why the open invite couldn't be read, until its read answers again: `invite` keeps what
+    /// it last answered beside it.
+    pub fn invite_error(&self) -> &Entity<Option<Shown<String, BridgeError>>> {
+        self.invite.error()
+    }
+
     pub fn error(&self) -> &Entity<Option<BridgeError>> {
         &self.error
     }

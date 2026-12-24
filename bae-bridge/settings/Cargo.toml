@@ -27,6 +27,8 @@ coven = { workspace = true }
 # The ids of the invites a read leaves out, bound as one JSON list.
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+# The ids of a test's join request.
+uuid = { workspace = true, optional = true }
 uniffi = { workspace = true, features = ["tokio"] }
 tokio = { workspace = true, features = ["full"] }
 
@@ -51,8 +53,10 @@ rusqlite = { workspace = true }
 uuid = { workspace = true }
 
 [features]
-# What the tests of an app written in Rust make that core alone makes otherwise.
-test-utils = []
+# What the tests of an app written in Rust make that core alone makes otherwise:
+# a request to add a device and a request to join, neither of which a device
+# sent.
+test-utils = ["dep:uuid"]
 
 [lints]
 workspace = true

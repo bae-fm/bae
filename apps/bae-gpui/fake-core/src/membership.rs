@@ -246,6 +246,24 @@ impl FakeMemberSettings {
         Ok(())
     }
 
+    /// The invite leaves, as core's does once it expires, is declined or is
+    /// cancelled: its read answers none and its row goes.
+    pub fn end_invite(&self, id: &str) -> Result<(), BridgeError> {
+        let mut state = self.invitations.lock().unwrap();
+        let mut entries = state.entries()?;
+        entries.retain(|row| !matches!(row, BridgeInviteEntry::Open { invite } if invite.id == id));
+        state.invite.publish(id.to_owned(), None);
+        state.waiting.update(|_, invite| clear_invite(invite, id));
+        state.publish(entries);
+        Ok(())
+    }
+
+    /// Each read of the invite that starts from here on fails with `error`.
+    pub fn fail_invite_reads(&self, id: &str, error: BridgeError) {
+        let mut state = self.invitations.lock().unwrap();
+        state.invite.fixtures.set(id.to_owned(), vec![Err(error)]);
+    }
+
     pub fn publish_waiting_request(&self, mut closed: Vec<String>, invite: Option<BridgeInvite>) {
         closed.sort_unstable();
         self.invitations.lock().unwrap().waiting.publish(closed, invite);
@@ -449,15 +467,7 @@ impl FakeMemberSettings {
         self.line
             .write("cancel_invite", &id, || {
                 self.replies.lock().unwrap().write.clone()?;
-                let mut state = self.invitations.lock().unwrap();
-                let mut entries = state.entries()?;
-                entries.retain(
-                    |row| !matches!(row, BridgeInviteEntry::Open { invite } if invite.id == id),
-                );
-                state.invite.publish(id.clone(), None);
-                state.waiting.update(|_, invite| clear_invite(invite, &id));
-                state.publish(entries);
-                Ok(())
+                self.end_invite(&id)
             })
             .await
     }

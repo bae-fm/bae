@@ -272,6 +272,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -290,6 +291,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_linux": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -308,6 +310,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -344,6 +347,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -362,6 +366,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//bazel/config:windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -452,6 +457,7 @@ rust_library(
             "@crates_motion//:thiserror-2.0.21",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -470,6 +476,7 @@ rust_library(
             "@crates_motion//:thiserror-2.0.21",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:uniffi-0.32.2",
+            "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
             "//bae-bridge/shared:bae-bridge-shared",
@@ -708,6 +715,7 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
             "@crates//:uniffi-0.32.2",
+            "@crates//:uuid-1.28.0",
         ],
         "//conditions:default": [],
     }) + [

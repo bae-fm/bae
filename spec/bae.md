@@ -6189,9 +6189,9 @@ own key to the S3 storage to join. With **Use my key instead**, Dan uses the key
 this device connects with, and the form says that to remove him later Ana makes a new
 key for herself and enters it on each of her devices; **Use their own key
 instead** goes back. A library on iCloud or OneDrive asks for his Apple Account
-or Microsoft account email in the same way. On the Mac and iOS, Cancel is off
-while the invite is created. Closing the sheet another way leaves the creation
-running: the invite then waits in People with no sheet opened for it, and a
+or Microsoft account email in the same way. On the Mac, Windows, Linux and iOS,
+Cancel is off while the invite is created. Closing the sheet another way leaves
+the creation running: the invite then waits in People with no sheet opened for it, and a
 creation that fails shows why in an alert. When sync can't share it, or
 the library refuses the invite (Ana is no longer an admin, say), the invite
 says why in its row and where its code would be, and **Cancel invite** ends
@@ -6224,8 +6224,10 @@ from the end of its last check, and when it doesn't, on coven's doubling waits
 screen shows the library's name and the state. It offers **Cancel**
 while the person can cancel. When
 his request arrives, Ana's laptop shows a dialog titled "Dan wants to join", with the name Dan typed, says "Approve them if their screen shows this code:", and shows
-the same number and offers **Approve** and **Decline**. On a Mac the sheet also
-has **Close**, and on Android back or a tap outside does the same: it puts the
+the same number and offers **Approve** and **Decline**. On Windows and Linux
+the dialog says "Approve if the codes match.", and it is the invite's own sheet,
+which shows the request in place of the code. On a Mac, Windows and Linux the
+sheet also has **Close**, and on Android back or a tap outside does the same: it puts the
 request away undecided, and the invite's row opens it again. On iOS the
 request is an alert with **Decline** and **Approve** and no other way to close
 it, so it stays until Ana decides. Ana compares it with
@@ -6272,9 +6274,12 @@ the address; once the library is shared it shows the code to scan or enter on
 Dan's device, with **Copy code** and, except on Linux, **Share**.
 The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
-invite** comes under the code). On the Mac, closing the sheet leaves a cancel of
-the invite running, and one that fails after the sheet closed shows why in an
-alert. While the screen shows, this device syncs every 5 seconds instead of
+invite** comes under the code). On the Mac, Windows and Linux, closing the sheet
+leaves a cancel of the invite running, and one that fails after the sheet closed
+shows why in an alert. On Windows and Linux, an approval or a decline runs on
+the same way, its failure in an alert titled *Approval failed* or *Decline
+failed*, and the sheet closes by itself once the invite ends or Dan starts
+joining. While the screen shows, this device syncs every 5 seconds instead of
 every 30, as Add device's sheet does. A row shows coven's
 pending record for its invite when it is a hold: a refused check, a failed
 grant, or a failure to read Dan's request. The invite's own waiting is not

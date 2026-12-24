@@ -121,6 +121,8 @@ mod gpui_inline_field;
 #[cfg(target_os = "linux")]
 mod gpui_invalid_candidate_card;
 #[cfg(target_os = "linux")]
+mod gpui_invite_fields;
+#[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
 mod gpui_kept_pictures;
@@ -542,6 +544,7 @@ mod scenes {
             &super::gpui_restore_code::SCENES,
             &super::gpui_row::SCENES,
             &super::gpui_s3_key_fields::SCENES,
+            &super::gpui_invite_fields::SCENES,
             &super::gpui_scan_code::SCENES,
             &super::gpui_search_section::SCENES,
             &super::gpui_side_pause::SCENES,

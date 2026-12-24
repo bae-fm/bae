@@ -341,9 +341,9 @@ pub use bae_bridge_settings::{
     BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
     BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeDiscogsSaveOutcome,
     BridgeFormerDevice, BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
-    BridgeInviteScreenHold, BridgeInviteShown, BridgeJoinRequest, BridgeMemberRoleChange,
-    BridgeProviderSignOut, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems,
-    BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
+    BridgeInviteProgress, BridgeInviteScreenHold, BridgeInviteShown, BridgeJoinRequest,
+    BridgeMemberRoleChange, BridgeProviderSignOut, BridgeRatedItems, BridgeRatingSystem,
+    BridgeRatingSystems, BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
 };
 
 mod setup_line;

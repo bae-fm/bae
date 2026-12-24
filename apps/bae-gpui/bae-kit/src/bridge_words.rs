@@ -40,8 +40,8 @@ pub use sheets::SheetRefusalWords;
 pub use statements::{Stated, StatedValue};
 pub use status::{
     cloud_provider_name, AdminChangeWords, AirPlayCodeWords, InviteProgress, Label,
-    LastSyncedWords, LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone,
-    StatusWords, StorageAccountWords, SyncWords,
+    LastSyncedWords, LibraryStateWords, MemberAccessWords, MemberRoleWords, ProductName,
+    SharingWords, StatusTone, StatusWords, StorageAccountWords, SyncWords,
 };
 pub use subsonic::SubsonicNotRunningWords;
 pub use transfers::{

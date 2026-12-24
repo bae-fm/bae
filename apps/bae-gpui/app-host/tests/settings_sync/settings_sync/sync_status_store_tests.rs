@@ -98,7 +98,7 @@ impl StoreTest {
     }
 }
 
-fn snapshot(status: BridgeSyncStatusWord) -> BridgeSyncStatusSnapshot {
+pub(super) fn snapshot(status: BridgeSyncStatusWord) -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: BridgeSyncShown {
             status_key: status.key().into(),

@@ -10,7 +10,7 @@ use bae_bridge_playlists::BridgeSharing;
 use bae_bridge_settings::{
     bridge_provider_sign_out_key, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState,
     BridgeDeviceStop, BridgeInvite, BridgeInviteProgress, BridgeInviteShown, BridgeJoinRequest,
-    BridgeMemberRole, BridgeOperationRejection, BridgeProviderSignOut,
+    BridgeMemberAccess, BridgeMemberRole, BridgeOperationRejection, BridgeProviderSignOut,
 };
 use bae_bridge_shared::{
     bridge_cloud_provider_label_key, BridgeCloudProvider, BridgeCountdown, BridgeFolderLabel,
@@ -182,6 +182,37 @@ impl DisplayName for BridgeS3ProfileName {
             Self::CephRgw => "Ceph RGW",
             Self::VersityGw => "Versity Gateway",
         })
+    }
+}
+
+/// What the S3 key behind a person's or an invite's access says; nothing for
+/// an account.
+pub trait MemberAccessWords {
+    /// The key's id as a member or invite shows it.
+    fn key_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
+    /// Below an invite's code: if nobody joins with it, the person deletes its
+    /// key in the provider's console.
+    fn unused_invite_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
+    /// What removing a member or cancelling an invite leaves the person to do:
+    /// delete its key in the provider's console, since bae keeps no record of
+    /// it.
+    fn forget_line(&self, strings: &Strings) -> Option<Cow<'static, str>>;
+}
+
+impl MemberAccessWords for BridgeMemberAccess {
+    fn key_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        let Self::S3AccessKey { access_key_id } = self else { return None };
+        Some(text!(strings, Core, "core.access_key.id", access_key_id.as_str()))
+    }
+
+    fn unused_invite_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        let Self::S3AccessKey { access_key_id } = self else { return None };
+        Some(text!(strings, Core, "core.access_key.unused_invite", access_key_id.as_str()))
+    }
+
+    fn forget_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        let Self::S3AccessKey { access_key_id } = self else { return None };
+        Some(text!(strings, Core, "core.access_key.forget", access_key_id.as_str()))
     }
 }
 

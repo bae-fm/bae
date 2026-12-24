@@ -189,8 +189,8 @@
           h(P.FieldRow, { label: 'Secret access key', labelWidth: lw }, h(P.TextField, { label: 'Secret access key', labelHidden: true, value: 'abcdefghijkl', secret: true, note: INVITE_THEIR_KEY }))) : null,
         mine ? h(P.Note, null, P.inviteOwnKeyNote || INVITE_MINE) : null,
         h(P.Box, null,
-          h(P.FieldRow, { label: 'Role', labelWidth: lw }, h(P.SegmentedControl, { options: 'Member,Admin', selected: 'Member' })),
-          h(P.FieldRow, { label: 'Invite lasts', labelWidth: lw }, h(P.SegmentedControl, { options: '7 days,30 days', selected: '7 days' }))));
+          h(P.FieldRow, { label: 'Role', labelWidth: lw }, h(P.SegmentedControl, { label: P.inviteChoicesNamed ? 'Role' : null, options: 'Member,Admin', selected: 'Member' })),
+          h(P.FieldRow, { label: 'Invite lasts', labelWidth: lw }, h(P.SegmentedControl, { label: P.inviteChoicesNamed ? 'Invite lasts' : null, options: '7 days,30 days', selected: '7 days' }))));
     }
 
     // How the library syncs, in Settings: the status, in its tone, with what caused it (`cause`) and, while a wait counts down, the countdown under it (`countdown`), a button that fixes it (`fix`), then when this device last synced (`lastSynced`). With no cause and no fix, the status is a plain row; with either, its explanation sits under it in the same piece of the box.

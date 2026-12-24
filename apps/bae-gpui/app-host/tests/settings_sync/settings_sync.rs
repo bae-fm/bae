@@ -3,6 +3,7 @@ mod add_device_pairing_tests;
 mod cloud_home_tests;
 mod countdown_tests;
 mod invitation_reads_tests;
+mod invitation_tests;
 mod membership_store_tests;
 mod oauth_linking_tests;
 mod rating_systems_store_tests;
