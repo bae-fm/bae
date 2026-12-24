@@ -212,11 +212,7 @@ impl FakePersonalSettings {
             pairing: Arc::new(FakeAddDevice::new(line.clone(), library.pairing.clone())),
             restore: Arc::new(FakeRestoreCode::new(
                 line.clone(),
-                Ok(BridgeRestoreCodeShare {
-                    code: "SETU-PCOD-E001".into(),
-                    masked_groups: vec!["SETU".into(), "••••".into(), "E001".into()],
-                    qr_text: "SETU-PCOD-E001".into(),
-                }),
+                Ok(library.restore_code.lock().unwrap().clone()),
             )),
             line,
         }

@@ -1,5 +1,7 @@
 //! The Sync page that *Sync* opens in the Settings window's Library pane.
 
+use std::time::Duration;
+
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::BridgeAccessKeyOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, RecordedCall};
@@ -196,6 +198,7 @@ async fn a_refused_key_keeps_its_fields(_cx: &mut TestAppContext) {
     let field = page.window.read_aria().into_iter().find(|aria| aria["label"] == "Access key ID");
     assert_eq!(field.expect("the sheet keeps its field")["value"], "AKIAFAKEKEY");
     assert!(page.says("Check the access key ID and secret access key."));
+    assert_eq!(page.window.focused_aria()["label"], "Secret access key");
     page.finish();
 }
 
@@ -209,5 +212,38 @@ async fn a_code_asked_for_before_the_person_left_shows_no_view_later(_cx: &mut T
     page.answer(budgets::sync_page_late_restore_code(), "generate_restore_code");
 
     assert!(!page.says("Show"));
+    page.finish();
+}
+
+#[gpui::test]
+async fn a_second_of_the_countdown_renders_one_leaf(_cx: &mut TestAppContext) {
+    let mut page = Page::library(fixture::pending()).await;
+    // A page with a running countdown never settles, so the test hands on each answer and
+    // draws each frame itself.
+    page.window.click("library-sync");
+    page.app.cx.run_until_parked();
+    while page.app.host.line.hand_on_next() {
+        page.app.cx.run_until_parked();
+    }
+    loop {
+        page.window.visual.update(|window, cx| {
+            window.simulate_next_frame(cx);
+        });
+        page.app.cx.run_until_parked();
+        if page.app.take_work().values().all(|window| window.draws == 0) {
+            break;
+        }
+    }
+    assert!(page.says("Resuming in 42 seconds."));
+    page.app.take_work();
+
+    page.app.cx.executor().advance_clock(Duration::from_secs(1));
+    page.app.cx.run_until_parked();
+    let second = page.app.take_work();
+
+    budgets::sync_page_countdown_second().check(&second).unwrap_or_else(|error| panic!("{error}"));
+    let restored: Vec<_> = second.values().flat_map(|window| window.renders.keys()).collect();
+    assert!(restored.iter().any(|view| view.ends_with("SyncCountdown")), "{restored:?}");
+    assert!(page.says("Resuming in 41 seconds."));
     page.finish();
 }

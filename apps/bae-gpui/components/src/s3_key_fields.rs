@@ -22,8 +22,8 @@ impl GpuiS3KeyFields {
     /// The width of the column that names each field.
     pub const LABEL_WIDTH: Pixels = px(120.);
 
-    /// The fields as they show on a sheet of their own, holding what was typed before. The field
-    /// the person types in next takes the focus: the ID while it is empty, else the secret.
+    /// The fields as they show on a sheet of their own, holding what was typed before, with the
+    /// focus where [`Self::focus_next`] puts it.
     pub fn new(
         access_key: String,
         secret_key: String,
@@ -32,11 +32,17 @@ impl GpuiS3KeyFields {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let id_is_empty = access_key.is_empty();
         let fields = Self::unfocused(access_key, secret_key, strings, theme, window, cx);
-        let first = if id_is_empty { &fields.access_key } else { &fields.secret_key };
-        first.focus_handle(cx).focus(window, cx);
+        fields.focus_next(window, cx);
         fields
+    }
+
+    /// Gives the focus to the field the person types in next: the ID while it is empty, else the
+    /// secret.
+    pub fn focus_next(&self, window: &mut Window, cx: &mut App) {
+        let id_is_empty = self.access_key.read(cx).text().is_empty();
+        let next = if id_is_empty { &self.access_key } else { &self.secret_key };
+        next.focus_handle(cx).focus(window, cx);
     }
 
     /// The fields for a form that has others before them, which takes no focus.

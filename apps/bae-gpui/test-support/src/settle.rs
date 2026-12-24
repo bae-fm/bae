@@ -15,6 +15,16 @@ pub struct HeldCommand<'a> {
     pub work: &'a str,
 }
 
+/// What a settle waits for.
+#[derive(Clone, Copy)]
+enum Until<'a> {
+    /// A test's settle, which runs a countdown to its end.
+    CountdownsEnd,
+    /// A shot's picture, taken once the screen has its values, while a countdown still counts and
+    /// with the command `held` running where there is one.
+    Shown(Option<&'a HeldCommand<'a>>),
+}
+
 pub struct Settling {
     pending: TestWork,
     line: OwedAnswers,
@@ -40,7 +50,7 @@ impl Settling {
         frame_interval: Duration,
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
-        self.pump(&cx.executor(), frame_interval, None, |frame| {
+        self.pump(&cx.executor(), frame_interval, Until::CountdownsEnd, |frame| {
             cx.update(|cx| self.app_step(cx, &unanswered, frame))
         })
     }
@@ -53,7 +63,7 @@ impl Settling {
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
         let executor = cx.background_executor().clone();
-        self.pump(&executor, FRAME, held, |frame| {
+        self.pump(&executor, FRAME, Until::Shown(held), |frame| {
             cx.update(|cx| {
                 flush_effects(cx);
                 self.app_step(cx, &unanswered, frame)
@@ -72,7 +82,7 @@ impl Settling {
         &self,
         executor: &BackgroundExecutor,
         frame_interval: Duration,
-        held: Option<&HeldCommand<'_>>,
+        until: Until<'_>,
         mut app: impl FnMut(bool) -> usize,
     ) -> Result<(), String> {
         let started = executor.now();
@@ -92,7 +102,9 @@ impl Settling {
                 .iter()
                 .filter_map(|(_, work)| match work {
                     Work::Frame(_) => Some(frame_interval),
-                    Work::Timer(end) => Some(end.saturating_duration_since(now)),
+                    Work::Timer(end) | Work::Countdown(end) => {
+                        Some(end.saturating_duration_since(now))
+                    }
                     _ => None,
                 })
                 .min();
@@ -106,11 +118,11 @@ impl Settling {
 
             match self.line.settle_step(false, unanswered + pictures)? {
                 SettleStep::Delivered => continue,
-                SettleStep::Settled if self.work_is_quiet(&pending, held) => {
+                SettleStep::Settled if self.work_is_quiet(&pending, until) => {
                     // Test mode flushes its dirty windows at the end of App::update.
                     if !executor.tick()
                         && app(false) == 0
-                        && self.work_is_quiet(&self.pending.pending(), held)
+                        && self.work_is_quiet(&self.pending.pending(), until)
                         && self.line.settle_step(false, 0)? == SettleStep::Settled
                     {
                         return Ok(());
@@ -146,9 +158,16 @@ impl Settling {
         }
     }
 
-    fn work_is_quiet(&self, pending: &[(String, Work)], held: Option<&HeldCommand<'_>>) -> bool {
-        let Some(held) = held else { return pending.is_empty() };
-        matches!(pending, [(name, Work::Command)] if name == held.work)
+    fn work_is_quiet(&self, pending: &[(String, Work)], until: Until<'_>) -> bool {
+        let (held, waited): (_, Vec<_>) = match until {
+            Until::CountdownsEnd => (None, pending.iter().collect()),
+            Until::Shown(held) => {
+                let waited = pending.iter();
+                (held, waited.filter(|(_, work)| !matches!(work, Work::Countdown(_))).collect())
+            }
+        };
+        let Some(held) = held else { return waited.is_empty() };
+        matches!(waited.as_slice(), [(name, Work::Command)] if name == held.work)
             && self.line.is_held(held.call)
             && matches!(self.line.snapshot().pending_calls.as_slice(), [call] if call.name == held.call)
     }

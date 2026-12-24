@@ -66,6 +66,8 @@ pub struct GpuiRow {
     pub strong: bool,
     /// Joins the row to the setting above it.
     pub nested: bool,
+    /// The row's explanation sits under it in the box, closer than another setting would.
+    pub explained: bool,
     pub enabled: bool,
     pub selected: bool,
     pub press: Option<RowPress>,
@@ -124,6 +126,7 @@ impl GpuiRow {
             controls: Vec::new(),
             strong: false,
             nested: false,
+            explained: false,
             enabled: true,
             selected: false,
             press: None,
@@ -290,11 +293,13 @@ impl GpuiRow {
             .flex()
             .items_center()
             .px(ThemeSpace::GROUP)
-            .pb(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .map(|row| rounded(row, self.corners))
-            .when(!self.nested, |row| {
-                row.min_h(ROW_HEIGHT).pt(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .pb(match self.explained {
+                true => ThemeSpace::RELATED,
+                false => ThemeSpace::RELATED + ThemeSpace::LINE,
             })
+            .map(|row| rounded(row, self.corners))
+            .when(!self.nested, |row| row.pt(ThemeSpace::RELATED + ThemeSpace::LINE))
+            .when(!self.nested && !self.explained, |row| row.min_h(ROW_HEIGHT))
             .text_color(inks.primary)
             .when(self.selected, |row| row.bg(theme.accent_colors().selection))
             .when(!self.enabled && self.nested, |row| row.opacity(0.45))

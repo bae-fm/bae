@@ -7183,7 +7183,8 @@ storage* where the line names the place the library is kept.
       other devices cannot be saved.* / *Free some space.*
     - bae can't read its saved keys: on the Mac *bae cannot read its keys
       while the keychain is locked.* / *Unlock it to keep syncing.*; on
-      Android *bae could not read its saved keys on this device.* / *Restart
+      Windows and Linux *The system keyring is locked.* / *Unlock it to keep
+      syncing.*; on Android *bae could not read its saved keys on this device.* / *Restart
       bae.*
     - the provider refused a request and retrying won't clear it, told as the
       provider told it: *Dropbox refused bae’s request (Invalid request).* /

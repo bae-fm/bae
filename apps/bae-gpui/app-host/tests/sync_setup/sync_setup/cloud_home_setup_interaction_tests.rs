@@ -341,16 +341,18 @@ async fn done_closes_the_sheet(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_restore_code_that_answers_after_done_changes_no_view(_cx: &mut TestAppContext) {
+async fn a_restore_code_that_answers_after_done_shows_on_the_sync_page(_cx: &mut TestAppContext) {
     let mut setup = Setup::open().await;
     setup.fill_s3();
     setup.app.host.line.hold("generate_restore_code");
     setup.click("s3-set-up");
     setup.click("sync-setup-done");
+    assert!(!setup.says("Show"));
 
-    setup.answer(budgets::cloud_home_setup_late_answer(), "generate_restore_code");
+    setup.answer(budgets::sync_page_restore_code(), "generate_restore_code");
 
     assert!(!setup.sheet_open());
+    assert!(setup.says("Show"));
     setup.finish();
 }
 

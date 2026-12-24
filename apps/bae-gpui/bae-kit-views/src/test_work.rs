@@ -15,6 +15,9 @@ pub enum Work {
     Picture,
     Frame(WindowId),
     Timer(Instant),
+    /// The next second of a countdown on screen, which a test waits for and a shot does not: a
+    /// shot pictures the countdown as it reads when the screen has its values.
+    Countdown(Instant),
 }
 
 #[derive(Clone, Default)]
@@ -50,6 +53,17 @@ impl TestWork {
     ) -> (gpui::Task<()>, Option<PendingWork>) {
         let executor = cx.background_executor();
         let pending = Self::begin(cx, key, Work::Timer(executor.now() + duration));
+        (executor.timer(duration), pending)
+    }
+
+    /// [`Self::timer`] for the next second of a countdown.
+    pub fn countdown(
+        cx: &App,
+        key: &'static str,
+        duration: Duration,
+    ) -> (gpui::Task<()>, Option<PendingWork>) {
+        let executor = cx.background_executor();
+        let pending = Self::begin(cx, key, Work::Countdown(executor.now() + duration));
         (executor.timer(duration), pending)
     }
 

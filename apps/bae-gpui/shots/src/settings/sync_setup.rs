@@ -1,12 +1,16 @@
-//! The cloud home setup sheet over the Library pane, on each screen of each provider's setup.
+//! The cloud home setup sheet on each screen of each provider's setup, over the Library pane,
+//! and from the Sync page to its restore code.
 
+use std::sync::Arc;
+
+use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupStep};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeSetupReport};
-use bae_gpui_fixtures::settings::sync_setup as fixture;
+use bae_gpui_fixtures::settings::{sync_page, sync_setup as fixture};
 use bae_gpui_shots_harness::{BoardSize, CapturedShot, Scene, ShotRenderer};
 
-use super::{window, Draw};
+use super::{system, window, Draw};
 use crate::shot;
 
 /// Opens the sheet on its list of providers.
@@ -284,10 +288,66 @@ fn s3_setup(
     filled_s3(renderer, name, board, host, &[WindowStep::Key("enter")])
 }
 
+/// The Sync page of a library with no cloud home, after `provider`'s setup from its sheet
+/// connected, with the sheet on the restore code, or closed where `done`.
+fn set_up(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+    provider: BridgeCloudProvider,
+    done: bool,
+) -> gpui::Result<CapturedShot> {
+    let mut steps = vec![
+        WindowStep::Click("Library"),
+        WindowStep::Click("Sync"),
+        WindowStep::ClickAndLeave("Set up a cloud home…"),
+    ];
+    steps.extend(choose(provider.clone()));
+    steps.push(CONTINUE);
+    let recorded = match provider {
+        BridgeCloudProvider::Dropbox => Some(sync_page::dropbox_location()),
+        BridgeCloudProvider::OneDrive => Some(sync_page::onedrive_location()),
+        _ => None,
+    };
+    match provider {
+        BridgeCloudProvider::S3 => {
+            steps.extend(FILL_S3);
+            steps.push(WindowStep::ClickAndLeave("Set up"));
+        }
+        BridgeCloudProvider::OneDrive => {
+            // OneDrive lists its root, whose Music folder the boards are in.
+            steps.push(WindowStep::Click("Open folder"));
+            steps.push(WindowStep::ClickAndLeave("Albums"));
+            steps.push(WindowStep::ClickAndLeave("Set up"));
+        }
+        _ => {
+            steps.push(chosen_folder(&provider));
+            steps.push(WindowStep::ClickAndLeave("Set up"));
+        }
+    }
+    let host = Arc::new(fixture::folders());
+    *host.libraries[0].restore_code.lock().unwrap() = sync_page::drawn_restore_code();
+    let core = host.clone();
+    FakeApp::capture_settings_after(renderer, name, board, host, system(), |scene| {
+        steps.iter().try_for_each(|step| scene.step(*step))?;
+        // Core records the account and the folder it connected, and sync then runs.
+        let sync = core.opened_settings().sync();
+        if let Some(location) = recorded {
+            sync.set_connected(location, None);
+        }
+        sync.set_status(sync_page::syncing());
+        scene.settle()?;
+        if done {
+            scene.step(WindowStep::ClickAndLeave("Done"))?;
+        }
+        Ok(())
+    })
+}
+
 use BridgeCloudProvider::{Dropbox, OneDrive};
 use BridgeStorageSetupStep::{CheckingLocation, Connecting, CreatingStore, ReadingAccount};
 
-pub(super) const SCENES: [Scene<Draw>; 38] = [
+pub(super) const SCENES: [Scene<Draw>; 44] = [
     shot("gpui.settings.sync-setup.choose-cloud", choose_cloud),
     shot("gpui.settings.sync-setup.dropbox-choose-home", |r, n, b| choose_home(r, n, b, Dropbox)),
     shot("gpui.settings.sync-setup.dropbox-signing-in", |r, n, b| signing_in(r, n, b, Dropbox)),
@@ -381,5 +441,19 @@ pub(super) const SCENES: [Scene<Draw>; 38] = [
     }),
     shot("gpui.settings.sync-setup.s3-step-4", |renderer, name, board| {
         s3_setup(renderer, name, board, BridgeStorageSetupStep::CreatingStore)
+    }),
+    shot("gpui.settings.sync-setup.dropbox-restore-code", |r, n, b| {
+        set_up(r, n, b, Dropbox, false)
+    }),
+    shot("gpui.settings.sync-setup.onedrive-restore-code", |r, n, b| {
+        set_up(r, n, b, OneDrive, false)
+    }),
+    shot("gpui.settings.sync-setup.s3-restore-code", |r, n, b| {
+        set_up(r, n, b, BridgeCloudProvider::S3, false)
+    }),
+    shot("gpui.settings.sync-setup.dropbox-done", |r, n, b| set_up(r, n, b, Dropbox, true)),
+    shot("gpui.settings.sync-setup.onedrive-done", |r, n, b| set_up(r, n, b, OneDrive, true)),
+    shot("gpui.settings.sync-setup.s3-done", |r, n, b| {
+        set_up(r, n, b, BridgeCloudProvider::S3, true)
     }),
 ];

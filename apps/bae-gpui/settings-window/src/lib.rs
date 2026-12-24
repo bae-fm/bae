@@ -70,7 +70,7 @@ pub use gpui_s3_form::{GpuiS3Form, SetUpS3};
 pub use gpui_settings_invite::GpuiSettingsInvite;
 pub use gpui_settings_invite_code::GpuiSettingsInviteCode;
 pub use gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts};
-pub use gpui_sync_status::GpuiSyncStatus;
+pub use gpui_sync_status::{GpuiSyncStatus, SyncCountdown};
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
 pub use info_tip::GpuiInfoTip;
 pub use library_rename::LibraryRename;

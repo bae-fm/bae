@@ -8,13 +8,13 @@
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   var waiting = { status: 'Waiting to sync', tone: 'warning' };
-  var cause = 'Syncing with Dropbox did not go through.';
+  var cause = 'Dropbox asked bae to slow down.';
   function status(options) { return h(B.GpuiSyncStatus, Object.assign({}, waiting, options)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Status', status()),
     W('No tone', status({ tone: null })),
     W('Cause', status({ cause: cause })),
-    W('Countdown', status({ cause: cause, countdown: 'Retrying in 18 seconds.' })),
+    W('Countdown', status({ cause: cause, countdown: 'Resuming in 42 seconds.' })),
     W('Fix', status({ fix: 'Retry now' })),
     W('Last synced', status({ lastSynced: '3 days ago' })),
     W('Tone success', status({ tone: 'success' }))));

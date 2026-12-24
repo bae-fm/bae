@@ -260,7 +260,8 @@ where
         // Core words no cause and names no fix for a library with no cloud home.
         let not_synced = shown.status == BridgeSyncStatusWord::NotSynced;
         let status = shown.status_line(strings).into_owned().into();
-        let tone = Some(shown.status_tone());
+        // A state that is neither good nor wrong has no color and no dot.
+        let tone = Some(shown.status_tone()).filter(|tone| *tone != StatusTone::Neutral);
         let cause = if not_synced {
             Some(text!(strings, Core, "ui.gpui.sync.set_up_cause"))
         } else {
@@ -352,18 +353,9 @@ where
         let status = status.map(|status| {
             strings_entity.update(cx, |strings, cx| status.element(theme, strings, window, cx))
         });
-        let top = div()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED)
-            .children(undone.then(|| self.undone.clone()))
-            .children(status);
-        let mut sections = vec![GpuiSection {
-            eyebrow: None,
-            title: None,
-            content: top.into_any_element(),
-            footer: None,
-        }];
+        let bare = |content| GpuiSection { eyebrow: None, title: None, content, footer: None };
+        let undone = undone.then(|| self.undone.clone().into_any_element());
+        let mut sections: Vec<_> = [undone, status].into_iter().flatten().map(bare).collect();
         if let Some(location) = location {
             let home = GpuiCloudHome {
                 id: "sync-cloud-home".into(),
@@ -375,12 +367,7 @@ where
             sections.push(
                 strings_entity.update(cx, |strings, cx| home.section(theme, strings, window, cx)),
             );
-            sections.push(GpuiSection {
-                eyebrow: None,
-                title: None,
-                content: self.restore_code.clone().into_any_element(),
-                footer: None,
-            });
+            sections.push(bare(self.restore_code.clone().into_any_element()));
         }
         pane_column("settings-pane-sync", sections, theme, cx)
     }

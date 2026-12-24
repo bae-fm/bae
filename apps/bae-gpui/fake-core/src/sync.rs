@@ -338,7 +338,12 @@ impl FakeSync {
         .await
     }
 
-    fn set_connected(&self, location: BridgeStorageLocation, access: Option<BridgeMemberAccess>) {
+    /// Records the storage the library is connected to, as core does once it has it.
+    pub fn set_connected(
+        &self,
+        location: BridgeStorageLocation,
+        access: Option<BridgeMemberAccess>,
+    ) {
         self.recorded
             .lock()
             .unwrap()

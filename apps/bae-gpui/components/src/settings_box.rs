@@ -26,6 +26,9 @@ pub enum BoxRow {
     Row(Box<GpuiRow>),
     /// What belongs to the row above it, with no separator between them.
     Nested(GpuiNested),
+    /// What explains the row above it, joined to it with no separator and laid out by the
+    /// caller, its padding with it.
+    Explanation(AnyElement),
     Notice(AnyElement),
     /// A notice about the row above it, joined to it with no separator.
     JoinedNotice(AnyElement),
@@ -71,14 +74,14 @@ impl GpuiBox {
         surface(theme).children(self.rows.into_iter().enumerate().flat_map(|(index, row)| {
             let nested = match &row {
                 BoxRow::Row(row) => row.nested,
-                BoxRow::Nested(_) | BoxRow::JoinedNotice(_) => true,
+                BoxRow::Nested(_) | BoxRow::Explanation(_) | BoxRow::JoinedNotice(_) => true,
                 BoxRow::Content(_) | BoxRow::Control(_) | BoxRow::Notice(_) => false,
             };
             let separator =
                 (index > 0 && !nested).then(|| Self::separator(theme, window).into_any_element());
             let row = match row {
                 BoxRow::Content(content) => row_content().child(content).into_any_element(),
-                BoxRow::Control(control) => control,
+                BoxRow::Control(control) | BoxRow::Explanation(control) => control,
                 BoxRow::Row(mut row) => {
                     row.corners = Self::corners(index == 0, index == last);
                     row.element(theme, strings, cx)

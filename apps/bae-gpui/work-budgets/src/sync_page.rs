@@ -2,6 +2,12 @@
 
 use crate::WorkBudget;
 
+/// The next second of the Sync page's countdown.
+pub fn sync_page_countdown_second() -> WorkBudget {
+    WorkBudget::discrete("A second of the Sync page's countdown passes")
+        .allow_draws(1, "GPUI draws the second once")
+}
+
 /// Core answering the Sync page's read of the restore code.
 pub fn sync_page_restore_code() -> WorkBudget {
     WorkBudget::discrete("Core answers the Sync page's restore code")

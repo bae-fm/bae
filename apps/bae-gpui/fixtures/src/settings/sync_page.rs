@@ -3,12 +3,41 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError, BridgeFolderLabel,
-    BridgeMemberAccess, BridgeMessage, BridgeMessageArg, BridgeRecordedStorage,
-    BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
+    BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
+    BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg, BridgeRecordedStorage,
+    BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
     BridgeSyncStatusSnapshot, BridgeSyncStatusWord, BridgeSyncTone, BridgeUndoneStorageSetup,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, with_storage, FakeBridgeHost, FakeLibrary};
+
+/// The restore code that the design system draws.
+pub fn drawn_restore_code() -> BridgeRestoreCodeShare {
+    const CODE: &str = "CVR1-\
+        UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XTPLPFT7V4SEH2KVJ72C\
+        EUVW75EFR6EDT4SYWB5WKH7DNSIPZZ7FK4ZRI3R2WYOJFLJOOA7LQSAJ2XUID5ZZ\
+        ZZG6ZDMEN4KHVDGAJGXBENYJQWX6HH7566TFJGVQ6KBNXJBTFQXKWOVOMPZOM7WB\
+        BR6QMW4WXFOGO6MVN6A6WFHYM6L3VFZ5ZFKKIBJ5J6WJIBAGI3MNB";
+    // The prefix is its own group, and the rest run in fours.
+    let (prefix, rest) = CODE.split_at(5);
+    let mut groups = vec![prefix.trim_end_matches('-').to_owned()];
+    groups
+        .extend(rest.as_bytes().chunks(4).map(|group| String::from_utf8_lossy(group).into_owned()));
+    let last = groups.len() - 1;
+    let masked_groups = groups
+        .iter()
+        .enumerate()
+        .map(
+            |(index, group)| {
+                if index < 2 || index == last {
+                    group.clone()
+                } else {
+                    "••••".to_owned()
+                }
+            },
+        )
+        .collect();
+    BridgeRestoreCodeShare { code: groups.join(" "), masked_groups, qr_text: CODE.into() }
+}
 
 /// "Home music" stored in `location` with `access`, showing `shown`.
 fn stored(
@@ -31,7 +60,7 @@ fn s3_location() -> BridgeStorageLocation {
     BridgeStorageLocation::S3 {
         bucket: "my-bucket".into(),
         region: "us-east-1".into(),
-        endpoint: None,
+        endpoint: Some("https://s3.home.lan".into()),
         profile: None,
     }
 }
@@ -40,7 +69,7 @@ fn s3_key() -> BridgeMemberAccess {
     BridgeMemberAccess::S3AccessKey { access_key_id: "a1b2c3d4e5f6".into() }
 }
 
-fn dropbox_location() -> BridgeStorageLocation {
+pub fn dropbox_location() -> BridgeStorageLocation {
     BridgeStorageLocation::Dropbox {
         location: BridgeDropboxLocation::SharedFolder { namespace_id: "music".into() },
         account_label: Some("name@example.com".into()),
@@ -61,9 +90,8 @@ pub fn dropbox() -> FakeBridgeHost {
     stored(Some(dropbox_location()), None, synced_shown())
 }
 
-/// A library synced to a shared OneDrive folder.
-pub fn onedrive() -> FakeBridgeHost {
-    let location = BridgeStorageLocation::OneDrive {
+pub fn onedrive_location() -> BridgeStorageLocation {
+    BridgeStorageLocation::OneDrive {
         drive_id: "drive".into(),
         folder_id: "albums".into(),
         account_label: Some("name@example.com".into()),
@@ -71,7 +99,12 @@ pub fn onedrive() -> FakeBridgeHost {
             name: "Albums".into(),
             web_url: "https://onedrive.live.com/Albums".into(),
         }),
-    };
+    }
+}
+
+/// A library synced to a shared OneDrive folder.
+pub fn onedrive() -> FakeBridgeHost {
+    let location = onedrive_location();
     stored(Some(location), None, synced_shown())
 }
 
@@ -137,6 +170,16 @@ pub fn not_synced() -> FakeBridgeHost {
     stored(None, None, sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral))
 }
 
+/// What sync says of a library that just got its cloud home.
+pub fn syncing() -> BridgeSyncStatusSnapshot {
+    BridgeSyncStatusSnapshot {
+        shown: sync_shown(BridgeSyncStatusWord::Syncing, BridgeSyncTone::Neutral),
+        setup_running: false,
+        has_cloud_home: true,
+        undone_setup: None,
+    }
+}
+
 /// What sync says once setting up the cloud home of [`not_synced`] was undone.
 pub fn undone_setup() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
@@ -145,7 +188,10 @@ pub fn undone_setup() -> BridgeSyncStatusSnapshot {
         has_cloud_home: false,
         undone_setup: Some(BridgeUndoneStorageSetup {
             operation: 1,
-            error: BridgeError::internal("The bucket could not be written"),
+            error: BridgeError::diagnostic(
+                BridgeErrorCategory::StorageSetupUndone,
+                "the setup was stopped partway",
+            ),
         }),
     }
 }

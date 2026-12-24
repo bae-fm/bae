@@ -296,6 +296,8 @@ pub struct FakeLibrary {
     pub admin_changes: BridgeAdminChanges,
     /// The pairing that Add device starts.
     pub pairing: BridgeAddDevice,
+    /// The restore code that the library makes, which its settings take as it opens.
+    pub restore_code: Mutex<BridgeRestoreCodeShare>,
     /// Fills the open library's storage, which otherwise has no releases.
     pub storage: Option<StockStorage>,
     /// Gives the save formats' fake the answers a test scripts, as the library opens.
@@ -408,6 +410,11 @@ impl FakeLibrary {
                 code: "PAIR-CODE".into(),
                 qr_text: "PAIR-CODE".into(),
             },
+            restore_code: Mutex::new(BridgeRestoreCodeShare {
+                code: "SETU-PCOD-E001".into(),
+                masked_groups: vec!["SETU".into(), "••••".into(), "E001".into()],
+                qr_text: "SETU-PCOD-E001".into(),
+            }),
             storage: None,
             script_saving: None,
             membership: Ok(BridgeMembership {

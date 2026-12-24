@@ -138,12 +138,11 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
         }
         let checking = replacement.is_checking();
         if std::mem::replace(&mut self.checking, checking) != checking {
-            let focus = if checking {
-                self.cancel.clone()
+            if checking {
+                window.focus(&self.cancel, cx);
             } else {
-                self.fields.access_key.focus_handle(cx)
-            };
-            window.focus(&focus, cx);
+                self.fields.focus_next(window, cx);
+            }
         }
         cx.notify();
     }

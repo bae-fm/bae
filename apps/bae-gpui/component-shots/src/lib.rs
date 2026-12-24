@@ -321,6 +321,8 @@ mod gpui_storage_window;
 #[cfg(target_os = "linux")]
 mod gpui_switch;
 #[cfg(target_os = "linux")]
+mod gpui_sync_status;
+#[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
 #[cfg(target_os = "linux")]
 mod gpui_title_bar;
@@ -583,6 +585,7 @@ mod scenes {
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,
             &super::gpui_cloud_home::SCENES,
+            &super::gpui_sync_status::SCENES,
             &super::gpui_folder_picker::SCENES,
             &super::gpui_s3_form::SCENES,
             &super::gpui_thumbnail_strip::SCENES,

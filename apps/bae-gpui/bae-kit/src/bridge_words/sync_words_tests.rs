@@ -66,3 +66,53 @@ fn a_cause_with_no_moment_has_no_countdown() {
     };
     assert!(shown.cause_countdown().is_none());
 }
+
+#[test]
+fn device_causes_are_worded_for_the_computer() {
+    let strings = strings("en-US");
+    let causes = [
+        BridgeSyncCause::DeviceDiskFull,
+        BridgeSyncCause::DeviceKeysUnreadable,
+        BridgeSyncCause::BaeProblemOnDevice,
+        BridgeSyncCause::EnterNewRestoreCode { made_on: None },
+    ];
+    let lines = causes.map(|cause| {
+        let shown =
+            BridgeSyncShown { cause: Some(cause), ..shown(BridgeSyncStatusWord::WaitingToSync) };
+        shown.cause_line(&strings).expect("a cause has a line").into_owned()
+    });
+
+    assert_eq!(
+        lines,
+        [
+            "There is no space left on this computer. Free some space and bae will try again.",
+            "The system keyring is locked. Unlock it to keep syncing.",
+            "bae ran into a problem on this computer and keeps trying. If it does not clear, \
+             restart bae.",
+            "Enter the new restore code to restore the library on this computer. The restore \
+             discards any changes this computer has not sent.",
+        ]
+    );
+}
+
+#[test]
+fn a_new_restore_code_names_the_device_that_made_it() {
+    let strings = strings("en-US");
+    let made_on = bae_bridge_shared::BridgeMessage {
+        key: "core.sync.cause.new_code_made_on".into(),
+        args: vec![bae_bridge_shared::BridgeMessageArg::new("device", "iPhone".into())],
+    };
+    let shown = BridgeSyncShown {
+        cause: Some(BridgeSyncCause::EnterNewRestoreCode { made_on: Some(made_on) }),
+        ..shown(BridgeSyncStatusWord::WaitingToSync)
+    };
+
+    assert_eq!(
+        shown.cause_line(&strings).as_deref(),
+        Some(
+            "You made the new code on your iPhone. Enter the new restore code to restore the \
+             library on this computer. The restore discards any changes this computer has not \
+             sent."
+        )
+    );
+}

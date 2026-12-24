@@ -166,6 +166,17 @@ fn a_config_value_does_not_change_the_state(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_state_is_absent_until_the_status_is_read(cx: &mut TestAppContext) {
+    let test = StoreTest::new(cx);
+    assert_eq!(test.shown(cx), None);
+    test.settle(cx);
+    test.sync.status.owe(Ok(snapshot(BridgeSyncStatusWord::Synced)));
+    test.settle(cx);
+    assert_eq!(test.shown(cx), Some(Ok(BridgeSyncStatusWord::Synced)));
+    test.finish("Follow the first sync status", cx);
+}
+
+#[gpui::test]
 fn a_failed_read_withdraws_the_state_until_a_read_succeeds(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     assert_eq!(test.shown(cx), None);

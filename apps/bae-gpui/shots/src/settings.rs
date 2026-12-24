@@ -11,6 +11,7 @@ mod playback;
 mod save_as;
 mod storage;
 mod subsonic;
+mod sync;
 mod sync_setup;
 mod transfers;
 
@@ -34,6 +35,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &save_as::SCENES,
     &storage::SCENES,
     &subsonic::SCENES,
+    &sync::SCENES,
     &sync_setup::SCENES,
     &transfers::SCENES,
 ];

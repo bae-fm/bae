@@ -21,7 +21,7 @@ impl CountdownTimeline {
                 let timer = cx.update(|app| {
                     #[cfg(debug_assertions)]
                     let timer =
-                        crate::test_work::TestWork::timer(app, "Update countdown label", next);
+                        crate::test_work::TestWork::countdown(app, "Update countdown label", next);
                     #[cfg(not(debug_assertions))]
                     let timer = (app.background_executor().timer(next), ());
                     timer

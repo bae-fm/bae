@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     shot_elements::labelled_text, view_work_counter::ViewWorkCounter, CountdownTimeline, GpuiRow,
     RowText, RowValue,
 };
-use bae_gpui_components::{BoxRow, GpuiBox, GpuiNested, NestedPart};
+use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
     SharedString, StyleRefinement, Styled, Window,
@@ -42,6 +42,7 @@ impl GpuiSyncStatus {
     ) -> AnyElement {
         let mut status = GpuiRow::new(text!(strings, Localizable, "Status").into_owned());
         status.value = Some(RowValue::Line(RowText { text: self.status, tone: self.tone }));
+        status.explained = self.cause.is_some() || self.fix.is_some();
         let mut rows = vec![BoxRow::Row(Box::new(status))];
         let countdown = self.countdown;
         let cause = self.cause.map(|cause| {
@@ -55,10 +56,18 @@ impl GpuiSyncStatus {
                 .children(countdown)
                 .into_any_element()
         });
-        let parts: Vec<_> =
-            [cause, self.fix].into_iter().flatten().map(NestedPart::Content).collect();
+        let parts: Vec<_> = [cause, self.fix].into_iter().flatten().collect();
         if !parts.is_empty() {
-            rows.push(BoxRow::Nested(GpuiNested { parts }));
+            let explanation = div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+                .px(ThemeSpace::GROUP)
+                .pb(ThemeSpace::RELATED + ThemeSpace::LINE)
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .children(parts);
+            rows.push(BoxRow::Explanation(explanation.into_any_element()));
         }
         if let Some(last_synced) = self.last_synced {
             let mut row = GpuiRow::new(text!(strings, Localizable, "Last synced").into_owned());
@@ -70,14 +79,14 @@ impl GpuiSyncStatus {
 }
 
 /// The countdown under a sync state's cause, which renders alone as its seconds change.
-pub(crate) struct SyncCountdown {
+pub struct SyncCountdown {
     timeline: Entity<CountdownTimeline>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
 }
 
 impl SyncCountdown {
-    pub(crate) fn new(
+    pub fn new(
         countdown: BridgeCountdown,
         now: SystemTime,
         strings: Entity<Strings>,
@@ -94,7 +103,7 @@ impl SyncCountdown {
     }
 
     /// The line as the view's one line of detail text, which is drawn again only for itself.
-    pub(crate) fn element(countdown: &Entity<Self>) -> AnyElement {
+    pub fn element(countdown: &Entity<Self>) -> AnyElement {
         let line = GpuiThemeTextStyle::DETAIL.line_height.expect("detail has a line height");
         AnyView::from(countdown.clone())
             .cached(StyleRefinement::default().w_full().h(line))
