@@ -107,10 +107,13 @@ where
     /// says whether the playlist is the person's own: only its rows offer Remove
     /// from playlist, and only another person's tracks drag out. So no entry
     /// shows before the head, or in place of a read that failed. A playlist the library no longer
-    /// holds returns the pane to the list.
+    /// holds returns the pane to the list, as soon as either read says so.
     fn follow_page(&mut self, cx: &mut Context<Self>) {
-        let head = self.parts.projections.read(cx).playlist_head();
-        if head.error().is_none() && head.answer() == Some(None) {
+        let projections = self.parts.projections.read(cx);
+        let (head, entries) = (projections.playlist_head(), projections.playlist_entries());
+        if (head.error().is_none() && head.answer() == Some(None))
+            || (entries.error().is_none() && entries.answer() == Some(None))
+        {
             let playlist = &self.playlist_id;
             self.parts.ui.update(cx, |ui, cx| ui.playlist_deleted(playlist, cx));
             return;

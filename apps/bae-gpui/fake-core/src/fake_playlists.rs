@@ -72,8 +72,8 @@ impl FakePlaylists {
     }
 
     /// Answer the open entries read of the playlist `id` again.
-    pub fn answer_entries(&self, id: &str, entries: Vec<BridgePlaylistEntryRow>) {
-        let answer = KeyedDetailDelivery { id: Some(id.to_owned()), value: Some(entries) };
+    pub fn answer_entries(&self, id: &str, entries: Option<Vec<BridgePlaylistEntryRow>>) {
+        let answer = KeyedDetailDelivery { id: Some(id.to_owned()), value: entries };
         self.readers.entries.lock().unwrap().owe(&id.to_owned(), answer);
     }
 }

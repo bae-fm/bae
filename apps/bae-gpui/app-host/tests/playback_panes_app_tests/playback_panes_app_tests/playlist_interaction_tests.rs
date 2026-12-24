@@ -613,7 +613,7 @@ async fn removing_takes_the_entry_off(_cx: &mut TestAppContext) {
     let reads = stage.reads.clone();
     stage.window.counted(playlist_remove("Remove from playlist"), |window| {
         window.screen_reader_click("MenuItemRadio", "Remove from playlist");
-        reads.answer_entries("playlist-1", vec![entry(1), entry(3)]);
+        reads.answer_entries("playlist-1", Some(vec![entry(1), entry(3)]));
     });
     assert_eq!(stage.calls("remove_entry"), ["playlist-1, position-2"]);
     assert!(!stage.shows("entry-position-2"), "{:?}", stage.words());
@@ -669,6 +669,18 @@ async fn a_playlist_deleted_elsewhere_returns_to_the_list(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
+async fn a_playlist_deleted_elsewhere_returns_to_the_list_on_its_entries_answer(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = Stage::page(OWN).await;
+    stage.reads.answer_entries("playlist-1", None);
+    stage.settle();
+    assert_eq!(stage.open_playlist(), None);
+    assert!(stage.shows(THEIRS), "{:?}", stage.words());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(THEIRS).await;
     stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
@@ -680,7 +692,7 @@ async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppCont
 #[gpui::test]
 async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
-    stage.reads.answer_entries("playlist-1", one_track_thrice([1, 2, 3]));
+    stage.reads.answer_entries("playlist-1", Some(one_track_thrice([1, 2, 3])));
     stage.settle();
     let line = stage.window.app.host.line.clone();
     line.hold("move_entry");
@@ -701,7 +713,7 @@ async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
     assert!(!stage.marks_a_place());
     let reads = stage.reads.clone();
     line.change_on_next_write("move_entry", move || {
-        reads.answer_entries("playlist-1", one_track_thrice([3, 1, 2]));
+        reads.answer_entries("playlist-1", Some(one_track_thrice([3, 1, 2])));
     });
     stage.window.counted(playlist_command("The write returns"), |window| {
         line.release("move_entry");
@@ -917,7 +929,7 @@ async fn a_rating_made_elsewhere_redraws_its_row_alone(_cx: &mut TestAppContext)
     entries[1].track_row.track.rating = BridgeTrackRating::Heart { hearted: true };
     let reads = stage.reads.clone();
     let work = stage.window.app.counted(pressing_answer("The entries answer"), |_| {
-        reads.answer_entries("playlist-1", entries);
+        reads.answer_entries("playlist-1", Some(entries));
     });
     assert_eq!(entry_renders(&work), 1);
     stage.finish();

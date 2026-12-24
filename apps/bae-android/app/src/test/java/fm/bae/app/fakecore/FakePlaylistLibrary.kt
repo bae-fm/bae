@@ -146,6 +146,13 @@ internal class FakePlaylistLibrary(
         player.watchCurrentTrack { synchronized(lock) { entryReads.forEach { it.read.reload() } } }
     }
 
+    /** Delete the playlist [id] as another device does, and answer its entries reads; its head reads are still to answer. */
+    fun deleteElsewhereAnsweringEntries(id: String) =
+        synchronized(lock) {
+            playlists.remove(id)
+            entryReads.forEach { it.read.reload() }
+        }
+
     /** Deliver each read the change reached. */
     private fun changed() {
         rowsRead.publish(rows())

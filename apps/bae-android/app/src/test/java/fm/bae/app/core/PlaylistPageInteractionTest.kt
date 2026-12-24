@@ -244,6 +244,13 @@ class PlaylistPageInteractionTest : InteractionOnFake() {
     }
 
     @Test
+    fun aPlaylistDeletedElsewhereSaysSoOnItsEntriesAnswer() {
+        playlists.deleteElsewhereAnsweringEntries(playlistId)
+
+        compose.onNodeWithText("This playlist is not in your library anymore.").assertIsDisplayed()
+    }
+
+    @Test
     fun deletePlaylistAsksFirst() =
         perform(
             Interaction.ASK_DELETE_PLAYLIST,
@@ -283,7 +290,7 @@ class PlaylistPageInteractionTest : InteractionOnFake() {
                 // The reads have answered that the library holds no such playlist, and the page shows what it showed.
                 compose.onNodeWithText(LONG_PLAYLIST).assertIsDisplayed()
                 compose.onNodeWithText(first).assertIsDisplayed()
-                compose.onNodeWithText("This playlist is not in your library anymore").assertDoesNotExist()
+                compose.onNodeWithText("This playlist is not in your library anymore.").assertDoesNotExist()
                 assertTrue(answers.handOnHeld("deletePlaylist"))
             },
             shows = {

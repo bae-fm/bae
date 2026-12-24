@@ -115,8 +115,8 @@ fun AndroidPlaylistsPlaylist(
                     )
                 }
 
-                // The playlist was deleted, here or on another device.
-                headQuery is LiveQueryState.Answered && head == null -> {
+                // The playlist was deleted, here or on another device. Either read says so.
+                headQuery.answeredMissing || entriesQuery.answeredMissing -> {
                     AndroidContentUnavailable(
                         message = stringResource(R.string.playlist_not_in_library),
                         modifier = Modifier.align(Alignment.Center).padding(ThemeSpace.page),
@@ -129,6 +129,10 @@ fun AndroidPlaylistsPlaylist(
         }
     }
 }
+
+/** Whether the read answered that the library holds no such item. */
+private val LiveQueryState<Any?>.answeredMissing: Boolean
+    get() = this is LiveQueryState.Answered && value == null
 
 /** The playlist's menu in the page's bar: Shuffle for everyone, and Edit and Delete when the person owns it. */
 @Composable

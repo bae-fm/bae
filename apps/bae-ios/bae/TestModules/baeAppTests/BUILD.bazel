@@ -40,6 +40,7 @@ bae_ios_swift_test_library(
         "PlayerInteractionTests.swift",
         "PlaylistDeleteFailureStaysInViewTests.swift",
         "PlaylistDeleteReturnsToPlaylistsTests.swift",
+        "PlaylistDeletedElsewhereSaysSoTests.swift",
         "PlaylistEditLeavingTests.swift",
         "PlaylistEditRenamesItTests.swift",
         "PlaylistEntryDragMovesItTests.swift",

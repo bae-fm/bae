@@ -127,33 +127,29 @@ private struct PlaylistScreen: View {
 
     @ViewBuilder
     private func page(_ opener: TrackMenuOpener) -> some View {
-        switch head.status {
-        case .reading:
-            EmptyView()
-        case .missing:
+        // Either read says when the library no longer holds the playlist.
+        switch (head.status, entries.status) {
+        case (.missing, _), (_, .missing):
             unavailable {
                 IosContentUnavailable(
                     Text("This playlist is not in your library anymore.")
                 )
             }
-        case .failed(let error):
+        case (.reading, _), (.available, .reading):
+            EmptyView()
+        case (.failed(let error), _):
             failure(error, retry: retryHead.send)
-        case .available:
-            switch entries.status {
-            case .reading, .missing:
-                EmptyView()
-            case .failed(let error):
-                failure(error, retry: entries.retry.send)
-            case .available:
-                PlaylistEntries(
-                    playlistId: playlistId,
-                    entries: entries,
-                    opener: opener,
-                    head: head,
-                    scroll: scroll
-                )
-                .equatable()
-            }
+        case (.available, .failed(let error)):
+            failure(error, retry: entries.retry.send)
+        case (.available, .available):
+            PlaylistEntries(
+                playlistId: playlistId,
+                entries: entries,
+                opener: opener,
+                head: head,
+                scroll: scroll
+            )
+            .equatable()
         }
     }
 

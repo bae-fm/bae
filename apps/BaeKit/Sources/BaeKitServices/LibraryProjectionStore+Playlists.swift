@@ -8,8 +8,8 @@ private let logger = Logger.bae("LibraryProjectionStore+Playlists")
 extension LibraryProjectionStore {
     /// Show the playlist `id`'s page: its head and its entries each follow it
     /// on a read of their own. `onMissing` runs with the shown playlist's id
-    /// when its head answers that the library no longer holds it, so that the
-    /// pane leaves the page.
+    /// when either read answers that the library no longer holds it, so that
+    /// the pane leaves the page.
     public func activatePlaylist(
         _ id: String,
         onMissing: @escaping @MainActor (String) -> Void
@@ -102,9 +102,7 @@ extension LibraryProjectionStore {
             onValue: { [weak self] id, value in
                 self?
                     .showOnPlaylistPage(read) { store in
-                        // Only the head has no value for a playlist the library
-                        // no longer holds: its entries are an empty list.
-                        if read == .head, value == nil {
+                        if value == nil {
                             store.onMissingPlaylist?(id)
                         }
                         store[keyPath: state] = LibraryProjectionState(

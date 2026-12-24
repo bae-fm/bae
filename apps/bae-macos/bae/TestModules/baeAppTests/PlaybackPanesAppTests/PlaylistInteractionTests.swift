@@ -290,6 +290,20 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test("A playlist that leaves returns to the list on its entries' answer")
+    func aPlaylistThatLeavesReturnsToTheListOnItsEntriesAnswer() async throws {
+        let playlists = FakePlaylistState.household()
+        try await openPage(playlists: playlists) { run, _ in
+            playlists.remove(Self.id)
+            // The head's answer is still owed.
+            try await run.handOn(read: "PlaylistEntriesSubscription")
+            #expect(run.target.uiStore.openPlaylistId == nil)
+            try await run.settled("the list to show") {
+                try run.element(startingWith: "Shared Mix,", as: .button) != nil
+            }
+        }
+    }
+
     @Test("A double-click on an entry plays the playlist from it")
     func doubleClickPlaysFromTheEntry() async throws {
         try await openPage { run, line in

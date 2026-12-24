@@ -5866,7 +5866,8 @@ the playlist's picture, name, owner, track count, length, whether it is empty
 and, on the person's own playlist, who sees it, or nothing once the library
 holds no such playlist; macOS, Windows, Linux and iOS show the length. The
 page's entries query returns one row for each entry in the playlist's order, with the track rating the person sees under the library's
-rating setting. Renaming a playlist reruns only the head query. Rating a
+rating setting. It returns nothing once the library holds no such playlist,
+and an empty list for a playlist with no entries. Renaming a playlist reruns only the head query. Rating a
 track reruns only the entries query.
 
 A playlist is made with a name and who sees it, *Only me* or *Everyone*,
@@ -5963,7 +5964,8 @@ device. Its tracks stay in the library.") and then deletes it on every device.
 A delete that succeeds closes the playlist's page, and on iOS also the screens
 that the person opened over it meanwhile. On the Mac the page keeps showing
 the playlist until the delete ends. On desktops, a playlist deleted on another
-device returns the pane to the list. On iOS, a delete that fails leaves the
+device returns the pane to the list. It does so without first showing the page
+empty. On iOS, a delete that fails leaves the
 page open with the error and Retry under the bar, where they stay in view however
 far the list has scrolled. On Android and iOS the page keeps showing what it
 showed while the delete runs, and a delete that fails leaves the page showing

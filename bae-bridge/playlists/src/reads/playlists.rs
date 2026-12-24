@@ -129,14 +129,16 @@ coven::read!(
 "#
 );
 
-// An entry's own place and available moves.
+// An entry's own place and available moves. `PlaylistPageEntryRow` joins each
+// track over this fragment: when it joins over `OrderedPlaylistEntries`, which
+// numbers with window functions, sqlive reads every track.
 coven::fragment!(
     PlaylistPageEntry(playlist: String) {
-        position_id: String,
+        position_id: sql,
         track_id: sql,
-        number: u64,
-        can_move_up: bool,
-        can_move_down: bool,
+        number: sql,
+        can_move_up: sql,
+        can_move_down: sql,
     },
     r#"
     SELECT entry.position_id, entry.track_id, entry.number, entry.can_move_up, entry.can_move_down
@@ -144,22 +146,40 @@ coven::fragment!(
 "#
 );
 
-// The entries in playlist order, each as a list that marks the current track
-// shows its track. The playlist itself has a separate query.
-coven::read!(
-    PlaylistPageEntries(playlist: String)
-    record Vec<BridgePlaylistEntryRow> {
-        position_id: String = crate::reads::playlists::position_id(entry.position_id)?,
+// An entry as the page shows it: its place and moves, and its track as a list
+// that marks the current track shows it.
+coven::fragment!(
+    PlaylistPageEntryRow(playlist: String) {
+        position_id: String,
+        number: u64,
+        can_move_up: bool,
+        can_move_down: bool,
+    }
+    record BridgePlaylistEntryRow {
+        position_id: String = crate::reads::playlists::position_id(position_id)?,
         track_row,
-        number = entry.number,
-        can_move_up = entry.can_move_up,
-        can_move_down = entry.can_move_down,
+        number,
+        can_move_up,
+        can_move_down,
     },
     r#"
-    SELECT entry.*, track_row.*
+    SELECT entry.position_id, entry.number, entry.can_move_up, entry.can_move_down, track_row.*
     FROM @crate::reads::playlists::PlaylistPageEntry(playlist: :playlist) AS entry
     JOIN @bae_bridge_shared::reads::work_rows::TrackListRow AS track_row
       ON track_row.listed_track_id = entry.track_id
+"#
+);
+
+// The entries in playlist order. The playlist itself has a separate query. A
+// playlist with no entries gives one row with no entry, and a playlist the
+// library does not hold gives none.
+coven::read!(
+    PlaylistPageEntries(playlist: String),
+    r#"
+    SELECT entry.*
+    FROM @crate::reads::playlists::ListedPlaylistIds AS listed
+    LEFT JOIN @crate::reads::playlists::PlaylistPageEntryRow(playlist: :playlist) AS entry ON 1
+    WHERE listed.playlist_id = :playlist
     ORDER BY entry.number
 "#
 );
@@ -290,9 +310,22 @@ pub(crate) fn subscribe_playlist_entries(
                 playlist: playlist.clone(),
             }))
         })
-        .process(|_, rows| {
-            Ok(rows.map(|(_, rows)| PlaylistPageEntriesRow::records(rows)).transpose()?)
-        })
+        .process(|_, rows| Ok(rows.map(|(_, rows)| entries_of(rows)).transpose()?.flatten()))
+}
+
+/// The entries `rows` hold; `None` when there are no rows, as the library holds
+/// no such playlist.
+fn entries_of(
+    rows: Vec<PlaylistPageEntriesRow>,
+) -> Result<Option<Vec<BridgePlaylistEntryRow>>, DbError> {
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    rows.into_iter()
+        .filter_map(|row| row.entry)
+        .map(|entry| Ok(entry.record()?))
+        .collect::<Result<_, DbError>>()
+        .map(Some)
 }
 
 #[cfg(test)]

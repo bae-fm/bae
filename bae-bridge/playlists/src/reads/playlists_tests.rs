@@ -276,8 +276,15 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         "each entry says its number from 1, and whether one comes before it and after it"
     );
 
+    // A playlist with no entries reads an empty list, and a deleted one reads none.
+    for entry in &reordered {
+        profiles.remove_playlist_entry(id, entry.position_id.parse().unwrap()).await.unwrap();
+    }
+    page_matching(&mut entries, |entries| entries.as_ref().is_some_and(Vec::is_empty)).await;
+
     profiles.delete_playlist(id).await.unwrap();
     page_matching(&mut head, |head| head.is_none()).await;
+    page_matching(&mut entries, |entries| entries.is_none()).await;
     query_matching(&mut listing, Vec::is_empty).await;
     query_matching(&mut targets, Vec::is_empty).await;
     query_matching(&mut list_empty, |empty| *empty).await;
