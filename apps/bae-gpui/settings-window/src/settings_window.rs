@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
     BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    app_cloud_providers, AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore,
-    ImageStore, Library, LibraryCalls, SyncStatusStore,
+    AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore, ImageStore, Library,
+    LibraryCalls, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::{
@@ -24,7 +24,6 @@ use bae_gpui_services::{
     file_manager::open_in_file_manager,
     network_names::ReadNetworkNames,
     outputs::Outputs,
-    restore_code_printing::RestoreCodePrinting,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
@@ -36,8 +35,9 @@ use gpui::{
 };
 
 use crate::{
+    cloud_home_setup::{cloud_home_setup, restore_code_printer},
     gpui_settings_sync::{GpuiSettingsSync, SyncPageParts},
-    gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, SyncSetupParts},
+    gpui_settings_sync_setup::PrintRestoreCode,
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
     settings_automation::GpuiSettingsAutomation,
@@ -137,47 +137,6 @@ enum Pane {
 
 /// Makes the view of a page's pane.
 type MakePane = Box<dyn Fn(SettingsPage, &mut Window, &mut App) -> Option<Pane>>;
-
-/// Prints a restore code's page with the system's dialog.
-fn restore_code_printer(
-    strings: Entity<Strings>,
-    reporter: Arc<dyn BugReporter>,
-    zone: Entity<DeviceTimeZone>,
-) -> PrintRestoreCode {
-    let printing = RestoreCodePrinting::system(reporter);
-    Rc::new(move |code, location, window, cx| {
-        let zone = zone.read(cx).snapshot();
-        strings.update(cx, |strings, cx| {
-            printing.print(code, location, zone.as_ref(), strings, window, cx)
-        })
-    })
-}
-
-/// Opens the sheet that sets up the library's cloud home.
-fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
-    parts: SettingsPaneParts,
-    library: Rc<Library<H>>,
-    calls: Arc<H::CloudSyncSetup>,
-    reporter: Arc<dyn BugReporter>,
-    print: PrintRestoreCode,
-) -> SetUpCloudHome {
-    Rc::new(move |reveal, done, window, cx| {
-        let setup = SyncSetupParts::new(
-            library.sync(),
-            calls.clone(),
-            app_cloud_providers(),
-            print.clone(),
-            parts.presentations.downgrade(),
-            parts.ui.clone(),
-            reveal,
-            reporter.clone(),
-            parts.unanswered().clone(),
-            parts.theme.clone(),
-            parts.strings.clone(),
-        );
-        GpuiSettingsSyncSetup::open(setup, move |window, cx| done(window, cx), window, cx)
-    })
-}
 
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.

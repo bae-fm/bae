@@ -56,7 +56,7 @@ enum Step {
     Refused,
 }
 
-pub(crate) struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static> {
+pub struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static> {
     pairing: Entity<AddDevicePairing<C, R>>,
     parts: SettingsPaneParts,
     reporter: Arc<dyn BugReporter>,
@@ -72,7 +72,7 @@ pub(crate) struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 
 
 impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R> {
     /// Opens the sheet over the window of `parts`, and starts its pairing.
-    pub(crate) fn open(
+    pub fn open(
         calls: Arc<C>,
         membership: Entity<MembershipStore<R>>,
         parts: SettingsPaneParts,

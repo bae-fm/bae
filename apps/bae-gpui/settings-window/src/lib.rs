@@ -2,6 +2,7 @@
 
 mod admin_changes_section;
 mod cloud_home;
+mod cloud_home_setup;
 mod device_change;
 mod discogs_key;
 mod gpui_folder_picker;
@@ -60,6 +61,7 @@ mod undone_setup_line;
 
 pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses};
+pub use cloud_home_setup::{cloud_home_setup, restore_code_printer};
 pub use gpui_folder_picker::GpuiFolderPicker;
 pub use gpui_invite_fields::{GpuiInviteFields, InviteAccessFields, InviteChoice};
 pub use gpui_invite_parts::GpuiInviteParts;
@@ -79,6 +81,7 @@ pub use page_heading::{GpuiPageHeading, PageBack};
 pub use picture_row::{ChoosePicture, PictureAnswer};
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_about::BuildStamp;
+pub use settings_add_device::GpuiSettingsAddDevice;
 pub use settings_devices::GpuiSettingsDevices;
 pub use settings_import::{GpuiSettingsImport, ImportPaneCalls};
 pub use settings_library::{

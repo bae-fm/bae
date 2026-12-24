@@ -46,10 +46,12 @@ use gpui::{App, AppContext, Entity, Window};
 use super::{failure_report, AppService};
 use crate::{
     activity::ActivityParts,
-    avatar_button::{PersonMenuHandlers, PersonParts},
+    avatar_button::PersonParts,
     gpui_main_window::{GpuiMainWindow, MainWindowHost, MainWindowViews},
     title_bar::{GpuiTitleBar, TitleBarParts},
 };
+
+mod person_menu;
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     /// The main window over this library, in `window`, whose app `host` is.
@@ -427,12 +429,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 membership.self_is_admin().clone(),
                 self.shared.sync_status_store().clone(),
                 images.clone(),
-                PersonMenuHandlers {
-                    set_up_cloud_home: host.open_settings.clone(),
-                    add_device: host.open_settings.clone(),
-                    invite: host.open_settings.clone(),
-                    settings: host.open_settings.clone(),
-                },
+                self.person_menu(&host, window),
             );
             GpuiTitleBar::new(
                 TitleBarParts::new(
