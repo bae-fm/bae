@@ -151,7 +151,8 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
                 menus.map(|menus| menus.links.clone().into()),
                 self.checked,
                 |urls: &Vec<String>| {
-                    comma_line(urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings).unwrap_or_default()
+                    comma_line(urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings)
+                        .unwrap_or_default()
                 },
                 Rc::new(move |source, urls: &Vec<String>, _, cx| {
                     pick(source, SourceValue::Links(urls.clone()), cx)

@@ -443,7 +443,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             None => text.bio.as_ref().map(|bio| bio.text.clone()).unwrap_or_default(),
         };
         let links = match edit.and_then(|edit| edit.links.as_ref()) {
-            Some(picked) => comma_line(picked.urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings),
+            Some(picked) => {
+                comma_line(picked.urls.iter().map(|url| Cow::Borrowed(url.as_str())), strings)
+            }
             None => {
                 let sites: Vec<_> = text.links.iter().map(|link| link.site.name(strings)).collect();
                 comma_line(sites.iter().map(|site| Cow::Borrowed(site.as_ref())), strings)

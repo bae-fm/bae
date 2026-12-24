@@ -115,6 +115,8 @@ fn saving_fails_after_the_library_closes(cx: &mut TestAppContext) {
     stage.settle(cx);
 
     assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
+    stage.close();
+}
 
 #[gpui::test]
 fn merge_asks_core_to_merge(cx: &mut TestAppContext) {
