@@ -651,12 +651,12 @@ the screens that the person opened over it meanwhile. One that fails leaves the
 page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. While a delete
-from a desktop's album page runs, the page keeps showing what it showed. On
-the Mac, an album's page whose album leaves the library, through *Delete
-album…* on its card, or through a delete or a merge on another device, keeps
-showing the album until it closes. On
-desktops, when a
-delete from the album's page or from a grid card's menu fails, an alert titled
+from the album's page runs, the page keeps showing what it showed, and a delete
+that fails leaves the page showing what the library has then. On the Mac, an
+album's page whose album leaves the library, through *Delete album…* on its
+card, or through a delete or a merge on another device, keeps showing the album
+until it closes. On desktops, when a delete from the album's page or from a grid
+card's menu fails, an alert titled
 *Delete failed* shows the error, also after the person closed the page. A
 release delete that succeeds after the person opened another album leaves that
 album's page open.
@@ -5891,8 +5891,8 @@ shows its picture, owner, count and, for the person's own playlists, who
 sees it, then Play. Its menu, *Playlist options* to screen readers, offers
 *Shuffle* to everyone, then *Edit playlist…* and *Delete playlist…* to the
 owner. The page shows its tracks in order with their credit lines and albums.
-Tapping a track plays from it. If someone deletes the playlist while it is
-open, the page says it is no longer in the library. The iOS playlist page
+Tapping a track plays from it. If the playlist is deleted elsewhere while it
+is open, the page says it is no longer in the library. The iOS playlist page
 does the same, with its back button named *Playlists* when Playlists opened
 it. On an Android or iOS album or playlist page, the screen reader offers each
 track menu's actions on the track's row, since the row has no More button.
@@ -5932,7 +5932,9 @@ that the person opened over it meanwhile. On the Mac the page keeps showing
 the playlist until the delete ends. On desktops, a playlist deleted on another
 device returns the pane to the list. On iOS, a delete that fails leaves the
 page open with the error and Retry under the bar, where they stay in view however
-far the list has scrolled.
+far the list has scrolled. On Android and iOS the page keeps showing what it
+showed while the delete runs, and a delete that fails leaves the page showing
+what the library has then.
 Saving an edit writes the name and who sees it in one write, so a failure changes
 neither and leaves the dialog open with its error. A track's menu on a playlist's page is the track menu
 (§9.7), with *Remove from playlist* added for the owner; *Play* plays the playlist

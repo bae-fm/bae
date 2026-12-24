@@ -16,21 +16,27 @@ import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.PageDeletion
+import fm.bae.app.ui.components.rememberHeldWhileDeleting
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeReleaseDetails
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_shared.BridgeException
 
-/** The reads of the release [releaseId] that run beside the page's own while the page shows it. */
+/**
+ * The reads of the release [releaseId] that run beside the page's own while the page shows it, held as the page's own
+ * are while [deletion] runs.
+ */
 @Composable
 internal fun releaseReads(
     session: OpenLibrary,
     releaseId: String?,
+    deletion: PageDeletion<*>,
 ): ReleaseReads {
     val queries = session.libraryQueries
-    val storage = releaseStorage(session, releaseId)
-    val details = releaseDetails(session, releaseId)
+    val storage = rememberHeldWhileDeleting(deletion, releaseStorage(session, releaseId))
+    val details = rememberHeldWhileDeleting(deletion, releaseDetails(session, releaseId))
     // Kept while the reads stay the same, so what takes them runs again only for an answer it reads.
     return remember(storage, details) {
         ReleaseReads(

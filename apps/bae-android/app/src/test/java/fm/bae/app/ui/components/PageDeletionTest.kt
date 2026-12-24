@@ -1,15 +1,22 @@
 package fm.bae.app.ui.components
 
 import android.os.Looper
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.diagnosticDetail
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -23,11 +30,15 @@ import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 /**
  * Before deleting, the page shows a confirmation that names the item the page
  * passed to ask. Delete deletes it and leaves the page, Cancel deletes nothing,
- * and after a failed delete the page stays and says why.
+ * and after a failed delete the page stays and says why. While a delete is
+ * unanswered the page draws what it drew before.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class PageDeletionTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     @Test
     fun confirmingDeletesAndLeavesThePage() {
         val call = Deleting(failure = null)
@@ -62,7 +73,7 @@ class PageDeletionTest {
 
     @Test
     fun aFailedDeleteStaysOnThePageSayingWhy() {
-        val call = Deleting(failure = BridgeException.Diagnostic(BridgeErrorCategory.Internal, "changed after planning"))
+        val call = Deleting(failure = failure())
         var left = 0
         val deletion = deletion(call) { left++ }
 
@@ -75,14 +86,58 @@ class PageDeletionTest {
         assertEquals(DisplayError("couldn't delete", "changed after planning"), deletion.error)
     }
 
+    @Test
+    fun aDeleteThatFailsAfterTheReadsAnsweredShowsWhatTheyAnswer() {
+        val answer = CompletableDeferred<Unit>()
+        val deletion = deletion({ answer.await() }) {}
+        val read = mutableStateOf("Late night")
+        compose.setContent { Text(rememberHeldWhileDeleting(deletion, read).value) }
+
+        compose.runOnIdle {
+            deletion.confirm()
+            read.value = "Gone"
+        }
+        compose.onNodeWithText("Late night").assertIsDisplayed()
+        compose.runOnIdle { answer.completeExceptionally(failure()) }
+
+        compose.onNodeWithText("Gone").assertIsDisplayed()
+    }
+
+    @Test
+    fun twoDeletesHoldThePageUntilBothEnd() {
+        val answers = listOf(CompletableDeferred<Unit>(), CompletableDeferred<Unit>())
+        val unasked = answers.iterator()
+        val deletion = deletion({ unasked.next().await() }) {}
+        val read = mutableStateOf("Late night")
+        compose.setContent { Text(rememberHeldWhileDeleting(deletion, read).value) }
+
+        compose.runOnIdle {
+            deletion.confirm()
+            deletion.confirm()
+            read.value = "Gone"
+        }
+        compose.runOnIdle { answers[0].completeExceptionally(failure()) }
+        compose.onNodeWithText("Late night").assertIsDisplayed()
+        compose.runOnIdle { answers[1].completeExceptionally(failure()) }
+
+        compose.onNodeWithText("Gone").assertIsDisplayed()
+    }
+
+    private fun failure() = BridgeException.Diagnostic(BridgeErrorCategory.Internal, "changed after planning")
+
     private fun deletion(
         call: Deleting,
+        onDeleted: () -> Unit,
+    ) = deletion(call::delete, onDeleted)
+
+    private fun deletion(
+        delete: suspend () -> Unit,
         onDeleted: () -> Unit,
     ) = PageDeletion<String>(
         operation = "delete playlist playlist-id",
         errors = TestErrorDisplays,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-        delete = call::delete,
+        delete = delete,
         onDeleted = onDeleted,
     )
 

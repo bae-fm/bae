@@ -44,6 +44,7 @@ import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
 import fm.bae.app.ui.components.PlaylistPicture
 import fm.bae.app.ui.components.barSubject
+import fm.bae.app.ui.components.rememberHeldWhileDeleting
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
@@ -65,8 +66,15 @@ fun AndroidPlaylistsPlaylist(
     backLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val headQuery by session.libraryQueries.playlistHead.collectShownFor(playlistId)
-    val entriesQuery by session.libraryQueries.playlistEntries.collectShownFor(playlistId)
+    val scope = rememberScreenScope()
+    val deletion =
+        rememberPageDeletion<BridgePlaylistSummary>(session.errors, "delete playlist $playlistId", scope, onBack) {
+            session.appHandle.playlistsArea.deletePlaylist(playlistId)
+        }
+    val headQuery by
+        rememberHeldWhileDeleting(deletion, session.libraryQueries.playlistHead.collectShownFor(playlistId))
+    val entriesQuery by
+        rememberHeldWhileDeleting(deletion, session.libraryQueries.playlistEntries.collectShownFor(playlistId))
     val head = headQuery.answer
     val entries = entriesQuery.answer
     DisposableEffect(playlistId, session) {
@@ -78,11 +86,6 @@ fun AndroidPlaylistsPlaylist(
         listOf(headQuery, entriesQuery)
             .firstNotNullOfOrNull { (it as? LiveQueryState.Failed)?.error }
             ?.let(context::displayError)
-    val scope = rememberScreenScope()
-    val deletion =
-        rememberPageDeletion<BridgePlaylistSummary>(session.errors, "delete playlist $playlistId", scope, onBack) {
-            session.appHandle.playlistsArea.deletePlaylist(playlistId)
-        }
     var editing by remember { mutableStateOf(false) }
     AndroidDetailScreen(
         onBack = onBack,

@@ -273,9 +273,19 @@ class PlaylistPageInteractionTest : InteractionOnFake() {
     @Test
     fun deleteRemovesThePlaylistAndReturnsToTheList() {
         openOptions("Delete playlist…")
+        // The delete's answer waits for the test, so the page stays to be looked at.
+        answers.hold("deletePlaylist")
         perform(
             Interaction.DELETE_PLAYLIST,
-            action = { compose.onNodeWithText("Delete").performClick() },
+            action = {
+                compose.onNodeWithText("Delete").performClick()
+                compose.waitForIdle()
+                // The reads have answered that the library holds no such playlist, and the page shows what it showed.
+                compose.onNodeWithText(LONG_PLAYLIST).assertIsDisplayed()
+                compose.onNodeWithText(first).assertIsDisplayed()
+                compose.onNodeWithText("This playlist is not in your library anymore").assertDoesNotExist()
+                assertTrue(answers.handOnHeld("deletePlaylist"))
+            },
             shows = {
                 compose.onNodeWithText(LONG_PLAYLIST).assertDoesNotExist()
                 compose.onNodeWithText(SHORT_PLAYLIST).assertIsDisplayed()

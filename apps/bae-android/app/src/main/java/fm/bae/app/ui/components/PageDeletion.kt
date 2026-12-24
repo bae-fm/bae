@@ -2,11 +2,15 @@ package fm.bae.app.ui.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
@@ -22,7 +26,9 @@ private val logger = BaeLogger("bae.PageDeletion")
 /**
  * Deleting what a page shows: what the open confirmation names, and why the last delete failed.
  * [operation] names the delete in the log. When [delete] succeeds, the holder calls [onDeleted] and
- * the page closes; when it fails, the page stays open and shows the error.
+ * the page closes; when it fails, the page stays open and shows the error. A read answers with what
+ * a delete leaves before [delete] returns, so the page draws its reads through
+ * [rememberHeldWhileDeleting].
  */
 class PageDeletion<Target : Any>(
     private val operation: String,
@@ -38,6 +44,12 @@ class PageDeletion<Target : Any>(
     var error by mutableStateOf<DisplayError?>(null)
         private set
 
+    /** The deletes that are unanswered or succeeded. */
+    private var deletes by mutableIntStateOf(0)
+
+    /** Whether the page keeps what it showed: while a delete is unanswered, and after one succeeded. */
+    val holdsPage: Boolean get() = deletes > 0
+
     /** Show the confirmation, naming [target]. */
     fun ask(target: Target) {
         confirming = target
@@ -52,9 +64,16 @@ class PageDeletion<Target : Any>(
     fun confirm() {
         confirming = null
         error = null
+        deletes++
         scope.launch {
             performBridgeAction(logger, operation, errors, { error = it }) {
-                delete()
+                var deleted = false
+                try {
+                    delete()
+                    deleted = true
+                } finally {
+                    if (!deleted) deletes--
+                }
                 onDeleted()
             }
         }
@@ -76,6 +95,25 @@ fun <Target : Any> rememberPageDeletion(
     val leave by rememberUpdatedState(onDeleted)
     return remember(operation, errors, scope) {
         PageDeletion(operation, errors, scope, delete) { leave() }
+    }
+}
+
+/**
+ * What the page draws for [read]: its value, or while [deletion] holds the page, the value it had when
+ * the hold began. A change of the answer reruns only what reads the returned state.
+ */
+@Composable
+fun <Value> rememberHeldWhileDeleting(
+    deletion: PageDeletion<*>,
+    read: State<Value>,
+): State<Value> {
+    val current by rememberUpdatedState(read)
+    return remember(deletion) {
+        var held = Snapshot.withoutReadObservation { read.value }
+        derivedStateOf {
+            if (!deletion.holdsPage) held = current.value
+            held
+        }
     }
 }
 

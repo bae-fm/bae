@@ -29,6 +29,7 @@ import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.PageDeletion
 import fm.bae.app.ui.components.PageDeletionShown
+import fm.bae.app.ui.components.rememberHeldWhileDeleting
 import fm.bae.app.ui.components.rememberPageDeletion
 import fm.bae.app.ui.components.rememberPositionColumnWidth
 import fm.bae.app.ui.credits.DetailsOpens
@@ -99,13 +100,13 @@ fun AndroidAlbumPage(
     var requestedTrackId by rememberSaveable(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
-    val query = collectAlbumPage(session.libraryQueries, albumId, request).value
-    val detail = rememberShownPage(albumId, query)
-    val heart = rememberAlbumHeart(session, albumId)
     val deletion =
         rememberPageDeletion<BridgeAlbum>(session.errors, "delete album $albumId", rememberScreenScope(), onBack) {
             session.appHandle.albumsArea.deleteAlbum(albumId)
         }
+    val query = rememberHeldWhileDeleting(deletion, collectAlbumPage(session.libraryQueries, albumId, request)).value
+    val detail = rememberShownPage(albumId, query)
+    val heart = rememberAlbumHeart(session, albumId)
     val track = rememberTrackActions(session)
     val unpin = rememberReleaseUnpin(session)
     val stars = detail?.rating as? BridgeAlbumRating.Stars
@@ -118,7 +119,7 @@ fun AndroidAlbumPage(
         requestedTrackId = null
     }
     val loaded = detail?.let { loadedAlbum(session, it, heart, track, selectRelease) }
-    val reads = releaseReads(session, detail?.shownRelease?.id)
+    val reads = releaseReads(session, detail?.shownRelease?.id, deletion)
     AndroidDetailScreen(
         modifier = modifier.countsLayout("AndroidAlbumPage"),
         onBack = onBack,

@@ -187,7 +187,7 @@ internal class FakeAlbums(
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription =
         FakeReleaseDetailsSubscription(
             FakeDetailRead<String, BridgeReleaseDetails>(line) { releaseId ->
-                models.values.firstNotNullOfOrNull { it.details(releaseId) }
+                models.keys.firstNotNullOfOrNull { modelOf(it)?.details(releaseId) }
             }.tracked(),
         )
 

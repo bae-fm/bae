@@ -20,7 +20,7 @@ import uniffi.bae_bridge_people.BridgeWorkSections
  * list a suite and its two parts, and the suite's page, which lists both parts and the album that performs them.
  */
 internal object SuiteLibrary {
-    private const val ALBUM_ID = "album-suite-revisited"
+    const val ALBUM_ID = "album-suite-revisited"
     private const val RELEASE_ID = "rel-album-suite-revisited"
     private const val SUITE_ID = "work-suite"
     private const val FIRST_PART_ID = "work-suite-dawn"
