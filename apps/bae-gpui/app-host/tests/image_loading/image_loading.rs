@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use crate::pictures::{cover, png};
+use crate::pictures::{blank_png, cover, png};
 
 type Picture = Arc<gpui::RenderImage>;
 

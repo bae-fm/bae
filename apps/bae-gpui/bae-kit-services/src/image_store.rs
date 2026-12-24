@@ -175,7 +175,7 @@ impl<H: ImageCore> ImageStore<H> {
                 if !registered {
                     return;
                 }
-                let bytes = fetch(&core, content, pixels, turn.clone()).await;
+                let bytes = fetch_for_slot(&core, content, pixels, fit, turn.clone()).await;
                 let Some(store) = weak.upgrade() else { return };
                 let image = match bytes {
                     Ok(Some(bytes)) => {
@@ -194,7 +194,7 @@ impl<H: ImageCore> ImageStore<H> {
                         }
                     }
                     Ok(None) => Ok(None),
-                    Err(error) => Err(error.into()),
+                    Err(error) => Err(error),
                 };
                 let mut state = store.state.lock().unwrap();
                 // A canceled fetch may return while its replacement is already registered.
@@ -295,6 +295,29 @@ impl<H: ImageCore> ImageStore<H> {
             drop(pending);
             result
         }
+    }
+}
+
+/// The bytes of `content` for a slot `pixels` wide that shows it as `fit` says. The core sizes
+/// a copy by its longer side, so the copy for a slot that crops can have a short side that does
+/// not fill the slot: this then asks for a copy with a longer side that is long enough.
+async fn fetch_for_slot<H: ImageCore>(
+    core: &Arc<H>,
+    content: ImageContent,
+    pixels: u32,
+    fit: PictureFit,
+    turn: Arc<BridgePictureTurnSignal>,
+) -> Result<Option<Vec<u8>>, ImageFailure> {
+    let bytes = match fetch(core, content.clone(), pixels, turn.clone()).await? {
+        // The core has one size of an avatar.
+        Some(bytes) if !matches!(content, ImageContent::Avatar { .. }) => bytes,
+        answer => return Ok(answer),
+    };
+    let longer = ImageLoader::longer_copy_edge(&bytes, pixels, fit)
+        .map_err(|error| ImageFailure::Decode(error.to_string()))?;
+    match longer {
+        Some(longer) => Ok(fetch(core, content, longer, turn).await?),
+        None => Ok(Some(bytes)),
     }
 }
 

@@ -11,7 +11,7 @@ use gpui::{
     Window, WindowOptions,
 };
 
-use super::{cover, png, Picture};
+use super::{blank_png, cover, png, Picture};
 
 #[derive(Default)]
 struct Leaf {
@@ -197,6 +197,21 @@ fn import_pictures_ask_core_for_the_slots_pixels(cx: &mut TestAppContext) {
         .unwrap()
         .is_some());
     assert_eq!(f.line.calls()[0].name, "picture");
+}
+
+#[gpui::test]
+fn a_cropped_picture_whose_copy_is_short_is_asked_for_a_longer_one(cx: &mut TestAppContext) {
+    let f = Fixture::new(cx);
+    let image = local(1_000);
+    // The core sizes a copy by its longer side: of a 600 by 500 picture, the copy for 192
+    // pixels is 160 high.
+    f.fake.answer_image(&image, 192, Ok(Some(blank_png(192, 160))));
+    f.fake.answer_image(&image, 231, Ok(Some(blank_png(384, 320))));
+
+    let cropped = f.load(image, 192, cx).unwrap().unwrap();
+
+    assert_eq!((cropped.size(0).width.0, cropped.size(0).height.0), (230, 192));
+    assert_eq!(f.line.calls().len(), 2);
 }
 
 #[gpui::test]
@@ -547,16 +562,9 @@ fn scales_a_picture_down_in_place() {
     }
 }
 
-/// A black PNG that is not square.
-fn wide_png() -> Vec<u8> {
-    let mut png = std::io::Cursor::new(Vec::new());
-    image::RgbImage::new(600, 500).write_to(&mut png, image::ImageFormat::Png).unwrap();
-    png.into_inner()
-}
-
 #[test]
 fn shrinks_a_cropped_picture_until_its_short_side_fills_the_slot() {
-    let image = ImageLoader::decode(&wide_png(), 64, PictureFit::Cover).unwrap();
+    let image = ImageLoader::decode(&blank_png(600, 500), 64, PictureFit::Cover).unwrap();
 
     assert_eq!((image.size(0).width.0, image.size(0).height.0), (77, 64));
 }
@@ -565,7 +573,7 @@ fn shrinks_a_cropped_picture_until_its_short_side_fills_the_slot() {
 fn a_picture_cropped_and_fitted_is_decoded_for_each(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
-    f.fake.answer_image(&image, 64, Ok(Some(wide_png())));
+    f.fake.answer_image(&image, 64, Ok(Some(blank_png(600, 500))));
 
     let cropped = f.load(image.clone(), 64, cx).unwrap().unwrap();
     let request = f.store.request(image, 64, PictureFit::Contain, ImageTurn::Visible);

@@ -4503,7 +4503,10 @@ bytes stay under the copy's limit, is the picture's bytes as written, minus the
 EXIF, XMP and comment segments, as an artist image is, whichever way the cover
 is made: a small JPEG is both copies, and a JPEG that fits only the large copy is made once for the browse
 copy. Any other copy is made once, upright and in sRGB. A slot asks for the copy that
-covers its size in pixels, and the apps decode no more than that copy. The
+covers its size in pixels, and the apps decode no more than that copy. In the
+Windows and Linux app, when a slot crops a picture to fill itself and the copy's
+short side does not cover the slot, the slot asks again, for a copy whose longer
+side is long enough for the short side to cover it. The
 viewer opens the picture itself, at full quality: the release's image file,
 the embedded picture's original, or the cover's original. Every writer of a cover makes the
 copies and names the picture: the import, and the *Change cover* sheet of a
@@ -9657,7 +9660,7 @@ composition root work.
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
 | bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports, dedicated workers that decode images, and the slot for a task that a newer one replaces. |
 | bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due, the records the stores read and the glide of a fast value to its next one. |
-| bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values, the services and stores that run app actions and read screens, and `AppService`, which makes the services and stores of one open library that the Mac and iPhone apps share, and closes the library. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
+| bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values, the services and stores that run app actions and read screens, and `AppService`, which makes the services and stores of one open library that the Mac and iPhone apps share, and closes the library. A library’s image store shares requests by source version, pixel size and whether the slot crops the picture or fits it, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
 | bae-gpui-services | app | Navigation, the settings navigation included, screen stores, actions and values for the lightbox and sort pills, the album and track selections, the browse lists’ sort order, the build’s Dropbox and OneDrive sign-in settings, and the desktop services of an open library: the Automation and Subsonic server's calls, the Subsonic server's status, storage setup with a provider, export and the save formats, Save as, and the rating systems and library name that Settings shows. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |

@@ -48,6 +48,28 @@ impl ImageLoader {
         Ok(Self::render(pixels))
     }
 
+    /// The longer side to ask a copy for, when the copy in `bytes`, asked for `edge` pixels on
+    /// its longer side, is shorter than `edge` on its short side and the slot shows it as
+    /// `PictureFit::Cover`.
+    pub fn longer_copy_edge(
+        bytes: &[u8],
+        edge: u32,
+        fit: PictureFit,
+    ) -> Result<Option<u32>, ImageError> {
+        if fit == PictureFit::Contain {
+            return Ok(None);
+        }
+        let (width, height) =
+            ImageReader::new(Cursor::new(bytes)).with_guessed_format()?.into_dimensions()?;
+        let (short, long) = (width.min(height), width.max(height));
+        // A copy shorter than `edge` on its longer side is the whole picture.
+        if short == 0 || short >= edge || long < edge {
+            return Ok(None);
+        }
+        let longer = (u64::from(edge) * u64::from(long)).div_ceil(u64::from(short));
+        Ok(Some(longer.min(u32::MAX.into()) as u32))
+    }
+
     /// Shrink a picture as a browser draws it, until its short side for `PictureFit::Cover`,
     /// or its long side for `PictureFit::Contain`, is `edge` long: halve it, by averaging
     /// blocks of two by two pixels, while that side of the result is at least `edge` long,
