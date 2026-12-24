@@ -1,14 +1,8 @@
 //! The notice of a server that failed to start, which both server panes show.
 
-use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, StatusTone},
-    strings::Strings,
-    text,
-    theme::GpuiTheme,
-};
+use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction,
-    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
+    focus::kept_focus, FailureNotice, NoticeLook, Presentations, WindowAction,
 };
 use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
@@ -39,29 +33,14 @@ impl StartFailedNotice {
         let retry_focus = kept_focus((ElementId::from(id), "retry-focus"), window, cx);
         let details_focus = kept_focus((ElementId::from(id), "details-focus"), window, cx);
         let failure = DisplayError { detail: Some(detail), ..DisplayError::new(title.to_string()) };
-        let details = error_details_opener(
-            &failure,
-            title.clone(),
-            Some(advice.clone()),
-            presentations.downgrade(),
-            strings,
-        );
-        let heading = NoticeHeading::Titled { title, advice: Some(advice), listed: Vec::new() };
-        let mut notice = GpuiNotice::new(
+        FailureNotice {
             id,
-            heading,
-            StatusTone::Danger,
-            NoticeLook::Filled(Default::default()),
-        );
-        notice.details = details.map(|open| NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: details_focus,
-            tab_stop: true,
-            open,
-        });
-        let label = text!(strings.read(cx), Localizable, "Retry").into_owned();
-        let control = Control::new((ElementId::from(id), "retry"), label, &retry_focus);
-        notice.action = Some(NoticeAction::new(control, move |window, cx| retry(window, cx)));
-        notice.element(theme, strings.read(cx), cx)
+            title: Some(title),
+            error: &failure,
+            look: NoticeLook::Filled(Default::default()),
+            retry: Some((retry, &retry_focus)),
+            details_focus,
+        }
+        .element_advised(Some(advice), presentations.downgrade(), strings, theme, cx)
     }
 }

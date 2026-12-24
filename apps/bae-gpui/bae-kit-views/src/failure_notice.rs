@@ -106,11 +106,26 @@ impl FailureNotice<'_> {
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
+        self.element_advised(None, presentations, strings, theme, cx)
+    }
+
+    /// [`Self::element`] with `advice`, what the failure means for the person, under its title
+    /// and in the *Details* alert.
+    pub fn element_advised(
+        self,
+        advice: Option<SharedString>,
+        presentations: WeakEntity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> AnyElement {
         let Self { id, title, error, look, retry, details_focus } = self;
         // The words the *Details* alert is headed by.
         let said = title.clone().unwrap_or_else(|| error.line.clone().into());
         let heading = match title {
-            Some(title) => NoticeHeading::Titled { title, advice: None, listed: Vec::new() },
+            Some(title) => {
+                NoticeHeading::Titled { title, advice: advice.clone(), listed: Vec::new() }
+            }
             None => NoticeHeading::Line(said.clone()),
         };
         let mut notice = GpuiNotice::new(id, heading, StatusTone::Danger, look);
@@ -124,7 +139,7 @@ impl FailureNotice<'_> {
             )
         });
         notice.details =
-            error_details_opener(error, said, None, presentations, strings).map(|open| {
+            error_details_opener(error, said, advice, presentations, strings).map(|open| {
                 NoticeDetails {
                     opening: NoticeOpening::Button,
                     focus: details_focus,

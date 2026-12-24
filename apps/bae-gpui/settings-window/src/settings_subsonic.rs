@@ -4,7 +4,7 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{FactList, StatusTone},
+    bridge_words::{FactList, StatusTone, SubsonicNotRunningWords},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -443,17 +443,9 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
     fn port_row(&self, window: &Window, cx: &App) -> GpuiRow {
         let strings = self.parts.strings.read(cx);
         let mut row = GpuiRow::new(text!(strings, Localizable, "Port").into_owned());
-        row.note = port_problem(causes(&self.store.read(cx).view().status)).map(|problem| {
-            let line = match problem {
-                PortProblem::Taken => {
-                    text!(strings, Localizable, "Another app is using this port")
-                }
-                PortProblem::OutOfRange => {
-                    text!(strings, Localizable, "Use a number from 1 to 65535")
-                }
-            };
-            danger(line.into_owned())
-        });
+        // A port's problem names no network.
+        row.note = port_problem(causes(&self.store.read(cx).view().status))
+            .map(|problem| danger(problem.line(strings, |_| None)));
         row.controls.push(GpuiPortField::element(self.port.clone(), window).into_any_element());
         row
     }
@@ -572,17 +564,12 @@ fn causes(status: &BridgeSubsonicStatus) -> &[BridgeSubsonicNotRunning] {
 }
 
 /// What is wrong with the port.
-#[derive(Clone, Copy)]
-enum PortProblem {
-    Taken,
-    OutOfRange,
-}
-
-fn port_problem(causes: &[BridgeSubsonicNotRunning]) -> Option<PortProblem> {
-    causes.iter().find_map(|cause| match cause {
-        BridgeSubsonicNotRunning::PortTaken => Some(PortProblem::Taken),
-        BridgeSubsonicNotRunning::PortOutOfRange => Some(PortProblem::OutOfRange),
-        _ => None,
+fn port_problem(causes: &[BridgeSubsonicNotRunning]) -> Option<&BridgeSubsonicNotRunning> {
+    causes.iter().find(|cause| {
+        matches!(
+            cause,
+            BridgeSubsonicNotRunning::PortTaken | BridgeSubsonicNotRunning::PortOutOfRange
+        )
     })
 }
 
