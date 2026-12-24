@@ -164,17 +164,11 @@ pub fn provider_failure(error: &CatalogError) -> Option<LookupFailure> {
     }
 }
 
-/// The failure an artwork host answered with, or `None` for an address with
-/// no image where the caller needed one, which is no failed lookup, and for
-/// what bae cannot read or met on its own side: bytes that are not an image, a
-/// request it could not build.
+/// The failure an artwork host answered with, or `None` for what bae cannot
+/// read or met on its own side: bytes that are not an image, a request it could
+/// not build.
 pub fn remote_image_failure(error: &RemoteImageError) -> Option<LookupFailure> {
-    match error.failure {
-        RemoteImageFailure::NoImage { .. } => None,
-        RemoteImageFailure::Transport { .. }
-        | RemoteImageFailure::Status { .. }
-        | RemoteImageFailure::Unusable { .. } => artwork_failure(error).lookup_failure(),
-    }
+    artwork_failure(error).lookup_failure()
 }
 
 #[cfg(test)]
