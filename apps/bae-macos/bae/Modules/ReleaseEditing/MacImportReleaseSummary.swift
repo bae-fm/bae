@@ -8,9 +8,21 @@ public struct ImportReleaseSummary {
     public let title: String
     let titleIsPlaceholder: Bool
     let artist: String?
-    /// The edition and copy lines, when the summary states pressing details.
-    private(set) var pressing: PressingLines?
-    private(set) var sourceAudio: BridgeSourceAudioSummary?
+    /// What a draft states beside its album line. Nil where a list row's
+    /// reading or a folder's tags name the release.
+    let draft: DraftFacts?
+
+    struct DraftFacts {
+        /// The edition and copy lines, when the release states pressing
+        /// details.
+        let pressing: PressingLines?
+        let sourceAudio: BridgeSourceAudioSummary?
+
+        init(_ summary: BridgeCandidateDraftSummary) {
+            pressing = summary.releaseLines.map(PressingLines.init)
+            sourceAudio = summary.sourceAudio
+        }
+    }
 
     struct PressingLines {
         let edition: String
@@ -28,13 +40,15 @@ public struct ImportReleaseSummary {
 
     /// The candidate's draft, from its `summary`, with the folder's audio.
     public init(summary: BridgeCandidateDraftSummary) {
-        self.init(album: summary.albumLine)
-        pressing = summary.releaseLines.map(PressingLines.init)
-        sourceAudio = summary.sourceAudio
+        self.init(album: summary.albumLine, draft: DraftFacts(summary))
     }
 
     /// The album a list row's reading names.
     public init(album: BridgeAlbumLine) {
+        self.init(album: album, draft: nil)
+    }
+
+    private init(album: BridgeAlbumLine, draft: DraftFacts?) {
         if let albumTitle = album.title {
             titleIsPlaceholder = false
             title = albumTitle
@@ -44,8 +58,7 @@ public struct ImportReleaseSummary {
             title = Self.placeholderTitle
         }
         artist = album.artistLine?.text
-        pressing = nil
-        sourceAudio = nil
+        self.draft = draft
     }
 
     /// A folder that failed validation, as its tags call the release: the
@@ -54,8 +67,7 @@ public struct ImportReleaseSummary {
         titleIsPlaceholder = false
         title = tags.albumTitle
         artist = tags.artist?.text
-        pressing = nil
-        sourceAudio = nil
+        draft = nil
     }
 
     /// The title shown in place of a release's empty album title.
@@ -94,13 +106,15 @@ public struct MacImportReleaseSummary<TitleAccessory: View>: View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             titleLine
             artistLine
-            if style.showsFacts, let pressing = summary.pressing {
-                factLine(pressing.edition)
-                    .padding(.top, style.factsTopPadding)
-                factLine(pressing.copy)
-            }
-            if style.showsFacts, let sourceAudio = summary.sourceAudio {
-                SourceAudioLine(sourceAudio: sourceAudio)
+            if style.showsFacts, let draft = summary.draft {
+                if let pressing = draft.pressing {
+                    factLine(pressing.edition)
+                        .padding(.top, style.factsTopPadding)
+                    factLine(pressing.copy)
+                }
+                if let sourceAudio = draft.sourceAudio {
+                    SourceAudioLine(sourceAudio: sourceAudio)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
