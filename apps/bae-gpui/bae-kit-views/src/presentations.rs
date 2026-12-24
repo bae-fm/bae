@@ -167,6 +167,14 @@ pub struct AlertAnswer {
     pub choose: WindowAction,
 }
 
+impl AlertAnswer {
+    /// An alert's *OK*, which runs `choose`.
+    pub fn ok(role: AlertButtonRole, choose: WindowAction, strings: &Strings) -> Self {
+        let label = text!(strings, Localizable, "OK").into_owned().into();
+        Self { label, role, choose }
+    }
+}
+
 /// The box that stops an alert asking again. The answers read `checked`.
 pub struct AlertSuppression {
     pub label: SharedString,

@@ -58,8 +58,7 @@ pub(crate) fn failure(
             cancel_answer(strings, dismiss),
         ]
     } else {
-        let label = text!(strings, Localizable, "OK").into_owned();
-        vec![AlertAnswer { label: label.into(), role: AlertButtonRole::Action, choose: dismiss }]
+        vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)]
     };
     Some(request(failure_title(library, strings), shown.line.clone(), true, answers))
 }

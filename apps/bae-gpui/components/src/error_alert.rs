@@ -28,12 +28,6 @@ pub fn failure_alert(
     }
 }
 
-/// An alert's *OK*, which runs `choose`.
-pub fn ok_answer(role: AlertButtonRole, choose: WindowAction, strings: &Strings) -> AlertAnswer {
-    let label = text!(strings, Localizable, "OK").into_owned().into();
-    AlertAnswer { label, role, choose }
-}
-
 /// Opens an alert over its window for what `AppErrorAlert` gives the window. It draws nothing:
 /// the window's `Presentations` draws the alert.
 pub struct ErrorAlert {
@@ -102,7 +96,7 @@ impl ErrorAlert {
                     None => text!(strings, Localizable, "Error").into_owned().into(),
                 };
                 let answers = match fix.clone() {
-                    None => vec![ok_answer(AlertButtonRole::Action, dismiss, strings)],
+                    None => vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)],
                     // The fix is the default, and OK leaves things as they are.
                     Some(ErrorFix { label, run }) => {
                         let dismissed = dismiss.clone();
@@ -115,7 +109,7 @@ impl ErrorAlert {
                                     run(window, cx);
                                 }),
                             },
-                            ok_answer(AlertButtonRole::Cancel, dismiss, strings),
+                            AlertAnswer::ok(AlertButtonRole::Cancel, dismiss, strings),
                         ]
                     }
                 };

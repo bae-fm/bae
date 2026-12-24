@@ -3,7 +3,6 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
-    text,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -132,11 +131,7 @@ pub fn error_details_alert(
     advice: Option<SharedString>,
     strings: &Strings,
 ) -> AlertRequest {
-    let ok = AlertAnswer {
-        label: text!(strings, Localizable, "OK").into_owned().into(),
-        role: AlertButtonRole::Action,
-        choose: Rc::new(|_, _| ()),
-    };
+    let ok = AlertAnswer::ok(AlertButtonRole::Action, Rc::new(|_, _| ()), strings);
     AlertRequest {
         title,
         message: advice,

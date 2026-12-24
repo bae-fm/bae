@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     AlertAnswer, AlertButtonRole, AlertRequest, GpuiSidePause, PresentationId, SidePauseAnswer,
     WindowAction,
 };
-use bae_gpui_components::{failure_alert, ok_answer};
+use bae_gpui_components::failure_alert;
 use bae_gpui_services::{desktop_services::DesktopServices, ui_store};
 use gpui::{AppContext, Context, Window};
 
@@ -167,7 +167,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             _ => failure_alert(
                 text!(strings, Localizable, "Error").into_owned().into(),
                 &error,
-                vec![ok_answer(AlertButtonRole::Action, dismiss, strings)],
+                vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)],
             ),
         };
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
@@ -210,7 +210,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             start.update(cx, |start, cx| start.dismiss_refusal(cx));
         });
         let title = text!(strings, Localizable, "Could not play on %@", name).into_owned();
-        let answers = vec![ok_answer(AlertButtonRole::Action, dismiss, strings)];
+        let answers = vec![AlertAnswer::ok(AlertButtonRole::Action, dismiss, strings)];
         let request = failure_alert(title.into(), &error, answers);
         let alert = self.views.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
         self.messages.refusal = alert.map(|alert| (receiver, alert));
