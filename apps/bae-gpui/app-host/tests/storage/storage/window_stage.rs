@@ -4,6 +4,7 @@ use std::{
     cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime,
 };
 
+use bae_gpui::storage_list_failed;
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
@@ -22,12 +23,8 @@ use bae_gpui_fake_core::{
     FakeStorage, FakeStream,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert,
-    desktop_services::DesktopServices,
-    output_store::OutputStore,
-    outputs::Outputs,
-    settings_navigation::SettingsNavigation,
-    ui_store::{show_error, UiStore},
+    app_error_alert::AppErrorAlert, desktop_services::DesktopServices, output_store::OutputStore,
+    outputs::Outputs, settings_navigation::SettingsNavigation, ui_store::UiStore,
 };
 use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
@@ -197,24 +194,19 @@ impl WindowStage {
             .cx
             .update(|cx| {
                 view.update(cx, |view, window, cx| {
-                    let ui = cx.new(|cx| UiStore::new(alerted, cx));
-                    let manager = cx.new(|cx| {
-                        let reads = reads.manager_reads();
-                        let (ui, strings) = (ui.clone(), cx.new(|_| english()));
-                        let shown_in = window.window_handle().window_id();
-                        let failed = cx.to_async();
-                        StorageManagerStore::new(reads, count.clone(), move |error| {
-                            reported.borrow_mut().push(error.clone());
-                            let (ui, strings) = (ui.clone(), strings.clone());
-                            // The store hands on a failure while it is being updated.
-                            failed
-                                .spawn(async move |cx| {
-                                    cx.update(|cx| {
-                                        show_error(&ui, &strings, shown_in, &error, None, cx)
-                                    })
-                                })
-                                .detach();
-                        })
+                    let ui = cx.new(|cx| UiStore::new(alerted.clone(), cx));
+                    let strings = cx.new(|_| english());
+                    let shown_in = window.window_handle().window_id();
+                    let failed = storage_list_failed(&ui, &strings, &alerted, shown_in, cx);
+                    let manager = cx.new(|_| {
+                        StorageManagerStore::new(
+                            reads.manager_reads(),
+                            count.clone(),
+                            move |error| {
+                                reported.borrow_mut().push(error.clone());
+                                failed(error)
+                            },
+                        )
                     });
                     manager.update(cx, |manager, cx| manager.select(selected, cx));
                     let choose_folder: ChooseFolder = Rc::new(|_, _, _, _| Some(Ok(())));

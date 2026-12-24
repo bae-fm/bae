@@ -36,6 +36,7 @@ mod windows_handle;
 
 pub use activity::{activity_problems, ActivityParts, GpuiActivity};
 pub use activity_button::GpuiActivityButton;
+pub use app_service::storage_list_failed;
 pub use application_services::ApplicationServices;
 pub use bae_gpui_settings_window::BuildStamp;
 pub use launch_notice::show_launch_error;
