@@ -185,18 +185,25 @@ async fn deleting_before_a_chip_removes_the_value(_cx: &mut TestAppContext) {
     remove_the_chip("deleting_before_a_chip_removes_the_value", "left delete").await;
 }
 
-/// Clicking into a name field comes to rest, with the field taking the keys.
-#[gpui::test]
-async fn focusing_a_name_field_settles_layout(_cx: &mut TestAppContext) {
+/// Clicking into the name field `field` comes to rest, with the field taking the keys.
+async fn focus_a_name_field(field: &'static str, label: &str) {
     let mut settings =
         open_names(FakeLibrary::new("library-1"), vec![typed_file("Copy ")], "Copy ").await;
     settings.read_aloud();
-    for (field, label) in [("save-name-file", "File name"), ("save-name-folder", "Folder name")] {
-        settings.window.click(field);
-        settings.app.settle().expect("the field's layout comes to rest");
-        assert_eq!(settings.window.focused_aria()["label"], label);
-    }
+    settings.window.click(field);
+    settings.app.settle().expect("the field's layout comes to rest");
+    assert_eq!(settings.window.focused_aria()["label"], label);
     settings.finish();
+}
+
+#[gpui::test]
+async fn focusing_the_file_name_field_settles_layout(_cx: &mut TestAppContext) {
+    focus_a_name_field("save-name-file", "File name").await;
+}
+
+#[gpui::test]
+async fn focusing_the_folder_name_field_settles_layout(_cx: &mut TestAppContext) {
+    focus_a_name_field("save-name-folder", "Folder name").await;
 }
 
 #[gpui::test]
