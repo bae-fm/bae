@@ -141,11 +141,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         context.listings.update(cx, |listings, cx| {
             listings.activate(failed_open, host, &removals, &unanswered, cx)
         });
-        let listings = context.listings.clone();
         let asked = removals.clone();
         let subscriptions = vec![
             cx.on_release(move |_, cx| {
-                listings.update(cx, |listings, _| listings.deactivate());
                 // Leaving the screen withdraws a removal not yet confirmed.
                 asked.update(cx, LibraryRemovals::withdraw);
             }),
@@ -471,7 +469,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                 let unanswered = self.wiring.unanswered().clone();
                 self.context
                     .listings
-                    .update(cx, |listings, cx| listings.refresh(host, &unanswered, cx).detach());
+                    .update(cx, |listings, cx| listings.refresh(host, &unanswered, cx));
             }
             WelcomeChoice::FinishRemoval => {
                 self.removals.update(cx, |removals, cx| removals.finish_files(cx));

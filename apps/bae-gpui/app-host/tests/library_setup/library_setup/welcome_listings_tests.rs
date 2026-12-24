@@ -71,7 +71,7 @@ fn a_failed_reload_keeps_the_list(cx: &mut TestAppContext) {
     let unanswered = UnansweredCount::default();
     let settling = cx.update(|cx| Settling::install(cx, host.line.clone()));
     let listings = cx.new(|_| WelcomeListings::default());
-    listings.update(cx, |list, cx| list.refresh(host.clone(), &unanswered, cx).detach());
+    listings.update(cx, |list, cx| list.refresh(host.clone(), &unanswered, cx));
     settling.wait(cx, |_| 0).unwrap();
 
     host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));
@@ -98,7 +98,7 @@ fn a_failed_reload_with_no_list_shows_the_failure(cx: &mut TestAppContext) {
 
     // The reload replaces the read that a screen asked for.
     listings.update(cx, |list, cx| {
-        list.refresh(host.clone(), &unanswered, cx).detach();
+        list.refresh(host.clone(), &unanswered, cx);
         list.reload(host.clone(), &unanswered, cx).detach();
     });
     settling.wait(cx, |_| 0).unwrap();
@@ -122,7 +122,7 @@ fn a_failed_reload_drops_a_list_with_no_answer_about_the_asked_library(cx: &mut 
     );
     let removals = cx.new(|_| LibraryRemovals::new(wiring, |error| panic!("{error}")));
     let listings = cx.new(|_| WelcomeListings::default());
-    listings.update(cx, |list, cx| list.refresh(host.clone(), &unanswered, cx).detach());
+    listings.update(cx, |list, cx| list.refresh(host.clone(), &unanswered, cx));
     settling.wait(cx, |_| 0).unwrap();
 
     host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));

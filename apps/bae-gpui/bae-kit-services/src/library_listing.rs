@@ -23,11 +23,8 @@ enum FailedRead {
     KeepsList,
 }
 
-/// The libraries on this computer while a screen shows them. With none showing them, the list is
-/// not kept, so a screen shows no rows from before.
+/// The libraries on this computer, for the screens and the menus that show them.
 pub struct WelcomeListings {
-    /// The screens that show the list.
-    showing: usize,
     state: LibraryListing,
     /// The library each read asks about, whose failed open a screen places.
     asked: Option<String>,
@@ -38,7 +35,6 @@ pub struct WelcomeListings {
 impl Default for WelcomeListings {
     fn default() -> Self {
         Self {
-            showing: 0,
             state: LibraryListing::Loading,
             asked: None,
             read: CancellableTaskSlot::default(),
@@ -73,28 +69,28 @@ impl WelcomeListings {
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
     ) {
-        self.showing += 1;
-        self.refresh(host.clone(), unanswered, cx).detach();
+        self.refresh(host.clone(), unanswered, cx);
         let count = unanswered.clone();
         self.removal_listener = Some(cx.subscribe(removals, move |list, _, _, cx| {
-            list.refresh(host.clone(), &count, cx).detach();
+            list.refresh(host.clone(), &count, cx);
         }));
     }
 
-    /// Read the libraries again. The task ends when the read does, with what the read answered:
-    /// none when a newer read or a deactivation cancelled it, or when the call ended cancelled or
-    /// by the app's shutdown.
+    /// Read the libraries again.
     pub fn refresh(
         &mut self,
         host: Arc<impl LibraryHost>,
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
-    ) -> Task<Option<Result<BridgeLibraryListing, BridgeError>>> {
-        self.read_again(FailedRead::Shows, host, unanswered, cx)
+    ) {
+        // The state says what the read answered.
+        self.read_again(FailedRead::Shows, host, unanswered, cx).detach();
     }
 
     /// [`Self::refresh`] for a read that nobody asked for: when the read fails, a list that is
-    /// showing stays if it answers about the library asked for.
+    /// showing stays if it answers about the library asked for. The task ends when the read does,
+    /// with what the read answered: none when a newer read cancelled it, or when the call ended
+    /// cancelled or by the app's shutdown.
     pub fn reload(
         &mut self,
         host: Arc<impl LibraryHost>,
@@ -137,16 +133,6 @@ impl WelcomeListings {
         });
         // A channel that closes with nothing sent is a read that ended with no answer.
         cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
-    }
-
-    /// A screen that showed the list is gone. A screen that replaced it may show it already.
-    pub fn deactivate(&mut self) {
-        self.showing -= 1;
-        if self.showing == 0 {
-            self.removal_listener.take();
-            self.read.cancel();
-            self.state = LibraryListing::Loading;
-        }
     }
 }
 
