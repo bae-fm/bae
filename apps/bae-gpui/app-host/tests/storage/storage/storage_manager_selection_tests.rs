@@ -233,21 +233,41 @@ async fn a_window_opens_with_nothing_selected(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn the_menu_keys_open_the_picked_rows_menu(_cx: &mut TestAppContext) {
+/// Press `key` with Album 02 picked: its menu opens under that row, its first line highlighted.
+async fn opens_the_picked_rows_menu(key: &str) {
     let mut stage = WindowStage::open().await;
+    stage.window.input.activate_accessibility();
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
     let row = stage.bounds_of("Album 02");
 
-    for key in ["menu", "shift-f10"] {
-        let budget = WorkBudget::discrete("Open the menu with the keyboard")
-            .allow_draws(2, "The press and the menu");
-        stage.window.counted(budget, |input| input.shortcut(key));
-        let inspect = stage.bounds_of("Inspect");
-        assert!(inspect.top() > row.bottom(), "{inspect:?} opens under {row:?}");
-        assert!(inspect.top() < row.bottom() + row.size.height * 3., "{inspect:?} {row:?}");
-        stage.point_of("Move to cloud");
-        stage.window.input("Close the menu", |input| input.shortcut("escape"));
-    }
+    let budget = WorkBudget::discrete("Open the menu with the keyboard")
+        .allow_draws(2, "The press and the menu");
+    stage.window.counted(budget, |input| input.shortcut(key));
+
+    let tree = stage.window.input.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes").values();
+    let highlighted: Vec<_> = nodes
+        .filter(|node| {
+            let role = node["aria"]["role"].as_str().unwrap_or_default();
+            role.starts_with("MenuItem") && node["aria"]["selected"] == true
+        })
+        .map(|node| node["aria"]["label"].clone())
+        .collect();
+    assert_eq!(highlighted, ["Inspect"]);
+    // The row below starts a row's height lower, so the menu is at the picked row.
+    let below = stage.bounds_of("Inspect").top() - row.bottom();
+    assert!(below > gpui::px(0.) && below < gpui::px(28.), "{below:?} under {row:?}");
+    stage.point_of("Move to cloud");
+    stage.window.input("Close the menu", |input| input.shortcut("escape"));
     stage.finish();
+}
+
+#[gpui::test]
+async fn the_menu_key_opens_the_picked_rows_menu(_cx: &mut TestAppContext) {
+    opens_the_picked_rows_menu("menu").await;
+}
+
+#[gpui::test]
+async fn shift_f10_opens_the_picked_rows_menu(_cx: &mut TestAppContext) {
+    opens_the_picked_rows_menu("shift-f10").await;
 }

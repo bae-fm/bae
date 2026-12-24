@@ -304,6 +304,8 @@ async fn an_arrow_steps_from_where_a_sort_put_the_picked_row(_cx: &mut TestAppCo
 
     let selected = stage.calls("storage_selection.set_selected");
     assert_eq!(selected.last(), Some(&format!("[{:?}]", id(4))));
+    // Album 04 stays last under the sort, one row below the picked one.
+    assert_eq!(stage.selected_rows(), [3]);
     stage.finish();
 }
 
