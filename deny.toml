@@ -349,6 +349,7 @@ deny = [
         "bae-gpui-storage-manager",
         "bae-gpui-import-window",
         "bae-gpui-library-browse",
+        "bae-gpui-library-screen",
         "bae-gpui-playlists",
         "bae-gpui-album-page",
         "bae-gpui-playback-panes",
