@@ -4,7 +4,9 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, Title},
+    device_preferences::not_saved,
     diagnostics::report_bug,
+    restore_preference::GpuiRestorePreference,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -21,7 +23,7 @@ use bae_gpui_bae_kit_views::{
     AnchorBounds, ButtonSize, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
     MenuSubmenu, PresentationId, Presentations,
 };
-use bae_gpui_services::ui_store::LibraryBrowserMode;
+use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::LibraryBrowserMode};
 use gpui::{
     div, prelude::FluentBuilder, AccessibleAction, AnyElement, App, AppContext, Context, Div,
     Entity, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, RenderOnce, Role,
@@ -112,6 +114,10 @@ pub(crate) struct MenuBarParts<H: LibrarySessionHandle + LibraryCalls> {
     library: Option<LibraryCommands<H>>,
     handlers: MenuHandlers,
     libraries: OpenLibraryMenu,
+    /// This computer's Restore on launch choice, which the app keeps with no library open.
+    restore: Entity<GpuiRestorePreference>,
+    /// Shows a choice that was not saved.
+    alert: Entity<AppErrorAlert>,
     /// Reads the listing of libraries again.
     refresh_libraries: Rc<dyn Fn(&mut App)>,
     presentations: Entity<Presentations>,
@@ -125,6 +131,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
         library: Option<LibraryCommands<H>>,
         handlers: MenuHandlers,
         libraries: OpenLibraryMenu,
+        restore: Entity<GpuiRestorePreference>,
+        alert: Entity<AppErrorAlert>,
         refresh_libraries: Rc<dyn Fn(&mut App)>,
         presentations: Entity<Presentations>,
         strings: Entity<Strings>,
@@ -135,6 +143,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
             library,
             handlers,
             libraries,
+            restore,
+            alert,
             refresh_libraries,
             presentations,
             strings,
@@ -184,8 +194,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
     /// What `command`'s line and buttons show now. A library's line takes its words and its check
     /// mark from the library's row instead.
     pub fn command_state(&self, command: &MenuCommand, window: &Window, cx: &App) -> CommandState {
-        let checked =
-            self.parts.library.as_ref().is_some_and(|library| library.checked(command, cx));
+        let checked = match command {
+            MenuCommand::RestoreOnLaunch(_) => self.parts.restore.read(cx).on(),
+            command => {
+                self.parts.library.as_ref().is_some_and(|library| library.checked(command, cx))
+            }
+        };
         CommandState {
             title: command.title(self.parts.strings.read(cx)),
             enabled: self.enabled(command, window, cx),
@@ -223,7 +237,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             MenuCommand::Close
             | MenuCommand::Minimize
             | MenuCommand::Zoom(_)
-            | MenuCommand::FullScreen(_) => true,
+            | MenuCommand::FullScreen(_)
+            | MenuCommand::RestoreOnLaunch(_) => true,
             command => library().is_some_and(|library| library.enabled(command, cx)),
         }
     }
@@ -253,6 +268,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                     window.toggle_fullscreen();
                 }
             }
+            MenuCommand::RestoreOnLaunch(restore) => self.choose_restore(*restore, window, cx),
             MenuCommand::OpenLibrary(id) => self.open_library(id.clone(), window, cx),
             MenuCommand::OpenListed(place) => {
                 let row = self.parts.libraries.libraries(cx).get(*place);
@@ -395,6 +411,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 Part::Repeat,
                 Divider,
                 Line(Command::PauseBetweenSides(unchecked(Command::PauseBetweenSides(true)))),
+                Line(Command::RestoreOnLaunch(unchecked(Command::RestoreOnLaunch(true)))),
                 Divider,
                 Line(Command::ShuffleLibrary),
             ],
@@ -456,6 +473,15 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
             .enabled(state.enabled)
             .checked(state.checked)
             .shortcut(shortcut)
+    }
+
+    /// Keeps the restore choice on this computer, and says in `window` when it was not saved.
+    fn choose_restore(&self, restore: bool, window: &Window, cx: &mut App) {
+        let saved = self.parts.restore.update(cx, |preference, cx| preference.choose(restore, cx));
+        let Err((path, error)) = saved else { return };
+        let error = not_saved(&path, &error, self.parts.strings.read(cx));
+        let window = window.window_handle().window_id();
+        self.parts.alert.update(cx, |alert, cx| alert.report(window, error, None, cx));
     }
 
     /// *Open Library*: each library by its name, then the neighbours of the open one.

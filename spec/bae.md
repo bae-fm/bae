@@ -349,8 +349,7 @@ and *Quit bae* are under *bae*, and *About bae* is under *Help*. No menu offers
 Services or Hide commands, a help book, or the *Edit* menu's Find, spelling,
 substitution, transformation and speech submenus. *File* offers *Open library
 folder* where the Mac reveals the library in Finder. *Window* offers
-*Minimize*, *Maximize* or *Restore*, and each open window of the app. *Playback*
-has no *Restore on launch*.
+*Minimize*, *Maximize* or *Restore*, and each open window of the app.
 
 Each line shows its keys, with the names the keyboard prints in the app's
 language:

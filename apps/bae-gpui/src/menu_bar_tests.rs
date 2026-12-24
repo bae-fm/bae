@@ -2,12 +2,14 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::BridgeHost;
 use bae_gpui_bae_kit::{
+    restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibraryHost, WelcomeListings};
 use bae_gpui_bae_kit_views::{focus, Presentations};
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 use gpui::{
     div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
     TestAppContext, VisualTestContext, Window,
@@ -15,7 +17,8 @@ use gpui::{
 
 use super::{GpuiMenuBarContainer, MenuBarParts};
 use crate::{
-    menu_command::MenuCommand, menu_handlers::MenuHandlers, open_library_menu::OpenLibraryMenu,
+    library_session_tests::settings_directory, menu_command::MenuCommand,
+    menu_handlers::MenuHandlers, open_library_menu::OpenLibraryMenu,
 };
 
 type Handle = <BridgeHost as LibraryHost>::Handle;
@@ -41,6 +44,7 @@ fn open_bar(
     bugs: Arc<RecordingBugReporter>,
 ) -> VisualTestContext {
     cx.update(focus::bind_keys);
+    let restore = GpuiRestorePreference::open(settings_directory().path());
     let window = cx.add_window(|window, cx| {
         let theme =
             GpuiWindowTheme::fixed(GpuiTheme::resolve(Default::default(), window.appearance()), cx);
@@ -57,6 +61,8 @@ fn open_bar(
             library: None,
             handlers,
             libraries: OpenLibraryMenu::new(cx.new(|_| WelcomeListings::default())),
+            restore: cx.new(|_| restore),
+            alert: cx.new(AppErrorAlert::new),
             refresh_libraries: Rc::new(|_| {}),
             presentations: presentations.clone(),
             strings,

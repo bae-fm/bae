@@ -4,6 +4,8 @@ use std::{fmt::Display, fs, io, path::Path};
 
 use serde::{de::DeserializeOwned, Serialize};
 
+use crate::{bridge_words::DisplayError, diagnostics::error_preference_save, strings::Strings};
+
 /// What the JSON file at `path` holds, none while there is no file. `what` names the file's
 /// contents in the error.
 #[expect(clippy::disallowed_methods, reason = "the device's own files live outside the library")]
@@ -33,4 +35,11 @@ pub fn replace_json_file(path: &Path, value: &impl Serialize) -> io::Result<()> 
     staged.as_file().sync_all()?;
     staged.persist(path)?;
     Ok(())
+}
+
+/// Logs that the device's preference file at `path` was not saved, and says so for an alert.
+pub fn not_saved(path: &Path, error: &io::Error, strings: &Strings) -> DisplayError {
+    error_preference_save(path, error);
+    let line = text!(strings, Core, "ui.gpui.settings.not_saved");
+    DisplayError { detail: Some(error.to_string()), ..DisplayError::new(line.into_owned()) }
 }

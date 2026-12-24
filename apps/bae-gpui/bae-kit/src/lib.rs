@@ -1,5 +1,7 @@
 //! Bridge types, the theme, display text, logging, crash reports and image loading.
 
+#[macro_use]
+pub mod strings;
 pub mod app_icon;
 pub mod appearance_preferences;
 pub mod assets;
@@ -17,8 +19,6 @@ pub mod picture_paint;
 pub mod playback_line;
 pub mod restore_preference;
 mod site_mark_kind;
-#[macro_use]
-pub mod strings;
 pub mod text_direction;
 pub mod theme;
 

@@ -46,6 +46,8 @@ pub enum MenuCommand {
     CycleRepeat,
     Repeat(BridgeRepeatMode),
     PauseBetweenSides(bool),
+    /// Restore the last session as bae opens a library (`true`), or don't.
+    RestoreOnLaunch(bool),
     ShuffleLibrary,
     Minimize,
     /// Maximize the window (`true`), or restore it.
@@ -232,6 +234,7 @@ impl MenuCommand {
             Self::PauseBetweenSides(_) => {
                 text!(strings, Localizable, "Pause between sides and discs")
             }
+            Self::RestoreOnLaunch(_) => text!(strings, Localizable, "Restore on launch"),
             Self::ShuffleLibrary => text!(strings, Core, "ui.gpui.menu.shuffle_library"),
             Self::Minimize => text!(strings, Localizable, "Minimize"),
             Self::Zoom(true) => text!(strings, Core, "ui.gpui.window.maximize"),

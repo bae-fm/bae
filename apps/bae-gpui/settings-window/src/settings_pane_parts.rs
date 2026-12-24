@@ -1,8 +1,7 @@
 use std::{io, path::Path};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::error_preference_save, strings::Strings, text,
-    theme::GpuiWindowTheme, BridgeConfig,
+    device_preferences::not_saved, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
 };
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
@@ -56,13 +55,7 @@ impl SettingsPaneParts {
         window: &Window,
         cx: &mut App,
     ) {
-        error_preference_save(path, error);
-        let strings = self.strings.read(cx);
-        let line = text!(strings, Core, "ui.gpui.settings.not_saved");
-        let error = DisplayError {
-            detail: Some(error.to_string()),
-            ..DisplayError::new(line.into_owned())
-        };
+        let error = not_saved(path, error, self.strings.read(cx));
         let window = window.window_handle().window_id();
         self.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
     }

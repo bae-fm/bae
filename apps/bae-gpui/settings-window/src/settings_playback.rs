@@ -22,7 +22,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, view_work_counter::ViewWorkCounter, AlertButtonRole,
-    AlertRequest, GpuiRow, GpuiSection, GpuiSpinner, NoticeLook, PopUpChoose,
+    AlertRequest, FailureNotice, GpuiRow, GpuiSection, GpuiSpinner, NoticeLook, PopUpChoose,
 };
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiNote, GpuiRadio};
 use bae_gpui_now_playing::{CastRowPlace, GpuiCastRows};
@@ -31,7 +31,6 @@ use gpui::{
 };
 
 use crate::{
-    failed_read_notice::FailureNotice,
     pane_column::pane_column,
     row_pop_up::row_pop_up,
     setting_toggle_row::SettingToggleRow,
@@ -253,11 +252,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
 
     /// Keeps the restore choice on this computer, for the next library bae opens.
     fn choose_restore(&mut self, restore: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let saved = self.stores.restore.update(cx, |preference, cx| {
-            preference.set(restore).map_err(|error| (preference.path().to_owned(), error))?;
-            cx.notify();
-            Ok(())
-        });
+        let saved = self.stores.restore.update(cx, |preference, cx| preference.choose(restore, cx));
         let Err((path, error)) = saved else { return };
         self.parts.preference_not_saved(&path, &error, window, cx);
     }
@@ -406,10 +401,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<BoxRow> {
-        let detail = self.stores.restore.read(cx).read_failure()?.to_string();
-        let line =
-            text!(self.parts.strings.read(cx), Core, "ui.gpui.settings.playback.restore_unread");
-        let failure = DisplayError { detail: Some(detail), ..DisplayError::new(line.into_owned()) };
+        let failure = self.stores.restore.read(cx).read_failure(self.parts.strings.read(cx))?;
         Some(self.failure_notice("settings-restore-failed", &failure, theme, window, cx))
     }
 
@@ -535,12 +527,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         let details_focus = kept_focus(id, window, cx);
         let notice = FailureNotice {
             id,
+            title: None,
             error: failure,
             look: NoticeLook::Filled(Default::default()),
             retry: None,
             details_focus,
         };
-        BoxRow::Content(notice.element(&self.parts.presentations, &self.parts.strings, theme, cx))
+        BoxRow::Content(notice.element(
+            self.parts.presentations.downgrade(),
+            &self.parts.strings,
+            theme,
+            cx,
+        ))
     }
 
     fn receiver_rows(&self, cx: &Context<Self>) -> Vec<BoxRow> {

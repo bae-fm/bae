@@ -60,6 +60,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 .map(|service| service.library_commands(self.strings.clone(), cx)),
             handlers,
             OpenLibraryMenu::new(listing),
+            services.restore.clone(),
+            self.alert.clone(),
             refresh,
             presentations,
             self.strings.clone(),

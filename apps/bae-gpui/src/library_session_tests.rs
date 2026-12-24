@@ -22,7 +22,7 @@ use super::{app_service::CurrentProfile, *};
 
 /// An empty folder in place of the device's settings.
 #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-fn settings_directory() -> tempfile::TempDir {
+pub(crate) fn settings_directory() -> tempfile::TempDir {
     tempfile::tempdir().expect("create a temporary settings folder")
 }
 

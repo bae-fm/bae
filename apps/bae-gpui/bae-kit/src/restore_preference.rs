@@ -6,11 +6,14 @@ use std::{
     sync::Arc,
 };
 
+use gpui::Context;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    bridge_words::DisplayError,
     device_preferences::{read_json_file, replace_json_file},
     diagnostics::error_preference_read,
+    strings::Strings,
 };
 
 #[derive(Deserialize, Serialize)]
@@ -50,14 +53,22 @@ impl GpuiRestorePreference {
         matches!(self.saved, Ok(true))
     }
 
-    /// Why the saved choice can't be read.
-    pub fn read_failure(&self) -> Option<&io::Error> {
-        self.saved.as_ref().err().map(Arc::as_ref)
+    /// Why the saved choice can't be read, in words for a notice.
+    pub fn read_failure(&self, strings: &Strings) -> Option<DisplayError> {
+        let error = self.saved.as_ref().err()?;
+        let line = text!(strings, Core, "ui.gpui.settings.playback.restore_unread");
+        Some(DisplayError {
+            detail: Some(error.to_string()),
+            ..DisplayError::new(line.into_owned())
+        })
     }
 
-    /// The file that keeps the choice.
-    pub fn path(&self) -> &Path {
-        &self.path
+    /// Keeps the choice the person made. A failed write keeps the earlier one and answers with
+    /// the file and the failure.
+    pub fn choose(&mut self, on: bool, cx: &mut Context<Self>) -> Result<(), (PathBuf, io::Error)> {
+        self.set(on).map_err(|error| (self.path.clone(), error))?;
+        cx.notify();
+        Ok(())
     }
 
     /// Keeps `on`, which replaces a file bae can't read. A failed write keeps the choice as it

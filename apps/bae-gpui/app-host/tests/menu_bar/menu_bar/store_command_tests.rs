@@ -2,8 +2,8 @@
 
 use bae_gpui::MenuCommand;
 use bae_gpui_bae_kit::{
-    capture_warn_logs, BridgeError, BridgeErrorCategory, BridgePlayOutcome,
-    BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeRepeatMode,
+    capture_warn_logs, restore_preference::GpuiRestorePreference, BridgeError, BridgeErrorCategory,
+    BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeRepeatMode,
 };
 use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
@@ -146,6 +146,18 @@ async fn pause_between_sides_in_the_menu_clears_its_mark(_cx: &mut TestAppContex
     let write = RecordedCall::new("set_pause_between_sides", "false");
     assert_eq!(chosen.calls(), [write, RecordedCall::new("subscribe_config.next", "")]);
     assert!(!chosen.menu.state(&mut chosen.app, MenuCommand::PauseBetweenSides(true)).checked);
+    chosen.app.finish();
+}
+
+#[gpui::test]
+async fn restore_on_launch_in_the_menu_marks_and_saves_the_choice(_cx: &mut TestAppContext) {
+    let mut chosen = Chosen::over(library()).await;
+    let line = MenuCommand::RestoreOnLaunch(true);
+    assert!(!chosen.menu.state(&mut chosen.app, line.clone()).checked);
+    chosen.choose("menu-title-4", "restore");
+    assert!(chosen.calls().is_empty());
+    assert!(chosen.menu.state(&mut chosen.app, line).checked);
+    assert!(GpuiRestorePreference::open(chosen.app.preferences_folder()).on());
     chosen.app.finish();
 }
 
