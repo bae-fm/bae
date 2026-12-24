@@ -482,7 +482,7 @@ fn dropping_a_handle_closes_its_library_before_its_runtime_ends() {
         library.manager().attach_and_start_sync_at_startup().await;
         let mut status = library.manager().subscribe_sync_status();
         bae_app_base::followed::value_matching(&mut status, |value| {
-            value.running() && value.coven.state == coven::SyncState::Synced
+            value.coven.state == coven::SyncState::Synced
         })
         .await;
     });

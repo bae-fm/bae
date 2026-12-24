@@ -147,8 +147,9 @@ async fn test_move_to_cloud_without_storage_is_accepted_and_waits() {
     // No storage connected, so the sync loop is NOT running.
     let (mgr, _cloud) = setup_manager(&tmp).await;
     let db = mgr.store().clone();
-    assert!(
-        !mgr.manager().sync_status().await.unwrap().running(),
+    assert_eq!(
+        mgr.manager().sync_status().await.unwrap().coven.state,
+        coven::SyncState::NotSynced,
         "precondition: no storage / sync loop not running"
     );
     let source_dir = tmp.path().join("originals");

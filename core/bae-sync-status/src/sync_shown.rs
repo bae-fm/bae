@@ -193,7 +193,7 @@ impl SyncStatusSnapshot {
             return SyncShown::new(W::SettingUpStorage, T::Neutral);
         }
         if let Some(error) = &self.error {
-            if !matches!(state, SyncState::NotSynced | SyncState::SignedOut { cause: None, .. }) {
+            if self.storage_set_up() {
                 return self.start_failed(error.clone());
             }
         }

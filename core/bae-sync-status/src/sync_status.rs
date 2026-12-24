@@ -212,7 +212,7 @@ impl SyncStatusSnapshot {
 
     /// Storage is set up on this device: a location is recorded and this
     /// device holds its credentials, as coven's sync state says.
-    fn storage_set_up(&self) -> bool {
+    pub(crate) fn storage_set_up(&self) -> bool {
         !matches!(
             self.coven.state,
             coven::SyncState::NotSynced | coven::SyncState::SignedOut { cause: None, .. }
@@ -229,12 +229,6 @@ impl SyncStatusSnapshot {
     /// sync state says.
     pub fn syncing(&self) -> bool {
         matches!(self.coven.state, coven::SyncState::Syncing(_))
-    }
-
-    /// Whether coven's sync loop runs: storage is set up on this device and
-    /// sync isn't stopped, as what a retry would do says.
-    pub fn running(&self) -> bool {
-        self.storage_set_up() && self.retry_effect != coven::RetryEffect::NotSyncing
     }
 
     /// How the last pass ended, while it is what names coven's sync state:

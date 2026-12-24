@@ -79,8 +79,9 @@ async fn reconnect_sync_starts_nothing_for_a_library_with_no_provider() {
     let (test, _temp) = setup_test_manager().await;
     let manager = test.library.manager();
     manager.reconnect_sync().await.unwrap();
-    assert!(!manager.sync_status().await.unwrap().running());
-    assert!(manager.sync_status().await.unwrap().error.is_none());
+    let status = manager.sync_status().await.unwrap();
+    assert_eq!(status.coven.state, coven::SyncState::NotSynced);
+    assert!(status.error.is_none());
 }
 
 #[tokio::test]
@@ -103,8 +104,9 @@ async fn startup_and_retry_publish_the_native_connection_status() {
         )
     })
     .await;
-    assert!(
-        manager.sync_status().await.unwrap().running(),
+    assert_eq!(
+        manager.sync_status().await.unwrap().retry_effect,
+        coven::RetryEffect::Pass,
         "the loop keeps the failed connection retryable"
     );
     test.storage.set_online(true);
@@ -144,7 +146,7 @@ async fn reconnect_sync_runs_the_pass_a_backing_off_loop_was_waiting_for() {
         )
     })
     .await;
-    assert!(manager.sync_status().await.unwrap().running());
+    assert_eq!(manager.sync_status().await.unwrap().retry_effect, coven::RetryEffect::Pass);
     test.storage.set_online(true);
     manager.reconnect_sync().await.unwrap();
     // A guard so a pass stuck behind the backoff fails instead of hanging.
@@ -211,10 +213,8 @@ async fn a_failed_start_offers_reconnect_only_with_storage_set_up() {
     manager.start().unwrap();
     manager.attach_and_start_sync_at_startup().await;
     let status = manager.sync_status().await.unwrap();
-    assert!(
-        status.shown().status != bae_sync_status::SyncStatusWord::NotSynced && !status.running(),
-        "{status:?}"
-    );
+    assert_ne!(status.shown().status, bae_sync_status::SyncStatusWord::NotSynced, "{status:?}");
+    assert_eq!(status.retry_effect, coven::RetryEffect::NotSyncing, "{status:?}");
     assert!(status.error.is_some(), "the failed start is recorded: {status:?}");
     assert_eq!(status.shown().fix, Some(bae_sync_status::SyncFix::Reconnect), "{status:?}");
 
