@@ -1,7 +1,5 @@
 //! A person's kept pictures in the person editor.
 
-use std::collections::HashMap;
-
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, ThemeSpace},
@@ -10,6 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, PersonWrites};
 use bae_gpui_bae_kit_views::{
     control::Control,
+    focus::kept_focus,
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, ButtonAction, ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, Presentations,
@@ -38,8 +37,6 @@ pub struct GpuiKeptPictures<S, H> {
     stack: Entity<Presentations>,
     dialog: PictureDialog,
     browse: WindowAction,
-    /// Where each picture's menu opens and returns the keys, by the picture's id.
-    tiles: HashMap<String, (FocusHandle, AnchorBounds)>,
     browse_focus: FocusHandle,
     add_focus: FocusHandle,
 }
@@ -67,7 +64,6 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
             stack,
             dialog,
             browse,
-            tiles: HashMap::new(),
             browse_focus: cx.focus_handle(),
             add_focus: cx.focus_handle(),
         }
@@ -81,10 +77,12 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = picture.picture_id.clone();
-        let (focus, anchor) = self
-            .tiles
-            .entry(id.clone())
-            .or_insert_with(|| (cx.focus_handle(), AnchorBounds::default()))
+        let key = ElementId::Name(format!("editor-picture:{id}").into());
+        // Where the picture's menu opens, and where it returns the keys.
+        let focus = kept_focus(key.clone(), window, cx);
+        let anchor = window
+            .use_keyed_state((key.clone(), "menu-anchor"), cx, |_, _| AnchorBounds::default())
+            .read(cx)
             .clone();
         // The tile rings the main picture, so its face draws no ring of its own.
         let style = Artwork { mask: ArtworkMask::Round, ..Artwork::square(TILE, theme) };
@@ -108,8 +106,7 @@ impl<S: PersonWrites, H: ImageCore> GpuiKeptPictures<S, H> {
         let mut semantics = Semantics::new(ShotRole::Image, "image");
         semantics.label = Some(label.to_string());
         semantics.selected = Some(picture.is_main);
-        let control =
-            Control::new(ElementId::Name(format!("editor-picture:{id}").into()), label, &focus);
+        let control = Control::new(key, label, &focus);
         let view =
             control.element(div().child(tile), Role::Image, theme).aria_selected(picture.is_main);
         let view = ContextMenu {
@@ -194,7 +191,6 @@ impl<S: PersonWrites, H: ImageCore> Render for GpuiKeptPictures<S, H> {
         let pictures = self.kept.read(cx).pictures().map(|kept| kept.pictures.clone());
         let mut row = div().flex().items_center().gap(ThemeSpace::FIELD_INSET);
         if let Some(pictures) = pictures {
-            self.tiles.retain(|id, _| pictures.iter().any(|picture| picture.picture_id == *id));
             for picture in &pictures {
                 row = row.child(self.tile(picture, theme, window, cx));
             }
