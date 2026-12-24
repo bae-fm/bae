@@ -157,6 +157,49 @@ pub fn album_page_sheet(interaction: &'static str, answers: usize) -> WorkBudget
     )
 }
 
+/// A press on a card that opens the album page on the grid's spring, below its row or in place
+/// of one open in another row, in a window that shows 60 frames a second.
+#[cfg(debug_assertions)]
+pub fn album_page_opening_at_60_hz() -> WorkBudget {
+    album_page_spring(38)
+}
+
+/// As [`album_page_opening_at_60_hz`], in a window that shows 120 frames a second.
+#[cfg(debug_assertions)]
+pub fn album_page_opening_at_120_hz() -> WorkBudget {
+    album_page_spring(69)
+}
+
+/// A press on the open album's card, which closes its page on the grid's spring, in a window
+/// that shows 60 frames a second.
+#[cfg(debug_assertions)]
+pub fn album_page_closing_at_60_hz() -> WorkBudget {
+    album_page_spring(34)
+}
+
+/// As [`album_page_closing_at_60_hz`], in a window that shows 120 frames a second.
+#[cfg(debug_assertions)]
+pub fn album_page_closing_at_120_hz() -> WorkBudget {
+    album_page_spring(65)
+}
+
+#[cfg(debug_assertions)]
+fn album_page_spring(draws: usize) -> WorkBudget {
+    WorkBudget::discrete("Move the album page on the spring")
+        .allow_draws(draws, "the press, core's answers and a draw on each frame of the spring")
+}
+
+/// A press on the card beside the open one, whose page of the same height takes the open
+/// page's place without motion.
+#[cfg(debug_assertions)]
+pub fn album_page_replaced() -> WorkBudget {
+    WorkBudget::discrete("Replace the album page in its row").allow_draws(
+        7,
+        "the press's four draws, core's place of the new page's card, the list's rows and the \
+         new page once it has read what it shows",
+    )
+}
+
 /// A press, a choice or a Return in the release's fields that sends a change, which the form
 /// answers once.
 #[cfg(debug_assertions)]

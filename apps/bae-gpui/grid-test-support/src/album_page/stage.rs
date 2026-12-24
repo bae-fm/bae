@@ -367,11 +367,16 @@ impl PageStage {
     /// Answer the reads of the album with id `album` with `page`, whether or not the window
     /// shows that album.
     pub(super) fn answer_album(&mut self, request: BridgeAlbumDetailRequest, page: &AlbumDetail) {
+        self.owe_album(request, page);
+        self.grid.answer_before_any_frame();
+    }
+
+    /// Have the fake owe `page` as the answers of the reads of the album of `request`.
+    pub(super) fn owe_album(&self, request: BridgeAlbumDetailRequest, page: &AlbumDetail) {
         let reads = self.handle.album_page_reads();
         reads.answer_head(request.album_id.clone(), Some(page.head.clone()));
         reads.answer_release(request.clone(), Some(page.release.clone()));
         reads.answer_choices_and_tracks(&request, Some(page));
-        self.grid.answer_before_any_frame();
     }
 
     /// Answer the reads of the open album's page with `page`, but fail the read of its release

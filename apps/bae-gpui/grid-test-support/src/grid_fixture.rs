@@ -493,10 +493,22 @@ impl GridFixture {
     /// Hand the grid the answers it waits for, and draw each, before any frame
     /// of a motion.
     pub(crate) fn answer_before_any_frame(&mut self) {
+        self.answer_reading_each(|_| {});
+    }
+
+    /// Hand on each answer the fake owes, one at a time, and `read` the window before the first
+    /// and after each.
+    pub(crate) fn answer_reading_each<T>(
+        &mut self,
+        mut read: impl FnMut(&mut Self) -> T,
+    ) -> Vec<T> {
         self.app.cx.run_until_parked();
+        let mut seen = vec![read(self)];
         while self.line.hand_on_next() {
             self.app.cx.run_until_parked();
+            seen.push(read(self));
         }
+        seen
     }
 
     /// Show the window's frames `hz` times a second from now on, in place of
