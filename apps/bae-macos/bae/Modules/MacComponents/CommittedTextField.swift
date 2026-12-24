@@ -45,6 +45,19 @@ public final class EditingCommitCommands {
     }
 }
 
+extension View {
+    /// Has each request to finish the edits of `commands` wait for `writes`
+    /// too: those a command sent, which no field waits for.
+    public func finishesWrites(
+        of commands: EditingCommitCommands,
+        _ writes: @escaping @MainActor () -> [Task<CommitAnswer, Never>]
+    ) -> some View {
+        onReceive(commands.requests) { request in
+            for write in writes() { request.append(write) }
+        }
+    }
+}
+
 /// The latest write of a committed field's text, and core's answer to it. They
 /// are outside the view's state, so that a write runs no body. A list whose
 /// writes send the text of several fields keeps one for each of them.

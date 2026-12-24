@@ -165,6 +165,171 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A name typed while a refused removal is unanswered keeps both rows")
+    func aNameSentAfterARefusedRemovalKeepsBothRows() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        try await Self.withRefusedLabelName(labels, refusals: 2) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let remove = try run.control("Remove Label One")
+            let over = try await run.overBudget(
+                .importPane(.typeDuringRefusedRemoval),
+                settling: "the typed name to be stored",
+                until: { run.calls("import.setCandidateLabels").count == 3 }
+            ) {
+                try HostedInput.click(remove, in: run.window)
+                try await run.settled("the removal to be asked for") {
+                    run.calls("import.setCandidateLabels").count == 2
+                }
+                try await Self.type(
+                    "Label Newer",
+                    over: "Label Two",
+                    of: "Label",
+                    in: run
+                )
+                try HostedInput.click(
+                    try run.control("Album title", as: .textField),
+                    in: run.window
+                )
+                try await run.settled()
+                try await Self.refuseHeldRemoval(in: run)
+            }
+            #expect(
+                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+            )
+            try await run.settled()
+            let stored = [
+                BridgeRawLabelEdit(name: "Label New", catalogNumber: "CAT-1"),
+                BridgeRawLabelEdit(
+                    name: "Label Newer",
+                    catalogNumber: "CAT-2"
+                ),
+            ]
+            #expect(
+                run.calls("import.setCandidateLabels").last?
+                    .hasSuffix("\(stored)") == true
+            )
+            #expect(try Self.field("Label", shows: "Label New", in: run))
+            #expect(try Self.field("Label", shows: "Label Newer", in: run))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A second removal leaves the label whose removal core refused")
+    func aSecondRemovalKeepsARefusedOne() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        try await Self.openWithKeyFocus(labels, refusing: 1) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let over = try await run.overBudget(
+                .importPane(.removeDuringRefusedRemoval),
+                settling: "the second removal to be asked for",
+                until: { run.calls("import.setCandidateLabels").count == 2 }
+            ) {
+                try await Self.removeBoth(in: run)
+                try await Self.refuseHeldRemoval(in: run)
+            }
+            #expect(
+                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+            )
+            try await run.settled("the second label to leave") {
+                try !Self.field("Catalog number", shows: "CAT-2", in: run)
+            }
+            #expect(
+                run.calls("import.setCandidateLabels").last?
+                    .hasSuffix("\([labels[0]])") == true
+            )
+            #expect(try Self.field("Label", shows: "Label One", in: run))
+            #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Import waits for a removal that waits for the one before it")
+    func anImportWaitsForAWaitingRemoval() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        try await Self.openWithKeyFocus(labels) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let over = try await run.overBudget(
+                .importPane(.importDuringRemovals),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                try await Self.removeBoth(in: run)
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                )
+                try await run.settled("the second removal to be asked for") {
+                    run.calls("import.setCandidateLabels").count == 2
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                )
+            }
+            #expect(
+                run.calls("import.setCandidateLabels").last?
+                    .hasSuffix("\([BridgeRawLabelEdit]())") == true
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Opens the pane on a draft with `labels` in a window with the key focus,
+    /// then runs `body`. Core refuses the first `refusals` lists.
+    private static func openWithKeyFocus(
+        _ labels: [BridgeRawLabelEdit],
+        refusing refusals: Int = 0,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await openInMainWindow { fake in
+            storeLabels(labels, on: fake, refusing: refusals)
+        } _: { run in
+            try await run.withKeyFocus { try await body(run) }
+        }
+    }
+
+    /// Removes the first label, then the second while core has yet to answer
+    /// the first removal.
+    private static func removeBoth(in run: HarnessWindow) async throws {
+        try HostedInput.click(
+            try run.control("Remove Label One"),
+            in: run.window
+        )
+        try await run.settled("the removal to be asked for") {
+            run.calls("import.setCandidateLabels").count == 1
+        }
+        try HostedInput.click(
+            try run.control("Remove Label Two"),
+            in: run.window
+        )
+        try await run.settled()
+    }
+
+    /// Hands on core's refusal of the held removal and dismisses its alert.
+    private static func refuseHeldRemoval(
+        in run: HarnessWindow
+    ) async throws {
+        #expect(run.app.line.handOnHeld(call: "import.setCandidateLabels"))
+        try await run.settled("the refusal to show") {
+            run.window.attachedSheet != nil
+        }
+        try await dismissAlert(in: run)
+    }
+
     /// Core's answer to each write of the labels: it stores the list.
     private static func storeLabels(
         _ labels: [BridgeRawLabelEdit],
@@ -206,27 +371,18 @@ extension ImportPaneLookupTests {
         refusals: Int = 1,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await openInMainWindow { fake in
-            storeLabels(labels, on: fake, refusing: refusals)
-        } _: { run in
-            try await run.withKeyFocus {
-                try await type(
-                    "Label New",
-                    over: "Label One",
-                    of: "Label",
-                    in: run
-                )
-                // Another field takes the focus, which sends the name.
-                try HostedInput.click(
-                    try run.control("Album title", as: .textField),
-                    in: run.window
-                )
-                try await run.settled("the refusal to show") {
-                    run.window.attachedSheet != nil
-                }
-                try await dismissAlert(in: run)
-                try await body(run)
+        try await openWithKeyFocus(labels, refusing: refusals) { run in
+            try await type("Label New", over: "Label One", of: "Label", in: run)
+            // Another field takes the focus, which sends the name.
+            try HostedInput.click(
+                try run.control("Album title", as: .textField),
+                in: run.window
+            )
+            try await run.settled("the refusal to show") {
+                run.window.attachedSheet != nil
             }
+            try await dismissAlert(in: run)
+            try await body(run)
         }
     }
 

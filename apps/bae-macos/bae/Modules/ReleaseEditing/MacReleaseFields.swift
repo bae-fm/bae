@@ -130,6 +130,13 @@ struct MacReleaseFields: View, @MainActor Equatable {
         // lines, and the card's notices, a row's controls can read out of
         // order.
         .accessibilityElement(children: .contain)
+        .finishesWrites(of: editingCommands) { [labelFields, barcodeFields] in
+            [
+                labelFields.unansweredLists(),
+                barcodeFields.unansweredLists(),
+            ]
+            .compactMap(\.self)
+        }
         .countsLayout(countsBody)
     }
 
@@ -205,26 +212,20 @@ extension MacReleaseFields {
                         name: String(localized: "Label"),
                         writes: row.fields.name
                     ) { name in
-                        await writer.setLabels(
-                            shownLabels(editing: row.id) { $0.name = name }
-                        )
+                        await sendLabels(.edit(row.id) { $0.name = name })
                     }
                     valueText(
                         row.entry.label.catalogNumber,
                         name: String(localized: "Catalog number"),
                         writes: row.fields.catalogNumber
                     ) { number in
-                        await writer.setLabels(
-                            shownLabels(editing: row.id) {
-                                $0.catalogNumber = number
-                            }
+                        await sendLabels(
+                            .edit(row.id) { $0.catalogNumber = number }
                         )
                     }
                     MacIconButton.remove(row.entry.removalName) {
-                        remove(row.id, from: labelFields) {
-                            shownLabels()
-                        } write: {
-                            await writer.setLabels($0)
+                        UnansweredCommand.task(counting: commandCount) {
+                            await sendLabels(.remove(row.id))
                         }
                     }
                 }
@@ -238,31 +239,35 @@ extension MacReleaseFields {
         }
     }
 
-    /// The labels as the fields show them, which each change to the list
-    /// sends whole: a text core has not stored goes with the others. `edit`
-    /// changes the label of the row `id`.
-    private func shownLabels(
-        editing id: Int? = nil,
-        _ edit: (inout BridgeRawLabelEdit) -> Void = { _ in }
-    ) -> [BridgeRawLabelEdit] {
-        labelFields.sending(editing: id, edit) { row in
-            var label = row.entry.label
-            if let name = row.fields.name.unstoredText {
-                label.name = name
-            }
-            if let number = row.fields.catalogNumber.unstoredText {
-                label.catalogNumber = number
-            }
-            return label
-        }
+    /// Sends the labels as the fields show them, with `change` made to them.
+    /// Each change to the list sends it whole: a text core has not stored goes
+    /// with the others.
+    @discardableResult
+    private func sendLabels(
+        _ change: PressingListChange<BridgeRawLabelEdit>
+    ) async -> CommitAnswer {
+        await labelFields.send(
+            change,
+            counting: commandCount,
+            shown: { row in
+                var label = row.entry.label
+                if let name = row.fields.name.unstoredText {
+                    label.name = name
+                }
+                if let number = row.fields.catalogNumber.unstoredText {
+                    label.catalogNumber = number
+                }
+                return label
+            },
+            write: writer.setLabels
+        )
     }
 
     private var addLabel: some View {
         Button {
             let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
-            let next = shownLabels() + [blank]
             UnansweredCommand.task(counting: commandCount) {
-                await writer.setLabels(next)
+                await sendLabels(.add(blank))
             }
         } label: {
             AddEntryLabel(words: String(localized: "Add label"))
@@ -297,15 +302,11 @@ extension MacReleaseFields {
                         name: String(localized: "Barcode"),
                         writes: row.fields
                     ) { barcode in
-                        await writer.setBarcodes(
-                            shownBarcodes(editing: row.id) { $0 = barcode }
-                        )
+                        await sendBarcodes(.edit(row.id) { $0 = barcode })
                     }
                     MacIconButton.remove(row.entry.barcode) {
-                        remove(row.id, from: barcodeFields) {
-                            shownBarcodes()
-                        } write: {
-                            await writer.setBarcodes($0)
+                        UnansweredCommand.task(counting: commandCount) {
+                            await sendBarcodes(.remove(row.id))
                         }
                     }
                 }
@@ -319,43 +320,30 @@ extension MacReleaseFields {
         }
     }
 
-    /// The barcodes as the fields show them, as `shownLabels` reads the
+    /// Sends the barcodes as the fields show them, as `sendLabels` sends the
     /// labels.
-    private func shownBarcodes(
-        editing id: Int? = nil,
-        _ edit: (inout String) -> Void = { _ in }
-    ) -> [String] {
-        barcodeFields.sending(editing: id, edit) { row in
-            row.fields.unstoredText ?? row.entry.barcode
-        }
+    @discardableResult
+    private func sendBarcodes(
+        _ change: PressingListChange<String>
+    ) async -> CommitAnswer {
+        await barcodeFields.send(
+            change,
+            counting: commandCount,
+            shown: { row in row.fields.unstoredText ?? row.entry.barcode },
+            write: writer.setBarcodes
+        )
     }
 
     private var addBarcode: some View {
         Button {
-            let next = shownBarcodes() + [""]
             UnansweredCommand.task(counting: commandCount) {
-                await writer.setBarcodes(next)
+                await sendBarcodes(.add(""))
             }
         } label: {
             AddEntryLabel(words: String(localized: "Add barcode"))
         }
         .buttonStyle(.accentPlain)
         .valueCell()
-    }
-
-    /// Sends the list without the row `id`, whose fields go once core has
-    /// stored that list.
-    private func remove<Entry, Fields, Sent>(
-        _ id: Int,
-        from rows: PressingListRows<Entry, Fields>,
-        sending list: () -> [Sent],
-        write: @escaping @MainActor ([Sent]) async -> CommitAnswer
-    ) {
-        rows.removing(id)
-        let next = list()
-        UnansweredCommand.task(counting: commandCount) {
-            rows.answeredRemoval(of: id, await write(next))
-        }
     }
 }
 

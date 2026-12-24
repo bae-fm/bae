@@ -47,6 +47,14 @@ enum ImportPaneInteraction: Hashable {
     case removeLabelDuringAPause
     /// Remove on a label row, which core refuses.
     case removeRefusedLabel
+    /// Remove on a label row, which core refuses, then a name typed on the
+    /// next row before core's answer.
+    case typeDuringRefusedRemoval
+    /// Remove on a label row, which core refuses, then Remove on the next row
+    /// before core's answer.
+    case removeDuringRefusedRemoval
+    /// Remove on both label rows, then Import, before core's answers.
+    case importDuringRemovals
 }
 
 extension WorkBudgets {
@@ -73,6 +81,9 @@ extension WorkBudgets {
         removeLabelWithRefusedTextExceptions,
         removeLabelDuringAPauseExceptions,
         removeRefusedLabelExceptions,
+        typeDuringRefusedRemovalExceptions,
+        removeDuringRefusedRemovalExceptions,
+        importDuringRemovalsExceptions,
     ]
 }
 
@@ -323,6 +334,59 @@ extension WorkBudgets {
                 "The click puts the pointer over the Remove button, which takes the hover, and the refusal's alert takes it away.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
             )
+        ]
+    )
+
+    static let typeDuringRefusedRemovalExceptions = exceptions(
+        of: .importPane(.typeDuringRefusedRemoval),
+        [
+            (
+                "The click puts the pointer over the Remove button, which takes the hover, and the refusal's alert takes it away.",
+                ["IconHoverButtonStyle.Hovering": [.body: 2]]
+            ),
+            (
+                "The next row's field runs as it takes and leaves the focus and the album title's field takes it, and the alert shows and goes.",
+                ["CommittedTextField": [.body: 5], "ErrorAlert": [.body: 2]]
+            ),
+        ]
+    )
+
+    static let removeDuringRefusedRemovalExceptions = exceptions(
+        of: .importPane(.removeDuringRefusedRemoval),
+        [
+            (
+                "Each click puts the pointer over its Remove button, which takes the hover: the second click takes it from the first button, and the refusal's alert from the second.",
+                ["IconHoverButtonStyle.Hovering": [.body: 4]]
+            ),
+            (
+                "The refusal's alert shows and goes, in one run-loop turn or two from run to run.",
+                ["ErrorAlert": [.body: 2]]
+            ),
+        ]
+    )
+
+    static let importDuringRemovalsExceptions = exceptions(
+        of: .importPane(.importDuringRemovals),
+        [
+            (
+                "The pointer moves from the first Remove button to the second, then to Import.",
+                ["IconHoverButtonStyle.Hovering": [.body: 4]]
+            ),
+            (
+                "The pane is drawn once as each of the two removals is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 4],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 4],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
         ]
     )
 }
