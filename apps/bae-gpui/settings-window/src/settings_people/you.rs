@@ -28,13 +28,6 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         change.run("Set who sees new plays", save_failed, call, |(), _| (), cx);
     }
 
-    fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let membership = self.stores.membership.read(cx);
-        let Some(profile) = membership.self_profile(cx) else { return };
-        let name = profile.name.clone();
-        GpuiSettingsYourName::open(name, &self.library, self.parts.clone(), window, cx);
-    }
-
     fn choose_picture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.failure = None;
         cx.notify();
@@ -85,13 +78,22 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             let mut name = GpuiRow::new(text!(strings, Localizable, "Name").into_owned());
             name.value = Some(profile.name.clone().into());
             let change = text!(strings, Localizable, "Change…").into_owned().into();
+            // The sheet opens with the name that this row shows.
+            let shown = profile.name.clone();
+            let rename = self.action(
+                move |page, window, cx| {
+                    let parts = page.parts.clone();
+                    GpuiSettingsYourName::open(shown.clone(), &page.library, parts, window, cx);
+                },
+                cx,
+            );
             name.controls.push(self.button(
                 "you-rename",
                 change,
                 &self.focuses.rename,
                 true,
                 GpuiButton::default(),
-                Self::rename,
+                rename,
                 theme,
                 cx,
             ));

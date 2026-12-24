@@ -491,11 +491,10 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         focus: &FocusHandle,
         enabled: bool,
         look: GpuiButton,
-        press: fn(&mut Self, &mut Window, &mut Context<Self>),
+        press: WindowAction,
         theme: GpuiTheme,
         cx: &Context<Self>,
     ) -> AnyElement {
-        let press = self.action(press, cx);
         look.element(
             Control::new(id, label, focus).enabled(enabled),
             theme,
@@ -647,7 +646,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 &self.focuses.invite,
                 true,
                 GpuiButton::default(),
-                Self::invite,
+                self.action(Self::invite, cx),
                 theme,
                 cx,
             );
