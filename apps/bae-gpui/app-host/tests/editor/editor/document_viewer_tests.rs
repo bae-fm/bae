@@ -1,6 +1,6 @@
 //! The document viewer's size over the window, and documents and sheets over sheets.
 
-use bae_gpui_bae_kit::BridgeTrackList;
+use bae_gpui_bae_kit::{BridgeSharing, BridgeTrackList};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -10,6 +10,15 @@ use gpui::{px, size, AppContext, TestAppContext, WindowId};
 
 use super::document_part::{document, open};
 use crate::test_strings::english;
+
+/// The sheet that changes a saved playlist.
+fn edit_playlist() -> SheetRequest {
+    SheetRequest::EditPlaylist {
+        playlist_id: "playlist".into(),
+        name: "Mix".into(),
+        sharing: BridgeSharing::Private,
+    }
+}
 
 #[gpui::test]
 async fn file_row_document_panel(_cx: &mut TestAppContext) {
@@ -41,7 +50,7 @@ fn document_over_sheet(cx: &mut TestAppContext) {
     let ui = cx.new(|cx| UiStore::new(alert, cx));
     let strings = cx.new(|_| english());
     ui.update(cx, |ui, cx| {
-        ui.present_sheet(SheetRequest::EditPlaylist { playlist_id: "playlist".into() }, cx);
+        ui.present_sheet(edit_playlist(), cx);
         let read = async { Ok("Extraction log".to_owned()) };
         let unanswered = UnansweredCount::default();
         ui.open_document(WindowId::from(1), "rip.log".into(), read, &unanswered, strings, cx);
@@ -64,10 +73,10 @@ fn sheets_stack(cx: &mut TestAppContext) {
     let ui = cx.new(|cx| UiStore::new(alert, cx));
     ui.update(cx, |ui, cx| {
         let below = SheetRequest::NewPlaylist {
-            source: Some(BridgeTrackList::Release),
+            list: BridgeTrackList::Release,
             tracks: vec!["track".into()],
         };
-        let above = SheetRequest::EditPlaylist { playlist_id: "playlist".into() };
+        let above = edit_playlist();
         let below = ui.present_sheet(below, cx);
         let top = ui.present_sheet(above.clone(), cx);
         assert_eq!(ui.sheets().len(), 2);
