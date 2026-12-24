@@ -463,7 +463,9 @@ async fn a_return_to_the_shown_folder_shows_its_new_tracks(_cx: &mut TestAppCont
     let mut row = track_row(1);
     row.track.title = "Renamed Track".into();
     again.tracks = Some(BridgeCandidateTracks { sides: one_side(vec![row]) });
-    stage.answer(again);
+    stage.answer_all_but_left_out(again);
+    let swapped = WorkBudget::discrete("The last read answers");
+    stage.window.app.counted(swapped, |_| stage.candidates.left_out.answer(FIRST.to_vec(), None));
 
     assert!(stage.fills("Renamed Track"));
     assert!(!stage.fills("Track Title 2"));
@@ -478,15 +480,7 @@ async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestA
     let mut row = track_row(1);
     row.track.title = "Second Track".into();
     second.tracks = Some(BridgeCandidateTracks { sides: one_side(vec![row]) });
-    let key = SECOND.to_vec();
-    stage.candidates.head.answer(key.clone(), Some(second.head));
-    stage.candidates.summary.answer(key.clone(), second.summary);
-    stage.candidates.album_artists.answer(key.clone(), None);
-    stage.candidates.tracks.answer(key.clone(), second.tracks);
-    stage.candidates.files.answer(key.clone(), None);
-    stage.candidates.images.answer(key.clone(), second.images);
-    stage.candidates.filed_album.answer(key.clone(), None);
-    stage.window.app.settle().unwrap();
+    stage.answer_all_but_left_out(second);
 
     // The first folder stays whole, and takes no input.
     assert!(stage.fills("Northern Sound"));
@@ -501,7 +495,7 @@ async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestA
     let swapped = WorkBudget::discrete("The last read answers")
         .allow_draws(3, "GPUI draws the new folder and then its picture");
     stage.window.app.counted(swapped, |_| {
-        stage.candidates.left_out.answer(key, None);
+        stage.candidates.left_out.answer(SECOND.to_vec(), None);
     });
     assert!(stage.fills("Southern Sound"));
     assert!(stage.fills("Second Track"));

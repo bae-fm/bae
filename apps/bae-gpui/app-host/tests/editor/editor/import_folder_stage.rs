@@ -340,8 +340,9 @@ impl FolderStage {
         self.window.app.settle().unwrap();
     }
 
-    /// Answers each read of the selected folder.
-    pub(super) fn answer(&mut self, reads: Reads) {
+    /// Answers each read of the selected folder but the one of its left out audio, without
+    /// whose answer the pane goes on showing what it showed.
+    pub(super) fn answer_all_but_left_out(&mut self, reads: Reads) {
         let key = reads.head.candidate.candidate_key.clone();
         self.candidates.head.answer(key.clone(), Some(reads.head));
         self.candidates.summary.answer(key.clone(), reads.summary);
@@ -349,11 +350,18 @@ impl FolderStage {
         self.candidates.tracks.answer(key.clone(), reads.tracks);
         self.candidates.files.answer(key.clone(), None);
         self.candidates.images.answer(key.clone(), reads.images);
-        self.candidates.filed_album.answer(key.clone(), None);
+        self.candidates.filed_album.answer(key, None);
+        self.window.app.settle().unwrap();
+    }
+
+    /// Answers each read of the selected folder.
+    pub(super) fn answer(&mut self, reads: Reads) {
+        let (key, finds) = (reads.head.candidate.candidate_key.clone(), reads.finds);
+        self.answer_all_but_left_out(reads);
         self.candidates.left_out.answer(key, None);
         self.window.app.settle().unwrap();
         // Find online reads the folder's matches once the pane has opened on it.
-        if reads.finds {
+        if finds {
             owe_identify(&self.identify);
             self.window.app.settle().unwrap();
         }

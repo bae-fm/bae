@@ -261,15 +261,25 @@ async fn a_folder_file_plays_and_its_documents_and_pictures_open(_cx: &mut TestA
 async fn the_earlier_folder_stays_until_the_next_one_answers_whole(_cx: &mut TestAppContext) {
     let mut stage = Stage::showing_a_folder().await;
 
-    stage.select(Some(SECOND));
+    let observation = stage.observation.clone();
+    stage.window.app.counted(WorkBudget::discrete("Another folder is selected"), |app| {
+        app.cx.update(|cx| {
+            observation.update(cx, |observation, cx| {
+                observation.selection_changed(Some(SECOND.to_vec()), cx)
+            });
+        });
+    });
     stage.reads.head.answer(SECOND.to_vec(), Some(folder(SECOND, "Spare Reels")));
     stage.window.app.settle().unwrap();
     assert!(stage.paints("Loose Takes"));
     assert!(!stage.paints("Spare Reels"));
 
     stage.reads.images.answer(SECOND.to_vec(), None);
-    stage.reads.files.answer(SECOND.to_vec(), Some(files()));
     stage.window.app.settle().unwrap();
+    let reads = stage.reads.clone();
+    stage.window.app.counted(WorkBudget::discrete("The last read answers"), |_| {
+        reads.files.answer(SECOND.to_vec(), Some(files()));
+    });
     assert!(stage.paints("Spare Reels"));
     assert!(!stage.paints("Loose Takes"));
     stage.finish();
