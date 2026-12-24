@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
 use crate::{
-    layout_tests::{HEIGHTS, PITCH},
-    BridgeAlbumGridArea, BridgeAlbumGridBefore, BridgeAlbumGridCell, BridgeAlbumGridChange,
-    BridgeAlbumGridLeaving, BridgeAlbumGridList, BridgeAlbumGridListed, BridgeAlbumGridMeasures,
-    BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail, BridgeAlbumGridPass, BridgeAlbumGridPose,
-    BridgeAlbumGridReach, BridgeAlbumGridRect, BridgeAlbumGridSpan, BridgeAlbumGridSpring,
-    BridgeAlbumGridState,
+    layout_tests::HEIGHTS, BridgeAlbumGridArea, BridgeAlbumGridBefore, BridgeAlbumGridCell,
+    BridgeAlbumGridChange, BridgeAlbumGridLeaving, BridgeAlbumGridList, BridgeAlbumGridListed,
+    BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
+    BridgeAlbumGridPass, BridgeAlbumGridPose, BridgeAlbumGridReach, BridgeAlbumGridRect,
+    BridgeAlbumGridSpan, BridgeAlbumGridSpring, BridgeAlbumGridState,
 };
 
 /// Four columns of cards.
@@ -52,7 +51,6 @@ fn before(drawn: &BridgeAlbumGridPass, offset: f64) -> BridgeAlbumGridBefore {
         side_pane_moved: false,
         detail_switched: false,
         detail_stood: None,
-        card_above_detail: None,
     }
 }
 
@@ -148,31 +146,35 @@ fn a_standing_detail_starts_where_it_stood() {
 }
 
 /// The detail of the card at position 5 closes, under the row whose last card
-/// is at position 7, as the grid scrolls 100 points back: how it leaves, and
-/// where the drawn rows had it.
-fn closed(card_above_detail: Option<u64>) -> (BridgeAlbumGridLeaving, BridgeAlbumGridRect) {
+/// is at position 7, as the grid narrows to one column and scrolls 100 points
+/// back: how it leaves, and how far that card's row moves.
+fn closed(change: BridgeAlbumGridChange) -> (BridgeAlbumGridLeaving, f64) {
     let drawn = pass(WIDE, Some(5), 100., None);
-    let switched =
-        BridgeAlbumGridBefore { detail_switched: true, card_above_detail, ..before(&drawn, 100.) };
-    let after = pass(WIDE, None, 0., Some(switched));
+    let switched = BridgeAlbumGridBefore { detail_switched: true, change, ..before(&drawn, 100.) };
+    let after = pass(NARROW, None, 0., Some(switched));
     let cell = BridgeAlbumGridCell::Detail { position: 5 };
+    let was = drawn.laid.frame(card(7)).expect("the drawn card").top;
+    let now = after.laid.frame(card(7)).expect("the card").top;
     let stood = drawn.laid.frame(cell).expect("the drawn detail");
-    (leaving(&after, cell).expect("the detail closes"), stood)
+    let left = leaving(&after, cell).expect("the detail closes");
+    assert_eq!(left.from, shown(BridgeAlbumGridRect { top: stood.top - 100., ..stood }));
+    assert_eq!(left.to.opacity, 0.);
+    (left, now - was)
 }
 
 #[test]
 fn a_closing_detail_closes_under_its_rows_new_place() {
-    // The list now has that row's last card in its first row.
-    let (leaving, stood) = closed(Some(3));
-    let frame = BridgeAlbumGridRect { top: stood.top - PITCH, height: 0., ..stood };
-    assert_eq!(leaving.to, BridgeAlbumGridPose { frame, opacity: 0. });
-    assert_eq!(leaving.from, shown(BridgeAlbumGridRect { top: stood.top - 100., ..stood }));
+    let (left, row_moved) = closed(BridgeAlbumGridChange::Same);
+    assert_ne!(row_moved, 0.);
+    // The row moves from where the screen showed it, which the scroll moved.
+    let top = left.from.frame.top + 100. + row_moved;
+    assert_eq!(left.to.frame, BridgeAlbumGridRect { top, height: 0., ..left.from.frame });
 }
 
 #[test]
-fn a_closing_detail_whose_row_lost_its_card_closes_where_it_stood() {
-    let (leaving, _) = closed(None);
-    assert_eq!(leaving.to.frame, BridgeAlbumGridRect { height: 0., ..leaving.from.frame });
+fn a_closing_detail_closes_where_it_stood_as_albums_come_or_go() {
+    let (left, _) = closed(BridgeAlbumGridChange::Albums);
+    assert_eq!(left.to.frame, BridgeAlbumGridRect { height: 0., ..left.from.frame });
 }
 
 #[test]

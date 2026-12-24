@@ -909,7 +909,10 @@ included, so the first frame of a change shows each card and detail where the
 change starts it. When the side pane opens or closes, the grid does the same on the pane's
 spring, which begins with the pane's. A card that comes into view moves
 from where the old rows put it, off screen too, and shows at full opacity
-throughout. A card or detail that leaves the view moves out of it on the spring.
+throughout. A card or detail that leaves the view moves out of it on the spring,
+and a closing detail stays under its card's row as the row moves. When albums
+come or go as a change begins, a card that the change moves far past the view
+goes at once, and a closing detail closes where it stood.
 A detail fades in as it grows open and fades out, with its shadow, as it shrinks
 closed. The grid shows the new rows and scroll offset of a regroup, a resort,
 albums coming or going above the album on top, and a reveal's scroll in one

@@ -38,27 +38,6 @@ struct AlbumGridNames {
         )
     }
 
-    /// The list position that now has the slot `id`, looking outward from
-    /// `position` through the rows the list's window holds; nil when they
-    /// don't have it.
-    func position(of id: AlbumGridCell.Identity, near position: Int) -> Int? {
-        let count = model.totalCount
-        guard count > 0 else { return nil }
-        let start = min(position, count - 1)
-        var distance = 0
-        while true {
-            let held = Set([start - distance, start + distance])
-                .filter { (0..<count).contains($0) && idAt($0) != nil }
-            if let found = held.first(where: {
-                self.id(of: cell(.card(position: UInt64($0)))) == id
-            }) {
-                return found
-            }
-            if held.isEmpty && distance > 0 { return nil }
-            distance += 1
-        }
-    }
-
     /// What shows in the place `cell` of the rows.
     func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
         switch cell {

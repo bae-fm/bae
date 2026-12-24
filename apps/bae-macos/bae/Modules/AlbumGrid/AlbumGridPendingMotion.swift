@@ -52,20 +52,8 @@ struct AlbumGridPendingMotion {
                 let cell = AlbumGridCell.detail(albumId: detail.albumId)
                 return place(of: names.id(of: cell), showing: cell)
                     .map { BridgeAlbumGridRect($0.inRows) }
-            },
-            cardAboveDetail: cardAboveDetail(in: names)
+            }
         )
-    }
-
-    /// The position `names` has for the card that the drawn detail stood
-    /// under; nil when there was none, or the list's window no longer holds
-    /// it.
-    private func cardAboveDetail(in names: AlbumGridNames) -> UInt64? {
-        guard let drawn, let card = drawn.laid.cardAboveDetail() else {
-            return nil
-        }
-        let id = drawn.names.id(of: drawn.names.cell(.card(position: card)))
-        return names.position(of: id, near: Int(card)).map(UInt64.init)
     }
 
     /// Where the slot `id`, which shows `cell`, stood in the document before

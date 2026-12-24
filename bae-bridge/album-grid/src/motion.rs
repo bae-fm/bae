@@ -43,9 +43,6 @@ pub struct BridgeAlbumGridBefore {
     /// Where the slot that now takes the open detail stood in those rows, none
     /// when that slot did not stand.
     pub detail_stood: Option<BridgeAlbumGridRect>,
-    /// The position the list now has for the card that the detail of those
-    /// rows stood under, none when the list lost that card.
-    pub card_above_detail: Option<u64>,
 }
 
 /// A change the grid moves through on a spring.
@@ -153,11 +150,14 @@ impl BridgeAlbumGridBefore {
     }
 
     /// How far the change moves the row that the drawn detail stood under; none
-    /// when the list or `after`'s rows lost the card.
+    /// when albums come or go or the list takes another order, since the card's
+    /// position may then name another album, or when `after`'s rows have no
+    /// card there.
     fn row_move(&self, after: &BridgeAlbumGridLaid) -> Option<f64> {
-        let card = |position| BridgeAlbumGridCell::Card { position };
-        let was = self.laid.frame(card(self.laid.card_above_detail()?))?;
-        let now = after.frame(card(self.card_above_detail?))?;
-        Some(now.top - was.top)
+        if self.change != BridgeAlbumGridChange::Same {
+            return None;
+        }
+        let card = BridgeAlbumGridCell::Card { position: self.laid.card_above_detail()? };
+        Some(after.frame(card)?.top - self.laid.frame(card)?.top)
     }
 }
