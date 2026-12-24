@@ -6542,7 +6542,11 @@ shown or not, and on Windows and Linux its button then shows a check and reads
 print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
-and its QR code holds the code to type. bae drops the code when the person
+and its QR code holds the code to type. bae writes no copy of the page to
+disk. Windows and Linux print the same page, in the person's language.
+Cancelling the dialog prints nothing, and closing the window drops a request
+the dialog has not answered. Where a Linux desktop has no print service, bae
+says so, and **Copy** still works. bae drops the code when the person
 closes Settings on a Mac or leaves the Sync page on Windows, Linux or a phone.
 The section says to print the code or keep it in a password manager.
 The section says nothing about iCloud Keychain or a phone's backup because

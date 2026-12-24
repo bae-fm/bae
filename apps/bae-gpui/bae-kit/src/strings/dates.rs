@@ -20,6 +20,7 @@ pub(super) struct DateFormats {
     clock: NoCalendarFormatter<T>,
     heading: DateTimeFormatter<YMDE>,
     day: DateTimeFormatter<YMD>,
+    long: DateTimeFormatter<YMD>,
     retry: DateTimeFormatter<YMDT>,
     relative_seconds: RelativeTimeFormatter,
     relative_minutes: RelativeTimeFormatter,
@@ -36,6 +37,8 @@ impl DateFormats {
                 .expect("ICU compiled data covers weekday headings"),
             day: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium())
                 .expect("ICU compiled data covers dates"),
+            long: DateTimeFormatter::try_new(locale.clone().into(), YMD::long())
+                .expect("ICU compiled data covers long dates"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
                 .expect("ICU compiled data covers retry times"),
             relative_seconds: RelativeTimeFormatter::try_new_long_second(
@@ -98,6 +101,14 @@ impl Strings {
         self.show_date("The calendar date", || {
             let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
             Some(self.dates.day.format(&local_date(local.date())?).to_string())
+        })
+    }
+
+    /// The calendar date of `instant` in `zone`, with the month written out.
+    pub fn long_date(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The printed date", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            Some(self.dates.long.format(&local_date(local.date())?).to_string())
         })
     }
 

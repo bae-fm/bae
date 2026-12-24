@@ -10,10 +10,7 @@ use windows::{
     core::{HRESULT, PCWSTR},
     Win32::{
         Foundation::{ERROR_CANCELLED, HWND},
-        System::Com::{
-            CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
-            COINIT_APARTMENTTHREADED,
-        },
+        System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER},
         UI::Shell::{
             Common::COMDLG_FILTERSPEC, FileOpenDialog, FileSaveDialog, IFileDialog,
             IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
@@ -24,7 +21,7 @@ use windows::{
 };
 
 use super::{FilePanelError, FilePanelMode, NativeResult};
-use crate::window_owner::window_owner;
+use crate::window_owner::{window_owner, Apartment};
 
 pub(super) async fn pick(
     mode: &FilePanelMode,
@@ -154,23 +151,6 @@ fn desktop_picker_result_preserves_verbatim_unc_path() {
 
 fn wide(value: &std::ffi::OsStr) -> Vec<u16> {
     value.encode_wide().chain([0]).collect()
-}
-
-struct Apartment;
-
-impl Apartment {
-    fn enter() -> windows::core::Result<Self> {
-        // SAFETY: Each successful initialization is balanced by Drop.
-        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-        Ok(Self)
-    }
-}
-
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        // SAFETY: This value never leaves the thread that initialized COM.
-        unsafe { CoUninitialize() };
-    }
 }
 
 fn setup_error(error: windows::core::Error) -> FilePanelError {

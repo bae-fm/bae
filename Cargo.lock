@@ -1673,8 +1673,10 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
+ "cosmic-text",
  "gpui",
  "qrcode",
+ "unicode-script",
 ]
 
 [[package]]
@@ -2046,11 +2048,14 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
  "futures-util",
  "gpui",
  "image",
+ "libc",
  "nokhwa",
  "ocrs",
+ "pdf-writer",
  "percent-encoding",
  "raw-window-handle",
  "rten",
@@ -8881,6 +8886,18 @@ checksum = "112d82ceb8c5bf524d9af484d4e4970c9fd5a0cc15ba14ad93dccd28873b0629"
 dependencies = [
  "digest 0.11.3",
  "hmac 0.13.0",
+]
+
+[[package]]
+name = "pdf-writer"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d"
+dependencies = [
+ "bitflags 2.13.2",
+ "itoa",
+ "memchr",
+ "ryu",
 ]
 
 [[package]]

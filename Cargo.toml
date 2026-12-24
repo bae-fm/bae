@@ -292,6 +292,12 @@ rxing = { version = "=0.9.4", default-features = false, features = ["decoders", 
 nokhwa = { version = "=0.10.11", default-features = false }
 # Encodes the QR codes the GPUI app shows.
 qrcode = { version = "=0.14.1", default-features = false }
+# Shapes the text of the page the GPUI app prints, with GPUI's Linux shaper.
+cosmic-text = { version = "0.19.0", default-features = false }
+# Names the scripts that the shaper asks bae's font fallbacks about.
+unicode-script = "0.5.9"
+# Writes the printed page as the PDF that Linux's print portal takes.
+pdf-writer = { version = "0.16.0", default-features = false }
 jpeg-decoder = { version = "0.3", default-features = false }
 keyring-core = "1.0.1"
 libc = "0.2"

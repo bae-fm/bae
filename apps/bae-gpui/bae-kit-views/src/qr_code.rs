@@ -12,9 +12,9 @@ use crate::{shot_elements::labelled_image, GpuiNotice, NoticeHeading, NoticeLook
 /// The smallest a module is drawn, in points: the 360 points a version 20 code
 /// (105 modules with its quiet zone) takes for a phone camera to resolve it
 /// from 25 to 30 cm.
-const MODULE_SIDE: f32 = 360. / 105.;
+pub(crate) const MODULE_SIDE: f32 = 360. / 105.;
 /// The margin the QR standard requires around a symbol, in modules.
-const QUIET_ZONE: usize = 4;
+pub(crate) const QUIET_ZONE: usize = 4;
 
 const WHITE: Rgba = Rgba { r: 1., g: 1., b: 1., a: 1. };
 const BLACK: Rgba = Rgba { r: 0., g: 0., b: 0., a: 1. };
@@ -31,9 +31,9 @@ pub struct GpuiQrCode {
 }
 
 /// A symbol's modules, row by row, without the quiet zone.
-struct Modules {
-    side: usize,
-    dark: Vec<bool>,
+pub(crate) struct Modules {
+    pub side: usize,
+    pub dark: Vec<bool>,
 }
 
 impl GpuiQrCode {
@@ -82,7 +82,7 @@ impl GpuiQrCode {
     }
 }
 
-fn encode(payload: &str) -> Result<Modules, QrError> {
+pub(crate) fn encode(payload: &str) -> Result<Modules, QrError> {
     let code = QrCode::with_error_correction_level(payload.as_bytes(), EcLevel::L)?;
     Ok(Modules {
         side: code.width(),

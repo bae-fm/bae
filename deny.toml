@@ -247,6 +247,7 @@ deny = [
     { crate = "bae-gpui-bae-kit-views", wrappers = [
         "bae-gpui-form-fields",
         "bae-gpui-document-viewer",
+        "bae-gpui-services",
         "bae-gpui-components",
         "bae-gpui-album-tracks",
         "bae-gpui-picture-gallery",

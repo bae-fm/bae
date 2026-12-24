@@ -1684,6 +1684,7 @@ concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", def
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
+cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = false, features = ["std", "swash", "sys-locale"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
 coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
@@ -1760,7 +1761,9 @@ flume-0_12_0 = { package = "flume", version = "=0.12.0", default-features = fals
 fnv-1_0_7 = { package = "fnv", version = "=1.0.7", default-features = true, features = ["std"] }
 foldhash-0_1_5 = { package = "foldhash", version = "=0.1.5", default-features = false }
 foldhash-0_2_0 = { package = "foldhash", version = "=0.2.0", default-features = false }
+font-types-0_11_3 = { package = "font-types", version = "=0.11.3", default-features = false, features = ["bytemuck", "std"] }
 font-types-0_12_7 = { package = "font-types", version = "=0.12.7", default-features = false, features = ["bytemuck", "std"] }
+fontdb-0_23_0 = { package = "fontdb", version = "=0.23.0", default-features = false, features = ["fs", "memmap", "memmap2", "std"] }
 fontdb-0_24_0 = { package = "fontdb", version = "=0.24.0", default-features = false, features = ["fontconfig", "fontconfig-parser", "fs", "memmap", "memmap2", "std"] }
 form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
 freetype-sys-0_20_1 = { package = "freetype-sys", version = "=0.20.1", default-features = false }
@@ -1794,6 +1797,7 @@ gpui_sum_tree-0_3_0 = { package = "gpui_sum_tree", version = "=0.3.0", default-f
 gpui_util-0_3_0 = { package = "gpui_util", version = "=0.3.0", default-features = false }
 half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, features = ["alloc", "std"] }
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
+harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
 hashbrown-0_15_5 = { package = "hashbrown", version = "=0.15.5", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
@@ -1879,6 +1883,7 @@ lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
+linebender_resource_handle-0_1_1 = { package = "linebender_resource_handle", version = "=0.1.1", default-features = false, features = ["std"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
 lock_api-0_4_14 = { package = "lock_api", version = "=0.4.14", default-features = true, features = ["atomic_usize"] }
@@ -1964,10 +1969,13 @@ rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-featu
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
 rand_core-0_6_4 = { package = "rand_core", version = "=0.6.4", default-features = false, features = ["alloc", "getrandom", "std"] }
 rand_core-0_9_5 = { package = "rand_core", version = "=0.9.5", default-features = false, features = ["os_rng", "std"] }
+rangemap-1_10_0 = { package = "rangemap", version = "=1.10.0", default-features = false }
 raw-window-handle-0_6_2 = { package = "raw-window-handle", version = "=0.6.2", default-features = false }
 rayon-1_12_0 = { package = "rayon", version = "=1.12.0", default-features = false }
 rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
+read-fonts-0_37_0 = { package = "read-fonts", version = "=0.37.0", default-features = false, features = ["libm", "std"] }
 read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
+read-fonts-0_47_0 = { package = "read-fonts", version = "=0.47.0", default-features = false, features = ["std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
@@ -2005,6 +2013,7 @@ same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features 
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
+self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
 serde-1_0_230 = { package = "serde", version = "=1.0.230", default-features = true, features = ["alloc", "derive", "rc", "serde_derive", "std"] }
 serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-features = true, features = ["alloc", "rc", "result", "std"] }
@@ -2022,7 +2031,9 @@ signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features 
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
+skrifa-0_40_0 = { package = "skrifa", version = "=0.40.0", default-features = false, features = ["std"] }
 skrifa-0_44_0 = { package = "skrifa", version = "=0.44.0", default-features = false, features = ["std"] }
+skrifa-0_50_0 = { package = "skrifa", version = "=0.50.0", default-features = false, features = ["std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
 slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
@@ -2045,7 +2056,9 @@ strum-0_28_0 = { package = "strum", version = "=0.28.0", default-features = true
 subtle-2_6_1 = { package = "subtle", version = "=2.6.1", default-features = true, features = ["const-generics", "i128", "std"] }
 svg_fmt-0_4_5 = { package = "svg_fmt", version = "=0.4.5", default-features = false }
 svgtypes-0_16_2 = { package = "svgtypes", version = "=0.16.2", default-features = true, features = ["std"] }
+swash-0_2_11 = { package = "swash", version = "=0.2.11", default-features = false, features = ["render", "scale", "std"] }
 sync_wrapper-1_0_2 = { package = "sync_wrapper", version = "=1.0.2", default-features = false, features = ["futures", "futures-core"] }
+sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
@@ -2078,11 +2091,12 @@ tracing-log-0_2_0 = { package = "tracing-log", version = "=0.2.0", default-featu
 tracing-oslog-0_3_0 = { package = "tracing-oslog", version = "=0.3.0", default-features = false }
 tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22", default-features = true, features = ["alloc", "ansi", "env-filter", "fmt", "matchers", "nu-ansi-term", "once_cell", "registry", "sharded-slab", "smallvec", "std", "thread_local", "tracing", "tracing-log"] }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
-ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "glyph-names", "opentype-layout", "std", "variable-fonts"] }
+ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
 typed-path-0_12_4 = { package = "typed-path", version = "=0.12.4", default-features = true, features = ["std"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
 unicode-bidi-0_3_18 = { package = "unicode-bidi", version = "=0.3.18", default-features = true, features = ["hardcoded-data", "std"] }
+unicode-linebreak-0_1_5 = { package = "unicode-linebreak", version = "=0.1.5", default-features = false }
 unicode-normalization-0_1_25 = { package = "unicode-normalization", version = "=0.1.25", default-features = true, features = ["std"] }
 unicode-script-0_5_9 = { package = "unicode-script", version = "=0.5.9", default-features = false }
 unicode-segmentation-1_14_0 = { package = "unicode-segmentation", version = "=1.14.0", default-features = false }
@@ -2118,7 +2132,7 @@ wgpu-core-31_0_1 = { package = "wgpu-core", version = "=31.0.1", default-feature
 wgpu-hal-31_0_1 = { package = "wgpu-hal", version = "=31.0.1", default-features = false, features = ["gles", "portable-atomic", "renderdoc", "vulkan"] }
 which-8_0_7 = { package = "which", version = "=8.0.7", default-features = true, features = ["real-sys"] }
 winapi-util-0_1_11 = { package = "winapi-util", version = "=0.1.11", default-features = false }
-windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = true, features = ["ApplicationModel", "ApplicationModel_DataTransfer", "Data", "Data_Xml", "Data_Xml_Dom", "Devices", "Devices_Enumeration", "Foundation", "Media", "Networking", "Networking_Connectivity", "Storage", "Storage_Streams", "UI", "UI_Notifications", "UI_ViewManagement", "Wdk", "Wdk_System", "Wdk_System_SystemServices", "Wdk_System_Threading", "Win32", "Win32_Devices", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_DirectManipulation", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media", "Win32_Media_Audio", "Win32_Media_DirectShow", "Win32_Media_KernelStreaming", "Win32_Media_MediaFoundation", "Win32_Media_Multimedia", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging", "Win32_Storage_Packaging_Appx", "Win32_System", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Accessibility", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_Pointer", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "std"] }
+windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = true, features = ["ApplicationModel", "ApplicationModel_DataTransfer", "Data", "Data_Xml", "Data_Xml_Dom", "Devices", "Devices_Enumeration", "Foundation", "Media", "Networking", "Networking_Connectivity", "Storage", "Storage_Streams", "UI", "UI_Notifications", "UI_ViewManagement", "Wdk", "Wdk_System", "Wdk_System_SystemServices", "Wdk_System_Threading", "Win32", "Win32_Devices", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_DirectManipulation", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media", "Win32_Media_Audio", "Win32_Media_DirectShow", "Win32_Media_KernelStreaming", "Win32_Media_MediaFoundation", "Win32_Media_Multimedia", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging", "Win32_Storage_Packaging_Appx", "Win32_Storage_Xps", "Win32_System", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Accessibility", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_Pointer", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "std"] }
 windows-collections-0_3_2 = { package = "windows-collections", version = "=0.3.2", default-features = false, features = ["std"] }
 windows-core-0_62_2 = { package = "windows-core", version = "=0.62.2", default-features = true, features = ["std"] }
 windows-future-0_3_2 = { package = "windows-future", version = "=0.3.2", default-features = false, features = ["std"] }
@@ -2139,10 +2153,12 @@ x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-fea
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
+yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
-yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
+yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
 zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
+zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
 zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
 zerofrom-0_1_6 = { package = "zerofrom", version = "=0.1.6", default-features = false, features = ["alloc", "derive"] }
 zeroize-1_9_0 = { package = "zeroize", version = "=1.9.0", default-features = true, features = ["alloc", "serde"] }
@@ -2183,7 +2199,7 @@ arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = 
 as-raw-xcb-connection-1_0_1 = { package = "as-raw-xcb-connection", version = "=1.0.1", default-features = true, features = ["alloc"] }
 ash-0_38_0_1_3_281 = { package = "ash", version = "=0.38.0+1.3.281", default-features = true, features = ["debug", "libloading", "loaded", "std"] }
 ashpd-0_13_13 = { package = "ashpd", version = "=0.13.13", default-features = false, features = ["async-io", "file_chooser", "inhibit", "open_uri", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
-ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "open_uri", "raw-window-handle", "raw_handle", "secret", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
+ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "open_uri", "print", "raw-window-handle", "raw_handle", "secret", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
 async-broadcast-0_7_2 = { package = "async-broadcast", version = "=0.7.2", default-features = false }
 async-channel-2_5_0 = { package = "async-channel", version = "=2.5.0", default-features = true, features = ["std"] }
 async-compat-0_2_5 = { package = "async-compat", version = "=0.2.5", default-features = false }
@@ -2533,6 +2549,7 @@ parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", d
 pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1", default-features = false }
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 pbkdf2-0_13_0 = { package = "pbkdf2", version = "=0.13.0", default-features = false, features = ["hmac"] }
+pdf-writer-0_16_0 = { package = "pdf-writer", version = "=0.16.0", default-features = false }
 pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 phf-0_13_1 = { package = "phf", version = "=0.13.1", default-features = true, features = ["macros", "phf_macros", "std"] }
@@ -3592,6 +3609,7 @@ concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", def
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
+cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = false, features = ["std", "swash", "sys-locale"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
 coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "a877d7672394208bc6079cc1ed9fc1dba228be68", default-features = false, features = ["block-store"] }
@@ -3668,7 +3686,9 @@ flume-0_12_0 = { package = "flume", version = "=0.12.0", default-features = fals
 fnv-1_0_7 = { package = "fnv", version = "=1.0.7", default-features = true, features = ["std"] }
 foldhash-0_1_5 = { package = "foldhash", version = "=0.1.5", default-features = false }
 foldhash-0_2_0 = { package = "foldhash", version = "=0.2.0", default-features = false }
+font-types-0_11_3 = { package = "font-types", version = "=0.11.3", default-features = false, features = ["bytemuck", "std"] }
 font-types-0_12_7 = { package = "font-types", version = "=0.12.7", default-features = false, features = ["bytemuck", "std"] }
+fontdb-0_23_0 = { package = "fontdb", version = "=0.23.0", default-features = false, features = ["fs", "memmap", "memmap2", "std"] }
 fontdb-0_24_0 = { package = "fontdb", version = "=0.24.0", default-features = false, features = ["fontconfig", "fontconfig-parser", "fs", "memmap", "memmap2", "std"] }
 form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
 freetype-sys-0_20_1 = { package = "freetype-sys", version = "=0.20.1", default-features = false }
@@ -3702,6 +3722,7 @@ gpui_sum_tree-0_3_0 = { package = "gpui_sum_tree", version = "=0.3.0", default-f
 gpui_util-0_3_0 = { package = "gpui_util", version = "=0.3.0", default-features = false }
 half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, features = ["alloc", "std"] }
 harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
+harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
 hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
 hashbrown-0_15_5 = { package = "hashbrown", version = "=0.15.5", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
@@ -3787,6 +3808,7 @@ lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
+linebender_resource_handle-0_1_1 = { package = "linebender_resource_handle", version = "=0.1.1", default-features = false, features = ["std"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
 lock_api-0_4_14 = { package = "lock_api", version = "=0.4.14", default-features = true, features = ["atomic_usize"] }
@@ -3873,10 +3895,13 @@ rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-featu
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
 rand_core-0_6_4 = { package = "rand_core", version = "=0.6.4", default-features = false, features = ["alloc", "getrandom", "std"] }
 rand_core-0_9_5 = { package = "rand_core", version = "=0.9.5", default-features = false, features = ["os_rng", "std"] }
+rangemap-1_10_0 = { package = "rangemap", version = "=1.10.0", default-features = false }
 raw-window-handle-0_6_2 = { package = "raw-window-handle", version = "=0.6.2", default-features = false }
 rayon-1_12_0 = { package = "rayon", version = "=1.12.0", default-features = false }
 rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
+read-fonts-0_37_0 = { package = "read-fonts", version = "=0.37.0", default-features = false, features = ["libm", "std"] }
 read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
+read-fonts-0_47_0 = { package = "read-fonts", version = "=0.47.0", default-features = false, features = ["std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
@@ -3914,6 +3939,7 @@ same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features 
 schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
+self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
 serde-1_0_230 = { package = "serde", version = "=1.0.230", default-features = true, features = ["alloc", "derive", "rc", "serde_derive", "std"] }
 serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-features = true, features = ["alloc", "rc", "result", "std"] }
@@ -3931,7 +3957,9 @@ signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features 
 simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
+skrifa-0_40_0 = { package = "skrifa", version = "=0.40.0", default-features = false, features = ["std"] }
 skrifa-0_44_0 = { package = "skrifa", version = "=0.44.0", default-features = false, features = ["std"] }
+skrifa-0_50_0 = { package = "skrifa", version = "=0.50.0", default-features = false, features = ["std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
 slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
@@ -3954,7 +3982,9 @@ strum-0_28_0 = { package = "strum", version = "=0.28.0", default-features = true
 subtle-2_6_1 = { package = "subtle", version = "=2.6.1", default-features = true, features = ["const-generics", "i128", "std"] }
 svg_fmt-0_4_5 = { package = "svg_fmt", version = "=0.4.5", default-features = false }
 svgtypes-0_16_2 = { package = "svgtypes", version = "=0.16.2", default-features = true, features = ["std"] }
+swash-0_2_11 = { package = "swash", version = "=0.2.11", default-features = false, features = ["render", "scale", "std"] }
 sync_wrapper-1_0_2 = { package = "sync_wrapper", version = "=1.0.2", default-features = false, features = ["futures", "futures-core"] }
+sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
 target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
@@ -3987,11 +4017,12 @@ tracing-log-0_2_0 = { package = "tracing-log", version = "=0.2.0", default-featu
 tracing-oslog-0_3_0 = { package = "tracing-oslog", version = "=0.3.0", default-features = false }
 tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22", default-features = true, features = ["alloc", "ansi", "env-filter", "fmt", "matchers", "nu-ansi-term", "once_cell", "registry", "sharded-slab", "smallvec", "std", "thread_local", "tracing", "tracing-log"] }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
-ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "glyph-names", "opentype-layout", "std", "variable-fonts"] }
+ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
 typed-path-0_12_4 = { package = "typed-path", version = "=0.12.4", default-features = true, features = ["std"] }
 typeid-1_0_3 = { package = "typeid", version = "=1.0.3", default-features = false }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
 unicode-bidi-0_3_18 = { package = "unicode-bidi", version = "=0.3.18", default-features = true, features = ["hardcoded-data", "std"] }
+unicode-linebreak-0_1_5 = { package = "unicode-linebreak", version = "=0.1.5", default-features = false }
 unicode-normalization-0_1_25 = { package = "unicode-normalization", version = "=0.1.25", default-features = true, features = ["std"] }
 unicode-script-0_5_9 = { package = "unicode-script", version = "=0.5.9", default-features = false }
 unicode-segmentation-1_14_0 = { package = "unicode-segmentation", version = "=1.14.0", default-features = false }
@@ -4027,7 +4058,7 @@ wgpu-core-31_0_1 = { package = "wgpu-core", version = "=31.0.1", default-feature
 wgpu-hal-31_0_1 = { package = "wgpu-hal", version = "=31.0.1", default-features = false, features = ["gles", "portable-atomic", "renderdoc", "vulkan"] }
 which-8_0_7 = { package = "which", version = "=8.0.7", default-features = true, features = ["real-sys"] }
 winapi-util-0_1_11 = { package = "winapi-util", version = "=0.1.11", default-features = false }
-windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = true, features = ["ApplicationModel", "ApplicationModel_DataTransfer", "Data", "Data_Xml", "Data_Xml_Dom", "Devices", "Devices_Enumeration", "Foundation", "Media", "Networking", "Networking_Connectivity", "Storage", "Storage_Streams", "UI", "UI_Notifications", "UI_ViewManagement", "Wdk", "Wdk_System", "Wdk_System_SystemServices", "Wdk_System_Threading", "Win32", "Win32_Devices", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_DirectManipulation", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media", "Win32_Media_Audio", "Win32_Media_DirectShow", "Win32_Media_KernelStreaming", "Win32_Media_MediaFoundation", "Win32_Media_Multimedia", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging", "Win32_Storage_Packaging_Appx", "Win32_System", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Accessibility", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_Pointer", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "std"] }
+windows-0_62_2 = { package = "windows", version = "=0.62.2", default-features = true, features = ["ApplicationModel", "ApplicationModel_DataTransfer", "Data", "Data_Xml", "Data_Xml_Dom", "Devices", "Devices_Enumeration", "Foundation", "Media", "Networking", "Networking_Connectivity", "Storage", "Storage_Streams", "UI", "UI_Notifications", "UI_ViewManagement", "Wdk", "Wdk_System", "Wdk_System_SystemServices", "Wdk_System_Threading", "Win32", "Win32_Devices", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_DirectManipulation", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Media", "Win32_Media_Audio", "Win32_Media_DirectShow", "Win32_Media_KernelStreaming", "Win32_Media_MediaFoundation", "Win32_Media_Multimedia", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_Storage_Packaging", "Win32_Storage_Packaging_Appx", "Win32_Storage_Xps", "Win32_System", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Ole", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Accessibility", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input", "Win32_UI_Input_Ime", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_Pointer", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "std"] }
 windows-collections-0_3_2 = { package = "windows-collections", version = "=0.3.2", default-features = false, features = ["std"] }
 windows-core-0_62_2 = { package = "windows-core", version = "=0.62.2", default-features = true, features = ["std"] }
 windows-future-0_3_2 = { package = "windows-future", version = "=0.3.2", default-features = false, features = ["std"] }
@@ -4048,10 +4079,12 @@ x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-fea
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 xxhash-rust-0_8_21 = { package = "xxhash-rust", version = "=0.8.21", default-features = false, features = ["xxh3"] }
+yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
-yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
+yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
 zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
 zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
+zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
 zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
 zerofrom-0_1_6 = { package = "zerofrom", version = "=0.1.6", default-features = false, features = ["alloc", "derive"] }
 zeroize-1_9_0 = { package = "zeroize", version = "=1.9.0", default-features = true, features = ["alloc", "serde"] }
@@ -4092,7 +4125,7 @@ arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = 
 as-raw-xcb-connection-1_0_1 = { package = "as-raw-xcb-connection", version = "=1.0.1", default-features = true, features = ["alloc"] }
 ash-0_38_0_1_3_281 = { package = "ash", version = "=0.38.0+1.3.281", default-features = true, features = ["debug", "libloading", "loaded", "std"] }
 ashpd-0_13_13 = { package = "ashpd", version = "=0.13.13", default-features = false, features = ["async-io", "file_chooser", "inhibit", "open_uri", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
-ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "open_uri", "raw-window-handle", "raw_handle", "secret", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
+ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "open_uri", "print", "raw-window-handle", "raw_handle", "secret", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
 async-broadcast-0_7_2 = { package = "async-broadcast", version = "=0.7.2", default-features = false }
 async-channel-2_5_0 = { package = "async-channel", version = "=2.5.0", default-features = true, features = ["std"] }
 async-compat-0_2_5 = { package = "async-compat", version = "=0.2.5", default-features = false }
@@ -4446,6 +4479,7 @@ parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", d
 pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1", default-features = false }
 pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 pbkdf2-0_13_0 = { package = "pbkdf2", version = "=0.13.0", default-features = false, features = ["hmac"] }
+pdf-writer-0_16_0 = { package = "pdf-writer", version = "=0.16.0", default-features = false }
 pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
 phf-0_13_1 = { package = "phf", version = "=0.13.1", default-features = true, features = ["macros", "phf_macros", "std"] }

@@ -273,6 +273,7 @@ rust_library(
         "//bazel/config:dev": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -292,6 +293,7 @@ rust_library(
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -311,6 +313,7 @@ rust_library(
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -319,8 +322,10 @@ rust_library(
             "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
             "@crates//:image-0.25.10",
+            "@crates//:libc-0.2.191",
             "@crates//:nokhwa-0.10.11",
             "@crates//:ocrs-0.14.0",
+            "@crates//:pdf-writer-0.16.0",
             "@crates//:percent-encoding-2.3.2",
             "@crates//:raw-window-handle-0.6.2",
             "@crates//:rten-0.28.0",
@@ -334,6 +339,7 @@ rust_library(
         "//bazel/config:gpui_windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -355,6 +361,7 @@ rust_library(
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -376,6 +383,7 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -397,6 +405,7 @@ rust_library(
         "//bazel/config:windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -418,6 +427,7 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -439,6 +449,7 @@ rust_library(
         "//bazel/config:gpui_linux_release": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -447,8 +458,10 @@ rust_library(
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:image-0.25.10",
+            "@crates_bridge//:libc-0.2.191",
             "@crates_bridge//:nokhwa-0.10.11",
             "@crates_bridge//:ocrs-0.14.0",
+            "@crates_bridge//:pdf-writer-0.16.0",
             "@crates_bridge//:percent-encoding-2.3.2",
             "@crates_bridge//:raw-window-handle-0.6.2",
             "@crates_bridge//:rten-0.28.0",
@@ -462,6 +475,7 @@ rust_library(
         "//bazel/config:gpui_linux_baeium_release": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -470,8 +484,10 @@ rust_library(
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:image-0.25.10",
+            "@crates_bridge//:libc-0.2.191",
             "@crates_bridge//:nokhwa-0.10.11",
             "@crates_bridge//:ocrs-0.14.0",
+            "@crates_bridge//:pdf-writer-0.16.0",
             "@crates_bridge//:percent-encoding-2.3.2",
             "@crates_bridge//:raw-window-handle-0.6.2",
             "@crates_bridge//:rten-0.28.0",
@@ -485,6 +501,7 @@ rust_library(
         "//bazel/config:gpui_motion_linux": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -493,8 +510,10 @@ rust_library(
             "@crates_motion//:futures-util-0.3.34",
             "@crates_motion//:gpui-0.3.0",
             "@crates_motion//:image-0.25.10",
+            "@crates_motion//:libc-0.2.191",
             "@crates_motion//:nokhwa-0.10.11",
             "@crates_motion//:ocrs-0.14.0",
+            "@crates_motion//:pdf-writer-0.16.0",
             "@crates_motion//:percent-encoding-2.3.2",
             "@crates_motion//:raw-window-handle-0.6.2",
             "@crates_motion//:rten-0.28.0",
@@ -508,6 +527,7 @@ rust_library(
         "//bazel/config:gpui_motion_windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -529,6 +549,7 @@ rust_library(
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "//bae-bridge/albums:bae-bridge-albums",
             "//bae-bridge:bae-bridge",
@@ -650,6 +671,7 @@ rust_test(
         "//:Cargo.toml",
         "//apps/bae-gpui/bae-kit-services:files",
         "//apps/bae-gpui/bae-kit-store:files",
+        "//apps/bae-gpui/bae-kit-views:files",
         "//apps/bae-gpui/bae-kit:files",
         "//bae-bridge/albums:files",
         "//bae-bridge:files",

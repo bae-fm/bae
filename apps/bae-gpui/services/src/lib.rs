@@ -49,6 +49,7 @@ mod portal_owner;
 mod private_bus;
 pub mod qr_code_decoder;
 pub mod rating_systems_store;
+pub mod restore_code_printing;
 pub mod scanner_camera;
 pub mod settings_navigation;
 #[cfg(target_os = "windows")]

@@ -10,8 +10,10 @@ publish = false
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
+cosmic-text = { workspace = true, features = ["std", "swash"] }
 gpui = { workspace = true }
 qrcode = { workspace = true }
+unicode-script = { workspace = true }
 
 [lints]
 workspace = true

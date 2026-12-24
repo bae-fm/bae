@@ -18,6 +18,8 @@ struct BundledFont {
 }
 
 pub const TEXT_FAMILY: &str = GpuiThemeTextStyle::BODY.family;
+/// The bundled face whose characters share one width.
+pub const MONOSPACE_FAMILY: &str = "Droid Sans Mono";
 
 macro_rules! font_bytes {
     ($file:literal) => {
@@ -50,7 +52,7 @@ static FALLBACKS: &[BundledFont] = &[
     },
     BundledFont {
         file: "DroidSansMono.ttf",
-        family: "Droid Sans Mono",
+        family: MONOSPACE_FAMILY,
         bytes: font_bytes!("DroidSansMono.ttf"),
     },
 ];
@@ -80,9 +82,33 @@ static CJK: &[BundledFont] = &[
     },
 ];
 
+fn bundled_fonts() -> impl Iterator<Item = &'static BundledFont> {
+    [&INTER, &INTER_ITALIC].into_iter().chain(FALLBACKS).chain(CJK)
+}
+
 /// Registers the shipped fonts before the app or test opens a window.
 pub fn load_bundled_fonts(text: &dyn PlatformTextSystem) -> io::Result<()> {
-    load_fonts(text, [&INTER, &INTER_ITALIC].into_iter().chain(FALLBACKS).chain(CJK))
+    load_fonts(text, bundled_fonts())
+}
+
+/// The shipped font files, for code that shapes text outside GPUI.
+pub fn bundled_font_files() -> impl Iterator<Item = &'static [u8]> {
+    bundled_fonts().map(|bundled| bundled.bytes)
+}
+
+/// The families that draw what Inter lacks, in order, with `translation`'s regional CJK face
+/// first among the CJK faces.
+pub fn fallback_families(translation: &str) -> impl Iterator<Item = &'static str> {
+    let region = match translation {
+        "zh-Hans" => Some("Noto Sans SC"),
+        "zh-Hant" => Some("Noto Sans TC"),
+        "ja" => Some("Noto Sans JP"),
+        "ko" => Some("Noto Sans KR"),
+        _ => None,
+    };
+    FALLBACKS.iter().map(|fallback| fallback.family).chain(region).chain(
+        CJK.iter().map(|fallback| fallback.family).filter(move |family| Some(*family) != region),
+    )
 }
 
 fn load_fonts<'a>(
@@ -150,24 +176,9 @@ impl GpuiThemeTextStyle {
 
     /// Keep Inter first and use the translation's regional CJK face first among CJK fallbacks.
     pub fn font_for(&self, translation: &str) -> Font {
-        let region = match translation {
-            "zh-Hans" => Some("Noto Sans SC"),
-            "zh-Hant" => Some("Noto Sans TC"),
-            "ja" => Some("Noto Sans JP"),
-            "ko" => Some("Noto Sans KR"),
-            _ => None,
-        };
         let mut face = platform_font(self.family);
         face.weight = self.weight;
-        let fallbacks = FALLBACKS
-            .iter()
-            .map(|fallback| fallback.family)
-            .chain(region)
-            .chain(
-                CJK.iter().map(|fallback| fallback.family).filter(|family| Some(*family) != region),
-            )
-            .map(str::to_owned)
-            .collect();
+        let fallbacks = fallback_families(translation).map(str::to_owned).collect();
         face.fallbacks = Some(FontFallbacks::from_fonts(fallbacks));
         face
     }

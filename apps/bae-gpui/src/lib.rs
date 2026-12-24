@@ -520,6 +520,10 @@ mod library_session_tests;
 #[cfg(test)]
 mod library_shutdown_coordinator_tests;
 
+// The page is Windows' and Linux's, and its PDF is Linux's.
+#[cfg(all(test, target_os = "linux"))]
+mod restore_page_tests;
+
 #[cfg(all(test, target_os = "linux"))]
 mod desktop_picker_result_tests;
 

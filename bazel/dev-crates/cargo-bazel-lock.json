@@ -1,5 +1,5 @@
 {
-  "checksum": "cadba617227063b896d64438a5569ca52204b01a44b986993caadeb7347d428a",
+  "checksum": "0e4fe723564c64e3e99d6dff6eb6c6225ba3a85aa7068fa1ae15b63355bd0c66",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -2058,6 +2058,7 @@
           "async-io",
           "file_chooser",
           "open_uri",
+          "print",
           "raw-window-handle",
           "raw_handle",
           "secret",
@@ -8428,13 +8429,19 @@
     },
     "cosmic-text 0.19.0": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "fontconfig",
-          "std",
-          "swash",
-          "sys-locale"
-        ],
+        "crate_features": {
+          "common": [
+            "std",
+            "swash",
+            "sys-locale"
+          ],
+          "selects": {
+            "x86_64-unknown-linux-gnu": [
+              "default",
+              "fontconfig"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "bitflags 2.13.2",
@@ -12710,6 +12717,11 @@
                 "target": "coreaudio"
               },
               {
+                "alias": "cosmic_text_0_19_0",
+                "id": "cosmic-text 0.19.0",
+                "target": "cosmic_text"
+              },
+              {
                 "alias": "coven_0_1_0",
                 "id": "coven 0.1.0",
                 "target": "coven"
@@ -13185,9 +13197,19 @@
                 "target": "foldhash"
               },
               {
+                "alias": "font_types_0_11_3",
+                "id": "font-types 0.11.3",
+                "target": "font_types"
+              },
+              {
                 "alias": "font_types_0_12_7",
                 "id": "font-types 0.12.7",
                 "target": "font_types"
+              },
+              {
+                "alias": "fontdb_0_23_0",
+                "id": "fontdb 0.23.0",
+                "target": "fontdb"
               },
               {
                 "alias": "fontdb_0_24_0",
@@ -13393,6 +13415,11 @@
                 "alias": "half_2_7_1",
                 "id": "half 2.7.1",
                 "target": "half"
+              },
+              {
+                "alias": "harfrust_0_5_2",
+                "id": "harfrust 0.5.2",
+                "target": "harfrust"
               },
               {
                 "alias": "harfrust_0_12_0",
@@ -13838,6 +13865,11 @@
                 "alias": "libsqlite3_sys_0_40_0",
                 "id": "libsqlite3-sys 0.40.0",
                 "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "linebender_resource_handle_0_1_1",
+                "id": "linebender_resource_handle 0.1.1",
+                "target": "linebender_resource_handle"
               },
               {
                 "alias": "link_section_0_19_5",
@@ -14490,6 +14522,11 @@
                 "target": "rand_xorshift"
               },
               {
+                "alias": "rangemap_1_10_0",
+                "id": "rangemap 1.10.0",
+                "target": "rangemap"
+              },
+              {
                 "alias": "raw_window_handle_0_6_2",
                 "id": "raw-window-handle 0.6.2",
                 "target": "raw_window_handle"
@@ -14510,8 +14547,18 @@
                 "target": "rcgen"
               },
               {
+                "alias": "read_fonts_0_37_0",
+                "id": "read-fonts 0.37.0",
+                "target": "read_fonts"
+              },
+              {
                 "alias": "read_fonts_0_41_0",
                 "id": "read-fonts 0.41.0",
+                "target": "read_fonts"
+              },
+              {
+                "alias": "read_fonts_0_47_0",
+                "id": "read-fonts 0.47.0",
                 "target": "read_fonts"
               },
               {
@@ -14745,6 +14792,11 @@
                 "target": "security_framework_sys"
               },
               {
+                "alias": "self_cell_1_3_0",
+                "id": "self_cell 1.3.0",
+                "target": "self_cell"
+              },
+              {
                 "alias": "semver_1_0_27",
                 "id": "semver 1.0.27",
                 "target": "semver"
@@ -14875,8 +14927,18 @@
                 "target": "siphasher"
               },
               {
+                "alias": "skrifa_0_40_0",
+                "id": "skrifa 0.40.0",
+                "target": "skrifa"
+              },
+              {
                 "alias": "skrifa_0_44_0",
                 "id": "skrifa 0.44.0",
+                "target": "skrifa"
+              },
+              {
+                "alias": "skrifa_0_50_0",
+                "id": "skrifa 0.50.0",
                 "target": "skrifa"
               },
               {
@@ -14993,6 +15055,11 @@
                 "alias": "svgtypes_0_16_2",
                 "id": "svgtypes 0.16.2",
                 "target": "svgtypes"
+              },
+              {
+                "alias": "swash_0_2_11",
+                "id": "swash 0.2.11",
+                "target": "swash"
               },
               {
                 "alias": "syn_1_0_109",
@@ -15275,6 +15342,11 @@
                 "target": "unicode_ident"
               },
               {
+                "alias": "unicode_linebreak_0_1_5",
+                "id": "unicode-linebreak 0.1.5",
+                "target": "unicode_linebreak"
+              },
+              {
                 "alias": "unicode_normalization_0_1_25",
                 "id": "unicode-normalization 0.1.25",
                 "target": "unicode_normalization"
@@ -15510,6 +15582,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yazi_0_2_2",
+                "id": "yazi 0.2.2",
+                "target": "yazi"
+              },
+              {
                 "alias": "yeslogic_fontconfig_sys_6_0_2",
                 "id": "yeslogic-fontconfig-sys 6.0.2",
                 "target": "fontconfig_sys"
@@ -15553,6 +15630,11 @@
                 "alias": "zed_xim_parser_0_3_0",
                 "id": "zed-xim-parser 0.3.0",
                 "target": "xim_parser"
+              },
+              {
+                "alias": "zeno_0_3_3",
+                "id": "zeno 0.3.3",
+                "target": "zeno"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -16072,6 +16154,11 @@
                 "target": "core_maths"
               },
               {
+                "alias": "cosmic_text_0_19_0",
+                "id": "cosmic-text 0.19.0",
+                "target": "cosmic_text"
+              },
+              {
                 "alias": "coven_0_1_0",
                 "id": "coven 0.1.0",
                 "target": "coven"
@@ -16527,9 +16614,19 @@
                 "target": "foldhash"
               },
               {
+                "alias": "font_types_0_11_3",
+                "id": "font-types 0.11.3",
+                "target": "font_types"
+              },
+              {
                 "alias": "font_types_0_12_7",
                 "id": "font-types 0.12.7",
                 "target": "font_types"
+              },
+              {
+                "alias": "fontdb_0_23_0",
+                "id": "fontdb 0.23.0",
+                "target": "fontdb"
               },
               {
                 "alias": "fontdb_0_24_0",
@@ -16715,6 +16812,11 @@
                 "alias": "half_2_7_1",
                 "id": "half 2.7.1",
                 "target": "half"
+              },
+              {
+                "alias": "harfrust_0_5_2",
+                "id": "harfrust 0.5.2",
+                "target": "harfrust"
               },
               {
                 "alias": "harfrust_0_12_0",
@@ -17175,6 +17277,11 @@
                 "alias": "libsqlite3_sys_0_40_0",
                 "id": "libsqlite3-sys 0.40.0",
                 "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "linebender_resource_handle_0_1_1",
+                "id": "linebender_resource_handle 0.1.1",
+                "target": "linebender_resource_handle"
               },
               {
                 "alias": "litemap_0_8_1",
@@ -17697,6 +17804,11 @@
                 "target": "rand_xorshift"
               },
               {
+                "alias": "rangemap_1_10_0",
+                "id": "rangemap 1.10.0",
+                "target": "rangemap"
+              },
+              {
                 "alias": "raw_window_handle_0_6_2",
                 "id": "raw-window-handle 0.6.2",
                 "target": "raw_window_handle"
@@ -17717,8 +17829,18 @@
                 "target": "rcgen"
               },
               {
+                "alias": "read_fonts_0_37_0",
+                "id": "read-fonts 0.37.0",
+                "target": "read_fonts"
+              },
+              {
                 "alias": "read_fonts_0_41_0",
                 "id": "read-fonts 0.41.0",
+                "target": "read_fonts"
+              },
+              {
+                "alias": "read_fonts_0_47_0",
+                "id": "read-fonts 0.47.0",
                 "target": "read_fonts"
               },
               {
@@ -17942,6 +18064,11 @@
                 "target": "seahash"
               },
               {
+                "alias": "self_cell_1_3_0",
+                "id": "self_cell 1.3.0",
+                "target": "self_cell"
+              },
+              {
                 "alias": "semver_1_0_27",
                 "id": "semver 1.0.27",
                 "target": "semver"
@@ -18067,8 +18194,18 @@
                 "target": "siphasher"
               },
               {
+                "alias": "skrifa_0_40_0",
+                "id": "skrifa 0.40.0",
+                "target": "skrifa"
+              },
+              {
                 "alias": "skrifa_0_44_0",
                 "id": "skrifa 0.44.0",
+                "target": "skrifa"
+              },
+              {
+                "alias": "skrifa_0_50_0",
+                "id": "skrifa 0.50.0",
                 "target": "skrifa"
               },
               {
@@ -18187,6 +18324,11 @@
                 "target": "svgtypes"
               },
               {
+                "alias": "swash_0_2_11",
+                "id": "swash 0.2.11",
+                "target": "swash"
+              },
+              {
                 "alias": "syn_1_0_109",
                 "id": "syn 1.0.109",
                 "target": "syn"
@@ -18215,6 +18357,11 @@
                 "alias": "synstructure_0_14_0",
                 "id": "synstructure 0.14.0",
                 "target": "synstructure"
+              },
+              {
+                "alias": "sys_locale_0_3_2",
+                "id": "sys-locale 0.3.2",
+                "target": "sys_locale"
               },
               {
                 "alias": "system_configuration_sys_0_6_0",
@@ -18475,6 +18622,11 @@
                 "alias": "unicode_ident_1_0_24",
                 "id": "unicode-ident 1.0.24",
                 "target": "unicode_ident"
+              },
+              {
+                "alias": "unicode_linebreak_0_1_5",
+                "id": "unicode-linebreak 0.1.5",
+                "target": "unicode_linebreak"
               },
               {
                 "alias": "unicode_normalization_0_1_25",
@@ -18822,6 +18974,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yazi_0_2_2",
+                "id": "yazi 0.2.2",
+                "target": "yazi"
+              },
+              {
                 "alias": "yeslogic_fontconfig_sys_6_0_2",
                 "id": "yeslogic-fontconfig-sys 6.0.2",
                 "target": "fontconfig_sys"
@@ -18865,6 +19022,11 @@
                 "alias": "zed_xim_parser_0_3_0",
                 "id": "zed-xim-parser 0.3.0",
                 "target": "xim_parser"
+              },
+              {
+                "alias": "zeno_0_3_3",
+                "id": "zeno 0.3.3",
+                "target": "zeno"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -19254,6 +19416,11 @@
                 "target": "core_maths"
               },
               {
+                "alias": "cosmic_text_0_19_0",
+                "id": "cosmic-text 0.19.0",
+                "target": "cosmic_text"
+              },
+              {
                 "alias": "coven_0_1_0",
                 "id": "coven 0.1.0",
                 "target": "coven"
@@ -19634,9 +19801,19 @@
                 "target": "foldhash"
               },
               {
+                "alias": "font_types_0_11_3",
+                "id": "font-types 0.11.3",
+                "target": "font_types"
+              },
+              {
                 "alias": "font_types_0_12_7",
                 "id": "font-types 0.12.7",
                 "target": "font_types"
+              },
+              {
+                "alias": "fontdb_0_23_0",
+                "id": "fontdb 0.23.0",
+                "target": "fontdb"
               },
               {
                 "alias": "fontdb_0_24_0",
@@ -19797,6 +19974,11 @@
                 "alias": "half_2_7_1",
                 "id": "half 2.7.1",
                 "target": "half"
+              },
+              {
+                "alias": "harfrust_0_5_2",
+                "id": "harfrust 0.5.2",
+                "target": "harfrust"
               },
               {
                 "alias": "harfrust_0_12_0",
@@ -20214,6 +20396,11 @@
                 "target": "libsqlite3_sys"
               },
               {
+                "alias": "linebender_resource_handle_0_1_1",
+                "id": "linebender_resource_handle 0.1.1",
+                "target": "linebender_resource_handle"
+              },
+              {
                 "alias": "litemap_0_8_1",
                 "id": "litemap 0.8.1",
                 "target": "litemap"
@@ -20614,6 +20801,11 @@
                 "target": "rand_core"
               },
               {
+                "alias": "rangemap_1_10_0",
+                "id": "rangemap 1.10.0",
+                "target": "rangemap"
+              },
+              {
                 "alias": "raw_window_handle_0_6_2",
                 "id": "raw-window-handle 0.6.2",
                 "target": "raw_window_handle"
@@ -20629,8 +20821,18 @@
                 "target": "rayon_core"
               },
               {
+                "alias": "read_fonts_0_37_0",
+                "id": "read-fonts 0.37.0",
+                "target": "read_fonts"
+              },
+              {
                 "alias": "read_fonts_0_41_0",
                 "id": "read-fonts 0.41.0",
+                "target": "read_fonts"
+              },
+              {
+                "alias": "read_fonts_0_47_0",
+                "id": "read-fonts 0.47.0",
                 "target": "read_fonts"
               },
               {
@@ -20814,6 +21016,11 @@
                 "target": "seahash"
               },
               {
+                "alias": "self_cell_1_3_0",
+                "id": "self_cell 1.3.0",
+                "target": "self_cell"
+              },
+              {
                 "alias": "semver_1_0_27",
                 "id": "semver 1.0.27",
                 "target": "semver"
@@ -20899,8 +21106,18 @@
                 "target": "siphasher"
               },
               {
+                "alias": "skrifa_0_40_0",
+                "id": "skrifa 0.40.0",
+                "target": "skrifa"
+              },
+              {
                 "alias": "skrifa_0_44_0",
                 "id": "skrifa 0.44.0",
+                "target": "skrifa"
+              },
+              {
+                "alias": "skrifa_0_50_0",
+                "id": "skrifa 0.50.0",
                 "target": "skrifa"
               },
               {
@@ -21014,9 +21231,19 @@
                 "target": "svgtypes"
               },
               {
+                "alias": "swash_0_2_11",
+                "id": "swash 0.2.11",
+                "target": "swash"
+              },
+              {
                 "alias": "sync_wrapper_1_0_2",
                 "id": "sync_wrapper 1.0.2",
                 "target": "sync_wrapper"
+              },
+              {
+                "alias": "sys_locale_0_3_2",
+                "id": "sys-locale 0.3.2",
+                "target": "sys_locale"
               },
               {
                 "alias": "taffy_0_16_1",
@@ -21192,6 +21419,11 @@
                 "alias": "unicode_bidi_0_3_18",
                 "id": "unicode-bidi 0.3.18",
                 "target": "unicode_bidi"
+              },
+              {
+                "alias": "unicode_linebreak_0_1_5",
+                "id": "unicode-linebreak 0.1.5",
+                "target": "unicode_linebreak"
               },
               {
                 "alias": "unicode_normalization_0_1_25",
@@ -21439,9 +21671,19 @@
                 "target": "xxhash_rust"
               },
               {
+                "alias": "yazi_0_2_2",
+                "id": "yazi 0.2.2",
+                "target": "yazi"
+              },
+              {
                 "alias": "yoke_0_8_4",
                 "id": "yoke 0.8.4",
                 "target": "yoke"
+              },
+              {
+                "alias": "zeno_0_3_3",
+                "id": "zeno 0.3.3",
+                "target": "zeno"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -21966,6 +22208,11 @@
                 "target": "core_maths"
               },
               {
+                "alias": "cosmic_text_0_19_0",
+                "id": "cosmic-text 0.19.0",
+                "target": "cosmic_text"
+              },
+              {
                 "alias": "coven_0_1_0",
                 "id": "coven 0.1.0",
                 "target": "coven"
@@ -22421,9 +22668,19 @@
                 "target": "foldhash"
               },
               {
+                "alias": "font_types_0_11_3",
+                "id": "font-types 0.11.3",
+                "target": "font_types"
+              },
+              {
                 "alias": "font_types_0_12_7",
                 "id": "font-types 0.12.7",
                 "target": "font_types"
+              },
+              {
+                "alias": "fontdb_0_23_0",
+                "id": "fontdb 0.23.0",
+                "target": "fontdb"
               },
               {
                 "alias": "fontdb_0_24_0",
@@ -22609,6 +22866,11 @@
                 "alias": "half_2_7_1",
                 "id": "half 2.7.1",
                 "target": "half"
+              },
+              {
+                "alias": "harfrust_0_5_2",
+                "id": "harfrust 0.5.2",
+                "target": "harfrust"
               },
               {
                 "alias": "harfrust_0_12_0",
@@ -23069,6 +23331,11 @@
                 "alias": "libsqlite3_sys_0_40_0",
                 "id": "libsqlite3-sys 0.40.0",
                 "target": "libsqlite3_sys"
+              },
+              {
+                "alias": "linebender_resource_handle_0_1_1",
+                "id": "linebender_resource_handle 0.1.1",
+                "target": "linebender_resource_handle"
               },
               {
                 "alias": "litemap_0_8_1",
@@ -23596,6 +23863,11 @@
                 "target": "rand_xorshift"
               },
               {
+                "alias": "rangemap_1_10_0",
+                "id": "rangemap 1.10.0",
+                "target": "rangemap"
+              },
+              {
                 "alias": "raw_window_handle_0_6_2",
                 "id": "raw-window-handle 0.6.2",
                 "target": "raw_window_handle"
@@ -23616,8 +23888,18 @@
                 "target": "rcgen"
               },
               {
+                "alias": "read_fonts_0_37_0",
+                "id": "read-fonts 0.37.0",
+                "target": "read_fonts"
+              },
+              {
                 "alias": "read_fonts_0_41_0",
                 "id": "read-fonts 0.41.0",
+                "target": "read_fonts"
+              },
+              {
+                "alias": "read_fonts_0_47_0",
+                "id": "read-fonts 0.47.0",
                 "target": "read_fonts"
               },
               {
@@ -23841,6 +24123,11 @@
                 "target": "seahash"
               },
               {
+                "alias": "self_cell_1_3_0",
+                "id": "self_cell 1.3.0",
+                "target": "self_cell"
+              },
+              {
                 "alias": "semver_1_0_27",
                 "id": "semver 1.0.27",
                 "target": "semver"
@@ -23966,8 +24253,18 @@
                 "target": "siphasher"
               },
               {
+                "alias": "skrifa_0_40_0",
+                "id": "skrifa 0.40.0",
+                "target": "skrifa"
+              },
+              {
                 "alias": "skrifa_0_44_0",
                 "id": "skrifa 0.44.0",
+                "target": "skrifa"
+              },
+              {
+                "alias": "skrifa_0_50_0",
+                "id": "skrifa 0.50.0",
                 "target": "skrifa"
               },
               {
@@ -24086,6 +24383,11 @@
                 "target": "svgtypes"
               },
               {
+                "alias": "swash_0_2_11",
+                "id": "swash 0.2.11",
+                "target": "swash"
+              },
+              {
                 "alias": "syn_1_0_109",
                 "id": "syn 1.0.109",
                 "target": "syn"
@@ -24114,6 +24416,11 @@
                 "alias": "synstructure_0_14_0",
                 "id": "synstructure 0.14.0",
                 "target": "synstructure"
+              },
+              {
+                "alias": "sys_locale_0_3_2",
+                "id": "sys-locale 0.3.2",
+                "target": "sys_locale"
               },
               {
                 "alias": "system_configuration_sys_0_6_0",
@@ -24374,6 +24681,11 @@
                 "alias": "unicode_ident_1_0_24",
                 "id": "unicode-ident 1.0.24",
                 "target": "unicode_ident"
+              },
+              {
+                "alias": "unicode_linebreak_0_1_5",
+                "id": "unicode-linebreak 0.1.5",
+                "target": "unicode_linebreak"
               },
               {
                 "alias": "unicode_normalization_0_1_25",
@@ -24721,6 +25033,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yazi_0_2_2",
+                "id": "yazi 0.2.2",
+                "target": "yazi"
+              },
+              {
                 "alias": "yeslogic_fontconfig_sys_6_0_2",
                 "id": "yeslogic-fontconfig-sys 6.0.2",
                 "target": "fontconfig_sys"
@@ -24764,6 +25081,11 @@
                 "alias": "zed_xim_parser_0_3_0",
                 "id": "zed-xim-parser 0.3.0",
                 "target": "xim_parser"
+              },
+              {
+                "alias": "zeno_0_3_3",
+                "id": "zeno 0.3.3",
+                "target": "zeno"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -26996,6 +27318,11 @@
                 "alias": "pbkdf2_0_13_0",
                 "id": "pbkdf2 0.13.0",
                 "target": "pbkdf2"
+              },
+              {
+                "alias": "pdf_writer_0_16_0",
+                "id": "pdf-writer 0.16.0",
+                "target": "pdf_writer"
               },
               {
                 "alias": "peeking_take_while_0_1_2",
@@ -34409,40 +34736,52 @@
     },
     "fontdb 0.23.0": {
       "common_attrs": {
-        "crate_features": [
-          "fontconfig",
-          "fontconfig-parser",
-          "fs",
-          "memmap",
-          "memmap2",
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "fontconfig-parser 0.5.9",
-            "target": "fontconfig_parser"
-          },
-          {
-            "id": "log 0.4.34",
-            "target": "log"
-          },
-          {
-            "id": "memmap2 0.9.12",
-            "target": "memmap2"
-          },
-          {
-            "id": "slotmap 1.1.1",
-            "target": "slotmap"
-          },
-          {
-            "id": "tinyvec 1.10.0",
-            "target": "tinyvec"
-          },
-          {
-            "id": "ttf-parser 0.25.1",
-            "target": "ttf_parser"
+        "crate_features": {
+          "common": [
+            "fs",
+            "memmap",
+            "memmap2",
+            "std"
+          ],
+          "selects": {
+            "x86_64-unknown-linux-gnu": [
+              "fontconfig",
+              "fontconfig-parser"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "log 0.4.34",
+              "target": "log"
+            },
+            {
+              "id": "memmap2 0.9.12",
+              "target": "memmap2"
+            },
+            {
+              "id": "slotmap 1.1.1",
+              "target": "slotmap"
+            },
+            {
+              "id": "tinyvec 1.10.0",
+              "target": "tinyvec"
+            },
+            {
+              "id": "ttf-parser 0.25.1",
+              "target": "ttf_parser"
+            }
+          ],
+          "selects": {
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "fontconfig-parser 0.5.9",
+                "target": "fontconfig_parser"
+              }
+            ]
+          }
+        },
         "edition": "2018"
       },
       "library_target_name": "fontdb",
@@ -51340,6 +51679,53 @@
       ],
       "version": "0.13.0"
     },
+    "pdf-writer 0.16.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "bitflags 2.13.2",
+            "target": "bitflags"
+          },
+          {
+            "id": "itoa 1.0.17",
+            "target": "itoa"
+          },
+          {
+            "id": "memchr 2.8.0",
+            "target": "memchr"
+          },
+          {
+            "id": "ryu 1.0.23",
+            "target": "ryu"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "pdf_writer",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "pdf-writer",
+      "package_url": "https://github.com/typst/pdf-writer",
+      "repository": {
+        "Http": {
+          "sha256": "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d",
+          "url": "https://static.crates.io/crates/pdf-writer/0.16.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "pdf_writer",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.16.0"
+    },
     "peeking_take_while 0.1.2": {
       "common_attrs": {
         "edition": "2015"
@@ -61520,12 +61906,18 @@
     },
     "swash 0.2.11": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "render",
-          "scale",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "render",
+            "scale",
+            "std"
+          ],
+          "selects": {
+            "x86_64-unknown-linux-gnu": [
+              "default"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "skrifa 0.50.0",
@@ -64878,33 +65270,22 @@
     },
     "ttf-parser 0.25.1": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "apple-layout",
-            "default",
-            "glyph-names",
-            "opentype-layout",
-            "std",
-            "variable-fonts"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "core_maths",
-              "no-std-float"
-            ]
+        "crate_features": [
+          "apple-layout",
+          "core_maths",
+          "default",
+          "glyph-names",
+          "no-std-float",
+          "opentype-layout",
+          "std",
+          "variable-fonts"
+        ],
+        "deps": [
+          {
+            "id": "core_maths 0.1.1",
+            "target": "core_maths"
           }
-        },
-        "deps": {
-          "common": [],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              {
-                "id": "core_maths 0.1.1",
-                "target": "core_maths"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2018"
       },
       "library_target_name": "ttf_parser",
@@ -69782,6 +70163,7 @@
             "Win32_Storage_FileSystem",
             "Win32_Storage_Packaging",
             "Win32_Storage_Packaging_Appx",
+            "Win32_Storage_Xps",
             "Win32_System",
             "Win32_System_Com",
             "Win32_System_Com_StructuredStorage",
@@ -69807,6 +70189,7 @@
             "Win32_UI",
             "Win32_UI_Accessibility",
             "Win32_UI_Controls",
+            "Win32_UI_Controls_Dialogs",
             "Win32_UI_HiDpi",
             "Win32_UI_Input",
             "Win32_UI_Input_Ime",
@@ -73435,18 +73818,12 @@
     },
     "yoke 0.8.4": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "derive",
-            "zerofrom"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "default",
+          "derive",
+          "zerofrom"
+        ],
         "deps": [
           {
             "id": "stable_deref_trait 1.2.1",
@@ -76503,6 +76880,7 @@
     "pathfinder_geometry 0.5.1",
     "pathfinder_simd 0.5.7",
     "pbkdf2 0.13.0",
+    "pdf-writer 0.16.0",
     "peeking_take_while 0.1.2",
     "pem-rfc7468 0.7.0",
     "percent-encoding 2.3.2",

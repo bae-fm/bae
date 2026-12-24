@@ -47,6 +47,10 @@ pub fn warn_gone_row(list: &str, row: usize) {
     tracing::warn!(list, row, "An edit named a row that is gone");
 }
 
+pub fn warn_restore_code_print(detail: &str) {
+    tracing::warn!(detail, "Print the restore code");
+}
+
 pub fn warn_file_picker(detail: &str) {
     tracing::warn!(detail, "Desktop file picker");
 }
