@@ -1,12 +1,16 @@
-//! The main window's sizes and layout.
+//! The main window's sizes and layout, and what a person does on the app's main window.
 
+mod app_stage;
 mod library_section_switch_tests;
 mod library_side_pane_spring_tests;
 mod library_side_pane_tests;
 mod library_window_resize_tests;
+mod main_menu_tests;
 mod main_window_accessibility_tests;
 mod main_window_chrome_tests;
 mod main_window_size_tests;
+mod playback_message_tests;
+mod title_bar_interaction_tests;
 
 use bae_gpui_bae_kit::BridgeAlbumGridFrame;
 use gpui::{Bounds, Pixels};

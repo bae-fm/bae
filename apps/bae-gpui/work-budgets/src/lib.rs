@@ -118,6 +118,8 @@ mod import;
 #[cfg(debug_assertions)]
 mod library;
 #[cfg(debug_assertions)]
+mod main_window;
+#[cfg(debug_assertions)]
 mod people;
 #[cfg(debug_assertions)]
 mod pictures;
@@ -148,6 +150,8 @@ pub use companion_windows::*;
 pub use import::*;
 #[cfg(debug_assertions)]
 pub use library::*;
+#[cfg(debug_assertions)]
+pub use main_window::*;
 #[cfg(debug_assertions)]
 pub use people::*;
 #[cfg(debug_assertions)]

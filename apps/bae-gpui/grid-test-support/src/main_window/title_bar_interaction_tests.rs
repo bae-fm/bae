@@ -1,0 +1,134 @@
+//! Spec, §2.1 *Browsing* and *The person's menu*, and §6.4 *The Activity button*: what a person
+//! does on the title bar and the menu bar of the main window.
+
+use bae_gpui_app_host::FakeApp;
+use bae_gpui_bae_kit::{BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity};
+use bae_gpui_work_budgets::{
+    artists_from_view_menu, companion_opens, full_width_from_view_menu,
+    open_activity_from_title_bar, open_main_window_menu, playlists_from_person_menu, show_section,
+    shuffle_from_playback_menu, storage_manager_opens_from_main_window,
+    toggle_queue_from_view_menu,
+};
+use gpui::{px, size, TestAppContext};
+
+use super::app_stage::{at, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
+
+/// Clicks `tab`, which shows its section.
+fn show(app: &mut FakeApp, tab: &'static str) {
+    app.interaction(show_section(), |window| window.click(tab));
+}
+
+fn called(app: &FakeApp, name: &str) -> Vec<String> {
+    let calls = app.host.line.calls().into_iter();
+    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+}
+
+#[gpui::test]
+async fn import_tab_shows_import(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    assert!(paints(&mut app, FIRST_ALBUM));
+    show(&mut app, "section-tab-importing");
+    assert!(!paints(&mut app, FIRST_ALBUM));
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_tab_shows_the_albums(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    show(&mut app, "section-tab-importing");
+    show(&mut app, "section-tab-library");
+    assert!(paints(&mut app, FIRST_ALBUM));
+    app.finish();
+}
+
+#[gpui::test]
+async fn playlists_in_the_persons_menu_opens_the_list(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    app.interaction(open_main_window_menu(), |window| window.click("avatar-button"));
+    let line = at(&mut app, "Playlists");
+    app.interaction(playlists_from_person_menu(), |window| click(window, line));
+    assert!(paints(&mut app, PLAYLIST));
+    app.finish();
+}
+
+/// The app's main window while a transfer uploads, which shows the Activity button.
+async fn open_uploading() -> FakeApp {
+    let app = open(|_| {}).await;
+    let sync = app.host.opened_settings().sync();
+    sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
+    sync.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
+        batch: BridgeTransferBatch { done: 1, total: 2 },
+        wait: None,
+        paused: false,
+    })));
+    app.settle().unwrap();
+    app
+}
+
+#[gpui::test]
+async fn activity_button_shows_the_transfers(_cx: &mut TestAppContext) {
+    let mut app = open_uploading().await;
+    app.interaction(open_activity_from_title_bar(), |window| window.click("activity-button"));
+    assert!(paints(&mut app, "Uploading"));
+    assert!(paints(&mut app, "Open storage manager"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn open_storage_manager_in_activity_opens_its_window(_cx: &mut TestAppContext) {
+    let mut app = open_uploading().await;
+    app.interaction(open_activity_from_title_bar(), |window| window.click("activity-button"));
+    let link = at(&mut app, "Open storage manager");
+    let budget = storage_manager_opens_from_main_window("Press Open storage manager");
+    app.counted(budget, |app| click(&mut app.window, link));
+    assert_eq!(app.cx.windows().len(), 2);
+    app.finish();
+}
+
+#[gpui::test]
+async fn settings_in_the_persons_menu_opens_the_settings_window(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    app.interaction(open_main_window_menu(), |window| window.click("avatar-button"));
+    let line = at(&mut app, "Settings…");
+    app.counted(companion_opens("Choose Settings in the person's menu"), |app| {
+        click(&mut app.window, line)
+    });
+    assert_eq!(app.cx.windows().len(), 2);
+    app.finish();
+}
+
+#[gpui::test]
+async fn toggle_queue_opens_the_queue(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    choose(&mut app, "View", "Toggle queue", toggle_queue_from_view_menu());
+    assert!(paints(&mut app, "No tracks in the queue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn full_width_library_widens_the_albums(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    app.window.resize(size(px(1900.), px(900.)));
+    app.settle().unwrap();
+    let capped = at(&mut app, FIRST_ALBUM).x;
+    choose(&mut app, "View", "Full-width library", full_width_from_view_menu());
+    assert_eq!(called(&app, "set_library_full_width"), ["true"]);
+    assert!(at(&mut app, FIRST_ALBUM).x < capped);
+    app.finish();
+}
+
+#[gpui::test]
+async fn artists_in_the_view_menu_shows_them(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    choose(&mut app, "View", "Artists", artists_from_view_menu());
+    assert!(!paints(&mut app, FIRST_ALBUM));
+    app.finish();
+}
+
+#[gpui::test]
+async fn shuffle_library_plays_shuffled(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    choose(&mut app, "Playback", "Shuffle library", shuffle_from_playback_menu());
+    assert_eq!(called(&app, "play_library_shuffled").len(), 1);
+    app.finish();
+}

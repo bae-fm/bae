@@ -249,6 +249,8 @@ pub struct FakeLibrary {
     /// Whether a receiver's owner decides whether to accept a cast, which a test holds in a
     /// `receiver_decision` call.
     pub receiver_owner_decides: bool,
+    /// How a cast to a receiver ends.
+    pub cast_outcome: Result<(), BridgeError>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     /// The settings of the session that opened this library last.
     opened: Mutex<Weak<FakeSettings>>,
@@ -436,6 +438,7 @@ impl FakeLibrary {
             }),
             receivers: Mutex::default(),
             receiver_owner_decides: false,
+            cast_outcome: Ok(()),
             opened: Mutex::default(),
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
@@ -456,6 +459,11 @@ impl FakeLibrary {
     /// Has core list `receivers`, playback on the one marked as cast to.
     pub fn set_receivers(&self, receivers: Vec<BridgeListedCastReceiver>) {
         self.receivers.lock().unwrap().publish(receivers);
+    }
+
+    /// Has core say playback failed for `failure`.
+    pub fn publish_playback_failure(&self, failure: Option<BridgePlaybackErrorReason>) {
+        self.receivers.lock().unwrap().set_failure(failure);
     }
 
     pub fn delay_members(&mut self) {
@@ -655,7 +663,7 @@ impl LibrarySessionHandle for FakeAppHandle {
             line: self.settings.line.clone(),
             setting_writes: Some(FakeCastSettingWrites::Library(self.settings.clone())),
             owner_decides: self.settings.library.receiver_owner_decides,
-            outcome: Some(Ok(())),
+            outcome: Some(self.settings.library.cast_outcome.clone()),
             ..Default::default()
         })
     }

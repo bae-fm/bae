@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeListedCastReceiver, BridgePlaybackValueState, BridgePlaybackValues, BridgeRemotePlayback,
+    BridgeListedCastReceiver, BridgePlaybackErrorReason, BridgePlaybackValueState,
+    BridgePlaybackValues, BridgeRemotePlayback,
 };
 
 use crate::session_read::SessionRead;
@@ -39,6 +40,11 @@ impl FakeReceivers {
         self.change_values(|values| values.remote = remote);
         self.lists_nothing.publish(receivers.is_empty());
         self.listed.publish(receivers);
+    }
+
+    /// Has core say playback failed for `failure`, or that no failure is left.
+    pub(super) fn set_failure(&mut self, failure: Option<BridgePlaybackErrorReason>) {
+        self.change_values(|values| values.failure = failure);
     }
 
     /// Has playback be in `state`, on whatever it plays on.

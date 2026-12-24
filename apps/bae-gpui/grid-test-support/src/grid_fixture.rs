@@ -104,7 +104,7 @@ impl Albums {
     }
 
     /// What the fake library's album reads list for these albums.
-    fn listed(
+    pub(crate) fn listed(
         &self,
     ) -> (
         impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,

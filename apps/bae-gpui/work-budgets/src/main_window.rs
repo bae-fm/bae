@@ -1,0 +1,106 @@
+//! Work limits for what a person does on the main window.
+
+use crate::WorkBudget;
+
+/// A press on one of the title bar's section tabs.
+pub fn show_section() -> WorkBudget {
+    WorkBudget::discrete("show_section")
+}
+
+/// A section's shortcut, which the menu bar takes.
+pub fn section_shortcut() -> WorkBudget {
+    WorkBudget::discrete("section_shortcut")
+}
+
+/// A press that opens the person's menu or a menu of the menu bar.
+pub fn open_main_window_menu() -> WorkBudget {
+    WorkBudget::discrete("open_main_window_menu")
+}
+
+/// A press on *Playlists* in the person's menu, which opens the side pane on the list.
+pub fn playlists_from_person_menu() -> WorkBudget {
+    WorkBudget::discrete("playlists_from_person_menu")
+        .allow_draws(3, "GPUI draws the press, the release and the playlists core answers with")
+}
+
+/// A press on the Activity button, which opens its panel.
+pub fn open_activity_from_title_bar() -> WorkBudget {
+    WorkBudget::discrete("open_activity_from_title_bar")
+}
+
+/// A press on *Toggle queue*, which opens the side pane.
+pub fn toggle_queue_from_view_menu() -> WorkBudget {
+    WorkBudget::discrete("toggle_queue_from_view_menu").allow_draws(
+        4,
+        "GPUI draws the press, the release, the pane's first frame and the queue core answers with",
+    )
+}
+
+/// A press on *Full-width library*, which core answers with the new setting.
+pub fn full_width_from_view_menu() -> WorkBudget {
+    WorkBudget::discrete("full_width_from_view_menu").allow_draws(
+        6,
+        "GPUI draws the press, the release, the closed menu, core's answer to the write, the new \
+         setting and the grid's new layout",
+    )
+}
+
+/// A press on *Artists* in the View menu.
+pub fn artists_from_view_menu() -> WorkBudget {
+    WorkBudget::discrete("artists_from_view_menu").allow_draws(
+        5,
+        "GPUI draws the press, the release, the switch to Artists, its count and its rows",
+    )
+}
+
+/// A press on *Shuffle library* in the Playback menu.
+pub fn shuffle_from_playback_menu() -> WorkBudget {
+    WorkBudget::discrete("shuffle_from_playback_menu")
+        .allow_draws(3, "GPUI draws the press, the release and core's answer to the play")
+}
+
+/// Core saying that playback failed, which opens the alert.
+pub fn show_playback_failure() -> WorkBudget {
+    WorkBudget::discrete("show_playback_failure").allow_draws(1, "One draw shows the alert")
+}
+
+/// A press on an answer of a playback alert.
+pub fn answer_playback_alert() -> WorkBudget {
+    WorkBudget::discrete("answer_playback_alert")
+        .allow_draws(3, "GPUI draws the press, the release and the closed alert")
+}
+
+/// A press on *Pair again…*, which casts to the receiver that then refuses it.
+pub fn pair_again_refused() -> WorkBudget {
+    WorkBudget::discrete("pair_again_refused").allow_draws(
+        5,
+        "GPUI draws the press, the release, the closed alert, the cast's start and the refusal",
+    )
+}
+
+/// The shortcut of *Toggle queue*, which opens the side pane.
+pub fn toggle_queue_shortcut() -> WorkBudget {
+    WorkBudget::discrete("toggle_queue_shortcut").allow_draws(
+        3,
+        "GPUI draws the key, the pane's first frame and the queue core answers with",
+    )
+}
+
+/// A press on *Rename library…* in the File menu, which opens its sheet once core answers the
+/// name.
+pub fn rename_library_from_file_menu() -> WorkBudget {
+    WorkBudget::discrete("rename_library_from_file_menu").allow_draws(
+        5,
+        "GPUI draws the press, the release, the closed menu, the sheet and its field taking the \
+         keys",
+    )
+}
+
+/// The Storage Manager window opening from a press in the main window.
+pub fn storage_manager_opens_from_main_window(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        7,
+        "The main window draws the press and the release, and the Storage Manager its first \
+             frame and the answers to its reads",
+    )
+}
