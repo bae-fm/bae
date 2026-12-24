@@ -98,7 +98,8 @@ pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHe
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
-    FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer, ShownFindOnline,
+    CandidateActions, FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer,
+    ShownFindOnline,
 };
 pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderParts};
 pub use gpui_import_folder_skipped::{GpuiImportFolderSkipped, ImportFolderSkippedParts};

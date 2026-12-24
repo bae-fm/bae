@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeImages;
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
-    CandidateIdentifyRead, CandidateSearchRead, FindOnlineHost, FindOnlineWindow, GpuiFindOnline,
-    GpuiReleaseCard, ShownFindOnline,
+    CandidateActions, CandidateIdentifyRead, CandidateSearchRead, FindOnlineHost, FindOnlineWindow,
+    GpuiFindOnline, GpuiReleaseCard, ShownFindOnline,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -44,7 +44,8 @@ struct Board {
     section: FindOnlineSection,
     set_aside_shown: bool,
     /// Whether the surface has a draft of its own to keep.
-    keeps_draft: bool,
+    /// Whether the pane's host answers for an import folder.
+    candidate: bool,
 }
 
 /// The album's cover, whose picture the fake library answers with the board's.
@@ -89,7 +90,7 @@ fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board
         },
         section: FindOnlineSection::Automatic,
         set_aside_shown: false,
-        keeps_draft: false,
+        candidate: true,
     }
 }
 
@@ -104,8 +105,9 @@ impl Board {
         self
     }
 
-    fn keeps_draft(mut self) -> Self {
-        self.keeps_draft = true;
+    /// A pane that offers no answer about the folder.
+    fn unanswerable(mut self) -> Self {
+        self.candidate = false;
         self
     }
 
@@ -303,6 +305,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
                 board(Some(nothing_found()), Vec::new())
                     .discogs_bar()
                     .needs_you(BridgeNeedsYouReason::NotFound)
+                    .unanswerable()
             },
             window,
             cx,
@@ -315,7 +318,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
                 board(Some(nothing_found()), Vec::new())
                     .discogs_bar()
                     .needs_you(BridgeNeedsYouReason::NotFound)
-                    .keeps_draft()
             },
             window,
             cx,
@@ -468,7 +470,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
 ];
 
 fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut App) -> AnyElement {
-    let view = pane(key, build, host, window, cx);
+    let view = pane(key, build, window, cx);
     let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
     preview(div().w_full().overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
 }
@@ -497,10 +499,9 @@ pub(super) fn release_search(window: &mut Window, cx: &mut App) -> AnyView {
             candidate_count: 1,
         };
         board(Some(BridgeIdentifyState::NotFoundAnywhere { run: Some(run) }), Vec::new())
+            .unanswerable()
     };
-    let host =
-        |_| FindOnlineHost { cancel_identification: None, link_shared_album: None, ..host(false) };
-    let view = pane("release-editor-search", build, host, window, cx);
+    let view = pane("release-editor-search", build, window, cx);
     let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
     AnyView::from(
         window
@@ -529,13 +530,12 @@ impl Render for SearchCard {
 fn pane(
     key: &'static str,
     build: fn() -> Board,
-    host: fn(bool) -> FindOnlineHost,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<GpuiFindOnline<FakeImages>> {
     let parts = band_window(window, cx);
     window.use_keyed_state(key, cx, |window, cx| {
-        let Board { shown, section, set_aside_shown, keeps_draft } = build();
+        let Board { shown, section, set_aside_shown, candidate } = build();
         let pane = cx.new(|_| CandidatePaneState::default());
         pane.update(cx, |pane, cx| {
             pane.move_pane(PaneMove::Open(section), cx);
@@ -554,17 +554,19 @@ fn pane(
             cx.new(|_| SettingsNavigation::default()),
             cx.new(|cx| UiStore::new(alert, cx)),
         );
-        GpuiFindOnline::new(pane, host(keeps_draft), window_parts, shown, window, cx)
+        GpuiFindOnline::new(pane, host(candidate), window_parts, shown, window, cx)
     })
 }
 
 /// A host whose controls go nowhere, as a shot takes no press.
-fn host(keeps_draft: bool) -> FindOnlineHost {
+fn host(candidate: bool) -> FindOnlineHost {
     FindOnlineHost {
         back: Some(Rc::new(|_, _| {})),
-        cancel_identification: Some(Rc::new(|_, _| {})),
-        keep_own_draft: keeps_draft.then(|| Rc::new(|_: &mut Window, _: &mut App| {}) as _),
-        link_shared_album: Some(Rc::new(|_, _| {})),
+        candidate: candidate.then(|| CandidateActions {
+            cancel_identification: Rc::new(|_, _| {}),
+            keep_own_draft: Rc::new(|_, _| {}),
+            link_shared_album: Rc::new(|_, _| {}),
+        }),
         open_settings: Rc::new(|_, _| {}),
         call: Rc::new(|_, _, _| {}),
         pick: Rc::new(|_, _, _| {}),

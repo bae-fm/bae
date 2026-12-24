@@ -21,8 +21,9 @@ use gpui::{
 };
 
 use crate::{
-    pressing_actions::OpenLink, CandidateRuntimeReader, FindOnlineHost, FindOnlineWindow,
-    GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline, ShownPick,
+    pressing_actions::OpenLink, CandidateActions, CandidateRuntimeReader, FindOnlineHost,
+    FindOnlineWindow, GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline,
+    ShownPick,
 };
 
 /// Tells the person of a command core refused.
@@ -291,9 +292,11 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         };
         FindOnlineHost {
             back: Some(Rc::new(back)),
-            cancel_identification: Some(answer(Self::cancel_identification)),
-            keep_own_draft: Some(answer(Self::keep_own_draft)),
-            link_shared_album: Some(answer(Self::link_shared_album)),
+            candidate: Some(CandidateActions {
+                cancel_identification: answer(Self::cancel_identification),
+                keep_own_draft: answer(Self::keep_own_draft),
+                link_shared_album: answer(Self::link_shared_album),
+            }),
             open_settings: self.parts.open_settings.clone(),
             call: Rc::new(call),
             pick: Rc::new(pick),

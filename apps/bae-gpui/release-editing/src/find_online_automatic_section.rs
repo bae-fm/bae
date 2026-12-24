@@ -25,10 +25,10 @@ use gpui::{
 use crate::{
     find_online_empty_zone::FindOnlineEmptyZone, find_online_error_notice::FindOnlineErrorNotice,
     find_online_failure_lines::FindOnlineFailureLines,
-    find_online_result_area::FindOnlineResultArea, GpuiAnswerAction, GpuiIdentifierBand,
-    GpuiNarrowedOut, GpuiPressingNote, GpuiPressingTable, GpuiReleaseCard, GpuiReleaseGroup,
-    IdentifierBandActions, IdentifierBandWindow, PressingActions, PressingColumns,
-    SearchManuallyButton, ShownFindOnline,
+    find_online_result_area::FindOnlineResultArea, CandidateActions, GpuiAnswerAction,
+    GpuiIdentifierBand, GpuiNarrowedOut, GpuiPressingNote, GpuiPressingTable, GpuiReleaseCard,
+    GpuiReleaseGroup, IdentifierBandActions, IdentifierBandWindow, PressingActions,
+    PressingColumns, SearchManuallyButton, ShownFindOnline,
 };
 
 /// What the section reads off what the pane shows.
@@ -59,9 +59,7 @@ impl ShownFindOnline {
 pub(crate) struct AutomaticActions {
     pub band: IdentifierBandActions,
     pub search_manually: WindowAction,
-    pub cancel_identification: Option<WindowAction>,
-    pub keep_own_draft: Option<WindowAction>,
-    pub link_shared_album: Option<WindowAction>,
+    pub candidate: Option<CandidateActions>,
     pub open_settings: WindowAction,
     pub pressings: PressingActions,
 }
@@ -189,7 +187,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
     /// the page offered releases to pick from.
     fn keep_own_draft(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Option<AnyElement> {
         let needs_you = self.shown.needs_you?;
-        let keep = self.actions.keep_own_draft.clone()?;
+        let keep = self.actions.candidate.as_ref()?.keep_own_draft.clone();
         let (title, subtitle) = if needs_you.offered_releases() {
             (
                 text!(strings, Localizable, "None of these"),
@@ -220,7 +218,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
         cx: &App,
     ) -> Option<AnyElement> {
         let offered = self.shown.facts().is_some_and(IdentifyFacts::offers_shared_album);
-        let link = self.actions.link_shared_album.clone().filter(|_| offered)?;
+        let link = self.actions.candidate.as_ref().filter(|_| offered)?.link_shared_album.clone();
         let action = GpuiAnswerAction {
             id: "find-online-link-shared-album".into(),
             title: text!(strings, Localizable, "Not sure").into_owned().into(),
@@ -466,7 +464,9 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             FindOnlineResultArea::Queued => {
                 let words = text!(strings, Localizable, "Queued to be identified").into_owned();
                 let mut zone = vec![secondary(words, theme, cx)];
-                if let Some(cancel) = self.actions.cancel_identification.clone() {
+                let candidate = self.actions.candidate.as_ref();
+                if let Some(cancel) = candidate.map(|actions| actions.cancel_identification.clone())
+                {
                     let label = text!(strings, Localizable, "Cancel").into_owned();
                     let button = GpuiButton { size: ButtonSize::Small, ..Default::default() }
                         .element(

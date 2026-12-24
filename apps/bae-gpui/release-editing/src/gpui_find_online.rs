@@ -40,19 +40,25 @@ use crate::{
 /// Makes a call of the search or of the lookup choices.
 pub(crate) type SendSearchCall = Rc<dyn Fn(SearchCall, &mut Window, &mut App)>;
 
+/// What the pane asks about an import folder, which has a place in the identification queue
+/// and a draft.
+#[derive(Clone)]
+pub struct CandidateActions {
+    /// Take the folder off the identification queue and leave the pane.
+    pub cancel_identification: WindowAction,
+    /// Keep the folder's own draft over what the lookup offered.
+    pub keep_own_draft: WindowAction,
+    /// Link the folder to the album the offered pressings are of, its pressing unknown.
+    pub link_shared_album: WindowAction,
+}
+
 /// What the pane's controls ask of the surface that opened it.
 #[derive(Clone)]
 pub struct FindOnlineHost {
     /// Leave the pane, back to the draft; none where the surface has its own way out.
     pub back: Option<WindowAction>,
-    /// Take the folder off the identification queue and leave the pane; none where nothing is
-    /// ever queued.
-    pub cancel_identification: Option<WindowAction>,
-    /// Keep the folder's own draft over what the lookup offered; none where there is no draft.
-    pub keep_own_draft: Option<WindowAction>,
-    /// Link the folder to the album the offered pressings are of, its pressing unknown; none
-    /// where there is no folder to link.
-    pub link_shared_album: Option<WindowAction>,
+    /// What the pane asks about an import folder; none for a saved release.
+    pub candidate: Option<CandidateActions>,
     pub open_settings: WindowAction,
     /// Make a call of the search or of the lookup choices.
     pub call: SendSearchCall,
@@ -442,9 +448,7 @@ fn automatic_actions<H: ImageCore>(
             });
             form.update(cx, |form, cx| form.search_manually(window, cx));
         }),
-        cancel_identification: host.cancel_identification.clone(),
-        keep_own_draft: host.keep_own_draft.clone(),
-        link_shared_album: host.link_shared_album.clone(),
+        candidate: host.candidate.clone(),
         open_settings: Rc::new(move |window, cx| {
             navigation.update(cx, |navigation, cx| {
                 navigation.select(SettingsPage::Import);

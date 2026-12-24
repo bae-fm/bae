@@ -129,9 +129,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
             };
             let find_online = FindOnlineHost {
                 back: Some(host.back),
-                cancel_identification: None,
-                keep_own_draft: None,
-                link_shared_album: None,
+                candidate: None,
                 open_settings: parts.open_settings.clone(),
                 call: Rc::new(call),
                 pick: {
