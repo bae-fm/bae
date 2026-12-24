@@ -84,9 +84,8 @@ Ben's MP3s are the same album.
 bae solves this in four steps:
 
 - **It plays the household's own music.** bae is a music library and player for
-  a household. The macOS, iOS and Android apps play the files the household
-  already has. The Windows and Linux app opens the library and shows the
-  current profile name (§1.1). bae offers no music store or streaming catalog.
+  a household. The macOS, Windows, Linux, iOS and Android apps play the files the
+  household already has. bae offers no music store or streaming catalog.
 - **It looks folders up.** bae can look up a folder of audio files on
   MusicBrainz and Discogs. A match links the album, its edition and its artists
   to their entries there. Those entries link on to other linked data, such as

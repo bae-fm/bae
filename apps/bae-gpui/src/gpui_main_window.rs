@@ -151,7 +151,7 @@ pub(crate) struct GpuiMainWindow<H: DesktopServices + LibraryCalls + ImageCore> 
     layout: std::rc::Rc<MainWindowLayoutState>,
     buttons: GpuiWindow,
     menu_bar: Option<Entity<GpuiMenuBarContainer<H>>>,
-    /// The Import section, which shows nothing until the Import window's view is built.
+    /// The Import section, which is empty.
     import: AnyView,
     /// The side pane's views while it shows.
     side_pane: Option<AnyView>,
