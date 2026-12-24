@@ -7555,9 +7555,9 @@ gives no indication if the entry would stay where it is. There an entry moves
 only within its own part, and an entry of what's playing from dropped on Up next
 adds its track to Up next at that place. Tracks and albums dragged from
 elsewhere go into Up next where they're dropped, and at its start when nothing
-is queued. While a remove is out, no row of the queue starts a drag. A
-removed row leaves at once; on Windows and Linux the rows under it move up over
-200 ms, and with reduced motion they're there at once.
+is queued. On a Mac, Windows and Linux, while a remove is out, no row of the
+queue starts a drag, and a removed row leaves at once; on Windows and Linux the
+rows under it move up over 200 ms, and with reduced motion they're there at once.
 
 While nothing is to play after the playing track, the queue says so under the
 track's card in place of its two parts: a Mac says *Queue is empty*, with *Drag
