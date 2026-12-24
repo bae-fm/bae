@@ -159,4 +159,6 @@ async fn an_added_tracks_artist_opens_no_picker(_cx: &mut TestAppContext) {
         window.input.read_aria().into_iter().map(|aria| aria["label"].clone()).collect();
     assert!(names.iter().any(|name| name == "Album artist"), "{names:?}");
     assert!(!names.iter().any(|name| name == "Person"), "{names:?}");
+    assert!(changes(&window).is_empty());
+    window.finish();
 }
