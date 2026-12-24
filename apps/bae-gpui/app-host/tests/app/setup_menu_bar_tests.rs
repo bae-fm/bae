@@ -2,16 +2,12 @@
 
 use std::sync::Arc;
 
+use bae_gpui_app_host::list_parts::calls;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets as budgets;
 use gpui::TestAppContext;
 
 use crate::FakeApp;
-
-fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls();
-    calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
-}
 
 #[gpui::test]
 async fn activation_during_the_launch_read_still_opens_the_first_library(_cx: &mut TestAppContext) {
