@@ -315,9 +315,25 @@ fn separating_selects_the_releases(cx: &mut TestAppContext) {
     );
     let test = Test::on_list(cx, fixtures);
     test.select(&[combined], cx);
-    test.selection.update(cx, |selection, cx| selection.separate(Task::ready(Ok(())), cx));
+    test.selection
+        .update(cx, |selection, cx| selection.separate(combined.to_vec(), Task::ready(Ok(())), cx));
     test.settle(cx);
     test.assert_keys(&parts, cx);
+    test.check();
+}
+
+/// A change of view takes a release out of the selection before the pane that shows it turns its
+/// button off.
+#[gpui::test]
+fn separating_a_release_no_longer_selected_calls_nothing(cx: &mut TestAppContext) {
+    let combined: &[u8] = b"grouping-new";
+    let test = Test::on_list(cx, FakeImportListFixtures::default());
+    test.select(&[combined], cx);
+    test.remove(combined, cx);
+    test.selection
+        .update(cx, |selection, cx| selection.separate(combined.to_vec(), Task::ready(Ok(())), cx));
+    test.settle(cx);
+    assert!(test.line.calls().is_empty());
     test.check();
 }
 

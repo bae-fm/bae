@@ -372,14 +372,19 @@ impl ImportSelection {
         });
     }
 
-    /// Reads the release at `key` as the releases it is made of once `before` stores the field,
-    /// and selects them.
+    /// Reads the release at `key`, which a pane shows, as the releases it is made of once
+    /// `before` stores the field, and selects them. It does nothing once the release has left the
+    /// selection, which can happen before the pane turns its button off.
     pub fn separate(
         &mut self,
         key: Vec<u8>,
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
+        if !self.keys.contains(&key) {
+            tracing::debug!("The release to keep as separate releases is no longer selected");
+            return;
+        }
         self.start(
             None,
             vec![key],

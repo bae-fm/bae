@@ -6,10 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bae_gpui_app_host::{
-    folder_fixtures::{Reads, FIRST, SECOND},
-    import_fixtures::request,
-};
+use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
 use bae_gpui_bae_kit::{
     path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
     BridgeCandidateImportStatus, BridgeError, BridgeErrorCategory, BridgeImportStep,
@@ -18,7 +15,7 @@ use bae_gpui_bae_kit::{
     BridgeSelectionOffer,
 };
 use bae_gpui_work_budgets::{
-    import_pane_retry_imported, import_pane_separate_shown, import_section_drag_away,
+    import_pane_retry_imported, import_pane_separate_unpicked, import_section_drag_away,
     import_section_drop, WorkBudget,
 };
 use gpui::{point, px, ExternalPaths, FileDropEvent, Pixels, Point, TestAppContext};
@@ -310,22 +307,18 @@ async fn separates_no_folder_while_the_next_selection_is_read(_cx: &mut TestAppC
 }
 
 #[gpui::test]
-async fn separates_the_shown_folder_before_the_next_pick_is_answered(_cx: &mut TestAppContext) {
+async fn separates_nothing_once_another_folder_is_picked(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
     stage.answer(combined_draft());
 
     // The press lands while core still owes its answer for the pick, so the pane shows the
     // first folder with its button on.
-    stage.counted(import_pane_separate_shown(), |stage| {
+    stage.counted(import_pane_separate_unpicked(), |stage| {
         stage.pick(&[SECOND]);
         stage.window.click("import-combined-separate");
     });
-    assert_eq!(
-        stage.calls("separate_selection"),
-        [format!("{:?}", (request(), vec![FIRST.to_vec()]))]
-    );
-    assert!(stage.shows("bulk-card"), "the releases it made are selected");
+    assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
     stage.finish();
 }
 

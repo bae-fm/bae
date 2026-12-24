@@ -2811,10 +2811,10 @@ between candidates. A read that answers with no row still counts toward the
 new pane's first answer. Until the newly selected candidate's reads have
 answered, the previous candidate's draft takes no change, while its folder's
 line, picture tiles and catalog links still work. *Keep as separate
-releases* above the pane turns off with the draft, and a press before it does
-separates the folder the pane shows. If the head answers with no row, the pane
-shows no folder for that key. Clearing the selection or leaving Import ends the
-pane's reads.
+releases* above the pane turns off with the draft. A press separates the folder
+the pane shows, and does nothing once that folder has left the selection. If the
+head answers with no row, the pane shows no folder for that key. Clearing the
+selection or leaving Import ends the pane's reads.
 
 The head's statement returns one row for the key, or none when the import list
 lists no candidate there. The statement returns each of these values, and

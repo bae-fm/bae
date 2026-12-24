@@ -210,9 +210,9 @@ pub fn import_section_drag_away() -> WorkBudget {
 
 /// Another folder picked, then *Keep as separate releases* on the pane of the folder before,
 /// ahead of core's answer for the pick.
-pub fn import_pane_separate_shown() -> WorkBudget {
-    WorkBudget::discrete("keep the shown folders as separate releases")
-        .allow_draws(6, "GPUI draws the press, the release and each answer")
+pub fn import_pane_separate_unpicked() -> WorkBudget {
+    WorkBudget::discrete("press keep as separate releases on a folder no longer picked")
+        .allow_draws(3, "GPUI draws the press, the release and the pick's answer")
 }
 
 /// [`import_step_line`] of the folder the Import section's pane shows, which leaves the list and
