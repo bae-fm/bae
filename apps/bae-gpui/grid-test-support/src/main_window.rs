@@ -4,6 +4,7 @@ mod library_section_switch_tests;
 mod library_side_pane_spring_tests;
 mod library_side_pane_tests;
 mod library_window_resize_tests;
+mod main_window_accessibility_tests;
 mod main_window_chrome_tests;
 mod main_window_size_tests;
 

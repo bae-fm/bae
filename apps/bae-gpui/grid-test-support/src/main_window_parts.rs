@@ -26,6 +26,8 @@ pub(crate) struct Panel {
     /// The panel's height, or none for one that takes the height it is given.
     height: Option<f32>,
     pub(crate) clicks: usize,
+    /// The panel's place in the keyboard's order.
+    focus: FocusHandle,
 }
 
 impl Render for Panel {
@@ -34,6 +36,8 @@ impl Render for Panel {
         let id = self.id;
         let panel = div()
             .id(id)
+            .role(gpui::Role::Group)
+            .track_focus(&self.focus)
             .debug_selector(move || id.into())
             .w_full()
             .on_click(cx.listener(|panel, _, _, _| panel.clicks += 1));
@@ -96,7 +100,9 @@ impl<I: ImageCore> MainWindowParts<I> {
         theme: GpuiTheme,
         cx: &mut Context<V>,
     ) -> Self {
-        let mut panel = |id, height| cx.new(|_| Panel { id, height, clicks: 0 });
+        let mut panel = |id, height| {
+            cx.new(|cx| Panel { id, height, clicks: 0, focus: cx.focus_handle().tab_stop(true) })
+        };
         let title_bar = panel("title-bar", Some(TITLE_HEIGHT));
         let playback_bar = panel("playback-bar", Some(BAR_HEIGHT));
         let side_pane_panel = panel("side-pane", None);
