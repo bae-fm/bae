@@ -4,10 +4,12 @@
 
 use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 
+#[cfg(all(feature = "dev-reset", unix))]
+use bae_gpui::instance::dev_reset_profile;
 use bae_gpui::{
     diagnostics,
     instance::{launch, Edition, Launch, LaunchError, OpenRequest},
-    ApplicationServices,
+    ApplicationServices, FirstRequest,
 };
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences, configure_local_logging,
@@ -43,11 +45,7 @@ fn main() -> io::Result<ExitCode> {
     configure_local_logging();
     let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
     let launch = env::current_dir().map_err(LaunchError::Setup).and_then(|directory| {
-        let request = if cfg!(bae_release) {
-            OpenRequest::from_release(directory, arguments)
-        } else {
-            OpenRequest::from_launch(directory, arguments)
-        };
+        let request = OpenRequest::from_launch(directory, arguments.iter().cloned());
         launch(edition, request)
     });
     let capture = if edition == Edition::Bae && matches!(&launch, Ok(Launch::Primary(_))) {
@@ -98,6 +96,15 @@ fn main() -> io::Result<ExitCode> {
         revision: option_env!("BAE_GIT_COMMIT"),
     };
     let services = ApplicationServices::new(home_directory(), bridge, sorts, restore, build);
+    // Only the launch that runs the player takes its profile: a running player receives the
+    // others' files and folders.
+    #[cfg(all(feature = "dev-reset", unix))]
+    let dev_reset = dev_reset_profile(&arguments)?;
+    #[cfg(all(feature = "dev-reset", unix))]
+    let first =
+        dev_reset.map_or(FirstRequest::Discover, |profile| FirstRequest::DevReset { profile });
+    #[cfg(not(all(feature = "dev-reset", unix)))]
+    let first = FirstRequest::Discover;
     let primary = Rc::new(primary);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
@@ -118,7 +125,7 @@ fn main() -> io::Result<ExitCode> {
             if let Some(updater) = updater {
                 cx.set_global(updater);
             }
-            bae_gpui::open_window(cx, fonts, reporter, services, alert)
+            bae_gpui::open_window(cx, fonts, reporter, services, alert, first)
         },
     );
     process_diagnostics.finish();

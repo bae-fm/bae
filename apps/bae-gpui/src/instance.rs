@@ -70,39 +70,39 @@ pub struct OpenRequest {
 }
 
 impl OpenRequest {
+    /// The files and folders a launch names. No running player takes a dev reset, so
+    /// `--dev-reset` and its profile are none of them.
     pub fn from_launch(directory: PathBuf, arguments: impl IntoIterator<Item = OsString>) -> Self {
+        let mut arguments = arguments.into_iter().peekable();
         let mut options = true;
         let mut external = Vec::new();
-        for argument in arguments {
+        while let Some(argument) = arguments.next() {
             if options && argument == "--" {
                 options = false;
+            } else if options && argument == "--dev-reset" {
+                arguments.next_if(|next| !next.as_encoded_bytes().starts_with(b"--"));
             } else if !options || !argument.as_encoded_bytes().starts_with(b"--") {
                 external.push(argument);
             }
         }
         Self { directory, arguments: external }
     }
+}
 
-    /// Parse an external open while ignoring a development reset and its profile.
-    pub fn from_release(directory: PathBuf, arguments: impl IntoIterator<Item = OsString>) -> Self {
-        let mut arguments = arguments.into_iter().peekable();
-        let mut ordinary = Vec::new();
-        while let Some(argument) = arguments.next() {
-            if argument == "--dev-reset" {
-                if arguments.peek().is_some_and(|next| !next.as_encoded_bytes().starts_with(b"--"))
-                {
-                    drop(arguments.next());
-                }
-            } else if argument == "--" {
-                ordinary.push(argument);
-                ordinary.extend(arguments);
-                break;
-            } else {
-                ordinary.push(argument);
-            }
-        }
-        Self::from_launch(directory, ordinary)
+/// The profile file a `--dev-reset <profile>` launch names. Fails when the launch names no
+/// profile after it.
+#[cfg(all(feature = "dev-reset", unix))]
+pub fn dev_reset_profile(arguments: &[OsString]) -> io::Result<Option<String>> {
+    let mut arguments = arguments.iter().take_while(|argument| *argument != "--");
+    if !arguments.any(|argument| argument == "--dev-reset") {
+        return Ok(None);
     }
+    let profile = arguments
+        .next()
+        .filter(|profile| !profile.as_encoded_bytes().starts_with(b"--"))
+        .and_then(|profile| profile.to_str())
+        .ok_or_else(|| io::Error::other("--dev-reset needs a profile path"))?;
+    Ok(Some(profile.to_owned()))
 }
 
 #[derive(Debug, thiserror::Error)]

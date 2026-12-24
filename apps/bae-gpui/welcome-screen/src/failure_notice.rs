@@ -144,7 +144,10 @@ pub(crate) fn load_error_notice(
         }
         // The app finishes a reset or restore under way itself, and records an unfinished
         // removal in its own notice.
-        _ => (UnderTitle::ErrorLine, None),
+        (_, step) => match step.advice(words) {
+            Some(advice) => (UnderTitle::Advice(advice.into_owned()), None),
+            None => (UnderTitle::ErrorLine, None),
+        },
     };
     FailureNotice {
         id: "library",

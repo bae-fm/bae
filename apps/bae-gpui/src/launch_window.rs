@@ -9,7 +9,7 @@ use crate::{
     diagnostics,
     instance::{Edition, Primary},
     launch_notice::{show_reopen_error, ReopenFailure},
-    open_window, ApplicationServices, QuitChange, RootView,
+    open_window, ApplicationServices, FirstRequest, QuitChange, RootView,
 };
 
 /// Run the elected player and retain its launch lock through shutdown.
@@ -131,7 +131,14 @@ async fn receive_launches(
     loop {
         let request = primary.next_request().await?;
         let activated = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), reporter.clone(), services.clone(), alert.clone())
+            open_window(
+                cx,
+                Ok(()),
+                reporter.clone(),
+                services.clone(),
+                alert.clone(),
+                FirstRequest::Discover,
+            )
         })
         .await
         .and_then(|window| {

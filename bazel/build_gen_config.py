@@ -60,6 +60,7 @@ def _dev_feature(name, feature):
         or (name == "bae-gpui-services" and feature == "oauth-providers")
         or (name == "bae-cast" and feature == "discovery-test")
         or (name == "bae-bridge" and feature != "default")
+        or (name.startswith("bae-gpui") and feature == "dev-reset")
     )
 
 
@@ -71,7 +72,8 @@ def _baeium_dev_feature(name, feature):
         return feature == "baeium"
     if name == "bae-gpui-services":
         return feature == "test-utils"
-    return _dev_feature(name, feature)
+    # baeium's bridge has no dev reset.
+    return feature != "dev-reset" and _dev_feature(name, feature)
 
 
 # The universe of the bridge configurations that take no third-party crate's

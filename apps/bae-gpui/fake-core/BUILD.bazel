@@ -47,15 +47,18 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -210,15 +213,18 @@ rust_test(
     crate = ":bae-gpui-fake-core",
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [

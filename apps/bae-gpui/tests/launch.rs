@@ -6,7 +6,7 @@ use bae_gpui::RootView;
 use bae_gpui::{
     diagnostics,
     instance::{launch_in_test_home, Edition, Launch},
-    open_window_with_host, ApplicationServices, BuildStamp,
+    open_window_with_host, ApplicationServices, BuildStamp, FirstRequest,
 };
 use bae_gpui_bae_kit::{
     fonts::load_bundled_fonts,
@@ -78,6 +78,7 @@ fn native_app_child() {
                     now: std::rc::Rc::new(std::time::SystemTime::now),
                 },
                 build,
+                FirstRequest::Discover,
             );
 
             let ready_pipe = ready_pipe.clone();

@@ -21,6 +21,8 @@ pub struct FakeBootstrap {
     codes: Mutex<BTreeMap<String, Result<BridgeCodeInfo, BridgeError>>>,
     submitted: Mutex<Vec<String>>,
     answers: Mutex<VecDeque<Outcome>>,
+    #[cfg(all(feature = "dev-reset", unix))]
+    dev_resets: Mutex<VecDeque<Result<String, BridgeError>>>,
     joins: Mutex<Vec<BridgeInviteInfo>>,
     /// The library of an unfinished join that can't be read.
     damaged: Mutex<Option<String>>,
@@ -51,6 +53,12 @@ impl FakeBootstrap {
 
     pub fn answer(&self, outcome: Outcome) {
         self.answers.lock().unwrap().push_back(outcome);
+    }
+
+    /// What the next dev reset answers: the library it made, or why it stopped.
+    #[cfg(all(feature = "dev-reset", unix))]
+    pub fn answer_dev_reset(&self, outcome: Result<String, BridgeError>) {
+        self.dev_resets.lock().unwrap().push_back(outcome);
     }
 
     pub fn unfinished_join(&self, invite: BridgeInviteInfo) {
@@ -257,5 +265,24 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),
         };
         self.bootstrap.run(&self.line, op, &id).await
+    }
+
+    #[cfg(all(feature = "dev-reset", unix))]
+    async fn dev_reset(
+        self: Arc<Self>,
+        profile: String,
+        device_name: String,
+        _setup: Arc<FakeLibrarySetup>,
+    ) -> Result<String, BridgeError> {
+        self.line
+            .call("dev_reset", &format!("{profile}, {device_name}"), || {
+                self.bootstrap
+                    .dev_resets
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .expect("The fixture supplies a dev reset answer")
+            })
+            .await
     }
 }

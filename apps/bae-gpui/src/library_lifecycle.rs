@@ -47,6 +47,8 @@ use crate::{
 
 mod closing;
 use closing::{finish_app_quit, WindowClose};
+#[cfg(all(feature = "dev-reset", unix))]
+mod dev_reset;
 /// The windows that show the open library beside its main window.
 mod library_windows;
 mod setup_screens;
@@ -65,6 +67,16 @@ pub enum QuitChange {
     Cancelled,
 }
 
+/// What a window does first over its library host.
+pub enum FirstRequest {
+    /// Reads this computer's libraries and opens the one it opens first.
+    Discover,
+    /// A development build's `--dev-reset` launch: removes bae's state from this computer, makes
+    /// one library from the profile file at `profile` and opens it.
+    #[cfg(all(feature = "dev-reset", unix))]
+    DevReset { profile: String },
+}
+
 pub(super) struct PendingOpen {
     request: OpenRequest,
     edition: Edition,
@@ -76,6 +88,9 @@ pub(super) enum LibraryRequest {
     Open(String),
     /// Reset this computer's copy of a library, or finish a reset that stopped partway.
     Reset(ResetLibrary),
+    /// Run the dev reset of the profile file at this path.
+    #[cfg(all(feature = "dev-reset", unix))]
+    DevReset(String),
     CloseWindow(AnyWindowHandle),
 }
 
@@ -186,7 +201,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
 }
 
 impl RootView {
-    pub(super) fn start(&mut self, application: ApplicationServices, cx: &mut Context<Self>) {
+    pub(super) fn start(
+        &mut self,
+        application: ApplicationServices,
+        first: FirstRequest,
+        cx: &mut Context<Self>,
+    ) {
         let background = cx.background_executor().clone();
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
@@ -202,7 +222,7 @@ impl RootView {
                         drop(weak.update(cx, |root, cx| {
                             let reporter = Arc::new(root.reporter.clone());
                             let services = application.over_host(host, reporter, cx);
-                            root.load_services(services, cx);
+                            root.load_services(services, first, cx);
                         }));
                     }
                     Ok(_) => {}
@@ -401,6 +421,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         report_screen: Rc<dyn Fn(BridgeScreen)>,
         computer: ThisComputer,
         build: BuildStamp,
+        first: FirstRequest,
         cx: &mut Context<Self>,
     ) {
         let reporter = Arc::new(self.reporter.clone());
@@ -416,13 +437,23 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             build,
             cx,
         );
-        self.load_services(services, cx);
+        self.load_services(services, first, cx);
     }
 
-    fn load_services(&mut self, services: HostServices<H>, cx: &mut Context<Self>) {
+    fn load_services(
+        &mut self,
+        services: HostServices<H>,
+        first: FirstRequest,
+        cx: &mut Context<Self>,
+    ) {
         self.report_unread_restore(&services, cx);
         self.lifecycle.services = Some(services);
-        self.request(LibraryRequest::Discover, cx);
+        let request = match first {
+            FirstRequest::Discover => LibraryRequest::Discover,
+            #[cfg(all(feature = "dev-reset", unix))]
+            FirstRequest::DevReset { profile } => LibraryRequest::DevReset(profile),
+        };
+        self.request(request, cx);
     }
 
     /// Says in the window's alert that bae can't read Restore on launch, so the library it opens
@@ -624,6 +655,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             LibraryRequest::Reset(reset) => Some(self.start_reset(&services, reset.clone(), cx)),
             _ => None,
         };
+        #[cfg(all(feature = "dev-reset", unix))]
+        let dev_resetting = match &request {
+            LibraryRequest::DevReset(profile) => {
+                Some(self.start_dev_reset(&services, profile.clone(), cx))
+            }
+            _ => None,
+        };
         cx.notify();
         #[cfg(debug_assertions)]
         let pending = TestWork::begin(cx, CHANGE_LIBRARY_SESSION, Work::Command);
@@ -653,6 +691,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     let running = resetting.expect("a reset request started its reset");
                     running.finish(reset, weak, wanted, cx).await;
                     return;
+                }
+                #[cfg(all(feature = "dev-reset", unix))]
+                LibraryRequest::DevReset(_) => {
+                    let reset = dev_resetting.expect("a dev reset request started its reset");
+                    Self::finish_dev_reset(reset, &weak, &wanted, cx).await
                 }
                 LibraryRequest::CloseWindow(window) => {
                     drop(window.update(cx, |_, window, cx| {

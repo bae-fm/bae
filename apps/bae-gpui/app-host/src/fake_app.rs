@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
-    open_window_with_host, player_root_with_host, RootView,
+    open_window_with_host, player_root_with_host, FirstRequest, RootView,
 };
 use bae_gpui_app_test_support::{painted_elements, HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
@@ -193,7 +193,8 @@ impl FakeApp {
 
     /// [`Self::open`] on a computer whose language is `language`.
     pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
-        Self::open_over(host, language, crate::settings_directory(), DEVELOPMENT_BUILD).await
+        let settings = crate::settings_directory();
+        Self::open_over(host, language, settings, DEVELOPMENT_BUILD, FirstRequest::Discover).await
     }
 
     /// [`Self::open_in`] as the build that `build` names.
@@ -202,7 +203,16 @@ impl FakeApp {
         language: &'static str,
         build: BuildStamp,
     ) -> Self {
-        Self::open_over(host, language, crate::settings_directory(), build).await
+        let settings = crate::settings_directory();
+        Self::open_over(host, language, settings, build, FirstRequest::Discover).await
+    }
+
+    /// [`Self::open`] as a `--dev-reset <profile>` launch opens.
+    #[cfg(all(feature = "dev-reset", unix))]
+    pub async fn open_dev_reset(host: FakeBridgeHost, profile: &str) -> Self {
+        let first = FirstRequest::DevReset { profile: profile.into() };
+        let settings = crate::settings_directory();
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, first).await
     }
 
     /// [`Self::open`] on a computer whose preferences folder `prepare` has filled.
@@ -212,7 +222,7 @@ impl FakeApp {
     ) -> Self {
         let settings = crate::settings_directory();
         prepare(settings.path());
-        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD).await
+        Self::open_over(host, "en-US", settings, DEVELOPMENT_BUILD, FirstRequest::Discover).await
     }
 
     /// The folder this computer keeps the app's preferences in.
@@ -225,6 +235,7 @@ impl FakeApp {
         language: &'static str,
         settings: tempfile::TempDir,
         build: BuildStamp,
+        first: FirstRequest,
     ) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
@@ -255,6 +266,7 @@ impl FakeApp {
                 report_screen,
                 camera.computer(),
                 build,
+                first,
             );
             (counter, settling, opening)
         });
@@ -329,6 +341,7 @@ impl FakeApp {
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
                 DEVELOPMENT_BUILD,
+                FirstRequest::Discover,
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
@@ -496,6 +509,7 @@ impl FakeApp {
                 Rc::new(|_| {}),
                 FakeScannerCamera::default().computer(),
                 DEVELOPMENT_BUILD,
+                FirstRequest::Discover,
             )
         });
         let main = cx.open_window(board.viewport(), root)?;

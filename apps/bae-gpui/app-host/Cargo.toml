@@ -10,6 +10,7 @@ publish = false
 test = false
 
 [features]
+dev-reset = ["bae-gpui/dev-reset", "bae-gpui-fake-core/dev-reset"]
 test-utils = []
 
 [dependencies]

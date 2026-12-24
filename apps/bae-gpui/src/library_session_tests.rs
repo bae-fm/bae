@@ -69,7 +69,7 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
         let restore = GpuiRestorePreference::open(preferences.path());
         let home = Ok(file.path().to_path_buf());
         let services = ApplicationServices::new(home, diagnostics, sorts, restore, TEST_BUILD);
-        root.start(services, cx);
+        root.start(services, FirstRequest::Discover, cx);
     });
     visual.run_until_parked();
     cx.read(|cx| {
@@ -216,7 +216,8 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let restore = GpuiRestorePreference::open(settings.path());
     root.update(cx, |root, cx| {
         let report_screen = Rc::new(|_| {});
-        root.load_host(host.clone(), sorts, restore, report_screen, computer, TEST_BUILD, cx)
+        let first = FirstRequest::Discover;
+        root.load_host(host.clone(), sorts, restore, report_screen, computer, TEST_BUILD, first, cx)
     });
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;

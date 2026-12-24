@@ -50,6 +50,7 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -57,10 +58,12 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -604,6 +607,7 @@ rust_binary(
     }) + MEMBER_RUSTC_FLAGS + GPUI_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -611,10 +615,12 @@ rust_binary(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -1155,6 +1161,7 @@ rust_test(
     ],
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -1162,9 +1169,11 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -1268,6 +1277,7 @@ rust_test(
     rustc_env = {"CARGO_PKG_NAME": "bae-gpui"} | MEMBER_RUSTC_ENV,
     crate_features = select({
         "//bazel/config:dev": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -1275,9 +1285,11 @@ rust_test(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "dev-reset",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [

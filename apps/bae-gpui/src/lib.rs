@@ -34,7 +34,7 @@ pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
-pub use library_lifecycle::{QuitChange, SwitchLibraryError};
+pub use library_lifecycle::{FirstRequest, QuitChange, SwitchLibraryError};
 pub use menu_bar::{CommandState, GpuiMenuBar, GpuiMenuBarContainer};
 pub use menu_command::{EditCommand, MenuCommand};
 pub use menu_handlers::MenuHandlers;
@@ -193,13 +193,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
     }
 }
 
-/// Opens the player window and starts its library host.
+/// Opens the player window and starts its library host, over which it does `first`.
 pub fn open_window(
     cx: &mut App,
     fonts: io::Result<()>,
     reporter: diagnostics::Reporter,
     services: ApplicationServices,
     alert: Entity<AppErrorAlert>,
+    first: FirstRequest,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
     let bugs = reporter.message_bugs();
     open_themed_window(
@@ -218,7 +219,7 @@ pub fn open_window(
             }
             #[cfg(not(any(target_os = "linux", target_os = "windows")))]
             let _ = window;
-            root.start(services, cx);
+            root.start(services, first, cx);
         },
     )
 }
@@ -276,6 +277,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
     build: BuildStamp,
+    first: FirstRequest,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(
         cx,
@@ -288,6 +290,7 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         report_screen,
         computer,
         build,
+        first,
     );
     cx.open_window(window_frame::primary_options(), root)
 }
@@ -318,6 +321,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
     build: BuildStamp,
+    first: FirstRequest,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -328,7 +332,9 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, _, cx| root.load_host(host, sorts, restore, report_screen, computer, build, cx),
+        move |root, _, cx| {
+            root.load_host(host, sorts, restore, report_screen, computer, build, first, cx)
+        },
     )
 }
 

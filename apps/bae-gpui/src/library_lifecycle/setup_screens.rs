@@ -99,6 +99,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     self.request(LibraryRequest::Open(library_id.clone()), cx)
                 }
                 LoadStep::Reset { .. } => unreachable!("no reset runs from the welcome screen"),
+                LoadStep::DevReset => unreachable!("a failed dev reset offers no retry"),
             },
         }
     }

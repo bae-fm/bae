@@ -2,6 +2,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{text, theme::GpuiTheme};
+#[cfg(all(feature = "dev-reset", unix))]
+use bae_gpui_bae_kit_services::LibrarySetupSteps;
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress};
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
@@ -42,6 +44,9 @@ pub(super) enum LoadingWork {
     Closing(ProgressScreen<LibraryClosingSteps>),
     /// Resetting this computer's copy of a library.
     Resetting(Entity<GpuiProgressContainer>),
+    /// A development build's dev reset, which makes a library.
+    #[cfg(all(feature = "dev-reset", unix))]
+    SettingUp(ProgressScreen<LibrarySetupSteps>),
 }
 
 /// The view of a call's steps, and what reads them while the view is shown.
@@ -57,6 +62,8 @@ impl LoadingWork {
             Self::Opening(progress) => Some(&progress.view),
             Self::Closing(progress) => Some(&progress.view),
             Self::Resetting(view) => Some(view),
+            #[cfg(all(feature = "dev-reset", unix))]
+            Self::SettingUp(progress) => Some(&progress.view),
         }
     }
 }

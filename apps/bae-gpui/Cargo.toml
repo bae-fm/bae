@@ -18,6 +18,8 @@ path = "src/main.rs"
 [features]
 baeium = []
 test-utils = ["bae-gpui-bae-kit-services/test-utils", "bae-gpui-components/test-utils"]
+# The `--dev-reset` launch of a development build.
+dev-reset = ["bae-gpui-bae-kit-services/dev-reset"]
 
 [dependencies]
 bae-gpui-album-grid = { workspace = true }

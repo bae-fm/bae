@@ -9,8 +9,14 @@ use bae_gpui_bae_kit_services::{ActivityProblemId, AppProblem};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LoadStep {
     List,
-    Open { library_id: String },
-    Reset { library_id: String },
+    Open {
+        library_id: String,
+    },
+    Reset {
+        library_id: String,
+    },
+    /// A development build's `--dev-reset` launch.
+    DevReset,
 }
 
 impl LoadStep {
@@ -19,6 +25,15 @@ impl LoadStep {
             Self::List => text!(strings, Core, "ui.load_error.library_list.title"),
             Self::Open { .. } => Self::open_title(strings),
             Self::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
+            Self::DevReset => text!(strings, Localizable, "Dev reset failed"),
+        }
+    }
+
+    /// What the person can do next, for a step that no button runs again.
+    pub fn advice(&self, strings: &Strings) -> Option<Cow<'static, str>> {
+        match self {
+            Self::List | Self::Open { .. } | Self::Reset { .. } => None,
+            Self::DevReset => Some(text!(strings, Core, "ui.gpui.load_error.dev_reset_advice")),
         }
     }
 
@@ -86,6 +101,11 @@ impl LoadError {
         Self::new(LoadStep::Reset { library_id }, error, action)
     }
 
+    /// A failed dev reset, which only another launch runs again.
+    pub fn dev_reset(error: BridgeError) -> Option<Self> {
+        Self::new(LoadStep::DevReset, error, None)
+    }
+
     fn new(step: LoadStep, error: BridgeError, action: Option<LoadAction>) -> Option<Self> {
         (!matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown)).then_some(Self {
             step,
@@ -98,7 +118,7 @@ impl LoadError {
     pub fn failed_open(&self) -> Option<&str> {
         match &self.step {
             LoadStep::Open { library_id } => Some(library_id),
-            LoadStep::List | LoadStep::Reset { .. } => None,
+            LoadStep::List | LoadStep::Reset { .. } | LoadStep::DevReset => None,
         }
     }
 
@@ -106,7 +126,7 @@ impl LoadError {
         AppProblem {
             id: ActivityProblemId::LibraryLoad,
             title: self.step.title(strings).into_owned(),
-            advice: None,
+            advice: self.step.advice(strings).map(Cow::into_owned),
             error: self.error.clone(),
         }
     }

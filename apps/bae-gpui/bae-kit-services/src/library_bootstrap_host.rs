@@ -144,6 +144,16 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
         request: ResetLibrary,
         setup: Arc<Self::Setup>,
     ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+
+    /// Removes bae's state from this computer and makes one library from the profile file at
+    /// `profile`, before any library opens. Answers with the new library's id.
+    #[cfg(all(feature = "dev-reset", unix))]
+    fn dev_reset(
+        self: Arc<Self>,
+        profile: String,
+        device_name: String,
+        setup: Arc<Self::Setup>,
+    ) -> impl Future<Output = Result<String, BridgeError>> + Send;
 }
 
 pub enum BootstrapRun<H: LibraryBootstrapHost> {
@@ -265,6 +275,17 @@ impl LibraryBootstrapHost for BridgeHost {
                 self.finish_reset_signed_in(library_id, setup, BridgeCancellation::new()).await?
             }
         })
+    }
+
+    #[cfg(all(feature = "dev-reset", unix))]
+    async fn dev_reset(
+        self: Arc<Self>,
+        profile: String,
+        device_name: String,
+        setup: Arc<Self::Setup>,
+    ) -> Result<String, BridgeError> {
+        let profile = bae_bridge::read_dev_reset_profile(profile)?;
+        BridgeHost::dev_reset(self, profile, device_name, setup).await
     }
 }
 

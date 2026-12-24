@@ -22,6 +22,7 @@ bae-gpui-bae-kit = { workspace = true, features = ["test-utils"] }
 gpui = { workspace = true, features = ["test-support"] }
 
 [features]
+dev-reset = ["bae-gpui-bae-kit-services/dev-reset"]
 # The GPUI test and screenshot crates use these fixtures in development builds.
 test-utils = ["bae-gpui-bae-kit/test-utils"]
 

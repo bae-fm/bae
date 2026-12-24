@@ -134,7 +134,7 @@ fn installer_hooks_reserve_exact_unicode_commands() {
         use std::os::unix::ffi::OsStringExt;
         let native = OsString::from_vec(vec![0xff]);
         assert!(installer_hook(true, std::slice::from_ref(&native)).unwrap().is_none());
-        let request = crate::instance::OpenRequest::from_release(
+        let request = crate::instance::OpenRequest::from_launch(
             "/".into(),
             ["--dev-reset".into(), "fixture".into(), "--".into(), native.clone()],
         );

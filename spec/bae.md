@@ -8696,14 +8696,14 @@ reports a step.
 report their steps the same way: a restore or a join reports where it stands
 (connecting, waiting for approval with the confirmation number and when it
 checks next, loading, or the records it waits on), and creating a library
-reports its one step. A Mac dev build's dev reset reports finishing earlier
-removals, removing each library on this device (counted by library), deleting
-their saved restore codes (counted by code), deleting this device's pairings
-with speakers, deleting bae's files on this device, creating the profile's
-library, setting it up, and connecting it to its storage. The first step
-that fails stops it. The apps show the step's name and how much of it is
-done. The app indicates progress without a count for a step with no units
-and for each storage setup step other than loading.
+reports its one step. A dev reset, which a dev build runs on the Mac or Linux,
+reports finishing earlier removals, removing each library on this device
+(counted by library), deleting their saved restore codes (counted by code),
+deleting this device's pairings with speakers, deleting bae's files on this
+device, creating the profile's library, setting it up, and connecting it to its
+storage. The first step that fails stops it. The apps show the step's name and
+how much of it is done. The app indicates progress without a count for a step
+with no units and for each storage setup step other than loading.
 
 A restore, a join and a device reset load the library from storage, and say
 where they stand state by state: a new installation's database opening, then
@@ -11608,10 +11608,15 @@ no update feed and no update key. bae checks for no update in such a copy, and
 the person updates it by downloading a newer release.
 
 When the person requests an update for a portable Windows copy or a Linux
-AppImage that bae cannot replace, bae opens the release page for that
-platform. Development builds, including optimized development builds, skip
-the launch check and disable the three controls. Tests and screenshot builds
-skip update checks. Windows and Linux release builds ignore `--dev-reset`.
+AppImage that bae cannot replace, bae opens the release page for that platform.
+Development builds, including optimized development builds, skip the launch
+check and disable the three controls. Tests and screenshot builds skip update
+checks. Windows and Linux release builds ignore `--dev-reset`. A Linux dev
+build accepts `--dev-reset <profile>` and runs the dev reset before it opens a
+library. A reset that fails stops there, and the welcome screen says *Dev reset
+failed* with *Nothing after the failed step ran. Fix what the error names, then
+launch bae with --dev-reset again.* The Windows app has no dev reset, and a
+player that already runs takes no reset from another launch.
 
 On the Mac, a *release build* starts its updater at launch. The app
 ignores `--dev-reset` and starts normally. GitHub's release workflow

@@ -332,3 +332,13 @@ fn windows_pipe_names_separate_homes_and_refuse_a_second_server() {
         "unexpected error opening the same pipe twice: {error}"
     );
 }
+
+#[cfg(all(feature = "dev-reset", unix))]
+#[test]
+fn a_dev_reset_launch_names_its_profile_and_opens_nothing() {
+    let arguments: [OsString; 2] = ["--dev-reset".into(), "/profiles/dev.toml".into()];
+    assert_eq!(dev_reset_profile(&arguments).unwrap().as_deref(), Some("/profiles/dev.toml"));
+    assert!(OpenRequest::from_launch("/".into(), arguments).arguments.is_empty());
+    assert_eq!(dev_reset_profile(&["--".into(), "--dev-reset".into()]).unwrap(), None);
+    assert!(dev_reset_profile(&["--dev-reset".into()]).is_err());
+}
