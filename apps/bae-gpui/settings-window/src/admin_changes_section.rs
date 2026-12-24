@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{AdminChangeWords, DisplayError, LocalizedFailure, StatusTone},
+    diagnostics::error_failed_call,
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -14,8 +15,8 @@ use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibrarySessionHandle, MembershipStore, Sync,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, ButtonAction, GpuiButton, GpuiRow, GpuiSection, RowText,
-    StatusChip,
+    control::Control, focus::kept_focus, ButtonAction, GpuiButton, GpuiRow, GpuiSection,
+    NoticeLook, RowText, StatusChip,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
@@ -37,7 +38,7 @@ pub struct AdminChangesSection<H: LibrarySessionHandle> {
     /// Whether a Dismiss is being written, which turns each Dismiss off.
     dismissing: bool,
     /// Why the last Dismiss failed.
-    error: Option<DisplayError>,
+    dismiss_error: Option<DisplayError>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -52,7 +53,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
         membership.update(cx, |membership, cx| membership.show_admin_changes(place.clone(), cx));
         let (shown, error) = {
             let membership = membership.read(cx);
-            (membership.admin_changes_shown(&place).clone(), membership.error().clone())
+            let shown = membership.admin_changes_shown(&place).clone();
+            (shown, membership.admin_changes_error_shown(&place).clone())
         };
         let subscriptions = [
             cx.observe(&shown, |_, _, cx| cx.notify()),
@@ -70,7 +72,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
             membership,
             place,
             dismissing: false,
-            error: None,
+            dismiss_error: None,
             _subscriptions: subscriptions,
         }
     }
@@ -83,17 +85,20 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
         cx: &mut App,
     ) -> Option<GpuiSection> {
         let this = section.read(cx);
-        let changes = this
-            .membership
-            .read(cx)
+        let membership = this.membership.read(cx);
+        let changes = membership
             .admin_changes(&this.place, cx)
             .filter(|changes| changes.any)
             .map(|changes| changes.changes.clone());
-        let read_error = this.membership.read(cx).error().read(cx).clone();
-        let dismiss_error = this.error.clone();
+        let read_error = membership.admin_changes_error(&this.place, cx).cloned();
+        let dismiss_error = this.dismiss_error.clone();
         let (presentations, strings) =
             (this.parts.presentations.clone(), this.parts.strings.clone());
+        let read_error = read_error.and_then(|error| error.display_error(strings.read(cx)));
         let dismissing = this.dismissing;
+        if changes.is_none() && read_error.is_none() && dismiss_error.is_none() {
+            return None;
+        }
 
         let mut rows: Vec<BoxRow> = changes
             .into_iter()
@@ -102,7 +107,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
                 BoxRow::Row(Box::new(row(section, &change, dismissing, theme, window, cx)))
             })
             .collect();
-        if let Some(error) = read_error.and_then(|error| error.display_error(strings.read(cx))) {
+        if let Some(error) = read_error {
             let membership = section.read(cx).membership.clone();
             rows.push(BoxRow::Notice(
                 FailedReadNotice {
@@ -121,14 +126,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
                 FailureNotice {
                     id: "admin-change-failed",
                     error: &error,
+                    look: NoticeLook::Filled(Default::default()),
                     retry: None,
                     details_focus,
                 }
                 .element(&presentations, &strings, theme, cx),
             ));
-        }
-        if rows.is_empty() {
-            return None;
         }
         let words = strings.read(cx);
         let title = text!(words, Core, "ui.gpui.settings.library.changes_from_computer");
@@ -145,7 +148,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
 
     fn dismiss(&mut self, operation: i64, cx: &mut Context<Self>) {
         self.dismissing = true;
-        self.error = None;
+        self.dismiss_error = None;
         let write = self.library.sync().acknowledge_admin_change(operation);
         let mut sent = self.parts.command();
         let report = self.parts.report.clone();
@@ -155,13 +158,18 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
                 .update(cx, |section, cx| {
                     section.dismissing = false;
                     let strings = section.parts.strings.read(cx);
-                    section.error = failure.as_ref().and_then(|error| error.display_error(strings));
+                    section.dismiss_error =
+                        failure.as_ref().and_then(|error| error.display_error(strings));
                     cx.notify();
                 })
                 .is_err();
-            // With the section gone, the window's alert says why the change stays.
-            if let Some(error) = failure.filter(|_| released) {
-                cx.update(|cx| report("Dismiss an admin change", &error, cx));
+            if let Some(error) = failure {
+                // With the section gone, the window's alert says why the change stays.
+                if released {
+                    cx.update(|cx| report("Dismiss an admin change", &error, cx));
+                } else {
+                    error_failed_call("Dismiss an admin change", &error);
+                }
             }
             drop(sent);
         })

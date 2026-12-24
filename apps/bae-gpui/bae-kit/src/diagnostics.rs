@@ -60,12 +60,12 @@ pub fn error_preference_save(path: &std::path::Path, error: &std::io::Error) {
     tracing::error!(path = %path.display(), %error, "Save a device preference");
 }
 
-/// An error that the app's error alert already shows or has waiting.
 /// A failed call whose caller says why on screen.
 pub fn error_failed_call(operation: &str, error: &dyn std::fmt::Debug) {
     tracing::error!(operation, ?error, "Operation failed");
 }
 
+/// An error that the app's error alert already shows or has waiting.
 pub fn info_repeated_error(line: &str) {
     tracing::info!(line, "An error alert already says this");
 }

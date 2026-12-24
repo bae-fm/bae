@@ -882,7 +882,7 @@ non_owner_types = [
     "bae_gpui_settings_window::settings_pane_parts::SettingsPaneParts",
     # What the Settings window takes for its Library pane, what that pane is
     # started with, and what one press of Rename… opens the sheet with.
-    "bae_gpui_settings_window::settings_window::LibrarySettingsStores",
+    "bae_gpui_settings_window::settings_library::LibrarySettingsStores",
     "bae_gpui_settings_window::settings_library::LibraryPaneStores",
     "bae_gpui_settings_window::library_rename::LibraryRename",
 ]

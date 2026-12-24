@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, Presentations,
+    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, NoticeLook, Presentations,
     WindowAction,
 };
 use bae_gpui_components::{
@@ -81,13 +81,8 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
 }
 
 /// The sheet's state. While the name saves, its field and buttons are off.
-struct RenameSheet<H: LibrarySessionHandle> {
-    library: Rc<Library<H>>,
-    presentations: Entity<Presentations>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-    ui: Entity<UiStore>,
-    unanswered: UnansweredCount,
+struct RenameSheet<C: LibraryNameCalls, H: LibrarySessionHandle> {
+    rename_of: LibraryRename<C, H>,
     editor: Entity<TextEditor>,
     saving: bool,
     /// Why the last rename failed.
@@ -98,22 +93,17 @@ struct RenameSheet<H: LibrarySessionHandle> {
     details: FocusHandle,
 }
 
-impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
-    fn present<C: LibraryNameCalls>(
-        parts: LibraryRename<C, H>,
-        name: String,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        let presentations = parts.presentations.clone();
-        let label = text!(parts.strings.read(cx), Localizable, "New name").into_owned();
+impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> RenameSheet<C, H> {
+    fn present(rename_of: LibraryRename<C, H>, name: String, window: &mut Window, cx: &mut App) {
+        let presentations = rename_of.presentations.clone();
+        let label = text!(rename_of.strings.read(cx), Localizable, "New name").into_owned();
         let options = EditorOptions {
             id: "library-rename-name".into(),
             label: label.into(),
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
-        let editor = BoxedField::editor(options, name, parts.theme.clone(), window, cx);
+        let editor = BoxedField::editor(options, name, rename_of.theme.clone(), window, cx);
         // Enter in the field answers as Rename does.
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let sheet =
@@ -127,12 +117,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
                 })
                 .detach();
                 Self {
-                    library: parts.library,
-                    presentations: parts.presentations,
-                    strings: parts.strings,
-                    theme: parts.theme,
-                    ui: parts.ui,
-                    unanswered: parts.unanswered,
+                    rename_of,
                     editor: editor.clone(),
                     saving: false,
                     error: None,
@@ -160,9 +145,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
         self.saving = true;
         self.error = None;
         self.editor.update(cx, |editor, cx| editor.set_enabled(false, window, cx));
-        let write = self.library.sync().rename_library(name);
-        let mut sent = self.unanswered.command();
-        let (ui, strings) = (self.ui.clone(), self.strings.clone());
+        let write = self.rename_of.library.sync().rename_library(name);
+        let mut sent = self.rename_of.unanswered.command();
+        let (ui, strings) = (self.rename_of.ui.clone(), self.rename_of.strings.clone());
         let window = window.window_handle();
         cx.spawn(async move |sheet, cx| {
             match sent.run(write).await {
@@ -206,7 +191,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
             return false;
         }
         self.saving = false;
-        self.error = error.display_error(self.strings.read(cx));
+        self.error = error.display_error(self.rename_of.strings.read(cx));
         self.editor.update(cx, |editor, cx| {
             editor.set_enabled(true, window, cx);
             editor.focus_and_select(window, cx);
@@ -235,8 +220,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
         covered: bool,
         cx: &App,
     ) -> AnyElement {
-        let theme = self.theme.read(cx).theme();
-        let strings = self.strings.read(cx);
+        let theme = self.rename_of.theme.read(cx).theme();
+        let strings = self.rename_of.strings.read(cx);
         let note = text!(strings, Localizable, "Everyone in the library sees this name.");
         let field = GpuiTextField {
             label: Some(text!(strings, Localizable, "New name").into_owned().into()),
@@ -248,10 +233,11 @@ impl<H: LibrarySessionHandle + LibraryCalls> RenameSheet<H> {
             FailureNotice {
                 id: "library-rename-failed",
                 error,
+                look: NoticeLook::Quiet(Default::default()),
                 retry: None,
                 details_focus: self.details.clone(),
             }
-            .element(&self.presentations, &self.strings, theme, cx)
+            .element(&self.rename_of.presentations, &self.rename_of.strings, theme, cx)
         });
         let cancel = cancel.clone();
         let cancel = GpuiButton::default().element(

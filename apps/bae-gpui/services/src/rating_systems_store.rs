@@ -3,9 +3,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeSettings,
 };
-use bae_gpui_bae_kit_store::{
-    Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
-};
+use bae_gpui_bae_kit_services::SettingsAnswer;
+use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, Context};
 
 pub trait RatingSystemsCalls: Send + Sync + 'static {
@@ -35,19 +34,18 @@ impl RatingSystemsCalls for BridgeSettings {
 
 #[derive(Default)]
 pub struct RatingSystemsStore {
-    systems: Option<BridgeRatingSystems>,
+    systems: SettingsAnswer<BridgeRatingSystems>,
     pending: [Option<BridgeRatingSystem>; 2],
-    read_error: Option<BridgeError>,
     read: ScreenSubscription,
 }
 
 impl RatingSystemsStore {
     pub fn systems(&self) -> Option<BridgeRatingSystems> {
-        self.systems
+        self.systems.value().copied()
     }
 
     pub fn read_error(&self) -> Option<&BridgeError> {
-        self.read_error.as_ref()
+        self.systems.answer().and_then(Result::err)
     }
 
     pub fn pending(&self, items: BridgeRatedItems) -> Option<BridgeRatingSystem> {
@@ -68,19 +66,10 @@ impl RatingSystemsStore {
             calls.subscribe_rating_systems(),
             count,
             cx,
-            |store, answer| match answer {
-                Ok(systems) if store.systems == Some(systems) && store.read_error.is_none() => {
-                    Delivery::Unchanged
-                }
-                Ok(systems) => {
-                    store.systems = Some(systems);
-                    store.read_error = None;
-                    Delivery::Changed
-                }
-                Err(error) => {
-                    store.read_error = Some(error);
-                    Delivery::Changed
-                }
+            |store, answer| {
+                store.systems.receive(answer, |error| {
+                    tracing::error!(?error, "Could not read the rating systems")
+                })
             },
             on_end_error,
         );
@@ -89,8 +78,7 @@ impl RatingSystemsStore {
     /// Stop following the systems, which forgets what was read: the next screen starts from its
     /// own read. A choice still being written stays.
     pub fn suspend(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
-        self.systems = None;
-        self.read_error = None;
+        self.systems = SettingsAnswer::default();
         cx.notify();
         self.read.stop()
     }

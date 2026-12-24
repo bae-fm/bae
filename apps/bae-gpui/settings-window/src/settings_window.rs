@@ -1,6 +1,6 @@
 //! The Settings window: the panes down the side, the chosen one beside them.
 
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -21,8 +21,6 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
     file_manager::open_in_file_manager,
-    library_name_store::LibraryNameStore,
-    rating_systems_store::RatingSystemsStore,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
@@ -36,7 +34,8 @@ use gpui::{
 use crate::{
     settings_appearance::GpuiSettingsAppearance,
     settings_library::{
-        GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, MakeLibraryPage,
+        GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
+        MakeLibraryPage,
     },
     settings_pane_parts::SettingsPaneParts,
     settings_sidebar::page_title,
@@ -46,23 +45,6 @@ use crate::{
 
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
-
-/// The stores of the open library that the desktop app adds, which the Library pane reads.
-pub struct LibrarySettingsStores<H: DesktopServices> {
-    name: Entity<LibraryNameStore<H::LibraryName>>,
-    ratings: Entity<RatingSystemsStore>,
-    rating_calls: Arc<H::RatingSystems>,
-}
-
-impl<H: DesktopServices> LibrarySettingsStores<H> {
-    pub fn new(
-        name: Entity<LibraryNameStore<H::LibraryName>>,
-        ratings: Entity<RatingSystemsStore>,
-        rating_calls: Arc<H::RatingSystems>,
-    ) -> Self {
-        Self { name, ratings, rating_calls }
-    }
-}
 
 /// The view of one page's pane.
 enum Pane {
@@ -226,11 +208,8 @@ impl GpuiSettingsWindow {
             ui,
             report,
         );
-        let LibrarySettingsStores { name, ratings, rating_calls } = library_stores;
         let library_stores = LibraryPaneStores::new(
-            name,
-            ratings,
-            rating_calls,
+            library_stores,
             stores.membership_store().clone(),
             stores.sync_status_store().clone(),
             stores.config_store().clone(),

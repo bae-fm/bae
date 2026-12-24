@@ -18,17 +18,36 @@ pub struct Shown<K, V> {
 pub struct KeyedRead<K, V> {
     key: Option<K>,
     shown: Entity<Option<Shown<K, V>>>,
+    /// Why the last answer was a failure, with the key it was read by, until the read answers
+    /// again.
+    error: Entity<Option<Shown<K, BridgeError>>>,
     read: ScreenSubscription,
 }
 
 impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
     pub fn new(cx: &mut App) -> Self {
-        Self { key: None, shown: cx.new(|_| None), read: ScreenSubscription::default() }
+        Self {
+            key: None,
+            shown: cx.new(|_| None),
+            error: cx.new(|_| None),
+            read: ScreenSubscription::default(),
+        }
     }
 
     /// The last answer with the key it was read by, notified when either changes.
     pub fn shown(&self) -> &Entity<Option<Shown<K, V>>> {
         &self.shown
+    }
+
+    /// Why the read couldn't be done, notified when that changes: `shown` keeps what it last
+    /// answered beside it.
+    pub fn error(&self) -> &Entity<Option<Shown<K, BridgeError>>> {
+        &self.error
+    }
+
+    /// Shows that the read of `key` failed, until it answers or is hidden.
+    pub(crate) fn fail(&self, key: K, error: BridgeError, cx: &mut App) {
+        write(&self.error, Some(Shown { key, value: error }), cx);
     }
 
     pub fn show<T: 'static>(
@@ -56,9 +75,14 @@ impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
                 match answer {
                     Ok(value) => {
                         let shown = Shown { key: key.clone(), value };
-                        write(&slot(owner).shown, Some(shown), cx);
+                        let read = slot(owner);
+                        write(&read.shown, Some(shown), cx);
+                        write(&read.error, None, cx);
                     }
-                    Err(error) => on_error(owner, error, cx),
+                    Err(error) => {
+                        slot(owner).fail(key.clone(), error.clone(), cx);
+                        on_error(owner, error, cx);
+                    }
                 }
                 // The answer is an entity of its own, which tells its own observers.
                 Delivery::Unchanged
@@ -83,6 +107,7 @@ impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
     /// Stop the read and forget what it read.
     pub fn hide(&mut self, cx: &mut App) -> SubscriptionEnd {
         write(&self.shown, None, cx);
+        write(&self.error, None, cx);
         self.stop()
     }
 }

@@ -264,6 +264,30 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         }
     }
 
+    /// Why the admin changes that show in `place` couldn't be read, until their read answers
+    /// again.
+    pub fn admin_changes_error<'a>(
+        &self,
+        place: &BridgeAdminChangePlace,
+        cx: &'a App,
+    ) -> Option<&'a BridgeError> {
+        let failed = self.admin_changes_error_shown(place).read(cx).as_ref()?;
+        (failed.key == *place).then_some(&failed.value)
+    }
+
+    /// Why the read of the admin changes that show in `place` failed last, as
+    /// [`Self::admin_changes_shown`] is for what it answered.
+    pub fn admin_changes_error_shown(
+        &self,
+        place: &BridgeAdminChangePlace,
+    ) -> &Entity<Option<Shown<BridgeAdminChangePlace, BridgeError>>> {
+        if matches!(place, BridgeAdminChangePlace::Library) {
+            self.library_admin_changes.error()
+        } else {
+            self.page_admin_changes.error()
+        }
+    }
+
     /// Read the admin changes that show in `place` while its page shows them.
     pub fn show_admin_changes(&mut self, place: BridgeAdminChangePlace, cx: &mut Context<Self>) {
         let reads = self.reads.clone();
@@ -444,6 +468,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     ) {
         let unanswered = self.unanswered.clone();
         let log = self.log.clone();
+        let asked = key.clone();
         let started = slot(self).show(
             key,
             open,
@@ -454,6 +479,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             move |error| log(&error),
         );
         if let Err(error) = started {
+            slot(self).fail(asked, error.clone(), cx);
             self.fail(error, cx);
         }
     }

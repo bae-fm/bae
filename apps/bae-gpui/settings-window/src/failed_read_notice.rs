@@ -32,8 +32,14 @@ impl FailedReadNotice {
         let Self { id, error, retry } = self;
         let retry_focus = kept_focus((ElementId::from(id), "retry-focus"), window, cx);
         let details_focus = kept_focus((ElementId::from(id), "details-focus"), window, cx);
-        FailureNotice { id, error: &error, retry: Some((retry, &retry_focus)), details_focus }
-            .element(presentations, strings, theme, cx)
+        FailureNotice {
+            id,
+            error: &error,
+            look: NoticeLook::Filled(Default::default()),
+            retry: Some((retry, &retry_focus)),
+            details_focus,
+        }
+        .element(presentations, strings, theme, cx)
     }
 }
 
@@ -43,6 +49,8 @@ pub(crate) struct FailureNotice<'a> {
     /// Names the notice.
     pub(crate) id: &'static str,
     pub(crate) error: &'a DisplayError,
+    /// Filled in part of a screen, quiet inside a dialog or a sheet.
+    pub(crate) look: NoticeLook,
     pub(crate) retry: Option<(WindowAction, &'a FocusHandle)>,
     pub(crate) details_focus: FocusHandle,
 }
@@ -55,14 +63,9 @@ impl FailureNotice<'_> {
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
-        let Self { id, error, retry, details_focus } = self;
+        let Self { id, error, look, retry, details_focus } = self;
         let line: SharedString = error.line.clone().into();
-        let mut notice = GpuiNotice::new(
-            id,
-            NoticeHeading::Line(line),
-            StatusTone::Danger,
-            NoticeLook::Filled(Default::default()),
-        );
+        let mut notice = GpuiNotice::new(id, NoticeHeading::Line(line), StatusTone::Danger, look);
         notice.action = retry.and_then(|(retry, focus)| {
             NoticeAction::retry(
                 error,

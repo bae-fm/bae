@@ -2,7 +2,8 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory, BridgeMemberRole, BridgeRatingSystem,
+    theme::GpuiWindowTheme, BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState,
+    BridgeAdminChanges, BridgeError, BridgeErrorCategory, BridgeMemberRole, BridgeRatingSystem,
     BridgeRatingSystems, BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -20,8 +21,8 @@ use bae_gpui_services::{
     rating_systems_store::RatingSystemsStore, ui_store::UiStore,
 };
 use bae_gpui_settings_window::{
-    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, MakeLibraryPage, OpenFolder,
-    SettingsPaneParts,
+    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
+    MakeLibraryPage, OpenFolder, SettingsPaneParts,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -157,6 +158,97 @@ async fn a_refused_rename_shows_in_the_alert_after_its_window_closed(_cx: &mut T
 }
 
 #[gpui::test]
+async fn cancel_closes_the_rename_sheet_without_a_write(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(library()).await;
+    settings.window.click("library-rename");
+    settings.app.settle().expect("the sheet opens");
+
+    let budget = WorkBudget::discrete("cancel_closes_the_rename_sheet_without_a_write");
+    settings.interaction(budget, |window| window.click("library-rename-cancel"));
+
+    assert_eq!(asked(&settings, "rename_library"), 0);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"Rename library".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn cancel_does_nothing_while_the_name_saves(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(library()).await;
+    settings.window.click("library-rename");
+    settings.app.settle().expect("the sheet opens");
+    settings.app.host.line.hold("rename_library");
+    settings.window.click("library-rename-commit");
+    settings.app.cx.run_until_parked();
+
+    settings.window.click("library-rename-cancel");
+    settings.app.cx.run_until_parked();
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"Rename library".to_string()), "{texts:?}");
+    settings.app.host.line.release("rename_library");
+    settings.app.settle().expect("the write returns");
+    settings.finish();
+}
+
+/// A library that syncs, whose rename from this computer the library has.
+fn library_with_an_ended_change() -> FakeLibrary {
+    let mut library = synced_library();
+    library.admin_changes = BridgeAdminChanges {
+        changes: vec![BridgeAdminChange {
+            operation: 7,
+            change: BridgeAdminChangeKind::RenameLibrary { name: "Home".into() },
+            state: BridgeAdminChangeState::Done,
+        }],
+        any: true,
+    };
+    library
+}
+
+#[gpui::test]
+async fn dismiss_takes_an_ended_change_off_the_pane(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(library_with_an_ended_change()).await;
+    let heading = "Changes from this computer".to_string();
+    assert!(settings.texts().contains(&heading));
+
+    let budget = WorkBudget::discrete("dismiss_takes_an_ended_change_off_the_pane")
+        .allow_draws(5, "the press, the release, Dismiss off, the change leaving and the answer");
+    settings.interaction(budget, |window| window.click("admin-change-dismiss-7"));
+
+    assert_eq!(settings.writes("acknowledge_admin_change"), ["7"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&heading), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_refused_dismiss_shows_why(_cx: &mut TestAppContext) {
+    let mut pane = PaneWindow::open(library_with_an_ended_change(), Ok(())).await;
+    pane.handle.settings().members.replies.lock().unwrap().write = Err(refusal());
+
+    let budget = WorkBudget::discrete("a_refused_dismiss_shows_why")
+        .allow_draws(4, "the press, the release and the refusal");
+    pane.interaction(budget, |window| window.click("admin-change-dismiss-7"));
+
+    let texts = pane.window.painted_texts();
+    let shown = |line: &str| texts.iter().any(|(text, _)| text == line);
+    assert!(shown("Changes from this computer") && shown("Details"), "{texts:?}");
+    pane.finish();
+}
+
+#[gpui::test]
+async fn a_failed_people_read_shows_no_admin_changes(_cx: &mut TestAppContext) {
+    let library = synced_library();
+    library.set_members(Err(refusal()));
+    let mut settings = open_pane(library).await;
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"People and devices".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Changes from this computer".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn albums_pop_up_asks_for_hearts(_cx: &mut TestAppContext) {
     pop_up_asks_for_hearts("settings-ratings-albums", "Albums Heart").await;
 }
@@ -257,7 +349,7 @@ struct PaneWindow {
 }
 
 struct PaneRoot {
-    pane: Option<Entity<GpuiSettingsLibrary<FakeAppHandle>>>,
+    pane: Entity<GpuiSettingsLibrary<FakeAppHandle>>,
     presentations: Entity<Presentations>,
     _error_alert: Entity<ErrorAlert>,
 }
@@ -265,7 +357,7 @@ struct PaneRoot {
 impl Render for PaneRoot {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let root = div().size_full().children(self.pane.clone()).child(self.presentations.clone());
+        let root = div().size_full().child(self.pane.clone()).child(self.presentations.clone());
         ViewWorkCounter::root(root, cx)
     }
 }
@@ -365,10 +457,13 @@ impl PaneRoot {
             membership.start(cx);
             membership
         });
-        let stores = LibraryPaneStores::new(
+        let desktop = LibrarySettingsStores::new(
             cx.new(|_| LibraryNameStore::new(handle.library_name_calls())),
             cx.new(|_| RatingSystemsStore::default()),
             handle.rating_systems_calls(),
+        );
+        let stores = LibraryPaneStores::new(
+            desktop,
             membership,
             SyncStatusStore::new(cx),
             ConfigStore::new(fake_config("library-1"), seed.saving, seed.recorded_storage, cx),
@@ -384,7 +479,7 @@ impl PaneRoot {
         );
         let library = Rc::new(Library::new(handle, reporter));
         let pane = cx.new(|cx| GpuiSettingsLibrary::new(parts, stores, library, caller, cx));
-        Self { pane: Some(pane), presentations, _error_alert: error_alert }
+        Self { pane, presentations, _error_alert: error_alert }
     }
 }
 

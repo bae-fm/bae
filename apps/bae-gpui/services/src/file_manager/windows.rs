@@ -7,7 +7,6 @@ use windows::{
 };
 
 use super::FileManagerError;
-use crate::system_open::system_open;
 
 pub(super) fn show(
     folder: PathBuf,
@@ -33,19 +32,5 @@ pub(super) fn show(
         // SAFETY: the shell allocated `item`, which nothing uses after this.
         unsafe { ILFree(Some(item)) };
         shown.map_err(|error| failed(&error))
-    })
-}
-
-pub(super) fn open(
-    folder: PathBuf,
-    window: &mut Window,
-    cx: &mut App,
-) -> Task<Result<(), FileManagerError>> {
-    let opened = system_open(folder.into_os_string(), window, cx);
-    cx.spawn(async move |_| {
-        opened.await.map_err(|error| {
-            tracing::warn!("Windows could not open a folder: {error}");
-            FileManagerError::Failed
-        })
     })
 }

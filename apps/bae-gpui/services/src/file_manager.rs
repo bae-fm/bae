@@ -77,7 +77,18 @@ pub fn open_in_file_manager(
     if let Err(error) = readable(&folder) {
         return Task::ready(Err(error));
     }
-    platform::open(folder, window, cx)
+    #[cfg(target_os = "linux")]
+    return platform::open(folder, window, cx);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let opened = crate::system_open::system_open(folder.into_os_string(), window, cx);
+        cx.spawn(async move |_| {
+            opened.await.map_err(|error| {
+                tracing::warn!("The system could not open a folder: {error}");
+                FileManagerError::Failed
+            })
+        })
+    }
 }
 
 /// A file manager can answer success for a folder that is not there, so the folder is read first.

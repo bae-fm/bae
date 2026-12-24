@@ -28,10 +28,9 @@ pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use setting_toggle_row::SettingToggleRow;
 pub use settings_library::{
-    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, MakeLibraryPage, OpenFolder,
+    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, LibrarySettingsStores,
+    MakeLibraryPage, OpenFolder,
 };
 pub use settings_pane_parts::SettingsPaneParts;
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};
-pub use settings_window::{
-    GpuiSettingsLayout, GpuiSettingsWindow, LibrarySettingsStores, ReportFailure,
-};
+pub use settings_window::{GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure};

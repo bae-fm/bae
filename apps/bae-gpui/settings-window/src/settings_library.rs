@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     ConfigStore, Library, LibraryCalls, MembershipStore, SyncStatusStore,
 };
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiRow,
     GpuiSection, RowPress, RowPressKind, RowText, RowValue, WindowAction,
@@ -22,12 +23,13 @@ use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
     file_manager::FileManagerError,
-    library_name_store::{LibraryNameFollower, LibraryNameStore},
+    library_name_store::{LibraryNameCalls, LibraryNameFollower, LibraryNameStore},
     rating_systems_store::RatingSystemsStore,
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, Window,
+    IntoElement, ParentElement, Render, SharedString, StyleRefinement, Styled, Subscription, Task,
+    Window,
 };
 
 use crate::{
@@ -60,11 +62,36 @@ pub struct LibraryPaneCaller {
     pub open_folder: OpenFolder,
 }
 
-/// The stores the pane reads.
-pub struct LibraryPaneStores<H: DesktopServices> {
+/// The stores of the open library that the desktop app adds, which the Library pane reads.
+pub struct LibrarySettingsStores<H: DesktopServices> {
     name: Entity<LibraryNameStore<H::LibraryName>>,
     ratings: Entity<RatingSystemsStore>,
     rating_calls: Arc<H::RatingSystems>,
+}
+
+impl<H: DesktopServices> LibrarySettingsStores<H> {
+    pub fn new(
+        name: Entity<LibraryNameStore<H::LibraryName>>,
+        ratings: Entity<RatingSystemsStore>,
+        rating_calls: Arc<H::RatingSystems>,
+    ) -> Self {
+        Self { name, ratings, rating_calls }
+    }
+}
+
+impl<H: DesktopServices> Clone for LibrarySettingsStores<H> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            ratings: self.ratings.clone(),
+            rating_calls: self.rating_calls.clone(),
+        }
+    }
+}
+
+/// The stores the pane reads.
+pub struct LibraryPaneStores<H: DesktopServices> {
+    desktop: LibrarySettingsStores<H>,
     membership: Entity<MembershipStore<H::MembershipReads>>,
     sync_status: SyncStatusStore,
     config: ConfigStore,
@@ -72,23 +99,19 @@ pub struct LibraryPaneStores<H: DesktopServices> {
 
 impl<H: DesktopServices> LibraryPaneStores<H> {
     pub fn new(
-        name: Entity<LibraryNameStore<H::LibraryName>>,
-        ratings: Entity<RatingSystemsStore>,
-        rating_calls: Arc<H::RatingSystems>,
+        desktop: LibrarySettingsStores<H>,
         membership: Entity<MembershipStore<H::MembershipReads>>,
         sync_status: SyncStatusStore,
         config: ConfigStore,
     ) -> Self {
-        Self { name, ratings, rating_calls, membership, sync_status, config }
+        Self { desktop, membership, sync_status, config }
     }
 }
 
 impl<H: DesktopServices> Clone for LibraryPaneStores<H> {
     fn clone(&self) -> Self {
         Self {
-            name: self.name.clone(),
-            ratings: self.ratings.clone(),
-            rating_calls: self.rating_calls.clone(),
+            desktop: self.desktop.clone(),
             membership: self.membership.clone(),
             sync_status: self.sync_status.clone(),
             config: self.config.clone(),
@@ -101,6 +124,15 @@ impl<H: DesktopServices> Clone for LibraryPaneStores<H> {
 enum LibraryPage {
     Sync,
     People,
+}
+
+/// Follows the library's name for the pane.
+fn follow_name<C: LibraryNameCalls>(
+    name: &mut LibraryNameStore<C>,
+    unanswered: &UnansweredCount,
+    cx: &mut Context<LibraryNameStore<C>>,
+) -> LibraryNameFollower {
+    name.follow(unanswered, |error| error_failed_call("Stop reading the library name", &error), cx)
 }
 
 /// The focus of each control of the pane's own rows, and of the Back button of its pages.
@@ -124,6 +156,8 @@ pub struct GpuiSettingsLibrary<H: DesktopServices> {
     name_follower: Option<LibraryNameFollower>,
     /// The name read of the last press of Rename…, until its sheet opens.
     opening_rename: Task<()>,
+    /// The last press of Open folder, until the system answers it.
+    opening_folder: Task<()>,
     focuses: Focuses,
     _subscriptions: [Subscription; 12],
 }
@@ -138,14 +172,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         cx: &mut Context<Self>,
     ) -> Self {
         let unanswered = parts.unanswered().clone();
-        let name_follower = stores.name.update(cx, |name, cx| {
-            name.follow(
-                &unanswered,
-                |error| error_failed_call("Stop reading the library name", &error),
-                cx,
-            )
-        });
-        follow_rating_systems(&stores.ratings, &stores.rating_calls, &parts, cx);
+        let name_follower =
+            stores.desktop.name.update(cx, |name, cx| follow_name(name, &unanswered, cx));
+        follow_rating_systems(&stores.desktop.ratings, &stores.desktop.rating_calls, &parts, cx);
         let admin_changes = cx.new(|cx| {
             AdminChangesSection::new(
                 parts.clone(),
@@ -166,8 +195,8 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&parts.config, |_, _, cx| cx.notify()),
             cx.observe(stores.config.recorded(), |_, _, cx| cx.notify()),
-            cx.observe(&stores.name, |_, _, cx| cx.notify()),
-            cx.observe(&stores.ratings, |_, _, cx| cx.notify()),
+            cx.observe(&stores.desktop.name, |_, _, cx| cx.notify()),
+            cx.observe(&stores.desktop.ratings, |_, _, cx| cx.notify()),
             cx.observe(&people, |_, _, cx| cx.notify()),
             cx.observe(&people_error, |_, _, cx| cx.notify()),
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
@@ -177,9 +206,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         ];
         cx.on_release(|pane, cx| {
             if let Some(follower) = pane.name_follower.take() {
-                pane.stores.name.update(cx, |name, cx| drop(name.suspend(follower, cx)));
+                pane.stores.desktop.name.update(cx, |name, cx| drop(name.suspend(follower, cx)));
             }
-            pane.stores.ratings.update(cx, |ratings, cx| drop(ratings.suspend(cx)));
+            pane.stores.desktop.ratings.update(cx, |ratings, cx| drop(ratings.suspend(cx)));
         })
         .detach();
         Self {
@@ -191,6 +220,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             open: None,
             name_follower: Some(name_follower),
             opening_rename: Task::ready(()),
+            opening_folder: Task::ready(()),
             focuses: Focuses {
                 rename: cx.focus_handle(),
                 folder: cx.focus_handle(),
@@ -227,7 +257,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
 
     fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rename = LibraryRename::new(
-            self.stores.name.clone(),
+            self.stores.desktop.name.clone(),
             self.library.clone(),
             self.parts.presentations.clone(),
             self.parts.strings.clone(),
@@ -244,14 +274,13 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let opened = (self.caller.open_folder)(path, window, cx);
         let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
         let window = window.window_handle().window_id();
-        cx.spawn(async move |_, cx| {
+        self.opening_folder = cx.spawn(async move |_, cx| {
             let Err(failure) = opened.await else { return };
             cx.update(|cx| {
                 let error = DisplayError::new(failure.message(strings.read(cx)).into_owned());
                 ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
             });
-        })
-        .detach();
+        });
     }
 
     /// A button of one of the rows, which runs `press` on the pane.
@@ -289,9 +318,8 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     /// The name, with Rename… for someone who can change it, and the folder.
     fn library_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
-        // An admin renames a synced library. A library only on this computer is its person's.
-        let can_rename = !self.stores.config.syncs(cx)
-            || *self.stores.membership.read(cx).self_is_admin().read(cx);
+        // A library with no storage has only the person who made it, who is its admin.
+        let can_rename = *self.stores.membership.read(cx).self_is_admin().read(cx);
         let strings = self.parts.strings.read(cx);
         let rename_label: SharedString = text!(strings, Localizable, "Rename…").into_owned().into();
         let folder_label: SharedString =
@@ -299,7 +327,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let name_row: SharedString = text!(strings, Localizable, "Name").into_owned().into();
         let folder_row: SharedString =
             text!(strings, Localizable, "Library folder").into_owned().into();
-        let names = self.stores.name.read(cx);
+        let names = self.stores.desktop.name.read(cx);
         let value = names.name().map(|name| RowValue::from(name.to_owned()));
         let failure = names.read_error().cloned().and_then(|error| error.display_error(strings));
 
@@ -354,15 +382,11 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     fn read_name_again(&mut self, cx: &mut Context<Self>) {
         let unanswered = self.parts.unanswered().clone();
         let follower = self.name_follower.take();
-        self.name_follower = self.stores.name.update(cx, |name, cx| {
+        self.name_follower = self.stores.desktop.name.update(cx, |name, cx| {
             if let Some(follower) = follower {
                 drop(name.suspend(follower, cx));
             }
-            Some(name.follow(
-                &unanswered,
-                |error| error_failed_call("Stop reading the library name", &error),
-                cx,
-            ))
+            Some(follow_name(name, &unanswered, cx))
         });
     }
 
@@ -526,14 +550,17 @@ impl<H: DesktopServices + LibraryCalls> Render for GpuiSettingsLibrary<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
         let body = match &self.open {
-            Some((_, page)) => page.clone().into_any_element(),
+            // The page fills the body and renders only for its own changes, not the pane's.
+            Some((_, page)) => {
+                page.clone().cached(StyleRefinement::default().size_full()).into_any_element()
+            }
             None => {
                 let library = self.library_section(window, cx);
                 let changes = AdminChangesSection::section(&self.admin_changes, theme, window, cx);
                 let sync = self.sync_section(window, cx);
                 let ratings = rating_systems_section(
-                    &self.stores.ratings,
-                    &self.stores.rating_calls,
+                    &self.stores.desktop.ratings,
+                    &self.stores.desktop.rating_calls,
                     &self.parts,
                     theme,
                     window,
