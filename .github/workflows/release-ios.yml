@@ -150,6 +150,7 @@ jobs:
           exit 1
         fi
         python3 scripts/check-bundled-libraries.py "$APP_PATH"
+        python3 scripts/check-bundled-licenses.py ios "$APP_PATH"
 
     - name: Strip the executable's symbol table
       # The dSYM keeps every symbol, and Sentry matches a crash to it by the

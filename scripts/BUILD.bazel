@@ -66,6 +66,7 @@ py_library(
 # that its package runs.
 exports_files([
     "check-bundled-libraries.py",
+    "check-bundled-licenses.py",
     "check-screen-fields.py",
     "check_localizable_strings.py",
     "run-check.sh",
@@ -896,6 +897,18 @@ checker_py_test(
     name = "bundled_libraries_test",
     data = ["check-bundled-libraries.py"],
     main = "tests/check-bundled-libraries-test.py",
+)
+
+# The licence check, and its table's rows against the pins of the libraries that
+# the builds link.
+checker_py_test(
+    name = "bundled_licenses_test",
+    data = [
+        "bae-ffmpeg-release",
+        "check-bundled-licenses.py",
+        "//bazel/deps:bundled_libraries.bzl",
+    ] + glob(["libvips/**"]),
+    main = "tests/check-bundled-licenses-test.py",
 )
 
 checker_py_test(

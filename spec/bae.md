@@ -11168,7 +11168,8 @@ Each released app has the licence text of each library it bundles (FFmpeg,
 libvips, the libraries they link and the code compiled into them) and a list of
 those libraries: in `Contents/Resources/licenses` on the Mac, in `licenses` in
 the iPhone app and the Windows and Linux folders, and in `assets/licenses` in
-the APK. The iPhone app bundles FFmpeg and no libvips.
+the APK. The iPhone app bundles FFmpeg and no libvips. A release whose app
+lacks one of the texts fails.
 
 bae publishes a Mac, iPhone, Android or Windows release once the platform's
 tests pass. Each release has its build log attached, which shows what GitHub

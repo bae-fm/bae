@@ -145,7 +145,7 @@ jobs:
         TARGET="//apps/bae-macos/bae:${PRODUCT_NAME}${TARGET_CPU}_release_prod"
         {
           echo "TARGET=$TARGET"
-          echo "CHECKS=${TARGET}_bundle_test $STRINGS_CHECK"
+          echo "CHECKS=${TARGET}_bundle_test ${TARGET}_licenses_test $STRINGS_CHECK"
           echo "PRODUCT_NAME=$PRODUCT_NAME"
           echo "ENTITLEMENTS=$ENTITLEMENTS"
           echo "DMG_NAME=$PRODUCT_NAME-macos$SUFFIX.dmg"
@@ -176,7 +176,8 @@ jobs:
         # shellcheck disable=SC2086
         bae-bazel build $BAZEL_FLAGS --output_groups=+dsyms "$TARGET"
         # The checks of the built app: the libraries it loads are bundled or the
-        # system's, and for baeium its compiled strings are translated.
+        # system's, it has their licence texts, and for baeium its compiled
+        # strings are translated.
         # shellcheck disable=SC2086
         bae-bazel test $BAZEL_FLAGS --test_summary=detailed --test_output=errors $CHECKS
 

@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""check-bundled-licenses.py PLATFORM APP
+
+Fails unless the finished app of PLATFORM has the licence text of each library
+that bundled_libraries.bzl names for the platform, and the list of them, none of
+them empty. APP is the app's `.app` or folder, or a zip of it: an `.apk`, or the
+Mac release's archive.
+
+check-bundled-libraries.py checks what a finished app loads. This check is its
+own script because that one is an input of the libvips builds.
+"""
+
+import argparse
+from pathlib import Path
+import runpy
+import sys
+import zipfile
+
+TABLE = runpy.run_path(
+    str(Path(__file__).absolute().parent.parent / "bazel/deps/bundled_libraries.bzl"))
+
+# The licenses folder in each platform's app.
+FOLDERS = {
+    "android": "assets/licenses",
+    "ios": "licenses",
+    "linux": "licenses",
+    "macos": "Contents/Resources/licenses",
+    "windows": "licenses",
+}
+
+
+def sizes(app):
+    """The size of each file of the app, by its path in it."""
+    if app.is_dir():
+        return {
+            file.relative_to(app).as_posix(): file.stat().st_size
+            for file in app.rglob("*") if file.is_file()
+        }
+    with zipfile.ZipFile(app) as zipped:
+        found = {info.filename: info.file_size for info in zipped.infolist()}
+    # The Mac release's archive has the .app as its one top folder.
+    return {
+        (name.partition("/")[2] if name.partition("/")[0].endswith(".app") else name): size
+        for name, size in found.items()
+    }
+
+
+def problems(platform, app):
+    found = sizes(app)
+    names = [TABLE["OVERVIEW"]] + [
+        TABLE["text_name"](library) for library in TABLE["libraries_of"](platform)
+    ]
+    for name in names:
+        path = f"{FOLDERS[platform]}/{name}"
+        if path not in found:
+            yield f"{app}: lacks {path}"
+        elif not found[path]:
+            yield f"{app}: {path} is empty"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("platform", choices=sorted(FOLDERS))
+    parser.add_argument("app", type=Path)
+    args = parser.parse_args()
+    found = list(problems(args.platform, args.app))
+    for problem in found:
+        print(problem, file=sys.stderr)
+    if found:
+        return 1
+    print(f"{args.app} has the licence text of each library it bundles")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

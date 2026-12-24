@@ -233,6 +233,23 @@ apple_bundle_version(
                 "manual",  # CI leaves out the release builds: the release workflow names them.
             ],
         ),
+        mac_sh_test(
+            name = name + "_licenses_test",
+            srcs = ["//scripts:run-check.sh"],
+            args = [
+                "$(rootpath :bundled_licenses_checker)",
+                "macos",
+                "$(rootpath :%s)" % name,
+            ],
+            data = [
+                ":" + name,
+                ":bundled_licenses_checker",
+            ],
+            tags = [
+                "check",
+                "manual",  # As the bundle test.
+            ],
+        ),
     ]
     for name, edition, cpu in [
         ("bae_release_prod", "bae", "arm64"),
@@ -655,6 +672,13 @@ mac_sh_test(
         ":localizable_strings_tool",
     ],
     tags = ["check", "compiles"],
+)
+
+py_binary(
+    name = "bundled_licenses_checker",
+    srcs = ["//scripts:check-bundled-licenses.py"],
+    data = ["//bazel/deps:bundled_libraries.bzl"],
+    main = "//scripts:check-bundled-licenses.py",
 )
 
 py_binary(

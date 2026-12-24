@@ -161,6 +161,7 @@ jobs:
     - name: Check the APK
       run: |
         python3 scripts/check-bundled-libraries.py --platform android "dist/$PRODUCT.apk"
+        python3 scripts/check-bundled-licenses.py android "dist/$PRODUCT.apk"
         case "${{ matrix.edition }}" in
           bae) ID=fm.bae.app ;;
           baeium) ID=fm.bae.app.baeium ;;

@@ -13,6 +13,7 @@ exports_files([
     "android_env.sh",
     "android_ffmpeg.sh",
     "android_libvips.sh",
+    "bundled_libraries.bzl",
     "macos_libvips.sh",
     "windows_libvips.cmd",
     "windows_libvips.sh",

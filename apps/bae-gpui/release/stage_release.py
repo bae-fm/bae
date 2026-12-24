@@ -3,7 +3,8 @@
 On Linux the program and its crash reporter go in bin/ and the shared libraries
 it loads, each under the name it is loaded by, in lib/, where the program's
 runpath points. On Windows the DLLs go beside the program, where the loader
-looks first. Either folder has the notices in licenses/.
+looks first. Either folder has the notices in licenses/, among them the licence
+texts of the libraries it bundles, and staging fails when one is missing.
 
 The program's symbols go to a folder of their own: on Linux this splits them
 from the program, and on Windows the linker wrote them to a PDB.
@@ -94,6 +95,7 @@ def stage_windows(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--checker", type=Path, required=True)
+    parser.add_argument("--licenses-checker", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--program", type=Path, required=True)
     parser.add_argument("--libraries", type=Path, nargs="*", default=[])
@@ -113,6 +115,8 @@ def main():
         stage_linux(args, load_checker(args.checker))
     for notice in args.notices:
         copy(notice, args.app / "licenses" / notice.name, 0o644)
+    subprocess.run([sys.executable, args.licenses_checker,
+                    "windows" if args.windows else "linux", args.app], check=True)
 
 
 if __name__ == "__main__":
