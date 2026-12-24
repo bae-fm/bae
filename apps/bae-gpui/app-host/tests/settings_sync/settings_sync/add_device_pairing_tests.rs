@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceStatus, RecordingBugReporter,
+    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceStatus, BridgeError, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AddDeviceFace, AddDevicePairing, AddDevicePhase, MembershipStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -21,6 +21,7 @@ struct PairingTest {
     work: ViewWorkCounter,
     count: UnansweredCount,
     calls: Arc<FakeAddDevice>,
+    store: Entity<MembershipStore<FakeMemberSettings>>,
     model: Entity<AddDevicePairing<FakeAddDevice, FakeMemberSettings>>,
 }
 
@@ -48,12 +49,13 @@ impl PairingTest {
                 members,
                 &count,
                 Arc::new(RecordingBugReporter::default()),
-                |error| panic!("{error}"),
+                |error| assert!(matches!(error, BridgeError::Diagnostic { .. }), "{error}"),
                 cx,
             )
         });
-        let model = cx.new(|cx| AddDevicePairing::new(calls.clone(), store, count.clone(), cx));
-        Self { line, settling, work, count, calls, model }
+        let model =
+            cx.new(|cx| AddDevicePairing::new(calls.clone(), store.clone(), count.clone(), cx));
+        Self { line, settling, work, count, calls, store, model }
     }
 
     fn open(&self, cx: &mut TestAppContext) {
@@ -90,6 +92,21 @@ fn code_once_started(cx: &mut TestAppContext) {
     test.close(cx);
     test.wait(cx);
     test.check("Show the code when pairing starts");
+}
+
+#[gpui::test]
+fn a_read_that_cannot_start_shows_why(cx: &mut TestAppContext) {
+    let test = PairingTest::new(cx);
+    let failure = BridgeError::internal("The status cannot be followed");
+    test.calls.refuse_next_follow(failure.clone());
+    test.open(cx);
+    test.wait(cx);
+    test.model.read_with(cx, |model, cx| assert_eq!(model.read_error(cx), Some(&failure)));
+    // The page behind the sheet shows no failure of the pairing.
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
+    test.close(cx);
+    test.wait(cx);
+    test.check("Show why the pairing's status cannot be read");
 }
 
 #[gpui::test]

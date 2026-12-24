@@ -27,6 +27,8 @@ pub struct FakeMemberSettings {
     admin_changes: Mutex<ReadFixtures<BridgeAdminChangePlace, BridgeAdminChanges>>,
     member_details: Mutex<ReadFixtures<String, Option<BridgeLibraryMember>>>,
     pairing: Arc<FakeAddDevice>,
+    /// The error with which the next read of an invite is refused.
+    invite_refusal: Mutex<Option<BridgeError>>,
     pub replies: Mutex<FakeMemberReplies>,
 }
 
@@ -211,6 +213,7 @@ impl FakeMemberSettings {
             }),
             admin_changes: Mutex::new(ReadFixtures::new(reads.admin_changes)),
             member_details: Mutex::new(ReadFixtures::new(reads.member)),
+            invite_refusal: Mutex::default(),
             replies: Mutex::default(),
         }
     }
@@ -227,6 +230,11 @@ impl FakeMemberSettings {
 
     pub fn subscribe_members(&self) -> Arc<PulledValues<BridgeMembership>> {
         self.people.lock().unwrap().memberships.subscribe(&self.line, "subscribe_members")
+    }
+
+    /// Refuse the next read of an invite with `error` at once, after its call is recorded.
+    pub fn refuse_next_invite(&self, error: BridgeError) {
+        self.invite_refusal.lock().unwrap().replace(error);
     }
 
     pub fn publish_invites(&self, entries: Vec<BridgeInviteEntry>) {
@@ -579,12 +587,16 @@ impl MembershipReads for FakeMemberSettings {
     }
 
     fn invite(&self, id: String) -> Result<Arc<PulledValues<Option<BridgeInvite>>>, BridgeError> {
-        Ok(self.invitations.lock().unwrap().invite.subscribe(
+        let read = self.invitations.lock().unwrap().invite.subscribe(
             &self.line,
             "subscribe_invite",
             id,
             None,
-        ))
+        );
+        match self.invite_refusal.lock().unwrap().take() {
+            Some(error) => Err(error),
+            None => Ok(read),
+        }
     }
 
     fn waiting_join_request(

@@ -344,6 +344,20 @@ fn an_invite_sheet_reads_its_invite(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_retry_that_cannot_start_an_invites_read_shows_why(cx: &mut TestAppContext) {
+    let test = StoreTest::shown(cx);
+    test.members.publish_invites(vec![open("11")]);
+    test.update(cx, |store, cx| store.show_invite("11".into(), cx));
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
+    let failure = BridgeError::internal("The invite cannot be read");
+
+    test.members.refuse_next_invite(failure.clone());
+    test.update(cx, |store, cx| store.retry(cx));
+
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure)));
+}
+
+#[gpui::test]
 fn an_invite_sheet_holds_frequent_sync_until_it_drops_the_hold(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     let hold = test.store.read_with(cx, |store, _| store.hold_invite_screen_sync());

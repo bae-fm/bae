@@ -84,6 +84,30 @@ async fn a_failed_read_of_the_pairing_takes_the_adding_steps_place(_cx: &mut Tes
 }
 
 #[gpui::test]
+async fn a_failed_read_of_the_pairing_takes_the_codes_place(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+    let instruction = "Scan or enter the code on the new device.".to_string();
+    let texts = page.texts();
+    assert!(texts.contains(&instruction), "{texts:?}");
+    let pairing = page.open.handle.settings().personal.pairing.clone();
+
+    pairing.fail_status(BridgeError::internal("The status could not be read"));
+    page.settle();
+
+    let texts = page.texts();
+    assert!(!texts.contains(&instruction), "{texts:?}");
+    // The sheet says why, and the page behind it shows no failure of its own.
+    let failures = texts.iter().filter(|text| *text == "Something went wrong.").count();
+    assert_eq!(failures, 1, "{texts:?}");
+    page.read_aloud();
+    assert_eq!(page.window.focused_aria()["label"], "Done");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
 async fn a_decline_closes_the_sheet(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
 
@@ -128,6 +152,23 @@ async fn done_ends_the_pairing_once(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("done_ends_the_pairing_once")
         .allow_draws(4, "the press, the release, the closed sheet and the ended pairing");
     page.interaction(budget, |window| window.click("add-device-done"));
+
+    assert_eq!(page.calls("end_add_device"), ["1"]);
+    let texts = page.texts();
+    assert!(!texts.contains(&"Add a device".to_string()), "{texts:?}");
+    page.close_window();
+    page.finish();
+}
+
+#[gpui::test]
+async fn escape_ends_the_pairing(_cx: &mut TestAppContext) {
+    let mut page = Page::open().await;
+    page.window.click("devices-add");
+    page.settle();
+
+    let budget = WorkBudget::discrete("escape_ends_the_pairing")
+        .allow_draws(3, "the key, the closed sheet and the ended pairing");
+    page.interaction(budget, |window| window.shortcut("escape"));
 
     assert_eq!(page.calls("end_add_device"), ["1"]);
     let texts = page.texts();

@@ -15,11 +15,18 @@ pub struct FakeAddDevice {
     line: OwedAnswers,
     adding: BridgeAddDevice,
     statuses: Mutex<Option<Arc<PullQueue<BridgeAddDeviceStatus>>>>,
+    /// The error with which the next follow of a pairing's status is refused.
+    follow_refusal: Mutex<Option<BridgeError>>,
 }
 
 impl FakeAddDevice {
     pub fn new(line: OwedAnswers, adding: BridgeAddDevice) -> Self {
-        Self { line, adding, statuses: Mutex::default() }
+        Self { line, adding, statuses: Mutex::default(), follow_refusal: Mutex::default() }
+    }
+
+    /// Refuse the next follow with `error` at once, after its call is recorded.
+    pub fn refuse_next_follow(&self, error: BridgeError) {
+        self.follow_refusal.lock().unwrap().replace(error);
     }
 
     pub fn deliver(&self, status: BridgeAddDeviceStatus) {
@@ -42,6 +49,9 @@ impl FakeAddDevice {
         id: String,
     ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
         let source = PullQueue::with_arguments(&self.line, "follow_add_device", &id);
+        if let Some(error) = self.follow_refusal.lock().unwrap().take() {
+            return Err(error);
+        }
         source.owe(Ok(BridgeAddDeviceStatus::Waiting { request: None }));
         *self.statuses.lock().unwrap() = Some(source.clone());
         Ok(PulledValues::map(source, std::convert::identity))
