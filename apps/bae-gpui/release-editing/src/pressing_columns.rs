@@ -27,8 +27,6 @@ pub(crate) const COLUMN_GAP: Pixels = ThemeSpace::EDGE;
 /// The widths of a table's columns. Each is as wide as its widest cell among the rows the
 /// table shows, and the details take the width the others leave.
 pub struct PressingColumns {
-    /// The window's scale, whose device pixels the widths are rounded up to.
-    pub(crate) scale: f32,
     pub(crate) year: Pixels,
     /// The widest label with the space after it.
     label: Pixels,
@@ -77,7 +75,6 @@ impl PressingColumns {
             line_width(text.clone(), font, style.size, window)
         };
         let mut columns = Self {
-            scale: window.scale_factor(),
             year: YEAR_LEAST,
             label: Pixels::ZERO,
             catalog: Pixels::ZERO,

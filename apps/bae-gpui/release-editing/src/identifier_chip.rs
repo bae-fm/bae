@@ -16,7 +16,8 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shot_text,
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiPopover, PopoverPlacement, PopoverRequest, StatusGlyph, WindowAction,
+    AnchorBounds, GpuiPopover, KeptMeasure, PopoverPlacement, PopoverRequest, StatusGlyph,
+    WindowAction,
 };
 use gpui::{
     div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, AvailableSpace, BoxShadow,
@@ -327,7 +328,7 @@ pub struct GpuiIdentifierChipView {
     /// Held while the chip holds several values.
     values: Option<ValuesHandles>,
     /// The room the chip takes, until what it shows changes.
-    size: Option<Size<Pixels>>,
+    size: KeptMeasure<Size<Pixels>>,
     _words: Subscription,
 }
 
@@ -340,7 +341,7 @@ impl GpuiIdentifierChipView {
     ) -> Self {
         // The words set the chip's width.
         let words = cx.observe(&band_window.strings, |view, _, cx| {
-            view.size = None;
+            view.size.clear();
             cx.notify();
         });
         let mut view = Self {
@@ -350,7 +351,7 @@ impl GpuiIdentifierChipView {
             toggle: cx.focus_handle(),
             retry: cx.focus_handle(),
             values: None,
-            size: None,
+            size: KeptMeasure::default(),
             _words: words,
         };
         view.follow_values(cx);
@@ -367,7 +368,7 @@ impl GpuiIdentifierChipView {
             return;
         }
         self.chip = chip;
-        self.size = None;
+        self.size.clear();
         self.follow_values(cx);
         cx.notify();
     }
@@ -378,14 +379,12 @@ impl GpuiIdentifierChipView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Size<Pixels> {
-        match self.size {
-            Some(size) => size,
-            None => {
-                let size = laid_out_size(self.content(cx), window, cx);
-                self.size = Some(size);
-                size
-            }
+        if let Some(size) = self.size.get(window) {
+            return size;
         }
+        let size = laid_out_size(self.content(cx), window, cx);
+        self.size.keep(size, window);
+        size
     }
 
     /// Keep the +N button's handles and its popover's list in step with the chip's values.

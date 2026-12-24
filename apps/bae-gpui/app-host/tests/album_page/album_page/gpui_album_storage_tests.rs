@@ -5,7 +5,7 @@ use std::any::type_name;
 use bae_gpui_album_page::{GpuiReleaseFileTable, GpuiStorageBand};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeReleaseFileColumn, BridgeReleaseStorageAction,
-    BridgeReleaseStorageState,
+    BridgeReleaseStorageBand, BridgeReleaseStorageState,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_storage_cells::GpuiStorageChip;
@@ -17,7 +17,7 @@ use crate::storage_fixtures::first_files_request;
 
 const SORT: &str = "subscribe_release_files.set_request";
 
-fn resting() -> bae_gpui_bae_kit::BridgeReleaseStorageBand {
+fn resting() -> BridgeReleaseStorageBand {
     band(BridgeReleaseStorageState::OnOneDevice, &[BridgeReleaseStorageAction::Upload])
 }
 
@@ -30,6 +30,25 @@ async fn the_sheet_follows_its_bands_read(_cx: &mut TestAppContext) {
     assert!(words.iter().any(|word| word == "Uploading"), "{words:?}");
     assert!(!sheet.shows("storage-move-to-cloud"));
     assert!(!sheet.shows("storage-export"));
+    sheet.finish();
+}
+
+#[gpui::test]
+async fn a_new_window_scale_measures_the_band_again(_cx: &mut TestAppContext) {
+    let mut sheet = Sheet::open(uploading()).await;
+    sheet.actions.stage.input.scale(1.25);
+    sheet.actions.stage.app.settle().unwrap();
+    let files = |sheet: &mut Sheet| {
+        let heading = sheet.actions.stage.input.visual.debug_bounds("release-files-name");
+        heading.expect("the files' table is drawn").origin.y
+    };
+    let scaled = files(&mut sheet);
+
+    // The actions hide while the upload runs, so this answer's band is as tall, measured again.
+    let storage_actions = vec![BridgeReleaseStorageAction::Upload];
+    sheet.answer_band(Some(BridgeReleaseStorageBand { storage_actions, ..uploading() }));
+
+    assert_eq!(scaled, files(&mut sheet));
     sheet.finish();
 }
 

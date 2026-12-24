@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, GpuiNotice, NoticeHeading, NoticeLook, Presentations, WindowAction,
+    GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_storage_cells::{
     transfer_chip_box, GpuiStorageChip, StorageChipParts, StorageChipRelease,
@@ -64,7 +64,7 @@ pub struct GpuiStorageBand {
     actions: StorageBandActions,
     focus: BandFocus,
     /// The band's laid out height, until its storage, its words or its look change.
-    height: Option<Pixels>,
+    height: KeptMeasure<Pixels>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -97,7 +97,7 @@ impl GpuiStorageBand {
             presentations,
             actions,
             focus,
-            height: None,
+            height: KeptMeasure::default(),
             _subscriptions: [language, appearance],
         };
         band.follow_transfer(cx);
@@ -112,7 +112,7 @@ impl GpuiStorageBand {
     }
 
     fn lay_out_again(&mut self, cx: &mut Context<Self>) {
-        self.height = None;
+        self.height.clear();
         cx.notify();
     }
 
@@ -124,7 +124,7 @@ impl GpuiStorageBand {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Pixels {
-        if let Some(height) = self.height {
+        if let Some(height) = self.height.get(window) {
             return height;
         }
         let strings = self.chips.strings.read(cx);
@@ -134,7 +134,7 @@ impl GpuiStorageBand {
         let room =
             Size { width: AvailableSpace::Definite(width), height: AvailableSpace::MaxContent };
         let height = element.layout_as_root(room, window, cx).height;
-        self.height = Some(height);
+        self.height.keep(height, window);
         height
     }
 

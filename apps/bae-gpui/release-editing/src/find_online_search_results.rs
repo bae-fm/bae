@@ -12,7 +12,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter, WindowAction,
+    shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter, KeptMeasure,
+    WindowAction,
 };
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
@@ -78,7 +79,7 @@ pub(crate) struct FindOnlineSearchResults<H: ImageCore> {
     lines: Vec<Line>,
     keys: Vec<SharedString>,
     /// Measured from the groups at the first draw that shows them.
-    columns: Option<Rc<PressingColumns>>,
+    columns: KeptMeasure<Rc<PressingColumns>>,
     retry_focus: Vec<(BridgeLookupCatalog, FocusHandle)>,
     list: ListState,
 }
@@ -106,7 +107,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
             importing: false,
             lines: Vec::new(),
             keys: Vec::new(),
-            columns: None,
+            columns: KeptMeasure::default(),
             retry_focus: Vec::new(),
             list: ListState::new(0, ListAlignment::Top, OVERDRAW),
         };
@@ -116,7 +117,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
 
     /// Draw what the search has answered.
     pub(crate) fn show(&mut self, search: ShownSearch, cx: &mut Context<Self>) {
-        self.columns = None;
+        self.columns.clear();
         self.search = search;
         self.follow_lines(cx);
         cx.notify();
@@ -138,7 +139,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
     }
 
     fn measure_again(&mut self, cx: &mut Context<Self>) {
-        self.columns = None;
+        self.columns.clear();
         self.list.remeasure();
         cx.notify();
     }
@@ -176,7 +177,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
 
     fn line(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme.read(cx).theme();
-        let columns = self.columns.clone().expect("the columns are measured before the lines");
+        let columns = self.columns.get(window).expect("the columns are measured before the lines");
         let line = self.lines[index];
         let mut space = ThemeSpace::LINE;
         let content = match line {
@@ -262,8 +263,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
 impl<H: ImageCore> Render for FindOnlineSearchResults<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let scale = window.scale_factor();
-        if self.columns.as_ref().is_none_or(|columns| columns.scale != scale) {
+        if self.columns.get(window).is_none() {
             let strings = self.strings.read(cx);
             let pressings = self
                 .search
@@ -271,7 +271,8 @@ impl<H: ImageCore> Render for FindOnlineSearchResults<H> {
                 .iter()
                 .flat_map(|group| GpuiReleaseGroup::shown(group, false))
                 .flat_map(|(_, rows)| rows);
-            self.columns = Some(Rc::new(PressingColumns::measure(&[], pressings, strings, window)));
+            let columns = PressingColumns::measure(&[], pressings, strings, window);
+            self.columns.keep(Rc::new(columns), window);
         }
         let lines = list(
             self.list.clone(),

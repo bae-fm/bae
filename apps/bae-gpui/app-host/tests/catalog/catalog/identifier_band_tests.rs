@@ -7,6 +7,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeBarcodeStep, BridgeCatalogCandidate, BridgeCatalogStep, BridgeChipLook, BridgeChipState,
     BridgeChipTrailing, BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifyRun, BridgeIsrcStep,
@@ -37,6 +38,7 @@ type Edits = Rc<RefCell<Vec<BridgeLookupChoiceEdit>>>;
 
 struct BandFixture {
     band: Entity<GpuiIdentifierBand>,
+    strings: Entity<Strings>,
     stack: Entity<Presentations>,
     /// The window's root focus, which the stack finds its popovers' controls under.
     root: FocusHandle,
@@ -81,9 +83,9 @@ async fn open_in(
             edit: Rc::new(move |edit, _, _| sent.borrow_mut().push(edit)),
             retry_failed: Rc::new(move |_, _| asked.set(asked.get() + 1)),
         };
-        let parts = IdentifierBandWindow { theme, strings, stack: stack.clone() };
+        let parts = IdentifierBandWindow { theme, strings: strings.clone(), stack: stack.clone() };
         let band = cx.new(|cx| GpuiIdentifierBand::new(run, actions, parts, window, cx));
-        BandFixture { band, stack, root }
+        BandFixture { band, strings, stack, root }
     })
     .await;
     (window, edits, retries)
@@ -309,6 +311,33 @@ async fn an_answer_for_one_chip_renders_that_chip_and_no_other(_cx: &mut TestApp
     let mut expected = before;
     expected.retain(|(words, _)| words != "Searching…");
     assert_eq!(window.input.painted_texts(), expected);
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_new_window_scale_measures_the_chips_again(_cx: &mut TestAppContext) {
+    // "Reading artwork…" stands after the title search on its line, so either kind of chip moves
+    // it when its width changes.
+    let run = BridgeIdentifyRun {
+        search: BridgeSearchStep::Searched {
+            album: "Low Tide".into(),
+            artist: "J".into(),
+            chip: chip(BridgeChipLook::Found, BridgeChipTrailing::Nothing),
+        },
+        reading_artwork: true,
+        ..bare_run()
+    };
+    let (mut window, _, _) = open(run).await;
+    window.input.scale(1.25);
+    window.app.settle().unwrap();
+    let scaled = window.input.painted_elements();
+
+    // New words measure each chip again.
+    window.update("Read the words again", |fixture, _, cx| {
+        fixture.strings.update(cx, |_, cx| cx.notify());
+    });
+
+    assert_eq!(scaled, window.input.painted_elements());
     window.finish();
 }
 

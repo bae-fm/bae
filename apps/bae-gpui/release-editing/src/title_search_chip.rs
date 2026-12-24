@@ -7,7 +7,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeLookupChoiceEdit,
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
+use bae_gpui_bae_kit_views::{
+    shot_elements::shot_text, view_work_counter::ViewWorkCounter, KeptMeasure,
+};
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -47,7 +49,7 @@ pub struct TitleSearchChip {
     strings: Entity<Strings>,
     retry: FocusHandle,
     /// The room the chip takes, until what it shows changes.
-    size: Option<Size<Pixels>>,
+    size: KeptMeasure<Size<Pixels>>,
     _edits: [Subscription; 2],
     _words: Subscription,
 }
@@ -84,7 +86,7 @@ impl TitleSearchChip {
             cx.subscribe_in(field, window, |chip, _, event, window, cx| match event {
                 // The field is as wide as its words.
                 EditorEvent::Edited { .. } => {
-                    chip.size = None;
+                    chip.size.clear();
                     cx.notify();
                 }
                 // Enter leaves the field, which commits.
@@ -95,7 +97,7 @@ impl TitleSearchChip {
         });
         // The words set the chip's width.
         let words = cx.observe(&strings, |chip, _, cx| {
-            chip.size = None;
+            chip.size.clear();
             cx.notify();
         });
         let mut chip = Self {
@@ -107,7 +109,7 @@ impl TitleSearchChip {
             theme,
             strings,
             retry: cx.focus_handle(),
-            size: None,
+            size: KeptMeasure::default(),
             _edits: edits,
             _words: words,
         };
@@ -129,7 +131,7 @@ impl TitleSearchChip {
             self.album.update(cx, |field, cx| field.set_text(words, window, cx));
         }
         self.search = search;
-        self.size = None;
+        self.size.clear();
         self.follow_typing(window, cx);
         cx.notify();
     }
@@ -167,15 +169,13 @@ impl TitleSearchChip {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Size<Pixels> {
-        match self.size {
-            Some(size) => size,
-            None => {
-                // The fields lie over hidden copies of their words, which alone set the size.
-                let size = laid_out_size(self.content(false, cx), window, cx);
-                self.size = Some(size);
-                size
-            }
+        if let Some(size) = self.size.get(window) {
+            return size;
         }
+        // The fields lie over hidden copies of their words, which alone set the size.
+        let size = laid_out_size(self.content(false, cx), window, cx);
+        self.size.keep(size, window);
+        size
     }
 
     /// The chip, with its fields where `fields` says so.
