@@ -3,7 +3,7 @@
 use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, StatusTone},
+    bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
     strings::Strings,
     text,
@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, ButtonAction, ButtonKind, EntitySheet, FailureNotice,
-    GpuiButton, GpuiNotice, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, WindowAction,
+    control::Control, ButtonAction, ButtonKind, EntitySheet, FailureNotice, GpuiButton, NoticeLook,
+    WindowAction,
 };
 use bae_gpui_components::{
     FieldNote, GpuiSheet, GpuiSheetFooter, GpuiTextField, SheetHeading, SheetLayout,
@@ -284,38 +284,21 @@ where
         theme: GpuiTheme,
         cx: &App,
     ) -> AnyElement {
-        let presentations = self.parts.presentations.downgrade();
-        let Some((title, advice)) = words else {
-            return FailureNotice {
-                id: self.kind.failed_id,
-                title: None,
-                error,
-                look: NoticeLook::Quiet(Default::default()),
-                retry: None,
-                details_focus: self.details.clone(),
-            }
-            .element(presentations, &self.parts.strings, theme, cx);
-        };
-        let heading = NoticeHeading::Titled {
-            title: title.clone(),
-            advice: Some(advice),
-            listed: Vec::new(),
-        };
-        let mut notice = GpuiNotice::new(
-            self.kind.failed_id,
-            heading,
-            StatusTone::Danger,
-            NoticeLook::Quiet(Default::default()),
-        );
-        notice.details =
-            error_details_opener(error, title, None, presentations, &self.parts.strings).map(
-                |open| NoticeDetails {
-                    opening: NoticeOpening::Button,
-                    focus: self.details.clone(),
-                    tab_stop: true,
-                    open,
-                },
-            );
-        notice.element(theme, self.parts.strings.read(cx), cx)
+        let (title, advice) = words.unzip();
+        FailureNotice {
+            id: self.kind.failed_id,
+            title,
+            error,
+            look: NoticeLook::Quiet(Default::default()),
+            retry: None,
+            details_focus: self.details.clone(),
+        }
+        .element_advised(
+            advice,
+            self.parts.presentations.downgrade(),
+            &self.parts.strings,
+            theme,
+            cx,
+        )
     }
 }
