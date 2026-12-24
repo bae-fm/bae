@@ -156,6 +156,22 @@ pub fn signed_out_s3() -> FakeBridgeHost {
     stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
+/// A library whose sync stopped at `status`, which `fix` corrects.
+fn stopped(status: BridgeSyncStatusWord, fix: BridgeSyncFix) -> FakeBridgeHost {
+    let shown = BridgeSyncShown { fix: Some(fix), ..sync_shown(status, BridgeSyncTone::Warning) };
+    stored(Some(s3_location()), Some(s3_key()), shown)
+}
+
+/// A library in which another copy of bae replaced this computer.
+pub fn replaced() -> FakeBridgeHost {
+    stopped(BridgeSyncStatusWord::DeviceNeedsReset, BridgeSyncFix::ResetDevice)
+}
+
+/// A library whose new restore code another device made.
+pub fn new_restore_code() -> FakeBridgeHost {
+    stopped(BridgeSyncStatusWord::NewRestoreCode, BridgeSyncFix::EnterRestoreCode)
+}
+
 /// A library that could not reach its storage, which the person can try again.
 pub fn offline() -> FakeBridgeHost {
     let shown = BridgeSyncShown {

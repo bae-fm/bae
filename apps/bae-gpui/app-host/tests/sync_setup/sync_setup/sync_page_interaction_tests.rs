@@ -1,10 +1,11 @@
 //! The Sync page that *Sync* opens in the Settings window's Library pane.
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::BridgeAccessKeyOutcome;
-use bae_gpui_fake_core::{FakeBridgeHost, RecordedCall};
+use bae_gpui_bae_kit_services::BootstrapOutcome;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_fixtures::settings::sync_page as fixture;
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::TestAppContext;
@@ -76,6 +77,16 @@ impl Page {
         calls
     }
 
+    fn click_main(&mut self, id: &'static str) {
+        self.app.window.click(id);
+        self.app.settle().expect("the click settles");
+    }
+
+    /// Whether the main window paints `words`.
+    fn main_says(&mut self, words: &str) -> bool {
+        self.app.window.painted_words().iter().any(|painted| painted == words)
+    }
+
     fn says(&mut self, words: &str) -> bool {
         self.window.painted_words().iter().any(|painted| painted == words)
     }
@@ -100,6 +111,16 @@ impl Page {
             })
         });
         controls.collect()
+    }
+
+    /// The name of each button of the window, in order. The window's accessibility tree is
+    /// active.
+    fn page_buttons(&mut self) -> Vec<String> {
+        let tree = self.window.read_in_order();
+        let buttons = tree.iter().filter(|node| {
+            matches!(node["aria"]["role"].as_str(), Some("Button" | "DefaultButton"))
+        });
+        buttons.map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned()).collect()
     }
 
     fn finish(mut self) {
@@ -143,6 +164,14 @@ async fn sync_opens_the_page(_cx: &mut TestAppContext) {
     assert!(page.says("Show"), "the code is shown in part");
     assert!(!page.says(RESTORE_CODE));
     page.finish();
+
+    let mut page = Page::open(fixture::s3()).await;
+    page.window.activate_accessibility();
+    let caption = ["Minimize", "Maximize", "Close"];
+    let controls = ["Back to Library", "Replace key…", "Show", "Print…", "Copy"];
+    assert_eq!(page.page_buttons(), [&caption[..], &controls[..]].concat());
+    assert_eq!(page.window.focused_aria()["label"], "Back to Library");
+    page.finish();
 }
 
 #[gpui::test]
@@ -176,6 +205,44 @@ async fn library_goes_back(_cx: &mut TestAppContext) {
 
     assert_eq!(calls, []);
     assert!(page.says("Library folder"));
+    page.finish();
+}
+
+#[gpui::test]
+async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::replaced()).await;
+    page.click("sync-fix");
+    assert!(page.main_says("Another copy of bae replaced this computer in the library."));
+    let library = page.app.host.prepared(Arc::new(FakeLibrary::new("library-1")));
+    let library = Arc::new(library);
+    page.app.host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
+    page.click_main("reset-from-cloud");
+    let before = page.app.host.line.calls().len();
+
+    page.click_main("alert-answer-0");
+
+    let calls = page.app.host.line.calls().split_off(before);
+    let order: Vec<_> = calls
+        .iter()
+        .map(|call| call.name.as_str())
+        .filter(|name| ["close_library", "confirm_reset"].contains(name))
+        .collect();
+    assert_eq!(order, ["close_library", "confirm_reset"]);
+    page.finish();
+}
+
+#[gpui::test]
+async fn back_from_the_restore_screen_opens_the_library_again(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::new_restore_code()).await;
+    page.click("sync-fix");
+    assert!(page.main_says("Restore this library"));
+    let before = page.app.host.line.calls().len();
+
+    page.click_main("welcome-code-cancel");
+
+    let calls = page.app.host.line.calls().split_off(before);
+    assert!(calls.iter().any(|call| call.name == "open_library"), "{calls:?}");
+    assert!(!page.main_says("Restore this library"));
     page.finish();
 }
 
