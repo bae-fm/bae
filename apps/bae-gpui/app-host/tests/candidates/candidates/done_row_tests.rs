@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeImportedRelease, BridgeInternalFailure, BridgeTriagePlacement, BridgeTriageStateLine,
+    BridgeImportedRelease, BridgeInternalFailure, BridgeTriagePlacement, BridgeTriageRow,
+    BridgeTriageStateLine,
 };
 use bae_gpui_import_window::{imported_release, reading_album, ImportCandidateTableLayout};
 use bae_gpui_release_editing::ImportReleaseSummary;
@@ -10,21 +11,28 @@ use super::import_rows::{
 };
 use crate::test_strings::english;
 
-#[test]
-fn a_done_row_draws_its_found_row() {
+fn draws_its_found_row(done: BridgeTriageRow) {
     let strings = english();
-    for done in [done_imported_row(), done_from_tags_row()] {
-        let mut found = done.clone();
-        found.placement = BridgeTriagePlacement::Pending;
-        found.import_status = None;
-        let drawn =
-            |row| reading_album(row).map(|album| ImportReleaseSummary::from_album(album, &strings));
-        let (drawn_done, drawn_found) = (drawn(&done.reading), drawn(&found.reading));
-        assert_eq!(
-            drawn_done.as_ref().map(|summary| (&summary.title, &summary.artist)),
-            drawn_found.as_ref().map(|summary| (&summary.title, &summary.artist)),
-        );
-    }
+    let mut found = done.clone();
+    found.placement = BridgeTriagePlacement::Pending;
+    found.import_status = None;
+    let drawn =
+        |row| reading_album(row).map(|album| ImportReleaseSummary::from_album(album, &strings));
+    let (drawn_done, drawn_found) = (drawn(&done.reading), drawn(&found.reading));
+    assert_eq!(
+        drawn_done.as_ref().map(|summary| (&summary.title, &summary.artist)),
+        drawn_found.as_ref().map(|summary| (&summary.title, &summary.artist)),
+    );
+}
+
+#[test]
+fn a_done_row_from_a_catalog_draws_its_found_row() {
+    draws_its_found_row(done_imported_row());
+}
+
+#[test]
+fn a_done_row_from_tags_draws_its_found_row() {
+    draws_its_found_row(done_from_tags_row());
 }
 
 #[test]
@@ -43,15 +51,21 @@ fn failure(detail: &str) -> BridgeTriageStateLine {
     BridgeTriageStateLine::Error { failure: BridgeInternalFailure { detail: detail.into() } }
 }
 
-#[gpui::test]
-fn rows_with_status_reserve_room(_cx: &mut TestAppContext) {
-    for state in [BridgeTriageStateLine::QueuedToUpload, failure("Failed to store a lookup result")]
-    {
-        let mut row = done_imported_row();
-        let without = ImportCandidateTableLayout::height_for_row(&row);
-        row.live = live(line(state));
-        assert!(ImportCandidateTableLayout::height_for_row(&row) > without);
-    }
+fn reserves_room_for(state: BridgeTriageStateLine) {
+    let mut row = done_imported_row();
+    let without = ImportCandidateTableLayout::height_for_row(&row);
+    row.live = live(line(state));
+    assert!(ImportCandidateTableLayout::height_for_row(&row) > without);
+}
+
+#[test]
+fn a_row_queued_to_upload_reserves_room() {
+    reserves_room_for(BridgeTriageStateLine::QueuedToUpload);
+}
+
+#[test]
+fn a_row_with_a_failure_reserves_room() {
+    reserves_room_for(failure("Failed to store a lookup result"));
 }
 
 /// The chain is for the folder's pane, which shows it with Retry; the row says only that bae

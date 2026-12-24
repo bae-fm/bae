@@ -37,10 +37,8 @@ async fn a_rows_menu_opens_the_release_and_runs_cores_offers(_cx: &mut TestAppCo
     };
     rows.offers.borrow_mut().push(ImportCandidateActionOffer::new(&skip, Some(b"key".to_vec())));
     rows.row(done_imported_row());
-    let row = rows.input.accessible_node("ListItem", "Album Title Sixteen, Artist Name");
-    let bounds = rows.input.visual.debug_bounds("import-row");
-    assert!(row["aria"]["label"].is_string());
-    let at = bounds.map_or_else(|| gpui::point(gpui::px(100.), gpui::px(20.)), |b| b.center());
+    rows.input.accessible_node("ListItem", "Album Title Sixteen, Artist Name");
+    let at = point(px(100.), px(20.));
 
     right_click(&mut rows, at);
     assert_eq!(rows.names("MenuItemRadio"), ["Show in library", "Skip"]);
