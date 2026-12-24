@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Fails when a release bridge exports what its kind or edition leaves out.
+"""Fails when a release bridge exports what its kind or edition leaves out,
+or when the dev bridge lacks a name that the release check looks for.
 
 A release build has no dev reset, no test keyring and no test hooks, and the baeium edition
 has neither OAuth nor CloudKit. Each name below is a bridge function that a
 feature adds, as its Swift binding names it. The dev bindings must export every
-name, so a rename fails here instead of leaving the test checking nothing.
+name, so a rename fails instead of leaving the release check testing nothing.
 
-Usage: release_exports_test.py --dev FILE... --bae FILE... --baeium FILE...
-Each list is the Swift bindings of one configuration.
+Usage: release_exports_test.py --dev FILE...
+       release_exports_test.py --bae FILE... --baeium FILE...
+The first form checks the dev bridge and the second the release editions. Each
+list is the Swift bindings of one configuration.
 """
 
 import argparse
@@ -63,17 +66,16 @@ def exports(bindings, name):
     return re.search(r"\bfunc\s+%s\(" % re.escape(name), bindings) is not None
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    for configuration in ("dev", "bae", "baeium"):
-        parser.add_argument("--" + configuration, nargs="+", required=True)
-    args = parser.parse_args()
-    dev, bae, baeium = read(args.dev), read(args.bae), read(args.baeium)
+def dev_failures(dev):
+    return [
+        f"the dev bindings no longer export {name}: update this list"
+        for name in DEV_ONLY + CLOUD
+        if not exports(dev, name)
+    ]
 
+
+def release_failures(bae, baeium):
     failures = []
-    for name in DEV_ONLY + CLOUD:
-        if not exports(dev, name):
-            failures.append(f"the dev bindings no longer export {name}: update this list")
     for name in DEV_ONLY:
         for edition, bindings in (("bae", bae), ("baeium", baeium)):
             if exports(bindings, name):
@@ -83,6 +85,22 @@ def main():
             failures.append(f"the bae release lacks {name}")
         if exports(baeium, name):
             failures.append(f"the baeium release exports {name}, which its edition leaves out")
+    return failures
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for configuration in ("dev", "bae", "baeium"):
+        parser.add_argument("--" + configuration, nargs="+")
+    args = parser.parse_args()
+
+    given = (args.dev is not None, args.bae is not None, args.baeium is not None)
+    if given == (True, False, False):
+        failures = dev_failures(read(args.dev))
+    elif given == (False, True, True):
+        failures = release_failures(read(args.bae), read(args.baeium))
+    else:
+        parser.error("give --dev, or both --bae and --baeium")
     if failures:
         sys.exit("\n".join(failures))
 

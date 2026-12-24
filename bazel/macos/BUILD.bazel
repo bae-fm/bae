@@ -97,14 +97,33 @@ py_binary(
     for edition in ["bae", "baeium"]
 ]
 
+# The dev bridge exports each name that release_exports_test looks for, so a
+# branch that renames one fails its own checks.
 mac_sh_test(
-    name = "release_exports_test",
+    name = "dev_exports_test",
     srcs = ["//scripts:run-check.sh"],
     args = [
         "python3",
         "$(rootpath release_exports_test.py)",
         "--dev",
         "$(locations //bazel/bridge:swift_bindings)",
+    ],
+    data = [
+        "release_exports_test.py",
+        "//bazel/bridge:swift_bindings",
+    ],
+    tags = ["check"],
+)
+
+# Each release edition compiles the bridge with its own features. The `compiles`
+# tag leaves those compiles out of a branch's checks, and CI on main runs the
+# test.
+mac_sh_test(
+    name = "release_exports_test",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "python3",
+        "$(rootpath release_exports_test.py)",
         "--bae",
         "$(locations :bae_bindings)",
         "--baeium",
@@ -114,9 +133,8 @@ mac_sh_test(
         "release_exports_test.py",
         ":bae_bindings",
         ":baeium_bindings",
-        "//bazel/bridge:swift_bindings",
     ],
-    tags = ["check"],
+    tags = ["check", "compiles"],
 )
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
