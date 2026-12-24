@@ -1,14 +1,12 @@
 //! The main window's parts over the open library's stores.
 
-use std::{
-    rc::Rc,
-    sync::Arc,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_page::{AlbumPageParts, AlbumStorageServices, EditRelease, RefreshCovers};
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeConfig, BridgeError, BugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, line_clock::line_millis, BridgeConfig, BridgeError, BugReporter,
+};
 use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls};
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_components::OpenRecord;
@@ -296,7 +294,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         let playback = handle.playback();
         let now: bae_gpui_bae_kit::line_clock::LineNow = {
             let now = host.now.clone();
-            Rc::new(move || unix_millis(now()))
+            Rc::new(move || line_millis(now()))
         };
         let playback_bar = {
             let cast_store = self.shared.cast_store().clone();
@@ -495,12 +493,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         );
         cx.new(|cx| GpuiMainWindow::new(views, layout, window, cx))
     }
-}
-
-/// `time` in milliseconds since the Unix epoch, as a playback line counts.
-fn unix_millis(time: SystemTime) -> i64 {
-    let since = time.duration_since(UNIX_EPOCH).expect("the computer's clock is past 1970");
-    i64::try_from(since.as_millis()).expect("the computer's clock fits in milliseconds")
 }
 
 /// Opens the page at `url`, and shows a failure in `window`.

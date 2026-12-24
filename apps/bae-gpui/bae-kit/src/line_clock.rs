@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use bae_bridge_playback::bridge_next_clock_change;
 pub use bae_bridge_playback::BridgeClockFaces;
@@ -10,7 +10,13 @@ use crate::playback_line::PlaybackLine;
 pub type LineNow = std::rc::Rc<dyn Fn() -> i64>;
 
 pub fn line_now_ms() -> i64 {
-    jiff::Timestamp::now().as_millisecond()
+    line_millis(SystemTime::now())
+}
+
+/// `time` in milliseconds since the Unix epoch, as a playback line counts.
+pub fn line_millis(time: SystemTime) -> i64 {
+    let time = jiff::Timestamp::try_from(time).expect("the computer's clock is in jiff's years");
+    time.as_millisecond()
 }
 
 /// A label's pending wake. A new line or a closed label cancels the old wake.
@@ -39,5 +45,17 @@ impl LineTicker {
             timer.await;
             drop(owner.update(cx, tick));
         }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::UNIX_EPOCH;
+
+    use super::*;
+
+    #[test]
+    fn a_clock_set_before_1970_counts_below_zero() {
+        assert_eq!(line_millis(UNIX_EPOCH - Duration::from_millis(1500)), -1500);
     }
 }
