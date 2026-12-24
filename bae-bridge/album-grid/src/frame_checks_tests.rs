@@ -101,11 +101,16 @@ fn closing(height: f64) -> BridgeAlbumGridFrame {
 }
 
 #[test]
-fn the_closing_detail_shrinks_frame_by_frame() {
+fn the_closing_detail_shrinks_on_the_way() {
     let frames = [closing(160.), closing(120.), closing(80.), closing(40.), frame(&[])];
     assert_eq!(detail_shrinks(&frames, 200.), [""; 0]);
-    let in_two_steps = [closing(120.), closing(40.), closing(40.), closing(40.), frame(&[])];
-    assert_eq!(detail_shrinks(&in_two_steps, 200.).len(), 1);
+    // A screen that drew few frames shows fewer of the spring's heights.
+    let in_two_steps = [closing(120.), closing(40.), closing(40.), frame(&[])];
+    assert_eq!(detail_shrinks(&in_two_steps, 200.), [""; 0]);
+    let in_one_step = [closing(120.), closing(120.), frame(&[])];
+    assert_eq!(detail_shrinks(&in_one_step, 200.).len(), 1);
+    let grows = [closing(120.), closing(160.), closing(40.), frame(&[])];
+    assert_eq!(detail_shrinks(&grows, 200.).len(), 1);
 }
 
 #[test]

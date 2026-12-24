@@ -135,17 +135,19 @@ pub fn detail_moves_its_height(frames: &[BridgeAlbumGridFrame], full: f64) -> Ve
     }
 }
 
-/// The closing detail shrinks from `full` on the spring: four frames in a row
-/// or more each show it shorter than the frame before.
+/// The closing detail shrinks from `full` on the spring: it shows at more than
+/// one height on the way (`detail_moves_its_height`), and no frame shows it
+/// taller than the frame before. How many frames show it in between depends on
+/// when the display draws.
 #[uniffi::export(name = "bridge_album_grid_detail_shrinks")]
 pub fn detail_shrinks(frames: &[BridgeAlbumGridFrame], full: f64) -> Vec<String> {
+    let mut problems = detail_moves_its_height(frames, full);
     let closing = frames.iter().filter_map(|frame| Some(frame.closing?.height));
     let heights: Vec<_> = std::iter::once(full).chain(closing).collect();
-    if heights.windows(5).any(|run| run.windows(2).all(|pair| pair[1] < pair[0])) {
-        Vec::new()
-    } else {
-        vec![format!("the detail of height {full} does not shrink frame by frame: {heights:?}")]
+    if heights.windows(2).any(|pair| pair[1] > pair[0] + 0.5) {
+        problems.push(format!("the detail of height {full} grows as it closes: {heights:?}"));
     }
+    problems
 }
 
 /// The row of cards under a detail follows its foot: no gap opens between them
