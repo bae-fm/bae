@@ -27,11 +27,11 @@ struct MacReleaseFields: View, @MainActor Equatable {
 
     @State
     private var labelFields = PressingListRows<
-        BridgeLabelRow, LabelFields
+        BridgeLabelRow, LabelFields, BridgeRawLabelEdit
     >()
     @State
     private var barcodeFields = PressingListRows<
-        BridgeBarcodeRow, CommittedFieldWrites
+        BridgeBarcodeRow, CommittedFieldWrites, String
     >()
 
     /// The writes of one label row's two fields.

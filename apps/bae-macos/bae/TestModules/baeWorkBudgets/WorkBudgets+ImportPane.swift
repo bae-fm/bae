@@ -55,6 +55,11 @@ enum ImportPaneInteraction: Hashable {
     case removeDuringRefusedRemoval
     /// Remove on both label rows, then Import, before core's answers.
     case importDuringRemovals
+    /// Add label twice, before core's answers.
+    case addLabelTwice
+    /// Add label twice before core's answers, while another write to the
+    /// draft removes a label.
+    case addLabelsOverAnotherRemoval
 }
 
 extension WorkBudgets {
@@ -84,6 +89,7 @@ extension WorkBudgets {
         typeDuringRefusedRemovalExceptions,
         removeDuringRefusedRemovalExceptions,
         importDuringRemovalsExceptions,
+        addLabelsOverAnotherRemovalExceptions,
     ]
 }
 
@@ -387,6 +393,28 @@ extension WorkBudgets {
                     "SplitPart": [.body: 2],
                 ]
             ),
+        ]
+    )
+
+    static let addLabelsOverAnotherRemovalExceptions = exceptions(
+        of: .importPane(.addLabelsOverAnotherRemoval),
+        [
+            (
+                "The pane is drawn once as the other write's removal arrives and once as the first added row is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 18],
+                    "MacIconButton": [.body: 6],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 14],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
         ]
     )
 }

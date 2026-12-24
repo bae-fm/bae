@@ -149,14 +149,8 @@ extension ImportPaneLookupTests {
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             try await Self.dismissAlert(in: run)
-            // Another device removes the second label.
-            let fake = run.app.handle.fakeImport
-            var candidate = try #require(
-                fake.candidates.candidates.value[ImportPaneFixture.key]
-            )
-            candidate.summary?.metadataDraft.pressing.labels =
-                BridgeLabelRow.rows([labels[0]])
-            fake.candidates.deliver(candidate, for: ImportPaneFixture.key)
+            // Another write to the draft removes the second label.
+            try Self.deliverLabels([labels[0]], in: run)
             try await run.settled("the second label to leave") {
                 try !Self.field("Catalog number", shows: "CAT-2", in: run)
             }
@@ -286,6 +280,107 @@ extension ImportPaneLookupTests {
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    @Test("A second Add label before core answers adds a second row")
+    func aSecondAddKeepsTheFirstAddedRow() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
+        ]
+        try await Self.openWithKeyFocus(labels) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let over = try await run.overBudget(
+                .importPane(.addLabelTwice),
+                settling: "the second row to be asked for",
+                until: { run.calls("import.setCandidateLabels").count == 2 }
+            ) {
+                try await Self.addTwice(in: run)
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                )
+            }
+            #expect(
+                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+            )
+            try await run.settled()
+            let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
+            #expect(
+                run.calls("import.setCandidateLabels").last?
+                    .hasSuffix("\([labels[0], blank, blank])") == true
+            )
+            #expect(try Self.labelFieldCount(in: run) == 3)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A waiting list keeps each label when another write removes one")
+    func aWaitingListKeepsEachLabelAfterAnotherRemoval() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+            BridgeRawLabelEdit(name: "Label Three", catalogNumber: "CAT-3"),
+        ]
+        try await Self.openWithKeyFocus(labels) { run in
+            run.app.line.hold(call: "import.setCandidateLabels")
+            let over = try await run.overBudget(
+                .importPane(.addLabelsOverAnotherRemoval),
+                settling: "the second row to be asked for",
+                until: { run.calls("import.setCandidateLabels").count == 2 }
+            ) {
+                try await Self.addTwice(in: run)
+                // Another write to the draft removes the second label.
+                try Self.deliverLabels([labels[0], labels[2]], in: run)
+                try await run.settled("the second label to leave") {
+                    try !Self.field("Catalog number", shows: "CAT-2", in: run)
+                }
+                #expect(
+                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                )
+            }
+            #expect(
+                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+            )
+            try await run.settled()
+            let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
+            #expect(
+                run.calls("import.setCandidateLabels").last?
+                    .hasSuffix("\(labels + [blank, blank])") == true
+            )
+            #expect(try Self.field("Catalog number", shows: "CAT-3", in: run))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Adds a label, then another while core has yet to answer the first.
+    private static func addTwice(in run: HarnessWindow) async throws {
+        try HostedInput.click(try run.control("Add label"), in: run.window)
+        try await run.settled("the first row to be asked for") {
+            run.calls("import.setCandidateLabels").count == 1
+        }
+        try HostedInput.click(try run.control("Add label"), in: run.window)
+        try await run.settled()
+    }
+
+    /// How many label name fields the pane shows.
+    private static func labelFieldCount(in run: HarnessWindow) throws -> Int {
+        try run.elements(of: .textField)
+            .filter { run.names($0).contains("Label") }
+            .count
+    }
+
+    /// Hands the pane a draft whose labels are `labels`, as a write the pane
+    /// did not make would.
+    private static func deliverLabels(
+        _ labels: [BridgeRawLabelEdit],
+        in run: HarnessWindow
+    ) throws {
+        let fake = run.app.handle.fakeImport
+        var candidate = try #require(
+            fake.candidates.candidates.value[ImportPaneFixture.key]
+        )
+        candidate.summary?.metadataDraft.pressing.labels =
+            BridgeLabelRow.rows(labels)
+        fake.candidates.deliver(candidate, for: ImportPaneFixture.key)
     }
 
     /// Opens the pane on a draft with `labels` in a window with the key focus,

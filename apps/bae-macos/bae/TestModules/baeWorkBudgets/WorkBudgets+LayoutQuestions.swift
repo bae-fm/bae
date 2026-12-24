@@ -565,6 +565,8 @@ extension WorkBudgets {
         .importPane(.typeDuringRefusedRemoval): 43,
         .importPane(.removeDuringRefusedRemoval): 0,
         .importPane(.importDuringRemovals): 98,
+        .importPane(.addLabelTwice): 149,
+        .importPane(.addLabelsOverAnotherRemoval): 367,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,
         .importList(.showIdentifiedFound): 178,
