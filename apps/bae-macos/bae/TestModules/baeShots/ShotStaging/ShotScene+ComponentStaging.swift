@@ -167,8 +167,7 @@ extension ShotScene {
                     image: .libraryImage(cover(image)),
                     label: name,
                     countLine: nil,
-                    selection: .releaseImage(fileId: name),
-                    isCover: false,
+                    choice: .offered(selection: .releaseImage(fileId: name)),
                     sourceLabel: "Your files"
                 )
             }
@@ -367,8 +366,8 @@ extension ShotScene {
                 ),
             label: name,
             countLine: countLine,
-            selection: isCover ? nil : .releaseImage(fileId: name),
-            isCover: isCover,
+            choice: isCover
+                ? .cover : .offered(selection: .releaseImage(fileId: name)),
             sourceLabel: "Your files"
         )
     }

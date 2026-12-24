@@ -197,13 +197,8 @@ fn catalogs(gallery: &BridgeReleaseGallery) -> Vec<(String, bool, u32, Vec<Strin
 /// The names of the pictures that are the saved cover.
 fn covers(gallery: &BridgeReleaseGallery) -> Vec<String> {
     let all = gallery.groups.iter().flat_map(|group| &group.pictures);
-    names(&all.filter(|picture| picture.is_cover).cloned().collect::<Vec<_>>())
-}
-
-/// The pictures that saving can't pick as the cover.
-fn unselectable(gallery: &BridgeReleaseGallery) -> Vec<String> {
-    let all = gallery.groups.iter().flat_map(|group| &group.pictures);
-    names(&all.filter(|picture| picture.selection.is_none()).cloned().collect::<Vec<_>>())
+    let cover = all.filter(|picture| picture.choice == BridgeCoverChoice::Cover);
+    names(&cover.cloned().collect::<Vec<_>>())
 }
 
 /// The release has a saved cover, image files of four kinds (two images, and
@@ -313,7 +308,6 @@ async fn a_cover_made_from_an_image_file_is_that_file() {
 
     assert_eq!(cover_entry(&gallery), vec![], "no second entry for the picture");
     assert_eq!(covers(&gallery), ["Back 2.png"]);
-    assert_eq!(unselectable(&gallery), ["Back 2.png"]);
 }
 
 /// A cover made from an embedded picture is that picture's entry.
@@ -327,7 +321,6 @@ async fn a_cover_made_from_an_embedded_picture_is_that_picture() {
 
     assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["back-hash"]);
-    assert_eq!(unselectable(&gallery), ["back-hash"]);
 }
 
 /// A cover kept from a catalog image the last fetch stored is that catalog's
@@ -341,7 +334,6 @@ async fn a_cover_kept_from_an_offered_catalog_image_is_that_entry() {
 
     assert_eq!(cover_entry(&gallery), vec![]);
     assert_eq!(covers(&gallery), ["https://discogs.example/2"]);
-    assert_eq!(unselectable(&gallery), ["https://discogs.example/2"]);
 
     cover_from_catalog_image(&db, Catalog::MusicBrainz, "https://discogs.example/2").await;
     let other = read(&db).await;
@@ -569,8 +561,8 @@ async fn a_device_that_downloads_no_catalog_pictures_has_none() {
 
 /// Each picture is keyed, sourced and selected by what it is: a file by its
 /// id from the release's own copy, an embedded picture by its hash, a catalog's
-/// picture by its address from the catalog, and the saved cover by neither a
-/// selection nor a file.
+/// picture by its address from the catalog, and the saved cover by no file,
+/// with nothing to select.
 #[tokio::test(flavor = "multi_thread")]
 async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
     let (db, _temp, _files) = seeded().await;
@@ -583,7 +575,7 @@ async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         &saved.image,
         BridgeCoverImageSource::ReleaseImage { source: BridgeGallerySource::Cover { .. }, .. }
     ));
-    assert_eq!(saved.selection, None);
+    assert_eq!(saved.choice, BridgeCoverChoice::Cover);
     let file = &files(&gallery)[0];
     let id = bae_util::test_ids::test_uuid("Back 2.png");
     assert_eq!(file.key, BridgeCoverKey::File { file_id: id.clone() });
@@ -594,11 +586,13 @@ async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
             source: BridgeGallerySource::ReleaseFile { file_id: id.clone() },
         }
     );
-    assert_eq!(file.selection, Some(BridgeCoverSelection::ReleaseImage { file_id: id }));
+    let selection = BridgeCoverSelection::ReleaseImage { file_id: id };
+    assert_eq!(file.choice, BridgeCoverChoice::Offered { selection });
     let embedded = &embedded_pictures(&gallery)[0];
     let hash = "front-hash".to_string();
     assert_eq!(embedded.key, BridgeCoverKey::Embedded { hash: hash.clone() });
-    assert_eq!(embedded.selection, Some(BridgeCoverSelection::EmbeddedCover { hash }));
+    let selection = BridgeCoverSelection::EmbeddedCover { hash };
+    assert_eq!(embedded.choice, BridgeCoverChoice::Offered { selection });
     let remote = &gallery
         .groups
         .iter()
@@ -610,5 +604,8 @@ async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         &remote.name,
         BridgePictureName::Catalog { label: BridgeCoverLabel::Lead { .. } }
     ));
-    assert!(matches!(&remote.selection, Some(BridgeCoverSelection::RemoteCover { .. })));
+    assert!(matches!(
+        &remote.choice,
+        BridgeCoverChoice::Offered { selection: BridgeCoverSelection::RemoteCover { .. } }
+    ));
 }

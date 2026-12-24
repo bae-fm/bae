@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeCoverImageType, BridgeCoverKey, BridgeError, Bridge
 use bae_gpui_work_budgets::{cover_browse, cover_press, cover_retry, cover_step};
 use gpui::{point, px, Modifiers, TestAppContext};
 
-use super::cover_sheet::{discogs, file, gallery, request, CoverSheet, Sample};
+use super::cover_sheet::{discogs, file, gallery, request, selects, CoverSheet, Sample};
 
 fn offline() -> BridgeError {
     BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")
@@ -21,7 +21,7 @@ fn keys_reach_the_sheet(sheet: &mut CoverSheet, next: &Sample, arriving: usize) 
     let window = &mut sheet.window;
     sheet.app.counted(cover_press("return_reaches_the_sheet"), |_| window.shortcut("enter"));
     assert_eq!(sheet.saved.borrow().len(), saved + 1, "Return saves");
-    assert_eq!(sheet.saved.borrow().last(), next.picture.selection.as_ref());
+    assert_eq!(sheet.saved.borrow().last(), Some(&selects(next)));
     sheet.answer_save(Err(offline()));
 
     let window = &mut sheet.window;

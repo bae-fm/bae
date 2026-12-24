@@ -113,10 +113,14 @@ struct CoverGalleryFixture: View {
             image: .remote(image),
             label: name,
             countLine: nil,
-            selection: isCover
-                ? nil
-                : PreviewData.catalogCoverSelection(image, source: .discogs),
-            isCover: isCover,
+            choice: isCover
+                ? .cover
+                : .offered(
+                    selection: PreviewData.catalogCoverSelection(
+                        image,
+                        source: .discogs
+                    )
+                ),
             sourceLabel: "Discogs"
         )
     }

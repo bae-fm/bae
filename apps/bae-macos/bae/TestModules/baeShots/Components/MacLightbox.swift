@@ -103,8 +103,7 @@ extension ShotScene {
             image: .libraryImage(cover(art ?? pendingPrefix + id)),
             label: name,
             countLine: nil,
-            selection: .releaseImage(fileId: id),
-            isCover: false,
+            choice: .offered(selection: .releaseImage(fileId: id)),
             sourceLabel: source
         )
     }

@@ -3,12 +3,12 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType,
-    BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError, BridgeErrorCategory,
-    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource, BridgeLookupFailure,
-    BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
-    BridgeReleasePictureGroup, BridgeReleaseShown, BridgeRemoteCoverSelection,
-    BridgeRemoteImageSet,
+    theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverChoice, BridgeCoverImageSource,
+    BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError,
+    BridgeErrorCategory, BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
+    BridgeLookupFailure, BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
+    BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
 use bae_gpui_bae_kit_services::ImportAnswer;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -136,16 +136,11 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
 fn pictures(
     sample: Sample,
 ) -> Vec<(BridgeGalleryGroupKind, Vec<(BridgeReleasePicture, &'static str)>)> {
-    let picture = |key, image, name, selection| BridgeReleasePicture {
-        key,
-        image,
-        name,
-        selection,
-        is_cover: false,
-    };
+    let picture = |key, image, name, choice| BridgeReleasePicture { key, image, name, choice };
     let mut groups = Vec::new();
     if sample.cover == Cover::Orphan {
-        let saved = picture(BridgeCoverKey::Saved, saved_picture(), BridgePictureName::Cover, None);
+        let name = BridgePictureName::Cover;
+        let saved = picture(BridgeCoverKey::Saved, saved_picture(), name, BridgeCoverChoice::Cover);
         groups.push((BridgeGalleryGroupKind::Cover, vec![(saved, ALBUM)]));
     }
     let files = [
@@ -158,7 +153,8 @@ fn pictures(
         let selection = BridgeCoverSelection::ReleaseImage { file_id: file.into() };
         let name = BridgePictureName::File { name: file.into() };
         let key = BridgeCoverKey::File { file_id: file.into() };
-        (picture(key, release_file(file), name, Some(selection)), art)
+        let choice = BridgeCoverChoice::Offered { selection };
+        (picture(key, release_file(file), name, choice), art)
     });
     groups.push((BridgeGalleryGroupKind::ReleaseFiles, files.into()));
     if sample.embedded {
@@ -175,7 +171,8 @@ fn pictures(
             let name = BridgePictureName::Embedded { picture_type, file_count };
             let selection = BridgeCoverSelection::EmbeddedCover { hash: hash.clone() };
             let key = BridgeCoverKey::Embedded { hash };
-            (picture(key, image, name, Some(selection)), art)
+            let choice = BridgeCoverChoice::Offered { selection };
+            (picture(key, image, name, choice), art)
         });
         groups.push((BridgeGalleryGroupKind::Embedded, embedded.into()));
     }
@@ -209,7 +206,8 @@ fn pictures(
                 let key = BridgeCoverKey::Remote { url };
                 let image = BridgeCoverImageSource::Remote { image };
                 let name = BridgePictureName::Catalog { label };
-                (picture(key, image, name, Some(selection)), art)
+                let choice = BridgeCoverChoice::Offered { selection };
+                (picture(key, image, name, choice), art)
             });
             let kind = BridgeGalleryGroupKind::Catalog { source_name: source.into() };
             groups.push((kind, pictures.collect()));
@@ -231,10 +229,9 @@ fn gallery(sample: Sample) -> (BridgeReleaseGallery, Vec<(BridgeCoverImageSource
     let mut art = Vec::new();
     for (_, pictures) in &mut groups {
         for (picture, name) in pictures {
-            picture.is_cover = picture.key == cover;
             // The board draws the album's own artwork for the saved cover.
-            if picture.is_cover {
-                picture.selection = None;
+            if picture.key == cover {
+                picture.choice = BridgeCoverChoice::Cover;
                 *name = ALBUM;
             }
             art.push((picture.image.clone(), *name));

@@ -14,17 +14,25 @@ public struct GalleryPicture: LightboxImage, Sendable {
     /// The line under the name of an embedded picture: how many audio files
     /// hold it. Other pictures have none.
     public let countLine: String?
+    /// Whether this picture is the saved cover of the release or folder, or
+    /// is offered as it.
+    public let choice: BridgeCoverChoice
+    /// Whether this picture is the saved cover of the release or folder.
+    public var isCover: Bool { choice == .cover }
     /// What saving the picture as the cover selects; none for the picture the
     /// saved cover is.
-    public let selection: BridgeCoverSelection?
-    /// Whether this picture is the saved cover of the release or folder.
-    public let isCover: Bool
+    public var selection: BridgeCoverSelection? {
+        switch choice {
+        case .cover: nil
+        case .offered(let selection): selection
+        }
+    }
     /// The name of the group the picture is in, which the preview says it
     /// comes from.
     public let sourceLabel: String
 
     public static func == (lhs: GalleryPicture, rhs: GalleryPicture) -> Bool {
-        lhs.id == rhs.id && lhs.isCover == rhs.isCover
+        lhs.id == rhs.id && lhs.choice == rhs.choice
             && lhs.label == rhs.label && lhs.sourceLabel == rhs.sourceLabel
     }
 }
@@ -169,8 +177,7 @@ extension GalleryContent {
             image: ImageContent(bridge: picture.image),
             label: label,
             countLine: countLine,
-            selection: picture.selection,
-            isCover: picture.isCover,
+            choice: picture.choice,
             sourceLabel: source
         )
     }
@@ -226,8 +233,7 @@ extension GalleryContent {
             image: ImageContent(bridge: cover.image),
             label: label,
             countLine: countLine,
-            selection: cover.selection,
-            isCover: cover.isCover,
+            choice: cover.choice,
             sourceLabel: source
         )
     }

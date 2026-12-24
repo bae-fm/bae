@@ -153,8 +153,7 @@ extension ShotScene {
                 )
             ),
             name: .cover,
-            selection: nil,
-            isCover: true
+            choice: .cover
         )
     }
 
@@ -173,8 +172,7 @@ extension ShotScene {
                         pictureType: type,
                         fileCount: UInt32(fileCount)
                     ),
-                    selection: .embeddedCover(hash: name),
-                    isCover: false
+                    choice: .offered(selection: .embeddedCover(hash: name))
                 )
             }
     }
@@ -190,10 +188,14 @@ extension ShotScene {
             key: .remote(url: url),
             image: .remote(image: image),
             name: .catalog(label: .gallery(types: [type], comment: "")),
-            selection: cover == .remote(url: url)
-                ? nil
-                : PreviewData.catalogCoverSelection(image, source: source),
-            isCover: cover == .remote(url: url)
+            choice: cover == .remote(url: url)
+                ? .cover
+                : .offered(
+                    selection: PreviewData.catalogCoverSelection(
+                        image,
+                        source: source
+                    )
+                )
         )
     }
 }

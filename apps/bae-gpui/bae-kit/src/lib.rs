@@ -209,12 +209,12 @@ pub use bae_bridge_shared::{
     BridgeSourceAudioLayout, BridgeSourceAudioSummary,
 };
 pub use bae_bridge_shared::{
-    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverImageType,
-    BridgeCoverKey, BridgeCoverSelection, BridgeCredited, BridgeGalleryGroupKind,
-    BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
-    BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace, BridgeTrackPersonAssignments,
-    BridgeTrackTableSide,
+    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverChoice,
+    BridgeCoverImageType, BridgeCoverKey, BridgeCoverSelection, BridgeCredited,
+    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow,
+    BridgeMappingImage, BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers,
+    BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace,
+    BridgeTrackPersonAssignments, BridgeTrackTableSide,
 };
 pub use bae_bridge_shared::{
     BridgeArtistCredit, BridgeOtherName, BridgePeopleStanding, BridgePersonAssignment,

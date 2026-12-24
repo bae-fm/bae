@@ -22,9 +22,11 @@ import uniffi.bae_bridge_albums.BridgeReleaseGallery
 import uniffi.bae_bridge_albums.BridgeReleasePicture
 import uniffi.bae_bridge_albums.BridgeReleasePictureGroup
 import uniffi.bae_bridge_albums.BridgeReleaseShown
+import uniffi.bae_bridge_shared.BridgeCoverChoice
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeCoverSelection
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
@@ -73,8 +75,12 @@ internal fun boardGallery(
             key = key,
             image = BridgeCoverImageSource.ReleaseImage(GALLERY_RELEASE, BridgeGallerySource.ReleaseFile(fileId)),
             name = label,
-            selection = null,
-            isCover = fileId == coverName,
+            choice =
+                if (fileId == coverName) {
+                    BridgeCoverChoice.Cover
+                } else {
+                    BridgeCoverChoice.Offered(BridgeCoverSelection.ReleaseImage(fileId))
+                },
         )
     }
 
@@ -102,7 +108,7 @@ internal fun boardGallery(
         drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), pictures)
     }
     val flat = drawn.flatMap { group -> group.pictures.map { group.kind to it } }
-    val coverKey = flat.first { it.second.isCover }.second.key
+    val coverKey = flat.first { it.second.choice == BridgeCoverChoice.Cover }.second.key
     val at =
         flat.indexOfFirst { (_, picture) ->
             (picture.image as BridgeCoverImageSource.ReleaseImage).source ==

@@ -94,8 +94,7 @@ struct CoverPickerTests {
                     source: .releaseFile(fileId: $0.id)
                 ),
                 name: .file(name: $0.originalFilename),
-                selection: .releaseImage(fileId: $0.id),
-                isCover: false
+                choice: .offered(selection: .releaseImage(fileId: $0.id))
             )
         }
         return BridgeReleaseGallery(

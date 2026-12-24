@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeCoverKey, BridgeCoverSelection, ImageTurn,
+    BridgeCoverChoice, BridgeCoverKey, BridgeCoverSelection, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
@@ -221,7 +221,10 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         if self.picker.read(cx).is_saving() {
             return None;
         }
-        self.content(cx)?.shown.as_ref()?.picture.selection.clone()
+        match &self.content(cx)?.shown.as_ref()?.picture.choice {
+            BridgeCoverChoice::Cover => None,
+            BridgeCoverChoice::Offered { selection } => Some(selection.clone()),
+        }
     }
 
     fn use_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -521,7 +524,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         GpuiCoverTile {
             name: picture.label.into(),
             count_line: picture.count_line.map(Into::into),
-            cover: picture.is_cover,
+            cover: picture.choice == BridgeCoverChoice::Cover,
             selected,
             width,
             open: Self::lightbox_opener(cx),

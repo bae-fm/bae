@@ -482,9 +482,11 @@ enum EditorMedia {
                         source: image.source
                     ),
                     name: .file(name: image.name),
-                    selection: image.key == front.key
-                        ? nil : .releaseImage(fileId: image.fileId),
-                    isCover: image.key == front.key
+                    choice: image.key == front.key
+                        ? .cover
+                        : .offered(
+                            selection: .releaseImage(fileId: image.fileId)
+                        )
                 )
             }
         return BridgeReleaseGallery(

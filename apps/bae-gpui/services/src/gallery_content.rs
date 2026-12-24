@@ -1,8 +1,8 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, Title},
     strings::Strings,
-    text, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverImageType, BridgeCoverItemLabel,
-    BridgeCoverKey, BridgeCoverSelection, BridgeGalleryCover, BridgeGalleryGroupKind,
+    text, BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverImageType,
+    BridgeCoverItemLabel, BridgeCoverKey, BridgeGalleryCover, BridgeGalleryGroupKind,
     BridgeGalleryNeighbours, BridgePictureName, BridgeReleaseGallery, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
@@ -21,10 +21,9 @@ pub struct GalleryPicture {
     pub label: String,
     /// The line under the name of an embedded picture: how many audio files hold it.
     pub count_line: Option<String>,
-    /// What saving the picture as the cover selects; none for the picture the saved cover is.
-    pub selection: Option<BridgeCoverSelection>,
-    /// Whether this picture is the saved cover of the release or folder.
-    pub is_cover: bool,
+    /// Whether this picture is the saved cover of the release or folder, or what saving it as
+    /// the cover selects.
+    pub choice: BridgeCoverChoice,
     /// The name of the group the picture is in, which the preview says it comes from.
     pub source_label: String,
 }
@@ -33,7 +32,7 @@ impl PartialEq for GalleryPicture {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
             && self.image == other.image
-            && self.is_cover == other.is_cover
+            && self.choice == other.choice
             && self.label == other.label
             && self.source_label == other.source_label
     }
@@ -237,8 +236,7 @@ fn release_picture(
         image: picture.image.into(),
         label,
         count_line,
-        selection: picture.selection,
-        is_cover: picture.is_cover,
+        choice: picture.choice,
         source_label: source.to_owned(),
     }
 }
@@ -259,8 +257,7 @@ fn candidate_picture(cover: BridgeGalleryCover, source: &str, strings: &Strings)
         image: cover.image.into(),
         label,
         count_line,
-        selection: cover.selection,
-        is_cover: cover.is_cover,
+        choice: cover.choice,
         source_label: source.to_owned(),
     }
 }

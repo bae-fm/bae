@@ -86,7 +86,7 @@ enum BoardGallery {
         let total = drawn.reduce(0) { $0 + $1.pictures.count }
         return BridgeReleaseGallery(
             groups: drawn,
-            cover: drawn.flatMap(\.pictures).first(where: \.isCover)?.key,
+            cover: drawn.flatMap(\.pictures).first { $0.choice == .cover }?.key,
             showsStrip: total > 1,
             shown: nil
         )
@@ -110,16 +110,16 @@ enum BoardGallery {
                 key: .file(fileId: id),
                 image: image(.releaseFile(fileId: id)),
                 name: .file(name: name),
-                selection: nil,
-                isCover: isCover
+                choice: isCover
+                    ? .cover : .offered(selection: .releaseImage(fileId: id))
             )
         case embedded:
             return BridgeReleasePicture(
                 key: .embedded(hash: id),
                 image: image(.embeddedPicture(pictureId: id)),
                 name: .embedded(pictureType: type(of: name), fileCount: 8),
-                selection: nil,
-                isCover: isCover
+                choice: isCover
+                    ? .cover : .offered(selection: .embeddedCover(hash: id))
             )
         default:
             fatalError(

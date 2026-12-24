@@ -285,8 +285,7 @@ extension ImportPaneLookupTests {
                 key: .file(fileId: stem),
                 image: image,
                 label: .file(name: name),
-                selection: selection,
-                isCover: false
+                choice: .offered(selection: selection)
             ),
             selection: selection
         )
@@ -303,8 +302,9 @@ extension ImportPaneLookupTests {
         let covers = [front, back]
             .map { cover in
                 var picture = cover.picture
-                picture.isCover = cover.picture.image == saved
-                if picture.isCover { picture.selection = nil }
+                picture.choice =
+                    cover.picture.image == saved
+                    ? .cover : .offered(selection: cover.selection)
                 return FolderCover(
                     name: cover.name,
                     picture: picture,

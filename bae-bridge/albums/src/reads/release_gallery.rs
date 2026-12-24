@@ -15,8 +15,8 @@ use bae_bridge_shared::{
     BridgeCatalog, BridgeCoverLabel, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
 use bae_bridge_shared::{
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverSelection,
-    BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
+    BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
+    BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::CoverImageType;
@@ -100,8 +100,7 @@ coven::read!(
         FROM offers
         UNION ALL
         SELECT grouped_cover.catalog, -1,
-               json_object('kind', 'saved', 'version', grouped_cover.version,
-                           'is_cover', json('true'))
+               json_object('kind', 'saved', 'version', grouped_cover.version)
         FROM grouped_cover),
     groups(catalog, listed, first) AS (
         SELECT offers.source, 1, MIN(offers.position) FROM offers GROUP BY offers.source
@@ -124,8 +123,7 @@ coven::read!(
                      MIN(grouping.first) AS first
               FROM groups AS grouping GROUP BY grouping.catalog) AS shown),
     cover_item AS (
-        SELECT json_object('kind', 'saved', 'version', made.version, 'is_cover', json('true'))
-               AS item
+        SELECT json_object('kind', 'saved', 'version', made.version) AS item
         FROM made
         WHERE made.source_file IS NULL AND made.embedded_picture IS NULL
           AND NOT EXISTS (SELECT 1 FROM offers WHERE offers.is_cover)
@@ -187,9 +185,9 @@ coven::read!(
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum PictureJson {
+    /// The release's saved cover, listed apart from the sources' pictures.
     Saved {
         version: String,
-        is_cover: bool,
     },
     File {
         file_id: String,
@@ -228,22 +226,20 @@ impl PictureJson {
             release_id: release_id.to_string(),
             source: BridgeGallerySource::from_core(source),
         };
-        let (key, image, name, selection, is_cover) = match self {
-            Self::Saved { version, is_cover } => (
+        let (key, image, name, choice) = match self {
+            Self::Saved { version } => (
                 BridgeCoverKey::Saved,
                 release_image(bae_records::GallerySource::Cover(bae_records::cover_ref_at(
                     release_id, version,
                 ))),
                 BridgePictureName::Cover,
-                None,
-                is_cover,
+                BridgeCoverChoice::Cover,
             ),
             Self::File { file_id, name, is_cover } => (
                 BridgeCoverKey::File { file_id: file_id.clone() },
                 release_image(bae_records::GallerySource::ReleaseFile { file_id: file_id.clone() }),
                 BridgePictureName::File { name },
-                Some(BridgeCoverSelection::ReleaseImage { file_id }),
-                is_cover,
+                BridgeCoverChoice::of(is_cover, BridgeCoverSelection::ReleaseImage { file_id }),
             ),
             Self::Embedded { picture_id, hash, picture_type, file_count, is_cover } => {
                 let picture_type = CoverImageType::from_key(&picture_type).ok_or_else(|| {
@@ -256,8 +252,7 @@ impl PictureJson {
                         picture_type: BridgeCoverImageType::from_core(picture_type),
                         file_count,
                     },
-                    Some(BridgeCoverSelection::EmbeddedCover { hash }),
-                    is_cover,
+                    BridgeCoverChoice::of(is_cover, BridgeCoverSelection::EmbeddedCover { hash }),
                 )
             }
             #[cfg(desktop)]
@@ -267,17 +262,18 @@ impl PictureJson {
                     image: BridgeRemoteImageSet::from_core(cover.image.clone()),
                 },
                 BridgePictureName::Catalog { label: BridgeCoverLabel::from_core(cover.label) },
-                Some(BridgeCoverSelection::RemoteCover {
-                    selection: BridgeRemoteCoverSelection {
-                        image: BridgeRemoteImageSet::from_core(cover.image),
-                        source: BridgeCatalog::from_core(cover.source),
+                BridgeCoverChoice::of(
+                    is_cover,
+                    BridgeCoverSelection::RemoteCover {
+                        selection: BridgeRemoteCoverSelection {
+                            image: BridgeRemoteImageSet::from_core(cover.image),
+                            source: BridgeCatalog::from_core(cover.source),
+                        },
                     },
-                }),
-                is_cover,
+                ),
             ),
         };
-        let selection = selection.filter(|_| !is_cover);
-        Ok(BridgeReleasePicture { key, image, name, selection, is_cover })
+        Ok(BridgeReleasePicture { key, image, name, choice })
     }
 }
 
@@ -363,8 +359,10 @@ fn gallery_of(
         .iter()
         .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
         .collect();
-    let cover =
-        listed.iter().find(|(_, picture)| picture.is_cover).map(|(_, picture)| picture.key.clone());
+    let cover = listed
+        .iter()
+        .find(|(_, picture)| picture.choice == BridgeCoverChoice::Cover)
+        .map(|(_, picture)| picture.key.clone());
     let shown =
         GalleryShown::of(&listed, total, |picture| picture.key.clone(), focus, cover.as_ref()).map(
             |shown| BridgeReleaseShown {

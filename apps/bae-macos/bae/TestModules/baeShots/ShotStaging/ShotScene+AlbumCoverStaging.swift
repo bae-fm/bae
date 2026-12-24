@@ -81,10 +81,14 @@ extension ShotScene {
                     comment: ""
                 )
             ),
-            selection: savedCover == .remote(url: image.url)
-                ? nil
-                : PreviewData.catalogCoverSelection(image, source: .discogs),
-            isCover: savedCover == .remote(url: image.url)
+            choice: savedCover == .remote(url: image.url)
+                ? .cover
+                : .offered(
+                    selection: PreviewData.catalogCoverSelection(
+                        image,
+                        source: .discogs
+                    )
+                )
         )
     }
 
@@ -102,8 +106,8 @@ extension ShotScene {
                 source: .releaseFile(fileId: name)
             ),
             name: .file(name: name),
-            selection: isCover ? nil : .releaseImage(fileId: name),
-            isCover: isCover
+            choice: isCover
+                ? .cover : .offered(selection: .releaseImage(fileId: name))
         )
     }
 }

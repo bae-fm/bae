@@ -12,8 +12,10 @@ import uniffi.bae_bridge_albums.BridgeReleasePicture
 import uniffi.bae_bridge_albums.BridgeReleasePictureGroup
 import uniffi.bae_bridge_albums.BridgeReleaseShown
 import uniffi.bae_bridge_albums.ReleaseGallerySubscription
+import uniffi.bae_bridge_shared.BridgeCoverChoice
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeCoverKey
+import uniffi.bae_bridge_shared.BridgeCoverSelection
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
 import uniffi.bae_bridge_shared.BridgeGalleryNeighbours
 import uniffi.bae_bridge_shared.BridgeGallerySource
@@ -40,8 +42,12 @@ internal object ReleaseGalleryPictures {
                     key = key(name),
                     image = BridgeCoverImageSource.ReleaseImage(releaseId, BridgeGallerySource.ReleaseFile(name)),
                     name = BridgePictureName.File(name),
-                    selection = null,
-                    isCover = place == 0,
+                    choice =
+                        if (place == 0) {
+                            BridgeCoverChoice.Cover
+                        } else {
+                            BridgeCoverChoice.Offered(BridgeCoverSelection.ReleaseImage(name))
+                        },
                 )
             }
         val at = pictures.indexOfFirst { it.key == focus }.coerceAtLeast(0)

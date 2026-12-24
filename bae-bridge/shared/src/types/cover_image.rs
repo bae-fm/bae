@@ -49,6 +49,26 @@ pub enum BridgeCoverSelection {
     EmbeddedCover { hash: String },
 }
 
+/// What one picture of a picker is to its cover.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCoverChoice {
+    /// The picture is the cover.
+    Cover,
+    /// Saving `selection` makes the picture the cover.
+    Offered { selection: BridgeCoverSelection },
+}
+
+impl BridgeCoverChoice {
+    /// The choice of a picture that `selection` would make the cover.
+    pub fn of(is_cover: bool, selection: BridgeCoverSelection) -> Self {
+        if is_cover {
+            Self::Cover
+        } else {
+            Self::Offered { selection }
+        }
+    }
+}
+
 /// What names one cover of a picker: the saved cover, a catalog's image by
 /// its address, an image file by its id, or an embedded picture by its hash.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]

@@ -123,8 +123,7 @@ enum WindowAlbum {
             key: .saved,
             image: .library(image: cover),
             name: .cover,
-            selection: nil,
-            isCover: true
+            choice: .cover
         )
         return BridgeReleaseGallery(
             groups: [

@@ -9,15 +9,13 @@ enum AlbumGalleryFixture {
         key: .file(fileId: "sleeve"),
         image: .releaseImage(releaseId: releaseId, source: .releaseFile(fileId: "sleeve")),
         name: .file(name: "Sleeve scan"),
-        selection: nil,
-        isCover: true
+        choice: .cover
     )
     private static let insert = BridgeReleasePicture(
         key: .file(fileId: "insert"),
         image: .releaseImage(releaseId: releaseId, source: .releaseFile(fileId: "insert")),
         name: .file(name: "Insert scan"),
-        selection: nil,
-        isCover: false
+        choice: .offered(selection: .releaseImage(fileId: "insert"))
     )
 
     static func answer(_ request: BridgeReleaseGalleryRequest) -> BridgeReleaseGallery {

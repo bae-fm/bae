@@ -8,8 +8,8 @@ use crate::types::{
     BridgeCoverGroup, BridgeCoverItemLabel, BridgeCoverShown, BridgeGalleryCover,
 };
 use bae_bridge_shared::{
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel,
-    BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
+    BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
+    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
 };
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::{CoverImageType, RemoteCover};
@@ -214,8 +214,8 @@ impl PictureJson {
             ),
         };
         let image = BridgeCoverImageSource::from_core(image);
-        let selection = (!is_cover).then(|| BridgeCoverSelection::from_core(selection));
-        Ok(BridgeGalleryCover { key, image, label, selection, is_cover })
+        let choice = BridgeCoverChoice::of(is_cover, BridgeCoverSelection::from_core(selection));
+        Ok(BridgeGalleryCover { key, image, label, choice })
     }
 }
 

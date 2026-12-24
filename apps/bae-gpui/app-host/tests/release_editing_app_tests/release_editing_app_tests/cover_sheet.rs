@@ -8,8 +8,8 @@ pub(super) use bae_gpui_app_host::release_gallery::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCoverImageSource, BridgeCoverKey,
-    BridgeCoverSelection, BridgeError, BridgePictureFit, BridgeReleaseGallery,
+    bridge_words::DisplayError, theme::GpuiWindowTheme, BridgeCoverChoice, BridgeCoverImageSource,
+    BridgeCoverKey, BridgeCoverSelection, BridgeError, BridgePictureFit, BridgeReleaseGallery,
     BridgeReleaseGalleryRequest,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
@@ -35,6 +35,14 @@ use crate::{
     test_strings::english,
     FakeApp,
 };
+
+/// What saving the picture of `sample`, which isn't the cover, selects.
+pub(super) fn selects(sample: &Sample) -> BridgeCoverSelection {
+    match &sample.picture.choice {
+        BridgeCoverChoice::Offered { selection } => selection.clone(),
+        BridgeCoverChoice::Cover => panic!("the picture is the cover already"),
+    }
+}
 
 /// The answering ends of the lookups or saves that started.
 pub(super) type Calls = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;

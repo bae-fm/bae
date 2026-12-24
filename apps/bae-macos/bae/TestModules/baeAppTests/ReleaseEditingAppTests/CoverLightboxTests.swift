@@ -233,8 +233,7 @@ struct CoverLightboxTests {
             image: .localFile(file),
             label: "scans/booklet.png",
             countLine: nil,
-            selection: .releaseImage(fileId: "scan-file"),
-            isCover: false,
+            choice: .offered(selection: .releaseImage(fileId: "scan-file")),
             sourceLabel: "Your files"
         )
     }

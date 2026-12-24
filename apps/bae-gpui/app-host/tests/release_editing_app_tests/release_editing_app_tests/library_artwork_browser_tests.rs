@@ -1,13 +1,13 @@
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeGalleryGroupKind,
-    BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, BridgePictureFit,
-    BridgePictureName, BridgeReleasePicture,
+    BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
+    BridgeGalleryGroupKind, BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType,
+    BridgePictureFit, BridgePictureName, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_work_budgets::{cover_browse, cover_lightbox_open, cover_lightbox_update, cover_save};
 use gpui::TestAppContext;
 
-use super::cover_sheet::{discogs, file, gallery, request, CoverSheet, Sample, RELEASE};
+use super::cover_sheet::{discogs, file, gallery, request, selects, CoverSheet, Sample, RELEASE};
 use crate::pictures::png;
 
 /// The right arrow shows the next picture without looking the covers up again, and Return then
@@ -17,12 +17,16 @@ async fn grid_saves_the_pick(_cx: &mut TestAppContext) {
     let art = discogs("Booklet", BridgeCoverImageType::Booklet);
     let mut sheet = CoverSheet::open(vec![file("front", true), art.clone()]).await;
 
-    sheet.browse(cover_browse("right_arrow_shows_the_next_picture"), "right", art.picture.key);
+    sheet.browse(
+        cover_browse("right_arrow_shows_the_next_picture"),
+        "right",
+        art.picture.key.clone(),
+    );
     assert!(sheet.saved.borrow().is_empty());
 
     sheet.save(cover_save("return_saves_the_picture"), "enter");
 
-    assert_eq!(Some(&sheet.saved.borrow()[0]), art.picture.selection.as_ref());
+    assert_eq!(sheet.saved.borrow()[0], selects(&art));
     assert!(!sheet.shows("Change cover"));
     assert!(sheet.lookups.borrow().is_empty(), "the lookup ran once");
     sheet.finish();
@@ -42,8 +46,7 @@ fn saved_cover(version: &str) -> Sample {
             source: BridgeGallerySource::Cover { image },
         },
         name: BridgePictureName::Cover,
-        selection: None,
-        is_cover: true,
+        choice: BridgeCoverChoice::Cover,
     };
     Sample { picture, group: BridgeGalleryGroupKind::Cover }
 }

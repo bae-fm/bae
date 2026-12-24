@@ -15,7 +15,7 @@ extension BridgeReleaseGallery {
                 pictures,
                 key: \.1.key,
                 focus: focus,
-                initial: pictures.first(where: \.1.isCover)?.1.key
+                initial: pictures.first { $0.1.choice == .cover }?.1.key
             )
             .map {
                 BridgeReleaseShown(

@@ -83,7 +83,10 @@ struct LibraryArtworkBrowserTests {
                 try await SnapshotTestSupport.settle(host)
                 try HostedInput.keyEquivalent(.return, in: host)
                 try await Wait.until { dismissed.value }
-                #expect(saved == art.selection)
+                #expect(
+                    saved.map(BridgeCoverChoice.offered(selection:))
+                        == art.choice
+                )
                 #expect(lookups.count == 1, "looked up \(lookups.count) times")
             }
         )
@@ -200,11 +203,12 @@ extension LibraryArtworkBrowserTests {
             name: .catalog(
                 label: .lead(releaseGroup: false, pictureType: .front)
             ),
-            selection: PreviewData.catalogCoverSelection(
-                image,
-                source: source
-            ),
-            isCover: false
+            choice: .offered(
+                selection: PreviewData.catalogCoverSelection(
+                    image,
+                    source: source
+                )
+            )
         )
     }
 }
@@ -247,8 +251,7 @@ extension LibraryArtworkBrowserTests {
                 )
             ),
             name: .cover,
-            selection: nil,
-            isCover: true
+            choice: .cover
         )
     }
 

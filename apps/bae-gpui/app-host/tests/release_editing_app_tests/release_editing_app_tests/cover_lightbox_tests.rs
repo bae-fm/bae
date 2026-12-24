@@ -11,7 +11,7 @@ use gpui::{
     point, size, Bounds, ClipboardItem, DevicePixels, Modifiers, MouseButton, TestAppContext,
 };
 
-use super::cover_sheet::{discogs, file, gallery, request, CoverSheet, Sample};
+use super::cover_sheet::{discogs, file, gallery, request, selects, CoverSheet, Sample};
 use crate::pictures::blank_png;
 
 #[derive(Clone, Copy, Debug)]
@@ -75,7 +75,7 @@ async fn browse(opening: Opening) {
     assert_eq!(sheet.window.focused_aria()["label"], "View in lightbox", "{opening:?}");
 
     sheet.save(cover_save("return_saves_the_picture_browsed_to"), "enter");
-    assert_eq!(Some(&sheet.saved.borrow()[0]), moved.picture.selection.as_ref(), "{opening:?}");
+    assert_eq!(sheet.saved.borrow()[0], selects(&moved), "{opening:?}");
     sheet.finish();
 }
 
@@ -103,7 +103,7 @@ async fn grid_takes_keys_on_open(_cx: &mut TestAppContext) {
     sheet.browse(cover_browse("arrow_browses_on_open"), "right", booklet.picture.key.clone());
     sheet.save(cover_save("return_saves_after_the_arrow"), "enter");
 
-    assert_eq!(Some(&sheet.saved.borrow()[0]), booklet.picture.selection.as_ref());
+    assert_eq!(sheet.saved.borrow()[0], selects(&booklet));
     sheet.finish();
 }
 

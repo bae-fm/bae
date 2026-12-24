@@ -4,10 +4,10 @@ use std::sync::Arc;
 
 use bae_gpui_app_host::{pictures, release_details_fixtures::details};
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeCoverKey, BridgeGalleryGroupKind, BridgeImageRef,
-    BridgeLibraryImageType, BridgePictureFit, BridgePictureName, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeReleasePicture, BridgeReleasePictureGroup,
-    BridgeReleaseShown,
+    BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverKey, BridgeGalleryGroupKind,
+    BridgeImageRef, BridgeLibraryImageType, BridgePictureFit, BridgePictureName,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
+    BridgeReleasePictureGroup, BridgeReleaseShown,
 };
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_bae_kit_store::AlbumDetail;
@@ -43,8 +43,7 @@ fn gallery() -> BridgeReleaseGallery {
         key: BridgeCoverKey::Saved,
         image: BridgeCoverImageSource::Library { image: cover() },
         name: BridgePictureName::Cover,
-        selection: None,
-        is_cover: true,
+        choice: BridgeCoverChoice::Cover,
     };
     BridgeReleaseGallery {
         groups: vec![BridgeReleasePictureGroup {

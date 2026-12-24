@@ -8,7 +8,8 @@ use crate::types::{
     BridgeGalleryCover,
 };
 use bae_bridge_shared::{
-    BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeGalleryGroupKind,
+    BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
+    BridgeGalleryGroupKind,
 };
 use bae_import::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, ScanItem, ScannedFile,
@@ -154,8 +155,8 @@ async fn a_picker_lists_embedded_pictures_and_shows_the_chosen_one() {
     );
 }
 
-/// The picker marks the draft's chosen cover and no other, which alone can't
-/// be picked, and a write that chooses another moves both.
+/// The picker marks the draft's chosen cover and no other, and a write that
+/// chooses another moves the mark.
 #[tokio::test]
 async fn a_picker_marks_the_draft_s_chosen_cover() {
     let (store, temp) = library().await;
@@ -166,7 +167,7 @@ async fn a_picker_marks_the_draft_s_chosen_cover() {
     let marks = |gallery: BridgeCoverGallery| {
         covers(&gallery, |kind| *kind == BridgeGalleryGroupKind::Embedded)
             .iter()
-            .map(|cover| (cover.is_cover, cover.selection.is_some()))
+            .map(|cover| cover.choice == BridgeCoverChoice::Cover)
             .collect::<Vec<_>>()
     };
 
@@ -181,8 +182,8 @@ async fn a_picker_marks_the_draft_s_chosen_cover() {
     tables.set_prepared_cover(&key, &as_read, &front).await.unwrap();
     let chosen_front = marks(read(&store, &key, None).await);
 
-    assert_eq!(chosen_back, [(false, true), (true, false)]);
-    assert_eq!(chosen_front, [(true, false), (false, true)]);
+    assert_eq!(chosen_back, [false, true]);
+    assert_eq!(chosen_front, [true, false]);
 }
 
 /// The covers a fetch stored for the candidate's link are listed first, in

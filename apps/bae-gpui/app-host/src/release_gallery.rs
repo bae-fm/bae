@@ -1,11 +1,11 @@
 //! The pictures of a sample release, as core's read of its cover gallery answers them.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey, BridgeCoverLabel,
-    BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
-    BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
-    BridgeReleasePictureGroup, BridgeReleaseShown, BridgeRemoteCoverSelection,
-    BridgeRemoteImageSet,
+    BridgeCatalog, BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
+    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
+    BridgeGallerySource, BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
+    BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
 
 /// The release whose pictures these are.
@@ -30,8 +30,10 @@ pub fn file(id: &str, is_cover: bool) -> Sample {
             source: BridgeGallerySource::ReleaseFile { file_id: id.into() },
         },
         name: BridgePictureName::File { name: format!("{id}.png") },
-        selection: (!is_cover).then(|| BridgeCoverSelection::ReleaseImage { file_id: id.into() }),
-        is_cover,
+        choice: BridgeCoverChoice::of(
+            is_cover,
+            BridgeCoverSelection::ReleaseImage { file_id: id.into() },
+        ),
     };
     Sample { picture, group: BridgeGalleryGroupKind::ReleaseFiles }
 }
@@ -48,8 +50,9 @@ pub fn discogs(name: &str, picture_type: BridgeCoverImageType) -> Sample {
         name: BridgePictureName::Catalog {
             label: BridgeCoverLabel::Lead { release_group: false, picture_type },
         },
-        selection: Some(BridgeCoverSelection::RemoteCover { selection }),
-        is_cover: false,
+        choice: BridgeCoverChoice::Offered {
+            selection: BridgeCoverSelection::RemoteCover { selection },
+        },
     };
     let group = BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() };
     Sample { picture, group }
@@ -77,7 +80,7 @@ pub fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGalle
             }),
         }
     }
-    let cover = samples.iter().find(|sample| sample.picture.is_cover);
+    let cover = samples.iter().find(|sample| sample.picture.choice == BridgeCoverChoice::Cover);
     BridgeReleaseGallery {
         groups,
         pending: Vec::new(),

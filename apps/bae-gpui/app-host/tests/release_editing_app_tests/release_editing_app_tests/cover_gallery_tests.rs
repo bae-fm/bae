@@ -16,7 +16,7 @@ use bae_gpui_work_budgets::{
 use gpui::{point, px, size, Modifiers, MouseButton, TestAppContext};
 
 use super::cover_sheet::{
-    discogs, end_lookup, file, gallery, held, open_sheet, request, Calls, CoverSheet,
+    discogs, end_lookup, file, gallery, held, open_sheet, request, selects, Calls, CoverSheet,
 };
 use crate::{stage::close, FakeApp};
 
@@ -50,7 +50,7 @@ async fn a_quick_change_ends_the_earlier_read(_cx: &mut TestAppContext) {
     assert!(sheet.shows("3 of 3"));
 
     sheet.save(cover_save("return_saves_the_later_picture"), "enter");
-    assert_eq!(Some(&sheet.saved.borrow()[0]), booklet.picture.selection.as_ref());
+    assert_eq!(sheet.saved.borrow()[0], selects(&booklet));
     sheet.finish();
 }
 
@@ -350,15 +350,12 @@ async fn arrows_browse_without_saving(_cx: &mut TestAppContext) {
 /// the back one.
 fn folder_gallery(cover: &str) -> BridgeCoverGallery {
     let pictures = ["front", "back"].map(|id| {
-        let sample = file(id, false).picture;
-        let selection = sample.selection.expect("a file can be the cover");
-        let is_cover = id == cover;
+        let sample = file(id, id == cover).picture;
         BridgeGalleryCover {
             key: sample.key,
             image: sample.image,
             label: BridgeCoverItemLabel::File { name: format!("{id}.png") },
-            selection: (!is_cover).then_some(selection),
-            is_cover,
+            choice: sample.choice,
         }
     });
     BridgeCoverGallery {
