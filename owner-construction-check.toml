@@ -883,6 +883,9 @@ non_owner_types = [
     # What the views of a person read and write with, which the pictures sheet and the person
     # page are both built with. Each clone shares its parts, and none ends one.
     "bae_gpui_picture_gallery::PictureServices",
+    # What a lightbox draws with and reports to, which the views that open one keep. Each clone
+    # shares its parts, and none ends one.
+    "bae_gpui_picture_gallery::cover_lightbox::CoverLightboxParts",
     # What each Settings pane is started with: the window's entities, the
     # count of unanswered commands and the failure report. Each clone shares
     # them, and none ends one.
@@ -1112,7 +1115,6 @@ task_types = [
     "bae_gpui_import_confirmation::gpui_cover_gallery::sections::Sections",
     # A lightbox is built over a gallery's reads and the window's pictures as it opens, and
     # keeps them while it is up.
-    "bae_gpui_picture_gallery::cover_lightbox::CoverLightboxParts",
     "bae_gpui_picture_gallery::cover_lightbox::GpuiCoverLightbox",
     # The grid builds an album's page over its window's parts as the album opens, and the page
     # keeps its reads while the album is the open one.

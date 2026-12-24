@@ -277,6 +277,13 @@ impl UiStore {
         }
     }
 
+    /// Close the page of `album` while it is the open one.
+    pub fn close_album_detail_if_selected(&mut self, album: &str, cx: &mut Context<Self>) {
+        if self.album.as_deref() == Some(album) {
+            self.select_album(None, cx);
+        }
+    }
+
     pub fn select_release(
         &mut self,
         album: String,

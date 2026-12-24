@@ -185,6 +185,6 @@ async fn cover_opens_the_pictures(_cx: &mut TestAppContext) {
     });
 
     assert!(stage.grid.bounds("lightbox-picture").is_some());
-    assert_eq!(stage.asked.borrow().as_slice(), ["refresh covers release-4"]);
+    assert_eq!(stage.calls("refresh_release_covers"), ["release-4"]);
     stage.finish();
 }

@@ -154,8 +154,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         })
         .detach();
         cx.observe(&picker, |_, _, cx| cx.notify()).detach();
-        cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
-        cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(services.lightbox.strings(), |_, _, cx| cx.notify()).detach();
+        cx.observe(services.lightbox.theme(), |_, _, cx| cx.notify()).detach();
         Self {
             services,
             stack,
@@ -197,7 +197,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     }
 
     fn theme(&self, cx: &App) -> GpuiTheme {
-        self.services.theme.read(cx).theme()
+        self.services.lightbox.theme().read(cx).theme()
     }
 
     fn content<'a>(&self, cx: &'a App) -> Option<&'a GalleryContent> {
@@ -348,7 +348,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             if self.shapes.contains_key(&picture.id) {
                 continue;
             }
-            if let Some(image) = self.services.images.cached_image(&picture.image, pixels) {
+            if let Some(image) =
+                self.services.lightbox.images().cached_image(&picture.image, pixels)
+            {
                 self.shapes.insert(picture.id.clone(), Artwork::shape(&image));
             }
         }
@@ -423,7 +425,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         match self.rows[index].clone() {
             Row::Heading { section } => {
                 let (title, count) = self.heading_words(section, cx);
-                let strings = self.services.strings.read(cx);
+                let strings = self.services.lightbox.strings().read(cx);
                 let separator = text!(strings, Core, "core.label.list_separator");
                 let name: SharedString = format!("{title}{separator}{count}").into();
                 row.id(("cover-section", section))
@@ -435,7 +437,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             Row::Tiles { section, tiles, first, .. } => {
                 let top = if first { ThemeSpace::INLINE } else { ThemeSpace::SECTION };
                 let tiles = self.tiles_of(section, tiles, window, cx);
-                let direction = TextDirection::translated(self.services.strings.read(cx));
+                let direction =
+                    TextDirection::translated(self.services.lightbox.strings().read(cx));
                 inset(row)
                     .pt(top)
                     .child(direction.row(div()).items_start().gap(ThemeSpace::EDGE).children(tiles))
@@ -462,7 +465,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn heading_words(&self, section: usize, cx: &App) -> (SharedString, SharedString) {
         let content = self.content(cx).expect("a heading's row is built from the content");
         let group = &content.groups[section];
-        let count = self.services.strings.read(cx).ungrouped_integer(group.count.into());
+        let count = self.services.lightbox.strings().read(cx).ungrouped_integer(group.count.into());
         (group.title.clone().into(), count.into())
     }
 
@@ -523,7 +526,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     gallery.covers.update(cx, |covers, cx| covers.focus(id.clone(), cx));
                 }));
             },
-            self.services.strings.read(cx),
+            self.services.lightbox.strings().read(cx),
             cx,
         )
     }
@@ -538,12 +541,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        self.services.strings.update(cx, |strings, cx| {
+        self.services.lightbox.strings().update(cx, |strings, cx| {
             artwork.load(
                 ElementId::Name(id.into()),
                 Some(picture.image.clone()),
                 turn,
-                &self.services.images,
+                self.services.lightbox.images(),
                 strings,
                 window,
                 cx,
@@ -552,7 +555,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     }
 
     fn fetching_spinner(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.lightbox.strings().read(cx);
         let label = text!(strings, Localizable, "Fetching pictures…").into_owned();
         let direction = TextDirection::translated(strings);
         direction.row(div()).child(GpuiSpinner::new(label, theme)).into_any_element()
@@ -560,7 +563,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 
     /// The block that says no catalog links the release.
     fn unlinked(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.lightbox.strings().read(cx);
         let title = text!(strings, Localizable, "No linked release").into_owned();
         let advice = text!(
             strings,
@@ -627,7 +630,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let details_focus = details.clone();
         FailureNotice { id, title: None, error, look, retry, details_focus }.element(
             self.stack.clone(),
-            &self.services.strings,
+            self.services.lightbox.strings(),
             self.theme(cx),
             cx,
         )
@@ -674,7 +677,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn heading(&self, section: usize, stuck: bool, cx: &App) -> AnyElement {
         let theme = self.theme(cx);
         let (title, count) = self.heading_words(section, cx);
-        let direction = TextDirection::translated(self.services.strings.read(cx));
+        let direction = TextDirection::translated(self.services.lightbox.strings().read(cx));
         let words = direction
             .row(div())
             .items_baseline()
@@ -711,7 +714,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
 
     fn header(&self, cx: &App) -> GpuiModalHeader {
         let theme = self.theme(cx);
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.lightbox.strings().read(cx);
         let label = text!(strings, Localizable, "Done").into_owned();
         let control = Control::new("cover-done", label, &self.done_focus)
             .enabled(!self.picker.read(cx).is_saving());
@@ -776,12 +779,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 column.push(preview.element(
                     picture,
                     &self.preview_focus,
-                    self.services.strings.read(cx),
+                    self.services.lightbox.strings().read(cx),
                     cx,
                 ));
             }
             Some(None) => {
-                let strings = self.services.strings.read(cx);
+                let strings = self.services.lightbox.strings().read(cx);
                 let title = text!(strings, Localizable, "No cover art available").into_owned();
                 let focus = &self.preview_focus.use_cover;
                 let use_cover = use_cover_button(None, focus, theme, strings, cx);
@@ -795,7 +798,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             None => {}
         }
         if self.picker.read(cx).is_saving() {
-            let strings = self.services.strings.read(cx);
+            let strings = self.services.lightbox.strings().read(cx);
             let label = text!(strings, Localizable, "Saving the cover…").into_owned();
             column.push(GpuiSpinner::new(label, theme).into_any_element());
         }
@@ -875,7 +878,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         });
         self.lightbox = Some(GpuiCoverLightbox::<H>::open(
             &stack,
-            self.services.lightbox(),
+            self.services.lightbox.clone(),
             self.covers.clone(),
             show,
             dismiss,
@@ -921,7 +924,7 @@ fn available(width: Pixels) -> Pixels {
 impl<H: ImageCore> Render for GpuiCoverGallery<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let rtl = TextDirection::translated(self.services.strings.read(cx)).is_rtl();
+        let rtl = TextDirection::translated(self.services.lightbox.strings().read(cx)).is_rtl();
         let header = self.header(cx);
         let body = self.body(window, cx);
         div()

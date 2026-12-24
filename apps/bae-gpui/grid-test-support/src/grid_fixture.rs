@@ -28,6 +28,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_services::ui_store::{TrackFlash, UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
+pub(crate) use bae_gpui_work_budgets::{spring_closing_budget, spring_opening_budget};
 use gpui::{px, size, Entity, MouseButton, Pixels};
 use tempfile::TempDir;
 
@@ -211,19 +212,6 @@ pub(crate) fn opening_budget(interaction: &'static str) -> WorkBudget {
         "a press's four draws, core's place of the open album's card and the list's rows, which \
          say which of them is that card",
     )
-}
-
-/// The work limit of a press that opens a detail, or switches to another, on
-/// the spring, at 60 Hz.
-pub(crate) fn spring_opening_budget(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(38, "the press, core's place and a draw on each frame of the spring")
-}
-
-/// The work limit of a press that closes a detail on the spring, at 60 Hz.
-pub(crate) fn spring_closing_budget(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(34, "the press and a draw on each frame of the spring")
 }
 
 /// The height of a detail at `bounds`. A closed one has none.

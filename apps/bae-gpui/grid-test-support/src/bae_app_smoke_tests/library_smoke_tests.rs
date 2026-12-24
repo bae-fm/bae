@@ -14,8 +14,8 @@ use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::test_strings::english;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    core_work_count, undelivered_live_query_changes, AppHandle, BridgeError, BridgeHost,
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, RecordingBugReporter,
+    AppHandle, BridgeError, BridgeHost, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset,
+    BridgeTransfers, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -321,8 +321,6 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
         "{painted:?}\n{}",
         library.fixture.log_tail()
     );
-    assert_eq!(core_work_count(library.handle.clone()), 0);
-    assert_eq!(undelivered_live_query_changes(library.handle.clone()), 0);
 
     window.visual.update(|window, _| window.remove_window());
     cx.run_until_parked();

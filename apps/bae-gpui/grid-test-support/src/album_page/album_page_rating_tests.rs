@@ -1,8 +1,10 @@
 //! Rating an album, or giving it a heart, from its page.
 
-use bae_gpui_bae_kit::{BridgeAlbumRating, BridgeRatingTarget, BridgeStars};
+use bae_gpui_bae_kit::{
+    BridgeAlbumRating, BridgeError, BridgeErrorCategory, BridgeRatingTarget, BridgeStars,
+};
 use bae_gpui_bae_kit_store::AlbumDetail;
-use bae_gpui_work_budgets::album_page_press;
+use bae_gpui_work_budgets::{album_page_in_grid, album_page_press};
 use gpui::TestAppContext;
 
 use super::stage::{page, PageStage};
@@ -95,5 +97,36 @@ async fn unhearting_the_album_takes_the_heart_off(_cx: &mut TestAppContext) {
 
     let labels = stage.labels();
     assert!(!labels.iter().any(|label| label == "Hearted"), "{labels:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn failing_a_heart_after_the_page_closed(_cx: &mut TestAppContext) {
+    let mut stage = PageStage::open(Albums::flat(6), |library| {
+        let refusal =
+            BridgeError::diagnostic(BridgeErrorCategory::Database, "the heart was refused");
+        library.album_writes.write = Some(Err(refusal));
+    })
+    .await;
+    stage.open_page(4, &rated(heart(false)));
+    stage.grid.line.hold("set_hearted");
+    stage.open_options();
+    stage.walk_menu(TO_HEART);
+    stage.within(album_page_press("Choose the rating", 0), |stage| {
+        stage.grid.window.shortcut("enter");
+        stage.grid.settle();
+    });
+    stage.within(album_page_in_grid("Close the page", 0), |stage| {
+        stage.grid.click("album-panel-close");
+    });
+    assert_eq!(stage.alert_line(), None);
+
+    stage.within(album_page_press("Show why the heart failed", 1), |stage| {
+        stage.grid.line.release("set_hearted");
+        stage.grid.settle();
+    });
+
+    let line = stage.alert_line();
+    assert!(line.is_some(), "no alert says why the heart failed");
     stage.finish();
 }

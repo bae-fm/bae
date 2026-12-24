@@ -58,6 +58,27 @@ async fn a_failed_read_shows_its_error_and_retry_reads_again(_cx: &mut TestAppCo
 }
 
 #[gpui::test]
+async fn a_failed_read_of_a_picked_release_shows_its_error(_cx: &mut TestAppContext) {
+    let releases = ["release-4", "release-4b"];
+    let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
+    stage.open_page(4, &page(4, &releases, releases[0]));
+    let picked = page(4, &releases, releases[1]);
+
+    stage.grid.window.click("release-4b");
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    stage.fail_page(&picked, failure);
+    assert!(stage.grid.bounds("album-panel-read-failure-retry").is_some());
+
+    stage.grid.window.click("album-panel-read-failure-retry");
+    stage.answer_page(&picked);
+
+    assert!(stage.grid.bounds("album-panel-read-failure-retry").is_none());
+    let request = stage.calls("subscribe_album_track_list.set_id");
+    assert!(request.last().unwrap().contains("release-4b"), "{request:?}");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn closing_the_page_drops_the_task_of_edit(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
     stage.open_page(4, &page(4, &["release-4"], "release-4"));

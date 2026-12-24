@@ -524,8 +524,9 @@ release the page shows, and closes when the person picks one. A desktop's picker
 draws a speaker on the release that holds the current track, which the read of
 the album's releases marks as it marks the current track's row (§9.7). The page
 shows the picked release while the album holds it, and the primary release
-otherwise. Closing a desktop's album page closes the sheets, the lightbox and
-the confirmation opened from it, and leaves what the person started running.
+otherwise. Closing a desktop's album page closes the sheets and the
+confirmation opened from it, on Windows and Linux the lightbox too, and leaves
+what the person started running.
 When a pin, an unpin or a move that the person started from that page fails, the
 app's alert shows the error under *Transfer failed*; when an export or a
 *Save as…* of the release or of one of its tracks fails, under *Export failed*.
@@ -8845,7 +8846,8 @@ On Windows and Linux, an album page waits for the head, release choices,
 chosen release and track list for its current request. While another release
 of the same album loads, the page shows its previous answer. Choosing another
 album clears the page.
-A failed read shows an error and Retry starts fresh reads for the current
+A failed read shows its error and Retry in the page's place, also when the
+page showed the release before it, and Retry starts fresh reads for the current
 request.
 
 On Windows and Linux, the library search clears the previous results when the

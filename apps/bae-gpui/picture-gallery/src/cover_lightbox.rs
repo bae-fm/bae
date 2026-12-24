@@ -48,6 +48,18 @@ impl<H> CoverLightboxParts<H> {
     ) -> Self {
         Self { images, strings, theme, text_reader, report_bug }
     }
+
+    pub fn images(&self) -> &ImageStore<H> {
+        &self.images
+    }
+
+    pub fn strings(&self) -> &Entity<Strings> {
+        &self.strings
+    }
+
+    pub fn theme(&self) -> &Entity<GpuiWindowTheme> {
+        &self.theme
+    }
 }
 
 impl<H> Clone for CoverLightboxParts<H> {

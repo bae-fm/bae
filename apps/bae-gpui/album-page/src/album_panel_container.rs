@@ -3,24 +3,22 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::OpenLink;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, LocalizedFailure},
     diagnostics::report_bug,
     text,
     theme::GpuiTheme,
-    BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumRating, BridgeAlbumReleaseChoices,
-    BridgeConfig, BridgeCoverImageSource, BridgeError, BridgeRatingTarget, BridgeStars, ImageTurn,
+    BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeConfig,
+    BridgeCoverImageSource, BridgeError, BridgeRatingTarget, BridgeStars, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
     AlbumPageReader, AlbumWrites, Downloads, ImageContent, ImageCore, ImageStore, ImportAnswer,
-    Library, LibraryCalls, LibrarySessionHandle, PendingHeart, Playback, Queue, ReleaseEditor,
-    Sync,
+    Library, LibraryCalls, LibrarySessionHandle, Playback, Queue, ReleaseEditor, Sync,
 };
 use bae_gpui_bae_kit_store::{ReleaseDetail, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    track_row_bounds::TrackRowBounds, view_work_counter::ViewWorkCounter, AlertRequest,
-    EntitySheet, FailedReadNotice, NoticeLook, PresentationId, WindowAction,
+    focus::kept_focus, track_row_bounds::TrackRowBounds, view_work_counter::ViewWorkCounter,
+    AlertRequest, EntitySheet, LibraryReadFailure, PresentationId, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkShadow, OpenRecord};
 use bae_gpui_library_kit::{
@@ -29,9 +27,10 @@ use bae_gpui_library_kit::{
 use bae_gpui_picture_gallery::{CoverLightboxParts, GpuiCoverLightbox, ShowPicture};
 use bae_gpui_services::{
     artwork::PictureTextReader,
-    cover_gallery_state::{CoverGalleryOwner, CoverGalleryState},
+    cover_gallery_state::{CoverGalleryOwner, CoverGalleryState, LookupFailed},
     outputs::OutputCalls,
     track_save::TrackSave,
+    ui_store,
 };
 use bae_gpui_storage_manager::{StorageActionRunner, StorageActionTargets};
 use gpui::{
@@ -144,8 +143,6 @@ enum Deleted {
 struct Pictures {
     sheet: PresentationId,
     covers: Entity<CoverGalleryState>,
-    /// The failure of the catalogs' lookup that the app's alert was told last.
-    reported: Option<DisplayError>,
     _follows: Subscription,
 }
 
@@ -169,7 +166,6 @@ where
     album_id: String,
     reader: Entity<AlbumPageReader>,
     columns: Entity<GpuiTrackColumnsContainer<H, C, E>>,
-    pending_heart: Entity<PendingHeart>,
     /// What the reads were opened with, while the album is the open one.
     request: Option<BridgeAlbumDetailRequest>,
     /// The Details and Storage sheets the page opened.
@@ -211,7 +207,6 @@ where
             )
         });
         let columns = cx.new(|cx| GpuiTrackColumnsContainer::new(actions.clone(), rows, cx));
-        let pending_heart = cx.new(|_| PendingHeart::default());
         cx.observe_in(&reader, window, |page, _, window, cx| page.follow_reads(window, cx))
             .detach();
         cx.observe_in(actions.ui(), window, |page, _, window, cx| page.follow_ui(window, cx))
@@ -219,14 +214,13 @@ where
         cx.observe(actions.theme(), |_, _, cx| cx.notify()).detach();
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.config, |_, _, cx| cx.notify()).detach();
-        cx.observe(&pending_heart, |_, _, cx| cx.notify()).detach();
+        actions.observe_hearts(cx, |_, cx| cx.notify()).detach();
         cx.on_release_in(window, |page, window, cx| page.close_overlays(window, cx)).detach();
         let mut page = Self {
             parts,
             album_id,
             reader,
             columns,
-            pending_heart,
             request: None,
             sheets: Vec::new(),
             confirmation: None,
@@ -345,31 +339,13 @@ where
         BridgeRatingTarget::Album { id: self.album_id.clone() }
     }
 
-    /// The album's rating, with the heart the person just chose in place of the read's until
-    /// the write returns.
-    fn shown_rating(&self, read: &BridgeAlbumRating, cx: &App) -> BridgeAlbumRating {
-        match (read, self.pending_heart.read(cx).choice(&self.rating_target())) {
-            (BridgeAlbumRating::Heart { hearters, .. }, Some(hearted)) => {
-                BridgeAlbumRating::Heart { hearted, hearters: hearters.clone() }
-            }
-            _ => read.clone(),
-        }
-    }
-
     fn rate(&mut self, stars: Option<BridgeStars>, window: &mut Window, cx: &mut Context<Self>) {
         let write = self.parts.library.album_writes().set_rating(self.rating_target(), stars);
         self.parts.commands.run(write, window, cx, |(), _| {});
     }
 
     fn set_hearted(&mut self, hearted: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let target = self.rating_target();
-        let writes = self.parts.library.album_writes();
-        let report = self.parts.commands.report(window);
-        let unanswered = &self.parts.unanswered;
-        self.pending_heart.update(cx, |pending, cx| {
-            let report = move |error, cx: &mut Context<PendingHeart>| report(&error, cx);
-            pending.choose(target, hearted, &*writes, unanswered, report, cx);
-        });
+        self.parts.actions.set_album_hearted(&self.album_id, hearted, window, cx);
     }
 
     fn set_as_primary(&mut self, release: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -424,17 +400,11 @@ where
         let answered = move |result: Result<(), BridgeError>, cx: &mut App| match result {
             Ok(()) => {
                 let Some(album) = closes else { return };
-                ui.update(cx, |ui, cx| {
-                    if ui.album_request().is_some_and(|request| request.album_id == album) {
-                        ui.select_album(None, cx);
-                    }
-                });
+                ui.update(cx, |ui, cx| ui.close_album_detail_if_selected(&album, cx));
             }
             Err(error) => {
-                let words = strings.read(cx);
-                let Some(failure) = error.display_error(words) else { return };
-                let title = text!(words, Localizable, "Delete failed").into_owned();
-                ui.update(cx, |ui, cx| ui.show_error(window_id, failure, Some(title), cx));
+                let title = text!(strings.read(cx), Localizable, "Delete failed").into_owned();
+                ui_store::show_error(&ui, &strings, window_id, &error, Some(title), cx);
             }
         };
         self.reader.update(cx, |reader, cx| match deleted {
@@ -502,7 +472,10 @@ where
                 cx,
             )
         });
-        let follows = cx.observe_in(&covers, window, Self::report_lookup_failure);
+        let follows = cx.subscribe_in(&covers, window, |page, _, failed, window, cx| {
+            let LookupFailed(failure) = failed;
+            page.show_failure(failure.clone(), window, cx);
+        });
         let reporter = self.parts.library.reporter().clone();
         let parts = CoverLightboxParts::new(
             self.parts.images.clone(),
@@ -522,28 +495,10 @@ where
         let sheet =
             GpuiCoverLightbox::<I>::open(&stack, parts, covers.clone(), show, dismiss, window, cx);
         let opened_failed = covers.read(cx).read_failure().is_some();
-        self.pictures = Some(Pictures { sheet, covers, reported: None, _follows: follows });
+        self.pictures = Some(Pictures { sheet, covers, _follows: follows });
         // A read that could not be opened failed before the lightbox could hear of it.
         if opened_failed {
             self.close_pictures(window, cx);
-        }
-    }
-
-    /// Say on the app's alert why the catalogs' lookup failed, once.
-    fn report_lookup_failure(
-        &mut self,
-        covers: Entity<CoverGalleryState>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let failure = covers.read(cx).failure().cloned();
-        let Some(pictures) = &mut self.pictures else { return };
-        if pictures.reported == failure {
-            return;
-        }
-        pictures.reported = failure.clone();
-        if let Some(failure) = failure {
-            self.show_failure(failure, window, cx);
         }
     }
 
@@ -593,7 +548,7 @@ where
         let hearted = page.clone();
         GpuiAlbumMenu {
             offers_set_as_primary: head.choices.shown_release_can_become_primary,
-            rating: self.shown_rating(&head.head.rating, cx),
+            rating: self.parts.actions.shown_album_rating(&self.album_id, &head.head.rating, cx),
             rate: Rc::new(move |stars, window, cx| {
                 drop(rate.update(cx, |page, cx| page.rate(stars, window, cx)));
             }),
@@ -652,10 +607,7 @@ where
     ) -> AnyElement {
         let actions = &self.parts.actions;
         let (strings, stack) = (actions.strings().clone(), actions.stack().clone());
-        let ui = actions.ui().clone();
-        let open_artist: OpenLink = Rc::new(move |link, _, cx| {
-            ui.update(cx, |ui, cx| ui.open_link(link, cx));
-        });
+        let open_artist = actions.credits_parts().open_link;
         let menu = self.menu(&shown, cx);
         let page = cx.weak_entity();
         let release = shown.release.id.clone();
@@ -738,14 +690,15 @@ where
             let reads = page.parts.library.album_page_reads();
             page.reader.update(cx, |reader, cx| reader.retry(&*reads, cx));
         });
-        let notice = FailedReadNotice {
+        let retry_focus = kept_focus("album-panel-read-failure-retry", window, cx);
+        let details_focus = kept_focus("album-panel-read-failure-details", window, cx);
+        let notice = LibraryReadFailure {
             id: "album-panel-read-failure",
-            title: None,
-            look: NoticeLook::Centered(Default::default()),
-            error,
-            retry,
+            error: &error,
+            retry: Some((retry, &retry_focus)),
+            details_focus,
         }
-        .element(actions.stack(), actions.strings(), theme, window, cx);
+        .element(actions.stack(), actions.strings(), theme, cx);
         div().w_full().h(GpuiAlbumPanel::COVER).child(notice).into_any_element()
     }
 }
@@ -764,17 +717,17 @@ where
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.actions.theme().read(cx).theme();
         let state = self.reader.read(cx).state();
-        if let Some(detail) = state.answer().flatten() {
-            let shown = Head {
-                head: detail.head.clone(),
-                choices: detail.choices.clone(),
-                release: detail.release.clone(),
-            };
-            return self.panel(shown, theme, window, cx);
+        if let Some(error) = state.error().cloned() {
+            return self.failure(error, theme, window, cx);
         }
-        match state.error().cloned() {
-            Some(error) => self.failure(error, theme, window, cx),
-            None => div().into_any_element(),
-        }
+        let Some(detail) = state.answer().flatten() else {
+            return div().into_any_element();
+        };
+        let shown = Head {
+            head: detail.head.clone(),
+            choices: detail.choices.clone(),
+            release: detail.release.clone(),
+        };
+        self.panel(shown, theme, window, cx)
     }
 }

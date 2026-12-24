@@ -157,11 +157,26 @@ pub fn album_page_sheet(interaction: &'static str, answers: usize) -> WorkBudget
     )
 }
 
+/// The work limit of a press that opens a detail on the grid's spring, or moves the open one
+/// to another card, at 60 Hz.
+#[cfg(debug_assertions)]
+pub fn spring_opening_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(38, "the press, core's place and a draw on each frame of the spring")
+}
+
+/// The work limit of a press that closes a detail on the spring, at 60 Hz.
+#[cfg(debug_assertions)]
+pub fn spring_closing_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(34, "the press and a draw on each frame of the spring")
+}
+
 /// A press on a card that opens the album page on the grid's spring, below its row or in place
 /// of one open in another row, in a window that shows 60 frames a second.
 #[cfg(debug_assertions)]
 pub fn album_page_opening_at_60_hz() -> WorkBudget {
-    album_page_spring(38)
+    spring_opening_budget("Move the album page on the spring")
 }
 
 /// As [`album_page_opening_at_60_hz`], in a window that shows 120 frames a second.
@@ -174,7 +189,7 @@ pub fn album_page_opening_at_120_hz() -> WorkBudget {
 /// that shows 60 frames a second.
 #[cfg(debug_assertions)]
 pub fn album_page_closing_at_60_hz() -> WorkBudget {
-    album_page_spring(34)
+    spring_closing_budget("Move the album page on the spring")
 }
 
 /// As [`album_page_closing_at_60_hz`], in a window that shows 120 frames a second.

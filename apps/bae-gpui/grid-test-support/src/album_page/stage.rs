@@ -240,10 +240,10 @@ fn page_parts(
         })
     };
     let refresh_covers: RefreshCovers = {
-        let asked = wiring.asked.clone();
+        let line = hosted.core.line.clone();
         Rc::new(move |release| {
-            asked.borrow_mut().push(format!("refresh covers {release}"));
-            Box::pin(async { Ok(()) })
+            let line = line.clone();
+            Box::pin(async move { line.call("refresh_release_covers", &release, || Ok(())).await })
         })
     };
     let open_record: OpenRecord = {
@@ -483,6 +483,13 @@ impl PageStage {
             AppAlert::Error { title, .. } => title.clone(),
             AppAlert::CutOff { .. } => None,
         })
+    }
+
+    /// The line of the error that the app's alert shows in this window.
+    pub(super) fn alert_line(&mut self) -> Option<String> {
+        let (alert, grid) = (self.alert.clone(), &mut self.grid);
+        let window = grid.window.visual.update(|window, _| window.window_handle().window_id());
+        grid.read(|cx| alert.read(cx).shown_error(window).map(|error| error.line.clone()))
     }
 
     /// The words the window paints.

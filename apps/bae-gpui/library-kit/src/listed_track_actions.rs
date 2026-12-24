@@ -20,8 +20,8 @@ use bae_gpui_album_tracks::{
 };
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, diagnostics::report_bug, strings::Strings,
-    theme::GpuiWindowTheme, BridgeError, BridgeRatingTarget, BridgeStars, BridgeTrackList,
-    BridgeTrackRating,
+    theme::GpuiWindowTheme, BridgeAlbumRating, BridgeError, BridgeRatingTarget, BridgeStars,
+    BridgeTrackList, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{
     AlbumWrites, Library, LibraryCalls, LibraryProjectionStore, LibrarySessionHandle, PendingHeart,
@@ -159,6 +159,23 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         }
     }
 
+    /// The rating the page of `album` shows, whose read holds `rating`: a heart
+    /// the person just chose in place of that one, until the write returns.
+    pub fn shown_album_rating(
+        &self,
+        album: &str,
+        rating: &BridgeAlbumRating,
+        cx: &App,
+    ) -> BridgeAlbumRating {
+        let target = BridgeRatingTarget::Album { id: album.to_owned() };
+        match (rating, self.pending_heart.read(cx).choice(&target)) {
+            (BridgeAlbumRating::Heart { hearters, .. }, Some(hearted)) => {
+                BridgeAlbumRating::Heart { hearted, hearters: hearters.clone() }
+            }
+            _ => rating.clone(),
+        }
+    }
+
     /// Call `changed` as a heart is chosen or its write returns, which changes
     /// what [`Self::shown_rating`] says.
     pub fn observe_hearts<T: 'static>(
@@ -253,7 +270,21 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
 
     /// Turn the person's heart on the track on or off.
     pub fn set_hearted(&self, track: &str, hearted: bool, window: &mut Window, cx: &mut App) {
-        let target = BridgeRatingTarget::Track { id: track.to_owned() };
+        self.choose_heart(BridgeRatingTarget::Track { id: track.to_owned() }, hearted, window, cx);
+    }
+
+    /// Turn the person's heart on the album on or off.
+    pub fn set_album_hearted(&self, album: &str, hearted: bool, window: &mut Window, cx: &mut App) {
+        self.choose_heart(BridgeRatingTarget::Album { id: album.to_owned() }, hearted, window, cx);
+    }
+
+    fn choose_heart(
+        &self,
+        target: BridgeRatingTarget,
+        hearted: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let writes = self.parts.library.album_writes();
         let report = self.parts.commands.report(window);
         self.pending_heart.update(cx, |pending, cx| {

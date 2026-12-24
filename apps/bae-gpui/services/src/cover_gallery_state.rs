@@ -31,6 +31,11 @@ pub struct ReadFailed;
 
 impl EventEmitter<ReadFailed> for CoverGalleryState {}
 
+/// A lookup of the catalogs' pictures failed, with why.
+pub struct LookupFailed(pub DisplayError);
+
+impl EventEmitter<LookupFailed> for CoverGalleryState {}
+
 /// The gallery that core's live query returns for a library release or a candidate, the picture
 /// the person focused, and the state of the lookup of the catalogs' pictures. A lookup writes the
 /// library, so the query delivers a new value; focusing another picture is a new request on the
@@ -252,6 +257,9 @@ impl CoverGalleryState {
                     text!(strings, Localizable, "Failed to load covers: %@", line).into_owned()
                 })
             });
+            if let Some(failure) = &self.failure {
+                cx.emit(LookupFailed(failure.clone()));
+            }
         }
         cx.notify();
     }

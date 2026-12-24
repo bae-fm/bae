@@ -62,14 +62,15 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
                 owner,
                 opens_on,
                 move || refresh(),
-                services.strings.clone(),
+                services.lightbox.strings().clone(),
                 services.unanswered.clone(),
                 move |error| cancel_failed(error),
                 cx,
             )
         });
-        let picker = cx
-            .new(|_| CoverPickerState::new(services.unanswered.clone(), services.strings.clone()));
+        let picker = cx.new(|_| {
+            CoverPickerState::new(services.unanswered.clone(), services.lightbox.strings().clone())
+        });
         let sheet = cx.new(|cx| {
             let done = cx.weak_entity();
             let done: WindowAction = Rc::new(move |window, cx| {
@@ -121,14 +122,14 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
     }
 
     fn face(&self, _: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.lightbox.strings().read(cx);
         let name = text!(strings, Localizable, "Change cover").into_owned();
         GpuiSheet {
             width: WIDTH,
             layout: SheetLayout::Fixed { height: HEIGHT, name: Some(name.into()) },
             content: div().flex_1().min_h_0().child(self.gallery.clone()).into_any_element(),
             footer: None,
-            theme: self.services.theme.read(cx).theme(),
+            theme: self.services.lightbox.theme().read(cx).theme(),
             dimmed: covered,
         }
         .into_any_element()

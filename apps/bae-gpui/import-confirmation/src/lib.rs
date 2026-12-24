@@ -27,31 +27,23 @@ pub use import_confirmation_banners::{
 
 /// What the cover views read and draw with, and where their failures show.
 pub struct CoverServices<H> {
-    images: ImageStore<H>,
+    /// What the gallery's lightbox draws with and reports to, whose pictures, strings and theme
+    /// the cover views draw with too.
+    lightbox: CoverLightboxParts<H>,
     ui: Entity<UiStore>,
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
     /// Counts the reads and writes that have not answered.
     unanswered: UnansweredCount,
     /// Takes the failure to cancel a live read.
     cancel_failed: Rc<dyn Fn(BridgeError)>,
-    /// Reads the text of a picture the lightbox shows.
-    text_reader: Arc<dyn PictureTextReader>,
-    /// Takes the bugs the lightbox finds as it draws a picture or reads its text.
-    report_bug: Rc<dyn Fn(&str)>,
 }
 
 impl<H> Clone for CoverServices<H> {
     fn clone(&self) -> Self {
         Self {
-            images: self.images.clone(),
+            lightbox: self.lightbox.clone(),
             ui: self.ui.clone(),
-            strings: self.strings.clone(),
-            theme: self.theme.clone(),
             unanswered: self.unanswered.clone(),
             cancel_failed: self.cancel_failed.clone(),
-            text_reader: self.text_reader.clone(),
-            report_bug: self.report_bug.clone(),
         }
     }
 }
@@ -71,17 +63,7 @@ impl<H> CoverServices<H> {
         text_reader: Arc<dyn PictureTextReader>,
         report_bug: Rc<dyn Fn(&str)>,
     ) -> Self {
-        Self { images, ui, strings, theme, unanswered, cancel_failed, text_reader, report_bug }
-    }
-
-    /// What the gallery's lightbox draws with and reports to.
-    fn lightbox(&self) -> CoverLightboxParts<H> {
-        CoverLightboxParts::new(
-            self.images.clone(),
-            self.strings.clone(),
-            self.theme.clone(),
-            self.text_reader.clone(),
-            self.report_bug.clone(),
-        )
+        let lightbox = CoverLightboxParts::new(images, strings, theme, text_reader, report_bug);
+        Self { lightbox, ui, unanswered, cancel_failed }
     }
 }
