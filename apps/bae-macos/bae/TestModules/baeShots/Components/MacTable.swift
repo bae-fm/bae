@@ -104,7 +104,7 @@ extension ShotScene {
                 list in
                 MacTable(
                     list: list,
-                    selection: .constant(selected),
+                    selection: .constant(StorageListSelection(selected)),
                     sort: .constant(releaseSort),
                     inspectorPresented: .constant(false),
                     layout: .constant(everyColumn),
