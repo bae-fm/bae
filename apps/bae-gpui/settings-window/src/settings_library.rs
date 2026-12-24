@@ -159,7 +159,7 @@ pub struct GpuiSettingsLibrary<H: DesktopServices> {
     /// The last press of Open folder, until the system answers it.
     opening_folder: Task<()>,
     focuses: Focuses,
-    _subscriptions: [Subscription; 12],
+    _subscriptions: [Subscription; 13],
 }
 
 impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
@@ -185,10 +185,11 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             )
         });
         let membership = stores.membership.read(cx);
-        let (people, people_error, self_is_admin) = (
+        let (people, people_error, self_is_admin, self_is_admin_error) = (
             membership.people().clone(),
             membership.people_error().clone(),
             membership.self_is_admin().clone(),
+            membership.self_is_admin_error().clone(),
         );
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
@@ -200,6 +201,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
             cx.observe(&people, |_, _, cx| cx.notify()),
             cx.observe(&people_error, |_, _, cx| cx.notify()),
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
+            cx.observe(&self_is_admin_error, |_, _, cx| cx.notify()),
             cx.observe(stores.sync_status.snapshot(), |_, _, cx| cx.notify()),
             cx.observe(stores.sync_status.read_error(), |_, _, cx| cx.notify()),
             cx.observe(&admin_changes, |_, _, cx| cx.notify()),
@@ -319,7 +321,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
     fn library_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let theme = self.parts.theme.read(cx).theme();
         // A library with no storage has only the person who made it, who is its admin.
-        let can_rename = *self.stores.membership.read(cx).self_is_admin().read(cx);
+        let membership = self.stores.membership.read(cx);
+        let can_rename = *membership.self_is_admin().read(cx);
+        let role_error = membership.self_is_admin_error().read(cx).clone();
         let strings = self.parts.strings.read(cx);
         let rename_label: SharedString = text!(strings, Localizable, "Rename…").into_owned().into();
         let folder_label: SharedString =
@@ -330,6 +334,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let names = self.stores.desktop.name.read(cx);
         let value = names.name().map(|name| RowValue::from(name.to_owned()));
         let failure = names.read_error().cloned().and_then(|error| error.display_error(strings));
+        let role_failure = role_error.and_then(|error| error.display_error(strings));
 
         let mut name = GpuiRow::new(name_row);
         name.value = value;
@@ -365,6 +370,25 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
                     retry: Rc::new(move |_, cx| {
                         // A released pane has closed.
                         drop(pane.update(cx, |pane, cx| pane.read_name_again(cx)));
+                    }),
+                }
+                .element(
+                    &self.parts.presentations,
+                    &self.parts.strings,
+                    theme,
+                    window,
+                    cx,
+                ),
+            ));
+        }
+        if let Some(error) = role_failure {
+            let membership = self.stores.membership.clone();
+            rows.push(BoxRow::Notice(
+                FailedReadNotice {
+                    id: "library-role-failed",
+                    error,
+                    retry: Rc::new(move |_, cx| {
+                        membership.update(cx, |membership, cx| membership.retry(cx))
                     }),
                 }
                 .element(

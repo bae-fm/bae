@@ -534,6 +534,29 @@ async fn retry_reads_the_name_again_after_it_failed(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_failed_membership_read_offers_no_rename_until_retry(_cx: &mut TestAppContext) {
+    let mut library = library();
+    let membership = library.membership.clone();
+    let failure = busy();
+    let line = failure.localized_line(&english()).expect("a busy read says why");
+    library.membership = Err(failure);
+    let mut settings = open_pane(library).await;
+    let words = settings.texts();
+    assert!(words.contains(&line), "{words:?}");
+    assert!(!words.contains(&"Rename…".to_string()), "{words:?}");
+    settings.app.host.libraries[0].answer_next_membership(membership);
+
+    let budget = WorkBudget::discrete("a_failed_membership_read_offers_no_rename_until_retry")
+        .allow_draws(4, "the press, the release, the notice leaving and Rename…");
+    settings.interaction(budget, |window| window.click("library-role-failed-retry"));
+
+    let words = settings.texts();
+    assert!(words.contains(&"Rename…".to_string()), "{words:?}");
+    assert!(!words.contains(&line), "{words:?}");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn open_folder_opens_the_library_folder(_cx: &mut TestAppContext) {
     let mut pane = PaneWindow::open(library(), Ok(())).await;
 

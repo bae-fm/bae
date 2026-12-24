@@ -27,6 +27,8 @@ pub struct MembershipStore<R> {
     log: Rc<dyn Fn(&BridgeError)>,
     people: Entity<Option<BridgeMembersView>>,
     self_is_admin: Entity<bool>,
+    /// Why the last answer of the membership read was a failure, until that read answers again.
+    self_is_admin_error: Entity<Option<BridgeError>>,
     person: KeyedRead<String, Option<BridgeLibraryMember>>,
     invite_entries: Entity<Vec<BridgeInviteEntry>>,
     waiting_request: KeyedRead<BTreeSet<String>, Option<BridgeInvite>>,
@@ -69,6 +71,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             log: Rc::new(log),
             people: cx.new(|_| None),
             self_is_admin: cx.new(|_| false),
+            self_is_admin_error: cx.new(|_| None),
             person: KeyedRead::new(cx),
             invite_entries: cx.new(|_| Vec::new()),
             waiting_request: KeyedRead::new(cx),
@@ -93,6 +96,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
 
     pub fn self_is_admin(&self) -> &Entity<bool> {
         &self.self_is_admin
+    }
+
+    /// Why this device's person's membership couldn't be read, until its read answers again:
+    /// `self_is_admin` keeps what it last answered beside it.
+    pub fn self_is_admin_error(&self) -> &Entity<Option<BridgeError>> {
+        &self.self_is_admin_error
     }
 
     /// This device's person's profile, none until they have one.
@@ -400,8 +409,14 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.members_reads = Some([
             self.subscribe(
                 self.reads.members(),
-                |store, membership, cx| write(&store.self_is_admin, membership.self_is_admin, cx),
-                |store, error, cx| store.fail(error, cx),
+                |store, membership, cx| {
+                    write(&store.self_is_admin, membership.self_is_admin, cx);
+                    write(&store.self_is_admin_error, None, cx);
+                },
+                |store, error, cx| {
+                    write(&store.self_is_admin_error, Some(error.clone()), cx);
+                    store.fail(error, cx);
+                },
                 cx,
             ),
             self.subscribe(

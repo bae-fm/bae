@@ -73,6 +73,10 @@ impl MemberView {
         }
     }
 
+    pub(super) fn answer_next_membership(&mut self, answer: Result<BridgeMembership, BridgeError>) {
+        self.memberships.answer_next(answer);
+    }
+
     pub(super) fn publish(&mut self, answer: Result<BridgeMembersView, BridgeError>) {
         self.readers.retain(|weak| {
             let Some(read) = weak.upgrade() else { return false };

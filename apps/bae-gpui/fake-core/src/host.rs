@@ -363,6 +363,12 @@ impl FakeLibrary {
         self.members.lock().unwrap().current = None;
     }
 
+    /// What the membership reads that start from now on answer. The reads already running hear
+    /// nothing of it.
+    pub fn answer_next_membership(&self, answer: Result<BridgeMembership, BridgeError>) {
+        self.members.lock().unwrap().answer_next_membership(answer);
+    }
+
     pub fn set_members(&self, answer: Result<BridgeMembersView, BridgeError>) {
         self.members.lock().unwrap().publish(answer);
     }
