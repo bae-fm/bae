@@ -63,7 +63,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         draw(Shows::Nothing, COLUMN, true, w, cx)
     }),
     component("gpui.component.album-artist-field.turned-off", |w, cx| {
-        draw(Shows::AlbumArtist, COLUMN, false, w, cx)
+        draw(LIBRARY, VALUE, false, w, cx)
     }),
 ];
 

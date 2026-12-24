@@ -19,7 +19,7 @@
     W('Column', box(240, h(B.MacAlbumArtistField, { artist: 'Mara Quill', column: true }))),
     W('Inherited', box(240, h(B.MacAlbumArtistField, { inherited: true, column: true }))),
     W('Column with no artist', box(240, h(B.MacAlbumArtistField, { placeholder: 'Artist', column: true }))),
-    W('Turned off', box(240, h(B.MacAlbumArtistField, { inherited: true, column: true, off: true })))));
+    N('Turned off', h(B.MacAlbumArtistField, { artist: 'Mara Quill', off: true }))));
 </script>
 </body>
 </html>
