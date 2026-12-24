@@ -47,15 +47,20 @@ pub(super) struct Pane {
     root: FocusHandle,
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
-    queue: Option<Entity<Queue>>,
-    tracks: Option<TrackDrag>,
+    opened: Option<Opened>,
+}
+
+/// What the window shows once the library is open.
+struct Opened {
+    queue: Entity<Queue>,
+    tracks: TrackDrag,
 }
 
 impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let pane = div().size_full().children(self.queue.clone());
-        let tracks = self.tracks.clone().map(|tracks| {
+        let pane = div().size_full().children(self.opened.as_ref().map(|open| open.queue.clone()));
+        let tracks = self.opened.as_ref().map(|open| {
             div()
                 .id("tracks-elsewhere")
                 .debug_selector(|| "tracks-elsewhere".into())
@@ -63,7 +68,7 @@ impl Render for Pane {
                 .bottom_0()
                 .right_0()
                 .size(px(30.))
-                .on_drag(tracks, |_, _, _, cx| cx.new(|_| gpui::Empty))
+                .on_drag(open.tracks.clone(), |_, _, _, cx| cx.new(|_| gpui::Empty))
         });
         let content =
             div().size_full().relative().child(pane).children(tracks).child(self.stack.clone());
@@ -166,7 +171,7 @@ impl QueueWindow {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            Pane { root, stack, theme, queue: None, tracks: None }
+            Pane { root, stack, theme, opened: None }
         })
         .await;
         let mut fake = FakeLibrary::new("queue");
@@ -213,7 +218,7 @@ impl QueueWindow {
                     let images = ImageStore::new(images, cx.background_executor().clone());
                     let now: LineNow = Rc::new(|| 0);
                     let report = Rc::new(|bug: &str| panic!("{bug}"));
-                    pane.queue = Some(cx.new(|cx| {
+                    let queue = cx.new(|cx| {
                         GpuiPlaybackQueue::new(
                             &store,
                             actions.actions.clone(),
@@ -224,11 +229,12 @@ impl QueueWindow {
                             Rc::new(move |_, _, _| going.set(going.get() + 1)),
                             cx,
                         )
-                    }));
+                    });
                     let tracks = ELSEWHERE.map(str::to_owned).to_vec();
-                    pane.tracks =
+                    let tracks =
                         TrackDragPayload::new(&actions.drags, tracks, BridgeTrackList::Release)
-                            .map(Rc::new);
+                            .expect("two tracks make a drag");
+                    pane.opened = Some(Opened { queue, tracks: Rc::new(tracks) });
                     pane.root.focus(window, cx);
                     cx.notify();
                     *shown.borrow_mut() = Some((store, alert));
