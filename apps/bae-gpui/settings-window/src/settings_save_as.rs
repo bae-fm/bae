@@ -277,12 +277,8 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             }
             // A closed pane has no switch left to release.
             drop(pane.update(cx, |pane, cx| {
-                let held = &mut pane.extras[extra as usize];
-                let chosen = held.as_ref().map(|held| *held.value());
-                // The switch already shows a choice that the read has answered.
-                if HeldWhileWriting::end(held)
-                    && chosen != Some(extra.stored(&pane.parts.config.read(cx).save_extras))
-                {
+                let stored = extra.stored(&pane.parts.config.read(cx).save_extras);
+                if HeldWhileWriting::release(&mut pane.extras[extra as usize], &stored) {
                     cx.notify();
                 }
             }));
