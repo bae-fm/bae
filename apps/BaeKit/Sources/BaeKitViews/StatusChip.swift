@@ -123,46 +123,24 @@ public struct StatusChip: View {
 
     private let label: Text
     private let tone: StatusTone
-    private let symbol: String?
 
-    public init(
-        _ label: Text,
-        tone: StatusTone = .neutral,
-        symbol: String? = nil
-    ) {
+    public init(_ label: Text, tone: StatusTone = .neutral) {
         self.label = label
         self.tone = tone
-        self.symbol = symbol
     }
 
-    public init(
-        _ key: LocalizedStringKey,
-        tone: StatusTone = .neutral,
-        symbol: String? = nil
-    ) {
-        self.init(Text(key), tone: tone, symbol: symbol)
+    public init(_ key: LocalizedStringKey, tone: StatusTone = .neutral) {
+        self.init(Text(key), tone: tone)
     }
 
-    public init(
-        verbatim string: String,
-        tone: StatusTone = .neutral,
-        symbol: String? = nil
-    ) {
-        self.init(Text(verbatim: string), tone: tone, symbol: symbol)
+    public init(verbatim string: String, tone: StatusTone = .neutral) {
+        self.init(Text(verbatim: string), tone: tone)
     }
 
     public var body: some View {
-        HStack(spacing: ThemeSpace.inline) {
-            if let symbol {
-                // The label says what the symbol does.
-                Image(systemName: symbol)
-                    .themeIcon(.chip)
-                    .accessibilityHidden(true)
-            }
-            label
-        }
-        .chipLook(tone)
-        .countsLayout(countsBody)
+        label
+            .chipLook(tone)
+            .countsLayout(countsBody)
     }
 }
 
