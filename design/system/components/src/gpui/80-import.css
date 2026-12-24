@@ -13,3 +13,7 @@
 
 /* A GPUI field that fits its value keeps room for the caret after its words. */
 .bae-g.bae-m-icell.bae-m-icell-fit { padding-right: calc(var(--space-compact) + var(--space-hairline)); }
+
+/* GPUI draws each line of text a whole number of points wide, so an identifier chip's words take their width rounded up to the point. */
+.bae-g .bae-m-idchip-name, .bae-g .bae-m-idchip-wait, .bae-g .bae-m-idchip-value:not(input) { width: calc-size(max-content, round(up, size, 1px)); }
+.bae-g .bae-m-idchip-more > button { min-width: calc-size(max-content, round(up, size, 1px)); }
