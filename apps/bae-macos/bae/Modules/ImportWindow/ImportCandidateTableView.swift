@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import MacComponents
 import SwiftUI
 
 /// The import list's geometry in its table.
@@ -55,42 +56,8 @@ enum ImportCandidateTableLayout {
 }
 
 /// The import list's table. It keeps no selection of its own: what a person
-/// does to its rows goes to core. It names the event it is handling, for the
-/// selection it proposes to be read against, and it takes Select All to
-/// core, which selects every row the list shows rather than the rows the
-/// table has loaded.
-final class ImportCandidateTableView: NSTableView {
-    /// The mouse or key press the table is handling, while it handles it.
-    private(set) var handlingEvent: NSEvent?
-    /// Select every row the list shows, loaded or not.
-    var onSelectAll: (() -> Void)?
-
-    override func mouseDown(with event: NSEvent) {
-        handling(event) { super.mouseDown(with: event) }
-    }
-
-    override func keyDown(with event: NSEvent) {
-        handling(event) { super.keyDown(with: event) }
-    }
-
-    override func selectAll(_ sender: Any?) {
-        onSelectAll?()
-    }
-
-    /// The row `event` pressed, for a click on a row.
-    func pressedRow(_ event: NSEvent) -> Int? {
-        guard event.type == .leftMouseDown else { return nil }
-        let row = row(at: convert(event.locationInWindow, from: nil))
-        return row >= 0 ? row : nil
-    }
-
-    private func handling(_ event: NSEvent, _ handle: () -> Void) {
-        let outer = handlingEvent
-        handlingEvent = event
-        defer { handlingEvent = outer }
-        handle()
-    }
-}
+/// does to its rows goes to core.
+final class ImportCandidateTableView: RowPickingTableView {}
 
 /// A folder group's header row.
 final class ImportListGroupRowView: NSTableRowView {

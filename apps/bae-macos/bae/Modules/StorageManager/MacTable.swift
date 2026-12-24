@@ -638,43 +638,9 @@ extension MacTable.Coordinator {
 }
 
 /// The storage table, whose right click opens bae's menu in place of
-/// AppKit's. The table keeps the mouse or key press it is handling, so the
-/// coordinator can read the modifier keys and the pressed row behind each
-/// selection change the table proposes. Select All asks the coordinator to
-/// select every release the list shows, not only the rows the table has
-/// loaded.
-final class StorageTable: HeaderFirstTableView {
+/// AppKit's.
+final class StorageTable: RowPickingTableView {
     weak var menus: MacTable.Coordinator?
-    /// The mouse or key press the table is handling, while it handles it.
-    private(set) var handlingEvent: NSEvent?
-    /// Select every release the list shows, loaded or not.
-    var onSelectAll: (() -> Void)?
-
-    override func mouseDown(with event: NSEvent) {
-        handling(event) { super.mouseDown(with: event) }
-    }
-
-    override func keyDown(with event: NSEvent) {
-        handling(event) { super.keyDown(with: event) }
-    }
-
-    override func selectAll(_ sender: Any?) {
-        onSelectAll?()
-    }
-
-    /// The row `event` pressed, for a click on a row.
-    func pressedRow(_ event: NSEvent) -> Int? {
-        guard event.type == .leftMouseDown else { return nil }
-        let row = row(at: convert(event.locationInWindow, from: nil))
-        return row >= 0 ? row : nil
-    }
-
-    private func handling(_ event: NSEvent, _ handle: () -> Void) {
-        let outer = handlingEvent
-        handlingEvent = event
-        defer { handlingEvent = outer }
-        handle()
-    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))

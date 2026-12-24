@@ -110,6 +110,7 @@ bae_swift_library(
         "QueueAddBadge.swift",
         "ReleaseProgressSource.swift",
         "ResizeReportingHostingView.swift",
+        "RowPickingTableView.swift",
         "SaveFormatPicker.swift",
         "ScreenPresence.swift",
         "SeekBarNSView.swift",
