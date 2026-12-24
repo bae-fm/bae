@@ -123,11 +123,21 @@ impl Preview {
         label: &'static str,
         action: impl FnOnce(&mut HarnessWindow),
     ) -> Vec<RecordedCall> {
+        self.input_within(cx, WorkBudget::discrete(label), action)
+    }
+
+    /// [`Self::input`], with its work held to `budget`.
+    fn input_within(
+        &mut self,
+        cx: &TestAppContext,
+        budget: WorkBudget,
+        action: impl FnOnce(&mut HarnessWindow),
+    ) -> Vec<RecordedCall> {
         let before = self.calls().len();
         self.counter.take();
         action(&mut self.window);
         self.settle(cx);
-        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+        budget.check(&self.counter.take()).unwrap();
         self.calls().split_off(before)
     }
 
@@ -194,17 +204,19 @@ fn a_press_on_the_sheet_keeps_the_preview(cx: &mut TestAppContext) {
 #[gpui::test]
 fn a_seek_let_go_beside_the_sheet_keeps_the_preview(cx: &mut TestAppContext) {
     let mut preview = Preview::open(cx);
-    let before = preview.calls().len();
     let track = preview.window.visual.debug_bounds("seek-bar-track").expect("the track is drawn");
     let beside = point(px(20.), px(20.));
-    let visual = &mut preview.window.visual;
-    visual.simulate_mouse_down(track.center(), MouseButton::Left, Modifiers::none());
-    visual.simulate_mouse_move(beside, MouseButton::Left, Modifiers::none());
-    visual.simulate_mouse_up(beside, MouseButton::Left, Modifiers::none());
-    preview.settle(cx);
-    let calls: Vec<_> =
-        preview.calls().split_off(before).into_iter().map(|call| call.name).collect();
+    let budget = WorkBudget::discrete("Drag the seek beside the sheet")
+        .allow_draws(3, "GPUI draws the press, the dragged position and the release");
+    let calls = preview.input_within(cx, budget, |window| {
+        let visual = &mut window.visual;
+        visual.simulate_mouse_down(track.center(), MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_move(beside, MouseButton::Left, Modifiers::none());
+        visual.simulate_mouse_up(beside, MouseButton::Left, Modifiers::none());
+    });
+    let calls: Vec<_> = calls.into_iter().map(|call| call.name).collect();
     assert_eq!(calls, ["preview_seek_by_ratio"]);
+    assert!(preview.window.visual.debug_bounds("sheet").is_some(), "the sheet stays");
     preview.close(cx);
 }
 
