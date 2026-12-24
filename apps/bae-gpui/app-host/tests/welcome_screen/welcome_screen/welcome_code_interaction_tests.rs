@@ -1,62 +1,22 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeCodeInfo,
-    BridgeCodeMetadata, BridgeError, BridgeErrorCategory, BridgeInviteInfo, BridgeStorageLocation,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeLibrary};
-use bae_gpui_fixtures::welcome_screen::downloading;
+use bae_gpui_fixtures::welcome_screen::{
+    downloading, invite, new_computer, INVITE_CODE, PAIRING_CODE, RESTORE_CODE,
+    RESTORE_CODE_WITHOUT_KEY,
+};
 use bae_gpui_services::scanner_camera::{CameraFailure, CameraFrame};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::FakeApp;
 
-const RESTORE: &str = "CVR1-RESTORE";
-const RESTORE_WITHOUT_KEY: &str = "CVR1-NOKEY";
-const INVITE: &str = "CVI1-INVITE";
-const PAIRING: &str = "CVP1-PAIRING";
 const CONFIRMATION: &str = "412 778";
-
-fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
-    BridgeCodeMetadata {
-        library_id: "library-1".into(),
-        member_id: "member-1".into(),
-        provider: BridgeCloudProvider::S3,
-        location: BridgeStorageLocation::S3 {
-            bucket: "music-library".into(),
-            region: "us-east-1".into(),
-            endpoint: None,
-            profile: None,
-        },
-        oauth_access: None,
-        carries_s3_key,
-    }
-}
-
-fn invite() -> BridgeInviteInfo {
-    BridgeInviteInfo {
-        metadata: metadata(true),
-        library_name: "Low Tide Hours".into(),
-        inviter: "Mara Quill".into(),
-    }
-}
-
-/// An empty computer that reads each of the codes.
-fn codes() -> FakeBridgeHost {
-    let host = FakeBridgeHost::empty_device();
-    let restore = |carries_key| BridgeCodeInfo::Restore { metadata: metadata(carries_key) };
-    host.bootstrap.code(RESTORE.into(), Ok(restore(true)));
-    host.bootstrap.code(RESTORE_WITHOUT_KEY.into(), Ok(restore(false)));
-    host.bootstrap.code(INVITE.into(), Ok(BridgeCodeInfo::Invite { invite: invite() }));
-    let pairing = BridgeCodeInfo::Pairing { metadata: metadata(true) };
-    host.bootstrap.code(PAIRING.into(), Ok(pairing));
-    let connecting = BridgeBootstrapStatus::Connecting;
-    host.bootstrap.first_state(BridgeBootstrapState { status: connecting, cancellable: true });
-    host
-}
 
 fn calls(app: &FakeApp, name: &str) -> Vec<String> {
     let calls = app.host.line.calls();
@@ -103,7 +63,7 @@ fn press(app: &mut FakeApp, id: &'static str) {
 /// The join's name step, with a name typed.
 async fn name_step(host: FakeBridgeHost) -> FakeApp {
     let mut app = enter_code(host).await;
-    type_code(&mut app, INVITE);
+    type_code(&mut app, INVITE_CODE);
     press(&mut app, "welcome-code-continue");
     type_code(&mut app, "Ines");
     app
@@ -124,7 +84,7 @@ fn answer_with_library(app: &mut FakeApp) {
 
 #[gpui::test]
 async fn enter_code_shows_the_empty_sheet(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     assert!(shows(&mut app, "Enter your restore code, or an invite to a library."));
     press(&mut app, "welcome-code-continue");
     assert!(calls(&app, "decode_code_info").is_empty());
@@ -144,7 +104,7 @@ fn code_value(app: &mut FakeApp) -> String {
 
 #[gpui::test]
 async fn typing_code_groups_it_and_turns_on_continue(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.window.activate_accessibility();
     app.interaction(
         WorkBudget::discrete("Type a code").allow_draws(10, "Each typed character draws the field"),
@@ -158,7 +118,7 @@ async fn typing_code_groups_it_and_turns_on_continue(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn typing_inside_code_keeps_the_caret(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.window.activate_accessibility();
     type_code(&mut app, "abcdefgh");
     assert_eq!(code_value(&mut app), "abcd efgh");
@@ -179,7 +139,7 @@ async fn typing_inside_code_keeps_the_caret(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.interaction(
         WorkBudget::discrete("Close Enter code").allow_draws(3, "The focus returns"),
         |window| window.click("welcome-code-cancel"),
@@ -191,10 +151,10 @@ async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.host.line.hold("restore_from_code");
     answer_with_library(&mut app);
-    type_code(&mut app, RESTORE);
+    type_code(&mut app, RESTORE_CODE);
     press(&mut app, "welcome-code-continue");
     assert!(calls(&app, "restore_from_code")[0].contains("credentials=false"));
     assert!(has(&mut app, "welcome-setup-cancel"));
@@ -207,8 +167,8 @@ async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContex
 
 #[gpui::test]
 async fn continue_without_a_key_asks_for_the_s3_key(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
-    type_code(&mut app, RESTORE_WITHOUT_KEY);
+    let mut app = enter_code(new_computer()).await;
+    type_code(&mut app, RESTORE_CODE_WITHOUT_KEY);
     press(&mut app, "welcome-code-continue");
     assert!(shows(&mut app, "S3 key"));
     // Add stays off until both parts of the key are typed.
@@ -219,9 +179,9 @@ async fn continue_without_a_key_asks_for_the_s3_key(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn add_on_the_s3_key_restores_with_it(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.host.line.hold("restore_from_code");
-    type_code(&mut app, RESTORE_WITHOUT_KEY);
+    type_code(&mut app, RESTORE_CODE_WITHOUT_KEY);
     press(&mut app, "welcome-code-continue");
     assert!(shows(&mut app, "S3 key"));
     type_code(&mut app, "AKIAEXAMPLE");
@@ -234,10 +194,10 @@ async fn add_on_the_s3_key_restores_with_it(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn continue_on_an_invite_asks_the_name(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
-    type_code(&mut app, INVITE);
+    let mut app = enter_code(new_computer()).await;
+    type_code(&mut app, INVITE_CODE);
     press(&mut app, "welcome-code-continue");
-    assert!(shows(&mut app, "You are invited to Low Tide Hours"));
+    assert!(shows(&mut app, "You are invited to Home music"));
     assert!(has(&mut app, "welcome-join-confirm"));
     assert!(!has(&mut app, "welcome-code-continue"));
     app.finish();
@@ -245,20 +205,20 @@ async fn continue_on_an_invite_asks_the_name(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn join_shows_the_code_to_tell_the_inviter(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.line.hold("join_with_invite");
     let mut app = name_step(host).await;
     press(&mut app, "welcome-join-confirm");
     assert!(calls(&app, "join_with_invite")[0].contains("Ines"));
     waiting_for_approval(&mut app);
-    assert!(shows(&mut app, "Tell Mara Quill this code"));
+    assert!(shows(&mut app, "Tell Ana this code"));
     assert!(shows(&mut app, CONFIRMATION));
     app.finish();
 }
 
 #[gpui::test]
 async fn ok_on_an_ended_invite_shows_enter_code(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
     let mut app = name_step(host).await;
     press(&mut app, "welcome-join-confirm");
@@ -276,9 +236,9 @@ async fn ok_on_an_ended_invite_shows_enter_code(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.host.line.hold("restore_from_code");
-    type_code(&mut app, RESTORE);
+    type_code(&mut app, RESTORE_CODE);
     press(&mut app, "welcome-code-continue");
     answer_with_library(&mut app);
     press(&mut app, "welcome-setup-cancel");
@@ -290,10 +250,10 @@ async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_changed_restore_count_draws_the_bar_once(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.host.line.hold("restore_from_code");
     answer_with_library(&mut app);
-    type_code(&mut app, RESTORE);
+    type_code(&mut app, RESTORE_CODE);
     press(&mut app, "welcome-code-continue");
     app.host.bootstrap.step(downloading(30));
     app.settle().unwrap();
@@ -314,9 +274,9 @@ async fn a_changed_restore_count_draws_the_bar_once(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppContext) {
-    let mut app = enter_code(codes()).await;
+    let mut app = enter_code(new_computer()).await;
     app.host.line.hold("join_with_pairing");
-    type_code(&mut app, PAIRING);
+    type_code(&mut app, PAIRING_CODE);
     press(&mut app, "welcome-code-continue");
     waiting_for_approval(&mut app);
     assert!(shows(&mut app, "Check that your other device shows this code"));
@@ -338,7 +298,7 @@ async fn scanner(host: FakeBridgeHost) -> FakeApp {
 
 #[gpui::test]
 async fn scan_code_opens_scanner(_cx: &mut TestAppContext) {
-    let mut app = scanner(codes()).await;
+    let mut app = scanner(new_computer()).await;
     assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
     app.settle().unwrap();
     assert!(shows(&mut app, "Scan a code"));
@@ -350,7 +310,7 @@ async fn scan_code_opens_scanner(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancel_closes_scanner(_cx: &mut TestAppContext) {
-    let mut app = scanner(codes()).await;
+    let mut app = scanner(new_computer()).await;
     app.interaction(
         WorkBudget::discrete("Close the scanner").allow_draws(3, "The focus returns"),
         |window| window.click("qr-scanner-cancel"),
@@ -363,10 +323,10 @@ async fn cancel_closes_scanner(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn scanned_code_starts_restore(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.line.hold("restore_from_code");
     let mut app = scanner(host).await;
-    assert!(app.camera.send(0, Ok(CameraFrame::new(code_picture(RESTORE)))));
+    assert!(app.camera.send(0, Ok(CameraFrame::new(code_picture(RESTORE_CODE)))));
     app.settle().unwrap();
     assert_eq!(calls(&app, "restore_from_code").len(), 1);
     assert_eq!(app.camera.running(), 0);
@@ -376,7 +336,7 @@ async fn scanned_code_starts_restore(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn an_unfinished_join_resumes_on_the_first_showing(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.unfinished_join(invite());
     host.bootstrap.unfinished_restore("library-2".into());
     host.line.hold("resume_join");
@@ -384,13 +344,13 @@ async fn an_unfinished_join_resumes_on_the_first_showing(_cx: &mut TestAppContex
     assert_eq!(calls(&app, "resume_join").len(), 1);
     assert!(calls(&app, "resume_restore").is_empty());
     waiting_for_approval(&mut app);
-    assert!(shows(&mut app, "Tell Mara Quill this code"));
+    assert!(shows(&mut app, "Tell Ana this code"));
     app.finish();
 }
 
 #[gpui::test]
 async fn discarding_a_damaged_installation_lists_what_is_under_way_again(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.damaged_join("damaged-library".into());
     host.bootstrap.unfinished_join(invite());
     host.line.hold("resume_join");
@@ -405,7 +365,7 @@ async fn discarding_a_damaged_installation_lists_what_is_under_way_again(_cx: &m
 
 #[gpui::test]
 async fn ok_on_an_ended_resumed_join_returns_to_the_first_screen(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.unfinished_join(invite());
     host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
     let mut app = welcome(host).await;
@@ -422,12 +382,12 @@ async fn ok_on_an_ended_resumed_join_returns_to_the_first_screen(_cx: &mut TestA
 
 #[gpui::test]
 async fn ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code(_cx: &mut TestAppContext) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.unfinished_restore("library-2".into());
     host.bootstrap.answer(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")));
     host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
     let mut app = welcome(host).await;
-    type_code(&mut app, INVITE);
+    type_code(&mut app, INVITE_CODE);
     press(&mut app, "welcome-code-continue");
     type_code(&mut app, "Ines");
     press(&mut app, "welcome-join-confirm");
@@ -440,7 +400,7 @@ async fn ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code(_cx: &mu
 async fn a_request_that_leaves_no_join_under_way_says_something_went_wrong(
     _cx: &mut TestAppContext,
 ) {
-    let host = codes();
+    let host = new_computer();
     host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
     let mut app = name_step(host).await;
     press(&mut app, "welcome-join-confirm");

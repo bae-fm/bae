@@ -55,6 +55,17 @@ pub fn reset_progress<H: LibraryBootstrapHost>(
             cx,
         )
     });
+    following_progress(bootstrap, status, strings, theme, cx)
+}
+
+/// The progress of what `bootstrap` runs, with `status` over its bar, none once it ran.
+pub(crate) fn following_progress<H: LibraryBootstrapHost>(
+    bootstrap: &Entity<LibraryBootstrap<H>>,
+    status: Entity<GpuiWelcomeBootstrapStatus<H>>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    cx: &mut App,
+) -> Option<Entity<GpuiProgressContainer>> {
     bootstrap.update(cx, |bootstrap, cx| {
         let steps = bootstrap.steps()?;
         Some(GpuiProgressContainer::following_steps(

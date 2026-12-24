@@ -171,8 +171,9 @@ pub fn new_computer() -> FakeBridgeHost {
     host
 }
 
-fn codes(host: &FakeBridgeHost) {
-    let metadata = |carries_s3_key| BridgeCodeMetadata {
+/// What a code for the library says, with or without the S3 key.
+fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
+    BridgeCodeMetadata {
         library_id: "library-1".into(),
         member_id: "member-1".into(),
         provider: BridgeCloudProvider::S3,
@@ -184,16 +185,23 @@ fn codes(host: &FakeBridgeHost) {
         },
         oauth_access: None,
         carries_s3_key,
-    };
-    let restore = |carries_key| BridgeCodeInfo::Restore { metadata: metadata(carries_key) };
-    host.bootstrap.code(RESTORE_CODE.into(), Ok(restore(true)));
-    host.bootstrap.code(RESTORE_CODE_WITHOUT_KEY.into(), Ok(restore(false)));
-    let invite = BridgeInviteInfo {
+    }
+}
+
+/// The invite that `INVITE_CODE` reads as.
+pub fn invite() -> BridgeInviteInfo {
+    BridgeInviteInfo {
         metadata: metadata(true),
         library_name: "Home music".into(),
         inviter: "Ana".into(),
-    };
-    host.bootstrap.code(INVITE_CODE.into(), Ok(BridgeCodeInfo::Invite { invite }));
+    }
+}
+
+fn codes(host: &FakeBridgeHost) {
+    let restore = |carries_key| BridgeCodeInfo::Restore { metadata: metadata(carries_key) };
+    host.bootstrap.code(RESTORE_CODE.into(), Ok(restore(true)));
+    host.bootstrap.code(RESTORE_CODE_WITHOUT_KEY.into(), Ok(restore(false)));
+    host.bootstrap.code(INVITE_CODE.into(), Ok(BridgeCodeInfo::Invite { invite: invite() }));
     let pairing = BridgeCodeInfo::Pairing { metadata: metadata(true) };
     host.bootstrap.code(PAIRING_CODE.into(), Ok(pairing));
     // Each setup says at once where it stands, as core's calls do once they run.

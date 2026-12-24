@@ -26,7 +26,7 @@ use crate::{
     gpui_welcome_add_code_s3_key::GpuiWelcomeAddCodeS3Key,
     gpui_welcome_add_this_device::GpuiWelcomeAddThisDevice,
     gpui_welcome_add_this_device_ended::GpuiWelcomeAddThisDeviceEnded,
-    gpui_welcome_bootstrap_status::{GpuiWelcomeBootstrapStatus, Waiting},
+    gpui_welcome_bootstrap_status::{following_progress, GpuiWelcomeBootstrapStatus, Waiting},
     gpui_welcome_join::GpuiWelcomeJoin,
     gpui_welcome_join_ended::GpuiWelcomeJoinEnded,
     gpui_welcome_name_step::{name_editor, GpuiWelcomeNameStep},
@@ -289,16 +289,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let status = self.status.clone();
         let strings = self.context.strings.clone();
         let theme = self.context.theme.clone();
-        let progress = self.bootstrap.update(cx, |bootstrap, cx| {
-            let steps = bootstrap.steps()?;
-            Some(GpuiProgressContainer::following_steps(
-                move |_, _| status.clone().into_any_element(),
-                steps,
-                strings,
-                theme,
-                cx,
-            ))
-        });
+        let progress = following_progress(&self.bootstrap, status, strings, theme, cx);
         self.step_view = progress.map_or(StepView::None, StepView::Progress);
     }
 
