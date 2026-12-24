@@ -106,6 +106,7 @@ impl Stage {
         let asked = Asked::default();
         let asks = asked.clone();
         let view = window.window;
+        let line = window.app.host.line.clone();
         let (ui, open_details) = window
             .app
             .cx
@@ -114,8 +115,8 @@ impl Stage {
                     let alert = cx.new(AppErrorAlert::new);
                     let ui = cx.new(|cx| UiStore::new(alert, cx));
                     let strings = cx.new(|_| english());
-                    let pictures = FakeImages::default();
-                    pictures.answer_image(&cover("sheet-cover", "v1"), 600, Ok(Some(png())));
+                    let pictures = FakeImages::new(line);
+                    pictures.answer_image(&cover("sheet-cover", "v1"), 300, Ok(Some(png())));
                     let images =
                         ImageStore::new(Arc::new(pictures), cx.background_executor().clone());
                     // The header's artist and the sheet's names open the same pages.
