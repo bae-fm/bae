@@ -4,14 +4,13 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// Find online for the candidate, read from the store that its form and picks
-/// write, with what is in flight for it: the run whose state it shows while
-/// one is live, and the search's answers.
-struct ImportOnlineMetadataBrowser: View {
+/// Find online for the candidate, with what is in flight for it: the run whose
+/// state it shows while one is live, and the search's answers.
+struct ImportOnlineMetadataBrowser: View, Equatable {
     @CountsBody(ImportOnlineMetadataBrowser.self)
     private var countsBody
 
-    let candidateKey: Data
+    let candidate: FindOnlineCandidate
     let endEditing: @MainActor () async -> Void
     /// Move the pane of the candidate with this key as the person asked.
     let onMovePane: (Data, PaneMove) -> Void
@@ -25,61 +24,63 @@ struct ImportOnlineMetadataBrowser: View {
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
 
+    /// Whether the page shows what `other` shows. Its actions act on the
+    /// candidate it shows, through services that stay while the window shows,
+    /// so a change to the candidate's draft, which the page does not show, runs
+    /// no body here.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.candidate == rhs.candidate
+    }
+
     var body: some View {
-        Group {
-            if let candidate = importStore.candidateShown(
-                whileSelecting: candidateKey
-            ) {
-                CandidateRuntimeReader(candidate: candidate) {
-                    shown,
-                    read,
-                    isPrevious in
-                    // The previous candidate's pane stays until this one's reads
-                    // have answered. The store no longer holds that candidate, so
-                    // its buttons stay inert.
-                    let shownKey = shown.key
-                    MacImportIdentify.buildSearchPane(
-                        services: MacImportIdentify.ImportServices(
-                            importer: importer,
-                            importStore: importStore
-                        ),
-                        input: MacImportIdentify.SearchPaneInput(
-                            candidate: shown,
-                            key: shownKey,
-                            read: read,
-                            openSection: shown.panePosition.findOnlineSection,
-                            onOpenSection: {
-                                onMovePane(shownKey, .openSection($0))
-                            },
-                            onKeepOwnDraft: { keepOwnDraft(shownKey) },
-                            onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
-                            onCancelIdentification: {
-                                cancelIdentification(shownKey)
-                            }
-                        ),
-                        openSettings: {
-                            settingsNavigation.open(
-                                .import,
-                                present: { openSettings() }
-                            )
-                        },
-                        onBack: { onMovePane(shownKey, .back) },
-                        onSelect: { pressing in
-                            MacImportIdentify.applyMetadata(
-                                importer: importer,
-                                importStore: importStore,
-                                endEditing: endEditing,
-                                key: shownKey,
-                                application: .pick(pressing.link)
-                            )
-                        }
+        CandidateRuntimeReader(candidate: candidate) {
+            shown,
+            read,
+            isPrevious in
+            // The previous candidate's pane stays until this one's reads
+            // have answered. The store no longer holds that candidate, so
+            // its buttons stay inert.
+            let shownKey = shown.key
+            MacImportIdentify.buildSearchPane(
+                services: MacImportIdentify.ImportServices(
+                    importer: importer,
+                    importStore: importStore
+                ),
+                input: MacImportIdentify.SearchPaneInput(
+                    candidate: shown,
+                    key: shownKey,
+                    read: read,
+                    openSection: shown.section,
+                    onOpenSection: {
+                        onMovePane(shownKey, .openSection($0))
+                    },
+                    onKeepOwnDraft: { keepOwnDraft(shownKey) },
+                    onLinkSharedAlbum: { linkSharedAlbum(shownKey) },
+                    onCancelIdentification: {
+                        cancelIdentification(shownKey)
+                    }
+                ),
+                openSettings: {
+                    settingsNavigation.open(
+                        .import,
+                        present: { openSettings() }
                     )
-                    .disabled(isPrevious)
+                },
+                onBack: { onMovePane(shownKey, .back) },
+                onSelect: { pressing in
+                    MacImportIdentify.applyMetadata(
+                        importer: importer,
+                        importStore: importStore,
+                        endEditing: endEditing,
+                        key: shownKey,
+                        application: .pick(pressing.link)
+                    )
                 }
-                .frame(maxWidth: .infinity)
-                .card()
-            }
+            )
+            .disabled(isPrevious)
         }
+        .frame(maxWidth: .infinity)
+        .card()
         .countsLayout(countsBody)
     }
 

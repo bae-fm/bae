@@ -191,10 +191,11 @@ public struct MacImportFolder: View {
 
     private var onlineBrowser: some View {
         ImportOnlineMetadataBrowser(
-            candidateKey: candidate.key,
+            candidate: FindOnlineCandidate(candidate),
             endEditing: endEditing,
             onMovePane: onMovePane
         )
+        .equatable()
         .disabled(!actionable)
     }
 

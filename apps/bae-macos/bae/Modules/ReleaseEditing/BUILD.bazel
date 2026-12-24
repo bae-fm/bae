@@ -16,6 +16,7 @@ bae_swift_library(
         "DropTracksConfirmation.swift",
         "FactMenuLabel.swift",
         "FindOnlineAutomaticSection.swift",
+        "FindOnlineCandidate.swift",
         "FindOnlineDiscogsBar.swift",
         "FindOnlineEmptyZone.swift",
         "FindOnlineErrorNotice.swift",

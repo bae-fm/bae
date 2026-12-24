@@ -98,7 +98,7 @@ extension WorkBudgets {
         interaction: .importPane(.pickPressing),
         turns: 6,
         reason:
-            "The picked row shows the catalog read it waits on, the search closes as the apply returns, and the draft's card reads the picked title when the summary answers."
+            "The picked row shows the catalog read it waits on, the draft's summary answers with the picked title, and the search closes to the draft's card as the apply returns."
     )
 
     static let pickImportPressingExceptions = exceptions(
@@ -123,17 +123,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The pane shows the apply's step, then the draft's card as the search closes, then the picked album title when the summary answers. The album title field runs again as the title reaches it, and its text field runs once more as its draft, which it draws, takes the title.",
+                "The pane draws as the pick starts, as the draft's summary answers with the picked release, and as the search closes to the draft's card.",
                 [
-                    "AlbumField": [.body: 3],
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 5],
                     "MacImportFolder": [.body: 3],
-                    "MacInlineField": [.body: 4],
                     "MacReleaseEditor": [.body: 3],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 3],
                 ]
             ),

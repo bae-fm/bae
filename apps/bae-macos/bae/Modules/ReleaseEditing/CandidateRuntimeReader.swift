@@ -249,13 +249,13 @@ struct CandidateRuntimeReader<Content: View>: View {
     @CountsBody(CandidateRuntimeReader.self)
     private var countsBody
 
-    let candidate: Candidate
+    let candidate: FindOnlineCandidate
     /// What to draw: the candidate whose values these are, its values (`nil`
     /// before the first key's reads have answered), and whether they are the
     /// previous candidate's, which the store no longer holds, so nothing the
     /// pane offers can act on it.
     @ViewBuilder
-    let content: (Candidate, CandidateIdentifyRead?, Bool) -> Content
+    let content: (FindOnlineCandidate, CandidateIdentifyRead?, Bool) -> Content
 
     @Environment(\.heldCandidateIdentify)
     private var held
@@ -267,7 +267,7 @@ struct CandidateRuntimeReader<Content: View>: View {
     @State
     private var follower = CandidateIdentifyFollower()
     @State
-    private var drawn = HeldValue<Candidate>()
+    private var drawn = HeldValue<FindOnlineCandidate>()
 
     private var key: Data { candidate.key }
 

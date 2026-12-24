@@ -28,11 +28,7 @@ struct ImportOnlineBrowserTests {
             app.slot.selection.select([key])
             let store = app.stores.importStore
             var moves: [PaneMove] = []
-            let view = ImportOnlineMetadataBrowser(
-                candidateKey: key,
-                endEditing: {},
-                onMovePane: { moves.append($1) }
-            )
+            let view = StoredCandidateBrowser(key: key) { moves.append($1) }
             try await app.hosting(
                 view,
                 size: NSSize(width: 800, height: 500)
@@ -45,6 +41,27 @@ struct ImportOnlineBrowserTests {
                 #expect(store.candidate(forKey: key) != detail)
                 #expect(moves.isEmpty)
             }
+        }
+    }
+}
+
+/// The browser of the candidate the store shows for `key`, as the import
+/// window's pane builds it.
+private struct StoredCandidateBrowser: View {
+    let key: Data
+    let onMovePane: (Data, PaneMove) -> Void
+
+    @Environment(ImportStore.self)
+    private var importStore
+
+    var body: some View {
+        if let candidate = importStore.candidateShown(whileSelecting: key) {
+            ImportOnlineMetadataBrowser(
+                candidate: FindOnlineCandidate(candidate),
+                endEditing: {},
+                onMovePane: onMovePane
+            )
+            .equatable()
         }
     }
 }
