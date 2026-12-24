@@ -99,7 +99,11 @@ impl LibraryHost for FakeBridgeHost {
                     libraries,
                     active_neighbors: None,
                 };
-                Ok(BridgeAskedLibraryListing::new(listing, asked))
+                let asked = asked.map(|id| BridgeAskedLibrary {
+                    listed: listing.libraries.iter().any(|library| library.id == id),
+                    id,
+                });
+                Ok(BridgeAskedLibraryListing { listing, asked })
             })
             .await
     }

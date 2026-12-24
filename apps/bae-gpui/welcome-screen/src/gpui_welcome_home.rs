@@ -77,12 +77,11 @@ impl RenderOnce for GpuiWelcomeHome {
         // for it the failure shows nowhere. A listing that failed has no rows.
         let (in_list, unplaced) = match (&self.listing, failed_open) {
             (_, None) | (LibraryListing::Failed(_), _) => (false, false),
-            (LibraryListing::Listed(answer), failed_open)
-                if answer.asked.as_deref() == failed_open =>
-            {
-                (answer.lists_asked, false)
-            }
-            (LibraryListing::Listed(_) | LibraryListing::Loading, Some(_)) => (false, true),
+            (LibraryListing::Listed(answer), Some(failed)) => match &answer.asked {
+                Some(asked) if asked.id == failed => (asked.listed, false),
+                Some(_) | None => (false, true),
+            },
+            (LibraryListing::Loading, Some(_)) => (false, true),
         };
         // The load error states the failed read where the launch's read failed.
         let stated = matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));

@@ -192,6 +192,14 @@ fn listed(id: &str, active: bool, openable: bool) -> LibraryInfo {
     }
 }
 
+#[test]
+fn a_listing_has_each_library_in_it_openable_or_not() {
+    let listing = LibraryListing::of(vec![listed("a", true, true), listed("b", false, false)]);
+
+    assert!(listing.lists("b"));
+    assert!(!listing.lists("c"));
+}
+
 fn neighbors(next: &str, previous: &str) -> Option<LibraryNeighbors> {
     Some(LibraryNeighbors { next_id: next.into(), previous_id: previous.into() })
 }

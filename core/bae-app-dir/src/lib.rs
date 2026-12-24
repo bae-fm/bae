@@ -441,6 +441,11 @@ pub struct LibraryNeighbors {
 }
 
 impl LibraryListing {
+    /// Whether the listing has the library `id` names.
+    pub fn lists(&self, id: &str) -> bool {
+        self.libraries.iter().any(|library| library.id == id)
+    }
+
     /// The listing of `libraries`, in their order.
     fn of(libraries: Vec<LibraryInfo>) -> Self {
         let openable: Vec<&LibraryInfo> = libraries

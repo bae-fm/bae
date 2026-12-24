@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgeAskedLibraryListing, BridgeLibraryListing};
+use bae_gpui_bae_kit::{BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeLibraryListing};
 use bae_gpui_bae_kit_services::LibraryListing;
 use bae_gpui_bae_kit_views::Logo;
 use bae_gpui_fixtures::welcome_screen as fixtures;
@@ -61,7 +61,11 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         running: first.filter(|_| removing).map(|id| (id, leaving(window, cx))),
         unreadable_installation: matches!(state, State::DamagedJoin)
             .then(|| DAMAGED_JOIN.to_owned()),
-        listing: LibraryListing::Listed(BridgeAskedLibraryListing::new(listing, failed)),
+        listing: LibraryListing::Listed(BridgeAskedLibraryListing {
+            listing,
+            // The library that failed to open is the first one listed.
+            asked: failed.map(|id| BridgeAskedLibrary { id, listed: true }),
+        }),
         launch_problem: None,
         setup_error: None,
         unfinished: None,

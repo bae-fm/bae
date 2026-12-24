@@ -50,24 +50,21 @@ pub struct BridgeLibraryListing {
     pub active_neighbors: Option<BridgeLibraryNeighbors>,
 }
 
-/// The libraries registered on this device, and whether they include the one a screen asked
-/// about, which the screen places by. The GPUI app alone asks.
+/// The libraries registered on this device, with the answer about the one a screen asked about,
+/// which the screen places by. The GPUI app alone asks.
 #[derive(Debug, Clone)]
 pub struct BridgeAskedLibraryListing {
     pub listing: BridgeLibraryListing,
     /// The library asked about, if one was.
-    pub asked: Option<String>,
-    /// Whether `listing` has the library `asked` names.
-    pub lists_asked: bool,
+    pub asked: Option<BridgeAskedLibrary>,
 }
 
-impl BridgeAskedLibraryListing {
-    pub fn new(listing: BridgeLibraryListing, asked: Option<String>) -> Self {
-        let lists_asked = asked
-            .as_ref()
-            .is_some_and(|id| listing.libraries.iter().any(|library| library.id == *id));
-        Self { listing, asked, lists_asked }
-    }
+/// The library a screen asked about.
+#[derive(Debug, Clone)]
+pub struct BridgeAskedLibrary {
+    pub id: String,
+    /// Whether the listing has the library.
+    pub listed: bool,
 }
 
 /// The ids of the libraries that open after and before the active one,
