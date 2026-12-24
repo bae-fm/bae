@@ -1,13 +1,15 @@
 //! A candidate's typed search as the apps read it.
 
-use super::{subscribe_search_cards, subscribe_search_head, subscribe_search_sources};
+use super::{
+    subscribe_search_cards, subscribe_search_head, subscribe_search_sources, SourceLine,
+};
 use crate::reads::test_support::next_of;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_import::tables::ImportTables;
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::test_searches::{start_typed_search, typed_query};
 use bae_import::test_verdicts::found_release_of_year;
-use bae_import::{CandidateKey, SearchStatus, SourceSearch};
+use bae_import::{CandidateKey, SearchStatus};
 
 /// A library whose scan holds one folder candidate, that candidate's key, and
 /// the folder that holds the library.
@@ -62,7 +64,7 @@ async fn one_source_s_answer_reaches_its_part_and_the_cards() {
     let mut sources = subscribe_search_sources(&store, &key);
     let mut cards = subscribe_search_cards(&store, &key);
     let waiting = next_of(&mut sources, "the sources' first value").await;
-    assert!(waiting.iter().all(|(_, part)| *part == SourceSearch::Searching));
+    assert!(waiting.iter().all(|(_, part)| *part == SourceLine::Searching));
     assert!(next_of(&mut cards, "the cards' first value").await.is_empty());
 
     search
@@ -75,7 +77,7 @@ async fn one_source_s_answer_reaches_its_part_and_the_cards() {
 
     assert_eq!(
         next_of(&mut sources, "the sources after the answer").await,
-        [(LookupCatalog::Discogs, SourceSearch::Searching)],
+        [(LookupCatalog::Discogs, SourceLine::Searching)],
         "the source that answered has no line, and the other still waits"
     );
     let found = next_of(&mut cards, "the cards after the answer").await;
@@ -109,8 +111,8 @@ async fn the_sources_and_cards_come_in_the_order_the_pane_draws_them() {
     assert_eq!(
         sources,
         [
-            (LookupCatalog::MusicBrainz, SourceSearch::Searching),
-            (LookupCatalog::Discogs, SourceSearch::Searching),
+            (LookupCatalog::MusicBrainz, SourceLine::Searching),
+            (LookupCatalog::Discogs, SourceLine::Searching),
         ]
     );
     let rows: Vec<Vec<&str>> = cards

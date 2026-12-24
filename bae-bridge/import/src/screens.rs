@@ -73,9 +73,9 @@ pulled_read! {
 pulled_read! {
     /// Each source's part of the typed search one candidate holds.
     CandidateSearchSourcesSubscription:
-        LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>>
+        LiveValues<Vec<(bae_catalogs::catalog::LookupCatalog, crate::reads::typed_search::SourceLine)>>
             => crate::types::BridgeSearchSources,
-    converted by |sources: Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>| {
+    converted by |sources: Vec<(bae_catalogs::catalog::LookupCatalog, crate::reads::typed_search::SourceLine)>| {
         crate::types::BridgeSearchSources::from_core(sources)
     },
     built by candidate_search_sources

@@ -58,7 +58,7 @@ impl ImportServices {
         &self,
         key: &bae_import::CandidateKey,
     ) -> bae_store::live_query::LiveValues<
-        Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>,
+        Vec<(bae_catalogs::catalog::LookupCatalog, crate::reads::typed_search::SourceLine)>,
     > {
         self.library.import().values_until_closed(
             crate::reads::typed_search::subscribe_search_sources(self.library.store(), key),

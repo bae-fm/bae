@@ -6,6 +6,8 @@
 //! identify verdict renders from the same cards.
 
 use super::super::*;
+#[cfg(desktop)]
+use crate::reads::typed_search::SourceLine;
 
 /// One source's record of one pressing, under a release-group card. The card
 /// carries the album's title, artist, and cover, so this keeps only the
@@ -242,17 +244,13 @@ pub enum BridgeSourceSearch {
 
 #[cfg(desktop)]
 impl BridgeSourceSearch {
-    fn from_core(search: bae_import::SourceSearch) -> Self {
-        use bae_import::SourceSearch;
-        match search {
-            SourceSearch::Off | SourceSearch::NotConfigured | SourceSearch::Done { .. } => {
-                unreachable!("the pane's read keeps the sources searching and failed")
-            }
-            SourceSearch::Searching => Self::Searching,
-            SourceSearch::Failed(bae_catalogs::Failure::Lookup(failure)) => {
+    fn from_core(line: SourceLine) -> Self {
+        match line {
+            SourceLine::Searching => Self::Searching,
+            SourceLine::Failed(bae_catalogs::Failure::Lookup(failure)) => {
                 Self::Failed { failure: BridgeLookupFailure::from_core(failure) }
             }
-            SourceSearch::Failed(bae_catalogs::Failure::Internal(failure)) => {
+            SourceLine::Failed(bae_catalogs::Failure::Internal(failure)) => {
                 Self::Error { failure: BridgeInternalFailure::from_core(failure) }
             }
         }
@@ -362,7 +360,7 @@ pub struct BridgeSearchSources {
 #[cfg(desktop)]
 impl BridgeSearchSources {
     pub(crate) fn from_core(
-        sources: Vec<(bae_catalogs::catalog::LookupCatalog, bae_import::SourceSearch)>,
+        sources: Vec<(bae_catalogs::catalog::LookupCatalog, SourceLine)>,
     ) -> Self {
         Self {
             sources: sources
