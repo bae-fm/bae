@@ -29,12 +29,12 @@ extension ImportCandidateTableCoordinator {
             key: { [self] in item(at: $0)?.selectionKey }
         )
         switch request.answer {
-        case .rejected, .unchanged:
+        case .unchanged:
             return tableView.selectedRowIndexes
-        case .change(let edit, let picked):
+        case .change(let edit, let pick):
             endPendingPlace()
             onPersonSelected()
-            listSlot.editSelection(edit, picked: picked)
+            listSlot.editSelection(edit, pick: pick)
             return rows(selecting: listSlot.selection.keys)
         }
     }

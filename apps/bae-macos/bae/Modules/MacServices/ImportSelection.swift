@@ -217,7 +217,10 @@ public final class ImportSelection {
     public func select(_ keys: Set<Data>) {
         change(
             to: keys,
-            picked: keys.count == 1 ? keys.first.map(Picked.alone) : nil
+            picked: Picked.after(
+                .click(pressed: nil, selected: keys),
+                from: nil
+            )
         )
     }
 
@@ -231,17 +234,18 @@ public final class ImportSelection {
     }
 
     /// Make `edit`, the change a click made, to the keys the selection holds
-    /// now, and move from `picked` afterward. Core reads the rows a
+    /// now, and move next from what `pick` picks. Core reads the rows a
     /// Shift-click adds in the list the screen shows.
     func edit(
         _ edit: ImportListSelectionRequest.Edit,
-        picked: Picked<Data>?
+        pick: Pick<Data>
     ) {
+        let next = Picked.after(pick, from: picked)
         switch edit {
         case .only(let keys):
-            change(to: keys, picked: picked)
+            change(to: keys, picked: next)
         case .adjust(let add, let remove, let range):
-            change(to: keys.union(add).subtracting(remove), picked: picked)
+            change(to: keys.union(add).subtracting(remove), picked: next)
             guard let range else { return }
             readKeys(adding: true) { operations, request in
                 try await operations.keysBetween(request, range.from, range.to)

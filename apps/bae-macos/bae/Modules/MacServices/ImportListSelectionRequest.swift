@@ -83,31 +83,28 @@ public struct ImportListSelectionRequest {
 
     /// What the proposal asks of the kept keys.
     public enum Answer: Equatable {
-        /// It lands on nothing that can be selected: a header, a row still
-        /// loading.
-        case rejected
-        /// It changes nothing.
+        /// It changes nothing, as one that lands on a header or a row still
+        /// loading does.
         case unchanged
-        /// Make `edit` to the kept keys, and move from `picked` next.
-        case change(Edit, picked: Picked<Data>?)
+        /// Make `edit` to the kept keys, and move next from what `pick`
+        /// picks.
+        case change(Edit, pick: Pick<Data>)
     }
 
     public var answer: Answer {
         let proposedKeys = Set(proposed.compactMap(key))
         guard proposed.isEmpty || !proposedKeys.isEmpty else {
-            return .rejected
+            return .unchanged
         }
         let highlighted = Set(current.compactMap(key))
         switch gesture {
         case .replace:
-            // The row the pointer pressed, or else the one row proposed.
-            // Several rows proposed with no pressed row pick none.
-            let pointed =
-                target.flatMap(key)
-                ?? (proposedKeys.count == 1 ? proposedKeys.first : nil)
             return .change(
                 .only(proposedKeys),
-                picked: pointed.map(Picked.alone)
+                pick: .click(
+                    pressed: target.flatMap(key),
+                    selected: proposedKeys
+                )
             )
         case .toggle:
             let add = proposedKeys.subtracting(highlighted)
@@ -115,7 +112,7 @@ public struct ImportListSelectionRequest {
             guard !add.isEmpty || !remove.isEmpty else { return .unchanged }
             return .change(
                 .adjust(add: add, remove: remove, range: nil),
-                picked: target.flatMap(key).map(Picked.alone) ?? picked
+                pick: .commandClick(pressed: target.flatMap(key))
             )
         case .extend:
             return extended(proposedKeys, highlighted: highlighted)
@@ -136,14 +133,13 @@ public struct ImportListSelectionRequest {
             guard !remove.isEmpty else { return .unchanged }
             return .change(
                 .adjust(add: [], remove: remove, range: nil),
-                picked: target.flatMap(key)
-                    .map { .extended(picked, to: $0) } ?? picked
+                pick: .shift(reached: target.flatMap(key))
             )
         }
         let end = target ?? (last > (current.last ?? -1) ? last : first)
         guard let to = key(end),
             let run = proposed.rangeView.first(where: { $0.contains(end) })
-        else { return .rejected }
+        else { return .unchanged }
         let start =
             end == run.upperBound - 1 ? run.lowerBound : run.upperBound - 1
         // The run's far end is where the selection already stood; its page
@@ -151,14 +147,14 @@ public struct ImportListSelectionRequest {
         guard
             let from = key(start) ?? picked?.anchor
                 ?? firstKey(from: start, to: end)
-        else { return .rejected }
+        else { return .unchanged }
         return .change(
             .adjust(
                 add: proposedKeys,
                 remove: [],
                 range: Run(from: from, to: to)
             ),
-            picked: .extended(picked, to: to)
+            pick: .shift(reached: to)
         )
     }
 

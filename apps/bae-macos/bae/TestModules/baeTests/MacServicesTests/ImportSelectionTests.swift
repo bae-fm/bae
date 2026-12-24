@@ -51,12 +51,12 @@ struct ImportSelectionTests {
         selection.select([hidden])
         selection.edit(
             .adjust(add: [shown], remove: [], range: nil),
-            picked: .alone(shown)
+            pick: .commandClick(pressed: shown)
         )
         #expect(selection.keys == [hidden, shown])
         selection.edit(
             .adjust(add: [], remove: [shown], range: nil),
-            picked: .alone(shown)
+            pick: .commandClick(pressed: shown)
         )
         #expect(selection.keys == [hidden])
         selection.edit(
@@ -65,11 +65,14 @@ struct ImportSelectionTests {
                 remove: [],
                 range: ImportListSelectionRequest.Run(from: shown, to: other)
             ),
-            picked: .extended(.alone(shown), to: other)
+            pick: .shift(reached: other)
         )
         try await Wait.until { selection.keys == [hidden, shown, other] }
 
-        selection.edit(.only([shown]), picked: .alone(shown))
+        selection.edit(
+            .only([shown]),
+            pick: .click(pressed: shown, selected: [shown])
+        )
         #expect(selection.keys == [shown])
 
         selection.select([hidden])
@@ -346,7 +349,7 @@ struct ImportSelectionKeysReadTests {
                 remove: [],
                 range: .init(from: from, to: to)
             ),
-            picked: .extended(.alone(from), to: to)
+            pick: .shift(reached: to)
         )
         #expect(selection.keys == [from, to])
         var iterator = entered.stream.makeAsyncIterator()
@@ -369,7 +372,7 @@ struct ImportSelectionKeysReadTests {
                 remove: [],
                 range: .init(from: between[0], to: between[1])
             ),
-            picked: .extended(.alone(between[0]), to: between[1])
+            pick: .shift(reached: between[1])
         )
         try await Wait.until { selection.keys.count == 3 }
         #expect(selection.keys == Set(between + [Self.clicked]))
@@ -391,10 +394,13 @@ struct ImportSelectionEditTests {
         selection.select([hidden, shown])
         selection.edit(
             .adjust(add: [clicked], remove: [shown], range: nil),
-            picked: .alone(clicked)
+            pick: .commandClick(pressed: clicked)
         )
         #expect(selection.keys == [hidden, clicked])
-        selection.edit(.only([shown]), picked: .alone(shown))
+        selection.edit(
+            .only([shown]),
+            pick: .click(pressed: shown, selected: [shown])
+        )
         #expect(selection.keys == [shown])
     }
 }
@@ -434,9 +440,10 @@ struct ImportSelectionPickedTests {
     @Test("a change of view keeps the release picked last")
     func aViewChangeKeepsTheReleasePickedLast() {
         let selection = ImportSelection.onList()
+        selection.select([Self.first])
         selection.edit(
             .only([Self.first, Self.second]),
-            picked: .extended(.alone(Self.first), to: Self.second)
+            pick: .shift(reached: Self.second)
         )
         selection.remove([Self.first])
         #expect(selection.picked?.cursor == Self.second)

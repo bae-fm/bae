@@ -6,7 +6,7 @@ import Testing
 
 /// How the table's proposed selection changes the kept keys: the keys it
 /// adds and takes out, the range whose rows core reads for a Shift-click, and
-/// where Shift extends from.
+/// what the gesture picks.
 ///
 /// The answer names only the keys a gesture changes, so a kept key the list
 /// hides stays selected through every gesture but a plain click.
@@ -44,7 +44,7 @@ struct ImportListSelectionRequestTests {
         .answer
     }
 
-    @Test("a click selects its row alone, and extends from it next")
+    @Test("a click selects its row alone, and picks it")
     func clickReplaces() {
         #expect(
             Self.answer(
@@ -55,7 +55,10 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .only([Self.row(2)]),
-                    picked: .alone(Self.row(2))
+                    pick: .click(
+                        pressed: Self.row(2),
+                        selected: [Self.row(2)]
+                    )
                 )
         )
     }
@@ -64,7 +67,10 @@ struct ImportListSelectionRequestTests {
     func clickOnNothingClears() {
         #expect(
             Self.answer(proposed: [], current: [1], gesture: .replace)
-                == .change(.only([]), picked: nil)
+                == .change(
+                    .only([]),
+                    pick: .click(pressed: nil, selected: [])
+                )
         )
     }
 
@@ -79,7 +85,7 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .adjust(add: [Self.row(4)], remove: [], range: nil),
-                    picked: .alone(Self.row(4))
+                    pick: .commandClick(pressed: Self.row(4))
                 )
         )
         #expect(
@@ -91,20 +97,20 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .adjust(add: [], remove: [Self.row(1)], range: nil),
-                    picked: .alone(Self.row(1))
+                    pick: .commandClick(pressed: Self.row(1))
                 )
         )
     }
 
     @Test("a header or a row still loading cannot be selected")
-    func headersAndPlaceholdersAreRejected() {
+    func headersAndPlaceholdersChangeNothing() {
         #expect(
             Self.answer(proposed: [3], current: [2], gesture: .replace)
-                == .rejected
+                == .unchanged
         )
         #expect(
             Self.answer(proposed: [6], current: [2], gesture: .replace)
-                == .rejected
+                == .unchanged
         )
     }
 
@@ -128,7 +134,7 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(2), to: Self.row(9))
                     ),
-                    picked: .extended(.alone(Self.row(2)), to: Self.row(9))
+                    pick: .shift(reached: Self.row(9))
                 )
         )
     }
@@ -151,7 +157,7 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(2), to: Self.row(9))
                     ),
-                    picked: .extended(.alone(Self.row(2)), to: Self.row(9))
+                    pick: .shift(reached: Self.row(9))
                 )
         )
     }
@@ -173,7 +179,7 @@ struct ImportListSelectionRequestTests {
                         remove: [],
                         range: .init(from: Self.row(1), to: Self.row(2))
                     ),
-                    picked: .alone(Self.row(2))
+                    pick: .shift(reached: Self.row(2))
                 )
         )
         #expect(
@@ -185,7 +191,7 @@ struct ImportListSelectionRequestTests {
             )
                 == .change(
                     .adjust(add: [], remove: [Self.row(2)], range: nil),
-                    picked: .alone(Self.row(1))
+                    pick: .shift(reached: nil)
                 )
         )
     }
