@@ -321,6 +321,7 @@
     <string name="restore_device_title">Gjenopprett dette biblioteket</string>
     <string name="finish_restore_title">Fullfør gjenopprettingen av dette biblioteket</string>
     <string name="finish_reset">Fullfør tilbakestillingen fra skyen</string>
+    <string name="sign_in_again">Logg på igjen…</string>
     <string name="finish_removal">Fullfør fjerningen av dette biblioteket</string>
     <string name="save">Lagre</string>
     <string name="onboarding_scan_code">Skann en kode</string>

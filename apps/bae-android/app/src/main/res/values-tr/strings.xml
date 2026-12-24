@@ -323,6 +323,7 @@
     <string name="restore_device_title">Bu kitaplığı geri yükle</string>
     <string name="finish_restore_title">Bu kitaplığın geri yüklenmesini tamamla</string>
     <string name="finish_reset">Buluttan sıfırlamayı tamamla</string>
+    <string name="sign_in_again">Yeniden oturum aç…</string>
     <string name="finish_removal">Bu kitaplığın kaldırılmasını tamamla</string>
     <string name="save">Kaydet</string>
     <string name="onboarding_scan_code">Kod tara</string>

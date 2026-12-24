@@ -330,6 +330,7 @@ class WelcomeShots : BaeBoardShot() {
                     prepare = { error("a shot was tapped") },
                     errors = LocaleErrorDisplays(LocalContext.current),
                     onReset = { _, _ -> },
+                    onSignIn = { _, _ -> },
                     onLeave = {},
                 )
             }
@@ -434,7 +435,40 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeResetUnfinished() =
         shot("android.welcome.reset.unfinished") {
             ScreenScene {
-                AndroidWelcomeResetUnfinished(error = null, lines = testRecoveryLines, onFinish = {}, onLeave = {})
+                AndroidWelcomeResetUnfinished(error = null, lines = testRecoveryLines, onFinish = {}, onSignIn = {}, onLeave = {})
+            }
+        }
+
+    /** A reset that failed because Dropbox refused the saved sign-in: the provider's line, with Sign in again…. */
+    @Test
+    fun androidWelcomeResetSignInRefused() =
+        shot("android.welcome.reset.sign-in-refused") {
+            ScreenScene {
+                AndroidWelcomeReset(
+                    libraryId = "home",
+                    error = refusedReset,
+                    lines = testRecoveryLines,
+                    prepare = { error("a shot was tapped") },
+                    errors = LocaleErrorDisplays(LocalContext.current),
+                    onReset = { _, _ -> },
+                    onSignIn = { _, _ -> },
+                    onLeave = {},
+                )
+            }
+        }
+
+    /** A reset that stopped partway, whose finishing Dropbox refused: Sign in again… takes the finishing's place. */
+    @Test
+    fun androidWelcomeResetUnfinishedSignInRefused() =
+        shot("android.welcome.reset.unfinished-sign-in-refused") {
+            ScreenScene {
+                AndroidWelcomeResetUnfinished(
+                    error = refusedReset,
+                    lines = testRecoveryLines,
+                    onFinish = {},
+                    onSignIn = {},
+                    onLeave = {},
+                )
             }
         }
 
@@ -556,7 +590,15 @@ private fun ResetOffered() =
         prepare = { error("a shot was tapped") },
         errors = LocaleErrorDisplays(LocalContext.current),
         onReset = { _, _ -> },
+        onSignIn = { _, _ -> },
         onLeave = {},
+    )
+
+/** A reset that failed because Dropbox refused the saved sign-in. */
+private val refusedReset =
+    ScreenFailure(
+        FailedStep.DeviceReset(notice = null, offersSignIn = true),
+        DisplayError("Signed out of Dropbox", "Dropbox refused the saved sign-in", offersRetry = false),
     )
 
 private val LIBRARY_MENU_TOP = 458.dp

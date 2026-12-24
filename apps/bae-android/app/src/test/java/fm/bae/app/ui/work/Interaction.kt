@@ -893,6 +893,12 @@ enum class Interaction(
     /** Retry on a reset that failed resets again, without the warning, and opens the library. */
     RETRY_RESET,
 
+    /** Sign in again on a refused reset signs in, resets without the warning and opens the library. */
+    SIGN_IN_AGAIN_RESET,
+
+    /** Sign in again on a reset that stopped partway signs in, finishes it and opens the library. */
+    SIGN_IN_AGAIN_UNFINISHED_RESET,
+
     /** A tap on a person's row on People opens their page. */
     OPEN_MEMBER_PAGE,
 

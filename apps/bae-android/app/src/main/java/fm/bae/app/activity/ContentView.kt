@@ -258,6 +258,11 @@ private fun RecoveryScreen(
                 error = current.error,
                 lines = lines,
                 onFinish = { scope.launch { AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen) } },
+                onSignIn = { failure ->
+                    scope.launch {
+                        AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen, refused = failure)
+                    }
+                },
                 onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
                 modifier = root,
             )
@@ -385,7 +390,8 @@ private fun Routing.sessionActions(
     switchLibrary = { library -> openListed(library) },
     resetDevice = { reset ->
         scope.launch {
-            AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(session.libraryId, reset), onScreen)
+            val run = DeviceResetRun(session.libraryId) { setup -> reset.confirm(setup) }
+            AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
         }
     },
     restoreFromCode = { scope.launch { AppSessionHolder.presentDeviceRestore(context, onScreen) } },

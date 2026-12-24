@@ -316,6 +316,7 @@
     <string name="restore_device_title">恢复此库</string>
     <string name="finish_restore_title">完成恢复此库</string>
     <string name="finish_reset">完成从云端重置</string>
+    <string name="sign_in_again">重新登录…</string>
     <string name="finish_removal">完成移除此音乐库</string>
     <string name="save">保存</string>
     <string name="onboarding_scan_code">扫描代码</string>

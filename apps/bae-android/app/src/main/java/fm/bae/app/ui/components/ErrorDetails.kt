@@ -27,20 +27,21 @@ data class ErrorDetails(
         }
 
         /**
-         * A notice titled in the app's own words: the error's line leads the causes and the copy,
-         * and the advice is the message.
+         * A notice titled in the app's own words, with [advice] as the message: the error's line leads the causes
+         * and the copy, unless the advice is that line. None without the line and without a diagnostic.
          */
         fun titled(
             title: String,
             advice: String?,
             error: DisplayError,
-        ): ErrorDetails {
-            val detail = error.detail
+        ): ErrorDetails? {
+            val line = error.line.takeIf { it != advice }
+            if (line == null && error.detail == null) return null
             return ErrorDetails(
                 title = title,
                 message = advice,
-                causes = if (detail == null) error.line else error.line + "\n" + error.detailExcerpt.orEmpty(),
-                copyText = if (detail == null) error.line else error.line + "\n" + detail,
+                causes = listOfNotNull(line, error.detailExcerpt).joinToString("\n"),
+                copyText = listOfNotNull(line, error.detail).joinToString("\n"),
             )
         }
     }

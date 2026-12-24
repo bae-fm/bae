@@ -323,6 +323,7 @@
     <string name="restore_device_title">Diese Bibliothek wiederherstellen</string>
     <string name="finish_restore_title">Wiederherstellen dieser Bibliothek abschließen</string>
     <string name="finish_reset">Zurücksetzen aus der Cloud abschließen</string>
+    <string name="sign_in_again">Erneut anmelden …</string>
     <string name="finish_removal">Entfernen dieser Mediathek abschließen</string>
     <string name="save">Speichern</string>
     <string name="onboarding_scan_code">Code scannen</string>

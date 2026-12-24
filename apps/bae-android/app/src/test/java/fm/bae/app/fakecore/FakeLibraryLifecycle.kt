@@ -63,6 +63,14 @@ internal sealed interface LifecycleCall {
     data class ConfirmReset(
         val id: String,
     ) : LifecycleCall
+
+    data class ConfirmResetSignedIn(
+        val id: String,
+    ) : LifecycleCall
+
+    data class FinishResetSignedIn(
+        val id: String,
+    ) : LifecycleCall
 }
 
 internal data object ListLibraries : LifecycleCall, WelcomeCall
@@ -112,6 +120,7 @@ internal class FakeLibraryLifecycle(
     var prepareResetFailure: BridgeException? = null
     var confirmResetFailure: BridgeException? = null
     var resumeReplacementFailure: BridgeException? = null
+    var confirmResetSignedInFailure: BridgeException? = null
     private var remainingFiles: BridgeUnfinishedRemoval? = null
 
     override suspend fun listLibraries(): BridgeLibraryListing {
@@ -212,6 +221,13 @@ internal class FakeLibraryLifecycle(
                     confirmResetFailure?.let { throw it }
                     recovered(libraryId)
                 }
+
+            override suspend fun confirmSignedIn(setup: BridgeLibrarySetup): BridgeBootstrapResult =
+                line.answerCall("confirmSignedIn", listOf(libraryId)) {
+                    recorded += LifecycleCall.ConfirmResetSignedIn(libraryId)
+                    confirmResetSignedInFailure?.let { throw it }
+                    recovered(libraryId)
+                }
         }
     }
 
@@ -223,6 +239,15 @@ internal class FakeLibraryLifecycle(
     ): BridgeBootstrapResult {
         recorded += ResumeReplacement(libraryId, by)
         resumeReplacementFailure?.let { throw it }
+        return recovered(libraryId)
+    }
+
+    override suspend fun finishResetSignedIn(
+        libraryId: String,
+        setup: BridgeLibrarySetup,
+        cancellation: BridgeCancellation,
+    ): BridgeBootstrapResult {
+        recorded += LifecycleCall.FinishResetSignedIn(libraryId)
         return recovered(libraryId)
     }
 

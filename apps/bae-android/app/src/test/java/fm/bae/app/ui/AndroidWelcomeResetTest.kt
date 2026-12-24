@@ -53,6 +53,7 @@ class AndroidWelcomeResetTest {
                     prepare = { throw BridgeException.Diagnostic(BridgeErrorCategory.Internal, "device name unreadable") },
                     errors = TestErrorDisplays,
                     onReset = { _, _ -> calls += "reset" },
+                    onSignIn = { _, _ -> calls += "sign in" },
                     onLeave = { calls += "leave" },
                 )
             }
@@ -61,7 +62,10 @@ class AndroidWelcomeResetTest {
         compose.onNodeWithText(compose.activity.getString(R.string.reset_device)).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText(compose.activity.coreString(FailedStep.DeviceReset(notice = null).titleKey)).assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                compose.activity.coreString(FailedStep.DeviceReset(notice = null, offersSignIn = false).titleKey),
+            ).assertIsDisplayed()
         compose.onNodeWithText(compose.activity.getString(R.string.retry)).assertIsDisplayed()
         assertEquals(emptyList<String>(), calls)
 

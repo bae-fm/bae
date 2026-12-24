@@ -351,6 +351,7 @@
     <string name="restore_device_title">استعادة هذه المكتبة</string>
     <string name="finish_restore_title">إنهاء استعادة هذه المكتبة</string>
     <string name="finish_reset">إنهاء إعادة التعيين من السحابة</string>
+    <string name="sign_in_again">إعادة تسجيل الدخول…</string>
     <string name="finish_removal">إنهاء إزالة هذه المكتبة</string>
     <string name="save">حفظ</string>
     <string name="onboarding_scan_code">مسح رمز</string>

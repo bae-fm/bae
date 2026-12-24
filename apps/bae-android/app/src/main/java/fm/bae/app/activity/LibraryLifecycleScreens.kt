@@ -61,7 +61,9 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * or the Sync page offered it, the screen says the reset's line. When a reset
  * fails, the notice's title names the step that failed instead, and Retry
  * resets again without the warning the person already accepted, with the
- * notice that the failed reset was to show. Back leaves
+ * notice that the failed reset was to show. When the provider refused the
+ * sign-in the reset started from, the notice names the provider and Sign in
+ * again… takes Retry's place: it signs in, then resets. Back leaves
  * without resetting. Preparing the reset reads this device's state and can
  * fail; a failed preparation shows the same notice and Retry as a failed
  * reset.
@@ -74,6 +76,7 @@ fun AndroidWelcomeReset(
     prepare: () -> PreparedReset,
     errors: ErrorDisplays,
     onReset: (BridgeDeviceReset, DisplayError?) -> Unit,
+    onSignIn: (BridgeDeviceReset, ScreenFailure) -> Unit,
     modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
@@ -101,13 +104,18 @@ fun AndroidWelcomeReset(
     val step = shown?.step
     val reason = shown?.error
     when {
-        step is FailedStep.DeviceReset -> {
+        shown != null && step is FailedStep.DeviceReset -> {
+            val signIn =
+                ErrorAction(
+                    stringResource(R.string.sign_in_again),
+                ) { prepared(step.notice) { onSignIn(it.reset, shown) } }
+            val retry = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } }
             AndroidNotice(
                 title = context.coreString(step.titleKey),
-                advice = null,
+                advice = shown.signedOutLine,
                 error = reason,
                 look = NoticeLook.CENTERED,
-                action = reason.retryAction { prepared(step.notice) { onReset(it.reset, step.notice) } },
+                action = if (step.offersSignIn) signIn else retry,
                 modifier = modifier.countsLayout("AndroidWelcomeReset"),
             )
         }
@@ -170,7 +178,17 @@ internal fun ResetOfferedRecovery(
         errors = remember(context) { LocaleErrorDisplays(context) },
         onReset = { reset, notice ->
             scope.launch {
-                AppSessionHolder.resetDevice(context, coreWaits, DeviceResetRun(libraryId, reset, notice), onScreen)
+                val run = DeviceResetRun(libraryId, notice) { setup -> reset.confirm(setup) }
+                AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
+            }
+        },
+        onSignIn = { reset, failure ->
+            scope.launch {
+                val run =
+                    DeviceResetRun(libraryId, failure.resetNotice, shownBefore = failure) { setup ->
+                        reset.confirmSignedIn(setup)
+                    }
+                AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
             }
         },
         onLeave = { AppSessionHolder.leaveRecovery(onScreen) },
@@ -181,7 +199,9 @@ internal fun ResetOfferedRecovery(
 /**
  * A reset of this device's copy stopped partway, and finishing it failed, as
  * [error] says; finishing tries again from what core kept, without the
- * warning the person already accepted. With no [error], the screen says the
+ * warning the person already accepted. When the provider refused the sign-in
+ * the reset kept, the screen names the provider and offers Sign in again…
+ * instead, which signs in, then finishes. With no [error], the screen says the
  * reset didn't finish. Back leaves, keeping the library waiting for it.
  */
 @Composable
@@ -189,6 +209,7 @@ fun AndroidWelcomeResetUnfinished(
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
+    onSignIn: (ScreenFailure) -> Unit,
     modifier: Modifier = Modifier,
     onLeave: () -> Unit,
 ) {
@@ -206,12 +227,13 @@ fun AndroidWelcomeResetUnfinished(
             modifier = modifier.countsLayout("AndroidWelcomeResetUnfinished"),
         )
     } else {
+        val signIn = ErrorAction(stringResource(R.string.sign_in_again)) { onSignIn(error) }
         AndroidNotice(
             title = context.coreString(error.step.titleKey),
-            advice = null,
+            advice = error.signedOutLine,
             error = error.error,
             look = NoticeLook.CENTERED,
-            action = finish,
+            action = if (error.offersSignIn) signIn else finish,
             modifier = modifier.countsLayout("AndroidWelcomeResetUnfinished"),
         )
     }

@@ -330,6 +330,7 @@
     <string name="restore_device_title">Vraćanje ove fonoteke</string>
     <string name="finish_restore_title">Dovrši vraćanje ove fonoteke</string>
     <string name="finish_reset">Dovrši ponovno postavljanje iz oblaka</string>
+    <string name="sign_in_again">Ponovna prijava…</string>
     <string name="finish_removal">Dovrši uklanjanje ove fonoteke</string>
     <string name="save">Spremi</string>
     <string name="onboarding_scan_code">Skeniraj kod</string>

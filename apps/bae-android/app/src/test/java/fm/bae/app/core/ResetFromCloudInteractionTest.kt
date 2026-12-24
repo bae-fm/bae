@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOpenException
@@ -45,6 +46,20 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
 
     private val fileRefused =
         BridgeException.Diagnostic(BridgeErrorCategory.Storage(BridgeStorageFailure.File), "could not replace library files")
+
+    private val signedOutOfDropbox =
+        BridgeException.Diagnostic(BridgeErrorCategory.SignedOut(BridgeCloudProvider.DROPBOX), "Dropbox refused the saved sign-in")
+
+    /** The calls that confirmed a reset, with or without a new sign-in. */
+    private fun confirmations() = device.calls.filter { it is LifecycleCall.ConfirmReset || it is LifecycleCall.ConfirmResetSignedIn }
+
+    /** The open library's copy is behind, and the provider refuses the sign-in of its reset. */
+    private fun reachRefusedReset() {
+        openLibrary()
+        device.confirmResetFailure = signedOutOfDropbox
+        decideCopyIsBehind()
+        compose.requireShown("Sign in again…")
+    }
 
     private val copyResetNotice =
         "Another installation of this device had newer changes, so bae reset this device’s copy from the cloud."
@@ -154,5 +169,46 @@ class ResetFromCloudInteractionTest : LifecycleInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(before, device.calls)
         }
+    }
+
+    @Test
+    fun aRefusedResetNamesTheProviderAndOffersSignInAgain() {
+        reachRefusedReset()
+
+        compose.requireShown("Could not reset from cloud")
+        compose.requireShown("Signed out of Dropbox")
+        compose.onAllNodesWithText("Retry").assertCountEquals(0)
+    }
+
+    @Test
+    fun signInAgainResetsWithoutAskingAndShowsTheNoticeOverTheLibrary() {
+        reachRefusedReset()
+
+        perform(Interaction.SIGN_IN_AGAIN_RESET, { compose.clickText("Sign in again…") }) {
+            compose.requireShown(TWELVE_DISC_ALBUM)
+            compose.requireShown(copyResetNotice)
+            compose.onAllNodesWithText("Reset from cloud?").assertCountEquals(0)
+            assertEquals(
+                listOf(LifecycleCall.ConfirmReset(RUN_LIBRARY_ID), LifecycleCall.ConfirmResetSignedIn(RUN_LIBRARY_ID)),
+                confirmations(),
+            )
+        }
+    }
+
+    @Test
+    fun aClosedSignInPageShowsTheRefusalAgain() {
+        reachRefusedReset()
+        device.confirmResetSignedInFailure = BridgeException.Cancelled()
+
+        compose.clickText("Sign in again…")
+        compose.waitForIdle()
+
+        assertEquals(
+            listOf(LifecycleCall.ConfirmReset(RUN_LIBRARY_ID), LifecycleCall.ConfirmResetSignedIn(RUN_LIBRARY_ID)),
+            confirmations(),
+        )
+        compose.requireShown("Could not reset from cloud")
+        compose.requireShown("Signed out of Dropbox")
+        compose.requireShown("Sign in again…")
     }
 }

@@ -321,6 +321,7 @@
     <string name="restore_device_title">Ennek a könyvtárnak a visszaállítása</string>
     <string name="finish_restore_title">A könyvtár visszaállításának befejezése</string>
     <string name="finish_reset">Alaphelyzetbe állítás befejezése a felhőből</string>
+    <string name="sign_in_again">Bejelentkezés újra…</string>
     <string name="finish_removal">A könyvtár eltávolításának befejezése</string>
     <string name="save">Mentés</string>
     <string name="onboarding_scan_code">Kód beolvasása</string>

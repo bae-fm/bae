@@ -316,6 +316,7 @@
     <string name="restore_device_title">このライブラリを復元</string>
     <string name="finish_restore_title">このライブラリの復元を完了</string>
     <string name="finish_reset">クラウドからのリセットを完了</string>
+    <string name="sign_in_again">再度サインイン…</string>
     <string name="finish_removal">このライブラリの削除を完了</string>
     <string name="save">保存</string>
     <string name="onboarding_scan_code">コードをスキャン</string>

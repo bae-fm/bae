@@ -2426,6 +2426,22 @@
    "x": 1476,
    "y": 19172
   },
+  "android.welcome.reset.sign-in-refused.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Reset refused the sign-in",
+   "w": 412,
+   "x": 2460,
+   "y": 19172
+  },
+  "android.welcome.reset.unfinished-sign-in-refused.dc.html": {
+   "h": 916,
+   "page": "welcome",
+   "title": "Finishing the reset needs a sign-in",
+   "w": 412,
+   "x": 2952,
+   "y": 19172
+  },
   "android.welcome.opening.resetting.dc.html": {
    "h": 916,
    "page": "welcome",
@@ -11243,7 +11259,7 @@
    "text": "Resetting this device: Android",
    "kind": "title1",
    "w": 240,
-   "maxW": 2468
+   "maxW": 3364
   },
   "row-reset-android-note": {
    "fill": "blue",
@@ -13693,6 +13709,8 @@
   "android.welcome.reset.confirm.dc.html",
   "android.welcome.opening.resetting.dc.html",
   "android.welcome.reset.unfinished.dc.html",
+  "android.welcome.reset.sign-in-refused.dc.html",
+  "android.welcome.reset.unfinished-sign-in-refused.dc.html",
   "mac.welcome.reset.offered.dc.html",
   "mac.welcome.reset.confirm.dc.html",
   "mac.welcome.opening.resetting.dc.html",

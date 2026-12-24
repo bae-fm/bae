@@ -323,6 +323,7 @@
     <string name="restore_device_title">Deze bibliotheek herstellen</string>
     <string name="finish_restore_title">Herstellen van deze bibliotheek voltooien</string>
     <string name="finish_reset">Herstellen vanuit de cloud voltooien</string>
+    <string name="sign_in_again">Opnieuw inloggen…</string>
     <string name="finish_removal">Verwijderen van deze bibliotheek voltooien</string>
     <string name="save">Opslaan</string>
     <string name="onboarding_scan_code">Code scannen</string>

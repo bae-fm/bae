@@ -1,5 +1,6 @@
 package fm.bae.app
 
+import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 
 /**
@@ -29,10 +30,12 @@ sealed class FailedStep(
 
     /**
      * Resetting this device's copy of a library, which shows [notice] once it opens: core's word on what a reset of
-     * a copy behind another installation did not keep, null for a reset the person chose.
+     * a copy behind another installation did not keep, null for a reset the person chose. [offersSignIn] says
+     * whether the failure offers Sign in again: the provider refused the sign-in the reset started from.
      */
     data class DeviceReset(
         val notice: DisplayError?,
+        val offersSignIn: Boolean,
     ) : FailedStep("ui.load_error.device_reset.title", null)
 
     /** Removing a library from this device. */
@@ -48,16 +51,31 @@ data class ScreenFailure(
     val step: FailedStep,
     val error: DisplayError?,
 ) {
+    /** Whether the screen of this failure offers Sign in again. */
+    val offersSignIn: Boolean get() = step is FailedStep.DeviceReset && step.offersSignIn
+
+    /** The notice the failed reset was to show once the library opened; null for a failure of another step. */
+    val resetNotice: DisplayError? get() = (step as? FailedStep.DeviceReset)?.notice
+
+    /**
+     * The line that names the provider this device is signed out of, the error's own, which the screen shows under
+     * the title where it offers Sign in again; null where it doesn't.
+     */
+    val signedOutLine: String? get() = if (offersSignIn) error?.line else null
+
     companion object {
         /**
-         * The reset that [error] failed, which was to show [notice]; null when core says the error has nothing to
-         * show: a cancellation.
+         * The reset that [error] failed, which was to show [notice], and which offers Sign in again when core failed
+         * it as [BridgeErrorCategory.SignedOut]; null when core says the error has nothing to show: a cancellation.
          */
         fun resetFailed(
             error: BridgeException,
             errors: ErrorDisplays,
             notice: DisplayError?,
-        ): ScreenFailure? = errors.display(error)?.let { ScreenFailure(FailedStep.DeviceReset(notice), it) }
+        ): ScreenFailure? {
+            val offersSignIn = (error as? BridgeException.Diagnostic)?.category is BridgeErrorCategory.SignedOut
+            return errors.display(error)?.let { ScreenFailure(FailedStep.DeviceReset(notice, offersSignIn), it) }
+        }
     }
 }
 

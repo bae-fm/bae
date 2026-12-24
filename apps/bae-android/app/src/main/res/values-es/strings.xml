@@ -329,6 +329,7 @@
     <string name="restore_device_title">Restaurar esta biblioteca</string>
     <string name="finish_restore_title">Terminar de restaurar esta biblioteca</string>
     <string name="finish_reset">Terminar de restablecer desde la nube</string>
+    <string name="sign_in_again">Volver a iniciar sesión…</string>
     <string name="finish_removal">Terminar de quitar esta biblioteca</string>
     <string name="save">Guardar</string>
     <string name="onboarding_scan_code">Escanear un código</string>

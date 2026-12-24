@@ -335,6 +335,7 @@
     <string name="restore_device_title">Obnoviť túto knižnicu</string>
     <string name="finish_restore_title">Dokončiť obnovenie tejto knižnice</string>
     <string name="finish_reset">Dokončiť obnovenie z cloudu</string>
+    <string name="sign_in_again">Znova sa prihlásiť…</string>
     <string name="finish_removal">Dokončiť odstránenie tejto knižnice</string>
     <string name="save">Uložiť</string>
     <string name="onboarding_scan_code">Naskenovať kód</string>

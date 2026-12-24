@@ -26,7 +26,7 @@ class ErrorDetailsTest {
     @Test
     fun aTitledNoticeLeadsItsCausesAndCopyWithTheLine() {
         val details =
-            ErrorDetails.titled("Couldn't read the sign-in settings", "Reinstall.", DisplayError("Missing.", "client id"))
+            ErrorDetails.titled("Couldn't read the sign-in settings", "Reinstall.", DisplayError("Missing.", "client id"))!!
 
         assertEquals("Couldn't read the sign-in settings", details.title)
         assertEquals("Reinstall.", details.message)
@@ -36,9 +36,20 @@ class ErrorDetailsTest {
 
     @Test
     fun aTitledNoticeWithNoDetailHasTheLineAlone() {
-        val details = ErrorDetails.titled("Could not remove the library", null, DisplayError("Disk full."))
+        val details = ErrorDetails.titled("Could not remove the library", null, DisplayError("Disk full."))!!
 
         assertEquals("Disk full.", details.causes)
         assertEquals("Disk full.", details.copyText)
+    }
+
+    @Test
+    fun aTitledNoticeThatShowsTheLineLeavesItOutOfItsCausesAndCopy() {
+        val refused = DisplayError("Signed out of Dropbox", "refused")
+
+        val details = ErrorDetails.titled("Could not reset from cloud", "Signed out of Dropbox", refused)!!
+
+        assertEquals("refused", details.causes)
+        assertEquals("refused", details.copyText)
+        assertNull(ErrorDetails.titled("Could not reset from cloud", "Signed out of Dropbox", DisplayError("Signed out of Dropbox")))
     }
 }

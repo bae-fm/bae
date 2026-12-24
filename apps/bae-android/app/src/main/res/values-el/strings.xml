@@ -321,6 +321,7 @@
     <string name="restore_device_title">Επαναφορά αυτής της βιβλιοθήκης</string>
     <string name="finish_restore_title">Ολοκλήρωση επαναφοράς αυτής της βιβλιοθήκης</string>
     <string name="finish_reset">Ολοκλήρωση επαναφοράς από το cloud</string>
+    <string name="sign_in_again">Επανασύνδεση…</string>
     <string name="finish_removal">Ολοκλήρωση αφαίρεσης αυτής της βιβλιοθήκης</string>
     <string name="save">Αποθήκευση</string>
     <string name="onboarding_scan_code">Σάρωση κωδικού</string>

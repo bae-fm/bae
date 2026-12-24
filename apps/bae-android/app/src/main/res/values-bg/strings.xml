@@ -323,6 +323,7 @@
     <string name="restore_device_title">Възстановяване на тази библиотека</string>
     <string name="finish_restore_title">Завършване на възстановяването на тази библиотека</string>
     <string name="finish_reset">Завършване на нулирането от облака</string>
+    <string name="sign_in_again">Повторен вход…</string>
     <string name="finish_removal">Завършване на премахването на тази библиотека</string>
     <string name="save">Запазване</string>
     <string name="onboarding_scan_code">Сканиране на код</string>
