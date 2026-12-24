@@ -28,8 +28,11 @@ use std::{
 
 use bae_gpui_bae_kit::{strings::Strings, text};
 use gpui::{
-    App, AppContext, Context, Entity, Pixels, Size, Subscription, Task, Window, WindowBounds,
+    App, AppContext, Context, Entity, Pixels, SharedString, Size, Subscription, Task, Window,
+    WindowBounds,
 };
+
+use crate::window_titles::set_window_title;
 
 use placement::valid_size;
 use preferences::FramePreferences;
@@ -74,6 +77,7 @@ impl WindowPlacementError {
 /// The options and device preferences of a companion window before it opens.
 pub struct CompanionPlacement {
     role: CompanionWindow,
+    title: SharedString,
     compositor_places: bool,
     preferences: FramePreferences,
 }
@@ -113,21 +117,23 @@ impl CompanionPlacement {
         let title = match role {
             CompanionWindow::Settings { .. } => text!(strings, Localizable, "Settings"),
             CompanionWindow::StorageManager => text!(strings, Localizable, "Storage Manager"),
-        };
+        }
+        .into();
         let mut options = primary_options();
-        options.titlebar.as_mut().expect("the companion has a titlebar").title = Some(title.into());
         options.window_bounds = Some(WindowBounds::Windowed(bounds));
         options.display_id = display_id;
         options.is_resizable = matches!(role, CompanionWindow::StorageManager);
-        Ok((options, Self { role, compositor_places, preferences }, warnings))
+        Ok((options, Self { role, title, compositor_places, preferences }, warnings))
     }
 
+    /// Give the open `window` its title, and save its placement as it changes.
     pub fn observe(
         self,
         window: &mut Window,
         cx: &mut App,
         report: impl Fn(WindowPlacementError, &mut Window, &mut App) + 'static,
     ) -> Entity<WindowFrameAutosave> {
+        set_window_title(window, self.title, cx);
         cx.new(|cx| WindowFrameAutosave {
             role: self.role,
             preferences: self.preferences,

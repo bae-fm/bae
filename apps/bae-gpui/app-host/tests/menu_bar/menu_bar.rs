@@ -39,6 +39,9 @@ mod open_library_menu_tests;
 #[path = "menu_bar/store_command_tests.rs"]
 mod store_command_tests;
 
+#[path = "menu_bar/window_list_tests.rs"]
+mod window_list_tests;
+
 /// A library with one album, which the queue repeats one track of, shown full width and paused
 /// between sides.
 pub(crate) fn library() -> FakeLibrary {
