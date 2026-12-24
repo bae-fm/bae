@@ -1,5 +1,5 @@
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{Pixels, TestAppContext};
 
 use crate::grid_fixture::{album, grouping_budget, press_budget, Albums, GridFixture};
 
@@ -41,17 +41,18 @@ fn regrouping_down_the_list() -> WorkBudget {
 
 /// Turn grouping by artist on or off within `budget`, and check that the card on
 /// top, which is `before` until then and `after` from then on, keeps its height
-/// on screen.
+/// on screen. Returns that height.
 fn regroup(
     fixture: &mut GridFixture,
     grouped: bool,
     before: &'static str,
     after: &'static str,
     budget: WorkBudget,
-) {
+) -> Pixels {
     let top = fixture.top_of(before);
     fixture.within(budget, |fixture| fixture.group_by_artist(grouped));
     assert_eq!(fixture.top_of(after), top);
+    top
 }
 
 #[gpui::test]
@@ -201,14 +202,12 @@ async fn grouping_when_the_place_read_fails(_cx: &mut TestAppContext) {
     // Only the reads that grouping makes fail, so the alert says why grouping's read failed.
     fixture.fail_new_places("album-4");
     assert_eq!(fixture.bounds("alert-answer-0"), None);
-    let top = fixture.top_of(flat);
     let asked = fixture.line.calls().len();
     let budget = grouping_budget().allow_draws(
         7,
         "a regroup's six draws, then the alert that says why core couldn't place the card",
     );
-    fixture.within(budget, |fixture| fixture.group_by_artist(true));
-    assert_eq!(fixture.top_of(grouped), top);
+    let top = regroup(&mut fixture, true, flat, grouped, budget);
     let asked_for_the_card = fixture.line.calls()[asked..].iter().any(|call| {
         call.name == "subscribe_album_place"
             && call.arguments.contains("group_by_artist: true")
