@@ -5,10 +5,16 @@ use bae_gpui_bae_kit::BridgeConfig;
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::{candidate_pane_state::CandidatePaneState, ui_store::UiStore};
-use gpui::{AppContext, Context, Entity, IntoElement, Render, Window};
+use gpui::{
+    div, px, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window,
+};
 
 use super::{FindOnlineHost, FindOnlineWindow, GpuiFindOnline, ShownFindOnline};
 use crate::FindOnlineDiscogsBar;
+
+/// The pane fills the height it is given, and a folder's pane and a saved release's editor
+/// scroll around it, so the container states the height: the search's form and several pressings.
+const PANE_HEIGHT: f32 = 560.;
 
 /// The pane with its Discogs bar and its empty section following the config and the dismissal,
 /// which change while the pane is open.
@@ -70,7 +76,7 @@ impl<H: ImageCore> GpuiFindOnlineContainer<H> {
 impl<H: ImageCore> Render for GpuiFindOnlineContainer<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        self.pane.clone()
+        div().w_full().h(px(PANE_HEIGHT)).child(self.pane.clone())
     }
 }
 
