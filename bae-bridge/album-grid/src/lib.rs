@@ -57,7 +57,7 @@ pub use laid::{
     BridgeAlbumGridScrolled,
 };
 pub use layout::{
-    bridge_album_grid_columns, bridge_album_grid_section_of, BridgeAlbumGridGroup,
+    album_grid_index_with_position, bridge_album_grid_columns, bridge_album_grid_section_of, BridgeAlbumGridGroup,
     BridgeAlbumGridGroupPositions, BridgeAlbumGridList, BridgeAlbumGridListed,
     BridgeAlbumGridListedGroup, BridgeAlbumGridMetrics, BridgeAlbumGridPlacedRow,
     BridgeAlbumGridRow, BridgeAlbumGridRowHeights, BridgeAlbumGridRows, ALBUM_GRID_ROW_GAP,

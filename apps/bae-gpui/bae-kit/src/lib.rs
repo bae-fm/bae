@@ -23,17 +23,17 @@ pub mod theme;
 
 pub mod bridge_words;
 
-#[cfg(feature = "test-utils")]
 pub use bae_bridge_album_grid::{
-    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
-};
-pub use bae_bridge_album_grid::{
-    BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange, BridgeAlbumGridDetailCard,
-    BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
-    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
+    album_grid_index_with_position, BridgeAlbumGridAnchor, BridgeAlbumGridCarry,
+    BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
     BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
     BridgeAlbumGridRowHeights, BridgeAlbumGridRows, BridgeAlbumGridSlot, BridgeAlbumGridSpring,
     BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
+};
+#[cfg(feature = "test-utils")]
+pub use bae_bridge_album_grid::{
+    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
 };
 pub use bae_bridge_playlists::BridgePlaylistCover;
 pub use bae_bridge_shared::{

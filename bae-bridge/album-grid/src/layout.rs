@@ -102,10 +102,7 @@ pub struct BridgeAlbumGridListedGroup {
 
 impl BridgeAlbumGridListedGroup {
     fn group(&self) -> BridgeAlbumGridGroup<'_> {
-        BridgeAlbumGridGroup {
-            positions: self.positions,
-            artist_lines: &self.artist_lines,
-        }
+        BridgeAlbumGridGroup { positions: self.positions, artist_lines: &self.artist_lines }
     }
 }
 
@@ -190,13 +187,13 @@ pub fn bridge_album_grid_section_of(
     position: u64,
     groups: Vec<BridgeAlbumGridGroupPositions>,
 ) -> Option<u32> {
-    index_with_position(&groups, BridgeAlbumGridGroupPositions::range, position as usize)
+    album_grid_index_with_position(&groups, BridgeAlbumGridGroupPositions::range, position as usize)
         .map(|index| index as u32)
 }
 
 /// The index of the group or section that has `position`, among `groups` in the
 /// list's order, each with the positions `positions` gives.
-fn index_with_position<T>(
+pub fn album_grid_index_with_position<T>(
     groups: &[T],
     positions: impl Fn(&T) -> Range<usize>,
     position: usize,
@@ -299,7 +296,8 @@ impl BridgeAlbumGridList {
         match &self.order {
             GridOrder::Flat { .. } => None,
             GridOrder::Grouped(sections) => {
-                index_with_position(sections, |section| section.positions.clone(), position)
+                let positions = |section: &SectionRows| section.positions.clone();
+                album_grid_index_with_position(sections, positions, position)
             }
         }
     }

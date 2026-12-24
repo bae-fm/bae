@@ -4,7 +4,7 @@
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
+    album_grid_index_with_position, BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
     BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
     BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows,
     BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
@@ -55,11 +55,9 @@ impl Listed {
     /// The artist whose group holds `position`.
     fn section_at(&self, position: usize) -> Option<&str> {
         let (_, sections) = self.sections.as_ref()?;
-        let index = sections.partition_point(|section| {
-            section.first_position + section.album_count <= position as u64
-        });
-        let section = sections.get(index)?;
-        (section.first_position <= position as u64).then_some(section.id.as_str())
+        let positions = |section: &BridgeLibraryBrowseSection| group_positions(section).range();
+        let index = album_grid_index_with_position(sections, positions, position)?;
+        Some(sections[index].id.as_str())
     }
 
     pub(super) fn card(&self, position: usize, appearance: &BridgeAlbumAppearance) -> AlbumCard {
