@@ -31,7 +31,7 @@ fn drag(mut stage: PersonStage, width: f32, retargets: usize, cx: &mut TestAppCo
     }
     assert_eq!(stage.calls("subscribe_person_sections").len() - sections, retargets);
     assert_eq!(stage.calls("fetch_library_image_bytes").len(), images);
-    person_drag("person-drag", STEPS, 1, retargets).check(&stage.work.take()).unwrap();
+    person_drag(STEPS, retargets).check(&stage.work.take()).unwrap();
     stage.close();
 }
 

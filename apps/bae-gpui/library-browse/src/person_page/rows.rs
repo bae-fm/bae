@@ -88,7 +88,8 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             rows.push(Row::Heading(kind.clone()));
             if self.section_error(kind, cx).is_some() {
                 rows.push(Row::Failure(kind.clone()));
-            } else {
+            } else if !self.section_counts_nothing(kind, cx) {
+                // A section with no rows left keeps its heading until the sections answer.
                 let shown = section.shown as usize;
                 let count = if lists_tiles(kind) { grid.rows(shown) } else { shown };
                 rows.extend((0..count).map(|index| Row::Item { kind: kind.clone(), index }));

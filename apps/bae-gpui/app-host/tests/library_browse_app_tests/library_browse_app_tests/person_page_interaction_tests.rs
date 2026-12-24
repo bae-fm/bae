@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use bae_gpui_bae_kit::{
     strings::LocalePreferences, BridgeError, BridgeErrorCategory, BridgeLinkSite,
     BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
@@ -170,6 +172,32 @@ fn a_link_the_browser_does_not_open_says_so(cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// The browser opens each link the person pressed, the next press and the next page included.
+#[gpui::test]
+fn a_link_still_opens_after_the_page_moves_on(cx: &mut TestAppContext) {
+    let urls = ["https://example.invalid/article", "https://example.invalid/band"];
+    let links = vec![
+        link(urls[0], BridgeLinkSite::Wikipedia, true),
+        link(urls[1], BridgeLinkSite::Bandcamp, true),
+    ];
+    let mut fixtures = fixtures(Vec::new(), links);
+    add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
+    let mut stage = PersonStage::open(fixtures, cx);
+    let start = Duration::from_secs(1);
+    stage.takes.set(start);
+    press_within_budget(&mut stage, (Role::Link, "Wikipedia"), "person-link-first", cx);
+    press_within_budget(&mut stage, (Role::Link, "Bandcamp"), "person-link-second", cx);
+    stage.page.update(cx, |page, cx| page.show(OTHER.into(), cx));
+    stage.settle(cx);
+    cx.executor().advance_clock(start);
+    cx.run_until_parked();
+    // The two starts end together, in either order.
+    let mut opened = stage.opened.borrow().clone();
+    opened.sort();
+    assert_eq!(opened, urls);
+    stage.close();
+}
+
 /// The heading of the section under the card's top stays there, and the keyboard comes to it
 /// before the rows that scroll under it.
 #[gpui::test]
@@ -182,7 +210,7 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     stage.work.take();
     stage.window.wheel(point(px(400.), px(400.)), point(0., -20.));
     stage.settle(cx);
-    person_scroll("person-scroll").check(&stage.work.take()).unwrap();
+    person_scroll().check(&stage.work.take()).unwrap();
     let held = stage.control(Role::Text, "Works");
     let see_all = stage.control(Role::Link, "See all");
     assert!(held.y < natural.y, "{held:?} {natural:?}");
@@ -305,6 +333,28 @@ fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
     stage.people.answer_window(&key, Err(failure()));
     stage.settle(cx);
     assert_eq!(stage.take_error(), None);
+    stage.close();
+}
+
+/// A section whose list counts no rows before the sections answer draws none and reads its list
+/// once.
+#[gpui::test]
+fn a_section_that_counts_nothing_reads_its_list_once(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, false))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let key = list_key(kind);
+    stage.people.set_list(key.clone(), vec![Ok(works(0, false))]);
+    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: 0, items: 0 }));
+    stage.settle(cx);
+    assert_eq!(stage.calls("subscribe_people_list_count").len(), 1);
+    let words = stage.words();
+    assert!(words.iter().any(|word| word == "Works"), "{words:?}");
+    assert!(!words.iter().any(|word| word == "Work Title 0"), "{words:?}");
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections: Vec::new() });
+    stage.settle(cx);
+    assert!(!named(&mut stage, "Works"));
     stage.close();
 }
 

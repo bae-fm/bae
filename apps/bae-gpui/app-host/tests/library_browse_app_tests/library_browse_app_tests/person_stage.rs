@@ -5,6 +5,7 @@ use std::{
     cell::{Cell, RefCell},
     rc::Rc,
     sync::Arc,
+    time::Duration,
 };
 
 use bae_gpui_app_test_support::HarnessWindow;
@@ -36,7 +37,7 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Point, Render, Styled, Task, TestAppContext, Window,
+    Pixels, Point, Render, Styled, TestAppContext, Window,
 };
 
 use crate::{
@@ -124,10 +125,12 @@ pub(super) struct PersonStage {
     store: ImageStore<FakeImages>,
     pub(super) work: ViewWorkCounter,
     pub(super) asked: Rc<RefCell<Vec<Asked>>>,
-    /// The addresses the page asked the browser to open.
+    /// The addresses the browser was asked to open, each once its start is over.
     pub(super) opened: Rc<RefCell<Vec<String>>>,
-    /// Whether the browser starts for the next address.
+    /// Whether the browser fails to start.
     pub(super) refuses: Rc<Cell<bool>>,
+    /// How long the browser takes to start, on the test's clock.
+    pub(super) takes: Rc<Cell<Duration>>,
 }
 
 impl PersonStage {
@@ -192,12 +195,13 @@ impl PersonStage {
         let asked = Rc::<RefCell<Vec<Asked>>>::default();
         let opened = Rc::<RefCell<Vec<String>>>::default();
         let refuses = Rc::new(Cell::new(false));
+        let takes = Rc::new(Cell::new(Duration::ZERO));
         let (library, session) = (browse.library.clone(), browse.session().clone());
         let (ui, count, reports) =
             (browse.ui.clone(), browse.count.clone(), browse.reports.clone());
         let read = people.clone();
-        let (shown, edits, merges, addresses, refused) =
-            (store.clone(), asked.clone(), asked.clone(), opened.clone(), refuses.clone());
+        let (shown, edits, merges) = (store.clone(), asked.clone(), asked.clone());
+        let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
         let strings = cx.new(|_| english());
         let words = strings.clone();
         let (app, host, alert, unanswered) = (
@@ -238,10 +242,18 @@ impl PersonStage {
                     LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))
                 }),
                 stack.clone(),
-                Rc::new(move |url, _, _| {
-                    addresses.borrow_mut().push(url.to_string());
-                    let failed = refused.get().then_some(WebLinkError::Failed);
-                    Task::ready(failed.map_or(Ok(()), Err))
+                Rc::new(move |url, _, cx| {
+                    let (addresses, failed, takes) = (addresses.clone(), refused.get(), slow.get());
+                    cx.spawn(async move |cx| {
+                        if !takes.is_zero() {
+                            cx.background_executor().timer(takes).await;
+                        }
+                        addresses.borrow_mut().push(url.to_string());
+                        if failed {
+                            return Err(WebLinkError::Failed);
+                        }
+                        Ok(())
+                    })
                 }),
             );
             let actions = PersonPageActions {
@@ -309,8 +321,19 @@ impl PersonStage {
             alert.update(cx, |alert, cx| alert.place_pending(window, cx));
         });
         window.resize(size(px(1000.), px(700.)));
-        let mut stage =
-            Self { browse, window, page, people, strings, store, work, asked, opened, refuses };
+        let mut stage = Self {
+            browse,
+            window,
+            page,
+            people,
+            strings,
+            store,
+            work,
+            asked,
+            opened,
+            refuses,
+            takes,
+        };
         stage.settle(cx);
         stage
     }

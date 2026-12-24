@@ -18,7 +18,7 @@ use bae_gpui_components::{GpuiMoreMenu, GpuiSiteLink, GpuiSiteLinks, MoreMenuLoo
 use bae_gpui_services::web_links::WebLinkError;
 use gpui::{
     div, px, App, AppContext, Context, ElementId, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, Styled, Task, WeakEntity, Window,
+    IntoElement, ParentElement, Render, SharedString, Styled, WeakEntity, Window,
 };
 use url::Url;
 
@@ -31,11 +31,8 @@ pub(super) struct GpuiPersonSidebar<S: PersonReads, H: ImageCore> {
     /// The page, which the menu's choices act on.
     page: WeakEntity<GpuiPersonPage<S, H>>,
     reader: Entity<PersonPageReader>,
-    /// The address of the link that the browser did not open, until the next press.
+    /// The address of the link that the browser last did not open, until the next press.
     link_failure: Option<(String, WebLinkError)>,
-    /// The browser's answer to the last press, which the next press and another person's page
-    /// cancel.
-    opening: Option<Task<()>>,
     menu_focus: FocusHandle,
 }
 
@@ -55,7 +52,6 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
                 page,
                 reader,
                 link_failure: None,
-                opening: None,
                 menu_focus: cx.focus_handle(),
             }
         })
@@ -105,7 +101,9 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
         };
         let opened = (self.services.open_page)(url, window, cx);
         let address = address.to_owned();
-        self.opening = Some(cx.spawn(async move |sidebar, cx| {
+        // Detached: the task is the launch, which the next press and leaving the page must not
+        // stop.
+        cx.spawn(async move |sidebar, cx| {
             if let Err(failure) = opened.await {
                 // A released sidebar has no row to say it under.
                 drop(sidebar.update(cx, |sidebar, cx| {
@@ -113,7 +111,8 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonSidebar<S, H> {
                     cx.notify();
                 }));
             }
-        }));
+        })
+        .detach();
     }
 }
 

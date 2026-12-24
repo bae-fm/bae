@@ -102,7 +102,7 @@ impl<S: PersonReads, H: ImageCore> ShownPerson<S, H> {
         let head = PersonHeadReader::open(services, person_id.clone(), window, cx);
         let _head_changes = cx.observe(&head, |_, _, cx| cx.notify());
         let reader = PersonPageReader::open(services, &person_id, window, cx);
-        let _reader_changes = cx.observe(&reader, |_, _, cx| cx.notify());
+        let _reader_changes = cx.observe(&reader, |page, _, cx| page.reader_changed(cx));
         let sidebar = GpuiPersonSidebar::new(services, cx.weak_entity(), reader.clone(), cx);
         let page = VirtualRows::new(OVERDRAW);
         follow_scroll(page.list(), cx, GpuiPersonPage::scrolled);
@@ -246,7 +246,6 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             &self.shown.person_id,
             kind,
             cx,
-            Self::list_changed,
             Self::list_failed,
         );
         self.shown.lists.push((kind.clone(), list));
@@ -283,11 +282,21 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         self.shown.lists[index].1.set_visible(positions, cx);
     }
 
-    /// A list's rows or count changed. A preview section that counts no rows has left the page,
-    /// and its list ends; See all keeps its list, which shows that nothing is left.
-    fn list_changed(&mut self, cx: &mut Context<Self>) {
+    /// Whether the list of `kind` is open and core counts no rows in it.
+    pub(crate) fn section_counts_nothing(&self, kind: &BridgePersonSectionKind, cx: &App) -> bool {
+        self.list_index(kind).is_some_and(|index| self.shown.lists[index].1.counts_nothing(cx))
+    }
+
+    /// The sections, the bio or the links arrived. A preview section that the person no longer
+    /// has left the page, and its list ends; See all keeps its list, which shows that nothing is
+    /// left.
+    fn reader_changed(&mut self, cx: &mut Context<Self>) {
         if self.shown.see_all.is_none() {
-            self.shown.lists.retain(|(_, list)| !list.counts_nothing(cx));
+            if let Some(sections) = self.shown.reader.read(cx).sections() {
+                self.shown
+                    .lists
+                    .retain(|(kind, _)| sections.iter().any(|section| section.kind == *kind));
+            }
         }
         cx.notify();
     }

@@ -21,7 +21,7 @@ fn failed_read_is_shown_and_retried(cx: &mut TestAppContext) {
     let retry = stage.control(Role::Button, "Retry");
     stage.work.take();
     stage.click_at(retry, cx);
-    work_retry("work-retry").check(&stage.work.take()).unwrap();
+    work_retry().check(&stage.work.take()).unwrap();
     let words = stage.words();
     assert!(!words.iter().any(|painted| painted == "Retry"), "{words:?}");
     assert!(words.iter().any(|painted| painted == "Work Title"), "{words:?}");

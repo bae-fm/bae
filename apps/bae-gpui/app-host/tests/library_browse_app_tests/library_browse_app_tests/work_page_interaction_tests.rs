@@ -185,7 +185,7 @@ fn credits_in_a_recordings_menu_opens_the_credits(cx: &mut TestAppContext) {
     // Play, Play next, Add to queue, a divider, Credits.
     stage.window.click("menu-line-4");
     stage.settle(cx);
-    work_credits("work-recording-credits").check(&stage.work.take()).unwrap();
+    work_credits().check(&stage.work.take()).unwrap();
     assert_eq!(paints(&mut stage, WORK), titles + 1, "{:?}", stage.words());
     stage.close();
 }
@@ -196,7 +196,7 @@ fn back_shows_the_page_the_work_was_opened_from(cx: &mut TestAppContext) {
     stage.work.take();
     stage.window.click("library-back");
     stage.settle(cx);
-    work_back("work-back").check(&stage.work.take()).unwrap();
+    work_back().check(&stage.work.take()).unwrap();
     assert!(paints(&mut stage, WORK) > 0, "{:?}", stage.words());
     assert!(paints(&mut stage, PART) > 0, "{:?}", stage.words());
     assert_eq!(paints(&mut stage, "Track Title 1"), 0, "{:?}", stage.words());

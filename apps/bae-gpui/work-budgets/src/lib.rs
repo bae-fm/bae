@@ -190,8 +190,8 @@ pub fn person_press(interaction: &'static str) -> WorkBudget {
 /// A press on Retry under a section whose first read failed: the list's count and rows answer,
 /// and the rows the view then shows answer again.
 #[cfg(debug_assertions)]
-pub fn person_retry(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction).allow_draws(
+pub fn person_retry() -> WorkBudget {
+    WorkBudget::discrete("person-section-retry").allow_draws(
         6,
         "GPUI draws the press, the release, the cleared failure, the count and the rows twice",
     )
@@ -199,8 +199,8 @@ pub fn person_retry(interaction: &'static str) -> WorkBudget {
 
 /// One turn of the wheel over a person's page, which brings no new section into view.
 #[cfg(debug_assertions)]
-pub fn person_scroll(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
+pub fn person_scroll() -> WorkBudget {
+    WorkBudget::discrete("person-scroll")
         .allow_draws(2, "GPUI draws the scroll, and the window of rows it asks for")
 }
 
@@ -208,15 +208,10 @@ pub fn person_scroll(interaction: &'static str) -> WorkBudget {
 /// window once, each of `column_changes` changes of a tile count draws the columns, and each of
 /// `answers` reads of the sections for them draws once more.
 #[cfg(debug_assertions)]
-pub fn person_drag(
-    interaction: &'static str,
-    steps: usize,
-    column_changes: usize,
-    answers: usize,
-) -> WorkBudget {
-    WorkBudget::discrete(interaction).allow_draws(
-        steps + 2 * column_changes + answers,
-        "A resize draws the window once, and a change of a tile count twice more",
+pub fn person_drag(steps: usize, answers: usize) -> WorkBudget {
+    WorkBudget::discrete("person-drag").allow_draws(
+        steps + 2 + answers,
+        "A resize draws the window once, and a change of the tile count twice more",
     )
 }
 
@@ -321,23 +316,23 @@ pub fn work_open(interaction: &'static str) -> WorkBudget {
 /// A press on Retry over a work whose read failed: the card empties, and the work's reads
 /// answer together.
 #[cfg(debug_assertions)]
-pub fn work_retry(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
+pub fn work_retry() -> WorkBudget {
+    WorkBudget::discrete("work-retry")
         .allow_draws(4, "GPUI draws the press, the release, the empty card and the work")
 }
 
 /// A choice of Credits in a recording's menu, whose popover draws the track's answer.
 #[cfg(debug_assertions)]
-pub fn work_credits(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
+pub fn work_credits() -> WorkBudget {
+    WorkBudget::discrete("work-recording-credits")
         .allow_draws(3, "GPUI draws the press, the release and the Credits")
 }
 
 /// A press on Back over a work's page, which shows the page it was opened from and reads its
 /// Back button's title.
 #[cfg(debug_assertions)]
-pub fn work_back(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
+pub fn work_back() -> WorkBudget {
+    WorkBudget::discrete("work-back")
         .allow_draws(4, "GPUI draws the press, the release, the page and Back's title")
 }
 

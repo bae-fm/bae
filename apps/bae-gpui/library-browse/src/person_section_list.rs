@@ -26,18 +26,12 @@ pub(crate) enum SectionContent {
     Work(Option<BridgePersonWork>),
 }
 
-/// One section's live list, which tells the view that reads it of each change and of each
-/// failure after its rows arrived.
+/// One section's live list, which redraws the view that reads it on each change and tells it of
+/// each failure after its rows arrived.
 pub(crate) struct PersonSectionList {
     rows: PersonSectionRows,
     _changes: Subscription,
     _failures: Subscription,
-}
-
-/// What a list tells the view that reads it.
-struct ListReader<V> {
-    changed: fn(&mut V, &mut Context<V>),
-    failed: fn(&mut V, &BridgeError, &mut Context<V>),
 }
 
 /// Matches the three kinds of list, which answer the same questions.
@@ -58,10 +52,8 @@ impl PersonSectionList {
         person_id: &str,
         kind: &BridgePersonSectionKind,
         cx: &mut Context<V>,
-        changed: fn(&mut V, &mut Context<V>),
         failed: fn(&mut V, &BridgeError, &mut Context<V>),
     ) -> Self {
-        let reader = ListReader { changed, failed };
         let people = services.pictures.people().clone();
         let reporter = services.pictures.reporter().clone();
         let person = person_id.to_owned();
@@ -69,17 +61,17 @@ impl PersonSectionList {
             BridgePersonSectionKind::Works => {
                 let queries = people.person_works(person, reporter);
                 let id = |row: &BridgePersonWork| row.id;
-                Self::follow(PersonSectionRows::Works, queries, id, services, cx, reader)
+                Self::follow(PersonSectionRows::Works, queries, id, services, cx, failed)
             }
             BridgePersonSectionKind::Members | BridgePersonSectionKind::MemberOf => {
                 let queries = people.person_members(person, kind.clone(), reporter);
                 let id = |row: &BridgePersonMember| row.person_id.clone();
-                Self::follow(PersonSectionRows::Members, queries, id, services, cx, reader)
+                Self::follow(PersonSectionRows::Members, queries, id, services, cx, failed)
             }
             BridgePersonSectionKind::Albums | BridgePersonSectionKind::Role { .. } => {
                 let queries = people.person_albums(person, kind.clone(), reporter);
                 let id = |row: &BridgeAlbumAppearance| row.album.id.clone();
-                Self::follow(PersonSectionRows::Albums, queries, id, services, cx, reader)
+                Self::follow(PersonSectionRows::Albums, queries, id, services, cx, failed)
             }
         }
     }
@@ -134,7 +126,7 @@ impl PersonSectionList {
         id: impl Fn(&Row) -> Id + 'static,
         services: &LibraryPageServices<S, H>,
         cx: &mut Context<V>,
-        reader: ListReader<V>,
+        failed: fn(&mut V, &BridgeError, &mut Context<V>),
     ) -> Self {
         let cancel_failed = services.pictures.cancel_failed();
         let list = cx.new(|cx| {
@@ -143,8 +135,7 @@ impl PersonSectionList {
             list.open(cx);
             list
         });
-        let ListReader { changed, failed } = reader;
-        let _changes = cx.observe(&list, move |view, _, cx| changed(view, cx));
+        let _changes = cx.observe(&list, |_, _, cx| cx.notify());
         let _failures = cx.subscribe(&list, move |view, _, failure: &ListReadFailed, cx| {
             failed(view, &failure.0, cx)
         });
