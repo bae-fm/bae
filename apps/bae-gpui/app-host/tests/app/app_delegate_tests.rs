@@ -73,11 +73,10 @@ async fn failed_open_lands_home(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn leaving_finishing_returns_to_welcome(_cx: &mut TestAppContext) {
-    let mut app =
-        launched("lib-01", unfinished(BridgeReplacedBy::Restore, "restore_device")).await;
-    app.interaction(WorkBudget::discrete("Leave the screen that finishes a restore"), |window| {
-        window.click("welcome-code-cancel")
-    });
+    let mut app = launched("lib-01", unfinished(BridgeReplacedBy::Restore, "restore_device")).await;
+    let budget = WorkBudget::discrete("Leave the screen that finishes a restore")
+        .allow_draws(3, "The welcome draws its list once the read answers");
+    app.interaction(budget, |window| window.click("welcome-code-cancel"));
     assert!(has(&mut app, "open-library-lib-01"));
     assert!(!has(&mut app, "welcome-code-scan"));
     app.finish();
