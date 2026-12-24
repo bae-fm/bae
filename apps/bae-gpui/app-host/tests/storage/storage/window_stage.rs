@@ -89,6 +89,8 @@ pub(super) struct WindowStage {
     pub storage: FakeStorage,
     pub manager: Entity<StorageManagerStore>,
     pub alert: Entity<AppErrorAlert>,
+    /// Whether the test opened the inspector, which then reads each sole release selected.
+    pub inspecting: bool,
     /// The releases' upload progress that core pushes.
     pub uploads: Arc<FakeStream<BridgeTransfersFastValueChange>>,
     _feeds: Box<dyn std::any::Any>,
@@ -200,7 +202,8 @@ impl WindowStage {
         window.app.cx.run_until_parked();
         storage.selection_read().owe(Ok(answered(&[])));
         window.app.settle().unwrap();
-        Self { window, storage, manager, alert, uploads, _feeds: Box::new(feeds), preferences }
+        let (inspecting, _feeds) = (false, Box::new(feeds));
+        Self { window, storage, manager, alert, inspecting, uploads, _feeds, preferences }
     }
 
     /// The middle of the painted text `text`.
