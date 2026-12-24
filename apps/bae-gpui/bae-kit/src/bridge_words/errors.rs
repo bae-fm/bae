@@ -254,12 +254,8 @@ impl LocalizedFailure for BridgePlaybackErrorReason {
     }
 }
 
-pub trait PaneFailureLine {
-    fn line(&self, strings: &Strings) -> Option<String>;
-}
-
-impl PaneFailureLine for BridgePaneFailure {
-    fn line(&self, strings: &Strings) -> Option<String> {
+impl LocalizedFailure for BridgePaneFailure {
+    fn localized_line(&self, strings: &Strings) -> Option<String> {
         let why = self.error.localized_line(strings)?;
         Some(match self.command {
             BridgePaneCommand::Import
@@ -288,6 +284,14 @@ impl PaneFailureLine for BridgePaneFailure {
                     .into_owned()
             }
         })
+    }
+
+    fn shown_detail(&self) -> Option<String> {
+        self.error.shown_detail()
+    }
+
+    fn offers_retry(&self) -> bool {
+        self.error.offers_retry()
     }
 }
 

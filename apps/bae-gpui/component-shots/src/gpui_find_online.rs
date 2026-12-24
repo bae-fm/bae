@@ -6,12 +6,12 @@ use bae_gpui_bae_kit::{
     theme::ThemeRadius, BridgeAgreements, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
     BridgeCatalog, BridgeCatalogCandidate, BridgeCatalogFailure, BridgeCatalogStep, BridgeChipLook,
     BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverLabel, BridgeDiscIdRow,
-    BridgeDiscIdStep, BridgeFailureLines, BridgeFolderCheck, BridgeIdentifierKind,
-    BridgeIdentifyRun, BridgeIdentifyState, BridgeInternalFailure, BridgeLookupFailure,
-    BridgeLookupState, BridgeMedium, BridgeNeedsYouReason, BridgePressing, BridgeRegion,
-    BridgeReleaseArea, BridgeRemoteCover, BridgeRemoteImageSet, BridgeSearchCards,
-    BridgeSearchHead, BridgeSearchSources, BridgeSearchStep, BridgeShownIdentifyState,
-    BridgeSignals, BridgeTextSignal,
+    BridgeDiscIdStep, BridgeError, BridgeErrorCategory, BridgeFailureLines, BridgeFolderCheck,
+    BridgeIdentifierKind, BridgeIdentifyRun, BridgeIdentifyState, BridgeInternalFailure,
+    BridgeLookupFailure, BridgeLookupState, BridgeMedium, BridgeNeedsYouReason, BridgePaneCommand,
+    BridgePaneFailure, BridgePressing, BridgeRegion, BridgeReleaseArea, BridgeRemoteCover,
+    BridgeRemoteImageSet, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
+    BridgeSearchStep, BridgeShownIdentifyState, BridgeSignals, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeImages;
@@ -97,6 +97,17 @@ fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board
 impl Board {
     fn discogs_bar(mut self) -> Self {
         self.shown.shows_discogs_bar = true;
+        self
+    }
+
+    /// A change to what identification looks up that the library refused.
+    fn command_failed(mut self) -> Self {
+        let error = BridgeError::Diagnostic {
+            category: BridgeErrorCategory::Database,
+            detail: "the lookups could not be saved".into(),
+        };
+        self.shown.pane_failure =
+            Some(BridgePaneFailure { command: BridgePaneCommand::ChangeLookups, error });
         self
     }
 
@@ -245,11 +256,19 @@ fn artwork_read() -> Board {
     built
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 22] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 23] = [
     component("gpui.component.find-online.default", |window, cx| {
         draw(
             "find-online-default",
             || board(Some(nothing_found()), Vec::new()).discogs_bar(),
+            window,
+            cx,
+        )
+    }),
+    component("gpui.component.find-online.command-failed", |window, cx| {
+        draw(
+            "find-online-command-failed",
+            || board(Some(nothing_found()), Vec::new()).discogs_bar().command_failed(),
             window,
             cx,
         )

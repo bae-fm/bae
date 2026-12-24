@@ -5,9 +5,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, PaneFailureLine},
-    strings::Strings,
-    theme::GpuiWindowTheme,
+    bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
     BridgeMetadataPresentation, BridgeReleaseLink, BridgeTriageTab,
@@ -672,10 +670,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let searching = self.shown.as_ref().is_some_and(|shown| shown.browser.is_some());
         let pane_failure = pane_failure.filter(|_| !searching);
         let strings = self.parts.strings.read(cx);
-        let error = pane_failure.and_then(|failure| {
-            let line = failure.line(strings)?;
-            Some(failure.error.display_error(strings)?.rewording(|_| line))
-        });
+        let error = pane_failure.and_then(|failure| failure.display_error(strings));
         let banners = ImportConfirmationBanners {
             library_status: self.summary(cx).and_then(|summary| summary.picked_library_status),
             import_status: head.import_status.clone(),

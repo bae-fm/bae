@@ -1,7 +1,7 @@
 //! What a person does in a found folder's pane, over a fake core.
 
 use bae_gpui_bae_kit::{
-    bridge_words::PaneFailureLine, BridgeCandidateImportStatus, BridgeCandidateStage,
+    bridge_words::LocalizedFailure, BridgeCandidateImportStatus, BridgeCandidateStage,
     BridgeCandidateTracks, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
     BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeImportCandidateHead,
     BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand, BridgePaneFailure,
@@ -440,8 +440,9 @@ fn pane_failure_of_the_tags() -> BridgePaneFailure {
 
 /// How many times the pane states why its command failed.
 fn times_stated(stage: &mut FolderStage) -> usize {
-    let line =
-        pane_failure_of_the_tags().line(&strings_in("en-US")).expect("the failure is worded");
+    let line = pane_failure_of_the_tags()
+        .localized_line(&strings_in("en-US"))
+        .expect("the failure is worded");
     stage.window.times_painted(&line)
 }
 
@@ -473,7 +474,12 @@ async fn a_failed_command_is_stated_once_on_find_online(_cx: &mut TestAppContext
     });
 
     assert_eq!(times_stated(&mut stage), 1);
-    assert!(!stage.window.shows("import-pane-error"));
+    assert!(!stage.window.shows("import-pane-error-details"));
+    assert!(stage.window.shows("find-online-failure-details"));
+    let opening = WorkBudget::discrete("Details")
+        .allow_draws(3, "GPUI draws the press, the release and the alert");
+    stage.window.counted(opening, |input| input.click("find-online-failure-details"));
+    assert!(stage.window.paints("the disc would not read"));
     stage.finish();
 }
 

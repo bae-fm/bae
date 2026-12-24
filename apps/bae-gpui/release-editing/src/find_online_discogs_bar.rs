@@ -3,11 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_catalog_name,
-    bridge_words::StatusTone,
-    strings::Strings,
-    text,
-    theme::{GpuiTheme, ThemeSpace},
+    bridge_catalog_name, bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme,
     BridgeCatalog, BridgeConfig,
 };
 use bae_gpui_bae_kit_views::{
@@ -18,7 +14,7 @@ use bae_gpui_services::{
     settings_navigation::{SettingsNavigation, SettingsPage},
     ui_store::UiStore,
 };
-use gpui::{div, AnyElement, App, Entity, FocusHandle, IntoElement, ParentElement, Styled};
+use gpui::{AnyElement, App, Entity, FocusHandle};
 
 /// Shown above both sections, since neither asked Discogs.
 pub struct FindOnlineDiscogsBar<'a> {
@@ -77,10 +73,6 @@ impl FindOnlineDiscogsBar<'_> {
                 open_settings(window, cx);
             },
         ));
-        div()
-            .flex_none()
-            .p(ThemeSpace::GROUP)
-            .child(notice.element(theme, strings, cx))
-            .into_any_element()
+        notice.element(theme, strings, cx)
     }
 }

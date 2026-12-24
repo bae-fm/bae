@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, PaneFailureLine},
+    bridge_words::LocalizedFailure,
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeCatalogApplyStep, BridgeError, BridgeNeedsYouReason, BridgePaneFailure,
@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, GpuiDivider, GpuiErrorLine, Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, FailureNotice, GpuiDivider, GpuiErrorLine, NoticeLook,
+    Presentations, WindowAction,
 };
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
@@ -138,6 +139,7 @@ struct Focus {
     back: FocusHandle,
     open_discogs: FocusHandle,
     dismiss_discogs: FocusHandle,
+    failure_details: FocusHandle,
     automatic: FocusHandle,
     search: FocusHandle,
 }
@@ -205,6 +207,7 @@ impl<H: ImageCore> GpuiFindOnline<H> {
             back: cx.focus_handle(),
             open_discogs: cx.focus_handle(),
             dismiss_discogs: cx.focus_handle(),
+            failure_details: cx.focus_handle(),
             automatic: cx.focus_handle(),
             search: cx.focus_handle(),
         };
@@ -326,7 +329,38 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
                 cx,
             )
         });
-        let failure = self.shown.pane_failure.as_ref().and_then(|failure| failure.line(strings));
+        let failure = self
+            .shown
+            .pane_failure
+            .as_ref()
+            .and_then(|failure| failure.display_error(strings))
+            .map(|error| {
+                let notice = FailureNotice {
+                    id: "find-online-failure",
+                    title: None,
+                    error: &error,
+                    look: NoticeLook::Filled(Default::default()),
+                    retry: None,
+                    details_focus: self.focus.failure_details.clone(),
+                };
+                div().debug_selector(|| "find-online-failure".into()).child(notice.element(
+                    self.window.stack.downgrade(),
+                    &self.window.strings,
+                    theme,
+                    cx,
+                ))
+            });
+        // The Discogs notice and the failed command are one block above both sections.
+        let notices = (bar.is_some() || failure.is_some()).then(|| {
+            div()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(ThemeSpace::GROUP)
+                .p(ThemeSpace::GROUP)
+                .children(bar)
+                .children(failure)
+        });
         let glyph = FindOnlineSectionGlyph::of(self.shown.state(), self.shown.has_groups());
         let mut pane = div()
             .debug_selector(|| "find-online".into())
@@ -337,26 +371,15 @@ impl<H: ImageCore> Render for GpuiFindOnline<H> {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(header)
             .child(divider())
-            .children(bar);
-        if let Some(line) = failure {
-            pane = pane
-                .child(
-                    div()
-                        .flex_none()
-                        .px(ThemeSpace::GROUP)
-                        .py(ThemeSpace::COMPACT)
-                        .child(GpuiErrorLine::element("find-online-failure", line, theme, cx)),
-                )
-                .child(divider());
-        }
-        pane = pane.child(self.section_header(
-            FindOnlineSection::Automatic,
-            glyph,
-            open,
-            theme,
-            strings,
-            cx,
-        ));
+            .children(notices)
+            .child(self.section_header(
+                FindOnlineSection::Automatic,
+                glyph,
+                open,
+                theme,
+                strings,
+                cx,
+            ));
         if open == FindOnlineSection::Automatic {
             pane = pane.child(div().flex_1().min_h_0().child(self.automatic.clone()));
         }
