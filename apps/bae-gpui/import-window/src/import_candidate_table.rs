@@ -11,7 +11,7 @@
 
 use std::{collections::HashMap, ops::Range};
 
-use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest};
+use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
 use bae_gpui_bae_kit_views::{
     focus::{FocusNext, FocusPrevious},
@@ -52,6 +52,13 @@ struct Report {
     request: Option<BridgeImportListRequest>,
     rows: Range<usize>,
     place: ImportListPlace,
+}
+
+/// A release's row as the table drew it, which a press of the row acts on.
+struct DrawnRelease {
+    key: Vec<u8>,
+    selected: bool,
+    imported: Option<BridgeImportedRelease>,
 }
 
 /// What the person picks in the table.
@@ -317,29 +324,22 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         self.row_focus = held.chain(picked).filter_map(|key| focus.remove_entry(key)).collect();
     }
 
-    /// Take a press of the row at `position`, drawn with the release at `key` as `selected` or
-    /// not. A second press of an imported release's row opens its album.
+    /// Take a press of the row that drew `drawn`. A second press of an imported release's row
+    /// opens its album.
     fn press(
         &mut self,
-        position: usize,
-        key: &[u8],
-        selected: bool,
+        drawn: &DrawnRelease,
         event: &MouseDownEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event.click_count {
             1 => {
-                let gesture = SelectionGesture::from_press(event.modifiers, selected);
-                cx.emit(ImportListGesture::Pick { key: key.to_vec(), gesture });
+                let gesture = SelectionGesture::from_press(event.modifiers, drawn.selected);
+                cx.emit(ImportListGesture::Pick { key: drawn.key.clone(), gesture });
             }
             2 => {
-                let Some(BridgeImportListItem::Candidate { row, .. }) =
-                    self.rows.read(cx).row(position)
-                else {
-                    return;
-                };
-                if let Some(release) = imported_release(row) {
+                if let Some(release) = &drawn.imported {
                     let (release, show) = (release.clone(), self.actions.show_in_library.clone());
                     window.defer(cx, move |window, cx| show(&release, window, cx));
                 }
@@ -402,13 +402,10 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         self.row_focus.entry(key.to_vec()).or_insert_with(|| cx.focus_handle()).clone()
     }
 
-    /// The row at `position` as `content` draws it, taking the person's presses of the release
-    /// at `key`.
+    /// The row of `drawn` as `content` draws it, taking the person's presses.
     fn pressable(
         &self,
-        position: usize,
-        key: Vec<u8>,
-        selected: bool,
+        drawn: DrawnRelease,
         content: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -417,7 +414,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |table, event: &MouseDownEvent, window, cx| {
-                    table.press(position, &key, selected, event, window, cx)
+                    table.press(&drawn, event, window, cx)
                 }),
             )
             .child(content)
@@ -482,6 +479,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             BridgeImportListItem::Candidate { stable_key, row, group } => {
                 let selected = self.selected.contains(&row.candidate_key);
                 let key = row.candidate_key.clone();
+                let imported = imported_release(&row).cloned();
                 let focus = self.focus_of(&key, cx);
                 let (environment, actions) = (&self.environment, &self.actions);
                 let view = self.views.entry(stable_key).or_insert_with(|| {
@@ -495,7 +493,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                 let content = AnyView::from(view)
                     .cached(StyleRefinement::default().size_full())
                     .into_any_element();
-                self.pressable(position, key, selected, content, cx)
+                self.pressable(DrawnRelease { key, selected, imported }, content, cx)
             }
             BridgeImportListItem::Invalid { stable_key, invalid_candidate } => {
                 let key = invalid_candidate.candidate_key.clone();
@@ -505,7 +503,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                 let content =
                     InvalidCandidateRow { id, invalid: invalid_candidate, selected, focus }
                         .element(&self.environment, &self.actions, window, cx);
-                self.pressable(position, key, selected, content, cx)
+                self.pressable(DrawnRelease { key, selected, imported: None }, content, cx)
             }
         }
     }

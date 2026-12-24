@@ -8,7 +8,7 @@ use bae_gpui_services::settings_navigation::SettingsPage;
 use bae_gpui_work_budgets::{
     import_list_add_discogs_key, import_list_add_folder, import_list_focus, import_list_selection,
 };
-use gpui::{Modifiers, MouseButton, MouseDownEvent, TestAppContext};
+use gpui::{Modifiers, MouseButton, MouseDownEvent, Pixels, Point, TestAppContext};
 
 use super::sidebar_stage::{answered, found_releases, page, release_key, releases, SidebarStage};
 
@@ -141,33 +141,70 @@ fn focused_name(stage: &mut SidebarStage) -> String {
     stage.window.focused_aria()["label"].as_str().expect("the control has a name").to_owned()
 }
 
-#[gpui::test]
-async fn a_double_press_opens_an_imported_rows_album(_cx: &mut TestAppContext) {
-    let mut fixtures = found_releases();
-    let mut rows = releases(&[1]);
-    let BridgeImportListItem::Candidate { row, .. } = &mut rows[0] else {
+/// The release at `index`, imported as `album_id`.
+fn imported(index: usize, album_id: &str) -> BridgeImportListItem {
+    let mut item = releases(&[index]).remove(0);
+    let BridgeImportListItem::Candidate { row, .. } = &mut item else {
         unreachable!("a release is a candidate");
     };
     row.import_status = Some(BridgeTriageImportStatus::Complete {
-        release: BridgeImportedRelease { album_id: "album".into(), release_id: "pressing".into() },
+        release: BridgeImportedRelease {
+            album_id: album_id.into(),
+            release_id: format!("{album_id} pressing"),
+        },
     });
+    item
+}
+
+/// The second press of a double press, at `position`.
+fn second_press(position: Point<Pixels>) -> MouseDownEvent {
+    MouseDownEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 2,
+        first_mouse: false,
+    }
+}
+
+fn assert_asks_for_album(stage: &SidebarStage, album_id: &str) {
+    let asked = stage.ui.read_with(&stage.app.cx, |ui, _| ui.album_request());
+    let asked = asked.expect("the album is asked for");
+    assert_eq!(asked.album_id, album_id);
+    assert_eq!(asked.chosen_release_id, Some(format!("{album_id} pressing")));
+}
+
+/// A settled stage whose list shows one release, imported as `album`, and where it is painted,
+/// with the first press of a double press sent.
+async fn pressed_imported_release() -> (SidebarStage, Point<Pixels>) {
+    let mut fixtures = found_releases();
     fixtures.pages = Default::default();
-    fixtures.pages.set(request(), vec![Ok(page(rows, (1, 0, 0)))]);
+    fixtures.pages.set(request(), vec![Ok(page(vec![imported(1, "album")], (1, 0, 0)))]);
     let mut stage = SidebarStage::open(fixtures).await;
     let position = stage.painted("Release 1").center();
     stage.click("Release 1");
+    (stage, position)
+}
+
+#[gpui::test]
+async fn a_double_press_opens_an_imported_rows_album(_cx: &mut TestAppContext) {
+    let (mut stage, position) = pressed_imported_release().await;
     stage.counted(answered("open an imported release's album", 0), |stage| {
-        stage.window.visual.simulate_event(MouseDownEvent {
-            button: MouseButton::Left,
-            position,
-            modifiers: Modifiers::none(),
-            click_count: 2,
-            first_mouse: false,
-        });
+        stage.window.visual.simulate_event(second_press(position));
     });
-    let asked = stage.ui.read_with(&stage.app.cx, |ui, _| ui.album_request());
-    let asked = asked.expect("the album is asked for");
-    assert_eq!(asked.album_id, "album");
-    assert_eq!(asked.chosen_release_id.as_deref(), Some("pressing"));
+    assert_asks_for_album(&stage, "album");
+    stage.finish();
+}
+
+/// A release arrives above the pressed one before the second press, and the window has not
+/// drawn it yet.
+#[gpui::test]
+async fn a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw(
+    _cx: &mut TestAppContext,
+) {
+    let (mut stage, position) = pressed_imported_release().await;
+    let moved = page(vec![imported(2, "other album"), imported(1, "album")], (2, 0, 0));
+    stage.press_before_drawing(moved, second_press(position));
+    assert_asks_for_album(&stage, "album");
     stage.finish();
 }

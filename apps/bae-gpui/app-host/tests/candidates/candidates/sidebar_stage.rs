@@ -32,7 +32,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     file_panels::{FilePanel, FilePanelSession, FilePanels},
     import_folder_entry::ImportFolderEntry,
-    import_list_slot::ImportListSlot,
+    import_list_slot::{candidate_key, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
     settings_navigation::SettingsNavigation,
@@ -40,8 +40,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, AnyView, AppContext, Bounds, Entity, IntoElement, Modifiers,
-    ParentElement, Pixels, StyleRefinement, Styled, WindowId,
+    div, point, px, size, AnyView, AppContext, Bounds, Entity, InputEvent, IntoElement, Modifiers,
+    MouseDownEvent, ParentElement, Pixels, StyleRefinement, Styled, VisualContext, WindowId,
 };
 
 use super::{
@@ -200,6 +200,7 @@ pub(super) struct SidebarStage {
     pub(super) selection: Entity<ImportSelection>,
     pub(super) settings: Entity<SettingsNavigation>,
     slot: Entity<ImportListSlot>,
+    rows: Entity<ImportRows>,
     sidebar: Rc<RefCell<Option<Sidebar>>>,
     pane: Rc<RefCell<Option<Pane>>>,
     /// Whether the window draws the sidebar's empty state in the list's place.
@@ -326,7 +327,7 @@ impl SidebarStage {
             let stores = ImportSidebarStores::new(
                 store.clone(),
                 slot.clone(),
-                rows,
+                rows.clone(),
                 selection.clone(),
                 ui.clone(),
                 config,
@@ -361,6 +362,7 @@ impl SidebarStage {
             selection,
             settings,
             slot,
+            rows,
             sidebar,
             pane,
             empty,
@@ -444,6 +446,31 @@ impl SidebarStage {
         let at = self.painted(text).center();
         self.window.visual.simulate_click(at, modifiers);
         self.app.settle().unwrap();
+    }
+
+    /// Deliver `page`, which puts another release on top, and send `event` once the list's rows
+    /// have that release there, before the window draws it.
+    pub(super) fn press_before_drawing(&mut self, page: FakeImportListPage, event: MouseDownEvent) {
+        let top = page.rows.first().and_then(candidate_key).map(<[u8]>::to_vec);
+        let window = self.window.visual.window_handle();
+        let sent: Rc<Cell<bool>> = Rc::default();
+        let seen = sent.clone();
+        let observing = self.app.cx.update(|cx| {
+            cx.observe(&self.rows, move |rows, cx| {
+                if seen.get() || rows.read(cx).row(0).and_then(candidate_key) != top.as_deref() {
+                    return;
+                }
+                seen.set(true);
+                let event = event.clone().to_platform_input();
+                window
+                    .update(cx, |_, window, cx| window.dispatch_event(event, cx))
+                    .expect("the window is open");
+            })
+        });
+        self.list.deliver(&request(), page);
+        self.app.settle().unwrap();
+        assert!(sent.get(), "the rows never had the delivered release on top");
+        drop(observing);
     }
 
     /// Where the window paints the words `text`, which it paints once.
