@@ -4304,7 +4304,9 @@ person having accepted losing track data. When a track the save deletes has a
 rating, a play in the history or a playlist entry, the save refuses with an
 error the app recognizes (`TrackDataWouldBeLost`), writes nothing and reads no
 audio, and the editor then shows an alert, *Delete track data?*: "Saving changes the release's track layout, which deletes the current
-tracks' ratings, play history and playlist entries.", with *Cancel* and a
+tracks' ratings, play history and playlist entries." (on Windows and Linux,
+"If you save the new track layout, bae will delete the current tracks'
+ratings, play history and playlist entries."), with *Cancel* and a
 destructive *Save*, which saves again, accepting the loss. A save that deletes
 only tracks with none of these shows no alert.
 

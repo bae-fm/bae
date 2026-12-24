@@ -7,12 +7,7 @@ use bae_gpui_bae_kit_views::{AlertButtonRole, AlertRequest, WindowAction};
 /// The alert, whose Save runs `save`.
 pub(crate) fn drop_tracks_confirmation(strings: &Strings, save: WindowAction) -> AlertRequest {
     let title = text!(strings, Localizable, "Delete track data?").into_owned();
-    let message = text!(
-        strings,
-        Localizable,
-        "Saving changes the release’s track layout, which deletes the current tracks’ ratings, play history and playlist entries."
-    )
-    .into_owned();
+    let message = text!(strings, Core, "ui.gpui.editor.drop_tracks_message").into_owned();
     AlertRequest::confirmation(
         title.into(),
         Some(message.into()),
