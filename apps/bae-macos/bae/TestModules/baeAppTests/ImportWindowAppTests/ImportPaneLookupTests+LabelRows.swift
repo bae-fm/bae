@@ -232,14 +232,6 @@ extension ImportPaneLookupTests {
         }
     }
 
-    private static func dismissAlert(in run: HarnessWindow) async throws {
-        let alert = try #require(run.window.attachedSheet)
-        HostedInput.press(try run.button("OK", of: alert))
-        try await run.settled("the alert to close") {
-            run.window.attachedSheet == nil
-        }
-    }
-
     /// Types `text` over the field named `name` that shows `old`, which keeps
     /// the focus.
     private static func type(

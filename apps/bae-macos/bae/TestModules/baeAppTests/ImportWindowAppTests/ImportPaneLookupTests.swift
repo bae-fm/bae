@@ -249,6 +249,15 @@ struct ImportPaneLookupTests {
             }
     }
 
+    /// Presses *OK* in the window's alert and waits for it to close.
+    static func dismissAlert(in run: HarnessWindow) async throws {
+        let alert = try #require(run.window.attachedSheet)
+        HostedInput.press(try run.button("OK", of: alert))
+        try await run.settled("the alert to close") {
+            run.window.attachedSheet == nil
+        }
+    }
+
     /// The results' row of the pressing whose catalog number is 6006-2.
     static func pressing(in run: HarnessWindow) throws
         -> AccessibilityTree.Node

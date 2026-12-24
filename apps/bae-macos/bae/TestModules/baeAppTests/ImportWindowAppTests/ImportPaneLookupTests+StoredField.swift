@@ -77,10 +77,7 @@ extension ImportPaneLookupTests {
                     }
             )
             #expect(run.calls("import.startImport").isEmpty)
-            HostedInput.press(try run.button("OK", of: alert))
-            try await run.settled("the alert to close") {
-                run.window.attachedSheet == nil
-            }
+            try await Self.dismissAlert(in: run)
             // The field keeps the text core refused.
             #expect(
                 try Self.field(
