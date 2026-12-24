@@ -20,7 +20,8 @@ pub use picture_viewer::{GpuiPictureViewer, PicturePick};
 pub use picture_writer::{PictureChosen, PictureDialog, PictureWriter};
 pub use remote_picture::RemotePicture;
 
-/// What the gallery's views read and write with, and where their failures show.
+/// What the gallery's views and a person's page read and write with, and where their failures
+/// show. Each clone shares its parts, and none ends one.
 pub struct PictureServices<S, H> {
     people: Arc<S>,
     images: ImageStore<H>,
@@ -69,6 +70,14 @@ impl<S, H> PictureServices<S, H> {
         &self.people
     }
 
+    pub fn images(&self) -> &ImageStore<H> {
+        &self.images
+    }
+
+    pub fn ui(&self) -> &Entity<UiStore> {
+        &self.ui
+    }
+
     pub fn strings(&self) -> &Entity<Strings> {
         &self.strings
     }
@@ -77,11 +86,21 @@ impl<S, H> PictureServices<S, H> {
         &self.theme
     }
 
-    fn show_error(&self, window: WindowId, error: &BridgeError, cx: &mut App) {
+    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+        &self.reporter
+    }
+
+    /// Counts the reads and writes that have not answered.
+    pub fn unanswered(&self) -> &UnansweredCount {
+        &self.unanswered
+    }
+
+    /// Show a failed call in the window `window`.
+    pub fn show_error(&self, window: WindowId, error: &BridgeError, cx: &mut App) {
         ui_store::show_error(&self.ui, &self.strings, window, error, None, cx);
     }
 
-    /// What takes the failure to cancel a live read.
+    /// Takes the failure to cancel a live read.
     pub fn cancel_failed(&self) -> impl Fn(BridgeError) + 'static {
         let failed = self.cancel_failed.clone();
         move |error| failed(error)

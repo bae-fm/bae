@@ -137,7 +137,7 @@ pub use library_session_opener::{close_library, LibrarySession, LibrarySessionOp
 pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
-pub use paginated_list::{ListAnchor, PaginatedList, WindowMark};
+pub use paginated_list::{ListAnchor, ListReadFailed, PaginatedList, WindowMark};
 pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
 pub use person_edit_draft::PersonEditDraft;
 pub use person_editor_reads::PersonEditorReads;

@@ -82,6 +82,36 @@ impl Element for GpuiBalancedText {
     }
 }
 
+/// How text wraps at a width.
+pub struct WrappedText {
+    pub lines: usize,
+    /// The width of the longest line.
+    pub longest: Pixels,
+    pub line_height: Pixels,
+}
+
+/// How `text` in `style` wraps at `width`.
+pub fn wrapped_text(
+    text: &SharedString,
+    style: &TextStyle,
+    width: Pixels,
+    window: &mut Window,
+) -> WrappedText {
+    let font_size = style.font_size.to_pixels(window.rem_size());
+    let line_height =
+        window.pixel_snap(style.line_height.to_pixels(font_size.into(), window.rem_size()));
+    let run = style.to_run(text.len());
+    let shaped = window
+        .text_system()
+        .shape_text(text.clone(), font_size, std::slice::from_ref(&run), Some(width), None)
+        .expect("shaping the text succeeds");
+    WrappedText {
+        lines: shaped.iter().map(|line| line.wrap_boundaries().len() + 1).sum(),
+        longest: shaped.iter().map(|line| line.width()).fold(Pixels::ZERO, Pixels::max),
+        line_height,
+    }
+}
+
 /// The text's size at the narrowest width, within half a point, at which it wraps into as
 /// many lines as at `widest`; text of one line takes its own width.
 fn balanced_size(
@@ -90,20 +120,7 @@ fn balanced_size(
     widest: Pixels,
     window: &mut Window,
 ) -> Size<Pixels> {
-    let font_size = style.font_size.to_pixels(window.rem_size());
-    let line_height =
-        window.pixel_snap(style.line_height.to_pixels(font_size.into(), window.rem_size()));
-    let run = style.to_run(text.len());
-    let measure = |width: Pixels, window: &mut Window| {
-        let lines = window
-            .text_system()
-            .shape_text(text.clone(), font_size, std::slice::from_ref(&run), Some(width), None)
-            .expect("shaping the text succeeds");
-        let count: usize = lines.iter().map(|line| line.wrap_boundaries().len() + 1).sum();
-        let longest = lines.iter().map(|line| line.width()).fold(Pixels::ZERO, Pixels::max);
-        (count, longest)
-    };
-    let (lines, longest) = measure(widest, window);
+    let WrappedText { lines, longest, line_height } = wrapped_text(text, style, widest, window);
     let height = line_height * lines as f32;
     if lines == 1 {
         return size(longest.ceil(), height);
@@ -112,7 +129,7 @@ fn balanced_size(
     let mut wide = widest;
     while wide - narrow > gpui::px(0.5) {
         let middle = (narrow + wide) / 2.;
-        if measure(middle, window).0 > lines {
+        if wrapped_text(text, style, middle, window).lines > lines {
             narrow = middle;
         } else {
             wide = middle;

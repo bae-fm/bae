@@ -11,14 +11,13 @@ use bae_gpui_bae_kit_services::{
     AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiButton, GpuiSpinner,
+    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    GpuiButton, GpuiSpinner, VirtualRows,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiModalHeader, PictureTile, PictureTileChip};
 use gpui::{
     div, list, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, ElementId, Entity,
-    FocusHandle, IntoElement, ListAlignment, ListState, ParentElement, Pixels, Render,
-    SharedString, Styled, Window,
+    FocusHandle, IntoElement, ParentElement, Pixels, Render, SharedString, Styled, Window,
 };
 
 use crate::{
@@ -77,8 +76,7 @@ pub struct GpuiPictureSections<S, H> {
     added: Option<String>,
     dialog: PictureDialog,
     close: CloseSheet,
-    list: ListState,
-    rows: Vec<Row>,
+    rows: VirtualRows<Row>,
     tile_focus: HashMap<String, FocusHandle>,
     add_focus: FocusHandle,
     done_focus: FocusHandle,
@@ -145,8 +143,7 @@ where
             added: None,
             dialog,
             close: Rc::new(close),
-            list: ListState::new(0, ListAlignment::Top, OVERDRAW),
-            rows: Vec::new(),
+            rows: VirtualRows::new(OVERDRAW),
             tile_focus: HashMap::new(),
             add_focus: cx.focus_handle(),
             done_focus: cx.focus_handle(),
@@ -211,18 +208,12 @@ where
         rows
     }
 
-    /// Give the list `rows`, keeping its place and the rows that did not change.
-    fn lay_out(&mut self, rows: Vec<Row>) {
-        splice_changed(&self.list, 0, &self.rows, &rows);
-        self.rows = rows;
-    }
-
     fn row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.services.theme.read(cx).theme();
-        let last = index + 1 == self.rows.len();
+        let last = index + 1 == self.rows.rows().len();
         let row =
             div().w_full().px(ThemeSpace::SECTION).when(last, |row| row.pb(ThemeSpace::SECTION));
-        match &self.rows[index] {
+        match &self.rows.rows()[index] {
             Row::Heading { title, count } => {
                 let count = self.services.strings.read(cx).ungrouped_integer((*count).into());
                 row.pt(ThemeSpace::SECTION)
@@ -460,7 +451,7 @@ where
         let across = width - COLUMN - ThemeSpace::SECTION * 2.;
         let columns = ((across + ThemeSpace::EDGE) / (TILE + ThemeSpace::EDGE)).floor() as usize;
         let rows = self.sections(columns.max(1), cx);
-        self.lay_out(rows);
+        self.rows.lay_out(rows);
         let loaded = self.kept.read(cx).pictures().is_some();
         let header = self.header(theme, cx);
         div().w(width).h(HEIGHT.min(viewport.height)).flex().flex_col().child(header).child(
@@ -468,7 +459,7 @@ where
                 body.child(
                     div().flex_1().min_w_0().h_full().child(
                         list(
-                            self.list.clone(),
+                            self.rows.list().clone(),
                             cx.processor(|sheet, index, window, cx| sheet.row(index, window, cx)),
                         )
                         .size_full(),

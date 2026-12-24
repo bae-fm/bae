@@ -18,29 +18,30 @@ pub struct GpuiSiteLink {
 }
 
 /// A page's links to other sites, one row each: the site's mark, then its name
-/// in the accent. No links draw nothing.
+/// in the accent, each row as wide as its words. No links draw nothing.
 pub struct GpuiSiteLinks(pub Vec<GpuiSiteLink>);
 
 impl GpuiSiteLinks {
     pub fn element(self, theme: GpuiTheme, direction: TextDirection) -> Div {
-        GpuiThemeTextStyle::BODY
-            .styled_div(true)
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::INLINE)
-            .children(self.0.into_iter().map(|link| {
-                let name = GpuiLinkText {
-                    id: link.id,
-                    text: link.name,
-                    tint: Some(theme.accent()),
-                    theme,
-                    open: link.open,
-                };
-                GpuiItem {
-                    lead: Some(SiteMark::element(link.mark, theme).into_any_element()),
-                    ..GpuiItem::new(div().child(name).into_any_element())
-                }
-                .element(theme, direction)
-            }))
+        let links = GpuiThemeTextStyle::BODY.styled_div(true).flex().flex_col();
+        // The rows start where the page's text does.
+        let links = match direction {
+            TextDirection::LeftToRight => links.items_start(),
+            TextDirection::RightToLeft => links.items_end(),
+        };
+        links.gap(ThemeSpace::INLINE).children(self.0.into_iter().map(|link| {
+            let name = GpuiLinkText {
+                id: link.id,
+                text: link.name,
+                tint: Some(theme.accent()),
+                theme,
+                open: link.open,
+            };
+            GpuiItem {
+                lead: Some(SiteMark::element(link.mark, theme).into_any_element()),
+                ..GpuiItem::new(div().child(name).into_any_element())
+            }
+            .element(theme, direction)
+        }))
     }
 }

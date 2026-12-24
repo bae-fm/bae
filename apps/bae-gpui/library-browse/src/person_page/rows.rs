@@ -3,23 +3,20 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure, SourceNamed, StatusTone, Title},
+    bridge_words::{LocalizedFailure, StatusTone, Title},
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeAlbumAppearance, BridgeCoverImageSource, BridgePersonMember, BridgePersonSectionKind,
-    BridgePersonSource, BridgePersonWork, BridgeWebLink, ImageTurn, SiteMarkKind,
+    BridgePersonSource, BridgePersonWork, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, PersonReads};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, shot_elements::shot_text, GpuiMenuItem, GpuiNotice,
-    MenuEntry, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, NoticeRow, VisiblePositions,
+    control::Control, shot_elements::shot_text, GpuiNotice, NoticeAction, NoticeCentered,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, VisiblePositions,
 };
-use bae_gpui_components::{
-    Artwork, ArtworkMask, GpuiMoreMenu, GpuiSiteLink, GpuiSiteLinks, MoreMenuLook,
-};
+use bae_gpui_components::{Artwork, ArtworkMask};
 use bae_gpui_library_kit::{
     GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
     LibraryRowPress, LibraryRowShown,
@@ -71,21 +68,23 @@ fn lists_tiles(kind: &BridgePersonSectionKind) -> bool {
     matches!(kind, BridgePersonSectionKind::Albums | BridgePersonSectionKind::Role { .. })
 }
 
-fn element_key(kind: &BridgePersonSectionKind, strings: &Strings) -> String {
-    format!("{}", kind.title(strings))
+/// What tells a section's elements from another's: two roles may have the same heading.
+fn element_key(kind: &BridgePersonSectionKind) -> String {
+    format!("{kind:?}")
 }
 
 impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     /// The rows the preview shows: the header, the bio and each section's first rows.
     pub(crate) fn preview_rows(&self, cx: &Context<Self>) -> Vec<Row> {
-        let reader = self.reader.read(cx);
+        let reader = self.shown.reader.read(cx);
         let mut rows = vec![Row::Head];
         if reader.shown_text().is_some_and(|text| text.bio.is_some()) {
             rows.push(Row::Bio);
         }
         let Some(columns) = self.columns else { return rows };
+        let Some(sections) = reader.sections() else { return rows };
         let grid = GpuiArtistAlbumGrid::with_columns(columns.preview);
-        for section in reader.sections() {
+        for section in sections {
             let kind = &section.kind;
             rows.push(Row::Heading(kind.clone()));
             if self.section_error(kind, cx).is_some() {
@@ -102,14 +101,14 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
 
     /// The rows of the whole list of the open section.
     pub(crate) fn see_all_rows(&self, cx: &Context<Self>) -> Vec<Row> {
-        let see_all = self.see_all.as_ref().expect("See all is open");
+        let see_all = self.shown.see_all.as_ref().expect("See all is open");
         let kind = &see_all.kind;
         let mut rows = vec![Row::Title(kind.clone())];
         if self.section_error(kind, cx).is_some() {
             rows.push(Row::Failure(kind.clone()));
         } else if let Some(columns) = self.columns {
             let index = self.list_index(kind).expect("See all has its list");
-            let positions = self.lists[index].1.position_count(cx);
+            let positions = self.shown.lists[index].1.position_count(cx);
             let count = if lists_tiles(kind) {
                 GpuiArtistAlbumGrid::with_columns(columns.full).rows(positions)
             } else {
@@ -128,12 +127,12 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let see_all = self.see_all.as_ref();
-        let rows = see_all.map_or(&self.page, |see_all| &see_all.rows);
-        let row = rows.rows[index].clone();
-        let last = index + 1 == rows.rows.len();
-        let direction = TextDirection::translated(self.services.strings.read(cx));
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let see_all = self.shown.see_all.as_ref();
+        let rows = see_all.map_or(&self.shown.page, |see_all| &see_all.rows).rows();
+        let row = rows[index].clone();
+        let last = index + 1 == rows.len();
+        let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
         // The preview's rows keep the sidebar's room; the whole list takes it.
         let trailing = match see_all {
             Some(_) => GpuiLibraryPage::INSET,
@@ -144,8 +143,8 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         let frame = if last { frame.pb(GpuiLibraryPage::INSET) } else { frame };
         let content = match row {
             Row::Head => {
-                let has_bio =
-                    self.reader.read(cx).shown_text().is_some_and(|text| text.bio.is_some());
+                let reader = self.shown.reader.read(cx);
+                let has_bio = reader.shown_text().is_some_and(|text| text.bio.is_some());
                 let below = if has_bio { ThemeSpace::EDGE } else { ThemeSpace::SECTION };
                 div().pb(below).child(self.head(theme, direction, window, cx)).into_any_element()
             }
@@ -174,8 +173,8 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         width: Pixels,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let direction = TextDirection::translated(self.services.strings.read(cx));
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
         let main = width - GpuiLibraryPage::INSET * 2. - SIDEBAR - ThemeSpace::PAGE;
         let heading = self.heading(kind, "held-heading", theme, cx);
         let surface = div()
@@ -204,20 +203,23 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.pictures.strings().read(cx);
         let section = self
+            .shown
             .reader
             .read(cx)
             .sections()
+            .expect("a heading's row is built from the sections")
             .iter()
             .find(|section| section.kind == *kind)
             .expect("a heading's row is built from the sections");
         let title = kind.title(strings).into_owned();
+        let key = element_key(kind);
         let count = strings.integer(i128::from(section.count));
         let see_all = section.shows_see_all.then(|| {
             let page = cx.weak_entity();
             let kind = kind.clone();
-            let id: ElementId = ElementId::Name(format!("{place}-see-all:{title}").into());
+            let id: ElementId = ElementId::Name(format!("{place}-see-all:{key}").into());
             ListHeadingSeeAll {
                 id,
                 label: text!(strings, Localizable, "See all").into_owned().into(),
@@ -238,9 +240,9 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.pictures.strings().read(cx);
         let title: SharedString = kind.title(strings).into_owned().into();
-        let head = self.head.read(cx).value();
+        let head = self.shown.head.read(cx).value();
         let name = head.map(|head| SharedString::from(head.name.clone()));
         div()
             .pb(ThemeSpace::SECTION)
@@ -272,14 +274,14 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let head = self.head.read(cx).value();
+        let head = self.shown.head.read(cx).value();
         let head = head.expect("the page shows its rows once the head arrived");
         let (name, picture) = (SharedString::from(head.name.clone()), head.picture.clone());
         let other_names: Option<Vec<String>> = head
             .also_known_as
             .as_ref()
             .map(|names| names.iter().map(|other| other.name.clone()).collect());
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.pictures.strings().read(cx);
         let other_names = other_names.map(|names| {
             let names = strings.names_together(&names);
             SharedString::from(text!(strings, Localizable, "Also known as %@", names).into_owned())
@@ -287,11 +289,11 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         let source: Option<ImageContent> =
             picture.map(|image| BridgeCoverImageSource::Library { image }.into());
         let artwork = Artwork { mask: ArtworkMask::Round, ..Artwork::square(PICTURE, theme) };
-        let images = self.services.images.clone();
+        let images = self.services.pictures.images().clone();
         let picture = match source {
             // A person has no cover to miss, and the name beside the circle says who it is for.
             None => artwork.face(None, None, cx),
-            Some(source) => self.services.strings.update(cx, |strings, cx| {
+            Some(source) => self.services.pictures.strings().update(cx, |strings, cx| {
                 let (source, turn) = (Some(source), ImageTurn::Visible);
                 artwork.load("person-picture", source, turn, &images, strings, window, cx)
             }),
@@ -330,23 +332,23 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
 
     /// The bio cut at four lines, with where it came from.
     fn bio(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
-        let text = self.reader.read(cx).shown_text();
+        let text = self.shown.reader.read(cx).shown_text();
         let bio =
             text.and_then(|text| text.bio.as_ref()).expect("the bio's row is built from the bio");
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.pictures.strings().read(cx);
         let credit = credit(bio.source, strings);
         let text = SharedString::from(bio.text.clone());
         let page = cx.weak_entity();
         let more = GpuiCutText {
             text,
             lines: BIO_LINES,
-            expanded: self.bio_expanded,
+            expanded: self.shown.bio_expanded,
             more: "person-bio-more".into(),
             more_label: text!(strings, Localizable, "More").into_owned().into(),
             expand: Rc::new(move |_, cx| {
                 // A released page has no bio to show whole.
                 drop(page.update(cx, |page, cx| {
-                    page.bio_expanded = true;
+                    page.shown.bio_expanded = true;
                     cx.notify();
                 }));
             }),
@@ -369,85 +371,6 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             .into_any_element()
     }
 
-    /// The column beside the page's rows, `scrolled` points up: the menu over the links.
-    pub(crate) fn sidebar(
-        &self,
-        direction: TextDirection,
-        scrolled: Pixels,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let strings = self.services.strings.read(cx);
-        let more = text!(strings, Localizable, "More").into_owned();
-        let edit: SharedString = text!(strings, Localizable, "Edit…").into_owned().into();
-        let merge: SharedString = text!(strings, Localizable, "Merge…").into_owned().into();
-        let links: Vec<BridgeWebLink> = self
-            .reader
-            .read(cx)
-            .shown_text()
-            .and_then(|text| text.links.clone())
-            .unwrap_or_default();
-        let failed = self.link_failure.clone();
-        let mut shown = Vec::new();
-        // The links up to the one that did not open, with the notice under it, then the rest.
-        let mut blocks = Vec::new();
-        for link in links {
-            let page = cx.weak_entity();
-            let name = link.site.name(strings).into_owned().into();
-            let mark = SiteMarkKind::from(link.site.clone());
-            let id = ElementId::Name(link.url.clone().into());
-            let failure = failed.as_ref().filter(|(url, _)| *url == link.url).map(|(_, f)| *f);
-            let open = Rc::new(move |window: &mut Window, cx: &mut gpui::App| {
-                // A released page has no link to open.
-                drop(page.update(cx, |page, cx| page.request_link(link.clone(), window, cx)));
-            });
-            shown.push(GpuiSiteLink { mark, name, id, open });
-            if let Some(failure) = failure {
-                blocks.push(site_links(std::mem::take(&mut shown), theme, direction));
-                let line = NoticeHeading::Line(failure.message(strings).into_owned().into());
-                let look = NoticeLook::Quiet(NoticeRow::default());
-                let notice = GpuiNotice::new("person-link-failure", line, StatusTone::Danger, look);
-                blocks.push(notice.element(theme, strings, cx));
-            }
-        }
-        blocks.push(site_links(shown, theme, direction));
-        let page = cx.weak_entity();
-        let menu = GpuiMoreMenu {
-            control: Control::new("person-more", more, &self.menu_focus),
-            look: MoreMenuLook::Plain,
-            concealed: false,
-            entries: Rc::new(move |_| {
-                let (on_edit, on_merge) = (page.clone(), page.clone());
-                vec![
-                    MenuEntry::Item(GpuiMenuItem::new(edit.clone(), move |window, cx| {
-                        // A released page has no person to edit.
-                        drop(on_edit.update(cx, |page, cx| page.edit(window, cx)));
-                    })),
-                    MenuEntry::Item(GpuiMenuItem::new(merge.clone(), move |window, cx| {
-                        // A released page has no person to merge.
-                        drop(on_merge.update(cx, |page, cx| page.merge(window, cx)));
-                    })),
-                ]
-            }),
-            stack: self.services.stack.clone(),
-            theme,
-        };
-        let links = div().flex().flex_col().gap(ThemeSpace::INLINE).children(blocks);
-        let column = div()
-            .absolute()
-            .top(GpuiLibraryPage::INSET + scrolled)
-            .w(SIDEBAR)
-            .tab_group()
-            .tab_index(0)
-            .child(div().absolute().top(px(-6.)).right_0().child(menu))
-            .child(links);
-        let column = match direction {
-            TextDirection::LeftToRight => column.right(GpuiLibraryPage::INSET),
-            TextDirection::RightToLeft => column.left(GpuiLibraryPage::INSET),
-        };
-        column.into_any_element()
-    }
-
     /// The notice of a section whose first read failed: boxed in the preview, centered where
     /// the list is the whole view.
     fn failure(
@@ -456,16 +379,16 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let strings = self.services.strings.read(cx);
-        let whole = self.see_all.is_some();
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let strings = self.services.pictures.strings().read(cx);
+        let whole = self.shown.see_all.is_some();
         let error = self
             .section_error(kind, cx)
             .expect("a failure's row is built from the failure")
             .display_error(strings);
         // A cancelled read says nothing.
         let Some(error) = error else { return div().into_any_element() };
-        let key = element_key(kind, strings);
+        let key = element_key(kind);
         let focus = |name: &str, window: &mut Window, cx: &mut Context<Self>| -> FocusHandle {
             let id = ElementId::Name(format!("{name}:{key}").into());
             window.use_keyed_state(id, cx, |_, cx| cx.focus_handle()).read(cx).clone()
@@ -485,7 +408,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         );
         let page = cx.weak_entity();
         let retried = kind.clone();
-        let strings = self.services.strings.read(cx);
+        let strings = self.services.pictures.strings().read(cx);
         notice.action = NoticeAction::retry(
             &error,
             ElementId::Name(format!("section-retry:{key}").into()),
@@ -496,31 +419,18 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
                 drop(page.update(cx, |page, cx| page.retry_section(&retried, cx)));
             },
         );
-        notice.details = error.detail.is_some().then(|| self.details(&error, details_focus));
+        notice.details = NoticeDetails::alert(
+            self.services.stack.downgrade(),
+            self.services.pictures.strings().clone(),
+            details_focus,
+            &error,
+        );
         notice.element(theme, strings, cx)
     }
 
     fn retry_section(&mut self, kind: &BridgePersonSectionKind, cx: &mut Context<Self>) {
         if let Some(index) = self.list_index(kind) {
-            self.lists[index].1.retry(cx);
-        }
-    }
-
-    /// The notice's way into the causes behind a failed read.
-    fn details(&self, error: &DisplayError, focus: FocusHandle) -> NoticeDetails {
-        let stack = self.services.stack.clone();
-        let strings = self.services.strings.clone();
-        let failure = error.clone();
-        NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus,
-            tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let title = failure.line.clone().into();
-                let alert = error_details_alert(&failure, title, None, strings.read(cx))
-                    .expect("a failure with a detail has causes to show");
-                stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-            }),
+            self.shown.lists[index].1.retry(cx);
         }
     }
 
@@ -533,18 +443,19 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let whole = self.see_all.is_some();
+        let whole = self.shown.see_all.is_some();
         let columns = self.columns.expect("a section's rows are built once the card has columns");
         let columns = if whole { columns.full } else { columns.preview };
         let shown = if whole {
             None
         } else {
-            let sections = self.reader.read(cx).sections();
+            let sections = self.shown.reader.read(cx).sections();
+            let sections = sections.expect("a row is built from the sections");
             let section = sections.iter().find(|section| section.kind == *kind);
             Some(section.expect("a row is built from the sections").shown as usize)
         };
         let grid = GpuiArtistAlbumGrid::with_columns(columns);
-        let list = self.list_index(kind).map(|index| &self.lists[index].1);
+        let list = self.list_index(kind).map(|index| &self.shown.lists[index].1);
         let shown = shown
             .unwrap_or_else(|| list.expect("the whole list has its own list").position_count(cx));
         let positions = if lists_tiles(kind) {
@@ -583,9 +494,9 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let strings = self.services.strings.clone();
-        let key = element_key(kind, strings.read(cx));
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let strings = self.services.pictures.strings().clone();
+        let key = element_key(kind);
         grid.row(index, shown, |position| {
             let entry = entries.iter().find(|(other, _)| *other == position)?.1.as_ref()?;
             let id = ElementId::Name(format!("{key}:{}", entry.album.id).into());
@@ -596,12 +507,12 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
                 entry,
                 theme,
             };
-            let ui = self.services.ui.clone();
+            let ui = self.services.pictures.ui().clone();
             let album = entry.album.id.clone();
             let open = move |_: &mut Window, cx: &mut gpui::App| {
                 ui.update(cx, |ui, cx| ui.navigate_to_album(album.clone(), None, None, cx));
             };
-            let images = self.services.images.clone();
+            let images = self.services.pictures.images().clone();
             Some(strings.update(cx, |strings, cx| {
                 let turn = ImageTurn::Visible;
                 tile.load(grid.widest_tile(), turn, &images, strings, open, window, cx)
@@ -619,9 +530,11 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     ) -> AnyElement {
         let Some(member) = member else { return self.loading_row(kind, index, window, cx) };
         let id = ElementId::Name(format!("member:{}", member.person_id).into());
-        let ui = self.services.ui.clone();
+        let ui = self.services.pictures.ui().clone();
         let person = member.person_id.clone();
-        let instruments = (!member.instruments.is_empty()).then(|| member.instruments.join(", "));
+        let strings = self.services.pictures.strings().read(cx);
+        let instruments =
+            (!member.instruments.is_empty()).then(|| strings.names_together(&member.instruments));
         let shown = LibraryRowShown {
             picture: LibraryRowPicture::Cover(member.picture),
             title: member.name.into(),
@@ -646,7 +559,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     ) -> AnyElement {
         let Some(work) = work else { return self.loading_row(kind, index, window, cx) };
         let id = ElementId::Name(format!("work:{}", work.id).into());
-        let ui = self.services.ui.clone();
+        let ui = self.services.pictures.ui().clone();
         let page_work = work.page_work_id.clone();
         let place = if work.part { LibraryRowPlace::PagePart } else { LibraryRowPlace::Page };
         let shown = LibraryRowShown {
@@ -660,13 +573,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             selected: false,
             dropping: false,
         };
-        let row = self.library_row(id, LibraryRowFace::Shown(shown), place, window, cx);
-        // A part stands in from the work it is part of.
-        if work.part {
-            div().pl(ThemeSpace::EDGE).child(row).into_any_element()
-        } else {
-            row
-        }
+        self.library_row(id, LibraryRowFace::Shown(shown), place, window, cx)
     }
 
     fn loading_row(
@@ -676,7 +583,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let key = element_key(kind, self.services.strings.read(cx));
+        let key = element_key(kind);
         let id = ElementId::Name(format!("loading:{key}:{index}").into());
         self.library_row(id, LibraryRowFace::Loading, LibraryRowPlace::Page, window, cx)
     }
@@ -700,24 +607,14 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let theme = self.services.theme.read(cx).theme();
-        let strings = self.services.strings.clone();
-        let images = self.services.images.clone();
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let strings = self.services.pictures.strings().clone();
+        let images = self.services.pictures.images().clone();
         let row = GpuiLibraryRow { id, face, place };
         strings.update(cx, |strings, cx| {
             row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
         })
     }
-}
-
-/// The sidebar's link rows, each as wide as its words, so that none lies under the page's menu.
-fn site_links(links: Vec<GpuiSiteLink>, theme: GpuiTheme, direction: TextDirection) -> AnyElement {
-    let links = GpuiSiteLinks(links).element(theme, direction);
-    let links = match direction {
-        TextDirection::LeftToRight => links.items_start(),
-        TextDirection::RightToLeft => links.items_end(),
-    };
-    links.into_any_element()
 }
 
 /// The line under a bio that says where it came from.

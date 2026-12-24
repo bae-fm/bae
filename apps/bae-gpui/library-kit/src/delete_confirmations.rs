@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{strings::Strings, text};
-use bae_gpui_bae_kit_views::{AlertAnswer, AlertButtonRole, AlertRequest};
+use bae_gpui_bae_kit_views::{AlertButtonRole, AlertRequest};
 use gpui::{App, SharedString, Window};
 
 /// The alert before an album is deleted; Delete runs `delete`.
@@ -72,29 +72,7 @@ fn confirmation(
     strings: &Strings,
     delete: impl Fn(&mut Window, &mut App) + 'static,
 ) -> AlertRequest {
-    let answer = |label: std::borrow::Cow<'_, str>, role, choose| AlertAnswer {
-        label: label.into_owned().into(),
-        role,
-        choose,
-    };
-    AlertRequest {
-        title,
-        message: Some(message),
-        details: None,
-        suppression: None,
-        answers: vec![
-            answer(
-                text!(strings, Localizable, "Delete"),
-                AlertButtonRole::Destructive,
-                Rc::new(delete),
-            ),
-            answer(
-                text!(strings, Localizable, "Cancel"),
-                AlertButtonRole::Cancel,
-                Rc::new(|_: &mut Window, _: &mut App| {}),
-            ),
-        ],
-        states_failure: false,
-        scrim: true,
-    }
+    let label = text!(strings, Localizable, "Delete").into_owned().into();
+    let role = AlertButtonRole::Destructive;
+    AlertRequest::confirmation(title, message, label, role, strings, Rc::new(delete))
 }

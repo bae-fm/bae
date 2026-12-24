@@ -60,6 +60,8 @@ pub(crate) struct Browse {
     pub(crate) line: OwedAnswers,
     listing: FakeAlbumListing,
     pub(crate) ui: Entity<UiStore>,
+    /// The errors the windows' alerts show.
+    pub(crate) alert: Entity<AppErrorAlert>,
     session: Option<Entity<LibraryBrowseSession>>,
     handle: Arc<FakeAppHandle>,
     pub(crate) library: Rc<Library<FakeAppHandle>>,
@@ -100,9 +102,9 @@ impl Browse {
         let logged = Rc::new(RefCell::new(Vec::new()));
         let written = logged.clone();
         let read = library.clone();
-        let (ui, session) = cx.update(|cx| {
+        let (ui, alert, session) = cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
-            let ui = cx.new(|cx| UiStore::new(alert, cx));
+            let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
             let report =
                 move |operation, _: &BridgeError, _: &mut App| shown.borrow_mut().push(operation);
             let cancel_failed = |operation, error: &BridgeError| panic!("{operation}: {error}");
@@ -120,13 +122,14 @@ impl Browse {
             );
             let session =
                 LibraryBrowseSession::new(read, lists, ui.clone(), count.clone(), report, log, cx);
-            (ui, session)
+            (ui, alert, session)
         });
         let session = Some(session);
         Self {
             line,
             listing,
             ui,
+            alert,
             session,
             handle,
             library,

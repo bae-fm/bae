@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{Context, Pixels};
+use gpui::{Context, EventEmitter, Pixels};
 
 use crate::waiting::Waiting;
 use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
@@ -38,6 +38,14 @@ pub enum WindowMark {
     At(usize),
     /// The window, which covers these positions, doesn't contain the row.
     Outside(Range<usize>),
+}
+
+/// A read that failed after the list's rows arrived, said once for each failure.
+pub struct ListReadFailed(pub BridgeError);
+
+impl<Row: 'static, Id: 'static, Extra: 'static, Sections: 'static, Mark: 'static>
+    EventEmitter<ListReadFailed> for PaginatedList<Row, Id, Extra, Sections, Mark>
+{
 }
 
 /// One live window and independent count and section reads.
@@ -174,7 +182,7 @@ where
         match (self.queries.count)() {
             Ok(source) => {
                 let on_cancel_error = self.on_cancel_error.clone();
-                self.count_read.start_with_end(
+                self.count_read.start_with_context(
                     source,
                     &self.unanswered,
                     cx,
@@ -183,19 +191,19 @@ where
                     move |error| on_cancel_error(error),
                 );
             }
-            Err(error) => self.failed(error),
+            Err(error) => self.failed(error, cx),
         }
         if let Some(sections) = &self.queries.sections {
             match sections() {
                 Ok(source) => {
                     let on_cancel_error = self.on_cancel_error.clone();
-                    self.sections_read.start_with_end(
+                    self.sections_read.start_with_context(
                         source,
                         &self.unanswered,
                         cx,
-                        |list, answer| {
+                        |list, answer, cx| {
                             match answer {
-                                Err(error) => list.failed(error),
+                                Err(error) => list.failed(error, cx),
                                 Ok(sections) => {
                                     list.sections_answered = true;
                                     list.set_sections(Some(sections));
@@ -209,7 +217,7 @@ where
                         move |error| on_cancel_error(error),
                     );
                 }
-                Err(error) => self.failed(error),
+                Err(error) => self.failed(error, cx),
             }
         } else {
             self.set_sections(None);
@@ -219,7 +227,7 @@ where
         match (self.queries.view)(range.start as u64, (range.end - 1) as u64) {
             Ok(view) => {
                 let on_cancel_error = self.on_cancel_error.clone();
-                self.rows_read.start_with_end(
+                self.rows_read.start_with_context(
                     view.values.clone(),
                     &self.unanswered,
                     cx,
@@ -236,7 +244,7 @@ where
                 }
                 self.view = Some(view);
             }
-            Err(error) => self.failed(error),
+            Err(error) => self.failed(error, cx),
         }
         cx.notify();
     }
@@ -246,20 +254,25 @@ where
         self.sections_revision += 1;
     }
 
-    fn failed(&mut self, error: BridgeError) {
+    fn failed(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         if matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
             return;
         }
         self.cancel_reveal();
         self.waiting.release_all();
         if self.first_read_answered {
+            cx.emit(ListReadFailed(error.clone()));
             self.read_error = Some(error);
         } else {
             self.initial_error = Some(error);
         }
     }
 
-    fn take_count(&mut self, answer: Result<LibraryListCount<Extra>, BridgeError>) -> Delivery {
+    fn take_count(
+        &mut self,
+        answer: Result<LibraryListCount<Extra>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Delivery {
         match answer {
             Ok(count) => {
                 match self.replacement.take() {
@@ -286,13 +299,17 @@ where
                 Delivery::Changed
             }
             Err(error) => {
-                self.failed(error);
+                self.failed(error, cx);
                 Delivery::Changed
             }
         }
     }
 
-    fn take_rows(&mut self, answer: Result<ListViewDelivery<Row, Mark>, BridgeError>) -> Delivery {
+    fn take_rows(
+        &mut self,
+        answer: Result<ListViewDelivery<Row, Mark>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Delivery {
         match answer {
             Ok(next) => {
                 match self.replacement.take() {
@@ -307,7 +324,7 @@ where
                 self.publish_rows(next)
             }
             Err(error) => {
-                self.failed(error);
+                self.failed(error, cx);
                 Delivery::Changed
             }
         }

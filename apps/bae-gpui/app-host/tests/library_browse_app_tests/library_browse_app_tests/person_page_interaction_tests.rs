@@ -1,10 +1,12 @@
 use bae_gpui_bae_kit::{
-    BridgeLinkSite, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
-    BridgePersonSectionKind, BridgePersonShownText, BridgePersonSource, BridgeWebLink,
+    strings::LocalePreferences, BridgeError, BridgeErrorCategory, BridgeLinkSite,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
+    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
+    BridgeWebLink,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_services::ui_store::LibraryPage;
-use bae_gpui_work_budgets::{person_press, person_see_all};
+use bae_gpui_work_budgets::{person_press, person_scroll, person_see_all};
 use gpui::{point, px, TestAppContext};
 
 use super::person_stage::{
@@ -72,16 +74,16 @@ fn a_late_head_of_the_person_before_shows_nothing(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// Opens the page's menu and chooses `item`.
-fn choose(stage: &mut PersonStage, item: &str, cx: &mut TestAppContext) {
-    stage.press(Role::Text, item, cx);
+/// Opens the page's menu and chooses `item`, each within its budget.
+fn choose_from_menu(stage: &mut PersonStage, item: &str, cx: &mut TestAppContext) {
+    press_within_budget(stage, (Role::Popup, "More"), "person-menu", cx);
+    press_within_budget(stage, (Role::Text, item), "person-menu-choice", cx);
 }
 
 #[gpui::test]
 fn the_menu_hands_its_host_the_person(cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(fixtures(Vec::new(), Vec::new()), cx);
-    stage.press(Role::Popup, "More", cx);
-    choose(&mut stage, "Merge…", cx);
+    choose_from_menu(&mut stage, "Merge…", cx);
     let asked: Vec<_> = stage.asked.borrow_mut().drain(..).collect();
     assert!(matches!(
         asked.as_slice(),
@@ -96,8 +98,7 @@ fn an_editor_keeps_the_head_it_was_given(cx: &mut TestAppContext) {
     let mut fixtures = fixtures(Vec::new(), Vec::new());
     add_person(&mut fixtures, OTHER, "Second Name", Vec::new(), Vec::new());
     let mut stage = PersonStage::open(fixtures, cx);
-    stage.press(Role::Popup, "More", cx);
-    choose(&mut stage, "Edit…", cx);
+    choose_from_menu(&mut stage, "Edit…", cx);
     let head = match stage.asked.borrow_mut().pop() {
         Some(Asked::Edit(head)) => head,
         _ => panic!("Edit… hands its host the head"),
@@ -122,7 +123,7 @@ fn a_menu_over_a_person_who_disappeared_asks_nothing(cx: &mut TestAppContext) {
     stage.settle(cx);
     assert!(!named(&mut stage, "Person Name"));
     let calls = stage.browse.line.calls().len();
-    choose(&mut stage, "Edit…", cx);
+    stage.press(Role::Text, "Edit…", cx);
     assert!(stage.asked.borrow().is_empty());
     assert_eq!(stage.browse.line.calls().len(), calls);
     stage.close();
@@ -137,17 +138,18 @@ fn a_link_to_another_site_asks_first(cx: &mut TestAppContext) {
     let url = "https://example.invalid/band";
     let links = vec![link(url, BridgeLinkSite::Bandcamp, false)];
     let mut stage = PersonStage::open(fixtures(Vec::new(), links), cx);
-    stage.press(Role::Link, "Bandcamp", cx);
+    let link = (Role::Link, "Bandcamp");
+    press_within_budget(&mut stage, link, "person-link-ask", cx);
+    press_within_budget(&mut stage, (Role::Button, "Cancel"), "person-link-cancel", cx);
+    assert!(stage.opened.borrow().is_empty());
+    press_within_budget(&mut stage, link, "person-link-ask-again", cx);
     stage.window.activate_accessibility();
     stage.settle(cx);
     assert_eq!(
         stage.window.alert_message().as_deref(),
         Some("The link goes to https://example.invalid/band")
     );
-    stage.press(Role::Button, "Cancel", cx);
-    assert!(stage.opened.borrow().is_empty());
-    stage.press(Role::Link, "Bandcamp", cx);
-    stage.press(Role::Button, "Open", cx);
+    press_within_budget(&mut stage, (Role::Button, "Open"), "person-link-open", cx);
     assert_eq!(*stage.opened.borrow(), [url]);
     stage.close();
 }
@@ -158,11 +160,12 @@ fn a_link_the_browser_does_not_open_says_so(cx: &mut TestAppContext) {
     let links = vec![link(url, BridgeLinkSite::Wikipedia, true)];
     let mut stage = PersonStage::open(fixtures(Vec::new(), links), cx);
     stage.refuses.set(true);
-    stage.press(Role::Link, "Wikipedia", cx);
+    let link = (Role::Link, "Wikipedia");
+    press_within_budget(&mut stage, link, "person-link-refused", cx);
     assert_eq!(*stage.opened.borrow(), [url]);
     assert!(named(&mut stage, "Could not open the link."));
     stage.refuses.set(false);
-    stage.press(Role::Link, "Wikipedia", cx);
+    press_within_budget(&mut stage, link, "person-link-again", cx);
     assert!(!named(&mut stage, "Could not open the link."));
     stage.close();
 }
@@ -176,8 +179,10 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     fixtures.lists.set(list_key(kind), vec![Ok(works(30, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
     let natural = stage.control(Role::Text, "Works");
+    stage.work.take();
     stage.window.wheel(point(px(400.), px(400.)), point(0., -20.));
     stage.settle(cx);
+    person_scroll("person-scroll").check(&stage.work.take()).unwrap();
     let held = stage.control(Role::Text, "Works");
     let see_all = stage.control(Role::Link, "See all");
     assert!(held.y < natural.y, "{held:?} {natural:?}");
@@ -282,4 +287,61 @@ fn a_part_opens_the_page_the_list_names(cx: &mut TestAppContext) {
     let page = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
     assert_eq!(page, Some(LibraryPage::Work("work-whole".into())));
     stage.close();
+}
+
+/// A section the person no longer has ends its list, whose later failures say nothing.
+#[gpui::test]
+fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, false))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let key = list_key(kind);
+    stage.people.set_list(key.clone(), vec![Ok(works(0, false))]);
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections: Vec::new() });
+    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: 0, items: 0 }));
+    stage.settle(cx);
+    assert!(!named(&mut stage, "Works"));
+    stage.people.answer_window(&key, Err(failure()));
+    stage.settle(cx);
+    assert_eq!(stage.take_error(), None);
+    stage.close();
+}
+
+/// Each failure after a section's rows arrived shows, one like the last included.
+#[gpui::test]
+fn each_failure_after_the_rows_shows(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Works;
+    let mut fixtures = fixtures(vec![section(kind.clone(), 8, 5)], Vec::new());
+    fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, false))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    let key = list_key(kind);
+    for _ in 0..2 {
+        stage.people.answer_window(&key, Err(failure()));
+        stage.settle(cx);
+        assert!(stage.take_error().is_some());
+    }
+    stage.close();
+}
+
+#[gpui::test]
+fn a_change_of_language_reads_the_bio_again(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures(Vec::new(), Vec::new());
+    for (language, text) in [("en-US", "An English bio."), ("is", "An Icelandic bio.")] {
+        let bio = BridgePersonBio { text: text.into(), source: BridgePersonSource::Wikipedia };
+        let shown = BridgePersonShownText { bio: Some(bio), links: Some(Vec::new()) };
+        fixtures.shown_text.set((PERSON.into(), language.into()), vec![Ok(shown)]);
+    }
+    let mut stage = PersonStage::open(fixtures, cx);
+    assert!(named(&mut stage, "An English bio."));
+    let languages = vec!["is".into()];
+    let locales = LocalePreferences { languages, ..Default::default() }.resolve();
+    stage.strings.update(cx, |strings, cx| strings.refresh(locales, cx));
+    stage.settle(cx);
+    assert!(named(&mut stage, "An Icelandic bio."), "{:?}", stage.words());
+    stage.close();
+}
+
+fn failure() -> BridgeError {
+    BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "the read failed")
 }

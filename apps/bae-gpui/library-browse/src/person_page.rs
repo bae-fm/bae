@@ -4,30 +4,27 @@ use bae_gpui_bae_kit::{
     diagnostics,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgePersonSectionKind, BridgeWebLink,
+    BridgeError, BridgeErrorCategory, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonReads};
-use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole, AlertRequest,
-    VisiblePositions, WindowAction,
-};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, VirtualRows, VisiblePositions};
 use bae_gpui_library_kit::PersonSeeAll;
 use bae_gpui_page_heading::PageScroll;
-use bae_gpui_services::web_links::WebLinkError;
 use gpui::{
-    canvas, div, list, px, size, AnyElement, App, AvailableSpace, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ListAlignment, ListState, ParentElement, Pixels, Render,
-    SharedString, Styled, Subscription, Window, WindowId,
+    canvas, div, list, point, px, size, AnyElement, AnyView, App, AvailableSpace, Context, Entity,
+    InteractiveElement, IntoElement, ListState, ParentElement, Pixels, Render, StyleRefinement,
+    Styled, Subscription, Window, WindowId,
 };
-use url::Url;
 
 use crate::{
     person_page_reader::PersonPageReader, person_section_list::PersonSectionList,
     GpuiArtistAlbumGrid, GpuiLibraryPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader,
 };
 use rows::Row;
+use sidebar::GpuiPersonSidebar;
 
 mod rows;
+mod sidebar;
 
 /// The width of the column the page's menu and links are in.
 pub(crate) const SIDEBAR: Pixels = px(174.);
@@ -70,38 +67,62 @@ impl Columns {
     }
 }
 
-/// A virtual list and the rows it shows.
-pub(crate) struct Rows {
-    pub(crate) list: ListState,
-    pub(crate) rows: Vec<Row>,
-}
-
-impl Rows {
-    fn new() -> Self {
-        Self { list: ListState::new(0, ListAlignment::Top, OVERDRAW), rows: Vec::new() }
-    }
-
-    /// Give the list `rows`, keeping its place and the rows that did not change.
-    fn lay_out(&mut self, rows: Vec<Row>) {
-        if rows == self.rows {
-            return;
-        }
-        let before = self.rows.iter().zip(&rows).take_while(|(old, new)| old == new).count();
-        let after = self.rows[before..]
-            .iter()
-            .rev()
-            .zip(rows[before..].iter().rev())
-            .take_while(|(old, new)| old == new)
-            .count();
-        self.list.splice(before..self.rows.len() - after, rows.len() - before - after);
-        self.rows = rows;
-    }
-}
-
 /// A section opened to its whole list in the page's place.
 pub(crate) struct SeeAll {
     pub(crate) kind: BridgePersonSectionKind,
-    pub(crate) rows: Rows,
+    pub(crate) rows: VirtualRows<Row>,
+}
+
+/// What the page keeps for the person it shows, all of which another person's page replaces.
+struct ShownPerson<S: PersonReads, H: ImageCore> {
+    person_id: String,
+    /// The head, which an editor opened from the page keeps.
+    head: Entity<PersonHeadReader>,
+    reader: Entity<PersonPageReader>,
+    _head_changes: Subscription,
+    _reader_changes: Subscription,
+    /// The lists of the sections whose rows the page has shown, and while *See all* is open the
+    /// list of its section alone.
+    lists: Vec<(BridgePersonSectionKind, PersonSectionList)>,
+    page: VirtualRows<Row>,
+    see_all: Option<SeeAll>,
+    bio_expanded: bool,
+    sidebar: Entity<GpuiPersonSidebar<S, H>>,
+}
+
+impl<S: PersonReads, H: ImageCore> ShownPerson<S, H> {
+    /// Start the reads of the page of `person_id`.
+    fn open(
+        services: &LibraryPageServices<S, H>,
+        person_id: String,
+        window: WindowId,
+        cx: &mut Context<GpuiPersonPage<S, H>>,
+    ) -> Self {
+        let head = PersonHeadReader::open(services, person_id.clone(), window, cx);
+        let _head_changes = cx.observe(&head, |_, _, cx| cx.notify());
+        let reader = PersonPageReader::open(services, &person_id, window, cx);
+        let _reader_changes = cx.observe(&reader, |_, _, cx| cx.notify());
+        let sidebar = GpuiPersonSidebar::new(services, cx.weak_entity(), reader.clone(), cx);
+        let page = VirtualRows::new(OVERDRAW);
+        follow_scroll(page.list(), cx);
+        Self {
+            person_id,
+            head,
+            reader,
+            _head_changes,
+            _reader_changes,
+            lists: Vec::new(),
+            page,
+            see_all: None,
+            bio_expanded: false,
+            sidebar,
+        }
+    }
+
+    /// The list that fills the card: See all's, else the preview's.
+    fn shown_list(&self) -> &ListState {
+        self.see_all.as_ref().map_or(self.page.list(), |see_all| see_all.rows.list())
+    }
 }
 
 /// A person's page: the header, the bio, the sections with their first rows, and beside them
@@ -112,25 +133,9 @@ pub struct GpuiPersonPage<S: PersonReads, H: ImageCore> {
     place: LibraryPagePlace,
     actions: PersonPageActions,
     window: WindowId,
-    person_id: String,
-    /// The head, which an editor opened from the page keeps.
-    head: Entity<PersonHeadReader>,
-    head_changes: Subscription,
-    reader: Entity<PersonPageReader>,
-    reader_changes: Subscription,
     columns: Option<Columns>,
-    /// The lists of the sections whose rows the page has shown, and while *See all* is open the
-    /// list of its section alone.
-    lists: Vec<(BridgePersonSectionKind, PersonSectionList)>,
-    /// The failures after a list showed, which the person has seen.
-    reported: Vec<BridgeError>,
-    page: Rows,
-    see_all: Option<SeeAll>,
-    bio_expanded: bool,
-    /// The address of the link that the browser did not open, until the next press.
-    link_failure: Option<(String, WebLinkError)>,
-    menu_focus: FocusHandle,
     scroll: PageScroll,
+    shown: ShownPerson<S, H>,
 }
 
 impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
@@ -143,58 +148,22 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         cx: &mut Context<Self>,
     ) -> Self {
         let window = window.window_handle().window_id();
-        let head = PersonHeadReader::open(&services, person_id.clone(), window, cx);
-        let head_changes = cx.observe(&head, |_, _, cx| cx.notify());
-        let reader = PersonPageReader::open(&services, &person_id, window, cx);
-        let reader_changes = cx.observe(&reader, |page, _, cx| page.reader_changed(cx));
         cx.observe(&services.browse, |page, _, cx| page.follow_see_all(cx)).detach();
-        cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
-        cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(services.pictures.strings(), |page, _, cx| page.words_changed(cx)).detach();
+        cx.observe(services.pictures.theme(), |_, _, cx| cx.notify()).detach();
         let scroll = PageScroll::appeared(&services.scrolls, px(0.), true, cx);
-        let page = Rows::new();
-        follow_scroll(&page.list, cx);
-        let mut page = Self {
-            services,
-            place,
-            actions,
-            window,
-            person_id,
-            head,
-            head_changes,
-            reader,
-            reader_changes,
-            columns: None,
-            lists: Vec::new(),
-            reported: Vec::new(),
-            page,
-            see_all: None,
-            bio_expanded: false,
-            link_failure: None,
-            menu_focus: cx.focus_handle(),
-            scroll,
-        };
+        let shown = ShownPerson::open(&services, person_id, window, cx);
+        let mut page = Self { services, place, actions, window, columns: None, scroll, shown };
         page.follow_see_all(cx);
         page
     }
 
     /// Show the page of `person_id`, releasing the reads of the person shown before.
     pub fn show(&mut self, person_id: String, cx: &mut Context<Self>) {
-        if person_id == self.person_id {
+        if person_id == self.shown.person_id {
             return;
         }
-        self.reader.update(cx, |reader, _| reader.close());
-        self.head = PersonHeadReader::open(&self.services, person_id.clone(), self.window, cx);
-        self.head_changes = cx.observe(&self.head, |_, _, cx| cx.notify());
-        self.reader = PersonPageReader::open(&self.services, &person_id, self.window, cx);
-        self.reader_changes = cx.observe(&self.reader, |page, _, cx| page.reader_changed(cx));
-        self.person_id = person_id;
-        self.lists.clear();
-        self.reported.clear();
-        self.see_all = None;
-        self.bio_expanded = false;
-        self.link_failure = None;
-        self.page = Rows::new();
-        follow_scroll(&self.page.list, cx);
+        self.shown = ShownPerson::open(&self.services, person_id, self.window, cx);
         self.scroll.moved(px(0.), cx);
         if let Some(columns) = self.columns {
             self.open_sections(columns.preview, cx);
@@ -203,9 +172,19 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         cx.notify();
     }
 
+    /// The words changed, and with them perhaps the device's language, which the bio and links
+    /// are read for.
+    fn words_changed(&mut self, cx: &mut Context<Self>) {
+        let (services, person_id, window) = (&self.services, &self.shown.person_id, self.window);
+        self.shown
+            .reader
+            .update(cx, |reader, cx| reader.follow_language(services, person_id, window, cx));
+        cx.notify();
+    }
+
     fn open_sections(&mut self, tiles_per_row: usize, cx: &mut Context<Self>) {
-        let (services, person_id, window) = (&self.services, &self.person_id, self.window);
-        self.reader.update(cx, |reader, cx| {
+        let (services, person_id, window) = (&self.services, &self.shown.person_id, self.window);
+        self.shown.reader.update(cx, |reader, cx| {
             reader.open_sections(services, person_id, tiles_per_row as u64, window, cx)
         });
     }
@@ -222,21 +201,6 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         cx.notify();
     }
 
-    /// The head, the text or the sections changed. A section the page no longer has ends its
-    /// list.
-    fn reader_changed(&mut self, cx: &mut Context<Self>) {
-        let reader = self.reader.read(cx);
-        let sections = reader.sections();
-        if !sections.is_empty() {
-            // See all keeps its list when the page no longer has its section.
-            let see_all = self.see_all.as_ref().map(|see_all| &see_all.kind);
-            self.lists.retain(|(kind, _)| {
-                see_all == Some(kind) || sections.iter().any(|section| section.kind == *kind)
-            });
-        }
-        cx.notify();
-    }
-
     /// Open or close *See all* as the Library's session says.
     fn follow_see_all(&mut self, cx: &mut Context<Self>) {
         let asked = self
@@ -244,40 +208,46 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             .browse
             .read(cx)
             .see_all()
-            .filter(|see_all| see_all.person_id == self.person_id)
+            .filter(|see_all| see_all.person_id == self.shown.person_id)
             .map(|see_all| see_all.section.clone());
-        if asked.as_ref() == self.see_all.as_ref().map(|see_all| &see_all.kind) {
+        if asked.as_ref() == self.shown.see_all.as_ref().map(|see_all| &see_all.kind) {
             return;
         }
-        self.see_all = asked.map(|kind| {
+        self.shown.see_all = asked.map(|kind| {
             // A list with a live count shows the whole view; the others end.
-            let kept = self.list_index(&kind).map(|index| self.lists.remove(index).1);
-            let list = match kept.filter(|list| list.has_live_count(cx)) {
-                Some(list) => list,
-                None => PersonSectionList::open(
-                    &self.services,
-                    &self.person_id,
-                    &kind,
-                    cx,
-                    Self::list_changed,
-                ),
-            };
-            self.lists = vec![(kind.clone(), list)];
-            let rows = Rows::new();
-            follow_scroll(&rows.list, cx);
+            let kept = self.list_index(&kind).map(|index| self.shown.lists.remove(index));
+            self.shown.lists =
+                kept.filter(|(_, list)| list.has_live_count(cx)).into_iter().collect();
+            if self.shown.lists.is_empty() {
+                self.start_list(&kind, cx);
+            }
+            let rows = VirtualRows::new(OVERDRAW);
+            follow_scroll(rows.list(), cx);
             SeeAll { kind, rows }
         });
-        if self.see_all.is_none() {
-            self.lists.clear();
+        if self.shown.see_all.is_none() {
+            self.shown.lists.clear();
         }
-        let list = self.see_all.as_ref().map_or(&self.page.list, |see_all| &see_all.rows.list);
-        let offset = -list.scroll_px_offset_for_scrollbar().y;
+        let offset = -self.shown.shown_list().scroll_px_offset_for_scrollbar().y;
         self.scroll.moved(offset, cx);
         cx.notify();
     }
 
+    /// Start the list of the section `kind`.
+    fn start_list(&mut self, kind: &BridgePersonSectionKind, cx: &mut Context<Self>) {
+        let list = PersonSectionList::open(
+            &self.services,
+            &self.shown.person_id,
+            kind,
+            cx,
+            Self::list_changed,
+            Self::list_failed,
+        );
+        self.shown.lists.push((kind.clone(), list));
+    }
+
     pub(crate) fn list_index(&self, kind: &BridgePersonSectionKind) -> Option<usize> {
-        self.lists.iter().position(|(other, _)| other == kind)
+        self.shown.lists.iter().position(|(other, _)| other == kind)
     }
 
     /// The failure of the first read of the list of `kind`, if the list is open.
@@ -286,7 +256,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         kind: &BridgePersonSectionKind,
         cx: &App,
     ) -> Option<BridgeError> {
-        self.list_index(kind).and_then(|index| self.lists[index].1.initial_error(cx))
+        self.list_index(kind).and_then(|index| self.shown.lists[index].1.initial_error(cx))
     }
 
     /// Positions of a preview section came into view: read them, starting the section's list
@@ -297,44 +267,38 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         positions: std::ops::Range<usize>,
         cx: &mut Context<Self>,
     ) {
-        if self.see_all.is_some() {
+        if self.shown.see_all.is_some() {
             return;
         }
         if self.list_index(&kind).is_none() {
-            let list = PersonSectionList::open(
-                &self.services,
-                &self.person_id,
-                &kind,
-                cx,
-                Self::list_changed,
-            );
-            self.lists.push((kind.clone(), list));
+            self.start_list(&kind, cx);
         }
         let index = self.list_index(&kind).expect("the section's list was just opened");
-        self.lists[index].1.set_visible(positions, cx);
+        self.shown.lists[index].1.set_visible(positions, cx);
     }
 
-    /// A list changed: show a failure that came after its rows.
+    /// A list's rows or count changed. A preview section that counts no rows has left the page,
+    /// and its list ends; See all keeps its list, which shows that nothing is left.
     fn list_changed(&mut self, cx: &mut Context<Self>) {
-        let failed: Vec<BridgeError> =
-            self.lists.iter().filter_map(|(_, list)| list.later_error(cx)).collect();
-        for error in &failed {
-            if !self.reported.contains(error) {
-                self.services.show_error(self.window, error, cx);
-            }
+        if self.shown.see_all.is_none() {
+            self.shown.lists.retain(|(_, list)| !list.counts_nothing(cx));
         }
-        self.reported = failed;
         cx.notify();
     }
 
+    /// A list's read failed after its rows arrived.
+    fn list_failed(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        self.services.pictures.show_error(self.window, error, cx);
+    }
+
     pub(crate) fn open_see_all(&self, kind: BridgePersonSectionKind, cx: &mut App) {
-        let see_all = PersonSeeAll { person_id: self.person_id.clone(), section: kind };
+        let see_all = PersonSeeAll { person_id: self.shown.person_id.clone(), section: kind };
         self.services.browse.update(cx, |browse, cx| browse.open_see_all(see_all, cx));
     }
 
     /// *Edit…* over the person the library still holds.
     pub(crate) fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let head = self.head.clone();
+        let head = self.shown.head.clone();
         if head.read(cx).value().is_none() {
             return self.person_disappeared(cx);
         }
@@ -343,7 +307,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
 
     /// *Merge…* over the person the library still holds.
     pub(crate) fn merge(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let head = self.head.read(cx).value();
+        let head = self.shown.head.read(cx).value();
         let Some(person) = head.map(|head| PersonToMerge {
             person_id: head.person_id.clone(),
             name: head.name.clone(),
@@ -359,60 +323,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
             BridgeErrorCategory::ChangedMeanwhile,
             "The person disappeared while the menu was open.",
         );
-        self.services.show_error(self.window, &error, cx);
-    }
-
-    /// Open a link to a site core names at once, and ask before any other.
-    pub(crate) fn request_link(
-        &mut self,
-        link: BridgeWebLink,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if link.opens_at_once {
-            return self.open_link(&link.url, window, cx);
-        }
-        let page = cx.weak_entity();
-        let url = link.url.clone();
-        let open: WindowAction = Rc::new(move |window, cx| {
-            // A released page has left the window, and its links with it.
-            drop(page.update(cx, |page, cx| page.open_link(&url, window, cx)));
-        });
-        let alert = open_link_confirmation(&link, self.services.strings.read(cx), open);
-        let stack = self.services.stack.clone();
-        stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-    }
-
-    /// Open `address` in the browser. A link that does not open says so under its row.
-    fn open_link(&mut self, address: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.link_failure = None;
-        cx.notify();
-        let url = match Url::parse(address) {
-            Ok(url) => url,
-            Err(error) => {
-                diagnostics::report_bug(
-                    self.services.reporter.as_ref(),
-                    "Open a person's link",
-                    format_args!("{address}: {error}"),
-                    "A person's link is not a web address",
-                );
-                self.link_failure = Some((address.to_owned(), WebLinkError::Refused));
-                return;
-            }
-        };
-        let opened = (self.services.open_page)(url, window, cx);
-        let address = address.to_owned();
-        // The browser opens whether or not the page stays.
-        cx.spawn(async move |page, cx| {
-            if let Err(failure) = opened.await {
-                // A released page has no row to say it under.
-                drop(page.update(cx, |page, cx| {
-                    page.link_failure = Some((address, failure));
-                    cx.notify();
-                }));
-            }
-        })
-        .detach();
+        self.services.pictures.show_error(self.window, &error, cx);
     }
 
     /// Read the width the card takes, after layout.
@@ -458,7 +369,11 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         &self,
         cx: &mut Context<Self>,
     ) -> Rc<Vec<(BridgePersonSectionKind, VisiblePositions)>> {
-        let reporters = self.reader.read(cx).sections().iter().map(|section| {
+        // No rows report before the sections arrive.
+        let Some(sections) = self.shown.reader.read(cx).sections() else {
+            return Rc::default();
+        };
+        let reporters = sections.iter().map(|section| {
             let page = cx.weak_entity();
             let kind = section.kind.clone();
             let reported = kind.clone();
@@ -477,16 +392,16 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         &self,
         cx: &mut Context<Self>,
     ) -> (BridgePersonSectionKind, VisiblePositions) {
-        let kind = self.see_all.as_ref().expect("See all is open").kind.clone();
+        let kind = self.shown.see_all.as_ref().expect("See all is open").kind.clone();
         let index = self.list_index(&kind).expect("See all has its list");
         let page = cx.weak_entity();
-        let count = self.lists[index].1.position_count(cx);
+        let count = self.shown.lists[index].1.position_count(cx);
         let read = kind.clone();
         let positions = VisiblePositions::new(count, move |data, cx| {
             // A released page, or one that left the whole list, has nothing to read.
             drop(page.update(cx, |page, cx| {
                 if let Some(index) = page.list_index(&read) {
-                    page.lists[index].1.set_visible(data.positions, cx);
+                    page.shown.lists[index].1.set_visible(data.positions, cx);
                 }
             }));
         });
@@ -497,8 +412,9 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
     /// next heading pushes it out.
     fn pinned_heading(&self, cx: &mut Context<Self>) -> AnyElement {
         let headings: Vec<(usize, BridgePersonSectionKind)> = self
+            .shown
             .page
-            .rows
+            .rows()
             .iter()
             .enumerate()
             .filter_map(|(index, row)| match row {
@@ -506,7 +422,7 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
                 _ => None,
             })
             .collect();
-        let state = self.page.list.clone();
+        let state = self.shown.page.list().clone();
         let page = cx.entity();
         let pinned = Rc::new(RefCell::new(None::<AnyElement>));
         let drawn = pinned.clone();
@@ -547,6 +463,35 @@ impl<S: PersonReads, H: ImageCore> GpuiPersonPage<S, H> {
         .size_full()
         .into_any_element()
     }
+
+    /// The sidebar, placed beside the preview's rows and scrolling with them.
+    fn placed_sidebar(&self, direction: TextDirection) -> impl IntoElement {
+        let list = self.shown.page.list().clone();
+        let sidebar = AnyView::from(self.shown.sidebar.clone());
+        canvas(
+            move |bounds, window, cx| {
+                let top =
+                    bounds.top() + GpuiLibraryPage::INSET + list.scroll_px_offset_for_scrollbar().y;
+                let left = match direction {
+                    TextDirection::LeftToRight => bounds.right() - GpuiLibraryPage::INSET - SIDEBAR,
+                    TextDirection::RightToLeft => bounds.left() + GpuiLibraryPage::INSET,
+                };
+                let style = StyleRefinement::default().w(SIDEBAR).h(bounds.size.height);
+                let mut element = sidebar.cached(style).into_any_element();
+                let space = size(
+                    AvailableSpace::Definite(SIDEBAR),
+                    AvailableSpace::Definite(bounds.size.height),
+                );
+                element.prepaint_as_root(point(left, top), space, window, cx);
+                element
+            },
+            |_, mut element, window, cx| element.paint(window, cx),
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
 }
 
 /// Keep the heading over the page following the scroll of `list`.
@@ -561,72 +506,37 @@ fn follow_scroll<S: PersonReads, H: ImageCore>(
         // where it is.
         window.defer(cx, move |_, cx| {
             drop(page.update(cx, |page, cx| {
-                let list =
-                    page.see_all.as_ref().map_or(&page.page.list, |see_all| &see_all.rows.list);
-                page.scroll.moved(-list.scroll_px_offset_for_scrollbar().y, cx);
+                let offset = -page.shown.shown_list().scroll_px_offset_for_scrollbar().y;
+                page.scroll.moved(offset, cx);
             }));
         });
     });
 }
 
-/// The alert that asks before a link to another site opens.
-fn open_link_confirmation(
-    link: &BridgeWebLink,
-    strings: &bae_gpui_bae_kit::strings::Strings,
-    open: WindowAction,
-) -> AlertRequest {
-    use bae_gpui_bae_kit::text;
-    let answer = |label: std::borrow::Cow<'_, str>, role, choose| AlertAnswer {
-        label: label.into_owned().into(),
-        role,
-        choose,
-    };
-    let url = link.url.as_str();
-    let message: SharedString =
-        text!(strings, Localizable, "The link goes to %@", url).into_owned().into();
-    AlertRequest {
-        title: text!(strings, Localizable, "Open link?").into_owned().into(),
-        message: Some(message),
-        details: None,
-        suppression: None,
-        answers: vec![
-            answer(text!(strings, Localizable, "Open"), AlertButtonRole::Action, open),
-            answer(
-                text!(strings, Localizable, "Cancel"),
-                AlertButtonRole::Cancel,
-                Rc::new(|_, _| ()),
-            ),
-        ],
-        states_failure: false,
-        scrim: true,
-    }
-}
-
 impl<S: PersonReads, H: ImageCore> Render for GpuiPersonPage<S, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let theme = self.services.theme.read(cx).theme();
-        let direction = TextDirection::translated(self.services.strings.read(cx));
+        let theme = self.services.pictures.theme().read(cx).theme();
+        let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
         // The page's words are in the primary text color wherever a part sets none.
         let card = div()
             .size_full()
             .relative()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(self.measure(cx));
-        let whole = self.see_all.is_some().then(|| self.see_all_rows(cx));
-        let card = if let Some((see_all, rows)) = self.see_all.as_mut().zip(whole) {
+        let whole = self.shown.see_all.is_some().then(|| self.see_all_rows(cx));
+        let card = if let Some((see_all, rows)) = self.shown.see_all.as_mut().zip(whole) {
             see_all.rows.lay_out(rows);
-            let state = see_all.rows.list.clone();
+            let state = see_all.rows.list().clone();
             let reporter = self.see_all_reporter(cx);
             card.child(self.list_element(&state, Rc::new(vec![reporter]), cx))
-        } else if self.head.read(cx).value().is_some() {
+        } else if self.shown.head.read(cx).value().is_some() {
             let rows = self.preview_rows(cx);
-            self.page.lay_out(rows);
-            let state = self.page.list.clone();
-            let scrolled = state.scroll_px_offset_for_scrollbar().y;
+            self.shown.page.lay_out(rows);
+            let state = self.shown.page.list().clone();
             let reporters = self.reporters(cx);
             let rows = self.list_element(&state, reporters, cx);
-            card.child(self.sidebar(direction, scrolled, cx))
+            card.child(self.placed_sidebar(direction))
                 .child(div().size_full().tab_group().tab_index(2).child(rows))
                 .child(self.pinned_heading(cx))
         } else {

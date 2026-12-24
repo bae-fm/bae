@@ -20,6 +20,7 @@ use bae_gpui_library_browse::{
 };
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_page_heading::LibraryPageScrolls;
+use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, header_collapse::HeaderCollapse, ui_store::UiStore,
     user_defaults_codable::BrowseSortPreferences,
@@ -152,18 +153,21 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
     let stack = cx.new(|cx| {
         Presentations::new(focus_handle.clone(), theme.clone(), strings.clone(), true, window, cx)
     });
-    let services = LibraryPageServices::new(
+    let pictures = PictureServices::new(
         Arc::new(FakePeople::new(line, Arc::new(fixtures))),
         images,
         ui,
-        browse,
-        cx.new(|_| LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))),
-        stack.clone(),
         strings,
         theme,
         reporter,
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         UnansweredCount::default(),
+    );
+    let services = LibraryPageServices::new(
+        pictures,
+        browse,
+        cx.new(|_| LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))),
+        stack.clone(),
         Rc::new(|_, _, _| unreachable!("a shot opens no page")),
     );
     let actions = PersonPageActions { edit: Box::new(|_, _, _| {}), merge: Box::new(|_, _, _| {}) };
@@ -347,8 +351,8 @@ fn sections(
             // Each work and the board's art its row shows.
             let titles = [
                 ("Glass Weather", "Glass Weather"),
-                ("Weather Song", "Harbor Bells"),
-                ("Winter Song", "Copper Sky"),
+                ("Weather Song", "Glass Weather"),
+                ("Winter Song", "Glass Weather"),
                 ("Harbor Song", "Driftwood"),
                 ("Lantern Song", "Dust"),
                 ("Orchard Song", "Field Recordings"),

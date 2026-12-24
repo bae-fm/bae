@@ -32,5 +32,4 @@ workspace = true
 ignored = [
     "bae-gpui-album-grid",
     "bae-gpui-form-fields",
-    "bae-gpui-picture-gallery",
 ]

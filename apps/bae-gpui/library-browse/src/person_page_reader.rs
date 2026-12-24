@@ -26,11 +26,11 @@ impl PersonHeadReader {
     ) -> Entity<Self> {
         cx.new(|cx: &mut Context<Self>| {
             let mut head = Self { value: None, read: DetailReader::default() };
-            let failures = services.clone();
+            let failures = services.pictures.clone();
             let opened = head.read.show_with_context(
                 person_id,
-                |id| services.people.person_head(id.clone()),
-                &services.unanswered,
+                |id| services.pictures.people().person_head(id.clone()),
+                services.pictures.unanswered(),
                 cx,
                 move |head: &mut Self, _, answer, cx| match answer {
                     Ok(value) => {
@@ -42,10 +42,10 @@ impl PersonHeadReader {
                         Delivery::Unchanged
                     }
                 },
-                services.cancel_failed(),
+                services.pictures.cancel_failed(),
             );
             if let Err(error) = opened {
-                services.show_error(window, &error, cx);
+                services.pictures.show_error(window, &error, cx);
             }
             head
         })
@@ -56,6 +56,8 @@ impl PersonHeadReader {
 /// links it shows for the device's language, and the sections it has for the tiles a row holds.
 /// Each value shows as its query delivers it.
 pub(crate) struct PersonPageReader {
+    /// The device's language, which the bio and links are read for.
+    language: String,
     shown_text: Option<BridgePersonShownText>,
     sections: Option<Vec<BridgePersonSection>>,
     shown_read: ScreenSubscription,
@@ -71,20 +73,13 @@ impl PersonPageReader {
     ) -> Entity<Self> {
         cx.new(|cx: &mut Context<Self>| {
             let mut reader = Self {
+                language: device_language(services, cx),
                 shown_text: None,
                 sections: None,
                 shown_read: ScreenSubscription::default(),
                 sections_read: ScreenSubscription::default(),
             };
-            let language = services.strings.read(cx).locales().device_language.id.to_string();
-            match services.people.person_shown_text(person_id.to_owned(), language) {
-                Ok(values) => {
-                    read(&mut reader.shown_read, values, services, window, cx, |reader, value| {
-                        reader.shown_text = Some(value)
-                    })
-                }
-                Err(error) => services.show_error(window, &error, cx),
-            }
+            reader.read_shown_text(services, person_id, window, cx);
             reader
         })
     }
@@ -93,8 +88,43 @@ impl PersonPageReader {
         self.shown_text.as_ref()
     }
 
-    pub(crate) fn sections(&self) -> &[BridgePersonSection] {
-        self.sections.as_deref().unwrap_or_default()
+    /// The sections the person has, none before they arrive.
+    pub(crate) fn sections(&self) -> Option<&[BridgePersonSection]> {
+        self.sections.as_deref()
+    }
+
+    /// Read the bio and links again when the device's language is no longer the one they were
+    /// read for. The ones shown stay until the new ones arrive.
+    pub(crate) fn follow_language<S: PersonReads, H: 'static>(
+        &mut self,
+        services: &LibraryPageServices<S, H>,
+        person_id: &str,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let language = device_language(services, cx);
+        if language != self.language {
+            self.language = language;
+            self.read_shown_text(services, person_id, window, cx);
+        }
+    }
+
+    fn read_shown_text<S: PersonReads, H: 'static>(
+        &mut self,
+        services: &LibraryPageServices<S, H>,
+        person_id: &str,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let language = self.language.clone();
+        match services.pictures.people().person_shown_text(person_id.to_owned(), language) {
+            Ok(values) => {
+                read(&mut self.shown_read, values, services, window, cx, |reader, value| {
+                    reader.shown_text = Some(value)
+                })
+            }
+            Err(error) => services.pictures.show_error(window, &error, cx),
+        }
     }
 
     /// Read the sections the page of `person_id` has, for a page that fits `tiles_per_row`
@@ -107,21 +137,19 @@ impl PersonPageReader {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        match services.people.person_sections(person_id.to_owned(), tiles_per_row) {
+        match services.pictures.people().person_sections(person_id.to_owned(), tiles_per_row) {
             Ok(values) => {
                 read(&mut self.sections_read, values, services, window, cx, |reader, value| {
                     reader.sections = Some(value.sections)
                 })
             }
-            Err(error) => services.show_error(window, &error, cx),
+            Err(error) => services.pictures.show_error(window, &error, cx),
         }
     }
+}
 
-    /// Stop the text and sections reads.
-    pub(crate) fn close(&mut self) {
-        drop(self.shown_read.stop());
-        drop(self.sections_read.stop());
-    }
+fn device_language<S, H>(services: &LibraryPageServices<S, H>, cx: &App) -> String {
+    services.pictures.strings().read(cx).locales().device_language.id.to_string()
 }
 
 /// Follow `values` into the page: each answer goes to `apply`, and a failure shows.
@@ -133,10 +161,10 @@ fn read<V: 'static, S: PersonReads, H: 'static>(
     cx: &Context<PersonPageReader>,
     apply: impl Fn(&mut PersonPageReader, V) + 'static,
 ) {
-    let failures = services.clone();
+    let failures = services.pictures.clone();
     subscription.start_with_context(
         values,
-        &services.unanswered,
+        services.pictures.unanswered(),
         cx,
         move |reader, answer: Result<V, BridgeError>, cx| match answer {
             Ok(value) => {
@@ -149,6 +177,6 @@ fn read<V: 'static, S: PersonReads, H: 'static>(
             }
         },
         |_| {},
-        services.cancel_failed(),
+        services.pictures.cancel_failed(),
     );
 }

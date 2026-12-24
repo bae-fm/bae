@@ -51,6 +51,7 @@ mod status_glyph;
 mod switch;
 mod ticking_label;
 pub mod track_row_bounds;
+mod virtual_rows;
 mod visible_positions;
 
 pub use accent_picker::GpuiAccentPicker;
@@ -106,6 +107,7 @@ pub use status_chip::StatusChip;
 pub use status_glyph::StatusGlyph;
 pub use switch::GpuiSwitch;
 pub use ticking_label::TickingLabel;
+pub use virtual_rows::VirtualRows;
 pub use visible_positions::{VisibleData, VisiblePositions};
 
 #[cfg(debug_assertions)]

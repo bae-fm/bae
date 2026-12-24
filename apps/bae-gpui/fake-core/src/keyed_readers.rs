@@ -31,6 +31,11 @@ impl<K: PartialEq, V: Clone> KeyedReaders<K, V> {
         self.owe_each(key, || Err(error.clone()));
     }
 
+    /// Owe `answer`, which may be a failure, to each live read of `key`.
+    pub(crate) fn owe_answer(&mut self, key: &K, answer: Result<V, BridgeError>) {
+        self.owe_each(key, || answer.clone());
+    }
+
     fn owe_each(&mut self, key: &K, answer: impl Fn() -> Result<V, BridgeError>) {
         self.0.retain(|(asked, read)| {
             let Some(read) = read.upgrade() else { return false };

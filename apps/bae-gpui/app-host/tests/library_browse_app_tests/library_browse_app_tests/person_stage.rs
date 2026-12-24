@@ -9,8 +9,8 @@ use std::{
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeError,
-    BridgeImageRef, BridgeLibraryImageType, BridgePeopleList, BridgePeopleListRows,
+    strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
+    BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgePeopleList, BridgePeopleListRows,
     BridgePersonHead, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
     BridgePersonShownText, BridgePersonWork, BridgeWebLink, BridgeWorkSummary,
     RecordingBugReporter,
@@ -24,6 +24,7 @@ use bae_gpui_library_browse::{
     GpuiPersonPage, LibraryPagePlace, LibraryPageServices, PersonHeadReader, PersonPageActions,
 };
 use bae_gpui_page_heading::{GpuiLibraryBack, LibraryPageScrolls};
+use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_services::{
     header_collapse::HeaderCollapse, ui_store::LibraryBrowserMode, web_links::WebLinkError,
 };
@@ -70,6 +71,7 @@ pub(super) struct PersonStage {
     pub(super) window: HarnessWindow,
     pub(super) page: Entity<Page>,
     pub(super) people: Arc<FakePeople>,
+    pub(super) strings: Entity<Strings>,
     store: ImageStore<FakeImages>,
     pub(super) work: ViewWorkCounter,
     pub(super) asked: Rc<RefCell<Vec<Asked>>>,
@@ -119,9 +121,11 @@ impl PersonStage {
         let read = people.clone();
         let (shown, edits, merges, addresses, refused) =
             (store.clone(), asked.clone(), asked.clone(), opened.clone(), refuses.clone());
+        let strings = cx.new(|_| english());
+        let words = strings.clone();
         let handle = cx.add_window(move |window, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-            let strings = cx.new(|_| english());
+            let strings = words;
             let focus_handle = cx.focus_handle();
             window.focus(&focus_handle, cx);
             let stack = cx.new(|cx| {
@@ -134,20 +138,23 @@ impl PersonStage {
                     cx,
                 )
             });
-            let services = LibraryPageServices::new(
+            let pictures = PictureServices::new(
                 read,
                 shown,
                 ui.clone(),
-                session.clone(),
-                cx.new(|_| {
-                    LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))
-                }),
-                stack.clone(),
                 strings.clone(),
                 window_theme.clone(),
                 Arc::new(RecordingBugReporter::default()),
                 Rc::new(|error| panic!("a read did not cancel: {error}")),
                 count.clone(),
+            );
+            let services = LibraryPageServices::new(
+                pictures,
+                session.clone(),
+                cx.new(|_| {
+                    LibraryPageScrolls::new(Rc::new(RefCell::new(HeaderCollapse::default())))
+                }),
+                stack.clone(),
                 Rc::new(move |url, _, _| {
                     addresses.borrow_mut().push(url.to_string());
                     let failed = refused.get().then_some(WebLinkError::Failed);
@@ -186,8 +193,15 @@ impl PersonStage {
         let page = handle.update(cx, |root, _, _| root.page.clone()).expect("the window is open");
         let mut window = HarnessWindow::new(handle.into(), cx);
         window.set_viewport();
+        // As the window's error box does, so the alert gives the window its errors.
+        let alert = browse.alert.clone();
+        window.visual.update(|window, cx| {
+            let window = window.window_handle().window_id();
+            alert.update(cx, |alert, cx| alert.place_pending(window, cx));
+        });
         window.resize(size(px(1000.), px(700.)));
-        let mut stage = Self { browse, window, page, people, store, work, asked, opened, refuses };
+        let mut stage =
+            Self { browse, window, page, people, strings, store, work, asked, opened, refuses };
         stage.settle(cx);
         stage
     }
@@ -236,6 +250,20 @@ impl PersonStage {
     pub(super) fn press(&mut self, role: Role, name: &str, cx: &TestAppContext) {
         let at = self.control(role, name);
         self.click_at(at, cx);
+    }
+
+    /// The error the window's alert shows, which the person then dismisses.
+    pub(super) fn take_error(&mut self) -> Option<String> {
+        let alert = self.browse.alert.clone();
+        self.window.visual.update(|window, cx| {
+            let window = window.window_handle().window_id();
+            alert.update(cx, |alert, cx| {
+                let (id, line) =
+                    alert.shown(window).map(|shown| (shown.id, shown.error.line.clone()))?;
+                alert.dismiss(id, cx);
+                Some(line)
+            })
+        })
     }
 
     pub(super) fn close(mut self) {

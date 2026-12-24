@@ -135,6 +135,12 @@ pub struct FakePeople {
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
     edits: Mutex<Vec<BridgePersonEdit>>,
+    /// The live reads of the person pages, by the person or the list they read.
+    sections: Mutex<KeyedReaders<String, BridgePersonSections>>,
+    windows: Mutex<KeyedReaders<String, BridgePeopleListView>>,
+    counts: Mutex<KeyedReaders<String, BridgePeopleListCount>>,
+    /// The lists whose rows a test changed from the fixtures'.
+    changed_lists: Mutex<HashMap<String, Vec<Result<BridgePeopleListRows, BridgeError>>>>,
 }
 
 impl FakePeople {
@@ -149,6 +155,10 @@ impl FakePeople {
             works,
             heads: Arc::default(),
             edits: Mutex::default(),
+            sections: Mutex::default(),
+            windows: Mutex::default(),
+            counts: Mutex::default(),
+            changed_lists: Mutex::default(),
         }
     }
 
@@ -255,15 +265,47 @@ impl FakePeople {
         heads.reads.owe(&person_id, delivery);
     }
 
+    /// The library's sections of `person_id` changed, which each read of them hears.
+    pub fn answer_sections(&self, person_id: &str, sections: BridgePersonSections) {
+        self.sections.lock().unwrap().owe(&person_id.to_owned(), sections);
+    }
+
+    /// The reads of the list of key `list` that start from now on answer `answers`.
+    pub fn set_list(&self, list: String, answers: Vec<Result<BridgePeopleListRows, BridgeError>>) {
+        self.changed_lists.lock().unwrap().insert(list, answers);
+    }
+
+    /// Each live window of the list of key `list` hears `answer`.
+    pub fn answer_window(&self, list: &str, answer: Result<BridgePeopleListView, BridgeError>) {
+        self.windows.lock().unwrap().owe_answer(&list.to_owned(), answer);
+    }
+
+    /// Each live count of the list of key `list` hears `answer`.
+    pub fn answer_count(&self, list: &str, answer: Result<BridgePeopleListCount, BridgeError>) {
+        self.counts.lock().unwrap().owe_answer(&list.to_owned(), answer);
+    }
+
+    /// The whole rows of the list of key `list`, if the test gave them.
+    fn whole_rows(
+        &self,
+        name: &str,
+        list: &String,
+    ) -> Option<Vec<Result<BridgePeopleListRows, BridgeError>>> {
+        let changed = self.changed_lists.lock().unwrap().get(list).cloned();
+        changed.or_else(|| self.fixtures.lists.get(name, list).ok())
+    }
+
     /// The window of a list whose whole rows the test gave.
     fn whole_window(
         &self,
         request: RecordedCall,
+        list: String,
         whole: Vec<Result<BridgePeopleListRows, BridgeError>>,
         first: u64,
         last: u64,
     ) -> Result<PeopleWindow, BridgeError> {
         let read = PullQueue::subscribe(&self.line, request, true);
+        self.windows.lock().unwrap().point(list, &read);
         for answer in &whole {
             read.owe(answer.clone().map(|rows| slice(&rows, first, last)));
         }
@@ -318,8 +360,8 @@ impl PeopleLists for FakePeople {
         let name = "subscribe_people_list_view";
         let key = format!("{list:?}");
         let request = RecordedCall::new(name, &format!("{key}, {first}, {last}"));
-        if let Ok(whole) = self.fixtures.lists.get(name, &key) {
-            return self.whole_window(request, whole, first, last);
+        if let Some(whole) = self.whole_rows(name, &key) {
+            return self.whole_window(request, key, whole, first, last);
         }
         let answers = match self.fixtures.windows.get(name, &(key.clone(), first, last)) {
             Ok(answers) => answers,
@@ -358,10 +400,11 @@ impl PeopleLists for FakePeople {
         list: BridgePeopleList,
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError> {
         let (name, key) = ("subscribe_people_list_count", format!("{list:?}"));
-        let Ok(whole) = self.fixtures.lists.get(name, &key) else {
+        let Some(whole) = self.whole_rows(name, &key) else {
             return self.read(name, key, &self.fixtures.counts);
         };
         let read = PullQueue::subscribe(&self.line, RecordedCall::new(name, &key), true);
+        self.counts.lock().unwrap().point(key, &read);
         for answer in whole {
             read.owe(answer.map(|rows| {
                 let rows = length(&rows);
@@ -389,7 +432,10 @@ impl PersonReads for FakePeople {
         id: String,
         tiles_per_row: u64,
     ) -> Result<Arc<PulledValues<BridgePersonSections>>, BridgeError> {
-        self.read("subscribe_person_sections", (id, tiles_per_row), &self.fixtures.sections)
+        let key = (id.clone(), tiles_per_row);
+        let read = self.queue("subscribe_person_sections", &key, &self.fixtures.sections)?;
+        self.sections.lock().unwrap().point(id, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 
     fn person_shown_text(

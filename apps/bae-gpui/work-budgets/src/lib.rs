@@ -187,6 +187,39 @@ pub fn person_press(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and what the press changed")
 }
 
+/// A press on Retry under a section whose first read failed: the list's count and rows answer,
+/// and the rows the view then shows answer again.
+#[cfg(debug_assertions)]
+pub fn person_retry(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        6,
+        "GPUI draws the press, the release, the cleared failure, the count and the rows twice",
+    )
+}
+
+/// One turn of the wheel over a person's page, which brings no new section into view.
+#[cfg(debug_assertions)]
+pub fn person_scroll(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2, "GPUI draws the scroll, and the window of rows it asks for")
+}
+
+/// A drag of the window's edge over a person's page by `steps` points: each step draws the
+/// window once, each of `column_changes` changes of a tile count draws the columns, and each of
+/// `answers` reads of the sections for them draws once more.
+#[cfg(debug_assertions)]
+pub fn person_drag(
+    interaction: &'static str,
+    steps: usize,
+    column_changes: usize,
+    answers: usize,
+) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(
+        steps + 2 * column_changes + answers,
+        "A resize draws the window once, and a change of a tile count twice more",
+    )
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

@@ -877,6 +877,9 @@ non_owner_types = [
     # host, the bug reporter and the count of answers that a test waits for.
     # Each clone shares them, and none ends one.
     "bae_gpui_bae_kit_services::host_wiring::HostWiring",
+    # What the views of a person read and write with, which the pictures sheet and the person
+    # page are both built with. Each clone shares its parts, and none ends one.
+    "bae_gpui_picture_gallery::PictureServices",
     # What each Settings pane is started with: the window's entities, the
     # count of unanswered commands and the failure report. Each clone shares
     # them, and none ends one.
@@ -1047,10 +1050,8 @@ task_types = [
     "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
     "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
     "bae_gpui_import_confirmation::gpui_cover_gallery::Sections",
-    # The pictures sheet is built over the open library's services for as long as it shows,
-    # and it keeps a person's live reads and writes until it closes. A source's picture keeps
-    # its read while its window draws it.
-    "bae_gpui_picture_gallery::PictureServices",
+    # The pictures sheet keeps a person's live reads and writes until it closes. A source's
+    # picture keeps its read while its window draws it.
     "bae_gpui_picture_gallery::kept_pictures::KeptPictures",
     "bae_gpui_picture_gallery::picture_sections::GpuiPictureSections",
     "bae_gpui_picture_gallery::picture_viewer::GpuiPictureViewer",
@@ -1757,7 +1758,8 @@ task_types = [
 ]
 # A person's page opens the reads of the person it shows and the list of each section it shows.
 "apps/bae-gpui/library-browse/src/lib.rs" = ["LibraryPageServices::new"]
-"apps/bae-gpui/library-browse/src/person_page.rs" = ["GpuiPersonPage::new", "GpuiPersonPage::show", "GpuiPersonPage::follow_see_all", "GpuiPersonPage::section_visible"]
+"apps/bae-gpui/library-browse/src/person_page.rs" = ["GpuiPersonPage::new", "GpuiPersonPage::show", "GpuiPersonPage::start_list", "ShownPerson::open"]
+"apps/bae-gpui/library-browse/src/person_page/sidebar.rs" = ["GpuiPersonSidebar::new"]
 "apps/bae-gpui/library-browse/src/person_page_reader.rs" = ["PersonHeadReader::open", "PersonPageReader::open"]
 "apps/bae-gpui/library-browse/src/person_section_list.rs" = ["PersonSectionList::open", "PersonSectionList::follow"]
 # A Credits popover's open read closes with the popover.

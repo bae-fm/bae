@@ -112,6 +112,33 @@ pub struct AlertRequest {
     pub scrim: bool,
 }
 
+impl AlertRequest {
+    /// An alert that asks before an action: `label` runs `act`, and Cancel does nothing.
+    pub fn confirmation(
+        title: SharedString,
+        message: SharedString,
+        label: SharedString,
+        role: AlertButtonRole,
+        strings: &Strings,
+        act: WindowAction,
+    ) -> Self {
+        let cancel = AlertAnswer {
+            label: text!(strings, Localizable, "Cancel").into_owned().into(),
+            role: AlertButtonRole::Cancel,
+            choose: Rc::new(|_, _| ()),
+        };
+        Self {
+            title,
+            message: Some(message),
+            details: None,
+            suppression: None,
+            answers: vec![AlertAnswer { label, role, choose: act }, cancel],
+            states_failure: false,
+            scrim: true,
+        }
+    }
+}
+
 /// One button of an alert. Choosing it closes the alert and then runs
 /// `choose`.
 pub struct AlertAnswer {
