@@ -147,7 +147,20 @@ where
         anchor: Option<ListAnchor<Id>>,
         cx: &mut Context<Self>,
     ) {
-        self.viewport = start..start.saturating_add(self.viewport.len());
+        let positions = start..start.saturating_add(self.viewport.len());
+        self.replace_around(queries, positions, anchor, cx);
+    }
+
+    /// [`PaginatedList::replace_at`], reading around `positions` whatever the view reported of
+    /// the rows it replaces.
+    pub fn replace_around(
+        &mut self,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
+        positions: Range<usize>,
+        anchor: Option<ListAnchor<Id>>,
+        cx: &mut Context<Self>,
+    ) {
+        self.viewport = positions;
         self.anchor = anchor;
         self.queries = queries;
         self.retry(cx);

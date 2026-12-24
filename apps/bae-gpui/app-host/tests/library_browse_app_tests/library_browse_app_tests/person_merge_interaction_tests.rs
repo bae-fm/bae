@@ -250,3 +250,28 @@ fn people_found_above_leave_the_top_person_in_place(cx: &mut TestAppContext) {
     assert!(shows(&mut stage, "Composer 09"), "{:?}", stage.words());
     stage.close();
 }
+
+/// A search that replaces one which found a single person reads the rows the list shows at its
+/// tallest, as the first read does.
+#[gpui::test]
+fn a_search_after_one_person_reads_the_rows_listed(cx: &mut TestAppContext) {
+    let names: Vec<_> =
+        (10..22).map(|n| (format!("person-{n}"), format!("Composer {n}"))).collect();
+    let found: Vec<_> = names.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect();
+    let mut fixtures = merge_fixtures();
+    find(&mut fixtures, "x", &found[..1]);
+    find(&mut fixtures, "xy", &found);
+    let mut stage = open_merge(fixtures, cx);
+    let opening = stage.calls("subscribe_people_list_view").pop().unwrap();
+    type_name(&mut stage, "x", cx);
+    stage.work.take();
+
+    type_name(&mut stage, "y", cx);
+
+    // Two draws for the key, then the count and the rows, which the one read brings.
+    person_merge_find(1).check(&stage.work.take()).unwrap();
+    let asked = stage.calls("subscribe_people_list_view").pop().unwrap();
+    assert_eq!(asked, opening.replace(&merge_key(""), &merge_key("xy")));
+    assert!(shows(&mut stage, "Composer 13"), "{:?}", stage.words());
+    stage.close();
+}

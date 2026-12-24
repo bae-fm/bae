@@ -16,7 +16,8 @@ pub struct LiveSearchResults<Row: 'static> {
     count: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     list: Option<Entity<PaginatedList<Row, String>>>,
-    /// The positions the list reads around before its view reports the rows it has on screen.
+    /// The positions the list reads each text around before its view reports the rows of that
+    /// text it has on screen.
     opening: Option<Range<usize>>,
     debounce: Option<Task<()>>,
 }
@@ -39,7 +40,7 @@ impl<Row: 'static> LiveSearchResults<Row> {
         }
     }
 
-    /// Read around `positions` first: the rows a view of the list's size covers.
+    /// Read each text around `positions` first: the rows a view of the list's size covers.
     pub fn opening_at(mut self, positions: Range<usize>) -> Self {
         self.opening = Some(positions);
         self
@@ -49,7 +50,11 @@ impl<Row: 'static> LiveSearchResults<Row> {
         self.debounce.take();
         let queries = (self.open)(text);
         if let Some(list) = &self.list {
-            list.update(cx, |list, cx| list.replace(queries, cx));
+            let opening = self.opening.clone();
+            list.update(cx, |list, cx| match opening {
+                Some(positions) => list.replace_around(queries, positions, None, cx),
+                None => list.replace(queries, cx),
+            });
         } else {
             let identify = self.identify.clone();
             let on_cancel_error = self.on_cancel_error.clone();
@@ -110,7 +115,11 @@ impl<Row: 'static> LiveSearchResults<Row> {
         cx: &mut Context<Self>,
     ) {
         if let Some(list) = &self.list {
-            list.update(cx, |list, _| list.set_visible(positions, anchor));
+            // Until a new text's rows arrive, the view draws and reports the last text's.
+            let of_the_last_text = self.opening.is_some() && !list.read(cx).has_requested_window();
+            if !of_the_last_text {
+                list.update(cx, |list, _| list.set_visible(positions, anchor));
+            }
         }
     }
 
