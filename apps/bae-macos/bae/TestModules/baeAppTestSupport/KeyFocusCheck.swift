@@ -118,6 +118,6 @@ enum KeyFocusCheck {
     }
 
     private static func message(_ what: String) -> String {
-        "\(what) while no case held a foreground turn, which can take the Mac's key focus from an iPhone case's menu. Run the step that shows the window in a key focus scope (HarnessWindow.withKeyFocus), or give the case a turn (AppHost.foreground)."
+        "\(what) while no case held a foreground turn, which can take the Mac's key focus from an iPhone case's menu. Run the step that shows the window in a key focus scope (HarnessWindow.withKeyFocus), or give the case a turn (AppHost.foreground). A window that shows an NSRemoteView beside a focused field is AutoFill's. The test host starts with the user default NSAutoFillHeuristicsEnabled off (bazel/macos/tests.bzl), so check that macOS still reads that default."
     }
 }

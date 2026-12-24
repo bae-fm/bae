@@ -161,12 +161,18 @@ def bae_mac_test(
 
     # AutoFill opens a window of its own beside a focused text field, which
     # takes the Mac's key focus from whichever run holds the foreground, so a
-    # hosted test's app starts with AutoFill's field heuristics off. A shots
-    # run launches without the setting, since the boards draw AutoFill's button
+    # hosted test's app starts with AutoFill's field heuristics off, through
+    # `NSAutoFillHeuristicsEnabled`, a user default of AppKit that Apple does
+    # not document. AppKit documents no setting of an app that turns AutoFill
+    # off, and a field's `contentType` would change the fields of the product.
+    # A key focus check's error names the default (KeyFocusCheck.swift). A
+    # shots run launches without it, since the boards draw AutoFill's button
     # under an empty focused secure field.
-    if hosted and not shots:
-        command_line_args = command_line_args + ["-NSAutoFillHeuristicsEnabled", "NO"]
-    host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
+    test_line = command_line_args
+    if hosted:
+        test_line = test_line + ["-NSAutoFillHeuristicsEnabled", "NO"]
+    test_host_args = ["--command_line_args=" + ",".join(test_line)] if test_line else []
+    shots_host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
 
     # The cases each target runs, which CI's test report counts
     # (bazel/test_cases/test_cases.bzl): the target `name` runs the shots type
@@ -191,7 +197,7 @@ def bae_mac_test(
     args = [
         "--xcodebuild_args=-parallel-testing-enabled",
         "--xcodebuild_args=NO",
-    ] + host_args
+    ] + test_host_args
 
     # XCTest stops a test that runs past a minute, the least it allows,
     # reports it failed and goes on with the rest. A hosted case's minute
@@ -213,7 +219,7 @@ def bae_mac_test(
         # its own.
         macos_unit_test(
             name = name,
-            args = host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
+            args = shots_host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
             env_inherit = shots_env_inherit("mac"),
             exec_properties = shots_properties("mac", _display(opens_windows)),
             infoplists = infoplists,
