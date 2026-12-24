@@ -22,7 +22,7 @@ use bae_gpui_services::import_list_slot::{ImportListPlace, ImportListSlot, Impor
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AppContext, Entity, IntoElement, Modifiers, ParentElement, Pixels, Point,
-    ScrollDelta, ScrollEvent, Styled, WindowId,
+    Styled, WindowId,
 };
 
 use super::{
@@ -32,6 +32,11 @@ use super::{
 
 pub(super) const WIDTH: f32 = 420.;
 pub(super) const HEIGHT: f32 = 600.;
+
+/// The middle of the table's window.
+fn middle() -> Point<Pixels> {
+    point(px(WIDTH / 2.), px(HEIGHT / 2.))
+}
 
 /// A release's row of the folder `Release {index}`, which names no release.
 pub(super) fn release_row(index: usize) -> BridgeTriageRow {
@@ -220,23 +225,12 @@ impl TableStage {
 
     /// One turn of the wheel that moves the rows up by `by`, or down when it is negative.
     pub(super) fn wheel(&mut self, by: Pixels) {
-        self.window.visual.simulate_event(ScrollEvent {
-            position: point(px(WIDTH / 2.), px(HEIGHT / 2.)),
-            delta: ScrollDelta::Pixels(point(px(0.), -by)),
-            ..Default::default()
-        });
-        self.app.cx.run_until_parked();
+        list_parts::wheel(&mut self.window, &mut self.app, middle(), by);
     }
 
     /// Scroll `by` further down the list, a turn of the wheel at a time.
     pub(super) fn scroll(&mut self, by: Pixels) {
-        let mut left = by;
-        while left != px(0.) {
-            let step = left.min(px(100.)).max(px(-100.));
-            self.wheel(step);
-            left -= step;
-        }
-        self.app.settle().unwrap();
+        list_parts::scroll(&mut self.window, &mut self.app, middle(), by);
     }
 
     /// Scroll releases' rows until the one at `position` is on top.

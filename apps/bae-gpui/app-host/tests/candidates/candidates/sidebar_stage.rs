@@ -41,7 +41,7 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AnyView, AppContext, Bounds, Entity, IntoElement, Modifiers,
-    ParentElement, Pixels, ScrollDelta, ScrollEvent, StyleRefinement, Styled, WindowId,
+    ParentElement, Pixels, StyleRefinement, Styled, WindowId,
 };
 
 use super::{
@@ -475,18 +475,7 @@ impl SidebarStage {
     /// Scroll the list `by` further down, a turn of the wheel at a time, the pointer over its
     /// rows.
     pub(super) fn scroll(&mut self, by: Pixels) {
-        let mut left = by;
-        while left > px(0.) {
-            let step = left.min(px(100.));
-            self.window.visual.simulate_event(ScrollEvent {
-                position: point(px(210.), px(300.)),
-                delta: ScrollDelta::Pixels(point(px(0.), -step)),
-                ..Default::default()
-            });
-            self.app.cx.run_until_parked();
-            left -= step;
-        }
-        self.app.settle().unwrap();
+        list_parts::scroll(&mut self.window, &mut self.app, point(px(210.), px(300.)), by);
     }
 
     pub(super) fn keys(&mut self, keystrokes: &str) {

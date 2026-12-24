@@ -1,9 +1,10 @@
-//! What the stages that draw the import list share: the list, the stores that read it and the
-//! count of the answers it owes.
+//! What the stages that draw the import list share: the list, the stores that read it, the
+//! count of the answers it owes and the turns of the wheel.
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{stage, test_strings::english, FakeApp};
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
@@ -19,7 +20,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Entity, WindowId};
+use gpui::{point, px, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
 
 pub(super) struct ListParts {
     pub(super) list: Rc<FakeImportList>,
@@ -131,6 +132,29 @@ pub(super) fn counted<Stage>(
     let work = app(stage).take_work();
     budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
     work
+}
+
+/// One turn of the wheel in `window`, the pointer at `at`, that moves the rows up by `by`, or
+/// down when it is negative.
+pub(super) fn wheel(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
+    window.visual.simulate_event(ScrollEvent {
+        position: at,
+        delta: ScrollDelta::Pixels(point(px(0.), -by)),
+        ..Default::default()
+    });
+    app.cx.run_until_parked();
+}
+
+/// Scroll the rows under `at` `by` further down, or up when it is negative, a turn of the wheel
+/// at a time.
+pub(super) fn scroll(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, by: Pixels) {
+    let mut left = by;
+    while left != px(0.) {
+        let step = left.min(px(100.)).max(px(-100.));
+        wheel(window, app, at, step);
+        left -= step;
+    }
+    app.settle().unwrap();
 }
 
 /// The arguments of each call of the fake's `name` so far.
