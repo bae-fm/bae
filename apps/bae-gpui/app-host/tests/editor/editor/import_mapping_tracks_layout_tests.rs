@@ -14,8 +14,8 @@ use gpui::{point, px, size, Bounds, Modifiers, Pixels, TestAppContext};
 use super::{
     release_editor_interaction_tests_pressing::field_values,
     release_table_fixtures::{
-        assert_focus_order, assert_named_in_order, one_side, open_table, played, preview,
-        track_row, TableStage, TableWindow,
+        assert_focus_order, assert_named_in_order, at_widths, one_side, open_table, played,
+        preview, track_row, TableStage, TableWindow,
     },
 };
 
@@ -49,23 +49,7 @@ fn stage(window: &mut TableWindow, change: impl FnOnce(&mut TableStage)) {
     });
 }
 
-/// One test of `$check` for each table width, in a module of the check's name.
-macro_rules! at_widths {
-    ($check:ident: $($case:ident => $width:expr),+ $(,)?) => {
-        mod $check {
-            use super::*;
-
-            $(
-                #[gpui::test]
-                async fn $case(_cx: &mut TestAppContext) {
-                    super::$check($width).await;
-                }
-            )+
-        }
-    };
-}
-
-at_widths!(title_editor_fills_column:
+at_widths!(async title_editor_fills_column:
     at_the_minimum => TrackColumns::minimum_table_width(),
     with_room_to_spare => WIDE,
 );
@@ -83,7 +67,7 @@ async fn title_editor_fills_column(width: Pixels) {
     window.finish();
 }
 
-at_widths!(playable_source_leads_the_row:
+at_widths!(async playable_source_leads_the_row:
     at_the_minimum => TrackColumns::minimum_table_width(),
     with_room_to_spare => WIDE,
     at_1200 => px(1200.),

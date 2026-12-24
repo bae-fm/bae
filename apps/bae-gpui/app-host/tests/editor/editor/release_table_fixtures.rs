@@ -33,6 +33,36 @@ pub(super) type Header = GpuiReleaseMetadataHeader<FakePeople, FakeImages>;
 pub(super) type TableWindow = ComponentWindow<EditorHost<TableStage>>;
 pub(super) type HeaderWindow = ComponentWindow<EditorHost<Header>>;
 
+/// One test of `$check` for each table width, in a module of the check's name. An `async` check
+/// runs as a GPUI test.
+macro_rules! at_widths {
+    (async $check:ident: $($case:ident => $width:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[gpui::test]
+                async fn $case(_cx: &mut gpui::TestAppContext) {
+                    super::$check($width).await;
+                }
+            )+
+        }
+    };
+    ($check:ident: $($case:ident => $width:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[test]
+                fn $case() {
+                    super::$check($width);
+                }
+            )+
+        }
+    };
+}
+pub(super) use at_widths;
+
 /// The table in a column that scrolls up and down, as an editor's page does.
 pub(super) struct TableStage {
     pub(super) table: Entity<Table>,

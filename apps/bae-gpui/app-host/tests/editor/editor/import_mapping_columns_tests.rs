@@ -3,6 +3,8 @@
 use bae_gpui_release_editing::TrackColumns;
 use gpui::{px, Pixels};
 
+use super::release_table_fixtures::at_widths;
+
 /// Every column and the gaps between them, as a row lays them out.
 fn row_width(columns: TrackColumns) -> Pixels {
     columns.title
@@ -11,22 +13,6 @@ fn row_width(columns: TrackColumns) -> Pixels {
         + TrackColumns::TRACK
         + TrackColumns::LENGTH
         + TrackColumns::SPACING * 4.
-}
-
-/// One test of `$check` for each table width, in a module of the check's name.
-macro_rules! at_widths {
-    ($check:ident: $($case:ident => $width:expr),+ $(,)?) => {
-        mod $check {
-            use super::*;
-
-            $(
-                #[test]
-                fn $case() {
-                    super::$check($width);
-                }
-            )+
-        }
-    };
 }
 
 at_widths!(the_row_is_exactly_the_table_wide:
