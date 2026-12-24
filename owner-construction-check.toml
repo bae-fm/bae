@@ -2128,7 +2128,14 @@ task_types = [
 "apps/bae-gpui/src/title_bar.rs" = ["GpuiTitleBar::new"]
 # The open library's main window: its parts, the person menu's sheets and the release editor
 # that its album page opens.
-"apps/bae-gpui/src/app_service/main_window.rs" = ["AppService::main_window", "EditorWiring::open"]
+"apps/bae-gpui/src/app_service/main_window.rs" = ["AppService::main_window"]
+"apps/bae-gpui/src/app_service/main_window/editor_wiring.rs" = [
+    "EditorWiring::open",
+    "EditorWiring::editor_parts",
+    "EditorWiring::find_online_window",
+    "EditorWiring::import_section",
+    "EditorWiring::people",
+]
 "apps/bae-gpui/src/app_service/main_window/person_menu.rs" = ["AppService::person_menu"]
 "apps/bae-gpui/src/gpui_main_window.rs" = ["MainWindowViews::new", "GpuiMainWindow::new", "GpuiMainWindow::menu_bar"]
 "apps/bae-gpui/src/library_lifecycle/library_main_window.rs" = ["RootView::follow_main_window"]

@@ -1,42 +1,31 @@
-//! What the release editors and the Import section are built from.
+//! The release editors and the Import section, built from the window's [`EditorWiring`].
 
-use std::{rc::Rc, sync::Arc};
+use std::{path::Path, rc::Rc};
 
 use bae_gpui_album_page::{EditedRelease, EditorOpened};
-use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BugReporter};
-use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls, LibrarySessionHandle, Playback};
-use bae_gpui_bae_kit_views::{Presentations, WindowAction};
-use bae_gpui_components::{EditingCommitCommands, OpenRecord};
-use bae_gpui_import_confirmation::CoverServices;
+use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics::report_bug};
+use bae_gpui_bae_kit_services::{
+    ImageCore, ImportErrorReporter, LibraryCalls, LibrarySessionHandle, Playback,
+};
+use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_import_window::{GpuiImportWindow, GpuiImportWindowParts, ImportWindowHost};
 use bae_gpui_library_kit::show_play_outcome;
-use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{
-    AlbumSearchServices, CatalogSearchParts, FindOnlineWindow, GpuiAlbumEdit, OpenLink,
-    PeoplePickerServices, ReleaseCoverWrites, ReleaseEditServices, SavedReleaseEditorParts,
+    AlbumSearchServices, CatalogSearchParts, FindOnlineBrowserParts, FindOnlineWindow,
+    GpuiAlbumEdit, OpenLink, PeoplePickerServices, ReleaseEditServices, SavedReleaseEditorParts,
 };
 use bae_gpui_services::{
-    desktop_services::DesktopServices, settings_navigation::SettingsNavigation, ui_store,
-    web_links::OpenPage,
+    candidate_picks::{follow_picks, CandidatePicks},
+    commit_fields::CommitFields,
+    desktop_services::DesktopServices,
+    file_manager::{show_in_file_manager, FileManagerError},
+    ui_store,
 };
-use gpui::{App, Entity, Window};
+use gpui::{AnyView, App, AppContext, Subscription, Window};
 
-use super::open_link;
-
-/// The parts of one window's release editors, which the window makes once.
-pub(super) struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
-    pub(super) handle: Arc<H>,
-    pub(super) library: Rc<Library<H>>,
-    pub(super) covers: CoverServices<H>,
-    pub(super) pictures: PictureServices<H::People, H>,
-    pub(super) config: Entity<BridgeConfig>,
-    pub(super) navigation: Entity<SettingsNavigation>,
-    pub(super) open_page: OpenPage,
-    pub(super) open_record: OpenRecord,
-    pub(super) cover_writes: ReleaseCoverWrites,
-    pub(super) cancel_failed: Rc<dyn Fn(BridgeError)>,
-    pub(super) stack: Entity<Presentations>,
-    pub(super) reporter: Arc<dyn BugReporter>,
-}
+use super::{open_link, EditorWiring};
+use crate::{app_service::AppService, diagnostics::log_failure, gpui_main_window::MainWindowHost};
 
 /// A release editor's parts over the open library.
 pub(super) type EditorParts<H> = SavedReleaseEditorParts<
@@ -45,6 +34,12 @@ pub(super) type EditorParts<H> = SavedReleaseEditorParts<
     <H as LibrarySessionHandle>::People,
     H,
 >;
+
+/// The Import section's view, and what keeps its picks in step with its pane.
+pub(crate) struct ImportSection {
+    pub(crate) view: AnyView,
+    _follows: [Subscription; 2],
+}
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
     /// *Edit* of an album page: the editor of `release` in a sheet. `open_settings` opens
@@ -62,7 +57,138 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         GpuiAlbumEdit::open(parts, release_id, name, album_id, opened, window, cx)
     }
 
-    pub(super) fn find_online_window(&self) -> FindOnlineWindow<H> {
+    /// The Import section over the open library of `service`.
+    pub(super) fn import_section(
+        &self,
+        service: &AppService<H>,
+        host: &MainWindowHost,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> ImportSection {
+        let outbox = service.shared.outbox_store().clone();
+        let config = service.shared.config_store().clone();
+        let folder_entry = service.import_folder_entry.clone();
+        let subscriptions = service.desktop_subscriptions.read(cx);
+        let import_store = subscriptions.import_store().clone();
+        let (list, rows) = subscriptions.import_list();
+        let (list, rows) = (list.clone(), rows.clone());
+        let selection = subscriptions.import_selection().clone();
+        let observation = subscriptions.import_selection_observation().clone();
+        let invalid_observation = subscriptions.invalid_selection_observation().clone();
+
+        let handle = &self.handle;
+        let importer = handle.importer();
+        let ui = self.pictures.ui().clone();
+        let strings = self.pictures.strings().clone();
+        let theme = self.pictures.theme().clone();
+        let images = self.pictures.images().clone();
+        let unanswered = self.pictures.unanswered().clone();
+        let window_id = window.window_handle().window_id();
+        // A read or a command that failed, which the window's alert says.
+        let failed: ImportErrorReporter = {
+            let (ui, strings) = (ui.clone(), strings.clone());
+            Rc::new(move |error, cx| {
+                log_failure("Find a release for a folder", &error);
+                ui_store::show_error(&ui, &strings, window_id, &error, None, cx);
+            })
+        };
+        let picks = cx.new(|_| {
+            CandidatePicks::new(
+                importer.clone(),
+                strings.clone(),
+                unanswered.clone(),
+                failed.clone(),
+                |error| log_failure("Cancel a pick's steps", &error),
+            )
+        });
+        let follows = follow_picks(&picks, &observation, cx);
+        let editing = EditingCommitCommands::new(cx);
+        let commit: CommitFields = {
+            let editing = editing.clone();
+            Rc::new(move |cx| editing.commit_active_edits(cx))
+        };
+        let open_settings = host.open_settings.clone();
+        let browser = FindOnlineBrowserParts::new(
+            importer.clone(),
+            unanswered.clone(),
+            handle.identify_reads(),
+            observation.clone(),
+            picks.clone(),
+            commit,
+            self.config.clone(),
+            self.find_online_window(),
+            open_settings.clone(),
+            self.open_link_in_window(),
+            failed,
+            self.cancel_failed.clone(),
+        );
+        let report_file_manager = {
+            let (ui, strings) = (ui.clone(), strings.clone());
+            Rc::new(move |error: FileManagerError, _: &mut Window, cx: &mut App| {
+                let line = error.message(strings.read(cx)).into_owned();
+                ui.update(cx, |ui, cx| ui.show_error(window_id, DisplayError::new(line), None, cx));
+            })
+        };
+        let section_host = ImportWindowHost {
+            file_panels: host.import_file_panels.clone(),
+            show_folder: {
+                let reporter = self.reporter.clone();
+                Rc::new(move |folder, window, cx| {
+                    show_in_file_manager(folder, reporter.as_ref(), window, cx)
+                })
+            },
+            reveal: Rc::new(|folder: &Path, cx: &mut App| cx.reveal_path(folder)),
+            report_file_manager,
+            view_in_library: {
+                let ui = ui.clone();
+                Rc::new(move |album: &str, _: &mut Window, cx: &mut App| {
+                    let album = album.to_owned();
+                    ui.update(cx, |ui, cx| ui.navigate_to_album(album, None, None, cx));
+                })
+            },
+            open_record: self.open_record.clone(),
+            open_settings: open_settings.clone(),
+            report_bug: {
+                let reporter = self.reporter.clone();
+                Rc::new(move |detail| {
+                    report_bug(reporter.as_ref(), "Import window", detail, detail)
+                })
+            },
+        };
+        let parts = GpuiImportWindowParts::new(
+            importer,
+            handle.preview_audio(),
+            import_store,
+            list,
+            rows,
+            selection,
+            ui,
+            self.navigation.clone(),
+            observation,
+            invalid_observation,
+            picks,
+            theme,
+            strings,
+            self.stack.clone(),
+            images,
+            outbox,
+            browser,
+            editing,
+            self.people(),
+            self.albums(),
+            self.covers.clone(),
+            handle.import_pictures(),
+            self.editor_parts(open_settings, window, cx),
+            config,
+            folder_entry,
+            section_host,
+            unanswered,
+        );
+        let view = cx.new(|cx| GpuiImportWindow::new(parts, window, cx)).into();
+        ImportSection { view, _follows: follows }
+    }
+
+    fn find_online_window(&self) -> FindOnlineWindow<H> {
         FindOnlineWindow::new(
             self.pictures.images().clone(),
             self.pictures.strings().clone(),
@@ -74,13 +200,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
     }
 
     /// Opens a web page, and shows a failure in the window that asked.
-    pub(super) fn open_link_in_window(&self) -> OpenLink {
+    fn open_link_in_window(&self) -> OpenLink {
         let (open_page, ui, strings) =
             (self.open_page.clone(), self.pictures.ui().clone(), self.pictures.strings().clone());
         Rc::new(move |url, window, cx| open_link(&open_page, url, &ui, &strings, window, cx))
     }
 
-    pub(super) fn people(&self) -> PeoplePickerServices<H::People, H> {
+    fn people(&self) -> PeoplePickerServices<H::People, H> {
         let library = self.library.clone();
         PeoplePickerServices::new(
             self.pictures.clone(),
@@ -90,7 +216,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         )
     }
 
-    pub(super) fn albums(&self) -> AlbumSearchServices {
+    fn albums(&self) -> AlbumSearchServices {
         AlbumSearchServices::new(
             self.handle.album_search(self.reporter.clone()),
             self.pictures.theme().clone(),
@@ -100,7 +226,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         )
     }
 
-    pub(super) fn editor_parts(
+    fn editor_parts(
         &self,
         open_settings: WindowAction,
         window: &mut Window,

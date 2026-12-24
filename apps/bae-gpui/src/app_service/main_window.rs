@@ -2,14 +2,15 @@
 
 use std::{
     rc::Rc,
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use bae_gpui_album_page::{AlbumPageParts, AlbumStorageServices, EditRelease, RefreshCovers};
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError};
-use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls};
-use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeConfig, BridgeError, BugReporter};
+use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls};
+use bae_gpui_bae_kit_views::{Presentations, WindowAction};
 use bae_gpui_components::OpenRecord;
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_import_preview::GpuiPreviewOverlay;
@@ -26,7 +27,7 @@ use bae_gpui_services::{
     desktop_services::DesktopServices,
     importer::Importer,
     now_playing_navigation_action::NowPlayingNavigationAction,
-    settings_navigation::SettingsPage,
+    settings_navigation::{SettingsNavigation, SettingsPage},
     ui_store,
     web_links::{open_website, OpenPage},
 };
@@ -45,12 +46,25 @@ use crate::{
 };
 
 mod editor_wiring;
-mod import_section;
 mod person_menu;
 
-use editor_wiring::EditorWiring;
-pub(crate) use import_section::ImportSection;
-use import_section::ImportStores;
+pub(crate) use editor_wiring::ImportSection;
+
+/// The parts of one window's release editors, which the window makes once.
+struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
+    handle: Arc<H>,
+    library: Rc<Library<H>>,
+    covers: CoverServices<H>,
+    pictures: PictureServices<H::People, H>,
+    config: Entity<BridgeConfig>,
+    navigation: Entity<SettingsNavigation>,
+    open_page: OpenPage,
+    open_record: OpenRecord,
+    cover_writes: ReleaseCoverWrites,
+    cancel_failed: Rc<dyn Fn(BridgeError)>,
+    stack: Entity<Presentations>,
+    reporter: Arc<dyn BugReporter>,
+}
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
     /// The main window over this library, in `window`, whose app `host` is.
@@ -221,17 +235,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
             cancel_failed: cancel_failed.clone(),
             reporter: reporter.clone(),
         });
-        let import = editor.import_section(
-            ImportStores {
-                subscriptions: self.desktop_subscriptions.clone(),
-                outbox: self.shared.outbox_store().clone(),
-                config: self.shared.config_store().clone(),
-                folder_entry: self.import_folder_entry.clone(),
-            },
-            &host,
-            window,
-            cx,
-        );
+        let import = editor.import_section(self, &host, window, cx);
         let edit: EditRelease = {
             let editor = editor.clone();
             let open_settings = open_settings_on(SettingsPage::Import);
