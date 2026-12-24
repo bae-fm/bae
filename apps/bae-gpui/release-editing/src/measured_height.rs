@@ -1,0 +1,40 @@
+//! The height of a view that its parent caches. A cached view takes its height from its parent,
+//! so it says what it laid out at and draws again when that changes, as when a title wraps to a
+//! second line.
+
+use std::{cell::Cell, rc::Rc};
+
+use gpui::{
+    canvas, AnyElement, AnyView, Context, Entity, IntoElement, Pixels, Render, StyleRefinement,
+    Styled,
+};
+
+/// The height a view last laid out at.
+#[derive(Clone, Default)]
+pub(crate) struct MeasuredHeight(Rc<Cell<Option<Pixels>>>);
+
+impl MeasuredHeight {
+    /// What measures the view, which the view lays over its content.
+    pub(crate) fn measure<V: 'static>(&self, cx: &Context<V>) -> impl IntoElement + Styled {
+        let (height, view) = (self.0.clone(), cx.entity_id());
+        canvas(
+            move |bounds, window, cx| {
+                if height.replace(Some(bounds.size.height)) != Some(bounds.size.height) {
+                    window.defer(cx, move |_, cx| cx.notify(view));
+                }
+            },
+            |_, _, _, _| {},
+        )
+    }
+
+    /// `view`, which GPUI draws again only when it changes; uncached before its first layout.
+    pub(crate) fn cached<V: Render>(&self, view: &Entity<V>) -> AnyElement {
+        match self.0.get() {
+            Some(height) => {
+                let room = StyleRefinement::default().w_full().flex_none().h(height);
+                AnyView::from(view.clone()).cached(room).into_any_element()
+            }
+            None => view.clone().into_any_element(),
+        }
+    }
+}

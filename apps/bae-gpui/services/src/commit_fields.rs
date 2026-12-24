@@ -21,6 +21,7 @@ impl From<FieldNotStored> for BridgeError {
 /// Whether core stored what a field sent.
 pub type Stored = Result<(), FieldNotStored>;
 
-/// Stores the text of the field with the focus, and ends once core has answered that write. It
-/// ends at once when no field has the focus and no field's write waits for its answer.
+/// Stores the text of the field with the focus, and again a refused text that a field still shows,
+/// and ends once core has answered these writes and the ones that waited. It ends at once when
+/// there is no such write.
 pub type CommitFields = Rc<dyn Fn(&mut App) -> Task<Stored>>;

@@ -139,15 +139,17 @@ impl CommittedTextField {
         self.show_stored(window, cx);
     }
 
-    /// Sends what was typed, takes the focus, and answers whether core stored the text of the
-    /// field with the focus and of each write that has not answered. A refused write of a field
-    /// the person has left does not count: the field shows the stored value again.
+    /// Sends what was typed, and again a refused text that the field still shows, takes the
+    /// focus, and answers whether core stored the write that the field waits on, so that what
+    /// follows the answer acts on the text the person reads.
     pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<Stored> {
         self.commit(window, cx);
-        let focused = self.editor.read(cx).focus_handle(cx).is_focused(window);
+        if self.shows_refused_text(cx) {
+            self.send(window, cx);
+        }
         let answer = self.write.as_ref().map(|write| write.answer.clone());
-        let answer = answer.filter(|answer| focused || answer.peek().is_none());
-        if focused {
+        let answer = answer.filter(|answer| answer.peek().is_none());
+        if self.editor.read(cx).focus_handle(cx).is_focused(window) {
             self.suppress_blur = true;
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
@@ -221,9 +223,19 @@ impl CommittedTextField {
         self.timer = None;
         let unsent = self.has_unsent_text(cx);
         self.edited = false;
-        if !unsent {
-            return;
+        if unsent {
+            self.send(window, cx);
         }
+    }
+
+    /// Whether core refused the latest write and the field shows another text than the stored
+    /// one.
+    fn shows_refused_text(&self, cx: &App) -> bool {
+        let answer = self.write.as_ref().and_then(|write| write.answer.peek());
+        matches!(answer, Some(Err(FieldNotStored))) && self.editor.read(cx).text() != self.stored
+    }
+
+    fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let next = self.editor.read(cx).text().to_owned();
         self.sent.clone_from(&next);
         // What this write sends replaces a value stored before it.
@@ -232,7 +244,7 @@ impl CommittedTextField {
         let answer = save(next, window, cx);
         let answered = answer.clone();
         let shows_stored = cx.spawn_in(window, async move |field, cx| {
-            // Stored or refused, the field shows what is stored.
+            // Stored or refused, a value that the field held back can now show.
             let (Ok(()) | Err(FieldNotStored)) = answered.await;
             if let Err(error) =
                 field.update_in(cx, |field, window, cx| field.show_stored(window, cx))

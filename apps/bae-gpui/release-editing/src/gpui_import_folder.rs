@@ -7,7 +7,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     bridge_words::PaneFailureLine, strings::Strings, theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
-    BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination,
+    BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
     BridgeMetadataPresentation, BridgeReleaseLink, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_services::{
@@ -34,7 +34,7 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts,
+    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderPaths,
     GpuiImportFolderLine, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
     ImportImageList, ImportMappingActions, ImportMappingFlow, ImportMappingServices,
     ImportOnlineMetadataBrowser, LinkedRecords, PeoplePickerServices, PictureOrigin,
@@ -114,12 +114,14 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
 }
 
 /// The candidate the pane shows.
-struct Shown<S, H> {
+struct Shown<I: Importer, S, H: ImageCore> {
     reads: Candidate,
     state: Entity<CandidatePaneState>,
     actions: Actions,
     /// None until the candidate has a draft.
     editor: Option<Entity<GpuiReleaseEditor<S, H>>>,
+    /// Find online, while the candidate's pane stands on it.
+    browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     _reads: [Subscription; 9],
 }
 
@@ -129,14 +131,12 @@ struct Actions {
     tracks: Rc<ReleaseTrackTableActions>,
 }
 
-/// The pane a found folder becomes a release on. It keeps the previous candidate, its controls
+/// The pane a found folder becomes a release on. It keeps the previous candidate, its editor
 /// off, until the reads of the newly selected one have answered, and then shows the new one whole.
 pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> {
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
-    shown: Option<Shown<S, H>>,
-    /// Find online, while the candidate's pane stands on it.
-    browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
+    shown: Option<Shown<I, S, H>>,
     _subscriptions: [Subscription; 6],
 }
 
@@ -159,18 +159,16 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             retry: cx.focus_handle(),
             details: cx.focus_handle(),
         };
-        let mut folder =
-            Self { parts, banners, shown: None, browser: None, _subscriptions: subscriptions };
+        let mut folder = Self { parts, banners, shown: None, _subscriptions: subscriptions };
         folder.follow(window, cx);
         folder
     }
 
-    /// Takes the candidate the pane reads now, and turns the previous one's controls off.
+    /// Takes the candidate the pane reads now, and turns the previous one's editor off.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let next = self.parts.mapping.shown(cx);
         let Some((reads, state)) = next else {
             self.shown = None;
-            self.browser = None;
             cx.notify();
             return;
         };
@@ -197,14 +195,11 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe_in(&reads.summary, window, |folder, _, window, cx| {
                 folder.summary_changed(window, cx)
             }),
-            cx.observe_in(&reads.album_artists, window, |folder, artists, window, cx| {
-                let artists = artists.read(cx).clone();
-                folder
-                    .update_editor(cx, |editor, cx| editor.set_album_artists(artists, window, cx));
+            cx.observe_in(&reads.album_artists, window, |folder, _, window, cx| {
+                folder.show_album_artists(window, cx)
             }),
-            cx.observe_in(&reads.tracks, window, |folder, tracks, window, cx| {
-                let sides = tracks.read(cx).as_ref().map(|tracks| tracks.sides.clone());
-                folder.update_editor(cx, |editor, cx| editor.set_tracks(sides, window, cx));
+            cx.observe_in(&reads.tracks, window, |folder, _, window, cx| {
+                folder.show_tracks(window, cx)
             }),
             cx.observe(&reads.files, |folder, _, cx| folder.show_files(cx)),
             cx.observe(&reads.images, |folder, _, cx| folder.show_images(cx)),
@@ -218,17 +213,21 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             audition: mapping.audition.clone(),
             play_track: None,
         });
-        // Another read of the same candidate keeps its editor, with what the person is typing.
-        let editor = self
-            .shown
-            .take()
-            .filter(|shown| shown.reads.key == reads.key)
-            .and_then(|shown| shown.editor);
-        let kept = editor.is_some();
+        // Find online follows the selection itself. Another read of the same candidate keeps its
+        // editor, with what the person is typing.
+        let (previous, browser) = match self.shown.take() {
+            Some(shown) => (shown.editor.filter(|_| shown.reads.key == reads.key), shown.browser),
+            None => (None, None),
+        };
+        let kept = previous.is_some();
         let actions = Actions { mapping, tracks };
-        self.shown = Some(Shown { reads, state, actions, editor, _reads: subscriptions });
+        let shown =
+            Shown { reads, state, actions, editor: previous, browser, _reads: subscriptions };
+        self.shown = Some(shown);
         if kept {
             self.summary_changed(window, cx);
+            self.show_album_artists(window, cx);
+            self.show_tracks(window, cx);
             self.show_files(cx);
             self.show_images(cx);
             self.show_parts(window, cx);
@@ -334,7 +333,6 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     fn content(&self, cx: &App) -> Option<ReleaseEditorContent> {
         let summary = self.summary(cx)?;
         let reads = &self.shown.as_ref()?.reads;
-        let rows = reads.files.read(cx).as_ref();
         let sides = reads.tracks.read(cx).as_ref().map(|tracks| tracks.sides.clone());
         Some(ReleaseEditorContent {
             values: summary.metadata_draft.clone(),
@@ -348,7 +346,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             album: self.album(cx),
             images: self.pictures(cx),
             tracks: sides,
-            files: rows.filter(|read| !read.rows.is_empty()).map(|read| read.rows.clone().into()),
+            files: self.files(cx),
             actions: self.action_row(cx),
         })
     }
@@ -361,11 +359,17 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         self.shown.as_ref()?.reads.filed_album.read(cx).clone()
     }
 
+    /// The folder's files that no track plays, while it has any.
+    fn files(&self, cx: &App) -> Option<Rc<[BridgeMappingFileRow]>> {
+        let read = self.shown.as_ref()?.reads.files.read(cx).as_ref();
+        read.map(|read| read.rows.clone().into())
+    }
+
     /// The folder's pictures, while it has any.
     fn pictures(&self, cx: &App) -> Option<ImportImageList> {
         let shown = self.shown.as_ref()?;
         let images = shown.reads.images.read(cx).as_ref();
-        images.filter(|read| !read.images.is_empty()).map(|read| ImportImageList::Folder {
+        images.map(|read| ImportImageList::Folder {
             key: shown.reads.key.clone(),
             images: read.images.clone().into(),
             open: shown.actions.mapping.open_images.clone(),
@@ -457,8 +461,8 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         if self.head(cx).is_none() {
             if let Some(shown) = &mut self.shown {
                 shown.editor = None;
+                shown.browser = None;
             }
-            self.browser = None;
         } else {
             self.show_parts(window, cx);
         }
@@ -526,10 +530,20 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         self.update_editor(cx, |editor, cx| editor.set_album(album, cx));
     }
 
-    fn show_files(&mut self, cx: &mut Context<Self>) {
+    fn show_album_artists(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(shown) = &self.shown else { return };
-        let rows = shown.reads.files.read(cx).as_ref();
-        let rows = rows.filter(|read| !read.rows.is_empty()).map(|read| read.rows.clone().into());
+        let artists = shown.reads.album_artists.read(cx).clone();
+        self.update_editor(cx, |editor, cx| editor.set_album_artists(artists, window, cx));
+    }
+
+    fn show_tracks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(shown) = &self.shown else { return };
+        let sides = shown.reads.tracks.read(cx).as_ref().map(|tracks| tracks.sides.clone());
+        self.update_editor(cx, |editor, cx| editor.set_tracks(sides, window, cx));
+    }
+
+    fn show_files(&mut self, cx: &mut Context<Self>) {
+        let rows = self.files(cx);
         self.update_editor(cx, |editor, cx| editor.set_files(rows, cx));
     }
 
@@ -552,13 +566,16 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
 
     /// Puts Find online in the editor's place, or takes it away.
     fn show_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.searching(cx) {
-            self.browser = None;
-        } else if self.browser.is_none() {
+        let searching = self.searching(cx);
+        let Some(shown) = &mut self.shown else { return };
+        if !searching {
+            shown.browser = None;
+        } else if shown.browser.is_none() {
             let browser = self.parts.browser.clone();
-            self.browser = Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, window, cx)));
+            shown.browser =
+                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, window, cx)));
         }
-        let search = self.browser.clone().map(Into::into);
+        let search = shown.browser.clone().map(Into::into);
         self.update_editor(cx, |editor, cx| editor.set_search(search, cx));
         cx.notify();
     }
@@ -571,13 +588,12 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             BridgeCandidatePanePlacement::Skipped => BridgeTriageTab::Skipped,
             BridgeCandidatePanePlacement::Done => BridgeTriageTab::Done,
         };
-        let folder_paths = if candidate.parts.is_empty() {
-            vec![candidate.folder_path.clone()]
-        } else {
-            candidate.parts.iter().map(|part| part.folder_path.clone()).collect()
-        };
         let places = &self.parts.host.places;
         let (show_in_queue, key) = (places.show_in_queue.clone(), candidate.candidate_key.clone());
+        let folder_paths: FolderPaths = {
+            let (services, key) = (self.parts.mapping.clone(), key.clone());
+            Rc::new(move |cx| ImportMappingFlow::source_folders(key.clone(), &services, cx))
+        };
         GpuiImportFolderLine {
             id: "import-folder-line".into(),
             tab: Some(tab),
@@ -633,7 +649,10 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> Render
         // Find online shows while the draft is still a read away.
         let editor = match editor {
             Some(editor) => Some(editor.into_any_element()),
-            None => self.browser.clone().map(IntoElement::into_any_element),
+            None => {
+                let browser = self.shown.as_ref().and_then(|shown| shown.browser.clone());
+                browser.map(IntoElement::into_any_element)
+            }
         };
         folder_pane("import-folder", [line].into_iter().chain(banners).chain(editor))
     }

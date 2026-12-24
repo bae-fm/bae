@@ -1,7 +1,7 @@
 //! The editor's card: the identify bar with the action row, their notices, the release's header
 //! and the catalog records with *Unlink*.
 
-use std::{cell::Cell, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FolderCheckWords, StatusTone},
@@ -26,18 +26,19 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
 use gpui::{
-    canvas, div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity,
-    FocusHandle, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle,
+    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 use super::ReleaseEditorSetup;
 use crate::{
-    CoverWellActions, CoverWellCommands, GpuiAlbumPicker, GpuiIdentifyBar, GpuiImportDestination,
-    GpuiReleaseMetadataHeader, IdentifyBarEnd, ImportAction, ImportCommit, ImportCommitControls,
-    LinkedRecords, MetadataAction, ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand,
-    ReleaseMetadataLayout, SourceAudioLine,
+    measured_height::MeasuredHeight, CoverWellActions, CoverWellCommands, GpuiAlbumPicker,
+    GpuiIdentifyBar, GpuiImportDestination, GpuiReleaseMetadataHeader, IdentifyBarEnd,
+    ImportAction, ImportCommit, ImportCommitControls, LinkedRecords, MetadataAction,
+    ReleaseCoverWell, ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent,
+    ReleaseFormCommand, ReleaseIdentitySlots, ReleaseMetadataCommand, ReleaseMetadataLayout,
+    SourceAudioLine,
 };
 
 /// What the header's slots read, apart from the form's values.
@@ -91,8 +92,7 @@ pub(crate) struct ReleaseEditorCard<S, H> {
     editable: bool,
     /// Off while a source's metadata is being read into the release.
     can_identify: bool,
-    /// The height the card last laid out at.
-    height: Rc<Cell<Option<Pixels>>>,
+    height: MeasuredHeight,
     unlink_focus: FocusHandle,
     destination_focus: FocusHandle,
     notice_focus: FocusHandle,
@@ -148,7 +148,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             applying,
             editable: true,
             can_identify: content.can_identify,
-            height: Rc::default(),
+            height: MeasuredHeight::default(),
             unlink_focus: cx.focus_handle(),
             destination_focus: cx.focus_handle(),
             notice_focus: cx.focus_handle(),
@@ -158,9 +158,9 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         card
     }
 
-    /// The height to give the card's cached view; `None` before its first layout.
-    pub(crate) fn height(&self) -> Option<Pixels> {
-        self.height.get()
+    /// What the card's cached view takes as its height.
+    pub(crate) fn height(&self) -> &MeasuredHeight {
+        &self.height
     }
 
     pub(crate) fn set_values(
@@ -449,17 +449,7 @@ impl<S: PersonSources, H: ImageCore> Render for ReleaseEditorCard<S, H> {
         let notices = self.notices(cx);
         let records = self.records_line(window, cx);
         let theme = self.theme.read(cx).theme();
-        // A cached view takes its height from its parent, so the card says what it laid out at
-        // and draws again when that changes, as when a title wraps to a second line.
-        let (height, card) = (self.height.clone(), cx.entity_id());
-        let measure = canvas(
-            move |bounds, window, cx| {
-                if height.replace(Some(bounds.size.height)) != Some(bounds.size.height) {
-                    window.defer(cx, move |_, cx| cx.notify(card));
-                }
-            },
-            |_, _, _, _| {},
-        );
+        let measure = self.height.measure(cx);
         div()
             .w_full()
             .flex()

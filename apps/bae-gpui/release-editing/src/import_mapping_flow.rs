@@ -317,6 +317,17 @@ impl ImportMappingFlow {
         }
     }
 
+    /// The folders the candidate at `key` is read from, as core lists them; `None` when it
+    /// can't, which the person is told.
+    pub(crate) fn source_folders<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) -> Task<Option<Vec<Vec<u8>>>> {
+        let command = services.importer.clone().candidate_source_folders(key);
+        Self::send(services, command, as_is, cx)
+    }
+
     /// Stores one change to the candidate at `key` once `before` stores the field.
     fn change<I: Importer, P: PreviewAudio>(
         services: &ImportMappingServices<I, P>,
@@ -362,22 +373,27 @@ impl ImportMappingFlow {
                 }
             }
         };
-        Self::send(services, command, say, cx)
+        let sent = Self::send(services, command, say, cx);
+        cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
     }
 
     /// Runs a command the person asked for, counted until it ends, and tells the person why it
-    /// failed, in the words `say` puts around core's line. Answers whether core took it.
-    fn send<I: Importer, P: PreviewAudio>(
+    /// failed, in the words `say` puts around core's line. Answers what core did, or `None` when
+    /// it failed.
+    fn send<I: Importer, P: PreviewAudio, T: 'static>(
         services: &ImportMappingServices<I, P>,
-        command: impl Future<Output = Result<(), BridgeError>> + 'static,
+        command: impl Future<Output = Result<T, BridgeError>> + 'static,
         say: impl FnOnce(&Strings, &str) -> String + 'static,
         cx: &mut App,
-    ) -> Task<Stored> {
+    ) -> Task<Option<T>> {
         let mut sent = services.unanswered.command();
         let strings = services.strings.clone();
         let on_error = services.on_error.clone();
         cx.spawn(async move |cx| {
-            let Err(error) = sent.run(command).await else { return Ok(()) };
+            let error = match sent.run(command).await {
+                Ok(value) => return Some(value),
+                Err(error) => error,
+            };
             if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
                 cx.update(|cx| {
                     let strings = strings.read(cx);
@@ -389,7 +405,7 @@ impl ImportMappingFlow {
                     }
                 });
             }
-            Err(FieldNotStored)
+            None
         })
     }
 }

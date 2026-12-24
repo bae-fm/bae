@@ -327,9 +327,11 @@ async fn the_commit_bar_offers_import_or_retry(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_import_waits_for_the_focused_field_to_be_stored(_cx: &mut TestAppContext) {
+async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1)])).await;
-    stage.importer.failures.lock().unwrap().push_back(unreadable());
+    for _ in 0..2 {
+        stage.importer.failures.lock().unwrap().push_back(unreadable());
+    }
 
     stage.window.input("Focus the album title", |input| input.click("album-title"));
     stage.type_text(" Two");
@@ -339,6 +341,35 @@ async fn an_import_waits_for_the_focused_field_to_be_stored(_cx: &mut TestAppCon
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
     assert!(stage.imported.borrow().is_empty());
     assert_eq!(stage.errors.borrow().len(), 1);
+
+    // The field was left and still shows the text, which the next press sends again.
+    stage.window.input("Import again", |input| input.click("release-editor-identify-import"));
+    assert_eq!(stage.calls("set_candidate_edit_field").len(), 2);
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(stage.errors.borrow().len(), 2);
+
+    stage
+        .window
+        .input("Import once core stores it", |input| input.click("release-editor-identify-import"));
+    assert_eq!(stage.calls("set_candidate_edit_field").len(), 3);
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_return_to_the_shown_folder_shows_its_new_tracks(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.select(SECOND);
+    stage.select(FIRST);
+
+    let mut again = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    let mut row = track_row(1);
+    row.track.title = "Renamed Track".into();
+    again.tracks = Some(BridgeCandidateTracks { sides: one_side(vec![row]) });
+    stage.answer(again);
+
+    assert!(stage.fills("Renamed Track"));
+    assert!(!stage.fills("Track Title 2"));
     stage.finish();
 }
 
@@ -387,17 +418,29 @@ fn take_the_picture(stage: &mut FolderStage) {
     let visual = &mut stage.window.input.visual;
     let tile = visual.debug_bounds("import-image-button-cover.jpg").expect("the picture shows");
     let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
-    visual.simulate_mouse_down(tile.center(), MouseButton::Left, Modifiers::none());
-    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+    let taking = WorkBudget::discrete("Drag the picture to the cover")
+        .allow_draws(3, "GPUI draws the press, the drag and its preview");
+    stage.window.counted(taking, |input| {
+        input.visual.simulate_mouse_down(tile.center(), MouseButton::Left, Modifiers::none());
+        input.visual.simulate_mouse_move(
+            cover.center(),
+            Some(MouseButton::Left),
+            Modifiers::none(),
+        );
+    });
 }
 
 /// Lets the picture go over the cover the window shows.
 fn drop_on_the_cover(stage: &mut FolderStage) {
-    let visual = &mut stage.window.input.visual;
-    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
-    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
-    visual.simulate_mouse_up(cover.center(), MouseButton::Left, Modifiers::none());
-    stage.window.app.settle().unwrap();
+    let cover =
+        stage.window.input.visual.debug_bounds("release-editor-cover").expect("the cover shows");
+    let dropping = WorkBudget::discrete("Drop the picture")
+        .allow_draws(3, "GPUI draws the move, the release and core's answer");
+    stage.window.counted(dropping, |input| {
+        let visual = &mut input.visual;
+        visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+        visual.simulate_mouse_up(cover.center(), MouseButton::Left, Modifiers::none());
+    });
 }
 
 #[gpui::test]
@@ -430,7 +473,9 @@ async fn a_picture_dragged_from_another_candidate_sends_no_call(_cx: &mut TestAp
 async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
 
-    stage.window.input.click("release-editor-cover");
+    let opening = WorkBudget::discrete("Change cover")
+        .allow_draws(3, "GPUI draws the press, the release and the sheet");
+    stage.window.counted(opening, |input| input.click("release-editor-cover"));
     let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
     let gallery = BridgeCoverGallery {
         fetch: BridgeCoverFetch::NotFetched,
@@ -438,10 +483,26 @@ async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAp
         shows_strip: false,
         shown: None,
     };
-    stage.cover_reads.galleries.answer(request, Some(gallery));
-    stage.window.app.settle().unwrap();
+    let answering = WorkBudget::discrete("The sheet's pictures answer")
+        .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
+    stage.window.app.counted(answering, |_| {
+        stage.cover_reads.galleries.answer(request, Some(gallery));
+    });
 
     assert!(stage.paints("Change cover"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_folder_button_shows_each_folder_core_lists(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    let folders = vec![b"/watch/first/disc-1".to_vec(), b"/watch/first/disc-2".to_vec()];
+    stage.importer.source_folders.lock().unwrap().set(FIRST.to_vec(), vec![Ok(folders.clone())]);
+
+    stage.window.input("Show in file manager", |input| input.click("import-folder-line-show"));
+
+    assert_eq!(stage.calls("candidate_source_folders").len(), 1);
+    assert_eq!(*stage.shown.borrow(), folders);
     stage.finish();
 }
 

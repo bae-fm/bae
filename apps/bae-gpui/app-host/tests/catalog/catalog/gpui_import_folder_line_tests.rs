@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::BridgeTriageTab;
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_release_editing::GpuiImportFolderLine;
+use bae_gpui_release_editing::{FolderPaths, GpuiImportFolderLine};
 use bae_gpui_services::file_manager::FileManagerError;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Task, TestAppContext};
@@ -16,6 +16,11 @@ use crate::{
     test_strings::english,
     FakeApp,
 };
+
+/// Folders the line is told of as soon as its button asks.
+fn listed(paths: Vec<Vec<u8>>) -> FolderPaths {
+    Rc::new(move |_| Task::ready(Some(paths.clone())))
+}
 
 #[test]
 fn test_header_states_current_placement() {
@@ -41,7 +46,7 @@ async fn show_in_file_manager_selects_the_rows_folder(_cx: &mut TestAppContext) 
             id: "folder-line".into(),
             tab: Some(BridgeTriageTab::Pending),
             folder_name: folder.into(),
-            folder_paths: vec![folder.as_bytes().to_vec()],
+            folder_paths: listed(vec![folder.as_bytes().to_vec()]),
             navigate: Rc::new(|_, _| {}),
             show_folder: Rc::new(move |folder, _, _| {
                 showing.borrow_mut().push(folder);
@@ -81,7 +86,7 @@ async fn a_second_press_drops_the_first_show(_cx: &mut TestAppContext) {
             id: "folder-line".into(),
             tab: None,
             folder_name: "First".into(),
-            folder_paths: vec![b"/watch/First".to_vec()],
+            folder_paths: listed(vec![b"/watch/First".to_vec()]),
             navigate: Rc::new(|_, _| {}),
             show_folder: Rc::new(move |_, _, cx| {
                 let (answer, answered) = async_channel::bounded(1);
@@ -117,7 +122,7 @@ async fn the_tab_then_the_folder_button_take_focus(_cx: &mut TestAppContext) {
             id: "folder-line".into(),
             tab: Some(BridgeTriageTab::Pending),
             folder_name: "First".into(),
-            folder_paths: vec![b"/watch/First".to_vec()],
+            folder_paths: listed(vec![b"/watch/First".to_vec()]),
             navigate: Rc::new(|_, _| {}),
             show_folder: Rc::new(|_, _, _| Task::ready(Ok(()))),
             report: Rc::new(|_, _, _| {}),

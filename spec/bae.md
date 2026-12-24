@@ -2730,7 +2730,8 @@ on its own read's values.
 On Windows and Linux, the pane keeps those reads open when the person moves
 between candidates. A read that answers with no row still counts toward the
 new pane's first answer. Until the newly selected candidate's reads have
-answered, the previous candidate's controls take no input. If the head answers
+answered, the previous candidate's draft takes no change, while its folder's
+line, picture tiles and catalog links still work. If the head answers
 with no row, the pane shows no folder for that key. Clearing the selection or
 leaving Import ends the pane's reads.
 
@@ -3610,7 +3611,9 @@ text of the field with the focus: *Reset to file metadata*, *Clear metadata*,
 or audio, combining, keeping as separate releases and the actions over a
 selection. On Windows and Linux, *Identify
 automatically* and *Import* do too. There, when bae cannot store that text, bae
-says why and the command does nothing. Since each edit is written as it is made,
+says why and the command does nothing. The field keeps that text, also after
+the person leaves it, and the next of these commands stores it again first.
+Since each edit is written as it is made,
 the pane has no reset and no undo: to start over, the person applies a source
 again (a catalog release, or the files' tags) or clears the metadata, and the
 file decisions stay as they are. The release editor offers the same two

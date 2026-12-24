@@ -46,6 +46,7 @@ mod import_table;
 mod import_track_row;
 mod inline_field;
 mod invalid_candidate_card;
+mod measured_height;
 mod media_counts_editor;
 mod narrowed_out;
 mod optional_fact_picker;
@@ -114,7 +115,9 @@ pub use identify_bar::{
     ReleaseMetadataCommand, ReleaseSave,
 };
 pub use import_destination::GpuiImportDestination;
-pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
+pub use import_folder_line::{
+    FolderPaths, GpuiImportFolderLine, ReportFileManagerError, ShowFolder,
+};
 pub use import_folder_pane::ImportFolderPlaces;
 pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};

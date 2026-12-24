@@ -30,6 +30,10 @@ use gpui::{
 pub type ShowFolder =
     Rc<dyn Fn(Vec<u8>, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
 
+/// Asks which folders a line's button shows, as coven's bytes for each path; `None` when they
+/// can't be listed, which the asker has told the person.
+pub type FolderPaths = Rc<dyn Fn(&mut App) -> Task<Option<Vec<Vec<u8>>>>>;
+
 /// What hears why a folder didn't show.
 pub type ReportFileManagerError = Rc<dyn Fn(FileManagerError, &mut Window, &mut App)>;
 
@@ -40,8 +44,8 @@ pub struct GpuiImportFolderLine {
     /// The tab the queue places the folder on. None for a folder the queue doesn't hold.
     pub tab: Option<BridgeTriageTab>,
     pub folder_name: SharedString,
-    /// The folders the button shows, as coven's bytes for each path.
-    pub folder_paths: Vec<Vec<u8>>,
+    /// The folders the button shows, asked for as it is pressed.
+    pub folder_paths: FolderPaths,
     pub navigate: WindowAction,
     pub show_folder: ShowFolder,
     pub report: ReportFileManagerError,
@@ -107,10 +111,21 @@ impl GpuiImportFolderLine {
         .element(
             ButtonAction::Press,
             move |window, cx| {
-                let shows: Vec<_> =
-                    folder_paths.iter().map(|path| show_folder(path.clone(), window, cx)).collect();
-                let report = report.clone();
+                let asked = folder_paths(cx);
+                let (show_folder, report) = (show_folder.clone(), report.clone());
                 let task = window.spawn(cx, async move |cx| {
+                    let Some(paths) = asked.await else { return };
+                    let shows = cx.update(|window, cx| {
+                        let show = |path| show_folder(path, window, cx);
+                        paths.into_iter().map(show).collect::<Vec<_>>()
+                    });
+                    let shows = match shows {
+                        Ok(shows) => shows,
+                        Err(closed) => {
+                            tracing::debug!("No window to show a folder from: {closed}");
+                            return;
+                        }
+                    };
                     for shown in shows {
                         if let Err(error) = shown.await {
                             // A closed window has no one left to tell.

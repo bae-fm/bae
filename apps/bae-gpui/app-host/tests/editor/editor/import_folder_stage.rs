@@ -35,7 +35,7 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window,
+    Styled, Subscription, Task, Window,
 };
 
 use super::{
@@ -144,6 +144,8 @@ pub(super) struct FolderStage {
     pub(super) errors: Rc<RefCell<Vec<String>>>,
     /// The keys of the folders the pane asked to import.
     pub(super) imported: Rc<RefCell<Vec<Vec<u8>>>>,
+    /// The paths the pane showed in the file manager.
+    pub(super) shown: Rc<RefCell<Vec<Vec<u8>>>>,
 }
 
 /// What the window's build hands back to the stage.
@@ -167,6 +169,8 @@ impl FolderStage {
         app.also_await(move |_| decoding.unanswered_images());
         let errors: Rc<RefCell<Vec<String>>> = Rc::default();
         let imported: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
+        let shown_folders: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
+        let showing = shown_folders.clone();
         let built: Rc<RefCell<Option<Built>>> = Rc::default();
         let (commands, reads, queries) = (importer.clone(), identify.clone(), candidates.clone());
         let (told, started, made) = (errors.clone(), imported.clone(), built.clone());
@@ -250,7 +254,10 @@ impl FolderStage {
             let host = ImportFolderHost {
                 places: ImportFolderPlaces {
                     show_in_queue: Rc::new(|_, _, _| panic!("nothing shows the queue")),
-                    show_folder: Rc::new(|_, _, _| panic!("nothing shows the folder")),
+                    show_folder: Rc::new(move |folder, _, _| {
+                        showing.borrow_mut().push(folder);
+                        Task::ready(Ok(()))
+                    }),
                     report: Rc::new(|error, _, _| panic!("{error:?}")),
                 },
                 view_in_library: Rc::new(|_, _, _| panic!("nothing shows the library")),
@@ -303,7 +310,18 @@ impl FolderStage {
         window.input.visual.simulate_resize(size(px(900.), px(1600.)));
         window.app.settle().unwrap();
         let (pane, picks) = built.borrow_mut().take().expect("the window was built");
-        Self { window, importer, identify, candidates, cover_reads, pane, picks, errors, imported }
+        Self {
+            window,
+            importer,
+            identify,
+            candidates,
+            cover_reads,
+            pane,
+            picks,
+            errors,
+            imported,
+            shown: shown_folders,
+        }
     }
 
     /// The pane showing the folder at [`FIRST`], whose draft the pane opens on.
