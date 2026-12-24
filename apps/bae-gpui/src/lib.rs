@@ -134,6 +134,7 @@ pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHos
     artwork_analyzer: GpuiArtworkAnalyzer,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<media_session::OpenMediaSession<H::Handle>>,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     updates: Updates,
     window: gpui::AnyWindowHandle,
     /// The size limits the window has, none until a library or a setup screen opens.
@@ -495,6 +496,8 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                     RootView::restart_for_update,
                 );
             }
+            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+            let _ = updates;
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
@@ -563,6 +566,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 media: None,
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 updates,
                 window: window.window_handle(),
                 limits: None,
