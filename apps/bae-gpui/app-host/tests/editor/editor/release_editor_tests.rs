@@ -4,9 +4,11 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeError,
-    BridgeErrorCategory,
+    BridgeErrorCategory, BridgeTrackSide, BridgeTrackTableRun, BridgeTrackTableSide,
 };
-use bae_gpui_fake_core::{FakeImages, FakeImporter, FakePeople, FakeReleaseEditing};
+use bae_gpui_fake_core::{
+    FakeImages, FakeImporter, FakePeople, FakePeopleFixtures, FakeReleaseEditing,
+};
 use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
@@ -19,10 +21,11 @@ use super::{
     album_fixtures::untitled,
     release_editor_interaction_tests_pressing::field_values,
     release_editor_stage::{open, EditorWindow},
-    release_table_fixtures::{one_side, track_row},
+    release_table_fixtures::{one_side, open_table, track_row},
     saved_release_stage::{
-        changed, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, SAVE,
+        changed, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
+    sheet_caption_part::{container, one_line_sheet},
 };
 
 const CARD: &str =
@@ -186,12 +189,15 @@ async fn save_asks_before_deleting_track_data(_cx: &mut TestAppContext) {
     editor.retitle("Saved title");
 
     editor.press_answering("Save", SAVE, 2);
-    assert_eq!(editor.window.calls("save_release_edit"), ["release, false"]);
+    assert_eq!(editor.window.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     assert!(editor.window.shows(ALERT_SAVE) && editor.window.shows(ALERT_CANCEL));
     assert!(editor.is_open());
 
     editor.press_answering("Accept the loss", ALERT_SAVE, 2);
-    assert_eq!(editor.window.calls("save_release_edit"), ["release, false", "release, true"]);
+    assert_eq!(
+        editor.window.calls("save_release_edit"),
+        [format!("{RELEASE}, false"), format!("{RELEASE}, true")]
+    );
     assert_eq!(*titles.borrow(), ["Saved title", "Saved title"]);
     assert!(!editor.is_open());
     editor.finish();
@@ -242,12 +248,12 @@ async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
     assert!(editor.field_reads("Saved title"));
     // Nothing differs from what was saved, so Cancel is off.
     editor.press("Cancel while nothing differs", CANCEL);
-    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE]);
 
     editor.retitle("Unsaved title");
     editor.leave_title();
     editor.press_answering("Cancel", CANCEL, 1);
-    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     assert!(!editor.field_reads("Unsaved title"));
     editor.finish();
 }
@@ -275,4 +281,29 @@ async fn changes_reach_core_in_order(_cx: &mut TestAppContext) {
     assert!(changes[0].contains("First title"), "{changes:?}");
     assert!(changes[1].contains("19912"), "{changes:?}");
     editor.finish();
+}
+
+/// A sheet over the tracks adds its caption above them and moves nothing else.
+#[gpui::test]
+async fn shared_cue_source_keeps_caption(_cx: &mut TestAppContext) {
+    let rows = || vec![track_row(1), track_row(2)];
+    let sheet = one_line_sheet(container("disc.flac", "Disc audio.flac"), Vec::new());
+    let shared = vec![BridgeTrackTableSide {
+        side: BridgeTrackSide::Flat,
+        runs: vec![BridgeTrackTableRun::Sheet { sheet, rows: rows() }],
+    }];
+    let mut titles = Vec::new();
+    for sides in [one_side(rows()), shared] {
+        let mut table = open_table(sides, px(1000.), FakePeopleFixtures::default()).await;
+        titles.push(
+            ["track-title-track-1", "track-title-track-2"]
+                .map(|id| table.input.visual.debug_bounds(id).expect("the track shows")),
+        );
+        table.finish();
+    }
+    let [files, shared] = titles.try_into().expect("two tables");
+
+    assert!(shared[0].top() > files[0].top());
+    assert_eq!(shared[1].top() - shared[0].top(), files[1].top() - files[0].top());
+    assert_eq!(shared[0].left(), files[0].left());
 }

@@ -2,14 +2,14 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_app_host::stage::theme;
+use bae_gpui_app_host::{release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeError, BridgeListRows,
+    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeListRows,
     BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeTrackTableSide,
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    album_search_rows, ImageStore, ImportAnswer, PersonReads, ReleaseEditing, ReleaseFormChange,
+    album_search_rows, ImageContent, ImageStore, ImportAnswer, PersonReads, ReleaseEditing, ReleaseFormChange,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -36,9 +36,10 @@ use gpui::{
 };
 
 use super::{host::opening, release_editor_interaction_tests_pressing::field_values};
-use crate::{component_window::ComponentWindow, test_strings::english, FakeApp};
+use crate::{component_window::ComponentWindow, pictures::png, test_strings::english, FakeApp};
 
-pub(super) const RELEASE: &str = "release";
+pub(super) use release_gallery::RELEASE;
+
 pub(super) const ALBUM: &str = "album";
 /// The action bar's buttons.
 pub(super) const SAVE: &str = "release-editor-identify-save";
@@ -95,6 +96,21 @@ pub(super) struct SavedEditor {
     pub(super) editing: Rc<FakeReleaseEditing>,
     pub(super) search: Rc<FakeCandidateSearch>,
     pub(super) alert: Entity<AppErrorAlert>,
+    /// Answers the reads of the release's cover gallery.
+    pub(super) galleries: Galleries,
+    /// Answers the pictures' reads.
+    pub(super) images: Arc<FakeImages>,
+}
+
+pub(super) type Galleries =
+    Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>;
+
+/// What the window's people pickers and pictures read, beside the form.
+#[derive(Default)]
+pub(super) struct Fixtures {
+    pub(super) people: FakePeopleFixtures,
+    /// The pictures that have bytes to read.
+    pub(super) pictures: Vec<BridgeCoverImageSource>,
 }
 
 /// Where the editor shows.
@@ -110,8 +126,7 @@ struct Built {
     alert: Entity<AppErrorAlert>,
 }
 
-fn image_store(app: &mut FakeApp) -> ImageStore<FakeImages> {
-    let core = Arc::new(FakeImages::new(app.host.line.clone()));
+fn image_store(app: &mut FakeApp, core: Arc<FakeImages>) -> ImageStore<FakeImages> {
     let images = ImageStore::new(core, app.cx.executor());
     let decoding = images.clone();
     app.also_await(move |_| decoding.unanswered_images());
@@ -160,14 +175,53 @@ impl SavedEditor {
             + 'static,
         prepare: impl FnOnce(&FakeReleaseEditing),
     ) -> Self {
+        Self::open_over(shown, form, Fixtures::default(), change, prepare).await
+    }
+
+    /// The sheet over `form`, whose people pickers and pictures read `fixtures`.
+    pub(super) async fn open_with(
+        form: FakeReleaseEditSnapshot,
+        fixtures: Fixtures,
+        change: impl Fn(
+                &FakeReleaseEditSnapshot,
+                &FakeReleaseEdit,
+            ) -> Result<FakeReleaseEditSnapshot, BridgeError>
+            + 'static,
+        prepare: impl FnOnce(&FakeReleaseEditing),
+    ) -> Self {
+        Self::open_over(Shown::Sheet, form, fixtures, change, prepare).await
+    }
+
+    async fn open_over(
+        shown: Shown,
+        form: FakeReleaseEditSnapshot,
+        fixtures: Fixtures,
+        change: impl Fn(
+                &FakeReleaseEditSnapshot,
+                &FakeReleaseEdit,
+            ) -> Result<FakeReleaseEditSnapshot, BridgeError>
+            + 'static,
+        prepare: impl FnOnce(&FakeReleaseEditing),
+    ) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let editing = FakeReleaseEditing::new(line.clone(), RELEASE.into(), form, change);
         prepare(&editing);
         let search = Rc::new(FakeCandidateSearch::new(line.clone()));
-        let galleries: Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>> =
-            Rc::default();
-        let images = image_store(&mut app);
+        let galleries = Galleries::default();
+        let fake_images = Arc::new(FakeImages::new(line.clone()));
+        let Fixtures { people: people_fixtures, pictures } = fixtures;
+        for picture in pictures {
+            let content = ImageContent::from(picture);
+            // The sides the sheet, its lightbox and the Images section ask for in a window at
+            // scale 1.
+            let thumbnail = ImageStore::<FakeImages>::pixel_width(128., 1.);
+            let sides = release_gallery::PIXELS.map(|side| side as u32);
+            for side in sides.into_iter().chain([thumbnail]) {
+                fake_images.answer_image(&content, side, Ok(Some(png())));
+            }
+        }
+        let images = image_store(&mut app, fake_images.clone());
         let opened = editing.open(RELEASE.into());
         let opened = match shown {
             Shown::Sheet => None,
@@ -181,6 +235,7 @@ impl SavedEditor {
         let (built, built_parts) = std::sync::mpsc::channel::<Built>();
         let build = {
             let (editing, search, line) = (editing.clone(), search.clone(), line.clone());
+            let galleries = galleries.clone();
             move |window: &mut Window, cx: &mut Context<SavedRoot>| {
                 let root = cx.focus_handle();
                 let theme = GpuiWindowTheme::fixed(theme(), cx);
@@ -207,10 +262,7 @@ impl SavedEditor {
                     unanswered: unanswered.clone(),
                     cancel_failed: cancel_failed.clone(),
                 };
-                let people = Arc::new(FakePeople::new(
-                    line.clone(),
-                    Arc::new(FakePeopleFixtures::default()),
-                ));
+                let people = Arc::new(FakePeople::new(line.clone(), Arc::new(people_fixtures)));
                 let pictures = PictureServices::new(
                     people.clone(),
                     images.clone(),
@@ -341,7 +393,7 @@ impl SavedEditor {
         window.input.resize(size(px(1200.), px(1100.)));
         window.app.settle().unwrap();
         let Built { alert } = built_parts.recv().expect("the window was built");
-        Self { window, editing, search, alert }
+        Self { window, editing, search, alert, galleries, images: fake_images }
     }
 
     /// Whether the sheet shows.

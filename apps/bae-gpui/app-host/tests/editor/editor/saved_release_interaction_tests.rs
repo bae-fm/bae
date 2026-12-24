@@ -1,19 +1,25 @@
 //! What a person does in a saved release's editor: the sheet, its commands and its search.
 
+use std::time::Duration;
+
 use bae_gpui_bae_kit::{
     BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog, BridgeCatalogApplyStep,
-    BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState,
-    BridgeTypedSearchHead, BridgeValidationReason,
+    BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeReleaseRecord, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus,
+    BridgeShownIdentifyState, BridgeTypedSearchHead, BridgeValidationReason,
 };
-use bae_gpui_fake_core::{FakeReleaseEdit, FakeReleaseEditSnapshot};
+use bae_gpui_bae_kit_services::ReleaseFormChange;
+use bae_gpui_fake_core::{
+    FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
+};
 use bae_gpui_fixtures::pressings;
 use gpui::TestAppContext;
 
 use super::{
+    people_fixtures::{catalogs_find, field_of, library_finds, typed},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
-        changed, saved, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, SAVE,
+        changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
 };
 
@@ -33,7 +39,7 @@ async fn open() -> SavedEditor {
 async fn opens_edit_release(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     assert!(editor.is_open());
-    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE]);
     assert!(editor.window.shows("album-title") && editor.window.shows(SAVE));
     editor.finish();
 }
@@ -61,12 +67,12 @@ async fn cancels_release_edits(_cx: &mut TestAppContext) {
     editor.retitle("Edited title");
     editor.leave_title();
     editor.press_answering("Cancel", CANCEL, 1);
-    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     assert!(editor.field_reads("Northern Sound"));
     // Nothing differs any more, so Cancel is off.
     editor.window.input.click(CANCEL);
     editor.window.app.settle().unwrap();
-    assert_eq!(editor.calls("open_release_edit"), ["release", "release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     editor.finish();
 }
 
@@ -80,7 +86,7 @@ async fn cancels_dropping_track_data(_cx: &mut TestAppContext) {
     editor.press_answering("Save", SAVE, 2);
     editor.press("Keep the tracks", ALERT_CANCEL);
     assert!(!editor.window.shows(ALERT_SAVE));
-    assert_eq!(editor.calls("save_release_edit"), ["release, false"]);
+    assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     assert!(editor.is_open() && editor.field_reads("Kept title"));
     editor.finish();
 }
@@ -237,7 +243,7 @@ fn answer_search_reads(editor: &mut SavedEditor) {
 async fn identifies_automatically(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.press_answering("Identify automatically", "release-editor-identify-automatic", 1);
-    assert_eq!(editor.calls("auto_identify_release"), ["\"release\""]);
+    assert_eq!(editor.calls("auto_identify_release"), [format!("\"{RELEASE}\"")]);
     assert!(editor.window.shows("find-online-back"));
     editor.finish();
 }
@@ -249,7 +255,7 @@ async fn leaves_the_search(_cx: &mut TestAppContext) {
     answer_search_reads(&mut editor);
     editor.press_answering("Back", "find-online-back", 1);
     assert!(!editor.window.shows("find-online-back") && editor.window.shows("album-title"));
-    assert_eq!(editor.calls("end_release_identification"), ["\"release\""]);
+    assert_eq!(editor.calls("end_release_identification"), [format!("\"{RELEASE}\"")]);
     editor.finish();
 }
 
@@ -278,7 +284,7 @@ async fn picks_a_pressing(_cx: &mut TestAppContext) {
     answer_search_reads(&mut editor);
     editor.press_answering("Pick the pressing", ROW, 3);
     assert_eq!(editor.calls("apply_release_edit_catalog").len(), 1);
-    assert_eq!(editor.calls("end_release_identification"), ["\"release\""]);
+    assert_eq!(editor.calls("end_release_identification"), [format!("\"{RELEASE}\"")]);
     assert!(!editor.window.shows("find-online-back") && editor.field_reads("From the catalog"));
     editor.finish();
 }
@@ -325,7 +331,7 @@ async fn cancel_stays_visible(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     assert!(editor.window.shows(CANCEL));
     editor.press("Cancel while nothing differs", CANCEL);
-    assert_eq!(editor.calls("open_release_edit"), ["release"]);
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE]);
     editor.finish();
 }
 
@@ -334,6 +340,70 @@ async fn opens_change_cover(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.press_answering("Change the cover", "release-editor-cover", 1);
     assert_eq!(editor.calls("subscribe_release_gallery").len(), 1);
-    assert_eq!(editor.calls("refresh_release_covers"), ["\"release\""]);
+    assert_eq!(editor.calls("refresh_release_covers"), [format!("\"{RELEASE}\"")]);
+    editor.finish();
+}
+
+#[gpui::test]
+async fn unlinks_records(_cx: &mut TestAppContext) {
+    let mut linked = form();
+    let record = BridgeReleaseRecord {
+        catalog: BridgeCatalog::MusicBrainz,
+        url: "https://example.com/release".parse().expect("a valid address"),
+    };
+    linked.head.as_mut().expect("a saved release has a head").records = Some(vec![record]);
+    let mut editor = SavedEditor::open(linked, |before, edit| {
+        assert!(matches!(edit, FakeReleaseEdit::Change(ReleaseFormChange::Unlinked)), "{edit:?}");
+        let mut after = before.clone();
+        after.head.as_mut().expect("the release has a head").records = None;
+        after.changed_parts = [ReleaseEditPart::Head].into();
+        after.changed = true;
+        Ok(after)
+    })
+    .await;
+    editor.press_answering("Unlink", "release-editor-unlink", 1);
+    assert!(!editor.window.shows("release-editor-unlink"));
+    assert!(editor.field_reads("Northern Sound"));
+    assert!(editor.calls("save_release_edit").is_empty());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn saves_release_artist(_cx: &mut TestAppContext) {
+    let added = "Guest Four";
+    let mut people = FakePeopleFixtures::default();
+    library_finds(&mut people, added, &[]);
+    catalogs_find(&mut people, added, &[], None);
+    // No track rows, so that the release's artist field is the one artist field.
+    let mut credited = saved(one_side(Vec::new()));
+    credited.album_artists = field_of(&[typed("Guest One")]);
+    let mut editor = SavedEditor::open_with(
+        credited,
+        Fixtures { people, pictures: Vec::new() },
+        |before, edit| {
+            let FakeReleaseEdit::Change(ReleaseFormChange::AlbumPeople(people)) = edit else {
+                panic!("the field sends the album's people, not {edit:?}");
+            };
+            let mut after = before.clone();
+            after.album_artists = field_of(people);
+            after.changed_parts = [ReleaseEditPart::AlbumArtists].into();
+            after.changed = true;
+            Ok(after)
+        },
+        |editing| editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone()))),
+    )
+    .await;
+    editor.press_answering("Open the artist field", "album-artist-field", 1);
+    for character in added.chars() {
+        editor.window.input.type_text(&character.to_string());
+    }
+    editor.window.app.cx.executor().advance_clock(Duration::from_millis(500));
+    editor.window.app.settle().unwrap();
+    editor.press_answering("Add the artist", "pick-list-add", 2);
+    let changes = editor.calls("release_edit.change");
+    assert!(changes.len() == 1 && changes[0].contains(added), "{changes:?}");
+
+    editor.press_answering("Save", SAVE, 2);
+    assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     editor.finish();
 }

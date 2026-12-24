@@ -46,6 +46,9 @@ pub mod progress;
 pub mod release_details_fixtures;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod release_gallery;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod selection_observation;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
