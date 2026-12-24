@@ -1827,6 +1827,7 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
+ "bae-gpui-picture-gallery",
  "bae-gpui-services",
  "gpui",
  "tracing",

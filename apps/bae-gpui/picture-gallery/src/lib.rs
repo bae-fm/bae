@@ -1,5 +1,6 @@
-//! The library pages’ picture gallery.
+//! The library pages’ picture gallery, and the lightbox of a release's pictures.
 
+mod cover_lightbox;
 mod kept_pictures;
 mod picture_sections;
 mod picture_viewer;
@@ -14,6 +15,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
 use gpui::{App, Entity, WindowId};
 
+pub use cover_lightbox::{CoverLightboxParts, GpuiCoverLightbox, ShowPicture};
 pub use kept_pictures::{kept_face, KeptPictures};
 pub use picture_sections::{GpuiPictureSections, PICTURE_SECTIONS_HEIGHT, PICTURE_SECTIONS_WIDTH};
 pub use picture_viewer::{GpuiPictureViewer, PicturePick};

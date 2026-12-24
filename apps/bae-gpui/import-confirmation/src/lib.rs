@@ -12,6 +12,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_picture_gallery::CoverLightboxParts;
 use bae_gpui_services::{artwork::PictureTextReader, ui_store::UiStore};
 use gpui::Entity;
 
@@ -71,5 +72,16 @@ impl<H> CoverServices<H> {
         report_bug: Rc<dyn Fn(&str)>,
     ) -> Self {
         Self { images, ui, strings, theme, unanswered, cancel_failed, text_reader, report_bug }
+    }
+
+    /// What the gallery's lightbox draws with and reports to.
+    fn lightbox(&self) -> CoverLightboxParts<H> {
+        CoverLightboxParts {
+            images: self.images.clone(),
+            strings: self.strings.clone(),
+            theme: self.theme.clone(),
+            text_reader: self.text_reader.clone(),
+            report_bug: self.report_bug.clone(),
+        }
     }
 }

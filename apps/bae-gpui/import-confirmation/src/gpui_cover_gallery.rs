@@ -17,6 +17,7 @@ use bae_gpui_bae_kit_views::{
     GpuiSpinner, NoticeLook, NoticeRow, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
+use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
 use bae_gpui_services::{
     cover_gallery_state::CoverGalleryState,
     gallery_content::{GalleryContent, GalleryPicture},
@@ -28,7 +29,6 @@ use gpui::{
     StatefulInteractiveElement, Styled, TextAlign, WeakEntity, Window,
 };
 
-mod gpui_cover_lightbox;
 mod sections;
 
 use self::sections::Sections;
@@ -843,6 +843,67 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         body.child(div().flex_1().min_w_0().h_full().child(Sections::new(cx.entity())))
             .child(GpuiDivider::vertical().element(theme, window))
             .child(column)
+    }
+}
+
+impl<H: ImageCore> GpuiCoverGallery<H> {
+    /// What opens the lightbox at the picture in view.
+    fn lightbox_opener(cx: &Context<Self>) -> WindowAction {
+        let gallery = cx.weak_entity();
+        Rc::new(move |window, cx| {
+            // A released gallery has closed.
+            drop(gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx)));
+        })
+    }
+
+    /// Open the lightbox over the window at the picture in view, where there is one.
+    pub(crate) fn open_lightbox(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.covers.read(cx).shows_picture() {
+            return;
+        }
+        // A released stack's window is gone, with the gallery in it.
+        let Some(stack) = self.stack.upgrade() else { return };
+        let gallery = cx.weak_entity();
+        let show: ShowPicture = Rc::new(move |key, cx| {
+            // A released gallery's lightbox went with it.
+            drop(gallery.update(cx, |gallery, cx| gallery.show(key, cx)));
+        });
+        let gallery = cx.weak_entity();
+        let dismiss: WindowAction = Rc::new(move |window, cx| {
+            // A released gallery's lightbox went with it.
+            drop(gallery.update(cx, |gallery, cx| gallery.close_lightbox(window, cx)));
+        });
+        self.lightbox = Some(GpuiCoverLightbox::<H>::open(
+            &stack,
+            self.services.lightbox(),
+            self.covers.clone(),
+            show,
+            dismiss,
+            window,
+            cx,
+        ));
+    }
+
+    /// Close the lightbox, and put the keys on the preview's picture, or on the gallery where
+    /// there is none. An alert that stays over the lightbox keeps them until the person answers
+    /// it.
+    fn close_lightbox(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (Some(lightbox), Some(stack)) = (self.lightbox.take(), self.stack.upgrade()) else {
+            return;
+        };
+        let shown = self.covers.read(cx).shows_picture();
+        let keys = if shown { &self.preview_focus.view } else { &self.focus };
+        stack.update(cx, |stack, cx| {
+            stack.return_keys_to(lightbox, keys);
+            stack.withdraw(lightbox, window, cx);
+        });
+    }
+
+    /// Show the picture `key` names, unless a save runs.
+    fn show(&mut self, key: BridgeCoverKey, cx: &mut Context<Self>) {
+        if !self.picker.read(cx).is_saving() {
+            self.covers.update(cx, |covers, cx| covers.focus(key, cx));
+        }
     }
 }
 
