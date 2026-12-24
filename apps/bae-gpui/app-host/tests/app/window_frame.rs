@@ -214,12 +214,17 @@ async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
         assert!(!app.window.paints_fill(target, pressed), "{id} kept its press fill");
     }
     app.finish();
+}
 
+#[gpui::test]
+async fn a_disabled_maximize_paints_no_hover(_: &mut TestAppContext) {
     // A setup screen keeps the window at its size, so its Maximize is off.
     let mut app = framed_app().await;
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+    let hover = over(gpui::transparent_black().into(), theme.color(GpuiThemeColor::HOVER)).into();
     let target = app.window.visual.debug_bounds("window-zoom").unwrap();
     app.interaction(WorkBudget::discrete("Hover over a disabled caption button"), |window| {
-        window.visual.simulate_mouse_move(target.center(), None, modifiers);
+        window.visual.simulate_mouse_move(target.center(), None, Modifiers::none());
     });
     assert!(!app.window.paints_fill(target, hover), "a disabled Maximize paints a hover fill");
     app.finish();
