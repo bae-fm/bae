@@ -93,7 +93,8 @@ where
     /// `actions` are the track rows', which carry the window's navigation, stack, theme and
     /// strings. The page reads and writes `library`, runs its calls through `commands`,
     /// counts what it asks in `unanswered` and gives `on_cancel_error` the failure to end a
-    /// read. `files` runs Export…, Save as… and the Storage sheet's actions, and `storage`
+    /// read. `files` runs Export…, Save as… and the Storage sheet's actions, whose failures the
+    /// page titles, and `storage`
     /// makes what each Storage sheet reads and draws with. The Detail setting of `config` says how much of a
     /// release the header shows. `open_record` opens a catalog's page from Details,
     /// `text_reader` reads the text of a picture the lightbox shows, and `edit` opens the
@@ -120,7 +121,7 @@ where
             commands,
             unanswered,
             on_cancel_error,
-            files,
+            files: files.titling_failures(),
             storage,
             images,
             config,

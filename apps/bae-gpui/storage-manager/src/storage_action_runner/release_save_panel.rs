@@ -41,7 +41,7 @@ where
         window: &mut Window,
         cx: &mut App,
     ) {
-        let services = &runner.0;
+        let services = &runner.services;
         let failures = runner.failures(window);
         let picker = SaveFormatPicker::new(
             &services.outputs,
@@ -88,7 +88,7 @@ where
             // A cancelled sheet saves nothing.
             drop(panel.update(cx, |panel, cx| panel.answered(chosen, window, cx)));
         });
-        let folder = self.runner.0.output_folder.read();
+        let folder = self.runner.services.output_folder.read();
         self.panel_open =
             self.runner.ask_for_folder(FilePanel::output_directory(folder), answer, window, cx);
     }
@@ -104,7 +104,7 @@ where
         self.runner.remember_folder(&folder, window, cx);
         let preset = self.picker.read(cx).chosen().id.clone();
         let runner = self.runner.clone();
-        let failures = runner.failures(window);
+        let failures = runner.export_failures(window, cx);
         self.asked.clone().accept(cx, move |release_ids, cx| {
             runner.queue_saves(release_ids, folder, preset, failures, cx);
         });
@@ -118,7 +118,7 @@ where
         covered: bool,
         cx: &App,
     ) -> AnyElement {
-        let services = &self.runner.0;
+        let services = &self.runner.services;
         let theme: GpuiTheme = services.theme.read(cx).theme();
         let strings = services.strings.read(cx);
         let panel = panel.downgrade();

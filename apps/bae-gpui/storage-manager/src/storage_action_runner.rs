@@ -9,7 +9,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
+    bridge_words::LocalizedFailure, strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig,
     BridgeError, BridgeReleaseStorageAction, BridgeSavePreset, BridgeUploadReleasesOutcome,
 };
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync, UnpinAnswer, UnpinAsk, UnpinStep};
@@ -62,11 +62,24 @@ struct Services<E, S, D, C: OutputCalls> {
 /// whose presentations it was given.
 ///
 /// Core refuses a release it can't act on, and the window shows the refusal.
-pub struct StorageActionRunner<E, S, D, C: OutputCalls>(Rc<Services<E, S, D, C>>);
+pub struct StorageActionRunner<E, S, D, C: OutputCalls> {
+    services: Rc<Services<E, S, D, C>>,
+    /// Whether the alert of a failed action says whether a transfer or an export failed, for a
+    /// window that doesn't show which release it failed on.
+    titles_failures: bool,
+}
 
 impl<E, S, D, C: OutputCalls> Clone for StorageActionRunner<E, S, D, C> {
     fn clone(&self) -> Self {
-        Self(self.0.clone())
+        Self { services: self.services.clone(), titles_failures: self.titles_failures }
+    }
+}
+
+impl<E, S, D, C: OutputCalls> StorageActionRunner<E, S, D, C> {
+    /// These actions, whose failures' alerts say whether a transfer or an export failed, as
+    /// the album page's do.
+    pub fn titling_failures(self) -> Self {
+        Self { titles_failures: true, ..self }
     }
 }
 
@@ -76,12 +89,13 @@ struct Failures {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     window: WindowId,
+    title: Option<String>,
 }
 
 impl Failures {
     fn show(&self, error: &impl LocalizedFailure, cx: &mut App) {
         let Some(error) = error.display_error(self.strings.read(cx)) else { return };
-        self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, None, cx));
+        self.ui.update(cx, |ui, cx| ui.show_error(self.window, error, self.title.clone(), cx));
     }
 }
 
@@ -112,7 +126,7 @@ where
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
     ) -> Self {
-        Self(Rc::new(Services {
+        let services = Services {
             release_editor,
             sync,
             downloads,
@@ -128,7 +142,8 @@ where
             unanswered,
             theme,
             strings,
-        }))
+        };
+        Self { services: Rc::new(services), titles_failures: false }
     }
 
     /// Run `action` on the targets. Moving to the cloud asks first, moving to this computer
@@ -147,14 +162,14 @@ where
                 self.move_to_this_device(asked, window, cx)
             }
             BridgeReleaseStorageAction::Pin => {
-                let pins = self.0.downloads.clone().queue_pins(asked.into_release_ids());
-                self.call(pins, self.failures(window), cx);
+                let pins = self.services.downloads.clone().queue_pins(asked.into_release_ids());
+                self.call(pins, self.transfer_failures(window, cx), cx);
             }
             BridgeReleaseStorageAction::Unpin => {
-                if self.0.config.read(cx).ask_before_unpinning {
+                if self.services.config.read(cx).ask_before_unpinning {
                     self.ask_to_unpin(asked, window, cx);
                 } else {
-                    let failures = self.failures(window);
+                    let failures = self.transfer_failures(window, cx);
                     self.unpin(asked.into_release_ids(), UnpinAsk::WITHOUT_ASKING, failures, cx);
                 }
             }
@@ -164,14 +179,14 @@ where
     /// Export each release's files into a folder chosen once for them all, queued in order.
     pub fn export(&self, targets: StorageActionTargets, window: &mut Window, cx: &mut App) {
         let Some(asked) = targets.asked(None, cx) else { return };
-        let folder = self.0.output_folder.read();
+        let folder = self.services.output_folder.read();
         let runner = self.clone();
         let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
             runner.remember_folder(&folder, window, cx);
-            let failures = runner.failures(window);
+            let failures = runner.export_failures(window, cx);
             asked.accept(cx, move |release_ids, cx| {
-                let outputs = runner.0.outputs.clone();
+                let outputs = runner.services.outputs.clone();
                 runner.queue(release_ids, failures, cx, move |release, cx| {
                     outputs.read(cx).enqueue_export(release, &folder)
                 });
@@ -188,30 +203,47 @@ where
 
     /// Cancel the release's pin, which leaves it in the cloud, unpinned.
     pub fn cancel_pin(&self, release_id: String, window: &Window, cx: &mut App) {
-        let cancelling = self.0.downloads.clone().cancel_download(release_id);
-        self.call(cancelling, self.failures(window), cx);
+        let cancelling = self.services.downloads.clone().cancel_download(release_id);
+        self.call(cancelling, self.transfer_failures(window, cx), cx);
     }
 
     /// Cancel each release's pin, upload or move, which leaves it where it was.
     pub fn cancel_transitions(&self, release_ids: Vec<String>, window: &Window, cx: &mut App) {
-        let sync = self.0.sync.clone();
-        self.queue(release_ids, self.failures(window), cx, move |release, _| {
+        let sync = self.services.sync.clone();
+        self.queue(release_ids, self.transfer_failures(window, cx), cx, move |release, _| {
             sync.clone().cancel_release_transition(release)
         });
     }
 
     fn failures(&self, window: &Window) -> Failures {
         Failures {
-            ui: self.0.ui.clone(),
-            strings: self.0.strings.clone(),
+            ui: self.services.ui.clone(),
+            strings: self.services.strings.clone(),
             window: window.window_handle().window_id(),
+            title: None,
         }
+    }
+
+    /// Where the failures of a pin, an unpin or a move of a release show.
+    fn transfer_failures(&self, window: &Window, cx: &App) -> Failures {
+        let words = self.services.strings.read(cx);
+        self.titled(window, text!(words, Localizable, "Transfer failed").into_owned())
+    }
+
+    /// Where the failures of an export or a release save show.
+    fn export_failures(&self, window: &Window, cx: &App) -> Failures {
+        let words = self.services.strings.read(cx);
+        self.titled(window, text!(words, Localizable, "Export failed").into_owned())
+    }
+
+    fn titled(&self, window: &Window, title: String) -> Failures {
+        Failures { title: self.titles_failures.then_some(title), ..self.failures(window) }
     }
 
     /// Show Settings at Save as.
     fn edit_formats(&self) -> WindowAction {
-        let settings = self.0.settings.clone();
-        let open = self.0.open_settings.clone();
+        let settings = self.services.settings.clone();
+        let open = self.services.open_settings.clone();
         Rc::new(move |window, cx| {
             settings.update(cx, |settings, cx| {
                 settings.select(SettingsPage::SaveAs);
@@ -230,7 +262,7 @@ where
         failures: Failures,
         cx: &mut App,
     ) {
-        let outputs = self.0.outputs.clone();
+        let outputs = self.services.outputs.clone();
         self.queue(release_ids, failures, cx, move |release, cx| {
             outputs.read(cx).enqueue_release_save(release, &folder, preset.clone())
         });
@@ -239,7 +271,7 @@ where
     /// Keep `folder` for the next export or release save. When that fails, the window says so,
     /// and this output goes to the folder all the same.
     fn remember_folder(&self, folder: &Path, window: &Window, cx: &mut App) {
-        if let Err(error) = self.0.output_folder.write(folder) {
+        if let Err(error) = self.services.output_folder.write(folder) {
             tracing::warn!(%error, "Could not remember the output folder");
             self.failures(window).show(&BridgeError::config(error.to_string()), cx);
         }
@@ -253,7 +285,7 @@ where
         window: &mut Window,
         cx: &mut App,
     ) -> bool {
-        match (self.0.choose_folder)(panel, answer, window, cx) {
+        match (self.services.choose_folder)(panel, answer, window, cx) {
             Some(Ok(())) => true,
             Some(Err(error)) => {
                 self.failures(window).show(&error, cx);
@@ -282,12 +314,13 @@ where
 
     fn ask_to_move_to_cloud(&self, asked: Asked, window: &mut Window, cx: &mut App) {
         let runner = self.clone();
-        let failures = self.failures(window);
+        let failures = self.transfer_failures(window, cx);
         let confirm: WindowAction = Rc::new(move |_, cx| {
             let runner = runner.clone();
             let failures = failures.clone();
             asked.clone().accept(cx, move |release_ids, cx| {
-                let moving = runner.0.release_editor.clone().move_releases_to_cloud(release_ids);
+                let moving =
+                    runner.services.release_editor.clone().move_releases_to_cloud(release_ids);
                 let moving = async move {
                     match moving.await? {
                         BridgeUploadReleasesOutcome::Complete { .. } => Ok(()),
@@ -297,14 +330,14 @@ where
                 runner.call(moving, failures, cx);
             });
         });
-        let alert = move_to_cloud_confirmation(self.0.strings.read(cx), confirm);
-        self.0.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
+        let alert = move_to_cloud_confirmation(self.services.strings.read(cx), confirm);
+        self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
     }
 
     fn ask_to_unpin(&self, asked: Asked, window: &mut Window, cx: &mut App) {
         let pending = asked.unpin().clone();
         let runner = self.clone();
-        let failures = self.failures(window);
+        let failures = self.transfer_failures(window, cx);
         let answered = Rc::new(move |answer: UnpinAnswer, _: &mut Window, cx: &mut App| {
             let steps = UnpinAsk::steps(answer);
             if steps.is_empty() {
@@ -316,8 +349,8 @@ where
                 runner.unpin(release_ids, steps, failures, cx);
             });
         });
-        let alert = unpin_confirmation(&pending, &self.0.strings, answered, cx);
-        self.0.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
+        let alert = unpin_confirmation(&pending, &self.services.strings, answered, cx);
+        self.services.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
     }
 
     /// Run `steps`: turn the question off first when the person asked to, and unpin once that
@@ -329,7 +362,7 @@ where
         failures: Failures,
         cx: &mut App,
     ) {
-        let downloads = self.0.downloads.clone();
+        let downloads = self.services.downloads.clone();
         let stop = downloads.clone();
         let unpinning = async move {
             UnpinAsk::run(
@@ -346,9 +379,9 @@ where
         let runner = self.clone();
         let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             let Some(folder) = runner.chosen(chosen, window, cx) else { return };
-            let failures = runner.failures(window);
+            let failures = runner.transfer_failures(window, cx);
             asked.accept(cx, move |release_ids, cx| {
-                let editor = runner.0.release_editor.clone();
+                let editor = runner.services.release_editor.clone();
                 let moving = editor.move_releases_to_this_device(release_ids, folder);
                 runner.call(moving, failures, cx);
             });
@@ -364,7 +397,7 @@ where
         failures: Failures,
         cx: &mut App,
     ) {
-        let mut command = self.0.unanswered.command();
+        let mut command = self.services.unanswered.command();
         cx.spawn(async move |cx| {
             if let Err(error) = command.run(call).await {
                 cx.update(|cx| failures.show(&error, cx));

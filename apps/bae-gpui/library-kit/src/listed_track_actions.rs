@@ -288,14 +288,22 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         self.parts.ui.update(cx, |ui, cx| ui.present_sheet(request, cx));
     }
 
-    /// Ask for the format and the place, and save the track.
-    pub fn save_as(&self, track: String, window: &mut Window, cx: &mut App) {
+    /// Ask for the format and the place, and save the track. The alert of a save that fails
+    /// has `failure_title`, for a row of a page that doesn't show what failed.
+    pub fn save_as(
+        &self,
+        track: String,
+        failure_title: Option<String>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let strings = self.parts.save_as.strings.clone();
         let ui = self.parts.ui.clone();
         let window_id = window.window_handle().window_id();
         let failed = Rc::new(move |failure: SaveFailure, cx: &mut App| {
             if let Some(error) = failure.display_error(strings.read(cx)) {
-                ui.update(cx, |ui, cx| ui.show_error(window_id, error, None, cx));
+                let title = failure_title.clone();
+                ui.update(cx, |ui, cx| ui.show_error(window_id, error, title, cx));
             }
         });
         self.parts.save_as.start(track, self.parts.unanswered.clone(), failed, window, cx);

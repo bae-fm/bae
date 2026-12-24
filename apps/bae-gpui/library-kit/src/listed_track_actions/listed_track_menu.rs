@@ -6,7 +6,7 @@ use std::rc::Rc;
 use bae_gpui_album_tracks::{
     ChooseTrackCommand, MenuTracks, TrackCommand, TrackMenu, TrackRemoval,
 };
-use bae_gpui_bae_kit::{BridgeListedTrack, BridgeTrackList, BridgeTrackRating};
+use bae_gpui_bae_kit::{text, BridgeListedTrack, BridgeTrackList, BridgeTrackRating};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{AnchorBounds, ContextMenu, WindowAction};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -156,7 +156,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
                 }
                 TrackCommand::NewPlaylist => actions.new_playlist(list.clone(), tracks(), cx),
                 TrackCommand::Credits => actions.show_credits(id.clone(), anchor.get(), window, cx),
-                TrackCommand::SaveAs => actions.save_as(id.clone(), window, cx),
+                TrackCommand::SaveAs => {
+                    // The album page's rows are the ones with no album to go to.
+                    let title = track.album_id.is_none().then(|| {
+                        let words = actions.parts.save_as.strings.read(cx);
+                        text!(words, Localizable, "Export failed").into_owned()
+                    });
+                    actions.save_as(id.clone(), title, window, cx)
+                }
                 TrackCommand::GoToAlbum => {
                     let album = track.album_id.clone().expect("only a menu of an album offers it");
                     actions.go_to_album(album, track.release_id.clone(), id.clone(), cx)
