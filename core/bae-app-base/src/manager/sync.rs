@@ -9,12 +9,6 @@ impl LibraryManager {
         Ok(self.store.storage_config().await?.is_some())
     }
 
-    /// Whether coven's sync loop is running now: storage is set up and
-    /// syncing isn't stopped.
-    pub async fn is_sync_ready(&self) -> Result<bool, LibraryError> {
-        Ok(self.sync_status().await?.running())
-    }
-
     /// The sync status now, as [`Self::subscribe_sync_status`] makes each.
     pub async fn sync_status(&self) -> Result<bae_sync_status::SyncStatusSnapshot, LibraryError> {
         Ok(self.store.read(|sql| bae_sync_status::sync_status_on(&sql)).await?)

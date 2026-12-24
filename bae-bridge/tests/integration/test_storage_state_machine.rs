@@ -148,7 +148,7 @@ async fn test_move_to_cloud_without_storage_is_accepted_and_waits() {
     let (mgr, _cloud) = setup_manager(&tmp).await;
     let db = mgr.store().clone();
     assert!(
-        !mgr.manager().is_sync_ready().await.unwrap(),
+        !mgr.manager().sync_status().await.unwrap().running(),
         "precondition: no storage / sync loop not running"
     );
     let source_dir = tmp.path().join("originals");

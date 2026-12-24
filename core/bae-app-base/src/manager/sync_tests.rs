@@ -79,7 +79,7 @@ async fn reconnect_sync_starts_nothing_for_a_library_with_no_provider() {
     let (test, _temp) = setup_test_manager().await;
     let manager = test.library.manager();
     manager.reconnect_sync().await.unwrap();
-    assert!(!manager.is_sync_ready().await.unwrap());
+    assert!(!manager.sync_status().await.unwrap().running());
     assert!(manager.sync_status().await.unwrap().error.is_none());
 }
 
@@ -104,7 +104,7 @@ async fn startup_and_retry_publish_the_native_connection_status() {
     })
     .await;
     assert!(
-        manager.is_sync_ready().await.unwrap(),
+        manager.sync_status().await.unwrap().running(),
         "the loop keeps the failed connection retryable"
     );
     test.storage.set_online(true);
@@ -144,7 +144,7 @@ async fn reconnect_sync_runs_the_pass_a_backing_off_loop_was_waiting_for() {
         )
     })
     .await;
-    assert!(manager.is_sync_ready().await.unwrap());
+    assert!(manager.sync_status().await.unwrap().running());
     test.storage.set_online(true);
     manager.reconnect_sync().await.unwrap();
     // A guard so a pass stuck behind the backoff fails instead of hanging.
