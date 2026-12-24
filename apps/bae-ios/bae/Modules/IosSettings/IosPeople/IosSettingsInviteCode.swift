@@ -74,7 +74,6 @@ struct IosSettingsInviteCode: View {
         }
         .onAppear { membership.showInvite(inviteId) }
         .onDisappear { membership.hideInvite() }
-        .task { await membership.holdInviteScreenSync() }
         .countsLayout(countsBody)
     }
 

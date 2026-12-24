@@ -9,6 +9,29 @@ import os.log
 
 private let logger = Logger.bae("MacSettingsInviteCode")
 
+/// The invite code that the sheets of one view show, from its open to its
+/// close. The view that presents the sheets has it and closes it once none of
+/// them shows a code, and a close ends only a code it opened, not one that
+/// another window shows.
+@MainActor
+public final class ShownInviteCode {
+    /// The store that reads the code's invite, while a code is open.
+    private var store: MembershipStore?
+
+    public init() {}
+
+    func open(_ inviteId: String, in store: MembershipStore) {
+        self.store = store
+        store.showInvite(inviteId)
+    }
+
+    /// End the invite's read and its sync. A closed one stays as it is.
+    public func close() {
+        store?.hideInvite()
+        store = nil
+    }
+}
+
 /// One of this device's open invites, shown again. While it shows, this
 /// device syncs every few seconds, so the invite's request arrives soon after
 /// it is sent. It closes when the invite ends.
@@ -17,6 +40,7 @@ public struct MacSettingsInviteCode: View {
     private var countsBody
 
     let inviteId: String
+    let shownCode: ShownInviteCode
     /// Whether the state that presents the sheet still presents this invite.
     let isPresented: @MainActor () -> Bool
     let onDismiss: () -> Void
@@ -45,10 +69,12 @@ public struct MacSettingsInviteCode: View {
 
     public init(
         inviteId: String,
+        shownCode: ShownInviteCode,
         isPresented: @escaping @MainActor () -> Bool,
         onDismiss: @escaping () -> Void
     ) {
         self.inviteId = inviteId
+        self.shownCode = shownCode
         self.isPresented = isPresented
         self.onDismiss = onDismiss
     }
@@ -97,8 +123,7 @@ public struct MacSettingsInviteCode: View {
             )
             onDismiss()
         }
-        .readOnAppear { store.showInvite(inviteId) }
-        .readTask { await store.holdInviteScreenSync() }
+        .readOnAppear { shownCode.open(inviteId, in: store) }
         .macAlert(
             item: Binding(
                 get: { confirmingCancel ? invite : nil },
@@ -107,7 +132,6 @@ public struct MacSettingsInviteCode: View {
         ) { shown in
             InviteCancelAlert.alert(for: shown) { cancel(shown) }
         }
-        .onDisappear { store.hideInvite() }
         .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }

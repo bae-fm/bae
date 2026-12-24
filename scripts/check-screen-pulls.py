@@ -192,9 +192,6 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
     ("apps/BaeKit/Sources/BaeKitServices/DeviceStorageStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),
-    ("apps/BaeKit/Sources/BaeKitServices/MembershipStore.swift", "cancelled"): (
-        "a stream that never yields, which holds the task until it is cancelled"
-    ),
     ("apps/bae-macos/bae/Modules/MacServices/LibraryNameStore.swift", "cancelled"): (
         "a stream that never yields, which holds the task until it is cancelled"
     ),

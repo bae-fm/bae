@@ -49,6 +49,10 @@ struct MacSettingsPeople: View {
     private var renaming = false
     @State
     private var inviteSheet: InviteSheet?
+    /// The code of the invite sheet. The page has it, so the page ends it as
+    /// the sheet is dismissed.
+    @State
+    private var inviteCode = ShownInviteCode()
     /// Invites whose request sheet the person closed; the invite's row
     /// opens it again.
     @State
@@ -139,6 +143,7 @@ struct MacSettingsPeople: View {
         }
         .onDisappear {
             pairing.close()
+            inviteCode.close()
             store.hidePerson()
             store.hideWaitingRequest()
             if let place = Self.adminChangePlace(subpage) {
@@ -152,7 +157,7 @@ struct MacSettingsPeople: View {
                 onDismiss: { renaming = false }
             )
         }
-        .sheet(item: $inviteSheet) { sheet in
+        .sheet(item: $inviteSheet, onDismiss: inviteSheetDismissed) { sheet in
             switch sheet {
             case .form:
                 MacSettingsInvite(
@@ -163,6 +168,7 @@ struct MacSettingsPeople: View {
             case .code(let inviteId):
                 MacSettingsInviteCode(
                     inviteId: inviteId,
+                    shownCode: inviteCode,
                     isPresented: { inviteSheet?.id == sheet.id },
                     onDismiss: { inviteSheet = nil }
                 )
@@ -535,6 +541,13 @@ extension MacSettingsPeople {
     }
 
     // MARK: - Actions
+
+    /// SwiftUI may call this as the invite form makes way for the new
+    /// invite's code, which leaves the code open.
+    private func inviteSheetDismissed() {
+        if case .code = inviteSheet { return }
+        inviteCode.close()
+    }
 
     /// The first invite whose request waits for a decision, other than
     /// those whose sheet the person closed, as the query last returned it.

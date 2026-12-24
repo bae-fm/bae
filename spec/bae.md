@@ -6479,11 +6479,12 @@ The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
 invite** comes under the code). On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed
-shows why in an alert. On Windows and Linux, an approval or a decline runs on
-the same way, its failure in an alert titled *Approval failed* or *Decline
-failed*, and the sheet closes by itself once the invite ends or Dan starts
-joining. While the screen shows, this device syncs every 5 seconds instead of
-every 30, as Add device's sheet does. A row shows coven's
+shows why in an alert. On a Mac, Escape closes the sheet as **Done** does, and
+the sheet keeps its code until it is gone. On Windows and Linux, an approval or
+a decline runs on the same way, its failure in an alert titled *Approval failed*
+or *Decline failed*, and the sheet closes by itself once the invite ends or Dan
+starts joining. While the screen shows, this device syncs every 5 seconds instead
+of every 30, as Add device's sheet does. A row shows coven's
 pending record for its invite when it is a hold: a refused check, a failed
 grant, or a failure to read Dan's request. The invite's own waiting is not
 shown: the request it hasn't found yet, and a request that awaits Ana's

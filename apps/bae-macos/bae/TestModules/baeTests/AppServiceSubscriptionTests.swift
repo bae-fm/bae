@@ -394,7 +394,9 @@ struct InvitesSubscriptionTests {
                 && store.waitingRequest.shown?.value == nil
         }
     }
+}
 
+extension InvitesSubscriptionTests {
     @Test(
         "an invite's sheet reads its invite by id, and shows no invite once the invite ends"
     )
@@ -419,9 +421,36 @@ struct InvitesSubscriptionTests {
             store.invite.shown?.key == "11"
                 && store.invite.shown?.value == nil
         }
+    }
+
+    @Test(
+        "a closed invite's sheet keeps its invite and leaves no failure, until the next one opens"
+    )
+    func closedInviteKeepsWhatItShowed() async throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        store.start()
+        store.show()
+        store.showInvite("11")
+        let read = try #require(handle.fakeSettings.inviteReads.last?.read)
+        read.values.deliver(invite(id: "11"))
+        try await Wait.until { store.invite.shown?.value?.id == "11" }
+        read.values.fail(
+            BridgeError.Diagnostic(category: .internal, detail: "no invite")
+        )
+        try await Wait.until { store.error != nil }
 
         store.hideInvite()
+        #expect(store.invite.shown?.value?.id == "11")
+        #expect(store.error == nil)
+
+        store.showInvite("11")
         #expect(store.invite.shown == nil)
+        store.hideInvite()
     }
 
     private func invite(id: String) -> BridgeInvite {

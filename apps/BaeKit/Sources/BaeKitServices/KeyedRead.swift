@@ -73,12 +73,18 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
         key = nil
     }
 
+    /// End the read once its sheet closes. What it returned stays, for the
+    /// sheet to show until it is gone, and its failure goes.
+    func close() {
+        stop()
+        if failed != nil { failed = nil }
+    }
+
     /// End the read and forget what it returned, once no screen shows it. It
     /// writes only what it clears: a write that changes nothing would still
     /// run each view that reads `shown` or `failure`.
     func hide() {
-        stop()
+        close()
         if shown != nil { shown = nil }
-        if failed != nil { failed = nil }
     }
 }

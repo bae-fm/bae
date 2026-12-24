@@ -34,6 +34,12 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case closeAddDevice
     /// Escape on Add a device closes the sheet, which ends the pairing.
     case escapeAddDevice
+    /// Done on an invite's code closes the sheet, which ends the invite's
+    /// read and its sync.
+    case closeInviteCode
+    /// Escape on an invite's code closes the sheet, which ends the invite's
+    /// read and its sync.
+    case escapeInviteCode
     /// Save in the rename sheet renames the person.
     case saveProfileName
     /// A choice under Listening history sets who sees the person's plays.

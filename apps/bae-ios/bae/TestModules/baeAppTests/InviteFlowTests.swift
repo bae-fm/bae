@@ -170,6 +170,7 @@ final class InviteFlowTests: PeopleScreenTestCase {
         try await people.screen.checkWork(.people(.closeInvite), activating: .button("Done"))
         try await people.screen.gone(.button("Cancel invite"))
         _ = try await people.screen.element(.button(starting: Fixture.address))
+        XCTAssertTrue(people.calls.contains(RecordedCall("BridgeInviteScreenHold.release")))
     }
 
     func testDismissOnARefusedInviteRemovesItsNotice() async throws {

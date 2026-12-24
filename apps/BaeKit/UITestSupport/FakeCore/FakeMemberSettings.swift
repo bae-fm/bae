@@ -233,7 +233,7 @@
 
         public override func holdInviteScreenSync() -> BridgeInviteScreenHold {
             line.record("holdInviteScreenSync")
-            return FakeInviteScreenHold()
+            return FakeInviteScreenHold(line: line)
         }
 
         public override func addDevice() async throws -> BridgeAddDevice {

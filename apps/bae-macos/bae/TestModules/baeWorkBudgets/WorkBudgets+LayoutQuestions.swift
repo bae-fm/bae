@@ -115,6 +115,8 @@ extension WorkBudgets {
         .peoplePage(.openAddDevice): 199,
         .peoplePage(.closeAddDevice): 0,
         .peoplePage(.escapeAddDevice): 0,
+        .peoplePage(.closeInviteCode): 0,
+        .peoplePage(.escapeInviteCode): 0,
         .peoplePage(.saveProfileName): 7,
         .peoplePage(.changeHistorySharing): 36,
         .peoplePage(.askToRemoveDevice): 29,

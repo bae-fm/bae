@@ -103,6 +103,47 @@ enum PeoplePageWindow {
         }
     }
 
+    /// An open invite for sam@example.com.
+    static var invite: BridgeInvite {
+        let address = "sam@example.com"
+        return BridgeInvite(
+            id: "invite-1",
+            member: "member-3",
+            label: address,
+            labelInitials: "S",
+            access: .providerAccount(email: address),
+            shown: .code(code: "INVI-TE0001", progress: .waiting),
+            held: nil
+        )
+    }
+
+    /// Gives the open page `invite`, clicks its row and returns the sheet
+    /// of its code once it shows the invite.
+    static func openInviteCode(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSWindow {
+        let members = settings.app.handle.fakeSettings
+        members.openInvite = invite
+        members.deliverInvites([invite])
+        try await settings.settled("the invite's row to show") {
+            try inviteRow(settings) != nil
+        }
+        try settings.click(#require(try inviteRow(settings)))
+        try await settings.settled("the invite's sheet to open") {
+            try settings.window.attachedSheet.map {
+                try settings.nodes(in: $0)
+                    .contains { $0.controlName == "Cancel invite" }
+            } ?? false
+        }
+        return try #require(settings.window.attachedSheet)
+    }
+
+    private static func inviteRow(_ settings: SettingsInteractionWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        try settings.screen.element(startingWith: invite.label, as: .button)
+    }
+
     /// Ben's page, which an admin opens from the people.
     static func openBen(
         withMainWindow: Bool = false,

@@ -32,6 +32,10 @@ struct MacAvatarButton: View {
     /// button ends it as the sheet is dismissed.
     @State
     private var pairing = AddDevicePairing()
+    /// The code of the Invite someone sheet, which the button ends the same
+    /// way.
+    @State
+    private var inviteCode = ShownInviteCode()
 
     var body: some View {
         Group {
@@ -49,13 +53,25 @@ struct MacAvatarButton: View {
                 }
                 .help("Your menu")
                 .accessibilityLabel("Your menu")
-                .sheet(item: $sheet, onDismiss: { pairing.close() }) { shown in
+                .sheet(item: $sheet, onDismiss: sheetDismissed) { shown in
                     sheetContent(shown)
                 }
             }
         }
-        .onDisappear { pairing.close() }
+        .onDisappear {
+            pairing.close()
+            inviteCode.close()
+        }
         .countsLayout(countsBody)
+    }
+
+    /// End the work of the sheet that was dismissed. SwiftUI may call this as
+    /// the invite form makes way for the new invite's code, which leaves the
+    /// code open.
+    private func sheetDismissed() {
+        pairing.close()
+        if case .inviteCode = sheet { return }
+        inviteCode.close()
     }
 
     /// The person's picture, or a plain tile while they have no profile.
@@ -86,6 +102,7 @@ struct MacAvatarButton: View {
         case .inviteCode(let inviteId):
             MacSettingsInviteCode(
                 inviteId: inviteId,
+                shownCode: inviteCode,
                 isPresented: { sheet?.id == shown.id },
                 onDismiss: { sheet = nil }
             )

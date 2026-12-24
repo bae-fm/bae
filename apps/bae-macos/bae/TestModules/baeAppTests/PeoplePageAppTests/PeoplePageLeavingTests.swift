@@ -19,20 +19,6 @@ import Testing
 @MainActor
 @Suite("Writes left on the People and devices page", .serialized)
 struct PeoplePageLeavingTests {
-    private static let address = "sam@example.com"
-
-    private static var invite: BridgeInvite {
-        BridgeInvite(
-            id: "invite-1",
-            member: "member-3",
-            label: address,
-            labelInitials: "S",
-            access: .providerAccount(email: address),
-            shown: .code(code: "INVI-TE0001", progress: .waiting),
-            held: nil
-        )
-    }
-
     /// The Library pane's read of the rating systems ends as the pane does.
     private static let libraryReadEnds = [
         RecordedCall("RatingSystemsSubscription.cancel"),
@@ -49,17 +35,15 @@ struct PeoplePageLeavingTests {
         try await PeoplePageWindow.open { settings in
             let members = settings.app.handle.fakeSettings
             members.cancelInviteError.change { $0 = Self.refusal }
-            members.openInvite = Self.invite
-            members.deliverInvites([Self.invite])
-            try await settings.settled("the invite's row to show") {
-                try Self.inviteRow(settings) != nil
-            }
             try await settings.withKeyFocus {
                 let (sheet, confirm) = try await Self.askToCancel(settings)
                 settings.app.line.hold(call: "cancelInvite")
                 try await settings.interact(
                     .leaving(.closeInviteCodeWhileCancelling),
-                    calls: [RecordedCall("cancelInvite", "invite-1")]
+                    calls: [
+                        RecordedCall("cancelInvite", "invite-1"),
+                        RecordedCall("BridgeInviteScreenHold.release"),
+                    ]
                 ) {
                     HostedInput.press(confirm)
                     try await settings.settled("the cancel to be asked for") {
@@ -216,14 +200,7 @@ extension PeoplePageLeavingTests {
     private static func askToCancel(_ settings: SettingsInteractionWindow)
         async throws -> (NSWindow, NSButton)
     {
-        try settings.click(#require(try inviteRow(settings)))
-        try await settings.settled("the invite's sheet to open") {
-            try settings.window.attachedSheet.map {
-                try settings.nodes(in: $0)
-                    .contains { $0.controlName == "Cancel invite" }
-            } ?? false
-        }
-        let sheet = try #require(settings.window.attachedSheet)
+        let sheet = try await PeoplePageWindow.openInviteCode(settings)
         try settings.click(
             settings.control(
                 "Cancel invite",
@@ -241,12 +218,6 @@ extension PeoplePageLeavingTests {
             of: question
         )
         return (sheet, confirm)
-    }
-
-    private static func inviteRow(_ settings: SettingsInteractionWindow) throws
-        -> AccessibilityTree.Node?
-    {
-        try settings.screen.element(startingWith: address, as: .button)
     }
 
     /// Shows the Subsonic pane from the library's window, as the person does

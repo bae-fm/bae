@@ -170,7 +170,9 @@ struct PeoplePageInteractionTests {
             }
         }
     }
+}
 
+extension PeoplePageInteractionTests {
     private static let scanInstruction =
         "Scan or enter the code on the new device."
 
@@ -276,6 +278,88 @@ struct PeoplePageInteractionTests {
                     }
                 } check: {
                     #expect(settings.window.attachedSheet == nil)
+                }
+            }
+        }
+    }
+
+    private static let inviteSyncEnd = RecordedCall(
+        "BridgeInviteScreenHold.release"
+    )
+
+    /// Whether the fake's read of the open invite's code is open. The read
+    /// of the request that waits for a decision has the same name.
+    private static func readsTheInvite(
+        _ settings: SettingsInteractionWindow
+    ) -> Bool {
+        let read = RecordedCall(
+            "OpenInviteSubscription",
+            PeoplePageWindow.invite.id
+        )
+        return settings.app.line.openReads.contains { $0.subscription == read }
+    }
+
+    @Test("Done on an invite's code ends its read and its sync")
+    func doneOnAnInviteEndsItsSync() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await PeoplePageWindow.openInviteCode(settings)
+                try await settings.settled()
+                #expect(Self.readsTheInvite(settings))
+                #expect(
+                    settings.screen.calls("holdInviteScreenSync").count == 1
+                )
+                let done = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .peoplePage(.closeInviteCode),
+                    calls: [Self.inviteSyncEnd]
+                ) {
+                    try settings.window.closeSheet {
+                        try settings.click(done, in: sheet)
+                    }
+                    _ = try settings.control(
+                        "Cancel invite",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    #expect(!Self.readsTheInvite(settings))
+                }
+            }
+        }
+    }
+
+    @Test("Escape on an invite's code ends its read and its sync")
+    func escapeOnAnInviteEndsItsSync() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await PeoplePageWindow.openInviteCode(settings)
+                try await settings.interact(
+                    .peoplePage(.escapeInviteCode),
+                    calls: [Self.inviteSyncEnd]
+                ) {
+                    try settings.window.closeSheet {
+                        try HostedInput.dispatch(.escape, in: sheet)
+                    }
+                    _ = try settings.control(
+                        "Cancel invite",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    #expect(!Self.readsTheInvite(settings))
                 }
             }
         }

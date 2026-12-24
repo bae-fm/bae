@@ -101,6 +101,10 @@ public final class MembershipStore {
     /// Asks this device to sync every few seconds, returning what ends the
     /// request.
     private let holdFrequentSync: @MainActor () -> () -> Void
+    /// Ends that request for the invite that `showInvite` reads, until
+    /// `hideInvite`.
+    @ObservationIgnored
+    private var releaseInviteSync: (() -> Void)?
     @ObservationIgnored
     private var membersSubscriptions: [AnyObject]?
     /// What a screen showing the people reads, while one does.
@@ -307,18 +311,6 @@ public final class MembershipStore {
         await endAddDevice(pairing, with: end, reportingTo: bugReporter)
     }
 
-    /// Have this device sync every few seconds until the calling task is
-    /// cancelled: an invite's sheet runs it while it shows, so it hears of the
-    /// invite's person soon after their request is sent.
-    public func holdInviteScreenSync() async {
-        let release = holdFrequentSync()
-        defer { release() }
-        // Held until the task is cancelled, which ends the stream's wait.
-        let (cancelled, holding) = AsyncStream.makeStream(of: Never.self)
-        for await _ in cancelled {}
-        holding.finish()
-    }
-
     /// Start `read` of `key` through `subscribe`. A read that fails, or could
     /// not start, keeps its failure.
     private func show<Key, Value>(
@@ -500,14 +492,23 @@ extension MembershipStore {
         adminChangesRead(place).hide()
     }
 
-    /// Read the open invite with the id `inviteId` while its sheet shows.
+    /// Read the open invite with the id `inviteId` while its sheet shows,
+    /// and have this device sync every few seconds meanwhile, so it hears of
+    /// the invite's person soon after their request is sent.
     public func showInvite(_ inviteId: String) {
+        // What an ended read returned was for the sheet that closed.
+        if invite.key == nil { invite.hide() }
+        if releaseInviteSync == nil { releaseInviteSync = holdFrequentSync() }
         show(invite, inviteId, subscribeInvite)
     }
 
-    /// End what `showInvite` reads, once the invite's sheet closes.
+    /// End what `showInvite` reads and asks for, once the invite's sheet
+    /// closes. What the read returned stays until the next `showInvite`, so
+    /// the sheet keeps its words as it slides away.
     public func hideInvite() {
-        invite.hide()
+        releaseInviteSync?()
+        releaseInviteSync = nil
+        invite.close()
     }
 
     #if DEBUG
