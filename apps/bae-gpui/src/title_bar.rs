@@ -171,6 +171,6 @@ impl<I: ImageCore> GpuiTitleBar<I> {
             search_place: self.search_place.clone(),
         };
         let theme = self.theme.read(cx).theme();
-        buttons.title_bar(frame, inactive, toolbar, theme, self.strings.read(cx), cx)
+        buttons.title_bar(frame, inactive, toolbar, theme, self.strings.read(cx), window, cx)
     }
 }

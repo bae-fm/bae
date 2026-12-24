@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::Control,
     focus::{CloseWindow, ToggleWindowMaximized},
-    ButtonAction,
+    ButtonAction, GpuiDivider,
 };
 use gpui::{
     deferred, div, prelude::FluentBuilder, px, AnyElement, AnyView, App, CursorStyle, Decorations,
@@ -123,6 +123,7 @@ impl GpuiWindow {
         toolbar: WindowToolbar,
         theme: GpuiTheme,
         strings: &Strings,
+        window: &Window,
         cx: &App,
     ) -> Div {
         let buttons = self.buttons(frame, inactive, theme, strings, cx);
@@ -159,8 +160,7 @@ impl GpuiWindow {
                     .left_0()
                     .right_0()
                     .bottom_0()
-                    .h(ThemeSpace::HAIRLINE)
-                    .bg(theme.color(GpuiThemeColor::HAIRLINE)),
+                    .child(GpuiDivider::horizontal().element(theme, window)),
             )
     }
 

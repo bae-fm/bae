@@ -459,7 +459,8 @@ impl Render for CaptionFixture {
                 search_place: Rc::default(),
             };
             let strings = &self.strings;
-            let bar = self.frame.title_bar(window_frame, false, toolbar, theme, strings, cx);
+            let bar =
+                self.frame.title_bar(window_frame, false, toolbar, theme, strings, window, cx);
             div().size_full().flex().flex_col().child(bar).child(content)
         } else {
             self.frame.frame(window_frame, content, theme, &self.strings, cx)
