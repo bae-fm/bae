@@ -75,6 +75,9 @@ enum PeopleInteraction {
     case keepDevice
     /// A tap on Done on Add a device closes it.
     case closeAddDevice
+    /// A tap on Details on Add a device, after its status could not be read,
+    /// shows the cause.
+    case showAddDeviceFailureDetails
     /// A tap on Invite opens the invite form.
     case openInviteForm
     /// A tap on Cancel closes the invite form.

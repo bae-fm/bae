@@ -81,15 +81,29 @@ final class DeviceFlowTests: PeopleScreenTestCase {
         try await screen.gone(.button("Add"))
         try await screen.untilSettled()
 
-        try await screen.settledTap(.button("Details"))
-        _ = try await screen.element(.button("OK"))
-        try await screen.settledTap(.button("OK"))
-
         people.settings.deliverAddDeviceStatus(request())
         _ = try await screen.element(.button("Add"))
         try await screen.gone(.button("Done"))
         try await screen.untilSettled()
         XCTAssertFalse(people.calls.contains(RecordedCall("endAddDevice", "1")))
+    }
+
+    func testDetailsOnAFailedPairingReadShowsWhy() async throws {
+        let people = try await openDevices()
+        let screen = people.screen
+        try await screen.settledTap(.button("Add device"))
+        people.settings.failAddDeviceStatus(
+            BridgeError.Diagnostic(category: .database, detail: "The status could not be read")
+        )
+        _ = try await screen.element(.button("Details"))
+        try await screen.untilSettled()
+
+        try await screen.checkWork(
+            .people(.showAddDeviceFailureDetails),
+            activating: .button("Details")
+        )
+
+        _ = try await screen.element(.any(containing: "The status could not be read"))
     }
 
     func testAddOnANewDevicesRequestApprovesIt() async throws {

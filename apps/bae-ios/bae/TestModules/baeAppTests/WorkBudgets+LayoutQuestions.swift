@@ -335,6 +335,9 @@ extension WorkBudgets {
         .people(.keepPerson): 0,
         .people(.keepDevice): 14,
         .people(.closeAddDevice): 116,
+        // Each of 10 repeats of the case asks this total in one run-loop turn,
+        // so the total does not move with work that lands in another turn.
+        .people(.showAddDeviceFailureDetails): 20,
         .people(.openInviteForm): 657,
         .people(.cancelInviteForm): 417,
         .people(.setInviteRole): 35,
