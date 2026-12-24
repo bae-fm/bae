@@ -17,35 +17,32 @@ mirror_struct! {
     fields: { artist: (BridgePersonAssignment), join },
 }
 
-#[cfg(desktop)]
-impl BridgeCreditPlace {
-    fn into_core(self) -> bae_import::CreditPlace {
-        bae_import::CreditPlace { at: self.at, artist: self.artist.into_core() }
-    }
+mirror_struct! {
+    #[cfg(desktop)]
+    BridgeCreditPlace = bae_import::CreditPlace,
+    into_core: fn,
+    fields: { at, artist: (BridgePersonAssignment) },
 }
 
-#[cfg(desktop)]
-impl BridgeCreditsEdit {
-    pub fn into_core(self) -> bae_import::CreditsEdit {
-        use bae_import::CreditsEdit;
-        match self {
-            Self::Add { credit } => CreditsEdit::Add(credit.into_core()),
-            Self::Replace { credit, artist } => {
-                CreditsEdit::Replace { credit: credit.into_core(), artist: artist.into_core() }
-            }
-            Self::Remove { credit } => CreditsEdit::Remove(credit.into_core()),
-        }
-    }
+mirror_enum! {
+    #[cfg(desktop)]
+    BridgeCreditsEdit = bae_import::CreditsEdit,
+    into_core: pub fn,
+    variants: {
+        Add(credit: (BridgeCredited)),
+        Replace { credit: (BridgeCreditPlace), artist: (BridgeExistingPerson) },
+        Remove(credit: (BridgeCreditPlace)),
+    },
 }
 
-#[cfg(desktop)]
-impl BridgeTrackChange {
-    pub fn into_core(self) -> bae_import::TrackChange {
-        match self {
-            Self::Title { title } => bae_import::TrackChange::Title(title),
-            Self::Artists { edit } => bae_import::TrackChange::Artists(edit.into_core()),
-        }
-    }
+mirror_enum! {
+    #[cfg(desktop)]
+    BridgeTrackChange = bae_import::TrackChange,
+    into_core: pub fn,
+    variants: {
+        Title(title),
+        Artists(edit: (BridgeCreditsEdit)),
+    },
 }
 
 mirror_enum! {
