@@ -245,7 +245,7 @@ impl QueueWindow {
                             images,
                             now,
                             report,
-                            Rc::new(move |_, _, _| going.set(going.get() + 1)),
+                            Rc::new(move |_, _| going.set(going.get() + 1)),
                             cx,
                         )
                     });

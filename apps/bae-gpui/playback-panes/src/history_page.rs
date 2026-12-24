@@ -25,7 +25,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem,
     LibraryReadFailure, MenuEntry, VisiblePositions, WindowAction,
 };
-use bae_gpui_components::{GpuiContentUnavailable, GpuiInlineMenu};
+use bae_gpui_components::GpuiInlineMenu;
 use bae_gpui_library_kit::{clear_picks_while_shown, ListedTrackActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
@@ -38,13 +38,13 @@ use gpui::{
 use crate::{
     history_row_view::{inset, HistoryRowHandles, HistoryRowView},
     queue_table::PITCH,
-    GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
+    GpuiHistoryEmpty, GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
 
 /// Takes the failure of a first read, which the page shows itself.
-type LogFailure = Rc<dyn Fn(&'static str, &BridgeError)>;
+pub(crate) type LogFailure = Rc<dyn Fn(&'static str, &BridgeError)>;
 /// Takes a later failure, to show the person.
-type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
+pub(crate) type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 
 /// The plays, under their days' headings. Each item of the list is one play with
 /// the heading of the next play's day under it where that play starts one, after
@@ -363,9 +363,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let strings = self.actions.strings().read(cx);
         let title = SharedString::from(HistoryWords::empty_title(&count.extra.shown, strings));
         let menu = self.choice(&count.extra, true, theme, cx);
-        GpuiContentUnavailable { title, description: None, actions: vec![menu.into_any_element()] }
-            .element(theme, cx)
-            .into_any_element()
+        GpuiHistoryEmpty { title, menu }.element(theme, cx)
     }
 
     /// The notice of a read that failed before it showed its plays.

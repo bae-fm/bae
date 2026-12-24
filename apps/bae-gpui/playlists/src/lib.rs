@@ -15,7 +15,9 @@ pub use playlist_header::GpuiPlaylistHeader;
 pub use playlist_page::GpuiPlaylistPage;
 pub use playlist_sheets::GpuiPlaylistSheets;
 pub use playlists_list::GpuiPlaylistsList;
-pub use playlists_pane_lead::GpuiPlaylistsPaneLeadContainer;
+pub use playlists_pane_lead::{
+    GpuiPlaylistsPaneLead, GpuiPlaylistsPaneLeadContainer, PlaylistsPaneShown,
+};
 
 use std::rc::Rc;
 

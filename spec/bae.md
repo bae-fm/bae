@@ -1123,8 +1123,9 @@ Add device and Invite someone each open a sheet, titled *Add a device* or
 up a cloud home first. Your library and music stay on this Mac until you do."
 (an invite says "To invite someone, …"), with
 *Cancel* and *Set up a cloud home…*. On Windows and Linux, these sheets say
-*this computer* in place of *this Mac*. On a Mac, Playlists and History open
-in the pane that switches between *Queue*, *Playlists* and *History*.
+*this computer* in place of *this Mac*. On macOS, Windows and Linux, Playlists
+and History open in the pane that switches between *Queue*, *Playlists* and
+*History*.
 On Android and iOS each opens its own screen with a back control.
 
 A release has tracks, a cover, and the files its tracks play from. Its pressing
@@ -5529,9 +5530,9 @@ bae records plays and syncs them by their audience. Plays show in *History* and
 nowhere else: no page in Settings lists them. *History*, from the person's
 menu, lists the plays this device holds together, newest first, each with when
 it was played and whose it is, under the day they were played, and shows
-everyone's plays or one person's. On a Mac, History is a tab in the pane
-that also holds Queue and Playlists; on Android and iOS it is a screen of its
-own, with Back. Every app shows the selected filter,
+everyone's plays or one person's. On macOS, Windows and Linux, History is a
+tab in the pane that also shows Queue and Playlists; on Android and iOS it is a
+screen of its own, with Back. Every app shows the selected filter,
 *Everyone* or the person's name. On iOS, a long filter name ends in an ellipsis
 when it would take space from the back button. The menu lists *Everyone* first,
 then this device's person and the other people by name. Each play shows its time,
@@ -7469,6 +7470,15 @@ device remembers (§7.8).
 ### 7.1 The queue
 
 The queue has two parts: *Up next*, then what's *playing from*.
+
+On macOS, Windows and Linux the side pane beside the library shows the queue,
+the playlists or History (§5.3), with the tabs *Queue*, *Playlists* and
+*History* and *Close*. Each tab comes back as the person left it, with its open
+playlist or whose plays History shows, also after the pane was closed. The
+Queue tab starts with the now-playing card, which shows the playing track, its
+position and *Play* or *Pause*. A click elsewhere on the card opens the playing
+album at the track and leaves the pane open. For a track the library no longer
+has, a click on the card does nothing.
 
 Ana plays her CD rip from its third track. The release becomes what she is
 playing from, with the cursor on track 3. She then adds two tracks of Ben's

@@ -8,12 +8,12 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSize, ThemeSpace},
-    BridgeListedTrack, BridgePlaybackValueState,
+    BridgePlaybackValueState,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, NowPlaying, PlaybackStore,
 };
-use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
+use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_library_kit::ListedTrackActions;
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
@@ -29,9 +29,6 @@ use crate::{
 
 /// The width of the card's outline.
 const BORDER: Pixels = px(1.);
-
-/// Goes to where the playing track is.
-pub type GoToNowPlaying = Rc<dyn Fn(&BridgeListedTrack, &mut Window, &mut App)>;
 
 /// How tall the words of the playing track are with the strip under them; `None` while nothing
 /// plays, which shows no card.
@@ -80,7 +77,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         images: ImageStore<I>,
         now: LineNow,
         report_bug: Rc<dyn Fn(&str)>,
-        go_to_now_playing: GoToNowPlaying,
+        go_to_now_playing: WindowAction,
         cx: &mut Context<Self>,
     ) -> Self {
         let (strings, theme) = (actions.strings().clone(), actions.theme().clone());

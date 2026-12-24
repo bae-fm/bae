@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
-    AnchorBounds,
+    AnchorBounds, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, ArtworkShadow};
 use bae_gpui_library_kit::{ListedTrackActions, ListedTrackRow};
@@ -25,8 +25,6 @@ use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Context, Div, Entity, FocusHandle, IntoElement,
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
-
-use crate::GoToNowPlaying;
 
 /// The people of the track the card shows, when it names any.
 pub(crate) fn artist_line(display: &BridgeNowPlayingDisplay, strings: &Strings) -> Option<String> {
@@ -44,7 +42,7 @@ pub(crate) struct QueueCardTrack<
 > {
     actions: ListedTrackActions<H, C, E>,
     images: ImageStore<I>,
-    go_to_now_playing: GoToNowPlaying,
+    go_to_now_playing: WindowAction,
     /// The playing track; `None` while nothing plays.
     display: Option<BridgeNowPlayingDisplay>,
     focus: FocusHandle,
@@ -58,7 +56,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         store: &Entity<PlaybackStore>,
         actions: ListedTrackActions<H, C, E>,
         images: ImageStore<I>,
-        go_to_now_playing: GoToNowPlaying,
+        go_to_now_playing: WindowAction,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();
@@ -104,15 +102,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.anchor.clone(),
         );
         let go = self.go_to_now_playing.clone();
-        let button = control.pressed_button(
-            view,
-            false,
-            move |window, cx| {
-                let track = listed.as_ref().expect("only a button that is on is pressed");
-                go(track, window, cx);
-            },
-            cx,
-        );
+        let button = control.pressed_button(view, false, move |window, cx| go(window, cx), cx);
         div().absolute().inset_0().child(button)
     }
 

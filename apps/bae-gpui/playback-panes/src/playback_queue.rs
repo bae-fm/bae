@@ -8,7 +8,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, LibraryReadFailure};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, LibraryReadFailure, WindowAction,
+};
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_library_kit::{Dropped, ListedTrackActions, QueueActions};
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
@@ -17,7 +19,7 @@ use gpui::{
     Render, Styled, Window,
 };
 
-use crate::{queue_now_playing_card::GoToNowPlaying, GpuiQueueNowPlayingCard, GpuiQueueTable};
+use crate::{GpuiQueueNowPlayingCard, GpuiQueueTable};
 
 /// What the pane shows under the card.
 #[derive(PartialEq)]
@@ -70,7 +72,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         images: ImageStore<I>,
         now: LineNow,
         report_bug: Rc<dyn Fn(&str)>,
-        go_to_now_playing: GoToNowPlaying,
+        go_to_now_playing: WindowAction,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();

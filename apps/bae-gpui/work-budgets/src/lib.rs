@@ -335,6 +335,34 @@ pub fn history_double_click() -> WorkBudget {
         .allow_draws(4, "GPUI draws each of the two presses and releases")
 }
 
+/// A press on a tab of the side pane, whose content replaces the last tab's once core has given
+/// its `answers`.
+#[cfg(debug_assertions)]
+pub fn side_pane_tab(interaction: &'static str, answers: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
+}
+
+/// A press on the side pane's Close, which takes the pane off the window.
+#[cfg(debug_assertions)]
+pub fn side_pane_close() -> WorkBudget {
+    WorkBudget::discrete("side_pane_close")
+        .allow_draws(3, "GPUI draws the press, the release and the window without the pane")
+}
+
+/// A press on the queue's card or its Play and Pause.
+#[cfg(debug_assertions)]
+pub fn side_pane_card_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
+/// A play arriving in core's history while the side pane shows the queue.
+#[cfg(debug_assertions)]
+pub fn side_pane_history_change() -> WorkBudget {
+    WorkBudget::discrete("side_pane_history_change")
+        .allow_draws(0, "The queue shows nothing of history")
+}
+
 /// Local midnight passing under History's page.
 #[cfg(debug_assertions)]
 pub fn history_midnight() -> WorkBudget {

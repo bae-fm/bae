@@ -19,18 +19,18 @@ use gpui::{AnyElement, Context, Entity, FocusHandle, IntoElement, Render, Window
 
 /// The + that makes a playlist over the list, or the button back to the list
 /// while a playlist is open.
-pub(crate) struct GpuiPlaylistsPaneLead {
+pub struct GpuiPlaylistsPaneLead {
     pub shown: PlaylistsPaneShown,
 }
 
 /// What the tab shows under its lead.
-pub(crate) enum PlaylistsPaneShown {
+pub enum PlaylistsPaneShown {
     List { can_create: bool, on_new: WindowAction },
     Playlist { on_back: WindowAction },
 }
 
 impl GpuiPlaylistsPaneLead {
-    pub(crate) fn element(
+    pub fn element(
         self,
         focus: &FocusHandle,
         theme: bae_gpui_bae_kit::theme::GpuiTheme,

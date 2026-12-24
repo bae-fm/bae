@@ -1643,6 +1643,9 @@ task_types = [
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
 "apps/bae-gpui/component-shots/src/gpui_find_online.rs" = ["draw"]
+# The side pane's queue scenes build the parts of an open library that the card and the empty queue
+# read.
+"apps/bae-gpui/component-shots/src/gpui_side_pane.rs" = ["parts", "queue", "empty_queue"]
 # The folder picker's screenshot scenes build a browser over fixed folders, so each
 # scene takes it to the state its board shows.
 "apps/bae-gpui/component-shots/src/gpui_folder_picker.rs" = ["draw", "browser"]
@@ -1880,6 +1883,12 @@ task_types = [
 "apps/bae-gpui/playlists/src/playlists_list.rs" = ["GpuiPlaylistsList::new", "GpuiPlaylistsList::follow_open_playlist"]
 "apps/bae-gpui/playlists/src/playlists_pane_lead.rs" = ["GpuiPlaylistsPaneLeadContainer::new"]
 "apps/bae-gpui/playlists/src/playlists_playlist.rs" = ["GpuiPlaylistsPlaylist::new"]
+# The side pane builds the views of the tab it shows, which go when it shows another.
+"apps/bae-gpui/playback-panes/src/side_pane_container.rs" = [
+    "SidePaneParts::new",
+    "GpuiSidePaneContainer::new",
+    "GpuiSidePaneContainer::show",
+]
 # A Storage sheet's open reads close with the sheet.
 "apps/bae-gpui/album-page/src/album_storage.rs" = [
     "GpuiAlbumStorage::open",

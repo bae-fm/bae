@@ -1,0 +1,260 @@
+//! The side pane's tabs, *Close* and the queue's card, as the Mac's
+//! `SidePaneInteractionTests` states them.
+
+use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState};
+use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_fake_core::fake_current_track;
+use bae_gpui_services::ui_store::SidePaneTab;
+use bae_gpui_work_budgets::{
+    side_pane_card_press, side_pane_close, side_pane_history_change, side_pane_tab,
+};
+use gpui::TestAppContext;
+
+use super::{
+    history_stage::{give_three, play, title, GUEST},
+    queue_window::playing,
+    side_pane_window::{SidePaneWindow, PLAYLIST},
+};
+
+const HISTORY: &str = "History";
+const PLAYLISTS: &str = "Playlists";
+const QUEUE: &str = "Queue";
+const EMPTY_QUEUE: &str = "No tracks in the queue";
+
+/// A window on `tab` whose queue core has said is empty.
+async fn open(tab: SidePaneTab) -> SidePaneWindow {
+    let mut window = SidePaneWindow::open(tab, give_three).await;
+    window.reports(BridgePlaybackValueState::Stopped);
+    window
+}
+
+#[gpui::test]
+async fn open_queue_shows_queue_and_keeps_the_top_album(_cx: &mut TestAppContext) {
+    let mut window = SidePaneWindow::open_with(None, give_three, |_| {}).await;
+    window.reports(BridgePlaybackValueState::Stopped);
+    assert!(window.find(Role::Radio, QUEUE).is_none());
+
+    let ui = window.ui.clone();
+    window.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.toggle_side_pane(cx)));
+    window.settle();
+
+    assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn close_queue_with_queue_button_widens_grid(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+
+    let ui = window.ui.clone();
+    window.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.toggle_side_pane(cx)));
+    window.settle();
+
+    assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    assert!(window.find(Role::Radio, QUEUE).is_none());
+    assert_eq!(window.closed.get(), 0);
+    window.finish();
+}
+
+#[gpui::test]
+async fn close_in_pane_hides_the_pane(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+
+    window.press(Role::Button, "Close", side_pane_close());
+
+    assert_eq!(window.closed.get(), 1);
+    assert!(window.find(Role::Radio, HISTORY).is_none());
+    assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn history_tab_shows_plays(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+
+    window.press(Role::Radio, HISTORY, side_pane_tab("Show History", 3));
+
+    assert!(window.shows(&title(1)), "{:?}", window.words());
+    assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn playlists_tab_shows_playlists(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+
+    window.press(Role::Radio, PLAYLISTS, side_pane_tab("Show Playlists", 3));
+
+    assert!(window.shows("No playlists"), "{:?}", window.words());
+    assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn queue_tab_shows_queue(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::History).await;
+
+    window.press(Role::Radio, QUEUE, side_pane_tab("Show Queue", 0));
+
+    assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    assert!(!window.shows(&title(1)), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn play_in_queue_card_shows_pause(_cx: &mut TestAppContext) {
+    card_playback(false, "resume").await;
+}
+
+#[gpui::test]
+async fn pause_in_queue_card_shows_play(_cx: &mut TestAppContext) {
+    card_playback(true, "pause").await;
+}
+
+/// Press the card's *Play* or *Pause*, then give core's answer.
+async fn card_playback(was_playing: bool, call: &str) {
+    let mut window = open(SidePaneTab::Queue).await;
+    let paused = BridgePlaybackValueState::Paused {
+        track: fake_current_track("playing"),
+        reason: bae_gpui_bae_kit::BridgePlaybackPauseReason::Manual,
+    };
+    let playing = BridgePlaybackValueState::Playing { track: fake_current_track("playing") };
+    let (before, after) = if was_playing { (playing, paused) } else { (paused, playing) };
+    window.reports(before);
+    let (pressed, offered) = if was_playing { ("Pause", "Play") } else { ("Play", "Pause") };
+
+    window.press(Role::Button, pressed, side_pane_card_press("card_playback"));
+    window.reports(after);
+
+    assert_eq!(window.window.calls(call).len(), 1);
+    assert!(window.find(Role::Button, offered).is_some());
+    let ui = window.ui.clone();
+    assert!(window.window.app.cx.read(|cx| ui.read(cx).album_request().is_none()));
+    window.finish();
+}
+
+#[gpui::test]
+async fn queue_card_reveals_the_playing_track(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+    let state = playing("Current song");
+    let BridgePlaybackValueState::Playing { track } = &state else { unreachable!("playing") };
+    let BridgeNowPlayingDisplay::Library { track } = &track.display else {
+        unreachable!("the library holds it")
+    };
+    let album = track.display.album_id.clone();
+    window.reports(state.clone());
+
+    window.press(
+        Role::Button,
+        "Go to now playing",
+        side_pane_card_press("go_to_now_playing_from_queue"),
+    );
+
+    let ui = window.ui.clone();
+    let shown =
+        window.window.app.cx.read(|cx| ui.read(cx).album_request().map(|request| request.album_id));
+    assert_eq!(shown, Some(album));
+    assert!(window.find(Role::Radio, HISTORY).is_some());
+    window.finish();
+}
+
+#[gpui::test]
+async fn each_tab_comes_back_as_it_was_left(_cx: &mut TestAppContext) {
+    let mut window = SidePaneWindow::open_with(
+        Some(SidePaneTab::History),
+        give_three,
+        super::side_pane_window::playlist,
+    )
+    .await;
+    let ui = window.ui.clone();
+    window.window.app.cx.update(|cx| {
+        ui.update(cx, |ui, cx| {
+            ui.show_history(Some(GUEST.into()), cx);
+            ui.open_playlist(PLAYLIST.into(), cx);
+        })
+    });
+    window.settle();
+
+    // The pane closes and opens again, on the tab and the playlist it was left on.
+    for presented in [false, true] {
+        window
+            .window
+            .app
+            .cx
+            .update(|cx| ui.update(cx, |ui, cx| ui.set_side_pane_presented(presented, cx)));
+        window.settle();
+    }
+    assert!(window.find(Role::Button, "Back to Playlists").is_some(), "the playlist is open");
+
+    window.press(Role::Radio, HISTORY, side_pane_tab("Show History again", 3));
+    assert!(window.shows(&title(3)), "the guest's play: {:?}", window.words());
+    assert!(!window.shows(&title(1)), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_change_of_tab_during_a_read_shows_no_row_of_the_earlier_tab(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+    let line = window.window.app.host.line.clone();
+    let held = ["subscribe_list_count", "subscribe_list_view"];
+    for operation in held {
+        line.hold(operation);
+    }
+
+    // The window cannot settle while the reads are held.
+    for tab in [HISTORY, QUEUE] {
+        let at = window.find(Role::Radio, tab).expect("the tabs show");
+        window.window.input.visual.simulate_click(at, gpui::Modifiers::none());
+        window.window.app.cx.run_until_parked();
+    }
+    for operation in held {
+        line.release(operation);
+    }
+    window.settle();
+
+    assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    assert!(!window.shows(&title(1)), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_change_of_history_renders_nothing_under_the_queue(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::History).await;
+    window.press(Role::Radio, QUEUE, side_pane_tab("Show Queue", 0));
+
+    let history = window.history.clone();
+    window.window.app.counted(side_pane_history_change(), |_| {
+        history.give(None, vec![play(4, GUEST, 1, true)], super::history_stage::menu(None));
+    });
+
+    assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    window.finish();
+}
+
+#[gpui::test]
+async fn the_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
+    let mut window = open(SidePaneTab::Queue).await;
+    window.window.input.activate_accessibility();
+    window.settle();
+
+    let read = window.window.input.read_in_order();
+    let names: Vec<_> = read
+        .iter()
+        .filter(|node| {
+            let role = &node["aria"]["role"];
+            role == "RadioButton" || role == "Button"
+        })
+        .map(|node| node["aria"]["label"].as_str().expect("a name").to_owned())
+        .collect();
+    assert_eq!(names, [QUEUE, PLAYLISTS, HISTORY, "Close"]);
+
+    // Tab reaches the shown tab, then *Close*.
+    let mut focused = Vec::new();
+    for _ in 0..2 {
+        window.window.input.shortcut("tab");
+        window.settle();
+        focused.push(window.window.input.focused_aria()["label"].clone());
+    }
+    assert_eq!(focused, [QUEUE, "Close"]);
+    window.finish();
+}

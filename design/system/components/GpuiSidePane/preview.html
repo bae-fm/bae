@@ -19,7 +19,7 @@
     W('Playing', queue({})),
     W('Paused', queue({ playing: false })),
     W('No cover', queue({ noCover: true })),
-    W('No album', queue({ noCover: true, goOff: true })),
+    W('No album', queue({ title: 'Removed from library', artist: null, noCover: true, goOff: true })),
     W('No artist', queue({ artist: null })),
     W('Empty', pane({ empty: true })),
     W('Playlists', pane({ tab: 'Playlists' }, slot('Playlists'))),

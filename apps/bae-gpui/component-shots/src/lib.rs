@@ -246,6 +246,10 @@ mod gpui_sheet;
 #[cfg(target_os = "linux")]
 mod gpui_sheet_footer;
 #[cfg(target_os = "linux")]
+mod gpui_side_pane;
+#[cfg(target_os = "linux")]
+mod gpui_side_pane_header;
+#[cfg(target_os = "linux")]
 mod gpui_side_pause;
 #[cfg(target_os = "linux")]
 mod gpui_site_links;
@@ -505,6 +509,8 @@ mod scenes {
             &super::gpui_queue_insert_line::SCENES,
             &super::gpui_queue_placeholder_row::SCENES,
             &super::gpui_queue_section::SCENES,
+            &super::gpui_side_pane::SCENES,
+            &super::gpui_side_pane_header::SCENES,
             &super::gpui_record_links::SCENES,
             &super::gpui_restore_code::SCENES,
             &super::gpui_row::SCENES,
@@ -661,6 +667,9 @@ mod scenes {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")
             || scene.name.starts_with("gpui.component.picture-viewer.")
+            || (scene.name.starts_with("gpui.component.side-pane.")
+                && !scene.name.contains(".history")
+                && !scene.name.contains(".playlist"))
         {
             super::gpui_picture_sections::settle
         } else if scene.name.starts_with("gpui.component.invalid-candidate-card.") {
