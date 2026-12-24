@@ -144,7 +144,6 @@ impl Stage {
         library(&mut fake);
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
-        let host = window.app.host.clone();
         let view = window.window;
         let fixture = Rc::new(RefCell::new(None));
         let made = fixture.clone();

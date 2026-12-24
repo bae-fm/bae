@@ -53,8 +53,6 @@ pub struct Browse {
     pub alert: Entity<AppErrorAlert>,
     pub session: Option<Entity<LibraryBrowseSession>>,
     pub handle: Arc<FakeAppHandle>,
-    /// The device the library is open on.
-    pub host: Arc<FakeBridgeHost>,
     pub library: Rc<Library<FakeAppHandle>>,
     pub settling: Settling,
     pub count: UnansweredCount,
@@ -123,7 +121,6 @@ impl Browse {
             alert,
             session,
             handle,
-            host,
             library,
             settling,
             count,

@@ -30,7 +30,6 @@ async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
     fake.queue_add = Some(Ok(taken));
     let preset = fake.seed.as_ref().expect("a seeded library").saving.last_save_preset.clone();
     let handle = app.host.prepared(Arc::new(fake)).open(false).expect("the library opens");
-    let host = app.host.clone();
     let counts = Rc::<RefCell<Vec<u32>>>::default();
     let added = counts.clone();
     let made = Rc::new(RefCell::new(None));

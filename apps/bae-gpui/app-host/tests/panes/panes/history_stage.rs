@@ -159,7 +159,6 @@ impl Stage {
         give(&history);
         let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
-        let host = window.app.host.clone();
         let now = Rc::new(Cell::new(NOON));
         let logged = Rc::<RefCell<Vec<String>>>::default();
         let view = window.window;

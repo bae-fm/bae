@@ -212,7 +212,6 @@ impl BarWindow {
         library(&mut fake);
         let preset = fake.seed.as_ref().expect("a seeded library").saving.last_save_preset.clone();
         let handle = app.host.prepared(Arc::new(fake)).open(false).expect("the library opens");
-        let host = app.host.clone();
         let bugs = Arc::new(RecordingBugReporter::default());
         let made = Rc::new(std::cell::RefCell::new(None));
         let parts = made.clone();

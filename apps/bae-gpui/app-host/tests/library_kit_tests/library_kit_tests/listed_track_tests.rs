@@ -197,7 +197,6 @@ impl Stage {
         let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let drawn = Rc::new(RefCell::new(vec![rating; ROWS.len()]));
         let added = Rc::<RefCell<Vec<u32>>>::default();
-        let host = window.app.host.clone();
         let view = window.window;
         let (ui, alert, session, new_queue) = window
             .app

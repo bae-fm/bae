@@ -801,7 +801,7 @@ async fn peak_sources_open_saving(
     source_dir: &Path,
     preset: SavePreset,
 ) -> usize {
-    let preset = add_preset(&f, preset).await;
+    let preset = add_preset(f, preset).await;
     let target = f.temp.path().join(format!("export-{}", preset.name));
     f.temp.create_folder(&target);
 

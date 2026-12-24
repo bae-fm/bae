@@ -217,12 +217,8 @@ impl PersonStage {
         let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
         let strings = cx.new(|_| english());
         let words = strings.clone();
-        let (app, host, alert, unanswered) = (
-            browse.handle.clone(),
-            browse.host.clone(),
-            browse.alert.clone(),
-            browse.count.clone(),
-        );
+        let (app, alert, unanswered) =
+            (browse.handle.clone(), browse.alert.clone(), browse.count.clone());
         let handle = cx.add_window(move |window, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
             let strings = words;
