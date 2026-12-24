@@ -13,7 +13,13 @@ use std::{collections::HashMap, ops::Range};
 
 use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
-use bae_gpui_bae_kit_views::{resize_run, view_work_counter::ViewWorkCounter, VisiblePositions};
+use bae_gpui_bae_kit_views::{
+    focus::{FocusNext, FocusPrevious},
+    resize_run,
+    ring::{focus_color, Ringed},
+    view_work_counter::ViewWorkCounter,
+    VisiblePositions,
+};
 use bae_gpui_form_fields::edit_actions;
 use bae_gpui_services::{
     import_list_slot::{
@@ -146,11 +152,32 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             scrolled: false,
             keeping: None,
             stepping: None,
-            focus: cx.focus_handle(),
+            focus: cx.focus_handle().tab_stop(true),
         };
+        cx.on_focus(&table.focus, window, Self::focus_picked).detach();
         // Rows that came or went above the top one while no table showed moved it.
         table.open_at(&place, cx);
         table
+    }
+
+    /// Hand the keyboard from the list to the row of the release the person picked, when the
+    /// row is drawn.
+    fn focus_picked(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let picked = self.slot.read(cx).picked_release(cx);
+        let row = picked
+            .and_then(|key| self.row_focus.get(key))
+            .filter(|row| self.focus.contains(row, window))
+            .cloned();
+        if let Some(row) = row {
+            window.focus(&row, cx);
+        }
+    }
+
+    /// Tab and Shift-Tab leave a release's row as they leave the list, which is one stop.
+    fn leave_row(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.row_focus.values().any(|row| row.is_focused(window)) {
+            window.focus(&self.focus, cx);
+        }
     }
 
     /// Show the candidates at `selected` as the selected ones.
@@ -548,7 +575,8 @@ impl<H: ImageCore> ImportCandidateTable<H> {
 impl<H: ImageCore> Render for ImportCandidateTable<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let surface = self.environment.theme.read(cx).theme().surfaces().surface;
+        let theme = self.environment.theme.read(cx).theme();
+        let surface = theme.surfaces().surface;
         let table = cx.entity();
         let reported = table.clone();
         let positions = VisiblePositions::new(self.list.item_count(), move |visible, cx| {
@@ -593,11 +621,17 @@ impl<H: ImageCore> Render for ImportCandidateTable<H> {
         .top_0()
         .left_0()
         .size_full();
-        div()
+        let list = div()
             .id("import-list")
             .role(Role::List)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
+            .capture_action(cx.listener(|table, _: &FocusNext, window, cx| {
+                table.leave_row(window, cx);
+            }))
+            .capture_action(cx.listener(|table, _: &FocusPrevious, window, cx| {
+                table.leave_row(window, cx);
+            }))
             .on_action(cx.listener(|_, _: &edit_actions::SelectAll, _, cx| {
                 cx.emit(ImportListGesture::SelectAll);
             }))
@@ -608,6 +642,7 @@ impl<H: ImageCore> Render for ImportCandidateTable<H> {
             .bg(surface)
             // Tab reaches the pinned header before the rows under it.
             .child(div().size_full().tab_group().tab_index(1).child(rows.size_full()))
-            .child(pinned)
+            .child(pinned);
+        Ringed::inside_while_focused(list, &self.focus, focus_color(theme))
     }
 }

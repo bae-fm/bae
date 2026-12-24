@@ -18,6 +18,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol},
+    ring::{focus_color, Ringed},
     shot_elements::labelled_image,
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
@@ -353,12 +354,13 @@ impl<H: ImageCore> Render for GpuiImportRow<H> {
             .role(Role::ListItem)
             .aria_label(self.spoken_name(strings))
             .aria_selected(self.selected);
-        ContextMenu {
+        let row = ContextMenu {
             stack: self.environment.menus.clone(),
             focus: self.focus.clone(),
             anchor: self.anchor.clone(),
             entries: self.menu_entries(),
         }
-        .attach(row)
+        .attach(row);
+        Ringed::inside_while_focused(row, &self.focus, focus_color(theme))
     }
 }

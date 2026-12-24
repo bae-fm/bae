@@ -19,13 +19,16 @@ pub fn focus_color(theme: GpuiTheme) -> Rgba {
 pub(crate) enum Ring {
     /// While the view's handle has keyboard focus.
     KeyboardFocus(FocusHandle, Rgba),
+    /// While the view's handle has keyboard focus, inside the view's outline.
+    KeyboardFocusInside(FocusHandle, Rgba),
     /// For as long as the view's owner passes a color.
     Shown(Rgba),
 }
 
 /// A view with a ring around it. The ring is an outline that follows the view's
-/// own, 3 points outside it, so it leaves the view's fill as it is. It takes no
-/// layout space and no pointer input.
+/// own, 3 points outside it, so it leaves the view's fill as it is, or just inside
+/// it for a view that a scrolling list clips. It takes no layout space and no
+/// pointer input.
 pub struct Ringed<E> {
     view: E,
     ring: Option<Ring>,
@@ -35,6 +38,11 @@ impl<E> Ringed<E> {
     /// Rings `view` in `color`, when there is one.
     pub fn new(view: E, color: Option<Rgba>) -> Self {
         Self::with(view, color.map(Ring::Shown))
+    }
+
+    /// Rings `view` inside its outline in `color` while `focus` has keyboard focus.
+    pub fn inside_while_focused(view: E, focus: &FocusHandle, color: Rgba) -> Self {
+        Self::with(view, Some(Ring::KeyboardFocusInside(focus.clone(), color)))
     }
 
     pub(crate) fn with(view: E, ring: Option<Ring>) -> Self {
@@ -102,27 +110,32 @@ where
         cx: &mut App,
     ) {
         self.view.paint(id, inspector, bounds, layout, prepaint, window, cx);
-        let color = match &self.ring {
-            Some(Ring::Shown(color)) => *color,
-            Some(Ring::KeyboardFocus(focus, color))
-                if focus.is_focused(window) && window.last_input_was_keyboard() =>
-            {
-                *color
-            }
+        let keyboard_on =
+            |focus: &FocusHandle| focus.is_focused(window) && window.last_input_was_keyboard();
+        let (color, reach) = match &self.ring {
+            Some(Ring::Shown(color)) => (*color, WIDTH),
+            Some(Ring::KeyboardFocus(focus, color)) if keyboard_on(focus) => (*color, WIDTH),
+            Some(Ring::KeyboardFocusInside(focus, color)) if keyboard_on(focus) => (*color, px(0.)),
             _ => return,
         };
         let style = self.view.interactivity().compute_style(id, prepaint.as_ref(), window, cx);
-        paint_ring(&style, bounds, color, window);
+        paint_ring(&style, bounds, reach, color, window);
     }
 }
 
-/// Paints the outline around a view that drew `style` in `bounds`.
-fn paint_ring(style: &Style, bounds: Bounds<Pixels>, color: Rgba, window: &mut Window) {
-    let bounds = bounds.dilate(WIDTH);
+/// Paints the outline of a view that drew `style` in `bounds`, `reach` past its own.
+fn paint_ring(
+    style: &Style,
+    bounds: Bounds<Pixels>,
+    reach: Pixels,
+    color: Rgba,
+    window: &mut Window,
+) {
+    let bounds = bounds.dilate(reach);
     let radii = style
         .corner_radii
         .to_pixels(window.rem_size())
-        .map(|radius| *radius + WIDTH)
+        .map(|radius| *radius + reach)
         .clamp_radii_for_quad_size(bounds.size);
     window.paint_quad(quad(
         bounds,

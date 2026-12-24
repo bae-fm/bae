@@ -899,6 +899,13 @@ pub fn import_list_selection(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the rows picked")
 }
 
+/// Tab or Shift-Tab into or out of the import list.
+#[cfg(debug_assertions)]
+pub fn import_list_focus(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the picked row taking the keyboard")
+}
+
 /// A Shift-click on a row of the import list, whose rows core reads before any shows as picked.
 #[cfg(debug_assertions)]
 pub fn import_list_range(interaction: &'static str) -> WorkBudget {

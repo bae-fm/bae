@@ -10,8 +10,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
-    control::help_tip, spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry,
-    MenuLines,
+    control::help_tip,
+    ring::{focus_color, Ringed},
+    spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, MenuLines,
 };
 use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{
@@ -83,9 +84,10 @@ impl InvalidCandidateRow {
             .aria_selected(selected)
             .tooltip(help_tip(reason, theme));
         let entries = menu_entries(&invalid, actions, strings);
-        ContextMenu { stack: environment.menus.clone(), focus, anchor, entries }
-            .attach(row)
-            .into_any_element()
+        let keyboard = focus.clone();
+        let row =
+            ContextMenu { stack: environment.menus.clone(), focus, anchor, entries }.attach(row);
+        Ringed::inside_while_focused(row, &keyboard, focus_color(theme)).into_any_element()
     }
 }
 

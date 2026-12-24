@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeImportListItem, BridgeImportListReveal, BridgeImportedRelease, BridgeTriageImportStatus,
 };
 use bae_gpui_services::settings_navigation::SettingsPage;
-use bae_gpui_work_budgets::{import_list_add_discogs_key, import_list_add_folder};
+use bae_gpui_work_budgets::{
+    import_list_add_discogs_key, import_list_add_folder, import_list_focus, import_list_selection,
+};
 use gpui::{Modifiers, MouseButton, MouseDownEvent, TestAppContext};
 
 use super::sidebar_stage::{answered, found_releases, page, release_key, releases, SidebarStage};
@@ -94,6 +96,49 @@ async fn the_sidebar_is_read_in_order_and_reached_by_tab(_cx: &mut TestAppContex
         stage.keys("tab");
     }
     stage.finish();
+}
+
+/// The list is one stop after the menu button: Tab reaches the list, or the release the person
+/// picked in it, and Shift-Tab goes back from either.
+#[gpui::test]
+async fn tab_reaches_the_list_and_the_picked_release(_cx: &mut TestAppContext) {
+    let menu = "Sorting, filtering and watched folders";
+    let mut stage = SidebarStage::open(found_releases()).await;
+    stage.window.activate_accessibility();
+    stage.redraw();
+    stage.window.visual.update(|window, cx| window.focus_next(cx));
+    stage.app.settle().unwrap();
+    stage.keys("tab");
+    stage.keys("tab");
+    assert_eq!(stage.window.focused_aria()["label"], menu);
+
+    stage.counted(import_list_focus("tab into the list"), |stage| stage.keys("tab"));
+    assert_eq!(stage.window.focused_aria()["role"], "List");
+
+    stage.counted(import_list_selection("pick a release from the list"), |stage| {
+        stage.keys("down");
+    });
+    assert_eq!(stage.highlighted(), ["Release 1"]);
+    assert!(focused_name(&mut stage).starts_with("Release 1"));
+
+    stage.counted(import_list_focus("shift-tab out of the list"), |stage| {
+        stage.keys("shift-tab");
+    });
+    assert_eq!(stage.window.focused_aria()["label"], menu);
+
+    stage.counted(import_list_focus("tab back to the picked release"), |stage| {
+        stage.keys("tab");
+    });
+    assert!(focused_name(&mut stage).starts_with("Release 1"));
+
+    stage.counted(import_list_focus("tab past the list"), |stage| stage.keys("tab"));
+    assert_eq!(stage.window.focused_aria()["label"], "Found, 3");
+    stage.finish();
+}
+
+/// The name of what has the keyboard.
+fn focused_name(stage: &mut SidebarStage) -> String {
+    stage.window.focused_aria()["label"].as_str().expect("the control has a name").to_owned()
 }
 
 #[gpui::test]

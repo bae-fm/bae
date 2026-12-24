@@ -2681,7 +2681,11 @@ release the key picks. When the person picked none, as after Select All, the
 Down key moves from the last selected release in the list's order and the Up
 key from the first. With no release past the one it moves from, the key picks
 that one. When the list doesn't show the release the key would move from, or no
-release is selected, the key picks the first release in view.
+release is selected, the key picks the first release in view. On Windows and
+Linux Tab reaches the list's releases as one stop, ahead of the group headers'
+buttons: the release the person picked last while its row is on screen, and
+otherwise the list as a whole. Tab and Shift-Tab move on from any release as
+they do from that stop.
 
 With more than one row selected on macOS, Windows or Linux, the pane shows one
 card in its middle, which scrolls when the pane is shorter than the card. The
