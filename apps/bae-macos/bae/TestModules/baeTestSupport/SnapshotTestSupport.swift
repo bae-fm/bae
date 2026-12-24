@@ -74,13 +74,17 @@ enum SnapshotTestSupport {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
     }
 
-    /// What `view` draws in `rect`, or in all of its bounds, at the scale of
-    /// its window.
+    /// What `view` draws in all of its bounds, at the scale of its window.
     @MainActor
-    static func bitmap(of view: NSView, in rect: NSRect? = nil) throws
+    static func bitmap(of view: NSView) throws -> NSBitmapImageRep {
+        try bitmap(of: view, in: view.bounds)
+    }
+
+    /// What `view` draws in `rect`, at the scale of its window.
+    @MainActor
+    static func bitmap(of view: NSView, in rect: NSRect) throws
         -> NSBitmapImageRep
     {
-        let rect = rect ?? view.bounds
         let bitmap = try #require(
             view.bitmapImageRepForCachingDisplay(in: rect)
         )
