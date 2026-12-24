@@ -1,0 +1,638 @@
+//! The sheet that edits one save format, drawn from the format's own live read. Each control
+//! writes as the person changes it, and the sheet closes when the format no longer exists.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_save_codec_format, bridge_save_format_bitrates_kbps, bridge_save_format_groups,
+    bridge_save_format_name,
+    bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::warn_save_formats,
+    strings::Strings,
+    text,
+    text_direction::TextDirection,
+    theme::{GpuiTheme, ThemeSpace},
+    BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset,
+    BridgeSavePresetWrite, HeldWhileWriting,
+};
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription};
+use bae_gpui_bae_kit_views::{
+    control::Control, pop_up_entries, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind,
+    EntitySheet, FailedReadNotice, GpuiButton, GpuiPopUpButton, GpuiRow, NoticeLook, PopUpChoose,
+    PopUpEntry, PopUpOption, WindowAction,
+};
+use bae_gpui_components::{
+    BoxRow, FieldNote, FieldRowLabel, GpuiBox, GpuiFieldRow, GpuiSheet, GpuiSheetFooter,
+    GpuiTextField, SheetLayout,
+};
+use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
+use bae_gpui_services::outputs::{OutputCalls, Outputs};
+use gpui::{
+    div, px, AnyElement, AnyWindowHandle, App, AppContext, Context, Entity, FocusHandle,
+    IntoElement, ParentElement, Render, SharedString, Styled, Window,
+};
+
+use crate::settings_pane_parts::SettingsPaneParts;
+
+/// The width of the name row's label column.
+const LABEL_WIDTH: f32 = 90.;
+
+/// The one setting of a format's quality, with the codec that each value writes.
+enum Quality {
+    BitDepth(BridgeSaveBitDepth, fn(BridgeSaveBitDepth) -> BridgeSaveCodec),
+    Bitrate(u32, fn(u32) -> BridgeSaveCodec),
+}
+
+impl Quality {
+    fn of(codec: &BridgeSaveCodec) -> Self {
+        use BridgeSaveCodec::{Aac, Aiff, Flac, Mp3, OpusOgg, Wav};
+        match *codec {
+            Flac { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Flac { bit_depth }),
+            Wav { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Wav { bit_depth }),
+            Aiff { bit_depth } => Self::BitDepth(bit_depth, |bit_depth| Aiff { bit_depth }),
+            Mp3 { bitrate_kbps } => {
+                Self::Bitrate(bitrate_kbps, |bitrate_kbps| Mp3 { bitrate_kbps })
+            }
+            Aac { bitrate_kbps } => {
+                Self::Bitrate(bitrate_kbps, |bitrate_kbps| Aac { bitrate_kbps })
+            }
+            OpusOgg { bitrate_kbps } => {
+                Self::Bitrate(bitrate_kbps, |bitrate_kbps| OpusOgg { bitrate_kbps })
+            }
+        }
+    }
+}
+
+/// Where the format's name stands between the field and core.
+#[derive(Default)]
+struct NameWrites {
+    /// The name that was sent last and has no answer yet, which leaving the field does not send
+    /// again.
+    sent: Option<String>,
+    /// The name core last refused because another format has it.
+    refused: Option<String>,
+    /// Counts the names sent, so that an answer to an older one marks nothing.
+    count: u64,
+}
+
+pub(crate) struct SavePresetEditor<C: OutputCalls> {
+    parts: SettingsPaneParts,
+    outputs: Entity<Outputs<C>>,
+    /// The window the sheet is over.
+    window: AnyWindowHandle,
+    id: String,
+    /// The format as the read last answered it, none before the first answer.
+    preset: Option<BridgeSavePreset>,
+    /// Why the read of the format failed.
+    failed: Option<DisplayError>,
+    read: ScreenSubscription,
+    name: Entity<TextEditor>,
+    names: NameWrites,
+    /// The format chosen here, while its write has not returned.
+    chosen_format: Option<HeldWhileWriting<BridgeSaveFormat>>,
+    /// The quality chosen here, while its write has not returned.
+    chosen_quality: Option<HeldWhileWriting<BridgeSaveCodec>>,
+    sheet: Option<EntitySheet>,
+    done: FocusHandle,
+    format_focus: FocusHandle,
+    quality_focus: FocusHandle,
+}
+
+impl<C: OutputCalls> SavePresetEditor<C> {
+    /// Opens the sheet of the format with the id `id` over the window.
+    pub(crate) fn present(
+        id: String,
+        parts: SettingsPaneParts,
+        outputs: Entity<Outputs<C>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let label = text!(parts.strings.read(cx), Localizable, "Name").into_owned();
+        let options = EditorOptions {
+            id: "save-format-name".into(),
+            label: label.into(),
+            placeholder: SharedString::default(),
+            input: InputKind::Text,
+        };
+        let name = BoxedField::editor(options, String::new(), parts.theme.clone(), window, cx);
+        name.update(cx, |name, _| name.set_submit_handler());
+        let presentations = parts.presentations.clone();
+        let handle = window.window_handle();
+        let editor = cx.new(|cx: &mut Context<Self>| {
+            cx.subscribe_in(
+                &name,
+                window,
+                |editor, _, event: &EditorEvent, window, cx| match event {
+                    EditorEvent::Edited { .. } => cx.notify(),
+                    EditorEvent::Submitted | EditorEvent::Blurred => editor.commit_name(window, cx),
+                    EditorEvent::Escaped => {}
+                },
+            )
+            .detach();
+            // The field's text changes as the person types and as the read answers.
+            cx.observe(&name, |editor, _, cx| editor.mark_name(cx)).detach();
+            cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
+            cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+            let mut editor = Self {
+                parts,
+                outputs,
+                window: handle,
+                id,
+                preset: None,
+                failed: None,
+                read: ScreenSubscription::default(),
+                name: name.clone(),
+                names: NameWrites::default(),
+                chosen_format: None,
+                chosen_quality: None,
+                sheet: None,
+                done: cx.focus_handle(),
+                format_focus: cx.focus_handle(),
+                quality_focus: cx.focus_handle(),
+            };
+            editor.follow(cx);
+            editor
+        });
+        let focus = editor.read(cx).done.clone();
+        let sheet =
+            EntitySheet::open(&presentations, &editor, focus, Self::face, Self::close, window, cx);
+        editor.update(cx, |editor, _| editor.sheet = Some(sheet));
+        editor
+    }
+
+    /// Follows the live read of the format, which closes the sheet once the format is gone.
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        self.failed = None;
+        let source = self.outputs.read(cx).subscribe_save_preset(self.id.clone());
+        let unanswered = self.parts.unanswered().clone();
+        self.read.start_with_context(
+            source,
+            &unanswered,
+            cx,
+            |editor: &mut Self, answer, cx| editor.answered(answer, cx),
+            |_| {},
+            |error| warn_save_formats(&format!("Cancel a read of a format: {error:?}")),
+        );
+    }
+
+    fn answered(
+        &mut self,
+        answer: Result<Option<BridgeSavePreset>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Delivery {
+        match answer {
+            Ok(Some(preset)) => {
+                if self.preset.as_ref().map(|shown| &shown.name) != Some(&preset.name) {
+                    let (name, field) = (preset.name.clone(), self.name.clone());
+                    let window = self.window;
+                    cx.defer(move |cx| {
+                        drop(window.update(cx, |_, window, cx| {
+                            field.update(cx, |field, cx| field.set_text(name, window, cx))
+                        }));
+                    });
+                }
+                self.preset = Some(preset);
+            }
+            Ok(None) => {
+                // The stack is updated outside a read's answer, which holds this view.
+                let editor = cx.entity().downgrade();
+                let window = self.window;
+                cx.defer(move |cx| {
+                    drop(window.update(cx, |_, window, cx| {
+                        editor.update(cx, |editor, cx| editor.withdraw(window, cx))
+                    }));
+                });
+            }
+            Err(error) => {
+                (self.parts.report)("Read a save format", &error, cx);
+                self.failed = error.display_error(self.parts.strings.read(cx));
+            }
+        }
+        Delivery::Changed
+    }
+
+    /// Writes the typed name, unless core has it, has been sent it or has refused it, or it is
+    /// blank.
+    fn commit_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(preset) = &self.preset else { return };
+        let name = self.name.read(cx).text().to_owned();
+        let known = [Some(&preset.name), self.names.sent.as_ref(), self.names.refused.as_ref()];
+        if name.trim().is_empty() || known.contains(&Some(&name)) {
+            return;
+        }
+        let changed = BridgeSavePreset { name: name.clone(), ..preset.clone() };
+        self.names.sent = Some(name.clone());
+        self.names.count += 1;
+        let count = self.names.count;
+        let write = self.outputs.read(cx).replace_save_preset(changed);
+        let mut sent = self.parts.command();
+        let (report, ui, strings) =
+            (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
+        let window = window.window_handle().window_id();
+        cx.spawn(async move |editor, cx| {
+            match sent.run(write).await {
+                Ok(written) => {
+                    let taken = written == BridgeSavePresetWrite::NameTaken;
+                    // A sheet that has closed shows the refusal in the window's alert.
+                    let marked = editor
+                        .update(cx, |editor, cx| editor.name_answered(name, taken, count, cx))
+                        .unwrap_or(false);
+                    if taken && !marked {
+                        cx.update(|cx| {
+                            let line = name_taken_line(strings.read(cx));
+                            let error = DisplayError::new(line);
+                            ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+                        });
+                    }
+                }
+                Err(error) => cx.update(|cx| report("Rename a save format", &error, cx)),
+            }
+            drop(sent);
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Takes core's answer to the name numbered `count`, and answers whether the sheet shows
+    /// what it says.
+    fn name_answered(
+        &mut self,
+        name: String,
+        taken: bool,
+        count: u64,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        // A newer name has the field.
+        if count != self.names.count {
+            return true;
+        }
+        if !self.sheet.as_ref().is_some_and(|sheet| sheet.is_open(cx)) {
+            return false;
+        }
+        self.names.sent = None;
+        let refused = taken.then_some(name);
+        if self.names.refused != refused {
+            self.names.refused = refused;
+            self.mark_name(cx);
+            cx.notify();
+        }
+        true
+    }
+
+    fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
+        let Some(preset) = &self.preset else { return };
+        let shown = self
+            .chosen_format
+            .as_ref()
+            .map_or_else(|| bridge_save_codec_format(&preset.codec), |held| *held.value());
+        // Picking the chosen line changes nothing, and core would reset the quality.
+        if format == shown {
+            return;
+        }
+        HeldWhileWriting::start(&mut self.chosen_format, format);
+        let write = self.outputs.read(cx).change_save_preset_format(
+            self.id.clone(),
+            format,
+            self.parts.strings.read(cx),
+        );
+        let mut sent = self.parts.command();
+        let report = self.parts.report.clone();
+        cx.spawn(async move |editor, cx| {
+            if let Err(error) = sent.run(write).await {
+                cx.update(|cx| report("Change a save format", &error, cx));
+            }
+            // A closed sheet has no choice left to release.
+            drop(editor.update(cx, |editor, cx| {
+                let chosen = editor.chosen_format.as_ref().map(|held| *held.value());
+                let stored =
+                    editor.preset.as_ref().map(|preset| bridge_save_codec_format(&preset.codec));
+                // The pop-up already shows a choice that the read has answered.
+                if HeldWhileWriting::end(&mut editor.chosen_format) && chosen != stored {
+                    cx.notify();
+                }
+            }));
+            drop(sent);
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn choose_quality(&mut self, codec: BridgeSaveCodec, cx: &mut Context<Self>) {
+        let Some(preset) = &self.preset else { return };
+        if codec == *self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value) {
+            return;
+        }
+        let changed = BridgeSavePreset { codec: codec.clone(), ..preset.clone() };
+        let name = changed.name.clone();
+        HeldWhileWriting::start(&mut self.chosen_quality, codec);
+        let write = self.outputs.read(cx).replace_save_preset(changed);
+        let mut sent = self.parts.command();
+        let (report, ui, strings) =
+            (self.parts.report.clone(), self.parts.ui.clone(), self.parts.strings.clone());
+        let window = self.window.window_id();
+        cx.spawn(async move |editor, cx| {
+            match sent.run(write).await {
+                Ok(BridgeSavePresetWrite::Saved) => {}
+                Ok(BridgeSavePresetWrite::NameTaken) => cx.update(|cx| {
+                    let line = named_taken_line(strings.read(cx), &name);
+                    let error = DisplayError::new(line);
+                    ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+                }),
+                Err(error) => cx.update(|cx| report("Change a save format", &error, cx)),
+            }
+            // A closed sheet has no choice left to release.
+            drop(editor.update(cx, |editor, cx| {
+                let chosen = editor.chosen_quality.as_ref().map(|held| held.value().clone());
+                let stored = editor.preset.as_ref().map(|preset| preset.codec.clone());
+                // The pop-up already shows a choice that the read has answered.
+                if HeldWhileWriting::end(&mut editor.chosen_quality) && chosen != stored {
+                    cx.notify();
+                }
+            }));
+            drop(sent);
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Writes a typed name and closes the sheet, as *Done* and Escape do and as leaving the pane
+    /// does.
+    pub(crate) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.commit_name(window, cx);
+        self.withdraw(window, cx);
+    }
+
+    fn withdraw(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(sheet) = self.sheet.take() {
+            sheet.withdraw(window, cx);
+        }
+    }
+
+    /// Whether *Done* may close the sheet: the field holds a name core has not refused.
+    fn name_is_usable(&self, cx: &App) -> bool {
+        let name = self.name.read(cx).text();
+        !name.trim().is_empty() && !self.name_refused(cx)
+    }
+
+    /// A pop-up of one of the format's settings, which hands the picked value to `choose`.
+    #[expect(clippy::too_many_arguments, reason = "each names one part of the pop-up")]
+    fn pop_up<V: Clone + PartialEq + 'static>(
+        &self,
+        id: &'static str,
+        label: SharedString,
+        focus: &FocusHandle,
+        value: SharedString,
+        choices: impl Fn() -> Vec<PopUpEntry<V>> + 'static,
+        selected: V,
+        choose: PopUpChoose<V>,
+        theme: GpuiTheme,
+    ) -> AnyElement {
+        GpuiPopUpButton {
+            control: Control::new(id, label, focus),
+            value,
+            entries: Rc::new(move |_| pop_up_entries(choices(), &selected, choose.clone())),
+            native: false,
+            width: None,
+            stack: self.parts.presentations.clone(),
+            theme,
+        }
+        .into_any_element()
+    }
+
+    fn format_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
+        let strings = self.parts.strings.read(cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let format = self
+            .chosen_format
+            .as_ref()
+            .map_or_else(|| bridge_save_codec_format(&preset.codec), |held| *held.value());
+        let target = editor.downgrade();
+        let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, _, cx| {
+            // A closed sheet has no format to change.
+            drop(target.update(cx, |editor, cx| editor.choose_format(format, cx)));
+        });
+        let label: SharedString = text!(strings, Localizable, "Format").into_owned().into();
+        let mut row = GpuiRow::new(label.clone());
+        row.controls.push(self.pop_up(
+            "save-format-format",
+            label,
+            &self.format_focus,
+            bridge_save_format_name(format).into(),
+            format_choices,
+            format,
+            choose,
+            theme,
+        ));
+        BoxRow::Row(Box::new(row))
+    }
+
+    fn quality_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
+        let strings = self.parts.strings.read(cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
+        let target = editor.downgrade();
+        let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
+            // A closed sheet has no format to change.
+            drop(target.update(cx, |editor, cx| editor.choose_quality(codec, cx)));
+        };
+        let (label, control): (SharedString, _) = match Quality::of(codec) {
+            Quality::BitDepth(depth, codec_at) => {
+                let label: SharedString =
+                    text!(strings, Localizable, "Bit depth").into_owned().into();
+                let titles = [BridgeSaveBitDepth::SameAsSource, BridgeSaveBitDepth::Bits16]
+                    .map(|depth| (depth, bit_depth_title(depth, strings)));
+                let choose: PopUpChoose<BridgeSaveBitDepth> =
+                    Rc::new(move |&depth, _, cx| choose(codec_at(depth), cx));
+                let control = self.pop_up(
+                    "save-format-bit-depth",
+                    label.clone(),
+                    &self.quality_focus,
+                    bit_depth_title(depth, strings),
+                    move || options(&titles),
+                    depth,
+                    choose,
+                    theme,
+                );
+                (label, control)
+            }
+            Quality::Bitrate(kbps, codec_at) => {
+                let label: SharedString =
+                    text!(strings, Localizable, "Bitrate").into_owned().into();
+                let accepted = bridge_save_format_bitrates_kbps(bridge_save_codec_format(codec))
+                    .expect("a lossy format lists its bitrates");
+                let titles = accepted
+                    .into_iter()
+                    .map(|kbps| (kbps, bitrate_title(kbps, strings)))
+                    .collect::<Vec<_>>();
+                let choose: PopUpChoose<u32> =
+                    Rc::new(move |&kbps, _, cx| choose(codec_at(kbps), cx));
+                let control = self.pop_up(
+                    "save-format-bitrate",
+                    label.clone(),
+                    &self.quality_focus,
+                    bitrate_title(kbps, strings),
+                    move || options(&titles),
+                    kbps,
+                    choose,
+                    theme,
+                );
+                (label, control)
+            }
+        };
+        let mut row = GpuiRow::new(label);
+        row.controls.push(control);
+        BoxRow::Row(Box::new(row))
+    }
+
+    /// Whether core has refused the name that the field shows.
+    fn name_refused(&self, cx: &App) -> bool {
+        self.names.refused.as_deref() == Some(self.name.read(cx).text())
+    }
+
+    fn mark_name(&self, cx: &mut Context<Self>) {
+        let refused = self.name_refused(cx);
+        self.name.update(cx, |name, cx| name.set_invalid(refused, cx));
+    }
+
+    fn name_row(&self, cx: &App) -> BoxRow {
+        let strings = self.parts.strings.read(cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let direction = TextDirection::translated(strings);
+        let field = GpuiTextField {
+            label: None,
+            editor: self.name.clone(),
+            note: self.name_refused(cx).then(|| FieldNote::Error(name_taken_line(strings).into())),
+        }
+        .element(None, direction, theme, cx);
+        let label: SharedString = text!(strings, Localizable, "Name").into_owned().into();
+        let label = FieldRowLabel::Shown { text: label, width: px(LABEL_WIDTH) };
+        let row = GpuiFieldRow { label, field, after: None }.element(direction, theme, cx);
+        BoxRow::Control(row.into_any_element())
+    }
+
+    fn face(&self, editor: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
+        let theme = self.parts.theme.read(cx).theme();
+        let strings = self.parts.strings.read(cx);
+        let target = editor.downgrade();
+        let done = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+            Control::new(
+                "save-format-done",
+                text!(strings, Localizable, "Done").into_owned(),
+                &self.done,
+            )
+            .enabled(self.preset.is_some() && self.name_is_usable(cx)),
+            theme,
+            ButtonAction::Default,
+            move |window, cx| {
+                // A released sheet has closed.
+                drop(target.update(cx, |editor, cx| editor.close(window, cx)));
+            },
+            cx,
+        );
+        GpuiSheet {
+            width: px(480.),
+            layout: SheetLayout::Content(None),
+            content: editor.clone().into_any_element(),
+            footer: Some(
+                GpuiSheetFooter { leading: Vec::new(), trailing: vec![done.into_any_element()] }
+                    .into_any_element(),
+            ),
+            theme,
+            dimmed: covered,
+        }
+        .into_any_element()
+    }
+}
+
+/// The controls of the sheet, as one view so that a failed read's notice can keep its state.
+impl<C: OutputCalls> Render for SavePresetEditor<C> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let editor = cx.entity();
+        let mut rows = Vec::new();
+        if let Some(preset) = &self.preset {
+            rows.push(self.name_row(cx));
+            rows.push(self.format_row(preset, &editor, cx));
+            rows.push(self.quality_row(preset, &editor, cx));
+        }
+        if let Some(error) = self.failed.clone() {
+            let target = editor.downgrade();
+            rows.push(BoxRow::Notice(
+                FailedReadNotice {
+                    id: "save-format-read-failed",
+                    title: None,
+                    look: NoticeLook::Quiet(Default::default()),
+                    error,
+                    retry: Rc::new(move |_, cx| {
+                        drop(target.update(cx, |editor, cx| editor.follow(cx)));
+                    }),
+                }
+                .element(
+                    &self.parts.presentations,
+                    &self.parts.strings,
+                    theme,
+                    window,
+                    cx,
+                ),
+            ));
+        }
+        let strings = self.parts.strings.read(cx);
+        div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::RELATED)
+            .child(GpuiBox { rows, empty: None }.element(theme, strings, window, cx))
+    }
+}
+
+/// The pop-up's lines for `titles`.
+fn options<V: Copy>(titles: &[(V, SharedString)]) -> Vec<PopUpEntry<V>> {
+    titles
+        .iter()
+        .map(|(value, title)| {
+            PopUpEntry::Option(PopUpOption { title: title.clone(), value: *value, detail: None })
+        })
+        .collect()
+}
+
+/// The pop-up's lines for the formats, in core's order and groups.
+fn format_choices() -> Vec<PopUpEntry<BridgeSaveFormat>> {
+    let mut entries = Vec::new();
+    for (group, formats) in bridge_save_format_groups().into_iter().enumerate() {
+        if group > 0 {
+            entries.push(PopUpEntry::Divider);
+        }
+        entries.extend(formats.into_iter().map(|format| {
+            PopUpEntry::Option(PopUpOption {
+                title: bridge_save_format_name(format).into(),
+                value: format,
+                detail: None,
+            })
+        }));
+    }
+    entries
+}
+
+fn bit_depth_title(depth: BridgeSaveBitDepth, strings: &Strings) -> SharedString {
+    match depth {
+        BridgeSaveBitDepth::SameAsSource => text!(strings, Localizable, "Same as source"),
+        BridgeSaveBitDepth::Bits16 => text!(strings, Localizable, "16-bit"),
+    }
+    .into_owned()
+    .into()
+}
+
+fn bitrate_title(kbps: u32, strings: &Strings) -> SharedString {
+    text!(strings, Localizable, "%lld kbps", i64::from(kbps)).into_owned().into()
+}
+
+/// Why the name field is refused.
+fn name_taken_line(strings: &Strings) -> String {
+    text!(strings, Localizable, "Another format has this name.").into_owned()
+}
+
+/// Why a write that no field shows the refusal of was refused.
+pub(crate) fn named_taken_line(strings: &Strings, name: &str) -> String {
+    text!(strings, Localizable, "Another format is named %@.", name).into_owned()
+}

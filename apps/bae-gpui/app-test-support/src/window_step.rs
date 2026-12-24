@@ -17,6 +17,9 @@ pub enum WindowStep {
     /// Clicks the control whose painted label is this, then moves the pointer out
     /// of the window, so that no control draws as hovered.
     ClickAndLeave(&'static str),
+    /// Clicks the control whose painted label starts with this that comes after as many others
+    /// in the order of the paint.
+    ClickNth(&'static str, usize),
     /// Clicks the first painted text that says this.
     Press(&'static str),
     /// Clicks the first painted text that says this, with Ctrl held.
@@ -40,13 +43,8 @@ impl WindowStep {
     /// Do the step to `window`.
     pub fn perform(self, window: &mut Window, cx: &mut App) {
         match self {
-            Self::Click(label) => {
-                let (_, _, bounds) = painted_elements(window, cx)
-                    .into_iter()
-                    .find(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
-                    .unwrap_or_else(|| panic!("The window paints no control {label}"));
-                click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
-            }
+            Self::Click(label) => click_control(label, 0, window, cx),
+            Self::ClickNth(label, nth) => click_control(label, nth, window, cx),
             Self::ClickAndLeave(label) => {
                 let (_, _, bounds) = painted_elements(window, cx)
                     .into_iter()
@@ -108,6 +106,17 @@ impl WindowStep {
             }
         }
     }
+}
+
+/// Clicks the control whose painted label starts with `label` and comes after `nth` others in
+/// the order of the paint.
+fn click_control(label: &str, nth: usize, window: &mut Window, cx: &mut App) {
+    let (_, _, bounds) = painted_elements(window, cx)
+        .into_iter()
+        .filter(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
+        .nth(nth)
+        .unwrap_or_else(|| panic!("The window paints no control {label}"));
+    click(bounds.center(), MouseButton::Left, Modifiers::none(), 1, window, cx);
 }
 
 /// The middle of the first painted text that says `text`.

@@ -1,4 +1,4 @@
-use std::{ops::Range, time::Duration};
+use std::{ops::Range, rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::theme::{
     AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
@@ -7,12 +7,14 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::Pasteboard;
 use gpui::prelude::*;
 use gpui::{
-    px, App, Context, Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Font,
-    MouseDownEvent, MouseMoveEvent, Pixels, Point, SharedString, Subscription, Task, Window,
+    px, App, ClipboardItem, Context, Entity, EntityInputHandler, EventEmitter, FocusHandle,
+    Focusable, Font, MouseDownEvent, MouseMoveEvent, Pixels, Point, SharedString, Subscription,
+    Task, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
+    chips::{self, ChipValue, FieldPiece},
     editor_layout::EditorLayout,
     text_buffer::{from_utf16, to_utf16, InputKind, Selection, TextBuffer},
     FieldChrome,
@@ -53,8 +55,19 @@ struct ParentInks {
     off: gpui::Rgba,
 }
 
+/// A chip the pointer holds, from the press on it to the release.
+struct HeldChip {
+    /// Where the chip starts in the text.
+    at: usize,
+    /// Where the pointer has dragged it to, once it has moved.
+    drop: Option<usize>,
+}
+
 pub struct TextEditor {
     options: EditorOptions,
+    /// The values the field draws as chips. None for a field of typed text alone.
+    chips: Option<Rc<[ChipValue]>>,
+    held: Option<HeldChip>,
     buffer: TextBuffer,
     focus: FocusHandle,
     enabled: bool,
@@ -97,6 +110,8 @@ impl TextEditor {
         Self {
             buffer: TextBuffer::new(options.input, text),
             options,
+            chips: None,
+            held: None,
             theme,
             style: GpuiThemeTextStyle::BODY,
             focus,
@@ -132,6 +147,47 @@ impl TextEditor {
             window.notify_text_input_changed(&self.focus);
             cx.notify();
         }
+    }
+
+    /// Has the field draw `values` as chips among its typed text, on lines that wrap.
+    pub fn set_chips(&mut self, values: Vec<ChipValue>, cx: &mut Context<Self>) {
+        assert!(self.kind() == InputKind::Text, "a field with chips takes one paragraph");
+        self.chips = Some(values.into());
+        cx.notify();
+    }
+
+    pub(super) fn chip_values(&self) -> Option<&[ChipValue]> {
+        self.chips.as_deref()
+    }
+
+    /// The typed text and chips of a field with chips.
+    pub fn pieces(&self) -> Vec<FieldPiece> {
+        chips::pieces(self.text())
+    }
+
+    pub fn set_pieces(&mut self, pieces: &[FieldPiece], window: &Window, cx: &mut Context<Self>) {
+        self.set_text(chips::encode(pieces), window, cx);
+    }
+
+    /// Puts the chip of the value at `index` at the end, as an edit the person made.
+    pub fn append_chip(&mut self, index: usize, window: &Window, cx: &mut Context<Self>) {
+        let end = self.display_text().encode_utf16().count();
+        let edited = self.buffer.replace(Some(end..end), &chips::chip_char(index).to_string());
+        let event = edited.then_some(EditorEvent::Edited { inserted: true });
+        self.changed(event, window, cx);
+    }
+
+    /// The words the field holds, each chip by its name.
+    fn read_out(&self, text: &str) -> String {
+        match &self.chips {
+            Some(values) => chips::readable(text, values),
+            None => text.to_owned(),
+        }
+    }
+
+    /// Where a dragged chip would land.
+    pub(super) fn drop_offset(&self) -> Option<usize> {
+        self.held.as_ref().and_then(|held| held.drop)
     }
 
     /// Puts `completion` in place of the text, as an edit the person can undo, with `selected`
@@ -351,6 +407,7 @@ impl TextEditor {
 
     fn blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.dragging = false;
+        self.held = None;
         self.blink = None;
         self.cancel_preedit(window, cx);
         cx.emit(EditorEvent::Blurred);
@@ -370,8 +427,12 @@ impl TextEditor {
         }
     }
 
+    pub(super) fn line_height(&self) -> Pixels {
+        self.style.line_height.unwrap_or(px(20.))
+    }
+
     fn text_height(&self) -> Pixels {
-        let line = self.style.line_height.unwrap_or(px(20.));
+        let line = self.line_height();
         if matches!(self.kind(), InputKind::Multiline | InputKind::GroupedCode) {
             (line * self.display_text().split('\n').count()).max(px(60.))
         } else {
@@ -429,13 +490,31 @@ impl TextEditor {
         self.select(Selection { anchor: 0, head: self.display_text().len() }, window, cx);
     }
 
-    fn adjacent(&self, offset: usize, right: bool) -> usize {
+    /// Where the caret can stop: between graphemes, at the end, and on both sides of a chip,
+    /// which a combining character after it would otherwise join.
+    fn caret_stops(&self) -> Vec<usize> {
         let text = self.display_text();
-        let mut boundaries = text.grapheme_indices(true).map(|(byte, _)| byte);
+        let mut stops: Vec<usize> = text.grapheme_indices(true).map(|(byte, _)| byte).collect();
+        stops.push(text.len());
+        if self.chips.is_some() {
+            for (byte, character) in text.char_indices() {
+                if chips::chip_index(character).is_some() {
+                    stops.extend([byte, byte + character.len_utf8()]);
+                }
+            }
+            stops.sort_unstable();
+            stops.dedup();
+        }
+        stops
+    }
+
+    fn adjacent(&self, offset: usize, right: bool) -> usize {
+        let stops = self.caret_stops();
         if right {
-            boundaries.find(|byte| *byte > offset).unwrap_or(text.len())
+            let next = stops.into_iter().find(|byte| *byte > offset);
+            next.unwrap_or(self.display_text().len())
         } else {
-            boundaries.rev().find(|byte| *byte < offset).unwrap_or(0)
+            stops.into_iter().rev().find(|byte| *byte < offset).unwrap_or(0)
         }
     }
 
@@ -457,7 +536,9 @@ impl TextEditor {
     }
 
     fn move_vertical(&mut self, down: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
-        if !matches!(self.kind(), InputKind::Multiline | InputKind::GroupedCode) {
+        let wraps = matches!(self.kind(), InputKind::Multiline | InputKind::GroupedCode)
+            || self.chips.is_some();
+        if !wraps {
             cx.propagate();
             return;
         }
@@ -525,16 +606,37 @@ impl TextEditor {
         if self.kind() == InputKind::Secret || range.is_empty() || self.marked().is_some() {
             return;
         }
-        Pasteboard::copy(&self.text()[range], cx);
+        match &self.chips {
+            Some(values) => {
+                let item: ClipboardItem = chips::copied(&self.text()[range], values);
+                cx.write_to_clipboard(item);
+            }
+            None => Pasteboard::copy(&self.text()[range], cx),
+        }
         if cut {
             self.delete(false, window, cx);
         }
     }
 
-    fn paste_from_clipboard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.marked().is_none() {
-            if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
-                self.replace_text_in_range(None, &text, window, cx);
+    /// Pastes the clipboard's words, or its chip in a field that knows the chip's value,
+    /// unless the person asked for `plain` text.
+    fn paste_from_clipboard(&mut self, plain: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.marked().is_some() {
+            return;
+        }
+        let Some(item) = cx.read_from_clipboard() else { return };
+        match self.chips.clone() {
+            Some(values) if !plain => {
+                if let Some(text) = chips::pasted(&item, &values) {
+                    let edited = self.buffer.replace(None, &text);
+                    let event = edited.then_some(EditorEvent::Edited { inserted: true });
+                    self.changed(event, window, cx);
+                }
+            }
+            _ => {
+                if let Some(text) = item.text() {
+                    self.replace_text_in_range(None, &text, window, cx);
+                }
             }
         }
     }
@@ -566,6 +668,15 @@ impl TextEditor {
         self.focus.focus(window, cx);
         window.request_virtual_keyboard();
         self.cancel_preedit(window, cx);
+        if event.click_count == 1 && !event.modifiers.shift {
+            if let Some(at) = self.layout.as_ref().and_then(|layout| layout.chip_at(event.position))
+            {
+                let end = self.adjacent(at, true);
+                self.select(Selection { anchor: at, head: end }, window, cx);
+                self.held = Some(HeldChip { at, drop: None });
+                return;
+            }
+        }
         self.dragging = true;
         if event.click_count >= 3 {
             self.select_all(window, cx);
@@ -575,9 +686,52 @@ impl TextEditor {
     }
 
     fn mouse_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if self.dragging && event.dragging() {
+        if let Some(held) = self.held.as_mut().filter(|_| event.dragging()) {
+            let drop = self.layout.as_ref().map(|layout| layout.index_at(event.position));
+            if held.drop != drop {
+                held.drop = drop;
+                cx.notify();
+            }
+        } else if self.dragging && event.dragging() {
             self.mouse_select(event.position, true, window, cx);
         }
+    }
+
+    /// Ends a press: a dragged chip moves to where the pointer let it go.
+    fn mouse_up(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.dragging = false;
+        if let Some(HeldChip { at, drop: Some(drop) }) = self.held.take() {
+            self.move_chip(at, drop, window, cx);
+            cx.notify();
+        }
+    }
+
+    /// Ends a press outside the field, which moves nothing.
+    fn mouse_up_out(&mut self, cx: &mut Context<Self>) {
+        self.dragging = false;
+        if self.held.take().is_some_and(|held| held.drop.is_some()) {
+            cx.notify();
+        }
+    }
+
+    /// Moves the chip that starts at `at` to `to`, as one edit.
+    fn move_chip(&mut self, at: usize, to: usize, window: &Window, cx: &mut Context<Self>) {
+        let text = self.display_text();
+        let end = self.adjacent(at, true);
+        if (at..=end).contains(&to) {
+            return;
+        }
+        let chip = &text[at..end];
+        let (range, moved, caret) = if to < at {
+            (to..end, format!("{chip}{}", &text[to..at]), to + chip.len())
+        } else {
+            (at..to, format!("{}{chip}", &text[end..to]), to)
+        };
+        let range = to_utf16(text, range);
+        let edited = self.buffer.replace(Some(range), &moved);
+        let event = edited.then_some(EditorEvent::Edited { inserted: false });
+        self.changed(event, window, cx);
+        self.select(Selection::caret(caret), window, cx);
     }
 
     fn mouse_select(
@@ -589,14 +743,8 @@ impl TextEditor {
     ) {
         let head = self.layout.as_ref().map_or(0, |layout| layout.index_at(point));
         let head = head.min(self.display_text().len());
-        let head = self
-            .display_text()
-            .grapheme_indices(true)
-            .map(|(offset, _)| offset)
-            .chain(std::iter::once(self.display_text().len()))
-            .take_while(|offset| *offset <= head)
-            .last()
-            .unwrap_or(0);
+        let head =
+            self.caret_stops().into_iter().take_while(|offset| *offset <= head).last().unwrap_or(0);
         let anchor = if extend { self.selection().anchor } else { head };
         self.select(Selection { anchor, head }, window, cx);
     }

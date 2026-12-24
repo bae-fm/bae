@@ -1,11 +1,25 @@
 //! What the system's input methods read and write of a field's editor.
 
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window};
 
 use super::{EditorEvent, TextEditor};
-use crate::text_buffer::{from_utf16, to_utf16, InputKind, Selection};
+use crate::{
+    chips,
+    text_buffer::{from_utf16, to_utf16, InputKind, Selection},
+};
+
+impl TextEditor {
+    /// What the system typed, without the characters that stand for chips in a field with
+    /// chips.
+    fn typed<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        match self.chip_values() {
+            Some(_) => Cow::Owned(chips::typed(text)),
+            None => Cow::Borrowed(text),
+        }
+    }
+}
 
 impl EntityInputHandler for TextEditor {
     fn accepts_text_input(&self, window: &mut Window, _: &mut Context<Self>) -> bool {
@@ -61,6 +75,7 @@ impl EntityInputHandler for TextEditor {
         cx: &mut Context<Self>,
     ) {
         if self.is_focused(window) {
+            let text = &self.typed(text);
             let edited = if range.is_none() && text.is_empty() && self.marked().is_some() {
                 self.buffer.cancel();
                 false
@@ -81,7 +96,7 @@ impl EntityInputHandler for TextEditor {
         cx: &mut Context<Self>,
     ) {
         if self.is_focused(window) {
-            self.buffer.mark(range, text, selected);
+            self.buffer.mark(range, &self.typed(text), selected);
             self.changed(None, window, cx);
         }
     }

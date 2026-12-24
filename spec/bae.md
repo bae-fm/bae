@@ -206,6 +206,8 @@ screens with the same layout, colours and controls, with these differences:
   in the field until the input method accepts it. Escape goes to the caller
   after composition ends. An outside click on the search can still act on
   its destination.
+- A name pattern's field draws its values as chips among the typed text
+  (§4.6).
 - Fields use the chosen accent for selections and the caret. A field can show
   its label above the editor, inside it or in a column beside it. An error
   replaces the field's note and wraps below the editor. A disabled field
@@ -5173,10 +5175,13 @@ Two ways put a release back on disk, from desktop:
   viewer's language ("FLAC (٢)" in Arabic); names are unique, and two
   formats may write the same thing. The settings add, change and delete one
   format at a time, and bae refuses an added or changed format whose name
-  another has. The edit sheet associates that refusal with the name field. On the
-  Mac, closing the sheet ends no write of a name, and a refusal that arrives
-  once the sheet has started to close, whether the person closed it or another
-  window changed the Settings page, shows in an alert. Save as… offers every format, for a track
+  another has. A click on a format's row, or *Edit…* in its menu, opens its edit
+  sheet, which closes when the format no longer exists, and *Delete…* asks
+  first. A format's name is written on Return and when its field loses the
+  focus. The edit sheet associates a refused name with the name field. On the
+  desktops, closing the sheet ends no write of a name, and a refusal that
+  arrives once the sheet has started to close, whether the person closed it or
+  another window changed the Settings page, shows in an alert. Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   A track's Save as runs to its end when the screen or window that
@@ -5203,9 +5208,16 @@ Two ways put a release back on disk, from desktop:
   can't be deleted, and its Delete… is off. The file name field's preview
   ends in the extension of the format Save as… starts with.
   One file name pattern and one folder name pattern serve every format. A
-  pattern combines typed text and values. The person can type between values
+  pattern combines typed text and values, which a field shows as chips among the
+  text, on lines that wrap. The person can type between values
   (`Artist - Album`), delete a whole value with Delete after it or Forward
-  Delete before it, and drag it to move it. VoiceOver reads each value by name.
+  Delete before it, click it to select it, and drag it to move it. A copied
+  value pastes as that value in a field that knows it, and other pasted text
+  arrives as plain text on one line. A screen reader reads each value by name
+  among the typed text. Each change is written as it is made, one write at a
+  time, and the newest pattern waiting to be written replaces an older one.
+  The field shows what the person types while it has the focus, and the stored
+  pattern once it has lost the focus and its writes have returned.
   The file name field offers Track №, Title, Artist, Album, Album year,
   Release year, Disc № and Track total in that order. The folder name field
   offers Artist, Album, Album year, Release year, Label and Catalog number

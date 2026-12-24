@@ -1,0 +1,316 @@
+use std::{cell::RefCell, collections::VecDeque, rc::Rc};
+
+use async_channel::{Receiver, Sender};
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::theme::GpuiWindowTheme;
+use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_components::SaveNameField;
+use bae_gpui_form_fields::{ChipValue, FieldPiece};
+use gpui::{
+    Bounds, ClipboardItem, Entity, EntityInputHandler, Focusable, Modifiers, MouseButton, Pixels,
+    TestAppContext,
+};
+
+use crate::stage::theme;
+
+const TRACK_NUMBER: usize = 0;
+const TITLE: usize = 1;
+const ARTIST: usize = 2;
+
+/// A name pattern's field alone in a window, with each pattern it sends.
+struct Bench {
+    window: HarnessWindow,
+    field: Entity<SaveNameField>,
+    stored: Rc<RefCell<Vec<Vec<FieldPiece>>>>,
+    /// What the next writes wait for before they answer.
+    held: Rc<RefCell<VecDeque<Receiver<()>>>>,
+}
+
+fn chip(index: usize) -> FieldPiece {
+    FieldPiece::Chip(index)
+}
+
+fn text(words: &str) -> FieldPiece {
+    FieldPiece::Text(words.into())
+}
+
+/// The track number and the title with a space between them.
+fn default_pieces() -> Vec<FieldPiece> {
+    vec![chip(TRACK_NUMBER), text(" "), chip(TITLE)]
+}
+
+fn with(
+    mut pieces: Vec<FieldPiece>,
+    added: impl IntoIterator<Item = FieldPiece>,
+) -> Vec<FieldPiece> {
+    pieces.extend(added);
+    pieces
+}
+
+impl Bench {
+    fn open(cx: &mut TestAppContext, pieces: Vec<FieldPiece>) -> Self {
+        let stored = Rc::new(RefCell::new(Vec::new()));
+        let held: Rc<RefCell<VecDeque<Receiver<()>>>> = Rc::default();
+        let (sent, holds) = (stored.clone(), held.clone());
+        let values = [("trackNumber", "Track №"), ("title", "Title"), ("artist", "Artist")]
+            .map(|(kind, name)| ChipValue { kind, name: name.into() })
+            .to_vec();
+        let window = cx.add_window(|window, cx| {
+            let theme = GpuiWindowTheme::fixed(theme(), cx);
+            let save = move |pieces, cx: &mut gpui::App| {
+                sent.borrow_mut().push(pieces);
+                let hold = holds.borrow_mut().pop_front();
+                cx.spawn(async move |_| {
+                    if let Some(hold) = hold {
+                        // A closed channel answers as a sent value does.
+                        let _closed = hold.recv().await;
+                    }
+                })
+            };
+            SaveNameField::new("name", "File name".into(), values, pieces, theme, save, window, cx)
+        });
+        let field = window.root(cx).expect("the window has the field");
+        let mut window = HarnessWindow::new(window.into(), cx);
+        window.set_viewport();
+        cx.run_until_parked();
+        Self { window, field, stored, held }
+    }
+
+    fn hold_next_write(&self) -> Sender<()> {
+        let (release, hold) = async_channel::bounded(1);
+        self.held.borrow_mut().push_back(hold);
+        release
+    }
+
+    /// The field being typed in, with the caret at the end.
+    fn edit(&mut self) {
+        let field = self.field.clone();
+        self.window.visual.update(|window, cx| {
+            let focus = field.read(cx).editor().focus_handle(cx);
+            focus.focus(window, cx);
+        });
+        self.window.shortcut("end");
+    }
+
+    fn leave(&mut self) {
+        self.window.visual.update(|window, cx| window.blur(cx));
+        self.window.visual.run_until_parked();
+    }
+
+    fn pieces(&mut self) -> Vec<FieldPiece> {
+        let field = self.field.clone();
+        self.window.visual.update(|_, cx| field.read(cx).editor().read(cx).pieces())
+    }
+
+    fn update_stored(&mut self, pieces: Vec<FieldPiece>) {
+        let field = self.field.clone();
+        self.window.visual.update(|window, cx| {
+            field.update(cx, |field, cx| field.update_stored(pieces, window, cx))
+        });
+        self.window.visual.run_until_parked();
+    }
+
+    fn last_stored(&self) -> Vec<FieldPiece> {
+        self.stored.borrow().last().cloned().expect("a pattern was sent")
+    }
+
+    fn paste(&mut self, item: ClipboardItem) {
+        self.window.visual.update(|_, cx| cx.write_to_clipboard(item));
+        self.window.shortcut("ctrl-v");
+    }
+
+    /// The box of the chip named `name`.
+    fn chip_box(&mut self, name: &str) -> Bounds<Pixels> {
+        self.window
+            .painted_elements()
+            .into_iter()
+            .find(|(role, label, _)| *role == Role::Text && label == name)
+            .map(|(_, _, bounds)| bounds)
+            .expect("the field draws the chip")
+    }
+}
+
+#[gpui::test]
+fn shows_the_stored_pattern_as_it_is(cx: &mut TestAppContext) {
+    let pieces = vec![text("  "), chip(ARTIST), text(" -   "), chip(TITLE), text("  ")];
+    let mut bench = Bench::open(cx, pieces.clone());
+    assert_eq!(bench.pieces(), pieces);
+}
+
+#[gpui::test]
+fn typed_text_is_stored_as_typed(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.type_text("  (live)  ");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.last_stored(), with(default_pieces(), [text("  (live)  ")]));
+}
+
+#[gpui::test]
+fn added_chip_follows_the_typed_text(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.type_text(" - ");
+    bench.window.visual.run_until_parked();
+    let field = bench.field.clone();
+    bench
+        .window
+        .visual
+        .update(|window, cx| field.update(cx, |field, cx| field.add(ARTIST, window, cx)));
+    bench.window.visual.run_until_parked();
+
+    assert_eq!(bench.last_stored(), with(default_pieces(), [text(" - "), chip(ARTIST)]));
+    let focused = bench
+        .window
+        .visual
+        .update(|window, cx| field.read(cx).editor().focus_handle(cx).is_focused(window));
+    assert!(!focused);
+}
+
+#[gpui::test]
+fn the_stored_pattern_does_not_overwrite_what_is_being_typed(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.type_text("ab");
+    bench.window.visual.run_until_parked();
+    // The store shows the pattern as it was a keystroke ago.
+    bench.update_stored(with(default_pieces(), [text("a")]));
+    assert_eq!(bench.pieces(), with(default_pieces(), [text("ab")]));
+}
+
+#[gpui::test]
+fn the_stored_pattern_is_shown_when_not_typing(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let changed = vec![chip(ARTIST), text(" - "), chip(TITLE)];
+    bench.update_stored(changed.clone());
+    assert_eq!(bench.pieces(), changed);
+}
+
+#[gpui::test]
+fn the_field_draws_the_stored_pattern_once_its_write_returns(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let release = bench.hold_next_write();
+    bench.edit();
+    bench.window.type_text("x");
+    bench.leave();
+    let typed = with(default_pieces(), [text("x")]);
+    assert_eq!(bench.pieces(), typed);
+
+    release.try_send(()).expect("the write waits");
+    bench.window.visual.run_until_parked();
+
+    assert_eq!(bench.last_stored(), typed);
+    // The store has not shown the write yet, so the field draws what it shows.
+    assert_eq!(bench.pieces(), default_pieces());
+}
+
+#[gpui::test]
+fn the_newest_waiting_pattern_replaces_an_older_one(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let release = bench.hold_next_write();
+    bench.edit();
+    bench.window.type_text("abc");
+    release.try_send(()).expect("the write waits");
+    bench.window.visual.run_until_parked();
+
+    let sent = bench.stored.borrow().clone();
+    assert_eq!(sent, [with(default_pieces(), [text("a")]), with(default_pieces(), [text("abc")])]);
+}
+
+#[gpui::test]
+fn typed_text_between_chips_is_stored_between_them(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.shortcut("home right");
+    bench.window.type_text("-");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("- "), chip(TITLE)]);
+}
+
+#[gpui::test]
+fn a_dragged_chip_comes_back_as_the_chip(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let title = bench.chip_box("Title");
+    let first = bench.chip_box("Track №");
+    let at = gpui::point(first.left(), first.center().y);
+    bench.window.visual.simulate_mouse_down(title.center(), MouseButton::Left, Modifiers::none());
+    bench.window.visual.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
+    bench.window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    bench.window.visual.run_until_parked();
+
+    assert_eq!(bench.last_stored(), [chip(TITLE), chip(TRACK_NUMBER), text(" ")]);
+}
+
+#[gpui::test]
+fn a_copied_chip_pastes_as_the_chip(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    let title = bench.chip_box("Title");
+    bench.window.visual.simulate_click(title.center(), Modifiers::none());
+    bench.window.shortcut("ctrl-c");
+    bench.window.shortcut("home");
+    bench.window.shortcut("ctrl-v");
+    bench.window.visual.run_until_parked();
+
+    let pasted = with(vec![chip(TITLE)], default_pieces());
+    assert_eq!(bench.last_stored(), pasted);
+}
+
+#[gpui::test]
+fn pasted_text_is_plain_text_on_one_line(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.paste(ClipboardItem::new_string("a\nb".into()));
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.last_stored(), with(default_pieces(), [text("a b")]));
+}
+
+#[gpui::test]
+fn a_chip_reads_as_its_value(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.window.activate_accessibility();
+    bench.window.visual.run_until_parked();
+    let field = bench.window.accessible_node("TextInput", "File name");
+    assert_eq!(field["aria"]["value"], "Track № Title");
+}
+
+#[gpui::test]
+fn delete_keys_remove_a_chip_at_each_end_of_a_line(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.shortcut("backspace");
+    bench.window.shortcut("home delete");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.pieces(), [text(" ")]);
+}
+
+#[gpui::test]
+fn marked_text_is_stored_once_it_is_accepted(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    let editor = bench.field.clone();
+    let editor = bench.window.visual.update(|_, cx| editor.read(cx).editor().clone());
+    bench.window.visual.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.replace_and_mark_text_in_range(None, "か", None, window, cx)
+        })
+    });
+    bench.window.visual.run_until_parked();
+    assert!(bench.stored.borrow().is_empty());
+
+    bench
+        .window
+        .visual
+        .update(|window, cx| editor.update(cx, |editor, cx| editor.unmark_text(window, cx)));
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.last_stored(), with(default_pieces(), [text("か")]));
+}
+
+#[gpui::test]
+fn right_to_left_text_between_chips_is_stored_as_typed(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.edit();
+    bench.window.shortcut("home right");
+    bench.window.type_text("שלום");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("שלום "), chip(TITLE)]);
+}

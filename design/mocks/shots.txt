@@ -203,6 +203,16 @@ gpui.settings.playback.receiver-details
 gpui.settings.playback.receiver-menu
 gpui.settings.playback.receivers-found
 gpui.settings.playback.receivers-looking
+gpui.settings.save-as
+gpui.settings.save-as.bit-depth-menu
+gpui.settings.save-as.bitrate-menu
+gpui.settings.save-as.delete-format
+gpui.settings.save-as.format-editor
+gpui.settings.save-as.format-menu
+gpui.settings.save-as.format-name-taken
+gpui.settings.save-as.format-picker
+gpui.settings.save-as.last-format
+gpui.settings.save-as.name-invalid
 gpui.settings.storage
 gpui.settings.storage.delete-from-before-reset
 gpui.settings.storage.from-before-reset

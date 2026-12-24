@@ -79,6 +79,7 @@ mod gpui_failed_transfer_row;
 mod gpui_field_row;
 #[cfg(target_os = "linux")]
 mod gpui_file_details;
+mod gpui_file_name_field;
 #[cfg(target_os = "linux")]
 mod gpui_file_row;
 #[cfg(target_os = "linux")]
@@ -449,6 +450,7 @@ mod scenes {
             &super::gpui_settings_sidebar::SCENES,
             &super::gpui_settings_window::SCENES,
             &super::gpui_field_row::SCENES,
+            &super::gpui_file_name_field::SCENES,
             &super::gpui_nested::SCENES,
             &super::gpui_close_button::SCENES,
             &super::gpui_copy_text::SCENES,

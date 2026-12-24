@@ -485,6 +485,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
     /// `theme` is.
     pub(super) fn settings_window(
         &self,
+        host: Arc<H::Host>,
         strings: Entity<Strings>,
         restore: Entity<GpuiRestorePreference>,
         theme: Entity<GpuiWindowTheme>,
@@ -509,12 +510,14 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             network_names,
             self.reporter.clone(),
         );
+        let outputs = self.outputs(host, cx);
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
                 library_stores,
                 self.device_storage.clone(),
                 self.import_calls.clone(),
+                outputs,
                 self.library.clone(),
                 strings,
                 theme,

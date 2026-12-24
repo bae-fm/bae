@@ -288,6 +288,8 @@ pub struct FakeLibrary {
     pub pairing: BridgeAddDevice,
     /// Fills the open library's storage, which otherwise has no releases.
     pub storage: Option<StockStorage>,
+    /// Gives the save formats' fake the answers a test scripts, as the library opens.
+    pub script_saving: Option<fn(&crate::FakeStoredSettings)>,
 }
 
 impl FakeLibrary {
@@ -396,6 +398,7 @@ impl FakeLibrary {
                 qr_text: "PAIR-CODE".into(),
             },
             storage: None,
+            script_saving: None,
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own

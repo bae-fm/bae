@@ -1,12 +1,15 @@
 //! The shared borders, backgrounds and labels for form fields.
 
 mod autocomplete_text_field;
+mod chip_lines;
+mod chips;
 mod editor;
 mod editor_layout;
 mod pin_cells;
 mod text_buffer;
 
 pub use autocomplete_text_field::AutocompleteTextField;
+pub use chips::{ChipValue, FieldPiece};
 pub use editor::{EditorEvent, EditorOptions, TextEditor, EDITOR_CONTEXT};
 pub use text_buffer::InputKind;
 

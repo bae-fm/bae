@@ -100,13 +100,14 @@ pub use bae_bridge_playlists::{
 };
 pub use bae_bridge_search::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
 pub use bae_bridge_settings::{
-    bridge_save_codec_extension, BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus,
+    bridge_save_codec_extension, bridge_save_codec_format, bridge_save_format_bitrates_kbps,
+    bridge_save_format_name, BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus,
     BridgeHistorySharing, BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness,
     BridgeMcpConfig, BridgeMember, BridgeMemberAccess, BridgeMemberRole, BridgeMembersView,
     BridgeNamePatternError, BridgeNetworkChoice, BridgeProfile, BridgeRatingTarget,
     BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
     BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
-    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
+    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSaveNamePreviewPart, BridgeSavePreset, BridgeSaving, BridgeSettings,
     BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::bridge_clock;

@@ -288,7 +288,11 @@ impl Saving {
     pub(crate) fn add(&mut self, preset: BridgeSavePreset) {
         let outputs = self.outputs.clone();
         outputs.update(&mut self.stage.app.cx, |outputs, cx| {
-            outputs.add_save_preset(preset, cx).detach()
+            let add = outputs.add_save_preset(preset, cx);
+            cx.spawn(async move |_, _| {
+                add.await.expect("core saves the format");
+            })
+            .detach();
         });
         self.stage.app.settle().unwrap();
     }

@@ -1789,6 +1789,8 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-views",
  "gpui",
+ "serde",
+ "serde_json",
  "unicode-segmentation",
 ]
 

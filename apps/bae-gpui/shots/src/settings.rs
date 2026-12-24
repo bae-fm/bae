@@ -7,6 +7,7 @@ mod devices;
 mod import;
 mod library;
 mod playback;
+mod save_as;
 mod storage;
 mod subsonic;
 mod transfers;
@@ -27,6 +28,7 @@ pub(super) const SCENES: &[&[Scene<Draw>]] = &[
     &import::SCENES,
     &library::SCENES,
     &playback::SCENES,
+    &save_as::SCENES,
     &storage::SCENES,
     &subsonic::SCENES,
     &transfers::SCENES,

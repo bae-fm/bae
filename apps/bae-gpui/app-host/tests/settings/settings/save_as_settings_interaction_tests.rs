@@ -1,0 +1,421 @@
+use bae_gpui_app_host::component_window::takes_clicks;
+use bae_gpui_bae_kit::{BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFormat, BridgeSavePreset};
+use bae_gpui_fake_core::{FakeLibrary, FakeStoredSettings};
+use bae_gpui_fixtures::settings::save_as::every_format;
+use bae_gpui_services::settings_navigation::SettingsPage;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{px, size, TestAppContext};
+
+use super::Settings;
+
+fn flac() -> BridgeSavePreset {
+    BridgeSavePreset {
+        id: "flac".into(),
+        name: "FLAC".into(),
+        codec: BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::SameAsSource },
+    }
+}
+
+fn mp3() -> BridgeSavePreset {
+    BridgeSavePreset {
+        id: "mp3".into(),
+        name: "MP3".into(),
+        codec: BridgeSaveCodec::Mp3 { bitrate_kbps: 320 },
+    }
+}
+
+/// A library with a FLAC and an MP3 format.
+fn two_formats() -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    let saving = &mut library.seed.as_mut().expect("the library has a seed").saving;
+    saving.save_presets = vec![flac(), mp3()];
+    saving.can_delete_save_preset = true;
+    library
+}
+
+/// The Settings window of `library` on its Save as pane.
+async fn open_pane(library: FakeLibrary) -> Settings {
+    let mut settings = Settings::open(library).await;
+    // A field tells its owner that it was left in the active window.
+    settings.window.visual.update(|window, _| window.activate_window());
+    settings.window.click("settings-pane-6");
+    settings.app.settle().expect("the Save as pane shows");
+    settings
+}
+
+/// The pane with the sheet of the format whose row is `row` open.
+async fn open_format(library: FakeLibrary, row: &'static str) -> Settings {
+    let mut settings = open_pane(library).await;
+    settings.window.click(row);
+    settings.app.settle().expect("the format's sheet reads the format");
+    settings
+}
+
+/// Types `name` over the name field of the open sheet.
+fn type_name(settings: &mut Settings, name: &str) {
+    settings.window.click("save-format-name");
+    settings.window.shortcut("ctrl-a");
+    settings.window.type_text(name);
+    settings.app.settle().expect("the field shows the name");
+}
+
+fn replaced(preset: BridgeSavePreset) -> String {
+    format!("{preset:?}")
+}
+
+macro_rules! extra_switch_test {
+    ($name:ident, $id:literal, $label:literal, $call:literal) => {
+        #[gpui::test]
+        async fn $name(_cx: &mut TestAppContext) {
+            let mut settings = open_pane(FakeLibrary::new("library-1")).await;
+            // The extras are below the fold of the window's first height.
+            settings.window.resize(size(px(690.), px(830.)));
+            settings.app.settle().expect("the pane shows the extras");
+
+            let budget = WorkBudget::discrete(stringify!($name))
+                .allow_draws(3, "the press, the release and core's answer");
+            settings.interaction(budget, |window| window.click($id));
+
+            assert_eq!(settings.writes($call), ["false"]);
+            assert_eq!(settings.node("Switch", $label)["aria"]["toggled"], "False");
+            settings.finish();
+        }
+    };
+}
+
+extra_switch_test!(
+    disabling_embedded_cover_clears_its_switch,
+    "save-embed-cover",
+    "Embed cover art",
+    "set_save_embed_cover"
+);
+extra_switch_test!(
+    disabling_cover_file_clears_its_switch,
+    "save-cover-file",
+    "Cover image in the folder",
+    "set_save_cover_file"
+);
+extra_switch_test!(
+    disabling_loudness_tags_clears_its_switch,
+    "save-loudness-tags",
+    "Loudness tags",
+    "set_save_loudness_tags"
+);
+
+fn a_new_format() -> BridgeSavePreset {
+    BridgeSavePreset { id: "flac-2".into(), name: "FLAC (2)".into(), codec: flac().codec }
+}
+
+#[gpui::test]
+async fn adding_a_format_shows_its_editor(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let mut new_presets = stored.new_presets.lock().unwrap();
+        new_presets.set((vec![flac()], "0".into()), vec![Ok(a_new_format())]);
+    });
+    let mut settings = open_pane(library).await;
+
+    let budget = WorkBudget::discrete("adding_a_format_shows_its_editor").allow_draws(
+        6,
+        "the press, the release, the write's answer, the new row, the sheet and its format",
+    );
+    settings.interaction(budget, |window| window.click("save-format-add"));
+
+    assert_eq!(settings.writes("add_save_preset"), [replaced(a_new_format())]);
+    assert_eq!(settings.writes("subscribe_save_preset"), ["flac-2"]);
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC (2)");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn clicking_a_format_shows_its_settings(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(FakeLibrary::new("library-1")).await;
+
+    let budget = WorkBudget::discrete("clicking_a_format_shows_its_settings")
+        .allow_draws(4, "the press, the release, the sheet and its format");
+    settings.interaction(budget, |window| window.click("save-format-flac"));
+
+    assert_eq!(settings.writes("subscribe_save_preset"), ["flac"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "FLAC");
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "Same as source");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_wav_changes_the_codec_and_name(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let wav = BridgeSavePreset {
+            id: "flac".into(),
+            name: "WAV".into(),
+            codec: BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource },
+        };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(wav)]);
+    });
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+
+    let budget = WorkBudget::discrete("choosing_wav_changes_the_codec_and_name")
+        .allow_draws(4, "the key, core's answer, the format and the name");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "WAV");
+    settings.finish();
+}
+
+/// Picks the line `keys` away from the chosen one in the open sheet's pop-up `id`.
+async fn choose(settings: &mut Settings, id: &'static str, keys: &str, budget: WorkBudget) {
+    settings.window.click(id);
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut(keys);
+    settings.app.settle().expect("the menu marks the line");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+}
+
+#[gpui::test]
+async fn choosing_sixteen_bits_shows_the_new_depth(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    let budget = WorkBudget::discrete("choosing_sixteen_bits_shows_the_new_depth")
+        .allow_draws(3, "the key, the chosen depth and core's answer");
+    choose(&mut settings, "save-format-bit-depth", "down", budget).await;
+
+    let sixteen = BridgeSavePreset {
+        codec: BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::Bits16 },
+        ..flac()
+    };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(sixteen)]);
+    assert_eq!(settings.node("ComboBox", "Bit depth")["aria"]["value"], "16-bit");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_bitrate_shows_the_new_rate(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-mp3").await;
+    let budget = WorkBudget::discrete("choosing_bitrate_shows_the_new_rate")
+        .allow_draws(3, "the key, the chosen rate and core's answer");
+    choose(&mut settings, "save-format-bitrate", "up", budget).await;
+
+    let lower = BridgeSavePreset { codec: BridgeSaveCodec::Mp3 { bitrate_kbps: 256 }, ..mp3() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(lower)]);
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "256 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_the_chosen_format_again_writes_nothing(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    let budget = WorkBudget::discrete("choosing_the_chosen_format_again_writes_nothing");
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("change_save_preset_format"), Vec::<String>::new());
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_the_chosen_rate_again_writes_nothing(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-mp3").await;
+    let budget = WorkBudget::discrete("choosing_the_chosen_rate_again_writes_nothing");
+    settings.window.click("save-format-bitrate");
+    settings.app.settle().expect("the menu opens");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    settings.finish();
+}
+
+#[gpui::test]
+async fn renaming_a_format_shows_the_new_name(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    type_name(&mut settings, "Car FLAC");
+
+    let budget = WorkBudget::discrete("renaming_a_format_shows_the_new_name")
+        .allow_draws(3, "the key, core's answer and the new name");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    assert!(settings.texts().contains(&"Car FLAC".to_string()));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn renaming_to_a_taken_name_shows_the_field_error(_cx: &mut TestAppContext) {
+    let mut settings = open_format(two_formats(), "save-format-flac").await;
+    type_name(&mut settings, "MP3");
+
+    let budget = WorkBudget::discrete("renaming_to_a_taken_name_shows_the_field_error")
+        .allow_draws(3, "the key and core's refusal");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    let taken = BridgeSavePreset { name: "MP3".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(taken)]);
+    assert!(settings.texts().contains(&"Another format has this name.".to_string()));
+    assert!(!takes_clicks(&settings.node("DefaultButton", "Done")));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn leaving_the_name_field_writes_the_name(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+    type_name(&mut settings, "Car FLAC");
+
+    let budget = WorkBudget::discrete("leaving_the_name_field_writes_the_name")
+        .allow_draws(4, "the key, the moved focus, core's answer and the new name");
+    settings.interaction(budget, |window| window.shortcut("tab"));
+
+    let renamed = BridgeSavePreset { name: "Car FLAC".into(), ..flac() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(renamed)]);
+    settings.finish();
+}
+
+/// Sends a taken name from the FLAC sheet and holds core's refusal.
+async fn send_a_taken_name() -> Settings {
+    let mut settings = open_format(two_formats(), "save-format-flac").await;
+    type_name(&mut settings, "MP3");
+    settings.read_aloud();
+    settings.app.host.line.hold("replace_save_preset");
+    settings.window.shortcut("enter");
+    settings.app.cx.run_until_parked();
+    settings
+}
+
+/// Hands on the refusal and checks that the window's alert says it.
+fn expect_refusal_in_an_alert(mut settings: Settings) {
+    settings.app.settle().expect("the refused write returns");
+    assert_eq!(settings.writes("replace_save_preset").len(), 1);
+    assert_eq!(settings.window.alert_message().as_deref(), Some("Another format has this name."));
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_name_refused_after_done_shows_on_an_alert(_cx: &mut TestAppContext) {
+    let mut settings = send_a_taken_name().await;
+    settings.window.click("save-format-done");
+    settings.app.cx.run_until_parked();
+
+    settings.app.host.line.release("replace_save_preset");
+    expect_refusal_in_an_alert(settings);
+}
+
+#[gpui::test]
+async fn a_name_refused_as_the_editor_starts_to_close_shows_on_an_alert(_cx: &mut TestAppContext) {
+    let mut settings = send_a_taken_name().await;
+    settings.app.host.line.release("replace_save_preset");
+    settings.window.click("save-format-done");
+
+    expect_refusal_in_an_alert(settings);
+}
+
+#[gpui::test]
+async fn a_name_refused_as_the_page_changes_shows_on_an_alert(_cx: &mut TestAppContext) {
+    let mut settings = send_a_taken_name().await;
+    settings.app.select_settings_page(SettingsPage::Library);
+    settings.app.cx.run_until_parked();
+
+    settings.app.host.line.release("replace_save_preset");
+    expect_refusal_in_an_alert(settings);
+}
+
+#[gpui::test]
+async fn done_closes_the_editor(_cx: &mut TestAppContext) {
+    let mut settings = open_format(FakeLibrary::new("library-1"), "save-format-flac").await;
+
+    let budget = WorkBudget::discrete("done_closes_the_editor");
+    settings.interaction(budget, |window| window.click("save-format-done"));
+
+    assert!(!settings.texts().contains(&"Done".to_string()));
+    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    settings.finish();
+}
+
+#[gpui::test]
+async fn requesting_deletion_names_the_format(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(two_formats()).await;
+    settings.read_aloud();
+    settings.window.click("save-format-more-flac");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down down");
+    settings.app.settle().expect("the menu marks Delete");
+
+    let budget = WorkBudget::discrete("requesting_deletion_names_the_format");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+
+    settings.node("AlertDialog", "Delete the FLAC format?");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn confirming_deletion_updates_the_formats(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(two_formats()).await;
+    settings.window.click("save-format-more-flac");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down down enter");
+    settings.app.settle().expect("the alert asks");
+    settings.read_aloud();
+
+    let budget = WorkBudget::discrete("confirming_deletion_updates_the_formats")
+        .allow_draws(4, "the press, the release, core's answer and the formats");
+    settings.interaction(budget, |window| window.screen_reader_click("Button", "Delete"));
+
+    assert_eq!(settings.writes("delete_save_preset"), ["flac"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"FLAC".to_string()), "{texts:?}");
+    assert!(texts.contains(&"MP3".to_string()), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn the_only_format_cannot_be_deleted(_cx: &mut TestAppContext) {
+    let mut settings = open_pane(FakeLibrary::new("library-1")).await;
+    settings.read_aloud();
+    settings.window.click("save-format-more-flac");
+    settings.app.settle().expect("the menu opens");
+
+    assert!(!takes_clicks(&settings.node("MenuItemRadio", "Delete…")));
+    settings.finish();
+}
+
+macro_rules! format_editor_test {
+    ($name:ident, $row:literal, $format:literal, $control:literal, $value:literal) => {
+        #[gpui::test]
+        async fn $name(_cx: &mut TestAppContext) {
+            let mut settings = open_format(every_format(), $row).await;
+
+            assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], $format);
+            assert_eq!(settings.node("ComboBox", $control)["aria"]["value"], $value);
+            settings.finish();
+        }
+    };
+}
+
+format_editor_test!(
+    the_wav_editor_has_a_bit_depth,
+    "save-format-wav",
+    "WAV",
+    "Bit depth",
+    "Same as source"
+);
+format_editor_test!(
+    the_aiff_editor_has_a_bit_depth,
+    "save-format-aiff",
+    "AIFF",
+    "Bit depth",
+    "Same as source"
+);
+format_editor_test!(the_mp3_editor_has_a_bitrate, "save-format-mp3", "MP3", "Bitrate", "320 kbps");
+format_editor_test!(the_aac_editor_has_a_bitrate, "save-format-aac", "AAC", "Bitrate", "256 kbps");
+format_editor_test!(
+    the_opus_editor_has_a_bitrate,
+    "save-format-opus",
+    "Opus",
+    "Bitrate",
+    "192 kbps"
+);

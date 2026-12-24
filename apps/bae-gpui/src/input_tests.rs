@@ -1,7 +1,9 @@
 use super::tests::counted;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
+use bae_gpui_form_fields::{
+    BoxedField, ChipValue, EditorOptions, FieldPiece, InputKind, TextEditor,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     actions, div, px, size, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
@@ -173,6 +175,29 @@ fn clipboard_preserves_one_token_as_plain_text_in_a_text_field(cx: &mut TestAppC
     });
     keys(cx, &counter, window, "ctrl-v");
     cx.read(|cx| assert_eq!(window.read(cx).unwrap().editor.read(cx).text(), "Catalog number"));
+}
+
+#[gpui::test]
+fn clipboard_preserves_one_token_as_a_chip_in_a_name_field(cx: &mut TestAppContext) {
+    let (window, counter) = open(cx, InputKind::Text, "");
+    let values = vec![ChipValue { kind: "title", name: "Title".into() }];
+    window
+        .update(cx, |view, window, cx| {
+            view.editor.update(cx, |editor, cx| {
+                editor.set_chips(values, cx);
+                editor.set_pieces(&[FieldPiece::Chip(0)], window, cx);
+            })
+        })
+        .unwrap();
+    for chord in ["ctrl-a", "ctrl-c", "ctrl-v", "ctrl-v"] {
+        keys(cx, &counter, window, chord);
+    }
+    cx.read(|cx| {
+        let item = cx.read_from_clipboard().expect("the chip is on the clipboard");
+        assert_eq!(item.text().as_deref(), Some("Title"));
+        let pieces = window.read(cx).unwrap().editor.read(cx).pieces();
+        assert_eq!(pieces, [FieldPiece::Chip(0), FieldPiece::Chip(0)]);
+    });
 }
 
 #[gpui::test]

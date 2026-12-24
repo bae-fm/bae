@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeSavePresetWrite, BridgeSettings, BridgeTransfers,
 };
 use bae_gpui_bae_kit_store::PulledValues;
-use gpui::{Context, EventEmitter, Task};
+use gpui::{Context, EventEmitter};
 
 /// The calls [`Outputs`] makes on the export queue and the save formats.
 pub trait OutputCalls: Send + Sync + 'static {
@@ -298,16 +298,18 @@ impl<C: OutputCalls> Outputs<C> {
         &self,
         preset: BridgeSavePreset,
         cx: &Context<Self>,
-    ) -> Task<Result<BridgeSavePresetWrite, BridgeError>> {
+    ) -> impl Future<Output = Result<BridgeSavePresetWrite, BridgeError>> + 'static + use<C> {
         let calls = self.calls.clone();
-        cx.spawn(async move |owner, cx| {
+        let (owner, mut app) = (cx.weak_entity(), cx.to_async());
+        async move {
             let id = preset.id.clone();
             let outcome = calls.add_save_preset(preset).await?;
             if matches!(outcome, BridgeSavePresetWrite::Saved) {
-                drop(owner.update(cx, |_, cx| cx.emit(AddedSavePreset(id))));
+                // A library that has closed has no panel to hear of the format.
+                drop(owner.update(&mut app, |_, cx| cx.emit(AddedSavePreset(id))));
             }
             Ok(outcome)
-        })
+        }
     }
 
     pub fn replace_save_preset(

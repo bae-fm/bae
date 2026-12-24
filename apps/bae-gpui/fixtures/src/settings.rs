@@ -7,6 +7,7 @@ pub mod devices;
 pub mod import;
 pub mod library;
 pub mod playback;
+pub mod save_as;
 pub mod storage;
 pub mod subsonic;
 pub mod transfers;

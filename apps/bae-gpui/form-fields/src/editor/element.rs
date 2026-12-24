@@ -4,8 +4,10 @@ use bae_gpui_bae_kit::theme::ThemeOpacity;
 use bae_gpui_bae_kit_views::{control::ControlElement, shot_elements};
 use gpui::prelude::*;
 use gpui::{
-    canvas, AccessibleAction, Context, CursorStyle, ElementInputHandler, InteractiveElement,
-    IntoElement, MouseButton, Render, Role, StatefulInteractiveElement, Styled, Window,
+    canvas, px, relative, size, AccessibleAction, App, AvailableSpace, Bounds, Context,
+    CursorStyle, Element, ElementId, ElementInputHandler, Entity, GlobalElementId,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton, Pixels, Render,
+    Role, StatefulInteractiveElement, Style, Styled, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -35,19 +37,7 @@ impl Render for TextEditor {
             move |bounds, window, cx| EditorLayout::new(entity.read(cx), bounds, window, cx),
             {
                 let entity = cx.entity();
-                move |bounds, layout: EditorLayout, window, cx| {
-                    entity.update(cx, |editor, cx| {
-                        layout.paint(editor, window, cx);
-                        if editor.is_focused(window) {
-                            window.handle_input(
-                                &editor.focus,
-                                ElementInputHandler::new(bounds, entity.clone()),
-                                cx,
-                            );
-                        }
-                        editor.layout = Some(layout);
-                    });
-                }
+                move |bounds, layout, window, cx| paint_text(&entity, bounds, layout, window, cx)
             },
         )
         .w_full()
@@ -56,7 +46,7 @@ impl Render for TextEditor {
         let value = if self.kind() == InputKind::Secret {
             "•".repeat(self.text().graphemes(true).count())
         } else {
-            self.text().to_owned()
+            self.read_out(self.text())
         };
         let native = if self.kind() == InputKind::Secret { "PasswordInput" } else { "TextInput" };
         let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Field, native);
@@ -73,7 +63,8 @@ impl Render for TextEditor {
             ..Default::default()
         });
         if self.kind() != InputKind::Secret && !self.selection().range().is_empty() {
-            semantics.selection = Some(self.display_text()[self.selection().range()].to_owned());
+            let selected = &self.display_text()[self.selection().range()];
+            semantics.selection = Some(self.read_out(selected));
         }
         let content = if let Some(cells) = self.pin {
             gpui::div()
@@ -88,6 +79,8 @@ impl Render for TextEditor {
                 .child(self.width_from_value(empty_width, window))
                 .child(text.absolute().inset_0())
                 .into_any_element()
+        } else if self.chip_values().is_some() {
+            WrappedText { editor: cx.entity() }.into_any_element()
         } else {
             text.into_any_element()
         };
@@ -115,11 +108,11 @@ impl Render for TextEditor {
                         .on_mouse_move(cx.listener(Self::mouse_move))
                         .on_mouse_up_out(
                             MouseButton::Left,
-                            cx.listener(|editor, _, _, _| editor.dragging = false),
+                            cx.listener(|editor, _, _, cx| editor.mouse_up_out(cx)),
                         )
                         .on_mouse_up(
                             MouseButton::Left,
-                            cx.listener(|editor, _, _, _| editor.dragging = false),
+                            cx.listener(|editor, _, window, cx| editor.mouse_up(window, cx)),
                         )
                         .on_a11y_action(AccessibleAction::Focus, {
                             let focus = self.focus.clone();
@@ -175,10 +168,10 @@ impl Render for TextEditor {
                             }),
                         )
                         .on_action(cx.listener(|editor, _: &Paste, window, cx| {
-                            editor.paste_from_clipboard(window, cx)
+                            editor.paste_from_clipboard(false, window, cx)
                         }))
                         .on_action(cx.listener(|editor, _: &PastePlainText, window, cx| {
-                            editor.paste_from_clipboard(window, cx)
+                            editor.paste_from_clipboard(true, window, cx)
                         }))
                         .on_action(cx.listener(|editor, _: &Undo, window, cx| {
                             editor.history(false, window, cx)
@@ -195,5 +188,95 @@ impl Render for TextEditor {
                 });
         let enabled = self.enabled;
         ControlElement::state(element, enabled).ringed(ring).observed(semantics, cx)
+    }
+}
+
+/// Paints the field's text where `layout` put it, and takes the system's typing while the field
+/// has the keys.
+fn paint_text(
+    entity: &Entity<TextEditor>,
+    bounds: Bounds<Pixels>,
+    layout: EditorLayout,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    entity.update(cx, |editor, cx| {
+        layout.paint(editor, window, cx);
+        if editor.is_focused(window) {
+            window.handle_input(
+                &editor.focus,
+                ElementInputHandler::new(bounds, entity.clone()),
+                cx,
+            );
+        }
+        editor.layout = Some(layout);
+    });
+}
+
+/// The text of a field with chips, which is as tall as the lines that its width gives it.
+struct WrappedText {
+    editor: Entity<TextEditor>,
+}
+
+impl Element for WrappedText {
+    type RequestLayoutState = ();
+    type PrepaintState = Option<EditorLayout>;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        _: &mut App,
+    ) -> (LayoutId, ()) {
+        let mut style = Style::default();
+        style.size.width = relative(1.).into();
+        let editor = self.editor.clone();
+        let layout = window.request_measured_layout(style, move |known, available, window, cx| {
+            let width = known.width.unwrap_or(match available.width {
+                AvailableSpace::Definite(width) => width,
+                AvailableSpace::MinContent => px(0.),
+                AvailableSpace::MaxContent => Pixels::MAX,
+            });
+            let editor = editor.read(cx);
+            let values = editor.chip_values().expect("a wrapped field has chips");
+            let height = EditorLayout::chips_height(editor, values, width, window, cx);
+            size(width, height)
+        });
+        (layout, ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<EditorLayout> {
+        Some(EditorLayout::new(self.editor.read(cx), bounds, window, cx))
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        layout: &mut Option<EditorLayout>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let layout = layout.take().expect("the field was laid out before it paints");
+        paint_text(&self.editor, bounds, layout, window, cx);
     }
 }

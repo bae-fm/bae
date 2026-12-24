@@ -6,6 +6,8 @@ use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::desktop_services::DesktopServices;
 #[cfg(any(test, feature = "test-utils"))]
 use bae_gpui_services::settings_navigation::SettingsPage;
+#[cfg(all(debug_assertions, feature = "test-utils"))]
+use bae_gpui_services::settings_navigation::SettingsNavigation;
 use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
 use gpui::{App, AppContext, Context, Entity, Window};
@@ -30,11 +32,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx: &mut App,
     ) -> Option<Entity<GpuiSettingsWindow>>
     where
-        H::Handle: LibraryCalls,
+        H::Handle: DesktopServices<Host = H> + LibraryCalls,
     {
         let services = self.lifecycle.services.as_ref()?;
         let service = self.lifecycle.service.as_ref()?;
         let settings = service.settings_window(
+            services.host.clone(),
             self.strings.clone(),
             services.restore.clone(),
             theme,

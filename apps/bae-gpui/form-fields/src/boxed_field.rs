@@ -1,11 +1,28 @@
 use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme};
 use gpui::{App, AppContext, Entity, Window};
 
-use crate::{EditorOptions, FieldChrome, InputKind, TextEditor};
+use crate::{ChipValue, EditorOptions, FieldChrome, InputKind, TextEditor};
 
 pub struct BoxedField;
 
 impl BoxedField {
+    /// A field that draws `values` as chips among its typed text. Return ends its typing.
+    pub fn chips(
+        options: EditorOptions,
+        values: Vec<ChipValue>,
+        theme: Entity<GpuiWindowTheme>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<TextEditor> {
+        cx.new(|cx| {
+            let mut editor = TextEditor::new(options, String::new(), theme, window, cx);
+            editor.set_chrome(FieldChrome::Multiline);
+            editor.set_submit_handler();
+            editor.set_chips(values, cx);
+            editor
+        })
+    }
+
     pub fn editor(
         options: EditorOptions,
         value: String,

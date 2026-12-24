@@ -25,6 +25,10 @@ impl FakeSettings {
         let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
         library.members.lock().unwrap().seed_membership(library.membership.clone());
         let personal = crate::FakePersonalSettings::new(line.clone(), &library);
+        let stored = crate::FakeStoredSettings::new(line.clone(), saving);
+        if let Some(script) = library.script_saving {
+            script(&stored);
+        }
         let mut member_reads = crate::FakeMemberReads::default();
         member_reads
             .admin_changes
@@ -38,7 +42,7 @@ impl FakeSettings {
                 library.servers.clone(),
                 library.discogs.clone(),
             ),
-            stored: crate::FakeStoredSettings::new(line.clone(), saving),
+            stored,
             members: Arc::new(crate::FakeMemberSettings::for_library(
                 line.clone(),
                 member_reads,

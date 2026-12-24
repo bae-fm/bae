@@ -10,6 +10,8 @@ publish = false
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
 gpui = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 unicode-segmentation = { workspace = true }
 
 [lints]
