@@ -4,6 +4,8 @@ import BaeKitViews
 enum StorageManagerInteraction: Hashable, Sendable {
     /// A click on a release's row selects it and shows it in the inspector.
     case selectRelease
+    /// Down moves the selection to the next release.
+    case selectNextRelease
     /// Command-click adds a release to the selection.
     case commandClickRelease
     /// Move to cloud in a row's menu asks before it moves the release.
@@ -39,6 +41,12 @@ extension WorkBudgets {
             turns: 6,
             reason:
                 "the window lays out as the selection changes, as core answers for it, and as the inspector opens the release and its files"
+        ),
+        TurnException(
+            interaction: .storageManager(.selectNextRelease),
+            turns: 4,
+            reason:
+                "the window lays out as core answers the key, as it answers for the selection, and as the inspector moves to the release and its files"
         ),
         TurnException(
             interaction: .storageManager(.commandClickRelease),
@@ -102,6 +110,17 @@ extension WorkBudgets {
                     )
                 ]
             ),
+        ]
+        + [
+            exceptions(
+                of: .storageManager(.selectNextRelease),
+                [
+                    (
+                        "the inspector takes the next release, empties its pane of the last one, and builds the release's contents as its read answers",
+                        ["StorageContentsInspector": [.body: 3]]
+                    )
+                ]
+            )
         ]
         + [
             .askToMoveToCloud, .confirmMoveToCloud, .askToUnpin, .confirmUnpin,

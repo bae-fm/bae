@@ -141,6 +141,40 @@
             return Array(ids[min(start, end)...max(start, end)])
         }
 
+        func ids(
+            sort: BridgeStorageSort,
+            filter: BridgeStorageFilter,
+            search: String
+        ) -> [String] {
+            shown(sort, filter, search).map(\.id)
+        }
+
+        /// The release of `ids` past the last of `releaseIds`, or before the
+        /// first of them going up, and that one when `ids` end there; the
+        /// release at `top` when `ids` hold none of them.
+        func releaseBeside(
+            _ releaseIds: [String],
+            in ids: [String],
+            top: UInt64,
+            upward: Bool
+        ) -> BridgeStorageListRelease? {
+            let held = releaseIds.compactMap { ids.firstIndex(of: $0) }
+            let position: Int?
+            if let first = held.min(), let last = held.max() {
+                position =
+                    upward ? max(first - 1, 0) : min(last + 1, ids.count - 1)
+            }
+            else {
+                position = Int(top) < ids.count ? Int(top) : nil
+            }
+            return position.map {
+                BridgeStorageListRelease(
+                    releaseId: ids[$0],
+                    position: UInt64($0)
+                )
+            }
+        }
+
         // MARK: The selection
 
         func selection(

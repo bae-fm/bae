@@ -68,7 +68,7 @@ public struct MacStorageWindow<Inspector: View>: View {
     @State
     private var search: String
     @State
-    private var selection: Set<String> = []
+    private var selection = StorageListSelection()
     @State
     private var inspectorPresented: Bool
     /// Runs row context-menu transitions, built once the environment is up.
@@ -93,7 +93,9 @@ public struct MacStorageWindow<Inspector: View>: View {
     ) {
         _filter = State(initialValue: initialFilter)
         _search = State(initialValue: initialSearch)
-        _selection = State(initialValue: initialSelection)
+        _selection = State(
+            initialValue: StorageListSelection(initialSelection)
+        )
         _inspectorPresented = State(
             initialValue: initialInspectorPresented
         )
@@ -180,15 +182,15 @@ public struct MacStorageWindow<Inspector: View>: View {
             runner?.answerUnpin(pending, answer)
         }
         .readTask {
-            storageManagerStore.select(selection)
+            storageManagerStore.select(selection.ids)
             updateQuery()
         }
-        .onChange(of: selection) { _, selection in
-            storageManagerStore.select(selection)
+        .onChange(of: selection.ids) { _, ids in
+            storageManagerStore.select(ids)
         }
         .onChange(of: filter) { _, _ in
             // Selection is scoped to the visible tab.
-            selection = []
+            selection = StorageListSelection()
             updateQuery()
         }
         .onChange(of: sort) { _, _ in updateQuery() }
@@ -213,7 +215,7 @@ private struct StorageReleaseList: View {
     private var countsBody
 
     @Binding
-    var selection: Set<String>
+    var selection: StorageListSelection
     @Binding
     var sort: BridgeStorageSort
     @Binding
@@ -291,7 +293,7 @@ private struct StorageListTable: View {
 
     let list: StorageList
     @Binding
-    var selection: Set<String>
+    var selection: StorageListSelection
     @Binding
     var sort: BridgeStorageSort
     @Binding

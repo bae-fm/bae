@@ -25,6 +25,7 @@ bae_swift_library(
         "StorageActionRunner.swift",
         "StorageContentsInspector.swift",
         "StorageInspector.swift",
+        "StorageListSelection.swift",
         "StorageTransferControls.swift",
         "StorageTransferCounts.swift",
         "StorageTransferKind.swift",

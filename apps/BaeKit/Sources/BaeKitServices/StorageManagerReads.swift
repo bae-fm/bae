@@ -25,6 +25,15 @@ public struct StorageManagerReads: Sendable {
             _ sort: BridgeStorageSort, _ filter: BridgeStorageFilter,
             _ search: String, _ from: String, _ to: String
         ) async throws -> [String]
+    /// The release an arrow key picks in the Storage Manager list under one
+    /// sort, filter and search text, from the releases it moves from, the
+    /// position at the top of the view, and whether it moves up.
+    public let storageReleaseBeside:
+        @Sendable (
+            _ sort: BridgeStorageSort, _ filter: BridgeStorageFilter,
+            _ search: String, _ releaseIds: [String], _ top: UInt64,
+            _ upward: Bool
+        ) async throws -> BridgeStorageListRelease?
     /// Every release the Storage Manager list under one filter and search
     /// text shows: what Select All selects.
     public let storageIds:
@@ -61,6 +70,13 @@ public struct StorageManagerReads: Sendable {
             ) async throws -> [String] = { _, _, _, _, _ in
                 throw StubError.notImplemented
             },
+        storageReleaseBeside:
+            @escaping @Sendable (
+                BridgeStorageSort, BridgeStorageFilter, String, [String],
+                UInt64, Bool
+            ) async throws -> BridgeStorageListRelease? = { _, _, _, _, _, _ in
+                throw StubError.notImplemented
+            },
         storageIds:
             @escaping @Sendable (BridgeStorageFilter, String) async throws
             -> [String] = { _, _ in throw StubError.notImplemented },
@@ -80,6 +96,7 @@ public struct StorageManagerReads: Sendable {
         self.storageList = storageList
         self.storageSelection = storageSelection
         self.storageIdsBetween = storageIdsBetween
+        self.storageReleaseBeside = storageReleaseBeside
         self.storageIds = storageIds
         self.storageUploadQueue = storageUploadQueue
         self.storageDownloadQueue = storageDownloadQueue
@@ -103,14 +120,7 @@ public struct StorageManagerReads: Sendable {
                 )
             },
             storageSelection: {
-                StorageSelectionQuery(
-                    handle.transfers()
-                        .subscribeStorageSelection(
-                            filter: $0,
-                            search: $1
-                        ),
-                    unanswered: unanswered
-                )
+                Self.selectionQuery(handle, $0, $1, unanswered: unanswered)
             },
             storageIdsBetween: {
                 try await handle.transfers()
@@ -120,6 +130,17 @@ public struct StorageManagerReads: Sendable {
                         search: $2,
                         from: $3,
                         to: $4
+                    )
+            },
+            storageReleaseBeside: {
+                try await handle.transfers()
+                    .storageReleaseBeside(
+                        sort: $0,
+                        filter: $1,
+                        search: $2,
+                        releaseIds: $3,
+                        top: $4,
+                        upward: $5
                     )
             },
             storageIds: {
@@ -143,6 +164,19 @@ public struct StorageManagerReads: Sendable {
                     unanswered: unanswered
                 )
             }
+        )
+    }
+
+    private static func selectionQuery(
+        _ handle: any AppHandleProtocol,
+        _ filter: BridgeStorageFilter,
+        _ search: String,
+        unanswered: UnansweredCount?
+    ) -> StorageSelectionQuery {
+        StorageSelectionQuery(
+            handle.transfers()
+                .subscribeStorageSelection(filter: filter, search: search),
+            unanswered: unanswered
         )
     }
 

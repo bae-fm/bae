@@ -143,6 +143,7 @@ every_build = [
     "BridgeTransfers.set_downloads_paused",
     "BridgeTransfers.storage_ids",
     "BridgeTransfers.storage_ids_between",
+    "BridgeTransfers.storage_release_beside",
     "BridgeTransfers.unpin_releases",
     "BridgeTransfers.upload_releases",
     "DownloadCountsSubscription.cancel",

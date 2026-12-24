@@ -15,7 +15,8 @@ private let logger = Logger.bae("StorageTableSelection")
 /// selection only proposes rows, and the coordinator reads each proposal as
 /// a change to the kept ids. To select a range with Shift, or to select
 /// all, the coordinator asks core, which reads every release between two
-/// releases, or every release the list shows, loaded or not.
+/// releases, or every release the list shows, loaded or not. The arrow keys
+/// move from the release picked last to the one core says, loaded or not.
 extension MacTable.Coordinator {
     func tableView(
         _: NSTableView,
@@ -34,22 +35,28 @@ extension MacTable.Coordinator {
             return table.selectedRowIndexes
         }
         let current = table.selectedRowIndexes
-        let kept = selection.wrappedValue
+        let pressed = target.flatMap { list.row(at: $0)?.id }
         switch SelectionGesture(event?.modifierFlags ?? []) {
         case .replace:
-            anchorId =
-                target.flatMap { list.row(at: $0)?.id }
-                ?? (proposedIds.count == 1 ? proposedIds.first : anchorId)
-            select(proposedIds)
+            select { $0.replace(with: proposedIds, pressed: pressed) }
         case .toggle:
             let add = ids(at: proposed.subtracting(current))
             let remove = ids(at: current.subtracting(proposed))
-            anchorId = target.flatMap { list.row(at: $0)?.id } ?? anchorId
-            select(kept.union(add).subtracting(remove))
+            select {
+                $0.toggle(adding: add, removing: remove, pressed: pressed)
+            }
         case .extend:
-            extend(proposed: proposed, current: current, target: target)
+            let kept = selection.wrappedValue
+            // With no release picked and none selected there is none to
+            // extend from, yet AppKit proposes the rows from the top.
+            if kept.picked == nil, kept.ids.isEmpty, let pressed {
+                select { $0.select(pressed) }
+            }
+            else {
+                extend(proposed: proposed, current: current, target: target)
+            }
         }
-        return highlightedRows(selection.wrappedValue)
+        return highlightedRows(selection.wrappedValue.ids)
     }
 
     /// A Shift gesture: the rows it proposes show selected at once, and
@@ -57,11 +64,11 @@ extension MacTable.Coordinator {
     /// loaded or not, and the coordinator adds them to the kept ids. A
     /// gesture that only shrinks the range takes out the rows it drops.
     private func extend(proposed: IndexSet, current: IndexSet, target: Int?) {
-        let kept = selection.wrappedValue
         let added = proposed.subtracting(current)
         guard let first = added.first, let last = added.last else {
             let remove = ids(at: current.subtracting(proposed))
-            select(kept.subtracting(remove))
+            let pressed = target.flatMap { list.row(at: $0)?.id }
+            select { $0.shrink(removing: remove, pressed: pressed) }
             return
         }
         let end = target ?? (last > (current.last ?? -1) ? last : first)
@@ -71,9 +78,9 @@ extension MacTable.Coordinator {
             )
             return
         }
-        let from = anchorId ?? to
-        anchorId = from
-        select(kept.union(ids(at: proposed)))
+        let from = selection.wrappedValue.picked?.anchor ?? to
+        let proposedIds = ids(at: proposed)
+        select { $0.extend(adding: proposedIds, to: to) }
         selectionRead.replace(counting: commandCount) {
             [weak self, storageManagerStore] in
             guard
@@ -83,28 +90,77 @@ extension MacTable.Coordinator {
                 ),
                 !Task.isCancelled, let self
             else { return }
-            self.selection.wrappedValue.formUnion(run)
+            self.selection.wrappedValue.add(run)
         }
     }
 
     /// Select every release the list shows, loaded or not: core's ids, not
     /// the table's Select All, which knows only the rows it has loaded.
     func selectAllShown() {
+        keyStep.drop()
         selectionRead.replace(counting: commandCount) {
             [weak self, storageManagerStore] in
             guard let ids = await storageManagerStore.allIds(),
                 !Task.isCancelled, let self
             else { return }
-            self.selection.wrappedValue = Set(ids)
+            self.selection.wrappedValue.selectAll(ids)
         }
     }
 
-    /// Keep the ids a gesture selects. A read of core's ids that an earlier
-    /// gesture started would overwrite them when it answers, so the
-    /// coordinator cancels it.
-    func select(_ ids: Set<String>) {
+    /// Move the selection as the arrow `press` says, and show the row it
+    /// picks.
+    func pressArrow(_ press: ArrowPress) {
+        keyStep.press(press) { [weak self] press in
+            await self?.moveSelection(press) ?? false
+        }
+    }
+
+    /// Core says which release `press` picks, and with Shift which releases
+    /// lie between the release picked last without Shift and it. Returns
+    /// whether the selection moved: not when core answers no release, a read
+    /// fails, or the press is dropped.
+    private func moveSelection(_ press: ArrowPress) async -> Bool {
+        let kept = selection.wrappedValue
+        guard
+            let release = await storageManagerStore.releaseBeside(
+                kept.picked.map { [$0.cursor] } ?? kept.ids.sorted(),
+                top: table.rows(in: table.visibleRect).location,
+                upward: !press.down
+            ),
+            !Task.isCancelled
+        else { return false }
+        let reached = release.releaseId
+        if press.extend {
+            guard
+                let range = await storageManagerStore.idsBetween(
+                    from: selection.wrappedValue.picked?.anchor ?? reached,
+                    to: reached
+                ),
+                !Task.isCancelled
+            else { return false }
+            select {
+                $0.apply(
+                    ShiftArrow(from: $0.picked, to: reached, range: range)
+                )
+            }
+        }
+        else {
+            select { $0.select(reached) }
+        }
+        // The page holds the scroll starts live as long as their rows show,
+        // so they are no part of the press's command.
+        UnansweredCommand.apart {
+            table.scrollRowToVisible(Int(release.position))
+        }
+        return true
+    }
+
+    /// Make the change a gesture makes to the selection. A read of core's
+    /// ids that an earlier gesture started would add to it when it answers,
+    /// so the coordinator cancels it.
+    func select(_ change: (inout StorageListSelection) -> Void) {
         cancelSelectionRead()
-        selection.wrappedValue = ids
+        change(&selection.wrappedValue)
     }
 
     /// Cancel the read of core's ids that a Shift gesture or Select All

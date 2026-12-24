@@ -9177,19 +9177,23 @@ that failure instead of a list.
 selection, and an arrow key with Shift extends it. Command-click on macOS and
 Ctrl-click on Windows and Linux toggle a release in the selection. Shift-click
 selects the range between two releases in the list's order, including both
-ends. Select All, Command-A on macOS and Ctrl+A on Windows and Linux, selects
-the full list. Both include releases beyond the visible rows. Choosing another
-of *All*, *Local* and *Cloud* clears the selection, and the window opens with
-no release selected. On Windows and Linux an arrow key moves from the release
-the person picked last, wherever the list is scrolled, and the list scrolls to
-show the release the key picks. When the person picked none, as after Select
-All, the Down key moves from the last selected release in the list's order and
-the Up key from the first. With no release past the one it moves from, the key
-picks that one. When the list doesn't show the release the key would move
-from, or the person picked none and no release is selected, the key picks the
-first release in view. A held arrow key moves the selection as fast as the
-list answers: a press that arrives while the list still finds the release for
-the press before it waits, in place of any press that waited already. A click,
+ends. On macOS a Shift gesture adds its range to the selection, and Shift with
+an arrow key back toward the release picked last without Shift takes out the
+release it leaves. With no release picked and none selected, a Shift-click
+selects only the release clicked. On Windows and Linux the range replaces the
+selection. Select All, Command-A on macOS and Ctrl+A on Windows and Linux,
+selects the full list. Both include releases beyond the visible rows. Choosing
+another of *All*, *Local* and *Cloud* clears the selection, and the window
+opens with no release selected. An arrow key moves from the release the person
+picked last, wherever the list is scrolled, and the list scrolls to show the
+release the key picks. When the person picked none, as after Select All, the
+Down key moves from the last selected release in the list's order and the Up
+key from the first. With no release past the one it moves from, the key picks
+that one. When the list doesn't show the release the key would move from, or
+the person picked none and no release is selected, the key picks the first
+release in view. A held arrow key moves the selection as fast as the list
+answers: a press that arrives while the list still finds the release for the
+press before it waits, in place of any press that waited already. A click,
 Select All, a scroll by the person or another sort, search or filter drops the
 presses that have not moved the selection yet. On Windows and Linux a Shift
 gesture selects from the release the person picked last without Shift, or
@@ -9202,12 +9206,11 @@ release picked last and open its menu under its row. When the person picked
 none, they open the menu of the first release in view. When the list doesn't
 show the release picked last, they open no menu. Pressed while the list still
 finds the release for an arrow press, they wait for it, then open the menu of
-the release it picks. The app offers
-only the storage actions every selected release allows. A row's menu acts on
-the row the person clicked, or on the selection when that row is in it, and
-its *Inspect* selects the clicked release alone and opens the inspector. The
-menu of a selected row shows that it is reading until bae knows which actions
-the selection allows. A double-click on a release
+the release it picks. The app offers only the storage actions every selected
+release allows. A row's menu acts on the row the person clicked, or on the
+selection when that row is in it, and its *Inspect* selects the clicked
+release alone and opens the inspector. The menu of a selected row shows that
+it is reading until bae knows which actions the selection allows. A double-click on a release
 opens the inspector, and another one closes it. The inspector shows, and the
 storage actions act on, a selected release only while the list holds it: a
 release that finishes uploading out of the Local list, no longer matches the

@@ -1,0 +1,74 @@
+import MacServices
+
+/// The Storage Manager's selection: the ids of the selected releases, and the
+/// releases its arrow keys and Shift gestures move from. One method makes
+/// each change, so both change together.
+struct StorageListSelection: Equatable {
+    private(set) var ids: Set<String>
+    private(set) var picked: Picked<String>?
+
+    /// `ids` selected, picked alone when they are one release.
+    init(_ ids: Set<String> = []) {
+        self.ids = ids
+        picked = ids.count == 1 ? ids.first.map(Picked.alone) : nil
+    }
+
+    /// `id` selected alone.
+    mutating func select(_ id: String) {
+        self = StorageListSelection([id])
+    }
+
+    /// A plain click or drag selects `proposed`, and picks the release
+    /// `pressed`, or else the one release proposed.
+    mutating func replace(with proposed: Set<String>, pressed: String?) {
+        ids = proposed
+        picked = (pressed ?? (proposed.count == 1 ? proposed.first : nil))
+            .map(Picked.alone)
+    }
+
+    /// A Command-click on `pressed` adds `added` and takes out `removed`.
+    mutating func toggle(
+        adding added: Set<String>,
+        removing removed: Set<String>,
+        pressed: String?
+    ) {
+        ids = ids.union(added).subtracting(removed)
+        if let pressed {
+            picked = .alone(pressed)
+        }
+    }
+
+    /// A Shift-click that reaches `reached` adds the rows it proposes.
+    mutating func extend(adding proposed: Set<String>, to reached: String) {
+        ids.formUnion(proposed)
+        picked = .extended(picked, to: reached)
+    }
+
+    /// A Shift-click that only shrinks the rows it spans takes out `removed`.
+    mutating func shrink(removing removed: Set<String>, pressed: String?) {
+        ids.subtract(removed)
+        if let pressed {
+            picked = .extended(picked, to: pressed)
+        }
+    }
+
+    /// Core's rows between the two ends of a Shift-click join the selection.
+    mutating func add(_ range: [String]) {
+        ids.formUnion(range)
+    }
+
+    /// Select All selects `all`, and picks none.
+    mutating func selectAll(_ all: [String]) {
+        ids = Set(all)
+        picked = nil
+    }
+
+    /// A Shift press of an arrow key makes the change `arrow` says.
+    mutating func apply(_ arrow: ShiftArrow<String>) {
+        ids.formUnion(arrow.added)
+        if let left = arrow.left {
+            ids.remove(left)
+        }
+        picked = arrow.picked
+    }
+}

@@ -188,6 +188,33 @@ public final class StorageManagerStore {
         }
     }
 
+    /// The release an arrow key picks in the list, as core reads it now,
+    /// moving from `releaseIds` down the list, or up it when `upward`; when
+    /// the list shows none of them, the first release at or past the position
+    /// `top`. `nil` when there is none, before `update` shows the list, and
+    /// when the read fails, which goes to `onError`.
+    public func releaseBeside(
+        _ releaseIds: [String],
+        top: Int,
+        upward: Bool
+    ) async -> BridgeStorageListRelease? {
+        guard let shown else { return nil }
+        do {
+            return try await library.storageManagerReads.storageReleaseBeside(
+                shown.sort,
+                shown.filter,
+                shown.search,
+                releaseIds,
+                UInt64(top),
+                upward
+            )
+        }
+        catch {
+            onError(error)
+            return nil
+        }
+    }
+
     /// Every release the list, as core reads it now, shows: what Select All
     /// selects. `nil` before `update` shows the list, and when the read
     /// fails, which goes to `onError`.

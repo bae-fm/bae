@@ -5,6 +5,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import OSLog
 import StorageCells
 import SwiftUI
@@ -27,7 +28,7 @@ private let logger = Logger.bae("StorageTable")
 struct MacTable: NSViewRepresentable {
     let list: StorageList
     @Binding
-    var selection: Set<String>
+    var selection: StorageListSelection
     @Binding
     var sort: BridgeStorageSort
     @Binding
@@ -78,6 +79,12 @@ struct MacTable: NSViewRepresentable {
         tableView.menus = coordinator
         tableView.onSelectAll = { [weak coordinator] in
             coordinator?.selectAllShown()
+        }
+        tableView.onPointerPress = { [weak coordinator] in
+            coordinator?.keyStep.drop()
+        }
+        tableView.onArrow = { [weak coordinator] in
+            coordinator?.pressArrow($0)
         }
         tableView.dataSource = coordinator
         tableView.delegate = coordinator
@@ -172,7 +179,7 @@ struct MacTable: NSViewRepresentable {
 
         coordinator.applyLayout(layout)
         coordinator.applySortIndicator(to: tableView, sort: sort)
-        coordinator.applySelection(selection)
+        coordinator.applySelection(selection.ids)
     }
 
     static func dismantleNSView(
@@ -181,6 +188,7 @@ struct MacTable: NSViewRepresentable {
     ) {
         coordinator.releasePages()
         coordinator.cancelSelectionRead()
+        coordinator.keyStep.drop()
     }
 }
 
@@ -192,12 +200,9 @@ extension MacTable {
         NSTableViewDelegate
     {
         private(set) var list: StorageList
-        /// The release ids the view keeps selected, which each row in view
-        /// draws its highlight from.
-        let selection: Binding<Set<String>>
-        /// The release a Shift gesture extends from: the one the last gesture
-        /// without Shift landed on.
-        var anchorId: String?
+        /// The selection the view keeps, whose ids each row in view draws
+        /// its highlight from.
+        let selection: Binding<StorageListSelection>
         private let sort: Binding<BridgeStorageSort>
         private let inspectorPresented: Binding<Bool>
         /// The column layout the table shows, which column changes write.
@@ -239,10 +244,12 @@ extension MacTable {
         /// Runs the read of core's ids that the last Shift gesture or Select
         /// All started. A later gesture or a new list cancels it.
         let selectionRead = CancellableTaskSlot()
+        /// Runs the arrow presses one at a time.
+        let keyStep: KeyStep
 
         init(
             list: StorageList,
-            selection: Binding<Set<String>>,
+            selection: Binding<StorageListSelection>,
             sort: Binding<BridgeStorageSort>,
             inspectorPresented: Binding<Bool>,
             layout: Binding<StorageTableLayout>,
@@ -255,6 +262,7 @@ extension MacTable {
             counting commandCount: UnansweredCount?
         ) {
             self.commandCount = commandCount
+            keyStep = KeyStep(counting: commandCount)
             self.list = list
             self.selection = selection
             self.sort = sort
@@ -275,10 +283,11 @@ extension MacTable {
             downloadStore: DownloadStore,
             outboxStore: OutboxStore,
         ) {
-            // A new list cancels the read, whose ids are the old list's
+            // A new list cancels the reads, whose answers are the old list's
             // releases.
             if list !== self.list {
                 cancelSelectionRead()
+                keyStep.drop()
             }
             self.list = list
             self.imageStore = imageStore
@@ -328,6 +337,18 @@ extension MacTable {
                     object: clipView
                 )
             }
+            // Only the person's scrolls post this, not the table's own.
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(personScrolled),
+                name: NSScrollView.didLiveScrollNotification,
+                object: scrollView
+            )
+        }
+
+        @objc
+        private func personScrolled() {
+            keyStep.drop()
         }
 
         /// A scroll brings other rows into view, each highlighted when the
@@ -335,7 +356,7 @@ extension MacTable {
         @objc
         private func clipViewMoved() {
             holdRowsInView()
-            applySelection(selection.wrappedValue)
+            applySelection(selection.wrappedValue.ids)
         }
 
         /// Each row in view holds its page; a row leaving the view lets its
@@ -362,7 +383,7 @@ extension MacTable {
                     // Only the still-mounted list's selection applies; a tab
                     // switch swaps the list before this resolves.
                     if !landed, let self, list === self.list {
-                        self.applySelection(self.selection.wrappedValue)
+                        self.applySelection(self.selection.wrappedValue.ids)
                     }
                 }
             }
@@ -435,7 +456,7 @@ extension MacTable.Coordinator {
         let isOpenForRelease =
             inspectorPresented.wrappedValue
             && (storageManagerStore.soleRelease == releaseId
-                || selection.wrappedValue == [releaseId])
+                || selection.wrappedValue.ids == [releaseId])
         setInspectorPresented(!isOpenForRelease, releaseId: releaseId)
     }
 }
@@ -610,16 +631,15 @@ extension MacTable.Coordinator {
     private func menuOffer(
         forClicked clicked: BridgeStorageRow
     ) -> MenuOffer {
-        if selection.wrappedValue.contains(clicked.id) {
+        if selection.wrappedValue.ids.contains(clicked.id) {
             guard
                 let answer = storageManagerStore.answered(
-                    for: selection.wrappedValue
+                    for: selection.wrappedValue.ids
                 )
             else { return .reading }
             return menuOffer(of: answer)
         }
-        select([clicked.id])
-        anchorId = clicked.id
+        select { $0.select(clicked.id) }
         applySelection([clicked.id])
         return .actions(
             MenuTargets(
@@ -656,7 +676,7 @@ extension MacTable.Coordinator {
     ) {
         guard menu.isOpen else { return }
         let answer = withObservationTracking {
-            storageManagerStore.answered(for: selection.wrappedValue)
+            storageManagerStore.answered(for: selection.wrappedValue.ids)
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.showOfferOnceAnswered(in: menu, inspecting: clickedId)
@@ -694,8 +714,7 @@ extension MacTable.Coordinator {
         _ presented: Bool,
         releaseId: String
     ) {
-        select([releaseId])
-        anchorId = releaseId
+        select { $0.select(releaseId) }
         applySelection([releaseId])
         inspectorPresented.wrappedValue = presented
     }

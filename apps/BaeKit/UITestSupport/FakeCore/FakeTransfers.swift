@@ -249,6 +249,27 @@
             }
         }
 
+        public override func storageReleaseBeside(
+            sort: BridgeStorageSort,
+            filter: BridgeStorageFilter,
+            search: String,
+            releaseIds: [String],
+            top: UInt64,
+            upward: Bool
+        ) async throws -> BridgeStorageListRelease? {
+            try await line.call(
+                "storageReleaseBeside",
+                "\(sort), \(filter), \(search), \(releaseIds), \(top), \(upward)"
+            ) {
+                storage.releaseBeside(
+                    releaseIds,
+                    in: storage.ids(sort: sort, filter: filter, search: search),
+                    top: top,
+                    upward: upward
+                )
+            }
+        }
+
         private func releaseRows(_ filter: BridgePhoneReleaseFilter)
             -> BridgeTransfersListRows
         {
