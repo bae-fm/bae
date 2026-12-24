@@ -1155,6 +1155,9 @@ task_types = [
     "bae_gpui_import_window::import_bulk::GpuiImportBulk",
     "bae_gpui_import_window::import_bulk::GpuiImportBulkCard",
     "bae_gpui_release_editing::import_mapping_flow::ImportMappingServices",
+    # The import list's table is built over the list's slot and rows for as long as the screen
+    # shows it, and keeps the view of each row it has drawn while the list's window holds it.
+    "bae_gpui_import_window::import_candidate_table::ImportCandidateTable",
     # The now playing bar's seek bar and volume slider are built over the open library's
     # playback stores and calls, and keep their reads while the bar shows them.
     "bae_gpui_now_playing::playback_progress::GpuiPlaybackProgress",

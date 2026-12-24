@@ -35,7 +35,7 @@ enum Drawn {
 }
 
 /// The handlers' calls, in order.
-type Asked = Rc<RefCell<Vec<String>>>;
+pub(super) type Asked = Rc<RefCell<Vec<String>>>;
 
 pub(super) struct ImportRows {
     pub(super) app: FakeApp,
@@ -50,7 +50,7 @@ pub(super) struct ImportRows {
     feed: LatestFeed<u32>,
 }
 
-fn actions(
+pub(super) fn actions(
     asked: &Asked,
     offers: &Rc<RefCell<Vec<ImportCandidateActionOffer>>>,
 ) -> ImportListEntryActions {

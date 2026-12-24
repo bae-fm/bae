@@ -209,6 +209,11 @@ impl ImportListSlot {
             .flatten()
     }
 
+    /// Where the person left the list.
+    pub fn place(&self) -> &ImportListPlace {
+        &self.place
+    }
+
     pub fn take_opening(&mut self) -> Option<ImportListPlace> {
         self.opening.take()
     }

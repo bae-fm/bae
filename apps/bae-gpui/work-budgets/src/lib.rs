@@ -630,3 +630,38 @@ pub fn import_step_line() -> WorkBudget {
 pub fn import_list_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
 }
+
+/// A change to the folders of the import list, which its count and its rows each answer. A
+/// change that moves the rows in view, or how many fit, is read a second time for them.
+#[cfg(debug_assertions)]
+pub fn import_list_delivery() -> WorkBudget {
+    WorkBudget::discrete("import_list_delivery").allow_draws(
+        3,
+        "GPUI draws the new count, the new rows and the rows read for the rows then in view",
+    )
+}
+
+/// A turn of the wheel over the import list that leaves the same rows in view.
+#[cfg(debug_assertions)]
+pub fn import_list_scroll() -> WorkBudget {
+    WorkBudget::discrete("import_list_scroll").allow_draws(1, "GPUI draws the scrolled rows")
+}
+
+/// A turn of the wheel that brings rows of the import list into view, which the list then reads.
+#[cfg(debug_assertions)]
+pub fn import_list_scroll_to_new_rows() -> WorkBudget {
+    WorkBudget::discrete("import_list_scroll_to_new_rows")
+        .allow_draws(2, "GPUI draws the scrolled rows and then the rows the list reads")
+}
+
+/// A move of the import split's divider.
+#[cfg(debug_assertions)]
+pub fn import_split_drag() -> WorkBudget {
+    WorkBudget::discrete("import_split_drag").allow_draws(1, "GPUI draws the moved divider")
+}
+
+/// A change of the width of the window the import split is in.
+#[cfg(debug_assertions)]
+pub fn import_split_resize() -> WorkBudget {
+    WorkBudget::discrete("import_split_resize").allow_draws(1, "GPUI draws the new size")
+}

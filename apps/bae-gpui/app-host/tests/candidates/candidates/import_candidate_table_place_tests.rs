@@ -1,0 +1,352 @@
+//! The person's place in the import list's table: the row on top stays on top as deliveries
+//! move it, the list narrowed anew opens at its top, a table drawn again finds the place, and the
+//! rows in view hold their pages.
+
+use bae_gpui_app_host::import_fixtures::request;
+use bae_gpui_bae_kit::{
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListViewChange,
+};
+use bae_gpui_fake_core::FakeImportListFixtures;
+use bae_gpui_import_window::ImportCandidateTableLayout;
+use bae_gpui_services::ui_store::ImportFilters;
+use bae_gpui_work_budgets::{
+    import_list_delivery, import_list_scroll, import_list_scroll_to_new_rows,
+};
+use gpui::{px, Pixels, TestAppContext};
+
+use super::table_stage::{
+    fixtures, grouped, header, page, release, release_row, releases, renders, TableStage, HEIGHT,
+};
+
+fn row_height() -> Pixels {
+    ImportCandidateTableLayout::row_height()
+}
+
+fn header_height() -> Pixels {
+    ImportCandidateTableLayout::header_row_height()
+}
+
+/// How many releases' rows the table has room for, the one cut off at its foot included.
+fn rows_in_view() -> usize {
+    (HEIGHT / f32::from(row_height())).ceil() as usize
+}
+
+/// The list narrowed by the text `release`, which opens at its top.
+fn narrowable(rows: Vec<BridgeImportListItem>) -> FakeImportListFixtures {
+    let mut fixtures = fixtures(rows.clone());
+    let narrowed = narrowed_request();
+    fixtures.pages.set(narrowed.clone(), vec![Ok(page(rows))]);
+    fixtures.change.set(
+        (request(), narrowed, Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::Top,
+            left: Vec::new(),
+        })],
+    );
+    fixtures
+}
+
+fn narrowed_request() -> BridgeImportListRequest {
+    let mut narrowed = request();
+    narrowed.view.filter_text = "release".into();
+    narrowed
+}
+
+fn narrow(table: &mut TableStage) {
+    let filters = ImportFilters { text: "release".into(), ..Default::default() };
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.set_filters(filters, cx));
+    table.app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn delivery_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    assert_eq!(table.place().position, 30);
+    let top = table.top_of("Release 30");
+
+    // Five folders land above the one on top.
+    let rows = (100..105).map(release).chain(releases(80)).collect();
+    table.counted(import_list_delivery(), |table| table.deliver(rows));
+
+    assert_eq!(table.place().position, 35);
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
+#[gpui::test]
+async fn remount_finds_the_place(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll(row_height() * 30. + px(10.));
+    let top = table.top_of("Release 30");
+
+    table.unmount();
+    table.mount();
+
+    assert_eq!(table.place().position, 30);
+    assert_eq!(table.place().offset, px(10.));
+    assert_eq!(table.top_of("Release 30"), top);
+    // The rows above the place are measured, so the person scrolls up into them.
+    table.scroll(-row_height());
+    assert_eq!(table.place().position, 29);
+    table.finish();
+}
+
+/// The list narrowed anew while no table showed it opens at its top, not at the row that was on
+/// top under the narrowing before.
+#[gpui::test]
+async fn remount_under_a_new_narrowing_opens_at_the_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(narrowable(releases(80))).await;
+    table.scroll_to_release(30);
+
+    table.unmount();
+    narrow(&mut table);
+    table.mount();
+
+    assert_eq!(table.place().position, 0);
+    assert!(table.top_of("Release 0") < row_height());
+    table.finish();
+}
+
+#[gpui::test]
+async fn an_opening_puts_its_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(narrowable(releases(80))).await;
+    table.scroll_to_release(30);
+
+    narrow(&mut table);
+
+    assert_eq!(table.place().position, 0);
+    assert!(table.top_of("Release 0") < row_height());
+    table.finish();
+}
+
+#[gpui::test]
+async fn rows_in_view_hold_their_pages(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(200))).await;
+    let held = |table: &TableStage, position: usize| {
+        table.rows.read_with(&table.app.cx, |rows, _| rows.row(position).is_some())
+    };
+    assert!(!held(&table, 120));
+
+    table.scroll_to_release(120);
+
+    assert!(held(&table, 120));
+    table.finish();
+}
+
+/// The list measures rows past the table's foot, and reads rows for none of them: its window
+/// stays on the rows on screen, a screen reader's too.
+#[gpui::test]
+async fn row_drawn_off_screen_leaves_the_window(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(200))).await;
+    table.window.activate_accessibility();
+    table.app.settle().unwrap();
+
+    let names = table.names("ListItem");
+
+    assert_eq!(names.len(), rows_in_view(), "{names:?}");
+    let viewport = table.rows.read_with(&table.app.cx, |rows, _| rows.viewport());
+    assert_eq!(viewport, 0..rows_in_view());
+    assert!(table.rows.read_with(&table.app.cx, |rows, _| rows.row(150).is_none()));
+    assert_eq!(table.place().position, 0);
+    table.finish();
+}
+
+/// A row whose page has not arrived shows its place, and takes a row's room.
+#[gpui::test]
+async fn a_row_that_has_not_arrived_shows_its_place(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(200))).await;
+    table.app.host.line.hold("subscribe_list_view");
+
+    table.wheel(row_height() * 2.);
+
+    assert!(table.painted_at(&format!("Release {}", rows_in_view() + 1)).is_empty());
+    assert!(table.top_of("Release 2") < row_height());
+    table.app.host.line.release("subscribe_list_view");
+    table.app.settle().unwrap();
+    table.top_of(&format!("Release {}", rows_in_view() + 1));
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_row_below_the_view_draws_no_cell(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(200))).await;
+
+    let work = table.counted(import_list_delivery(), |table| table.deliver(releases(201)));
+
+    assert_eq!(renders(&work, "GpuiImportRow"), 0, "{work:?}");
+    let count = table.rows.read_with(&table.app.cx, |rows, _| rows.position_count());
+    assert_eq!(count, 201);
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_changed_row_draws_its_cell_only(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(200))).await;
+    let mut rows = releases(200);
+    let BridgeImportListItem::Candidate { row, .. } = &mut rows[2] else { unreachable!() };
+    row.folder_name = "Renamed".into();
+
+    let work = table.counted(import_list_delivery(), |table| table.deliver(rows));
+
+    assert_eq!(renders(&work, "GpuiImportRow"), 1, "{work:?}");
+    table.top_of("Renamed");
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_delivery_to_100_000_folders_renders_the_rows_on_screen_alone(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(100_000))).await;
+    table.scroll_to_release(30);
+    let moves = table.calls("import_list_view.set_visible").len();
+    let rows = (100_000..100_001).map(release).chain(releases(100_000)).collect();
+
+    let work = table.counted(import_list_delivery(), |table| table.deliver(rows));
+
+    assert!(renders(&work, "GpuiImportRow") <= rows_in_view(), "{work:?}");
+    assert_eq!(table.place().position, 31);
+    assert_eq!(table.calls("import_list_view.set_visible").len(), moves + 1);
+    table.finish();
+}
+
+/// A header's row is shorter than a release's. The header of the group on top is pinned over the
+/// rows, and leaves with the last row of its group.
+#[gpui::test]
+async fn header_pinned_while_its_group_leaves(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(grouped(80, &[0, 20]))).await;
+    let resting = table.painted_at("Group 0")[0];
+
+    // The second header is on top, found by position and not by dividing by one height.
+    let to_second = header_height() + row_height() * 19.;
+    table.scroll(to_second);
+    assert_eq!(table.place().position, 20);
+    assert_eq!(table.painted_at("Group 20"), [resting, resting]);
+
+    // The first group's last row is part way off the top: its header is still the one pinned,
+    // and leaves with the row.
+    table.scroll(px(4.) - row_height());
+    assert_eq!(table.place().position, 19);
+    assert_eq!(table.painted_at("Group 0"), [resting - px(4.)]);
+    table.finish();
+}
+
+/// A page landing above the rows in view can turn a release's row into a header: the rows in
+/// view stay where they are.
+#[gpui::test]
+async fn height_change_above_the_view_keeps_the_view_still(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll(row_height() * 30. + px(10.));
+    let top = table.top_of("Release 30");
+
+    let mut rows = releases(80);
+    rows[29] = header(29);
+    table.counted(import_list_delivery(), |table| table.deliver(rows));
+
+    assert_eq!(table.place().position, 30);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
+/// A row that changes height, and each row it moves, is drawn at its final place in the draws
+/// the delivery takes, with no frame between.
+#[gpui::test]
+async fn a_height_change_animates_no_row(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    let above = table.top_of("Release 1");
+    let below = table.top_of("Release 3");
+
+    let mut rows = releases(80);
+    rows[2] = header(2);
+    table.counted(import_list_delivery(), |table| table.deliver(rows));
+
+    assert_eq!(table.top_of("Release 1"), above);
+    assert_eq!(table.top_of("Release 3"), below - (row_height() - header_height()));
+    table.finish();
+}
+
+#[gpui::test]
+async fn one_step_of_a_scroll_takes_one_draw(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    let moves = table.calls("import_list_view.set_visible").len();
+
+    table.counted(import_list_scroll(), |table| table.wheel(px(2.)));
+    assert_eq!(table.place().offset, px(2.));
+    assert_eq!(table.calls("import_list_view.set_visible").len(), moves);
+
+    table.counted(import_list_scroll_to_new_rows(), |table| table.wheel(row_height()));
+    assert_eq!(table.place().position, 1);
+    assert_eq!(table.calls("import_list_view.set_visible").len(), moves + 1);
+    table.finish();
+}
+
+fn reveals(order: BridgeImportListOrder) -> FakeImportListFixtures {
+    let mut fixtures = fixtures(releases(80));
+    let revealed = BridgeImportListReveal { request: request(), position: 61 };
+    assert_eq!(request().view.order, order);
+    fixtures.reveal.set((request(), release_row(61).candidate_key), vec![Ok(Some(revealed))]);
+    fixtures
+}
+
+#[gpui::test]
+async fn a_reveal_puts_its_row_in_view(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(reveals(request().view.order)).await;
+
+    table
+        .slot
+        .update(&mut table.app.cx, |slot, cx| {
+            slot.reveal_candidate(release_row(61).candidate_key, cx)
+        })
+        .unwrap();
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().position, 61);
+    assert!(table.top_of("Release 61") < row_height());
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_by_the_person_cancels_a_reveal_that_waits(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(reveals(request().view.order)).await;
+    table.app.host.line.hold("reveal_candidate");
+    let key = release_row(61).candidate_key;
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(key, cx)).unwrap();
+    table.app.cx.run_until_parked();
+
+    table.wheel(row_height());
+    table.app.host.line.release("reveal_candidate");
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().position, 1);
+    table.finish();
+}
+
+#[gpui::test]
+async fn another_order_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut reordered = request();
+    reordered.view.order = BridgeImportListOrder::OldestFirst;
+    let mut fixtures = fixtures(releases(80));
+    let rows = (0..80).rev().map(release).collect();
+    fixtures.pages.set(reordered.clone(), vec![Ok(page(rows))]);
+    fixtures.change.set(
+        (request(), reordered.clone(), Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::InPlace,
+            left: Vec::new(),
+        })],
+    );
+    fixtures.position.set((reordered, release_row(30).candidate_key), vec![Ok(Some(49))]);
+    let mut table = TableStage::open(fixtures).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+
+    table.slot.update(&mut table.app.cx, |slot, cx| {
+        slot.set_order(BridgeImportListOrder::OldestFirst, cx)
+    });
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().position, 49);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}

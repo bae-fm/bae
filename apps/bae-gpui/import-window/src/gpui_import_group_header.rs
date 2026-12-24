@@ -19,8 +19,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::LineCut;
 use gpui::{
-    div, AnyElement, App, ElementId, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, AnyElement, App, Div, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{ImportCandidateTableLayout, ImportListEntryActions, ImportListRowEnvironment};
@@ -40,20 +40,51 @@ impl GpuiImportGroupHeader {
         cx: &mut App,
     ) -> AnyElement {
         let theme: GpuiTheme = environment.theme.read(cx).theme();
-        let Self { id, group, expanded } = self;
-        let focus = kept_focus(id.clone(), window, cx);
-        let anchor = window
-            .use_keyed_state((id.clone(), "anchor"), cx, |_, _| AnchorBounds::default())
-            .read(cx)
-            .clone();
-        let strings = environment.strings.read(cx);
-        let direction = TextDirection::translated(strings);
-        let name: SharedString = group.name.clone().into();
+        let name: SharedString = self.group.name.clone().into();
+        let line = self.line(theme, environment, cx);
+        let focus = kept_focus(self.id.clone(), window, cx);
+        let control = Control::new(self.id.clone(), name, &focus);
+        let view = control.element(line, Role::Button, theme).aria_expanded(self.expanded);
+        let press = self.fold(actions);
+        let button = control.pressed_button(view, false, press, cx);
+        self.with_menu(div().w_full().child(button), focus, environment, actions, window, cx)
+    }
+
+    /// The header as it is drawn over its own row, which a screen reader hears already: it takes
+    /// presses as the row does and says nothing.
+    pub(crate) fn drawn_over_row<H: ImageCore>(
+        self,
+        environment: &ImportListRowEnvironment<H>,
+        actions: &ImportListEntryActions,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let theme: GpuiTheme = environment.theme.read(cx).theme();
+        let press = self.fold(actions);
+        let line = self
+            .line(theme, environment, cx)
+            .id((self.id.clone(), "drawn-over"))
+            .cursor_pointer()
+            .on_click(move |_, window, cx| press(window, cx));
+        // The row's own focus, so that its menu gives the keyboard back to the row.
+        let focus = kept_focus(self.id.clone(), window, cx);
+        self.with_menu(div().w_full().child(line), focus, environment, actions, window, cx)
+    }
+
+    fn line<H>(
+        &self,
+        theme: GpuiTheme,
+        environment: &ImportListRowEnvironment<H>,
+        cx: &App,
+    ) -> Div {
+        let direction = TextDirection::translated(environment.strings.read(cx));
         let chevron = GpuiThemeIcon::SMALL.symbol_size();
-        let glyph = if expanded { "keyboard_arrow_down.svg" } else { direction.forward_symbol() };
-        let line = direction
+        let glyph =
+            if self.expanded { "keyboard_arrow_down.svg" } else { direction.forward_symbol() };
+        direction
             .row(div())
-            .size_full()
+            .w_full()
+            .h(ImportCandidateTableLayout::header_row_height())
             .items_start()
             .gap(ThemeSpace::COMPACT)
             .px(ThemeSpace::GROUP)
@@ -72,33 +103,41 @@ impl GpuiImportGroupHeader {
                     .whitespace_nowrap()
                     .text_overflow(LineCut::FileName.overflow())
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(name.clone(), cx)),
+                    .child(shot_text(SharedString::from(self.group.name.clone()), cx)),
             )
             // Opaque, so that a header pinned over the rows below hides them.
-            .bg(theme.surfaces().surface);
-        let control = Control::new(id, name.clone(), &focus);
-        let view = control
-            .element(line.h(ImportCandidateTableLayout::header_row_height()), Role::Button, theme)
-            .aria_expanded(expanded);
+            .bg(theme.surfaces().surface)
+    }
+
+    fn fold(&self, actions: &ImportListEntryActions) -> impl Fn(&mut Window, &mut App) + 'static {
         let set_expanded = actions.set_group_expanded.clone();
-        let folded = group.clone();
-        let button = control.pressed_button(
-            view,
-            false,
-            move |window, cx| set_expanded(&folded, !expanded, window, cx),
-            cx,
-        );
-        // A header that names only a shared path component offers nothing.
-        let menu = group.combinable.then(|| combine_entries(&group, actions, strings));
-        match menu {
-            Some(entries) => {
-                let view = div().relative().w_full().child(button).child(anchor.record());
-                ContextMenu { stack: environment.menus.clone(), focus, anchor, entries }
-                    .attach(view)
-                    .into_any_element()
-            }
-            None => div().w_full().child(button).into_any_element(),
+        let (group, expanded) = (self.group.clone(), self.expanded);
+        move |window, cx| set_expanded(&group, !expanded, window, cx)
+    }
+
+    /// `view` with the header's menu. A header that names only a shared path component offers
+    /// nothing.
+    fn with_menu<H: ImageCore>(
+        &self,
+        view: Div,
+        focus: FocusHandle,
+        environment: &ImportListRowEnvironment<H>,
+        actions: &ImportListEntryActions,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        if !self.group.combinable {
+            return view.into_any_element();
         }
+        let anchor = window
+            .use_keyed_state((self.id.clone(), "anchor"), cx, |_, _| AnchorBounds::default())
+            .read(cx)
+            .clone();
+        let entries = combine_entries(&self.group, actions, environment.strings.read(cx));
+        let view = view.relative().child(anchor.record());
+        ContextMenu { stack: environment.menus.clone(), focus, anchor, entries }
+            .attach(view)
+            .into_any_element()
     }
 }
 

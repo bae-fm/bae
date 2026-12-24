@@ -1,7 +1,8 @@
 use std::{
     cell::RefCell,
+    collections::HashMap,
     rc::Rc,
-    sync::{Arc, Weak},
+    sync::{Arc, Mutex, Weak},
 };
 
 use bae_gpui_bae_kit::{
@@ -19,7 +20,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 
 use crate::{
-    list_reads::list_reads, FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
+    list_reads::{live_list_reads, Changes},
+    FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
 
 #[derive(Clone)]
@@ -96,6 +98,21 @@ pub struct FakeImportList {
     line: OwedAnswers,
     fixtures: FakeImportListFixtures,
     progress: RefCell<Weak<FakeStream<BridgeImportFastValueChange>>>,
+    /// The page each request answers from since [`Self::deliver`], by the request's words.
+    delivered: Arc<Mutex<HashMap<String, Window>>>,
+    changes: Changes,
+}
+
+/// What a list's window and its count answer from.
+type Window = (Arc<[BridgeImportListItem]>, LibraryListCount<BridgeImportListCount>);
+
+fn window(page: FakeImportListPage) -> Window {
+    let count = LibraryListCount {
+        rows: page.count.rows as usize,
+        items: page.count.rows as usize,
+        extra: page.count,
+    };
+    (page.rows.into(), count)
 }
 
 /// A closure that makes `$fake`'s command `$name` through `$send`, `call` for a read and `save`
@@ -113,7 +130,19 @@ macro_rules! command {
 
 impl FakeImportList {
     pub fn new(line: OwedAnswers, fixtures: FakeImportListFixtures) -> Rc<Self> {
-        Rc::new(Self { line, fixtures, progress: RefCell::default() })
+        Rc::new(Self {
+            line,
+            fixtures,
+            progress: RefCell::default(),
+            delivered: Arc::default(),
+            changes: Changes::default(),
+        })
+    }
+
+    /// The list under `request` is `page` now, which its open reads answer again with.
+    pub fn deliver(&self, request: &BridgeImportListRequest, page: FakeImportListPage) {
+        self.delivered.lock().unwrap().insert(format!("{request:?}"), window(page));
+        self.changes.changed();
     }
 
     pub fn handle(self: &Rc<Self>) -> ImportListHandle {
@@ -232,14 +261,23 @@ impl FakeImportList {
     }
 
     fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
-        let page = self.fixtures.pages.first("subscribe_list_view", &request);
-        let rows = page.as_ref().map(|page| page.rows.clone()).map_err(Clone::clone);
-        let count = page.map(|page| LibraryListCount {
-            rows: page.count.rows as usize,
-            items: page.count.rows as usize,
-            extra: page.count,
-        });
+        let fixture = self.fixtures.pages.first("subscribe_list_view", &request).map(window);
         let key = format!("{request:?}");
-        list_reads(&self.line, "import_list_view", key, rows, count, None)
+        let (delivered, asked) = (self.delivered.clone(), key.clone());
+        let current = move || match delivered.lock().unwrap().get(&asked) {
+            Some(window) => Ok(window.clone()),
+            None => fixture.clone(),
+        };
+        let counted = current.clone();
+        live_list_reads(
+            &self.line,
+            &self.changes,
+            "import_list_view",
+            key,
+            move || current().map(|(rows, _)| rows),
+            |_, _, _: &[()]| Vec::new(),
+            move || counted().map(|(_, count)| count),
+            None,
+        )
     }
 }

@@ -2468,7 +2468,10 @@ releases apart, or, with nothing stored, when the folder is the nearest one
 above some release that holds two releases or more, counting the releases of
 every tab. While a person scrolls through a group, the list keeps showing
 that group's header until its last row leaves view. The list shows no
-persisting header while the first visible release belongs to no group.
+persisting header while the first visible release belongs to no group. On
+Windows and Linux a press on that header folds its group, and a screen reader
+hears each header once: at the header's own row, or at the pinned header once
+that row has left view.
 
 Each Found row is in exactly one state. The first that applies wins:
 
@@ -2646,12 +2649,19 @@ shows neither *Nothing here yet* nor *No matches* for the new view (§9.2).
 
 A list narrowed anew (another tab, filter or search) shows on top the row its
 view opened at: its first selected row as it sat when the person asked for the
-view, or its top while no selected row is shown. Changing the order keeps the list's scroll
-and every selected row, and the list draws the rows in the old order until the
-rows in the new order arrive. Selecting rows moves the list nowhere. As rows
-come and go, the list keeps the release on top where it is, its filters and
-folds included, unless the person scrolls first. A header or a broken folder on
-top keeps its position.
+view, or its top while no selected row is shown. Changing the order keeps the
+release on top where it is and every selected row, and the list draws the rows
+in the old order until the rows in the new order arrive. Selecting rows moves
+the list nowhere. As rows come and go, the list keeps the release on top where
+it is, its filters and folds included, unless the person scrolls first. On
+macOS a header or a broken folder on top keeps its position; on Windows and
+Linux the list keeps it where it is too (§9.2). A list that comes back into
+view, as when the person returns to Import, shows the same row on top.
+
+On the desktops the list stands beside the folder's pane, 420 points wide at
+first, and the person drags the divider after it between 410 and 460, never
+leaving the pane less than the pane's least width. A wider or narrower window
+keeps the list's width, down to the 410 it needs once the pane is at its least.
 
 Revealing a candidate (the first one still being identified, or one the person
 asks for) shows it on the tab its placement puts it on, with the filters

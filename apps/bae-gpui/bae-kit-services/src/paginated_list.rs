@@ -428,6 +428,11 @@ where
         self.window.as_ref()?.row(position)
     }
 
+    /// The rows the latest window delivered.
+    pub fn delivered(&self) -> &[Row] {
+        self.window.as_ref().map_or(&[], |window| &window.rows)
+    }
+
     /// Have the window's read mark the rows of `marks`, in this view of the
     /// list and in the ones that replace it. While the read marks each of
     /// them already, it keeps what it marks, so that dropping a mark reads
