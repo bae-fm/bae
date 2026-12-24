@@ -24,8 +24,9 @@ struct CandidateListMenuState {
     /// The entry Found's rows are narrowed to.
     let pendingFilter: BridgePendingFilter
     /// Every entry of Found's filter, in core's order, with how many rows
-    /// each holds.
-    let pendingFilterEntries: [BridgePendingFilterEntry]
+    /// each holds. The entries are `nil` until core first sends them, and
+    /// until then the menu says it is reading them.
+    let pendingFilterEntries: [BridgePendingFilterEntry]?
     /// Whether the tab on show is Found, the one tab the filter applies to.
     let pendingFilterApplies: Bool
 }
@@ -84,18 +85,20 @@ final class CandidateListMenuController {
     }
 
     /// What Found's filter shows: each entry's words, whether it can be
-    /// chosen and whether it is the chosen one.
+    /// chosen and whether it is the chosen one; `nil` until core sends the
+    /// entries.
     private func filterLines(
         of state: CandidateListMenuState
-    ) -> [String] {
-        state.pendingFilterEntries.map { entry in
-            [
-                entry.filter.label(count: entry.count),
-                String(state.pendingFilterApplies && entry.selectable),
-                String(entry.filter == state.pendingFilter),
-            ]
-            .joined(separator: "|")
-        }
+    ) -> [String]? {
+        state.pendingFilterEntries?
+            .map { entry in
+                [
+                    entry.filter.label(count: entry.count),
+                    String(state.pendingFilterApplies && entry.selectable),
+                    String(entry.filter == state.pendingFilter),
+                ]
+                .joined(separator: "|")
+            }
     }
 
     // MARK: Building
@@ -117,7 +120,12 @@ final class CandidateListMenuController {
         }
         lines.append(.divider)
         lines.append(.header(String(localized: "Filter")))
-        lines.append(contentsOf: state.pendingFilterEntries.map(filterLine))
+        if let filterEntries = state.pendingFilterEntries {
+            lines.append(contentsOf: filterEntries.map(filterLine))
+        }
+        else {
+            lines.append(Self.readingLine)
+        }
         lines.append(.divider)
         lines.append(.header(String(localized: "Folders")))
         lines.append(
@@ -132,14 +140,7 @@ final class CandidateListMenuController {
             lines.append(contentsOf: folders.map(folderLine))
         }
         else {
-            lines.append(
-                .item(
-                    MacMenuItem(
-                        verbatim: String(localized: "Reading…"),
-                        disabled: true
-                    ) {}
-                )
-            )
+            lines.append(Self.readingLine)
         }
         lines.append(.divider)
         lines.append(.header(String(localized: "Groups")))
@@ -157,6 +158,16 @@ final class CandidateListMenuController {
             )
         }
         return lines
+    }
+
+    /// The line that stands for lines core has not sent.
+    private static var readingLine: MacMenuEntry {
+        .item(
+            MacMenuItem(
+                verbatim: String(localized: "Reading…"),
+                disabled: true
+            ) {}
+        )
     }
 
     private static let sortOrders: [(String, BridgeImportListOrder)] = [

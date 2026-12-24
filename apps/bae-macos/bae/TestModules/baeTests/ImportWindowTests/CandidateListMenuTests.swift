@@ -12,7 +12,7 @@ import Testing
 @Suite("Candidate list menu")
 struct CandidateListMenuTests {
     private func state(
-        entries: [BridgePendingFilterEntry],
+        entries: [BridgePendingFilterEntry]?,
         scanStatus: BridgeFolderScanStatus = .complete(onNetworkVolume: false)
     ) -> CandidateListMenuState {
         CandidateListMenuState(
@@ -130,22 +130,32 @@ struct CandidateListMenuTests {
         #expect(item(running[2], in: controller.entries) != nil)
     }
 
-    /// The first delivery's entries fill the Filter section, after its
-    /// header.
-    @Test("entries arriving fill the Filter section")
-    func entriesArrivingFillTheFilterSection() throws {
+    /// Before core sends the filter's entries, the Filter section says it is
+    /// reading them; the first delivery's entries take that line's place,
+    /// after the header.
+    @Test("the Filter section shows Reading… until core sends the entries")
+    func filterSectionShowsReadingUntilCoreSendsTheEntries() throws {
         let controller = CandidateListMenuController(
-            state: state(entries: []),
+            state: state(entries: nil),
             actions: actions
         )
+        var titles: [String] {
+            controller.entries.compactMap { entry -> String? in
+                if case .header(let title) = entry { return title }
+                return entry.title
+            }
+        }
+        let unread = try #require(titles.firstIndex(of: "Filter"))
+        #expect(titles[unread + 1] == "Reading…")
+        for case .item(let item) in controller.entries
+        where item.title == "Reading…" {
+            #expect(item.isDisabled)
+        }
 
         let delivered = entries(inProgress: 0)
         controller.show(state(entries: delivered))
 
-        let titles = controller.entries.compactMap { entry -> String? in
-            if case .header(let title) = entry { return title }
-            return entry.title
-        }
+        #expect(!titles.contains("Reading…"))
         let header = try #require(titles.firstIndex(of: "Filter"))
         #expect(
             Array(titles[(header + 1)...(header + delivered.count)])

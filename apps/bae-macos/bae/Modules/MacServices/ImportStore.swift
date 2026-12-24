@@ -113,13 +113,12 @@ public class ImportStore {
     }
 
     /// Every entry of Found's filter, in core's order, with how many of
-    /// Found's rows it holds, as the list's last delivery counted them. Empty
-    /// before the first delivery, when the list has nothing to count.
+    /// Found's rows it holds, as the list's last delivery counted them; `nil`
+    /// before the first delivery.
     ///
     /// Written through `applyPendingFilterEntries`, which drops a delivery
     /// that counts the same as the one before it.
-    public private(set) var pendingFilterEntries: [BridgePendingFilterEntry] =
-        []
+    public private(set) var pendingFilterEntries: [BridgePendingFilterEntry]?
 
     /// Take a delivery's filter entries, unless they count what the held ones
     /// do.

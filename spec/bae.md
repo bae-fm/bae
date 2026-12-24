@@ -2323,11 +2323,13 @@ and, once a scan has found its volume, whether that volume is on the network,
 and say whether any folder's last scan failed or left it not watched and
 whether bae is scanning any folder. A scan stores its start, with the folder's
 volume, as it begins. Until the list has loaded, the menu's Folders section
-says *Reading…* and lists no folder. The scan indicator lists each folder bae
-is scanning, with how many folders the scan has stored so far. Each folder's
-line in the menu offers *Refresh*, *Reveal in Finder* (*Show in file manager*
-on Windows and Linux) and *Remove folder*. On Windows and Linux an open menu
-shows the folders, their scan states and the filter's counts as they change.
+says *Reading…* and lists no folder. On a Mac, Windows or Linux, the menu's
+Filter section says *Reading…* until the filter's entries have loaded. The scan
+indicator lists each folder bae is scanning, with how many folders the scan has
+stored so far. Each folder's line in the menu offers *Refresh*, *Reveal in
+Finder* (*Show in file manager* on Windows and Linux) and *Remove folder*. On
+Windows and Linux an open menu shows the folders, their scan states and the
+filter's counts as they change.
 
 On a Mac, Windows or Linux, a folder whose scan failed, or that is not watched,
 raises an alert headlined "Could not scan {folder}" or "Not watching {folder} for
