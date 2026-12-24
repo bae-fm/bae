@@ -295,6 +295,19 @@ fn window_group(artist: u64, first_position: u64) -> BridgeAlbumGridWindowGroup 
 }
 
 #[test]
+fn a_windows_row_is_in_the_last_group_that_starts_by_it() {
+    let groups = [window_group(3, 3), window_group(5, 5)];
+    let artist = |position| {
+        let group = BridgeAlbumGridWindowGroup::of(&groups, position)?;
+        Some(group.section_id.as_str())
+    };
+    assert_eq!(artist(4), Some("artist-3"));
+    assert_eq!(artist(5), Some("artist-5"));
+    assert_eq!(artist(7), Some("artist-5"));
+    assert_eq!(BridgeAlbumGridWindowGroup::of(&[], 0), None);
+}
+
+#[test]
 fn a_window_agrees_with_the_groups_its_rows_are_in() {
     let list = three_groups();
     assert!(list.agrees_with_window(vec![window_group(0, 0), window_group(3, 3)], 4));

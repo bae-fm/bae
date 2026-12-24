@@ -545,9 +545,8 @@ where
     /// The artist in whose group the latest window has the row at `position`,
     /// none in a list with no groups.
     pub fn window_section_at(&self, position: usize) -> Option<&str> {
-        let groups = &self.window.as_ref()?.groups;
-        let after = groups.partition_point(|group| group.first_position <= position as u64);
-        Some(&groups.get(after.checked_sub(1)?)?.section_id)
+        let group = BridgeAlbumGridWindowGroup::of(&self.window.as_ref()?.groups, position as u64)?;
+        Some(&group.section_id)
     }
 
     /// The artists' groups the latest window's rows are in, with the position

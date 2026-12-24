@@ -25,6 +25,15 @@ pub struct BridgeAlbumGridWindowGroup {
     pub first_position: u64,
 }
 
+impl BridgeAlbumGridWindowGroup {
+    /// The group of the window's row at `position`, among the `groups` the
+    /// window names in the list's order.
+    pub fn of(groups: &[Self], position: u64) -> Option<&Self> {
+        let after = groups.partition_point(|group| group.first_position <= position);
+        groups.get(after.checked_sub(1)?)
+    }
+}
+
 /// What the list's latest window says of a card that its read answered for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeAlbumGridWindowMark {
