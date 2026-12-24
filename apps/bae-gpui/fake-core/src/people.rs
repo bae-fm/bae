@@ -126,6 +126,9 @@ impl PersonHeads {
     }
 }
 
+/// What the reads of a list whose whole rows the test gave answer, in order.
+type ListAnswers = Vec<Result<BridgePeopleListRows, BridgeError>>;
+
 pub struct FakePeople {
     line: OwedAnswers,
     pictures: Mutex<KeyedReaders<String, BridgePersonPictures>>,
@@ -141,7 +144,7 @@ pub struct FakePeople {
     windows: Mutex<KeyedReaders<String, BridgePeopleListView>>,
     counts: Mutex<KeyedReaders<String, BridgePeopleListCount>>,
     /// The lists whose rows a test changed from the fixtures'.
-    changed_lists: Mutex<HashMap<String, Vec<Result<BridgePeopleListRows, BridgeError>>>>,
+    changed_lists: Arc<Mutex<HashMap<String, ListAnswers>>>,
 }
 
 impl FakePeople {
@@ -160,7 +163,7 @@ impl FakePeople {
             sections: Mutex::default(),
             windows: Mutex::default(),
             counts: Mutex::default(),
-            changed_lists: Mutex::default(),
+            changed_lists: Arc::default(),
         }
     }
 
@@ -287,8 +290,9 @@ impl FakePeople {
         self.sections.lock().unwrap().owe(&person_id.to_owned(), sections);
     }
 
-    /// The reads of the list of key `list` that start from now on answer `answers`.
-    pub fn set_list(&self, list: String, answers: Vec<Result<BridgePeopleListRows, BridgeError>>) {
+    /// The reads of the list of key `list` that start from now on, and the ranges its windows ask
+    /// for from now on, answer `answers`.
+    pub fn set_list(&self, list: String, answers: ListAnswers) {
         self.changed_lists.lock().unwrap().insert(list, answers);
     }
 
@@ -303,11 +307,7 @@ impl FakePeople {
     }
 
     /// The whole rows of the list of key `list`, if the test gave them.
-    fn whole_rows(
-        &self,
-        name: &str,
-        list: &String,
-    ) -> Option<Vec<Result<BridgePeopleListRows, BridgeError>>> {
+    fn whole_rows(&self, name: &str, list: &String) -> Option<ListAnswers> {
         let changed = self.changed_lists.lock().unwrap().get(list).cloned();
         changed.or_else(|| self.fixtures.lists.get(name, list).ok())
     }
@@ -317,20 +317,22 @@ impl FakePeople {
         &self,
         request: RecordedCall,
         list: String,
-        whole: Vec<Result<BridgePeopleListRows, BridgeError>>,
+        whole: ListAnswers,
         first: u64,
         last: u64,
     ) -> Result<PeopleWindow, BridgeError> {
         let read = PullQueue::subscribe(&self.line, request, true);
-        self.windows.lock().unwrap().point(list, &read);
+        self.windows.lock().unwrap().point(list.clone(), &read);
         for answer in &whole {
             read.owe(answer.clone().map(|rows| slice(&rows, first, last)));
         }
         let (line, visible) = (self.line.clone(), read.clone());
+        let changed = self.changed_lists.clone();
         let set_visible = Box::new(move |first, last| {
             let range = format!("{:?}", (first, last));
             if line.record(&RecordedCall::new("people_list_view.set_visible", &range)).is_ok() {
-                for answer in &whole {
+                let changed = changed.lock().unwrap().get(&list).cloned();
+                for answer in changed.as_ref().unwrap_or(&whole) {
                     visible.owe(answer.clone().map(|rows| slice(&rows, first, last)));
                 }
             }

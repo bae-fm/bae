@@ -6,7 +6,7 @@ use std::time::Duration;
 use bae_gpui_bae_kit::{
     BridgeArtistSearchResult, BridgeExistingPerson, BridgeMergeCandidate, BridgeMergePerson,
     BridgeMergePreview, BridgeMergeSection, BridgeMergedPage, BridgePeopleList,
-    BridgePeopleListRows, BridgePersonSectionKind,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, BridgePersonSectionKind,
 };
 use bae_gpui_bae_kit_views::shot_elements::{Role, Semantics};
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -45,6 +45,21 @@ pub(super) fn merge_key(text: &str) -> String {
 pub(super) fn rows(found: &[(&str, &str)]) -> BridgePeopleListRows {
     let rows = found.iter().map(|(id, name)| candidate(id, name)).collect();
     BridgePeopleListRows::PersonMerge { rows }
+}
+
+/// The library now finds `found` for `text`, which the list's live count and rows hear.
+pub(super) fn found_more(
+    stage: &mut PersonStage,
+    text: &str,
+    found: &[(&str, &str)],
+    cx: &mut TestAppContext,
+) {
+    let key = merge_key(text);
+    let count = found.len() as u64;
+    stage.people.set_list(key.clone(), vec![Ok(rows(found))]);
+    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
+    stage.people.answer_window(&key, Ok(BridgePeopleListView { start: 0, rows: rows(found) }));
+    stage.settle(cx);
 }
 
 /// What the finder finds for `text`.

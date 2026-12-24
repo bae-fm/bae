@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
-use bae_gpui_library_browse::GpuiMergePreview;
+use bae_gpui_library_browse::MergePreview;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
 
@@ -38,7 +38,7 @@ fn draw(window: &mut Window, cx: &mut App) -> AnyElement {
     let strings = window.use_keyed_state("merge-preview-strings", cx, |_, _| look.strings());
     let images = images.read(cx).clone();
     let preview_of_two =
-        GpuiMergePreview::new(two_people(), PICTURED.into(), images, strings, look.theme());
+        MergePreview::new(two_people(), PICTURED.into(), images, strings, look.theme());
     preview(div().w(px(420.)).child(preview_of_two).into_any_element())
 }
 

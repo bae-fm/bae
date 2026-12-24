@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeKeptName, BridgeMergeCandidate, BridgeMergePreview, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{
-    ImageCore, KeyedRead, LiveSearchResults, PersonEditorReads, PersonWrites,
+    ImageCore, KeyedRead, ListAnchor, LiveSearchResults, PersonEditorReads, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -31,7 +31,10 @@ use gpui::{
     SharedString, Styled, UniformListScrollHandle, Window, WindowId,
 };
 
-use crate::{GpuiMergePreview, PersonToMerge};
+use crate::{
+    browse_list::{keep_row, rows_covering},
+    MergePreview, PersonToMerge,
+};
 
 const FINDER_WIDTH: Pixels = px(420.);
 const QUESTION_WIDTH: Pixels = px(480.);
@@ -50,6 +53,8 @@ pub struct GpuiLibraryPersonMerge<S: PersonEditorReads + PersonWrites, H: ImageC
     /// The people the field's text finds.
     search: Entity<LiveSearchResults<BridgeMergeCandidate>>,
     scroll: UniformListScrollHandle,
+    /// Why the search last failed, which the log has heard.
+    search_failure: Option<BridgeError>,
     picked: Option<String>,
     /// The live preview of the merge with the person the finder went on with, by their id.
     preview: KeyedRead<String, Option<BridgeMergePreview>>,
@@ -113,11 +118,13 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                 |candidate: &BridgeMergeCandidate| candidate.found.artist.person_id.clone(),
                 count,
                 cancel_failed,
-            );
+            )
+            // The rows the list covers at its tallest.
+            .opening_at(0..rows_covering(RESULTS_HEIGHT));
             search.show(String::new(), cx);
             search
         });
-        cx.observe(&search, |_, _, cx| cx.notify()).detach();
+        cx.observe(&search, |sheet, _, cx| sheet.follow_search(cx)).detach();
         cx.subscribe_in(&name, window, |sheet, _, event: &EditorEvent, window, cx| match event {
             EditorEvent::Edited { .. } => sheet.edited(cx),
             EditorEvent::Submitted => sheet.go_on(window, cx),
@@ -143,6 +150,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             name,
             search,
             scroll: UniformListScrollHandle::new(),
+            search_failure: None,
             picked: None,
             preview,
             asking: false,
@@ -168,6 +176,23 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         if let Some(presented) = self.presented.take() {
             presented.withdraw(window, cx);
         }
+    }
+
+    /// Keep the top person in place as people come and go above them, log a search that failed,
+    /// and draw what the search found.
+    fn follow_search(&mut self, cx: &mut Context<Self>) {
+        let search = self.search.read(cx);
+        if let Some((position, offset)) = search.anchor_position(cx) {
+            keep_row(&self.scroll, position, offset);
+        }
+        let failure = search.error(cx);
+        if failure != self.search_failure.as_ref() {
+            if let Some(error) = failure {
+                diagnostics::error_failed_call("Find the people to merge with", error);
+            }
+            self.search_failure = failure.cloned();
+        }
+        cx.notify();
     }
 
     /// The field's text changed: the person picked from what the old text found is dropped, and
@@ -215,6 +240,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         if !self.asking {
             drop(self.preview.stop());
         }
+        diagnostics::error_failed_call("Read the merge preview", error);
         self.pictures.show_error(window, error, cx);
     }
 
@@ -251,6 +277,8 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let mut sent = self.pictures.unanswered().command();
         let pictures = self.pictures.clone();
         let window = window.window_handle();
+        // Detached: core runs a write it has taken to its end, so dropping this task with the
+        // sheet would stop no merge and would lose the merge's failure.
         cx.spawn(async move |sheet, cx| {
             match sent.run(write).await {
                 // A sheet or a window that has closed has nothing left to close.
@@ -293,36 +321,18 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         covered: bool,
         cx: &App,
     ) -> AnyElement {
-        let theme = self.theme(cx);
         let strings = self.pictures.strings().read(cx);
         let title = text!(strings, Localizable, "Merge %@ with", self.person.name).into_owned();
         let label = text!(strings, Localizable, "Merge…").into_owned();
-        let weak = sheet.downgrade();
-        let go_on: WindowAction = Rc::new(move |window, cx| {
-            // A released sheet has closed.
-            drop(weak.update(cx, |sheet, cx| sheet.go_on(window, cx)));
-        });
-        let confirm = go_on.clone();
-        let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("person-merge-go-on", label, &self.go_on_focus)
-                .enabled(self.picked.is_some()),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| go_on(window, cx),
-            cx,
-        );
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .on_action(move |_: &ConfirmControl, window, cx| confirm(window, cx))
-            .child(self.name.clone())
-            .children(self.results(sheet, cx));
+        let parts = std::iter::once(self.name.clone().into_any_element());
         self.sheet(
+            sheet,
             FINDER_WIDTH,
             SheetHeading { title: title.into(), message: None },
-            content.into_any_element(),
-            primary,
+            parts.chain(self.results(sheet, cx)),
+            Control::new("person-merge-go-on", label, &self.go_on_focus)
+                .enabled(self.picked.is_some()),
+            Self::go_on,
             cancel,
             covered,
             cx,
@@ -340,7 +350,15 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let list = self.search.downgrade();
         let reporter = VisiblePositions::new(count, move |data, cx| {
             // A released search has no list to read.
-            drop(list.update(cx, |search, cx| search.set_visible(data.positions, None, cx)));
+            drop(list.update(cx, |search, cx| {
+                let position = data.top_position;
+                let anchor = search.row(position, cx).map(|candidate| ListAnchor {
+                    id: candidate.found.artist.person_id.clone(),
+                    position,
+                    offset: data.top_offset,
+                });
+                search.set_visible(data.positions, anchor, cx);
+            }));
         });
         let sheet = sheet.clone();
         let rows = uniform_list("person-merge-results", count, move |positions, window, cx| {
@@ -450,19 +468,6 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             ),
         };
         let label = text!(strings, Localizable, "Merge").into_owned();
-        let weak = sheet.downgrade();
-        let merge: WindowAction = Rc::new(move |window, cx| {
-            // A released sheet has closed.
-            drop(weak.update(cx, |sheet, cx| sheet.merge(window, cx)));
-        });
-        let confirm = merge.clone();
-        let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
-            Control::new("person-merge-commit", label, &self.merge_focus).enabled(!self.merging),
-            theme,
-            ButtonAction::Default,
-            move |window, cx| merge(window, cx),
-            cx,
-        );
         let kept_name = if self.keeps_other { other_name } else { name };
         let direction = TextDirection::translated(strings);
         let choice = |id: &'static str, name: &str, focus: &FocusHandle, other: bool| {
@@ -480,43 +485,66 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                 cx,
             )
         };
-        let content = div()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .on_action(move |_: &ConfirmControl, window, cx| confirm(window, cx))
-            .child(GpuiMergePreview::new(
-                preview.clone(),
-                kept_name.clone().into(),
-                self.pictures.images().clone(),
-                self.pictures.strings().clone(),
-                theme,
-            ))
-            .child(choice("person-merge-keep-this", name, &self.this_name_focus, false))
-            .child(choice("person-merge-keep-other", other_name, &self.other_name_focus, true));
+        let preview = MergePreview::new(
+            preview.clone(),
+            kept_name.clone().into(),
+            self.pictures.images().clone(),
+            self.pictures.strings().clone(),
+            theme,
+        );
+        let parts = [
+            preview.into_any_element(),
+            choice("person-merge-keep-this", name, &self.this_name_focus, false).into_any_element(),
+            choice("person-merge-keep-other", other_name, &self.other_name_focus, true)
+                .into_any_element(),
+        ];
         self.sheet(
+            sheet,
             QUESTION_WIDTH,
             heading,
-            content.into_any_element(),
-            primary,
+            parts,
+            Control::new("person-merge-commit", label, &self.merge_focus).enabled(!self.merging),
+            Self::merge,
             cancel,
             covered,
             cx,
         )
     }
 
-    /// Either step's sheet, with Cancel before `primary`.
+    /// Either step's sheet: `parts` in a column, over Cancel and the primary button `confirm`,
+    /// which does `perform`, as Enter does.
     fn sheet(
         &self,
+        sheet: &Entity<Self>,
         width: Pixels,
         heading: SheetHeading,
-        content: AnyElement,
-        primary: AnyElement,
+        parts: impl IntoIterator<Item = AnyElement>,
+        confirm: Control,
+        perform: fn(&mut Self, &mut Window, &mut Context<Self>),
         cancel: &WindowAction,
         covered: bool,
         cx: &App,
     ) -> AnyElement {
         let theme = self.theme(cx);
+        let sheet = sheet.downgrade();
+        let perform: WindowAction = Rc::new(move |window, cx| {
+            // A released sheet has closed.
+            drop(sheet.update(cx, |sheet, cx| perform(sheet, window, cx)));
+        });
+        let enter = perform.clone();
+        let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+            confirm,
+            theme,
+            ButtonAction::Default,
+            move |window, cx| perform(window, cx),
+            cx,
+        );
+        let content = div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .on_action(move |_: &ConfirmControl, window, cx| enter(window, cx))
+            .children(parts);
         let label = text!(self.pictures.strings().read(cx), Localizable, "Cancel").into_owned();
         let cancel = cancel.clone();
         let cancel = GpuiButton::default().element(
@@ -529,11 +557,11 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         GpuiSheet {
             width,
             layout: SheetLayout::Content(Some(heading)),
-            content,
+            content: content.into_any_element(),
             footer: Some(
                 GpuiSheetFooter {
                     leading: Vec::new(),
-                    trailing: vec![cancel.into_any_element(), primary],
+                    trailing: vec![cancel.into_any_element(), primary.into_any_element()],
                 }
                 .into_any_element(),
             ),

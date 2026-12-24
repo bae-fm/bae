@@ -57,7 +57,7 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
     fn follow_list(&mut self, cx: &mut Context<Self>) {
         let list = self.list.read(cx);
         if let Some((position, offset)) = list.anchor_position() {
-            set_top(&self.scroll, GpuiLibraryRow::height() * position as f32 - offset);
+            keep_row(&self.scroll, position, offset);
         }
         if list.count().is_some() && list.position_count() == 0 {
             set_top(&self.scroll, px(0.));
@@ -89,9 +89,8 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
     /// Before the query has answered, report the rows that a view of `height` covers at the
     /// kept offset, and one more.
     fn report_unanswered(&mut self, height: Pixels, cx: &mut Context<Self>) {
-        let row = GpuiLibraryRow::height();
-        let first = (self.kept.borrow().offset / row).floor() as usize;
-        let rows = (height / row).ceil() as usize + 1;
+        let first = (self.kept.borrow().offset / GpuiLibraryRow::height()).floor() as usize;
+        let rows = rows_covering(height);
         self.list.update(cx, |list, _| list.set_visible(first..first + rows, None));
     }
 
@@ -117,6 +116,16 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
             cx.defer_in(window, move |list, _, cx| list.stand_at(top, cx));
         }
     }
+}
+
+/// The rows a view of `height` covers, and one more.
+pub(crate) fn rows_covering(height: Pixels) -> usize {
+    (height / GpuiLibraryRow::height()).ceil() as usize + 1
+}
+
+/// Scroll so that the row at `position` stands `offset` below the top of the view.
+pub(crate) fn keep_row(scroll: &UniformListScrollHandle, position: usize, offset: Pixels) {
+    set_top(scroll, GpuiLibraryRow::height() * position as f32 - offset);
 }
 
 fn set_top(scroll: &UniformListScrollHandle, top: Pixels) {

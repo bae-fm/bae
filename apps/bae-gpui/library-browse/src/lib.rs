@@ -32,7 +32,7 @@ pub use library_people::{
     LibraryPeopleStores,
 };
 pub use list_heading::{GpuiListHeading, ListHeadingSeeAll};
-pub use merge_preview::GpuiMergePreview;
+pub use merge_preview::MergePreview;
 pub use person_merge::GpuiLibraryPersonMerge;
 pub use person_page::{GpuiPersonPage, PersonPageActions, PersonToMerge};
 pub use person_page_reader::PersonHeadReader;

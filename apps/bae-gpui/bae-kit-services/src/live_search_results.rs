@@ -3,7 +3,7 @@ use std::{ops::Range, rc::Rc, time::Duration};
 use bae_bridge_people::BridgeArtistSearchResult;
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity, Task};
+use gpui::{App, AppContext, Context, Entity, Pixels, Task};
 
 use crate::{BridgeListQueries, ListAnchor, PaginatedList};
 
@@ -16,6 +16,8 @@ pub struct LiveSearchResults<Row: 'static> {
     count: UnansweredCount,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     list: Option<Entity<PaginatedList<Row, String>>>,
+    /// The positions the list reads around before its view reports the rows it has on screen.
+    opening: Option<Range<usize>>,
     debounce: Option<Task<()>>,
 }
 
@@ -32,8 +34,15 @@ impl<Row: 'static> LiveSearchResults<Row> {
             count,
             on_cancel_error: Rc::new(on_cancel_error),
             list: None,
+            opening: None,
             debounce: None,
         }
+    }
+
+    /// Read around `positions` first: the rows a view of the list's size covers.
+    pub fn opening_at(mut self, positions: Range<usize>) -> Self {
+        self.opening = Some(positions);
+        self
     }
 
     pub fn show(&mut self, text: String, cx: &mut Context<Self>) {
@@ -44,6 +53,7 @@ impl<Row: 'static> LiveSearchResults<Row> {
         } else {
             let identify = self.identify.clone();
             let on_cancel_error = self.on_cancel_error.clone();
+            let opening = self.opening.clone();
             let list = cx.new(|cx| {
                 let mut list = PaginatedList::new(
                     queries,
@@ -51,6 +61,9 @@ impl<Row: 'static> LiveSearchResults<Row> {
                     move |row| identify(row),
                     move |error| on_cancel_error(error),
                 );
+                if let Some(positions) = opening {
+                    list.set_visible(positions, None);
+                }
                 list.open(cx);
                 list
             });
@@ -81,6 +94,13 @@ impl<Row: 'static> LiveSearchResults<Row> {
     pub fn error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
         let list = self.list.as_ref()?.read(cx);
         list.replacement_error().or_else(|| list.read_error())
+    }
+
+    /// Where the row last reported at the top stands now, and its offset from the top of the
+    /// view, when rows that came or went above it moved it.
+    pub fn anchor_position(&self, cx: &App) -> Option<(usize, Pixels)> {
+        let list = self.list.as_ref()?.read(cx);
+        visible(list).then(|| list.anchor_position()).flatten()
     }
 
     pub fn set_visible(

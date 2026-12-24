@@ -2,13 +2,14 @@ use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     person_merge_find, person_merge_open, person_merge_press, person_merge_preview,
+    person_merge_retry,
 };
-use gpui::TestAppContext;
+use gpui::{point, TestAppContext};
 
 use super::{
     merge_stage::{
-        find, found_row, merge_fixtures, merge_key, open_merge, open_picked, open_question, rows,
-        semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
+        find, found_more, found_row, merge_fixtures, merge_key, open_merge, open_picked,
+        open_question, rows, semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
     },
     person_stage::{PersonStage, PERSON},
 };
@@ -19,6 +20,9 @@ fn merge_opens_the_finder(cx: &mut TestAppContext) {
     stage.press(Role::Popup, "More", cx);
     stage.click_within(Role::Text, "Merge…", person_merge_open(), cx);
     assert!(shows(&mut stage, "Merge Person Name with"), "{:?}", stage.words());
+    // The finder's first read is of the rows its list covers at its tallest.
+    let read = format!("{}, 0, 4", merge_key(""));
+    assert_eq!(stage.calls("subscribe_people_list_view"), [read]);
     stage.close();
 }
 
@@ -216,7 +220,33 @@ fn a_failed_finder_read_offers_retry(cx: &mut TestAppContext) {
     let mut stage = open_merge(fixtures, cx);
     type_name(&mut stage, "x", cx);
     stage.people.set_list(merge_key("x"), vec![Ok(rows(&[(OTHER, "Composer 01")]))]);
-    stage.press(Role::Button, "Retry", cx);
+    let reads = stage.calls("subscribe_people_list_view").len();
+    stage.click_within(Role::Button, "Retry", person_merge_retry(), cx);
+    assert_eq!(stage.calls("subscribe_people_list_view").len(), reads + 1);
     assert!(shows(&mut stage, "Composer 01"), "{:?}", stage.words());
+    stage.close();
+}
+
+#[gpui::test]
+fn people_found_above_leave_the_top_person_in_place(cx: &mut TestAppContext) {
+    let names: Vec<_> =
+        (10..22).map(|n| (format!("person-{n}"), format!("Composer {n}"))).collect();
+    let found: Vec<_> = names.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect();
+    let mut fixtures = merge_fixtures();
+    find(&mut fixtures, "x", &found);
+    let mut stage = open_merge(fixtures, cx);
+    type_name(&mut stage, "x", cx);
+    let over_the_list = stage.control(Role::Button, &found_row("Composer 11"));
+    stage.window.wheel(over_the_list, point(0., -6.));
+    stage.settle(cx);
+    let held = stage.control(Role::Button, &found_row("Composer 14"));
+
+    // A sync adds someone who sorts before everyone found.
+    let found: Vec<_> = [("person-9", "Composer 09")].into_iter().chain(found).collect();
+    found_more(&mut stage, "x", &found, cx);
+    assert_eq!(stage.control(Role::Button, &found_row("Composer 14")), held);
+    stage.window.wheel(over_the_list, point(0., 100.));
+    stage.settle(cx);
+    assert!(shows(&mut stage, "Composer 09"), "{:?}", stage.words());
     stage.close();
 }

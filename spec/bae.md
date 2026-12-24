@@ -8815,8 +8815,9 @@ it starts again.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
 page, the download queue, the Storage manager, the phones' Releases page, an
-artist picker's search, the queue's upcoming tracks and the import list each sort by terms that end with
-a unique one, so every row has one place. A list shows a placeholder at each
+artist picker's search, the merge finder, the queue's upcoming tracks and the
+import list each sort by terms that end with a unique one, so every row has one
+place. A list shows a placeholder at each
 place whose row it hasn't read yet. When rows come or go above the rows on
 screen, the list keeps the top row on screen where it was. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has

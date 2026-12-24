@@ -22,7 +22,7 @@ const PICTURE: Pixels = px(28.);
 /// a + between them, an arrow, then the one page they become, outlined in the accent, with every
 /// section of both under the name the person keeps.
 #[derive(IntoElement)]
-pub struct GpuiMergePreview<H: ImageCore> {
+pub struct MergePreview<H: ImageCore> {
     preview: BridgeMergePreview,
     /// The name the merged page keeps.
     kept_name: SharedString,
@@ -42,7 +42,7 @@ struct Card<'a> {
     merged: bool,
 }
 
-impl<H: ImageCore> GpuiMergePreview<H> {
+impl<H: ImageCore> MergePreview<H> {
     /// The preview of `preview`, whose merged page keeps the name `kept_name`.
     pub fn new(
         preview: BridgeMergePreview,
@@ -166,7 +166,7 @@ impl<H: ImageCore> GpuiMergePreview<H> {
     }
 }
 
-impl<H: ImageCore> RenderOnce for GpuiMergePreview<H> {
+impl<H: ImageCore> RenderOnce for MergePreview<H> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let direction = TextDirection::translated(self.strings.read(cx));
         let (first, second) = (&self.preview.first, &self.preview.second);

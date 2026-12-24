@@ -218,6 +218,15 @@ pub fn person_merge_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(2, "GPUI draws the press and the release")
 }
 
+/// A press on Retry after the merge finder's read failed: the list's count and rows answer.
+#[cfg(debug_assertions)]
+pub fn person_merge_retry() -> WorkBudget {
+    WorkBudget::discrete("person-merge-find-failed").allow_draws(
+        5,
+        "GPUI draws the press, the release, the cleared failure, the count and the rows",
+    )
+}
+
 /// A press on the merge sheet's *Merge…*, which the read of the preview answers.
 #[cfg(debug_assertions)]
 pub fn person_merge_preview() -> WorkBudget {
