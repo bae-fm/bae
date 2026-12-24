@@ -1,8 +1,6 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::{shaped_width, shot_elements::shot_text};
 use gpui::{div, px, App, Div, Font, ParentElement, Rgba, SharedString, Styled, Window};
-
-use crate::line_width::shaped_width;
 
 /// One kind in a storage legend: its colour's dot, its name and its size.
 pub struct GpuiUsageKey {

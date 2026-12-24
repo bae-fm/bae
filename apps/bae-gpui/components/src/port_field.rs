@@ -6,10 +6,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
     div, px, App, AppContext, Context, Entity, IntoElement, ParentElement, SharedString, Styled,
-    Task, TextRun, Window,
+    Task, Window,
 };
 
-use crate::CommittedTextField;
+use crate::{line_width, CommittedTextField};
 
 pub struct GpuiPortField;
 
@@ -47,13 +47,8 @@ impl GpuiPortField {
 
     pub fn element(field: impl IntoElement, window: &Window) -> impl IntoElement {
         let style = GpuiThemeTextStyle::BODY;
-        let run =
-            TextRun { len: 5, font: GpuiThemeTextStyle::BODY.tabular_font(), ..TextRun::default() };
-        let digits = window.text_system().shape_line("00000".into(), style.size, &[run], None);
-        div()
-            .flex_none()
-            .w(digits.width().ceil() + ThemeSpace::FIELD_INSET * 2. + px(4.))
-            .child(field)
+        let digits = line_width("00000".into(), style.tabular_font(), style.size, window);
+        div().flex_none().w(digits + ThemeSpace::FIELD_INSET * 2. + px(4.)).child(field)
     }
 }
 

@@ -6,9 +6,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeTextStyle, ThemeSpace},
     BridgeIdentifierKind, BridgePressing,
 };
-use gpui::{
-    div, px, AnyElement, Div, Font, ParentElement, Pixels, SharedString, Styled, TextRun, Window,
-};
+use bae_gpui_bae_kit_views::shaped_width;
+use gpui::{div, px, AnyElement, Div, Font, ParentElement, Pixels, SharedString, Styled, Window};
 
 use crate::{pressing_words::PressingWords, IdentifierColumn};
 
@@ -75,9 +74,7 @@ impl PressingColumns {
         // A text lays out to the next device pixel, and so does its column.
         let scale = window.scale_factor();
         let width = |text: &SharedString, font: Font, style: &GpuiThemeTextStyle| {
-            let run = TextRun { len: text.len(), font, ..TextRun::default() };
-            let shaped =
-                window.text_system().shape_line(text.clone(), style.size, &[run], None).width();
+            let shaped = shaped_width(text.clone(), font, style.size, window);
             px((f32::from(shaped) * scale).ceil() / scale)
         };
         let mut columns = Self {

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 use gpui::{
     div, img, prelude::FluentBuilder, px, AnyElement, App, DevicePixels, InteractiveElement,
     IntoElement, KeyDownEvent, ObjectFit, ParentElement, Pixels, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
+    StatefulInteractiveElement, Styled, StyledImage, Window,
 };
 
 use crate::{
@@ -15,6 +15,7 @@ use crate::{
     error_details::keep_line_endings_together,
     focus::ConfirmControl,
     modal_overlay::{face_shadow, modal_overlay},
+    shaped_width,
     shot_elements::{observed, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails,
 };
@@ -236,6 +237,5 @@ fn fits_on_one_line(
         return false;
     }
     let font = if bundled_fonts { style.font() } else { window.text_style().font() };
-    let run = TextRun { len: text.len(), font, ..TextRun::default() };
-    window.text_system().shape_line(text.clone(), style.size, &[run], None).width <= width
+    shaped_width(text.clone(), font, style.size, window) <= width
 }

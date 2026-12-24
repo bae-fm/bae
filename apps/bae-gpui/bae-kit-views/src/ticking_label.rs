@@ -10,6 +10,8 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock,
 };
 
+use crate::shaped_width;
+
 /// Shapes each value within a box sized by separate samples.
 pub struct TickingLabel {
     text: SharedString,
@@ -113,13 +115,10 @@ impl TickingLabel {
         if let Some(width) = self.width {
             return width;
         }
-        let text_system = window.text_system();
         let width = self
             .widest
             .iter()
-            .map(|words| {
-                text_system.shape_line(words.clone(), self.size, &[self.run(words)], None).width()
-            })
+            .map(|words| shaped_width(words.clone(), self.font.clone(), self.size, window))
             .fold(Pixels::ZERO, Pixels::max)
             .ceil();
         self.width = Some(width);
