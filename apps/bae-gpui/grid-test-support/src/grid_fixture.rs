@@ -898,6 +898,18 @@ impl GridFixture {
         self.settle();
     }
 
+    /// List `albums` from now on, handing the grid the artists' groups and the
+    /// count of the new list, and holding back its window.
+    pub(crate) fn change_before_the_rows(&mut self, albums: Albums) {
+        let (rows, sections) = albums.listed();
+        self.listing.change(rows, sections);
+        self.app.cx.run_until_parked();
+        for read in ["subscribe_album_sections", "subscribe_list_count"] {
+            assert!(self.line.hand_on(read), "{read} has a new answer");
+            self.app.cx.run_until_parked();
+        }
+    }
+
     pub(crate) fn finish(mut self) {
         // A motion asks for frames until it rests.
         self.pass_the_springs();

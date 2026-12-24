@@ -1,5 +1,7 @@
 use std::{ops::Range, sync::Arc};
 
+use crate::BridgeAlbumGridWindowGroup;
+
 /// The space between rows and between the cards of a row.
 pub const ALBUM_GRID_ROW_GAP: f64 = 32.;
 /// The space beside the rows, and between a card and the detail under it.
@@ -86,6 +88,8 @@ impl BridgeAlbumGridPlacedRow {
 /// An artist's group of the grid grouped by artist.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BridgeAlbumGridGroup<'a> {
+    /// The group's artist.
+    pub section_id: &'a str,
     pub positions: BridgeAlbumGridGroupPositions,
     /// Whether each of the group's cards shows an artist line, in their order.
     pub artist_lines: &'a [bool],
@@ -95,6 +99,8 @@ pub struct BridgeAlbumGridGroup<'a> {
 /// its artist lines.
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct BridgeAlbumGridListedGroup {
+    /// The group's artist.
+    pub section_id: String,
     pub positions: BridgeAlbumGridGroupPositions,
     /// Whether each of the group's cards shows an artist line, in their order.
     pub artist_lines: Vec<bool>,
@@ -102,7 +108,11 @@ pub struct BridgeAlbumGridListedGroup {
 
 impl BridgeAlbumGridListedGroup {
     fn group(&self) -> BridgeAlbumGridGroup<'_> {
-        BridgeAlbumGridGroup { positions: self.positions, artist_lines: &self.artist_lines }
+        BridgeAlbumGridGroup {
+            section_id: &self.section_id,
+            positions: self.positions,
+            artist_lines: &self.artist_lines,
+        }
     }
 }
 
@@ -204,6 +214,8 @@ pub fn album_grid_index_with_position<T>(
 
 #[derive(PartialEq)]
 struct SectionRows {
+    /// The group's artist.
+    section_id: String,
     positions: Range<usize>,
     first_row: usize,
     /// The card rows of the groups before, and how many of them show an
@@ -250,6 +262,7 @@ impl BridgeAlbumGridList {
                     .filter_map(|(row, lines)| lines.contains(&true).then_some(row))
                     .collect();
                 let occupied = SectionRows {
+                    section_id: group.section_id.to_owned(),
                     positions,
                     first_row: count,
                     card_rows_before,
@@ -328,6 +341,34 @@ impl BridgeAlbumGridList {
     pub fn shares_row(&self, first: u64, second: u64) -> bool {
         let row = self.row_for_position(first as usize);
         row.is_some() && row == self.row_for_position(second as usize)
+    }
+
+    /// Whether the rows of a window of the grid are under the artists this
+    /// list's groups say. The window names the groups its rows are in,
+    /// `window`, and `end` is the list position after its last row. Each of
+    /// those groups is a group of the list with the same artist and first
+    /// position, they follow one another in the list, and the last of them
+    /// reaches `end`. A window with no rows names no group, and agrees with a
+    /// list whose groups end at `end`. The flat grid's list has no groups and
+    /// agrees with each window.
+    pub fn agrees_with_window(&self, window: Vec<BridgeAlbumGridWindowGroup>, end: u64) -> bool {
+        let GridOrder::Grouped(sections) = &self.order else { return true };
+        let end = end as usize;
+        let Some(first) = window.first() else {
+            return sections.last().map_or(0, |section| section.positions.end) == end;
+        };
+        album_grid_index_with_position(
+            sections,
+            |section| section.positions.clone(),
+            first.first_position as usize,
+        )
+        .and_then(|at| sections.get(at..at + window.len()))
+        .is_some_and(|under| {
+            under.iter().zip(&window).all(|(section, group)| {
+                section.section_id == group.section_id
+                    && section.positions.start == group.first_position as usize
+            }) && under.last().is_some_and(|last| last.positions.end >= end)
+        })
     }
 }
 
@@ -416,6 +457,12 @@ impl BridgeAlbumGridRows {
         groups: impl IntoIterator<Item = BridgeAlbumGridGroup<'a>>,
     ) -> Self {
         BridgeAlbumGridList::grouped(metrics.columns as usize, groups).rows(metrics, heights)
+    }
+
+    /// [`BridgeAlbumGridList::agrees_with_window`] of the list these rows are
+    /// of.
+    pub fn agrees_with_window(&self, window: Vec<BridgeAlbumGridWindowGroup>, end: u64) -> bool {
+        self.base.list.agrees_with_window(window, end)
     }
 
     /// The same rows at another width, with no pass over the list and no

@@ -219,6 +219,7 @@ pub(crate) fn people_list<Row: 'static>(
                             start: value.start as usize,
                             rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,
                             marked: Vec::new(),
+                            groups: Vec::new(),
                         })
                     }
                 },

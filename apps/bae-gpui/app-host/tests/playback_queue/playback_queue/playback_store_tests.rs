@@ -244,6 +244,7 @@ fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) 
                 start: 0,
                 rows: vec![fake_queue_entry(first)],
                 marked: Vec::new(),
+                groups: Vec::new(),
             }));
             Ok(ListViewQuery {
                 set_marks: Box::new(|_| {}),

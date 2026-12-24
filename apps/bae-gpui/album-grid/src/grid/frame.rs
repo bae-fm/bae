@@ -154,6 +154,7 @@ fn group_positions(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup
 /// What the rows take of an artist's group.
 fn group(section: &BridgeLibraryBrowseSection) -> BridgeAlbumGridGroup<'_> {
     BridgeAlbumGridGroup {
+        section_id: &section.id,
         positions: group_positions(section),
         artist_lines: &section.artist_lines,
     }
@@ -363,6 +364,20 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         carried
     }
 
+    /// Whether the rows of the list's window and the artists' groups `rows`
+    /// are laid out from come from different states of the library, so that
+    /// the window's rows would stand under other artists. The grid doesn't
+    /// wait for them before it has drawn rows, nor once a read of the list
+    /// has failed.
+    fn awaits_groups(&self, rows: &BridgeAlbumGridRows, cx: &gpui::App) -> bool {
+        let list = self.stores.list.read(cx);
+        self.frame.is_some()
+            && list.read_error().is_none()
+            && list
+                .window_groups()
+                .is_some_and(|(groups, end)| !rows.agrees_with_window(groups, end))
+    }
+
     /// Lay the rows out in a view of `size`: draw the list's new rows once the
     /// anchor has its place in them and keep the offset on the anchor. Gives
     /// the open detail, and what [`Self::ask_for_rows`] asks the list for,
@@ -429,7 +444,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 .collect();
             awaits_detail =
                 details.iter().any(|(_, place)| *place == BridgeAlbumGridDetailPlace::Wait);
-            let carried = if awaits_detail {
+            let carried = if awaits_detail || self.awaits_groups(&rows, cx) {
                 BridgeAlbumGridCarry::Wait { position: None }
             } else {
                 self.carry_anchor(&listed, &rows, change, &details, cx)

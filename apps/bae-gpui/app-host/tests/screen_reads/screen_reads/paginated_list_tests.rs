@@ -77,7 +77,12 @@ impl Probe {
 
     fn deliver(&self, rows: Vec<Row>, count: usize) {
         self.count().owe(Ok(LibraryListCount { rows: count, items: count, extra: () }));
-        self.rows().owe(Ok(ListViewDelivery { start: 0, rows, marked: Vec::new() }));
+        self.rows().owe(Ok(ListViewDelivery {
+            start: 0,
+            rows,
+            marked: Vec::new(),
+            groups: Vec::new(),
+        }));
     }
 
     fn count(&self) -> Arc<PullQueue<LibraryListCount<()>>> {
@@ -116,7 +121,12 @@ fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
         assert_eq!(list.ready_reveal(), None);
     });
     assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80)]);
-    probe.rows().owe(Ok(ListViewDelivery { start: 71, rows: vec!["target"], marked: Vec::new() }));
+    probe.rows().owe(Ok(ListViewDelivery {
+        start: 71,
+        rows: vec!["target"],
+        marked: Vec::new(),
+        groups: Vec::new(),
+    }));
     settled.wait(cx, |_| count.value()).unwrap();
     list.update(cx, |list, _| {
         assert_eq!(list.ready_reveal(), Some(71));
@@ -203,7 +213,12 @@ impl TestList {
     }
 
     fn show_rows(&self, start: usize, rows: Vec<Row>) {
-        self.probe.rows().owe(Ok(ListViewDelivery { start, rows, marked: Vec::new() }));
+        self.probe.rows().owe(Ok(ListViewDelivery {
+            start,
+            rows,
+            marked: Vec::new(),
+            groups: Vec::new(),
+        }));
     }
 
     fn show_count(&self, rows: usize, items: usize) {
@@ -370,6 +385,7 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
         start: 0,
         rows: vec!["new"],
         marked: Vec::new(),
+        groups: Vec::new(),
     }));
     test.deliver_one(cx);
     test.list.read_with(cx, |list, _| {

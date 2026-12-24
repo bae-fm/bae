@@ -146,32 +146,6 @@ struct AlbumLeavesTheListTests {
         }
     }
 
-    /// Which of a write's reads answers first: core's place of the card on
-    /// top, or the grid's rows.
-    enum Earlier: String, CaseIterable, CustomTestStringConvertible {
-        case place
-        case rows
-
-        var reads: [String] {
-            switch self {
-            case .place: ["AlbumPlaceSubscription"]
-            case .rows:
-                [
-                    "AlbumsListViewSubscription",
-                    "AlbumSectionsSubscription",
-                    "AlbumsListCountSubscription",
-                ]
-            }
-        }
-
-        var testDescription: String {
-            switch self {
-            case .place: "the place first"
-            case .rows: "the rows first"
-            }
-        }
-    }
-
     @Test(
         "The album on top leaves with albums above it, and the grid stays at its offset",
         arguments: Earlier.allCases
@@ -240,6 +214,33 @@ struct AlbumLeavesTheListTests {
     }
 
     @Test(
+        "Albums arrive at an earlier artist while the album on top is far into its artist's albums, and its card keeps its height on screen"
+    )
+    func albumsArriveFarBeforeTheArtistOnTop() async throws {
+        // The rows around the screen are all of the last artist, so they say
+        // nothing of the artists before it. The write gives the first artist
+        // seven more albums, which no grid of two to six columns fills whole
+        // rows with, so the old rows under the new groups put the card in
+        // another column.
+        let rows = (0..<102).map { Self.row($0) }
+        let arrived = (300..<307).map { Self.row($0) }
+        let changed = try await writeUnderTheAlbumOnTop(
+            rows: [rows[0]] + arrived + rows[1...],
+            sections: [
+                Self.section("a", firstPosition: 0, albumCount: 8),
+                Self.section("b", firstPosition: 8, albumCount: 1),
+                Self.section("c", firstPosition: 9, albumCount: 100),
+            ],
+            earlier: .sections,
+            lastArtistAlbums: 100,
+            scrollingPast: 50
+        )
+
+        #expect(changed.after.content > changed.before.content)
+        try Self.expectTheCardOnTopToStay(changed)
+    }
+
+    @Test(
         "Albums arrive above the album on top while the heading is partly open, and its card keeps its height on screen"
     )
     func albumsArriveUnderAPartlyOpenHeading() async throws {
@@ -298,22 +299,55 @@ struct AlbumLeavesTheListTests {
 }
 
 extension AlbumLeavesTheListTests {
-    /// Checks that the card of `row(2)` is still on top and stands at the
-    /// height on screen it had, after the write and on every pass until
-    /// then.
+    /// Which of a write's reads answers first: core's place of the card on
+    /// top, the grid's rows, or the artists' groups.
+    enum Earlier: String, CaseIterable, CustomTestStringConvertible {
+        case place
+        case rows
+        case sections
+
+        var reads: [String] {
+            switch self {
+            case .place: ["AlbumPlaceSubscription"]
+            case .rows:
+                [
+                    "AlbumsListViewSubscription",
+                    "AlbumSectionsSubscription",
+                    "AlbumsListCountSubscription",
+                ]
+            case .sections:
+                [
+                    "AlbumSectionsSubscription",
+                    "AlbumsListCountSubscription",
+                    "AlbumsListViewSubscription",
+                ]
+            }
+        }
+
+        var testDescription: String {
+            switch self {
+            case .place: "the place first"
+            case .rows: "the rows first"
+            case .sections: "the sections first"
+            }
+        }
+    }
+
+    /// Checks that the card on top before the write is still on top and
+    /// stands at the height on screen it had, after the write and on every
+    /// pass until then.
     private static func expectTheCardOnTopToStay(
         _ changed: Written
     ) throws {
-        let after = try #require(heightOnTop(in: changed.after))
-        let before = try #require(heightOnTop(in: changed.before))
-        #expect(changed.after.anchor == onTop)
+        let after = try #require(
+            height(of: changed.onTop, in: changed.after)
+        )
+        let before = try #require(
+            height(of: changed.onTop, in: changed.before)
+        )
+        #expect(changed.after.anchor == changed.before.anchor)
         #expect(abs(after - before) < 0.5)
         #expect(changed.moved.isEmpty, "moved at offsets \(changed.moved)")
-    }
-
-    /// Where the card of `row(2)` stands on screen in `pass`.
-    private static func heightOnTop(in pass: MotionRecording.Pass) -> CGFloat? {
-        height(of: 2, in: pass)
     }
 
     /// Where the card of `row(number)` stands on screen in `pass`.
@@ -321,33 +355,49 @@ extension AlbumLeavesTheListTests {
         of number: Int,
         in pass: MotionRecording.Pass
     ) -> CGFloat? {
-        GridMotionChecks.card(ofAlbum: "leaving-\(number)", in: pass)?.frame
-            .minY
+        frame(of: number, in: pass)?.minY
     }
 
-    /// The grid's last pass before a write and after it, and the offsets of
-    /// the passes in between that moved the card on top.
+    /// The frame of the card of `row(number)` on screen in `pass`.
+    private static func frame(
+        of number: Int,
+        in pass: MotionRecording.Pass
+    ) -> CGRect? {
+        GridMotionChecks.card(ofAlbum: "leaving-\(number)", in: pass)?.frame
+    }
+
+    /// The number of the row whose card was on top before a write, the grid's
+    /// last pass before the write and after it, and the offsets of the passes
+    /// in between that showed that card where neither of those passes does.
     private struct Written {
+        let onTop: Int
         let before: MotionRecording.Pass
         let after: MotionRecording.Pass
         let moved: [Double]
     }
 
     /// Scrolls a grid of two artists of one album each above an artist of
-    /// forty until that artist's first album is on top, then writes `rows`
-    /// and `sections`, with `earlier`'s reads answering first. Returns the
-    /// grid's last pass before the write and after it.
+    /// `lastArtistAlbums` until that artist's first album is on top, or, given
+    /// `scrollingPast`, until a row of that number or a later one is, then
+    /// writes `rows` and `sections`, with `earlier`'s reads answering first.
+    /// Returns the grid's last pass before the write and after it.
     private func writeUnderTheAlbumOnTop(
         rows: [BridgeAlbumAppearance],
         sections: [BridgeLibraryBrowseSection],
-        earlier: Earlier
+        earlier: Earlier,
+        lastArtistAlbums: Int = 40,
+        scrollingPast: Int? = nil
     ) async throws -> Written {
         let handle = FakeAppHandle(
-            albumRows: (0..<42).map { Self.row($0) },
+            albumRows: (0..<(lastArtistAlbums + 2)).map { Self.row($0) },
             albumSections: [
                 Self.section("a", firstPosition: 0, albumCount: 1),
                 Self.section("b", firstPosition: 1, albumCount: 1),
-                Self.section("c", firstPosition: 2, albumCount: 40),
+                Self.section(
+                    "c",
+                    firstPosition: 2,
+                    albumCount: UInt64(lastArtistAlbums)
+                ),
             ],
             pagesAlbumGrid: true,
             albumChange: .list
@@ -361,14 +411,19 @@ extension AlbumLeavesTheListTests {
         ) { run in
             try await run.groupByArtist()
             var steps = 0
-            while run.recording.passes().last?.anchor != Self.onTop, steps < 30
-            {
-                try await run.scroll(by: 100)
+            let reached = {
+                let top = Self.numberOnTop(in: run.recording.passes().last)
+                guard let scrollingPast else { return top == 2 }
+                return top.map { $0 >= scrollingPast } ?? false
+            }
+            while !reached(), steps < 30 {
+                try await run.scroll(by: scrollingPast == nil ? 100 : 1000)
                 steps += 1
             }
             try await run.settled("core to place the card on top")
             let before = try #require(run.recording.passes().last)
-            #expect(before.anchor == Self.onTop)
+            #expect(reached())
+            let onTop = try #require(Self.numberOnTop(in: before))
 
             let albums = try #require(run.handle.albumArea)
             albums.changeList(rows: rows, sections: sections)
@@ -377,28 +432,54 @@ extension AlbumLeavesTheListTests {
             }
             try await run.settled("every read of the write to answer")
 
-            // Until every read of the write has answered, no frame shows the
-            // rows of one state of the library at the other's scroll.
-            let was = try #require(Self.heightOnTop(in: before))
-            let moved = run.recording.passes()
-                .filter { $0.time > before.time }
-                .filter { pass in
-                    Self.heightOnTop(in: pass).map { abs($0 - was) >= 0.5 }
-                        ?? false
-                }
-                .map(\.offset)
-            written = Written(
+            let after = try #require(run.recording.passes().last)
+            let moved = Self.moves(
+                of: onTop,
                 before: before,
-                after: try #require(run.recording.passes().last),
+                after: after,
+                in: run.recording.passes()
+            )
+            written = Written(
+                onTop: onTop,
+                before: before,
+                after: after,
                 moved: moved
             )
         }
         return try #require(written)
     }
 
-    /// What the grid's recording calls the card of the artist of forty's
-    /// first album, `row(2)`, on top.
-    private static let onTop = "album leaving-2"
+    /// The offsets of the passes after `before` that show the card of
+    /// `row(number)` where neither `before` nor `after` does. Until every
+    /// read of a write has answered, no frame shows the rows of one state of
+    /// the library at the other's scroll or under the other's groups.
+    private static func moves(
+        of number: Int,
+        before: MotionRecording.Pass,
+        after: MotionRecording.Pass,
+        in passes: [MotionRecording.Pass]
+    ) -> [Double] {
+        let ends = [before, after].compactMap { frame(of: number, in: $0) }
+        return
+            passes
+            .filter { $0.time > before.time }
+            .filter { pass in
+                frame(of: number, in: pass)
+                    .map { frame in
+                        !ends.contains {
+                            abs(frame.minX - $0.minX) < 0.5
+                                && abs(frame.minY - $0.minY) < 0.5
+                        }
+                    }
+                    ?? false
+            }
+            .map(\.offset)
+    }
+
+    /// The number of the row whose card `pass` has on top.
+    private static func numberOnTop(in pass: MotionRecording.Pass?) -> Int? {
+        pass?.anchor.split(separator: "-").last.flatMap { Int($0) }
+    }
 
     private static func row(_ number: Int) -> BridgeAlbumAppearance {
         BridgeAlbumAppearance(

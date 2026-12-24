@@ -15,7 +15,7 @@ use bae_gpui_services::desktop_subscriptions::DesktopSources;
 
 use crate::{
     beside::{extend_beside, release_beside},
-    list_reads::{fixed, live_list_reads, Changes},
+    list_reads::{fixed, live_list_reads, Beside, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
@@ -225,7 +225,7 @@ impl FakeStorage {
                     0,
                     key,
                     move || Ok(rows()),
-                    |_, _, _: &[()]| Vec::new(),
+                    |_, _, _: &[()]| Beside::default(),
                     move || {
                         if let Some(error) = failure.lock().unwrap().take() {
                             return Err(error);

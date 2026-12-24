@@ -22,7 +22,7 @@ use bae_gpui_services::import_list_slot::candidate_key;
 
 use crate::{
     beside::{extend_beside, release_beside},
-    list_reads::{live_list_reads, Changes},
+    list_reads::{live_list_reads, Beside, Changes},
     FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -403,7 +403,7 @@ impl FakeImportList {
             0,
             key,
             move || current().map(|(rows, _)| rows),
-            |_, _, _: &[()]| Vec::new(),
+            |_, _, _: &[()]| Beside::default(),
             move || counted().map(|(_, count)| count),
             None,
         )

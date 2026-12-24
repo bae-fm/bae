@@ -87,6 +87,7 @@ impl Fixture {
             start: 0,
             rows: vec![fake_history_play(id, member)],
             marked: Vec::new(),
+            groups: Vec::new(),
         }));
     }
 
@@ -161,6 +162,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
         start: 0,
         rows: vec![fake_history_play("play-2", "Ana"), fake_history_play("play-1", "Ana")],
         marked: Vec::new(),
+        groups: Vec::new(),
     }));
     test.owe_count(1, BridgeHistoryShown::Everyone);
     test.settle(cx);

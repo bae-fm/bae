@@ -86,13 +86,6 @@ extension AlbumGridSource {
         )
     }
 
-    /// Whether the artists' groups have `place`'s artist at its position. The
-    /// list's rows and the groups answer apart, so until they do the groups
-    /// are of another state of the library than the rows.
-    func groupsHave(_ place: BridgeAlbumPlace) -> Bool {
-        self.place(at: Int(place.position)) == place
-    }
-
     /// `position` with the group of the artist that has it, no group in the
     /// flat grid; nil while the artists' groups end before it.
     func place(at position: Int) -> BridgeAlbumPlace? {
@@ -312,6 +305,11 @@ final class AlbumGridLists {
         in viewport: AlbumGridViewport,
         models: AlbumGridModels
     ) -> AlbumGridListCarry {
+        if let drawn = viewport.drawn,
+            awaitsGroups(of: change.next, in: drawn, models: models)
+        {
+            return .waits
+        }
         guard let held = viewport.held else { return .keeps }
         switch held.shows {
         // A slot whose row had not loaded has no card for core to place.
@@ -458,8 +456,7 @@ extension AlbumGridLists {
 
     /// Where the card the grid keeps on top is: for a card with a detail, the
     /// place `details` gives the detail, else where the window of `source`'s
-    /// list marks the card, once the artists' groups have the mark's artist
-    /// there.
+    /// list marks the card.
     func keptPlace(
         among details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)],
         of source: AlbumGridSource
@@ -468,9 +465,7 @@ extension AlbumGridLists {
         if let detail = details.first(where: { $0.card == kept }) {
             return detail
         }
-        guard let place = source.markedPlace(of: kept),
-            source.groupsHave(place)
-        else { return nil }
+        guard let place = source.markedPlace(of: kept) else { return nil }
         return (kept, place)
     }
 
@@ -509,16 +504,17 @@ extension AlbumGridLists {
         )
     }
 
-    /// Whether the grid draws the rows the drawn list, `source`, has now,
-    /// while it keeps a card on top, or keeps what it drew until the list's
-    /// window has that card in its group. `detailCards` take their places from
-    /// their details, which agree them with the rows.
+    /// Whether the grid draws the rows the drawn list, `source`, has now, or
+    /// keeps what it drew: until the list's window is under its artists'
+    /// groups, and, while it keeps a card on top, until the window has that
+    /// card. `detailCards` take their places from their details, which agree
+    /// them with the rows.
     ///
-    /// Rows whose window has the card in its group, or whose list has yet to
-    /// say whether it has it, draw with no look at the kept card, so that a
-    /// scroll draws the grid no more often. An answer that first names the
-    /// card where the anchor has it draws the grid no more either: the grid
-    /// drew it there already.
+    /// Rows whose window has the card, or whose list has yet to say whether it
+    /// has it, draw with no look at the kept card, so that a scroll draws the
+    /// grid no more often. An answer that first names the card where the
+    /// anchor has it draws the grid no more either: the grid drew it there
+    /// already.
     func rows(
         of source: AlbumGridSource,
         open: BridgeAlbumCard?,
@@ -526,26 +522,18 @@ extension AlbumGridLists {
         in viewport: AlbumGridViewport,
         models: AlbumGridModels
     ) -> AlbumGridRowsAnswer {
+        guard let drawn = viewport.drawn else { return .draws }
+        if awaitsGroups(of: source, in: drawn, models: models) {
+            return .waits(loading: nil)
+        }
         guard let anchor = viewport.anchor,
-            case .album(let albumId, let position, let sectionId) = anchor.shows,
-            let drawn = viewport.drawn
+            case .album(let albumId, let position, let sectionId) = anchor.shows
         else { return .draws }
         let card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
-        guard let mark = source.windowMark(of: card, keptAt: position)
-        else { return .draws }
-        let marked = source.markedPlace(of: card)
-        let inGroup =
-            marked.map {
-                $0.sectionId == card.sectionId && source.groupsHave($0)
-            } ?? false
-        guard !inGroup, card == kept, !detailCards.contains(card),
+        guard let mark = source.windowMark(of: card, keptAt: position),
+            mark.row == nil, card == kept, !detailCards.contains(card),
             !source.list.readFailed
         else { return .draws }
-        // The window has the card: the rows draw once the artists' groups have
-        // the marked row's artist there.
-        if let marked {
-            return source.groupsHave(marked) ? .draws : .waits(loading: nil)
-        }
         let (carry, _) = coreCarry(
             AlbumGridCarryStart(
                 card: card,
@@ -561,5 +549,27 @@ extension AlbumGridLists {
         )
         guard case .wait(let wanted) = carry else { return .draws }
         return .waits(loading: wanted.map(Int.init))
+    }
+
+    /// Whether the rows the window of `source`'s list has and the artists'
+    /// groups come from different states of the library, so that the rows
+    /// would stand under other artists. A list with a failed read draws what
+    /// it has. The groups are compared at the columns of `drawn`.
+    private func awaitsGroups(
+        of source: AlbumGridSource,
+        in drawn: AlbumGridDrawn,
+        models: AlbumGridModels
+    ) -> Bool {
+        guard !source.list.readFailed, let window = source.list.delivered
+        else { return false }
+        let model = models.model(
+            totalCount: source.list.positionCount,
+            grouping: source.grouping,
+            metrics: drawn.metrics
+        )
+        return !model.list.agreesWithWindow(
+            window: window.groups,
+            end: UInt64(window.end)
+        )
     }
 }

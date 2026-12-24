@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{BridgeError, BridgeQueueEntry, BridgeQueueLane, BridgeTra
 use bae_gpui_bae_kit_services::{LibraryListCount, Queue, UpcomingQueries};
 
 use crate::{
-    list_reads::{live_list_reads, Changes},
+    list_reads::{live_list_reads, Beside, Changes},
     OwedAnswers, RecordedCall,
 };
 
@@ -58,7 +58,7 @@ impl FakeUpcoming {
                 1,
                 format!("upcoming {shuffled}"),
                 rows,
-                |_, _, _: &[()]| Vec::new(),
+                |_, _, _: &[()]| Beside::default(),
                 move || {
                     let rows = counted()?.len();
                     Ok(LibraryListCount { rows, items: rows, extra: () })

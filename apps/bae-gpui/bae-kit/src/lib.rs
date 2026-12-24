@@ -29,7 +29,7 @@ pub use bae_bridge_album_grid::{
     BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
     BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow,
     BridgeAlbumGridRowHeights, BridgeAlbumGridRows, BridgeAlbumGridSlot, BridgeAlbumGridSpring,
-    BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, ALBUM_GRID_ROW_GAP,
 };
 #[cfg(feature = "test-utils")]
 pub use bae_bridge_album_grid::{

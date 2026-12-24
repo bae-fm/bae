@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError};
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, MarkedRow,
 };
@@ -13,8 +13,10 @@ use crate::{OwedAnswers, PullQueue};
 
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
-/// Which row of a window has each of the marks its view was given.
-type Marked<Mark> = Vec<(Mark, Option<MarkedRow<Mark>>)>;
+/// What a window says beside its rows: which of them has each of the marks
+/// its view was given, and the artists' groups they are in.
+pub(super) type Beside<Mark> =
+    (Vec<(Mark, Option<MarkedRow<Mark>>)>, Vec<BridgeAlbumGridWindowGroup>);
 
 /// Owes one open read its answer.
 type Owe = Arc<dyn Fn() + Send + Sync>;
@@ -42,8 +44,8 @@ impl Changes {
 /// A list's window over `rows` and its `count`, read under `key`: the open
 /// window and count answer from `rows` and `count` again each time `changes`
 /// changes. A window move is recorded under `list_view`. The window's answer
-/// says what `marked` says of its marks, from the list's rows and the positions
-/// the window has. The window has `screens_around` times as many rows as are on
+/// says what `beside` says of its marks and groups, from the list's rows and the
+/// positions the window has. The window has `screens_around` times as many rows as are on
 /// screen before them and after them, as core's windows have one screen.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
@@ -53,7 +55,7 @@ pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     screens_around: usize,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
-    marked: impl Fn(&[Row], Range<usize>, &[Mark]) -> Marked<Mark> + Send + Sync + 'static,
+    beside: impl Fn(&[Row], Range<usize>, &[Mark]) -> Beside<Mark> + Send + Sync + 'static,
     count: impl Fn() -> Result<LibraryListCount<Extra>, BridgeError> + Send + Sync + 'static,
     sections: Option<OpenSections<Sections>>,
 ) -> BridgeListQueries<Row, Extra, Sections, Mark>
@@ -63,7 +65,7 @@ where
     Sections: Send + 'static,
     Mark: std::fmt::Debug + Send + 'static,
 {
-    let (rows, marked, count) = (Arc::new(rows), Arc::new(marked), Arc::new(count));
+    let (rows, beside, count) = (Arc::new(rows), Arc::new(beside), Arc::new(count));
     let (view_changes, count_changes) = (changes.clone(), changes.clone());
     let count_line = line.clone();
     let view_line = line.clone();
@@ -79,7 +81,7 @@ where
             let window = Arc::downgrade(&read);
             let rows = rows.clone();
             let answered = shown.clone();
-            let marked = marked.clone();
+            let beside = beside.clone();
             let marks = Arc::new(Mutex::new(Vec::new()));
             let asked = marks.clone();
             let deliver: Owe = Arc::new(move || {
@@ -89,8 +91,8 @@ where
                     let around = screens_around * (last - first + 1) as usize;
                     let start = (first as usize).saturating_sub(around).min(rows.len());
                     let end = (last as usize).saturating_add(1 + around).min(rows.len());
-                    let marked = marked(&rows, start..end, &asked.lock().unwrap());
-                    ListViewDelivery { start, rows: rows[start..end].to_vec(), marked }
+                    let (marked, groups) = beside(&rows, start..end, &asked.lock().unwrap());
+                    ListViewDelivery { start, rows: rows[start..end].to_vec(), marked, groups }
                 }));
             });
             let changed = deliver.clone();

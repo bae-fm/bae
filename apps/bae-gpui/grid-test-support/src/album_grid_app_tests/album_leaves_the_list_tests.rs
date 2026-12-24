@@ -60,3 +60,30 @@ async fn a_grouped_grids_last_album_leaves_before_the_count_answers(_cx: &mut Te
     assert_eq!(frames.last(), Some(&vec![None, None]));
     fixture.finish();
 }
+
+/// The artists' groups and the list's window answer a write apart. Until both
+/// have answered, each card stays where it was, under its own artist.
+#[gpui::test]
+async fn a_grouped_grid_keeps_its_rows_until_they_answer_as_its_groups_do(
+    _cx: &mut TestAppContext,
+) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
+    fixture.group_by_artist(true);
+    let stays = "album-card-album-2-artist-1";
+    let before = fixture.bounds(stays);
+    assert!(before.is_some());
+    // The first artist's first album leaves.
+    let mut left = Albums::grouped(&[2, 2]);
+    left.groups[0].1.remove(0);
+    left.flat.remove(0);
+    fixture.change_before_the_rows(left);
+    // The old rows under the new groups would put the second album under the
+    // second artist.
+    assert_eq!(fixture.bounds("album-card-album-2-artist-2"), None);
+    assert_eq!(fixture.bounds(stays), before);
+    fixture.settle();
+    assert_eq!(fixture.bounds("album-card-album-1-artist-1"), None);
+    assert_eq!(fixture.bounds("album-card-album-2-artist-2"), None);
+    assert!(fixture.bounds(stays).is_some());
+    fixture.finish();
+}

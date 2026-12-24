@@ -9,7 +9,7 @@ pub(crate) const HEIGHTS: BridgeAlbumGridRowHeights =
 pub(crate) fn group(first_position: u64, artist_lines: &[bool]) -> BridgeAlbumGridGroup<'_> {
     let album_count = artist_lines.len() as u64;
     let positions = BridgeAlbumGridGroupPositions { first_position, album_count };
-    BridgeAlbumGridGroup { positions, artist_lines }
+    BridgeAlbumGridGroup { section_id: "artist", positions, artist_lines }
 }
 
 pub(crate) fn flat(count: usize) -> BridgeAlbumGridRows {

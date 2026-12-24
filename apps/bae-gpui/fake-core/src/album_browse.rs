@@ -6,9 +6,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumPlace, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeArtistSortCriterion, BridgeArtistSummary, BridgeComposerSortCriterion,
-    BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeAlbumAppearance, BridgeAlbumGridWindowGroup, BridgeAlbumPlace, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSummary,
+    BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection,
+    BridgeSortCriterion,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, BrowseQueries, KeyedDetailDelivery,
@@ -17,7 +18,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    list_reads::{live, live_list_reads, Changes},
+    list_reads::{live, live_list_reads, Beside, Changes},
     pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
@@ -129,16 +130,13 @@ impl FakeAlbumBrowse {
         })
     }
 
-    /// The grid's window and count over what `listed` answers, with its
-    /// sections while it is grouped.
+    /// The grid's window and count over what `listed` answers, with what
+    /// `beside` says of each window, and with its sections while it is grouped.
     fn grid_reads<Row: Clone + Send + Sync + 'static, Extra: Send + 'static>(
         &self,
         list: BridgeAlbumsList,
         listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
-        marked: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)>
-            + Send
-            + Sync
-            + 'static,
+        beside: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Beside<AlbumCard> + Send + Sync + 'static,
         grouped: bool,
     ) -> BrowseQueries<Row, Extra> {
         let sections = grouped.then(|| {
@@ -168,7 +166,7 @@ impl FakeAlbumBrowse {
             0,
             format!("{list:?}"),
             move || listed().map(|listed| listed.rows.into()),
-            marked,
+            beside,
             move || {
                 counted().map(|listed| LibraryListCount {
                     rows: listed.rows.len(),
@@ -198,7 +196,7 @@ impl FakeAlbumBrowse {
             Ok(Listed { rows, items, extra })
         };
         let listing = self.listing.clone();
-        let marked =
+        let beside =
             move |rows: &[BridgeAlbumAppearance], window: Range<usize>, cards: &[AlbumCard]| {
                 let sections = listing.sections();
                 let row_of = |card: &AlbumCard| {
@@ -210,9 +208,12 @@ impl FakeAlbumBrowse {
                         .contains(&position)
                         .then(|| MarkedRow { index: position - window.start, shown })
                 };
-                cards.iter().map(|card| (card.clone(), row_of(card))).collect()
+                let marked = cards.iter().map(|card| (card.clone(), row_of(card))).collect();
+                let groups =
+                    if grouping.by_artist { window_groups(&sections, &window) } else { Vec::new() };
+                (marked, groups)
             };
-        self.grid_reads(list, listed, marked, grouping.by_artist)
+        self.grid_reads(list, listed, beside, grouping.by_artist)
     }
 
     pub fn artist_list(
@@ -225,7 +226,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Artists { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| Vec::new(), false)
+        self.grid_reads(list, listed, |_, _, _| Beside::default(), false)
     }
 
     pub fn composer_list(
@@ -238,7 +239,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Composers { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| Vec::new(), false)
+        self.grid_reads(list, listed, |_, _, _| Beside::default(), false)
     }
 
     pub fn album_place_reads(
@@ -321,6 +322,25 @@ impl FakeAlbumBrowse {
             .await
         }
     }
+}
+
+/// The artists' groups the rows at the positions `window` are in, as core's
+/// album window names them: each of `sections` that has one of those rows.
+fn window_groups(
+    sections: &[BridgeLibraryBrowseSection],
+    window: &Range<usize>,
+) -> Vec<BridgeAlbumGridWindowGroup> {
+    sections
+        .iter()
+        .filter(|section| {
+            let end = section.first_position + section.album_count;
+            section.first_position.max(window.start as u64) < end.min(window.end as u64)
+        })
+        .map(|section| BridgeAlbumGridWindowGroup {
+            section_id: section.id.clone(),
+            first_position: section.first_position,
+        })
+        .collect()
 }
 
 /// Where core places `card` among `rows`: its card in its section when that

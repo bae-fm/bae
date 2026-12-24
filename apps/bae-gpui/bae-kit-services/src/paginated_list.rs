@@ -1,6 +1,6 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{BridgeAlbumGridWindowMark, BridgeError};
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError};
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
@@ -393,6 +393,7 @@ where
             return false;
         };
         window.start == next.start
+            && window.groups == next.groups
             && window.marked != next.marked
             && same_rows(&window.rows, &next.rows)
             && self.drawn_marks.iter().all(|mark| window.answer(mark) == next.answer(mark))
@@ -545,6 +546,13 @@ where
     /// the window has no row for it.
     pub fn marked_as(&self, mark: &Mark) -> Option<&Mark> {
         Some(&self.window.as_ref()?.answer(mark)??.shown)
+    }
+
+    /// The artists' groups the latest window's rows are in, with the position
+    /// after its last row; none before a window arrives.
+    pub fn window_groups(&self) -> Option<(Vec<BridgeAlbumGridWindowGroup>, u64)> {
+        let window = self.window.as_ref()?;
+        Some((window.groups.clone(), (window.start + window.rows.len()) as u64))
     }
 
     pub fn count(&self) -> Option<&LibraryListCount<Extra>> {

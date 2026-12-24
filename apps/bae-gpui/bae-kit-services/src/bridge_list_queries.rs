@@ -1,6 +1,6 @@
 use std::{ops::Range, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BugReporter};
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, BugReporter};
 use bae_gpui_bae_kit_store::PulledValues;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10,6 +10,9 @@ pub struct ListViewDelivery<Row, Mark = ()> {
     /// Each mark the read of these rows answers for, with the marked row, none
     /// when the rows don't contain it.
     pub marked: Vec<(Mark, Option<MarkedRow<Mark>>)>,
+    /// The artists' groups `rows` are in, which only the window of the album
+    /// grid grouped by artist names.
+    pub groups: Vec<BridgeAlbumGridWindowGroup>,
 }
 
 /// A marked row of a window, as the read of its rows says it.
@@ -111,7 +114,8 @@ pub(crate) use checked_values;
 
 /// `rows` answers the rows of a window, or why the read fails. A list whose
 /// reads mark rows also takes `marked`, a function that answers a window's
-/// marked rows, and `set_marks`, one that tells the read what to mark.
+/// marked rows, `groups`, one that answers the artists' groups its rows are
+/// in, and `set_marks`, one that tells the read what to mark.
 macro_rules! window {
     ($source:expr, $view:ty, $rows:expr) => {
         window!(
@@ -119,10 +123,11 @@ macro_rules! window {
             $view,
             $rows,
             crate::bridge_list_queries::unmarked,
+            crate::bridge_list_queries::ungrouped,
             crate::bridge_list_queries::mark_nothing
         )
     };
-    ($source:expr, $view:ty, $rows:expr, $marked:expr, $set_marks:expr) => {{
+    ($source:expr, $view:ty, $rows:expr, $marked:expr, $groups:expr, $set_marks:expr) => {{
         let source = $source;
         let visible = source.clone();
         let marks = source.clone();
@@ -130,6 +135,7 @@ macro_rules! window {
         let values = checked_values!(source, move |mut value: $view| Ok(ListViewDelivery {
             start: value.start as usize,
             marked: $marked(&mut value),
+            groups: $groups(&mut value),
             rows: rows(value.rows)?,
         }));
         ListViewQuery {
@@ -144,7 +150,16 @@ fn unmarked<View>(_: &mut View) -> Vec<((), Option<MarkedRow<()>>)> {
     Vec::new()
 }
 
+fn ungrouped<View>(_: &mut View) -> Vec<BridgeAlbumGridWindowGroup> {
+    Vec::new()
+}
+
 fn mark_nothing<View>(_: &View, _: Vec<()>) {}
+
+/// The artists' groups an album list's window says its rows are in.
+fn window_groups(view: &mut BridgeAlbumsListView) -> Vec<BridgeAlbumGridWindowGroup> {
+    std::mem::take(&mut view.groups)
+}
 
 /// The rows an album list's window says for the cards it was asked about.
 fn marked_rows(view: &mut BridgeAlbumsListView) -> Vec<(AlbumCard, Option<MarkedRow<AlbumCard>>)> {
@@ -251,6 +266,7 @@ impl<Row: 'static, Extra: 'static>
                     BridgeAlbumsListView,
                     move |value| own_answer(rows(value), operation, reporter.as_ref()),
                     marked_rows,
+                    window_groups,
                     set_marked_cards
                 ))
             }),

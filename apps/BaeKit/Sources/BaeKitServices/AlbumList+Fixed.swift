@@ -97,7 +97,14 @@ import BaeKitStore
                                 )
                             }
                             return ListViewAnswer(
-                                window: window,
+                                window: ListViewDelivery(
+                                    start: window.start,
+                                    rows: window.rows,
+                                    groups: windowGroups(
+                                        of: window,
+                                        sections: sections
+                                    )
+                                ),
                                 taken: { marks.take(markedRows) }
                             )
                         },

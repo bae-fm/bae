@@ -7,7 +7,7 @@ use crate::{
     BridgeAlbumGridMeasures, BridgeAlbumGridMetrics, BridgeAlbumGridOpenDetail,
     BridgeAlbumGridPass, BridgeAlbumGridPinned, BridgeAlbumGridPlaced, BridgeAlbumGridReach,
     BridgeAlbumGridRect, BridgeAlbumGridSlot, BridgeAlbumGridSpan, BridgeAlbumGridState,
-    BridgeAlbumGridWindowMark,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark,
 };
 
 /// An area that shows 700 points of the rows, under no heading.
@@ -42,8 +42,9 @@ fn measures(detail: Option<(u64, f64)>, area: BridgeAlbumGridArea) -> BridgeAlbu
 
 fn group(first_position: u64, artist_lines: Vec<bool>) -> BridgeAlbumGridListedGroup {
     let album_count = artist_lines.len() as u64;
+    let section_id = format!("artist-{first_position}");
     let positions = BridgeAlbumGridGroupPositions { first_position, album_count };
-    BridgeAlbumGridListedGroup { positions, artist_lines }
+    BridgeAlbumGridListedGroup { section_id, positions, artist_lines }
 }
 
 fn at_rest(offset: f64) -> BridgeAlbumGridState {
@@ -278,4 +279,66 @@ fn a_carried_card_keeps_its_height_under_the_heading() {
 #[test]
 fn a_grid_at_its_top_keeps_no_card_through_a_change() {
     assert_eq!(carried(40, 0.), BridgeAlbumGridCarry::Release);
+}
+
+/// Three artists' groups, of the positions 0 to 2, 3 and 4, and 5 to 8.
+fn three_groups() -> std::sync::Arc<BridgeAlbumGridList> {
+    let groups = vec![group(0, vec![true; 3]), group(3, vec![true; 2]), group(5, vec![true; 4])];
+    let listed = BridgeAlbumGridListed::Grouped { groups };
+    BridgeAlbumGridList::new(listed, BridgeAlbumGridMetrics::new(1000., false))
+}
+
+/// A window's group of the artist whose group starts at `artist` in
+/// [`three_groups`], said to start at `first_position`.
+fn window_group(artist: u64, first_position: u64) -> BridgeAlbumGridWindowGroup {
+    BridgeAlbumGridWindowGroup { section_id: format!("artist-{artist}"), first_position }
+}
+
+#[test]
+fn a_window_agrees_with_the_groups_its_rows_are_in() {
+    let list = three_groups();
+    assert!(list.agrees_with_window(vec![window_group(0, 0), window_group(3, 3)], 4));
+    assert!(list.agrees_with_window(vec![window_group(3, 3), window_group(5, 5)], 9));
+    // A window inside one group.
+    assert!(list.agrees_with_window(vec![window_group(5, 5)], 8));
+}
+
+#[test]
+fn a_window_disagrees_with_a_group_that_starts_elsewhere_or_has_another_artist() {
+    let list = three_groups();
+    assert!(!list.agrees_with_window(vec![window_group(3, 2)], 4));
+    assert!(!list.agrees_with_window(vec![window_group(3, 4)], 5));
+    assert!(!list.agrees_with_window(vec![window_group(0, 3)], 4));
+    assert!(!list.agrees_with_window(vec![window_group(0, 0), window_group(5, 3)], 5));
+}
+
+#[test]
+fn a_window_disagrees_with_groups_that_have_one_between_two_of_its_own() {
+    let list = three_groups();
+    assert!(!list.agrees_with_window(vec![window_group(0, 0), window_group(5, 5)], 6));
+}
+
+#[test]
+fn a_window_disagrees_with_a_last_group_that_ends_before_it_does() {
+    let list = three_groups();
+    assert!(!list.agrees_with_window(vec![window_group(0, 0)], 4));
+    assert!(!list.agrees_with_window(vec![window_group(5, 5)], 10));
+}
+
+#[test]
+fn a_window_with_no_rows_agrees_with_groups_that_end_where_it_stands() {
+    let list = three_groups();
+    assert!(list.agrees_with_window(Vec::new(), 9));
+    assert!(!list.agrees_with_window(Vec::new(), 8));
+    assert!(!list.agrees_with_window(Vec::new(), 10));
+    let listed = BridgeAlbumGridListed::Grouped { groups: Vec::new() };
+    let empty = BridgeAlbumGridList::new(listed, BridgeAlbumGridMetrics::new(1000., false));
+    assert!(empty.agrees_with_window(Vec::new(), 0));
+}
+
+#[test]
+fn a_flat_list_agrees_with_each_window() {
+    let list = flat(80);
+    assert!(list.agrees_with_window(Vec::new(), 0));
+    assert!(list.agrees_with_window(vec![window_group(3, 7)], 90));
 }
