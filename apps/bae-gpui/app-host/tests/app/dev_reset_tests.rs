@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use crate::FakeApp;
@@ -55,16 +56,20 @@ async fn a_failed_dev_reset_shows_why_on_the_welcome(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_close_during_a_dev_reset_opens_no_library(_cx: &mut TestAppContext) {
-    // No work budget: the window closes and draws no more.
     let host = FakeBridgeHost::with_library(FakeLibrary::new("made"));
     host.bootstrap.answer_dev_reset(Ok("made".into()));
     host.line.hold("dev_reset");
     let mut app = FakeApp::open_dev_reset(host, PROFILE).await;
     app.cx.run_until_parked();
-    assert!(!app.window.visual.simulate_close(), "the reset ends before the window closes");
+    // The launch's reset still runs, so the count starts with the close.
+    app.take_work();
 
+    assert!(!app.window.visual.simulate_close(), "the reset ends before the window closes");
     app.host.line.release("dev_reset");
     app.settle().unwrap();
+    WorkBudget::discrete("Close the window during a dev reset")
+        .check(&app.take_work())
+        .unwrap_or_else(|error| panic!("{error}"));
     assert!(app.cx.windows().is_empty());
     assert!(called(&app, "open_library").is_empty());
     app.finish();
