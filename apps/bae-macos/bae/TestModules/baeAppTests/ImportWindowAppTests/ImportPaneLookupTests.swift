@@ -134,17 +134,7 @@ struct ImportPaneLookupTests {
             }
         } _: { run in
             try await run.withKeyFocus {
-                let field = try run.control("Album title", as: .textField)
-                try HostedInput.click(field, in: run.window)
-                try await run.settled("the title field to take the keys") {
-                    run.isEditingText
-                }
-                let editor = try #require(
-                    run.window.firstResponder as? NSTextView
-                )
-                editor.selectAll(nil)
-                try HostedInput.type(typed, in: run.window)
-                try await run.settled()
+                try await Self.typeAlbumTitle(typed, in: run)
                 let over = try await run.overBudget(
                     .importPane(.editAlbumTitle),
                     settling: "the draft to take the title",
@@ -244,6 +234,23 @@ struct ImportPaneLookupTests {
             try run.elements(of: .button)
                 .contains { run.names($0).contains("Search") && $0.enabled }
         )
+    }
+
+    /// Types `title` over the album title, whose field keeps the focus. The
+    /// window has the key focus.
+    static func typeAlbumTitle(
+        _ title: String,
+        in run: HarnessWindow
+    ) async throws {
+        let field = try run.control("Album title", as: .textField)
+        try HostedInput.click(field, in: run.window)
+        try await run.settled("the title field to take the keys") {
+            run.isEditingText
+        }
+        let editor = try #require(run.window.firstResponder as? NSTextView)
+        editor.selectAll(nil)
+        try HostedInput.type(title, in: run.window)
+        try await run.settled()
     }
 
     /// Whether the window's field named `name` shows `value`.

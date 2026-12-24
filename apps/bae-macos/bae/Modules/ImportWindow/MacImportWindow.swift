@@ -44,6 +44,10 @@ public struct MacImportWindow: View {
     /// and leaves the writes running.
     @State
     var candidateMutationTasks: [ImportTaskKey: Task<Void, Never>] = [:]
+    /// The *Import* or *Retry import* that waits for core to store the focused
+    /// field, before the import is sent.
+    @State
+    var importWaitingForField: Task<Void, Never>?
     /// Commits the active field edit before a metadata source replaces the
     /// draft.
     @State
@@ -104,7 +108,11 @@ public struct MacImportWindow: View {
             .onChange(of: importSelection.summary.single) { _, _ in
                 uiStore.closeLightbox()
             }
+            .onChange(of: importSelection.summary.single?.candidateKey) {
+                cancelImportWaitingForField()
+            }
             .onDisappear {
+                cancelImportWaitingForField()
                 // The reads that reveal folders end with the view, and the
                 // writes run on.
                 for (key, task) in candidateMutationTasks {

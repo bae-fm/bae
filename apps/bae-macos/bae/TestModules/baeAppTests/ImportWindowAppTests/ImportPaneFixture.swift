@@ -30,11 +30,13 @@ enum ImportPaneFixture {
     )
 
     /// Opens the window with `candidate` as the folder's reads, `prepare`'s
-    /// answers on the fake and `pictureBytes` as its pictures, selects the
-    /// folder's row, and runs `body` once its pane shows the draft.
+    /// answers on the fake, `pictureBytes` as its pictures and `debounceClock`
+    /// for its waits on typing, selects the folder's row, and runs `body` once
+    /// its pane shows the draft.
     static func open(
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         pictureBytes: Data? = nil,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
@@ -43,7 +45,8 @@ enum ImportPaneFixture {
                 candidate: candidate,
                 pictureBytes: pictureBytes,
                 prepare: prepare
-            )
+            ),
+            debounceClock: debounceClock
         ) {
             ImportListFixture.window
         } _: { run in

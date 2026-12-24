@@ -19,6 +19,7 @@ bae_swift_test_library(
         "ImportPaneFixture.swift",
         "ImportPaneLookupTests.swift",
         "ImportPaneLookupTests+Cover.swift",
+        "ImportPaneLookupTests+StoredField.swift",
         "ImportSelectionInteractionTests.swift",
         "ImportSelectionInteractionTests+Single.swift",
         "ImportStandingRowTests.swift",

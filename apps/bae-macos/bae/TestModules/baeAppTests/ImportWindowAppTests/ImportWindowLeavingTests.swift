@@ -52,6 +52,46 @@ struct ImportWindowLeavingTests {
         }
     }
 
+    @Test("Import waiting for a field starts nothing once the person leaves")
+    func leavingWhileTheFieldIsStoredImportsNothing() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            handle: ImportPaneFixture.handle { fake in
+                ImportPaneLookupTests.storeTitleAndImport(on: fake)
+            },
+            minimumCardRows: 0,
+            // Never advanced, so the press asks for the write, not a pause.
+            debounceClock: ManualClock()
+        ) { run in
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await ImportPaneFixture.selectFolder(in: run)
+            try await run.withKeyFocus {
+                try await ImportPaneLookupTests.typeAlbumTitle(
+                    "Edited Album Title",
+                    in: run
+                )
+                run.app.line.hold(call: "import.setCandidateEditField")
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled("the title to be sent") {
+                    !run.calls("import.setCandidateEditField").isEmpty
+                }
+                try await Self.showLibrary(in: run)
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    ),
+                    "Leaving Import ended the title's write"
+                )
+                try await run.settled()
+                #expect(run.calls("import.startImport").isEmpty)
+            }
+        }
+    }
+
     @Test("A combine goes on after the person leaves, and they stay away")
     func combiningGoesOnAfterSwitching() async throws {
         let handle = ImportListFixture.handle(answers: Self.groups) { fake in
