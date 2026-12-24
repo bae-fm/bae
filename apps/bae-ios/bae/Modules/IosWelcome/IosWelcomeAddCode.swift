@@ -223,10 +223,8 @@ public struct RestoreOverScreen: View {
                 .iosBack(onBack)
                 .environmentSheet(
                     isPresented: Binding(
-                        get: { asksForS3Key },
-                        // The sheet writes false as it closes, after its
-                        // Cancel cleared the form too.
-                        set: { if !$0, asksForS3Key { form.clearReading() } }
+                        get: { form.attempt?.needsS3Key == true },
+                        set: { if !$0 { form.closeS3KeyRequest() } }
                     )
                 ) {
                     IosWelcomeAddCodeS3Key(form: form) { form.clearReading() }
@@ -240,9 +238,5 @@ public struct RestoreOverScreen: View {
 
     private var notices: [DisplayError] {
         [form.decodeError, form.error].compactMap { $0 }
-    }
-
-    private var asksForS3Key: Bool {
-        form.attempt?.needsS3Key == true
     }
 }

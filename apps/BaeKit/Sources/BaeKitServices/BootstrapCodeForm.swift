@@ -317,6 +317,13 @@ public final class BootstrapCodeForm {
         inviteRouting = .unread
     }
 
+    /// The S3 key sheet closed. While the restore still asks for the key,
+    /// forget what the code read as. The sheet's Cancel forgets it before the
+    /// sheet closes, and then this changes nothing.
+    public func closeS3KeyRequest() {
+        if attempt?.needsS3Key == true { clearReading() }
+    }
+
     /// Read what the entered code is. Called whenever the code changes.
     public func decodeCode() {
         error = nil
