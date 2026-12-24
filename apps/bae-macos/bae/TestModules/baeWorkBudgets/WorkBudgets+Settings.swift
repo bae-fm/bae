@@ -44,6 +44,7 @@ extension WorkBudgets {
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,
         toggleSettingsMcpExceptions,
+        toggleSettingsMcpWhileSavingExceptions,
         toggleSettingsSubsonicExceptions,
         typeSettingsFilenameExceptions,
         typeSettingsFolderNameExceptions,

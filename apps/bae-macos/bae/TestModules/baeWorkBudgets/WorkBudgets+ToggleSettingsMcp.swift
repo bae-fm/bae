@@ -22,4 +22,27 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let toggleSettingsMcpWhileSavingExceptions = exceptions(
+        of: .toggleSettingsMcpWhileSaving,
+        [
+            (
+                "The switch turns on and off again, the status shows the server start and stop, and the form redraws for each pending switch and each save's write.",
+                [
+                    "AutomationSettingsContent": [.body: 5],
+                    "MacBoxRows": [.body: 14],
+                    "MacButton": [.body: 15],
+                    "MacFieldRow": [.body: 5],
+                    "MacRow": [.body: 4],
+                    "MacSection": [.body: 10],
+                    "MacSettingsAutomation": [.body: 2],
+                    "MacSwitch": [.body: 2],
+                    "McpStatusNotice": [.body: 2],
+                    "McpStatusRow": [.body: 2],
+                    "SettingsFormSection": [.body: 14],
+                    "SettingsPane": [.body: 5],
+                ]
+            )
+        ]
+    )
 }

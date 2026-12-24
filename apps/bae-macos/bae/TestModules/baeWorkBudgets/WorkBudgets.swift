@@ -145,8 +145,10 @@ enum Interaction: Hashable, Sendable {
     case toggleSettingsSubsonic
     /// Choose the networks Subsonic serves.
     case changeSettingsSubsonicNetwork
-    /// Turn off the MCP server.
+    /// Turn the MCP server on or off.
     case toggleSettingsMcp
+    /// Turn the MCP server on, then off before the first save returns.
+    case toggleSettingsMcpWhileSaving
     /// Save a valid key in the Discogs section.
     case saveSettingsDiscogsKey
     /// Submit the Subsonic port.

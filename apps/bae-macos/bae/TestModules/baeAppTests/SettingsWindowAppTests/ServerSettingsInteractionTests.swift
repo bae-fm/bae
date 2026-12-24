@@ -84,32 +84,6 @@ struct ServerSettingsInteractionTests {
         }
     }
 
-    @Test("Turning off the MCP server removes its URL")
-    func disablingMcpRemovesItsAddress() async throws {
-        var config = BridgeConfig.fake()
-        config.mcp.enabled = true
-        try await SettingsInteractionWindow.open(.automation, config: config) {
-            settings in
-            let toggle = try settings.control(
-                "Enable MCP server",
-                role: kAXCheckBoxRole
-            )
-            try settings.expectText("http://127.0.0.1:47777/mcp")
-            try await settings.interactHolding(
-                .toggleSettingsMcp,
-                call: RecordedCall("setMcpServerConfig", "false, 47777")
-            ) {
-                try settings.click(toggle)
-            } whileHeld: { () throws in
-                try settings.expectSwitch("Enable MCP server", on: false)
-                try settings.expectText("http://127.0.0.1:47777/mcp")
-            } check: {
-                try settings.expectSwitch("Enable MCP server", on: false)
-                try settings.expectText("Disabled")
-            }
-        }
-    }
-
     @Test("Submitting a Subsonic port shows the stored port")
     func submittingSubsonicPortShowsTheNewPort() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
@@ -494,48 +468,65 @@ extension ServerSettingsInteractionTests {
         config.mcp.enabled = !chosen
         try await SettingsInteractionWindow.open(.automation, config: config) {
             settings in
-            var drawn = try await DrawnSwitch("Enable MCP server", in: settings)
-            try await drawn.turn()
-            while try await drawn.takeAnswer() {}
-            #expect(drawn.values == [!chosen, chosen])
+            let url = "http://127.0.0.1:47777/mcp"
+            try settings.expectText(chosen ? "Disabled" : url)
+            var drawn = try await DrawnMcpSwitch(in: settings)
+            try await settings.interact(
+                .toggleSettingsMcp,
+                calls: [
+                    RecordedCall("setMcpServerConfig", "\(chosen), 47777")
+                ]
+            ) {
+                try await drawn.turn()
+                // The save is still running, so the status is the old one.
+                try settings.expectText(chosen ? "Disabled" : url)
+                while try await drawn.takeAnswer() {}
+            } check: {
+                #expect(drawn.values == [!chosen, chosen])
+                try settings.expectText(chosen ? url : "Disabled")
+            }
         }
     }
 
     @Test("Two turns of the MCP switch before a save returns draw each once")
     func twoTurnsOfTheMcpSwitchDrawEachChoiceOnce() async throws {
         try await SettingsInteractionWindow.open(.automation) { settings in
-            var drawn = try await DrawnSwitch("Enable MCP server", in: settings)
-            try await drawn.turn()
-            // The first save writes its row, and returns only after the app
-            // has read it.
-            try #require(try await drawn.takeAnswer())
-            try await drawn.turn()
-            while try await drawn.takeAnswer() {}
-            #expect(drawn.values == [false, true, false])
-            #expect(
-                settings.screen.calls("setMcpServerConfig")
-                    == ["true, 47777", "false, 47777"]
-            )
+            var drawn = try await DrawnMcpSwitch(in: settings)
+            try await settings.interact(
+                .toggleSettingsMcpWhileSaving,
+                calls: [
+                    RecordedCall("setMcpServerConfig", "true, 47777"),
+                    RecordedCall("setMcpServerConfig", "false, 47777"),
+                ]
+            ) {
+                try await drawn.turn()
+                // The first save writes its row, and returns only after the
+                // app has read it.
+                try #require(try await drawn.takeAnswer())
+                try await drawn.turn()
+                while try await drawn.takeAnswer() {}
+            } check: {
+                #expect(drawn.values == [false, true, false])
+                try settings.expectText("Disabled")
+            }
         }
     }
 }
 
-/// The values that a switch of Settings draws in turn, a repeat of the value
-/// before it left out.
+/// The values that the MCP switch draws in turn, a repeat of the value before
+/// it left out.
 @MainActor
-private struct DrawnSwitch {
-    private let name: String
+private struct DrawnMcpSwitch {
     private let settings: SettingsInteractionWindow
     private(set) var values: [Bool] = []
 
-    init(_ name: String, in settings: SettingsInteractionWindow) async throws {
-        self.name = name
+    init(in settings: SettingsInteractionWindow) async throws {
         self.settings = settings
         try await read()
     }
 
     mutating func turn() async throws {
-        try settings.click(settings.control(name, role: kAXCheckBoxRole))
+        try settings.click(toggle())
         try await read()
     }
 
@@ -547,6 +538,10 @@ private struct DrawnSwitch {
         return true
     }
 
+    private func toggle() throws -> AccessibilityTree.Node {
+        try settings.control("Enable MCP server", role: kAXCheckBoxRole)
+    }
+
     /// Records what the switch draws once the app has taken what the fake core
     /// handed on.
     private mutating func read() async throws {
@@ -554,9 +549,8 @@ private struct DrawnSwitch {
             window: settings.window,
             fake: settings.app.line
         )
-        let toggle = try settings.control(name, role: kAXCheckBoxRole)
-        guard case .number(let value) = toggle.value else {
-            Issue.record("The \(name) switch has no value")
+        guard case .number(let value) = try toggle().value else {
+            Issue.record("The MCP switch has no value")
             return
         }
         if values.last != (value == 1) {

@@ -104,34 +104,60 @@ fn asked(settings: &Settings, name: &str) -> usize {
     settings.writes(name).len()
 }
 
-#[gpui::test]
-async fn disabling_mcp_removes_its_address(_cx: &mut TestAppContext) {
-    let mut settings = open_automation(serving()).await;
-    assert!(shows(&mut settings, ADDRESS));
+/// Adds what the MCP switch draws to `drawn`, unless it drew that last, while the fake core
+/// owes what it owes.
+fn record_switch(settings: &mut Settings, drawn: &mut Vec<bool>) {
+    let switch = settings.node_now("Switch", "Enable MCP server");
+    let on = switch["aria"]["toggled"] == "True";
+    if drawn.last() != Some(&on) {
+        drawn.push(on);
+    }
+}
+
+/// Turns the MCP switch to `chosen`, hands on the fake core's answers one at a time and then
+/// the server's new status. The switch draws its old value and then `chosen` alone, the address
+/// follows the status, and the work stays within `budget`.
+async fn turned_mcp_switch_draws_the_choice_once(chosen: bool, budget: WorkBudget) {
+    let library = if chosen { FakeLibrary::new("library-1") } else { serving() };
+    let mut settings = open_automation(library).await;
     let servers = settings.app.host.libraries[0].servers.clone();
-    settings.app.host.line.hold("set_mcp_server_config");
+    settings.read_aloud();
+    assert_eq!(shows(&mut settings, ADDRESS), !chosen);
+    let mut drawn = Vec::new();
+    record_switch(&mut settings, &mut drawn);
     settings.app.take_work();
 
     settings.window.click("settings-mcp-enabled");
-    settings.app.cx.run_until_parked();
-    let press = WorkBudget::discrete("press the MCP switch");
-    press.check(&settings.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
-    assert!(shows(&mut settings, ADDRESS), "the save is still running");
-
-    let answers = WorkBudget::discrete("disabling_mcp_removes_its_address")
-        .allow_draws(3, "the write's answer, the new config and the status");
-    settings.app.take_work();
-    settings.app.host.line.release("set_mcp_server_config");
-    settings.app.settle().expect("the save returns");
-    servers.publish_mcp_status(BridgeServerStatus::Disabled);
+    record_switch(&mut settings, &mut drawn);
+    assert_eq!(shows(&mut settings, ADDRESS), !chosen, "the save is still running");
+    while settings.app.host.line.hand_on_next() {
+        record_switch(&mut settings, &mut drawn);
+    }
+    let status = if chosen { running(ADDRESS) } else { BridgeServerStatus::Disabled };
+    servers.publish_mcp_status(status);
     settings.app.settle().expect("the status shows");
-    answers.check(&settings.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
+    record_switch(&mut settings, &mut drawn);
+    budget.check(&settings.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
 
-    assert_eq!(settings.writes("set_mcp_server_config"), ["false, 47777"]);
-    assert!(shows(&mut settings, "Disabled"));
-    assert!(!shows(&mut settings, ADDRESS));
-    assert!(!switch_is_on(&mut settings));
+    assert_eq!(drawn, [!chosen, chosen]);
+    assert_eq!(settings.writes("set_mcp_server_config"), [format!("{chosen}, 47777")]);
+    assert_eq!(shows(&mut settings, ADDRESS), chosen);
+    assert_eq!(shows(&mut settings, "Disabled"), !chosen);
     settings.finish();
+}
+
+#[gpui::test]
+async fn turning_mcp_on_draws_the_choice_once(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("turning_mcp_on_draws_the_choice_once")
+        .allow_draws(6, "the press, the release, the save's answers and the new status");
+    turned_mcp_switch_draws_the_choice_once(true, budget).await;
+}
+
+#[gpui::test]
+async fn turning_mcp_off_draws_the_choice_once(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("turning_mcp_off_draws_the_choice_once")
+        .allow_draws(6, "the press, the release, the save's answers and the new status");
+    turned_mcp_switch_draws_the_choice_once(false, budget).await;
 }
 
 #[gpui::test]
@@ -675,45 +701,4 @@ async fn tab_moves_through_the_subsonic_controls_in_order(_cx: &mut TestAppConte
         ["Port", "Username", "Password", "Username", "Port", "Available on", "Subsonic server"];
     assert_eq!(order, expected);
     settings.finish();
-}
-
-/// Adds what the MCP switch draws to `drawn`, unless it drew that last, while the fake core
-/// owes what it owes.
-fn record_switch(settings: &mut Settings, drawn: &mut Vec<bool>) {
-    let switch = settings.node_now("Switch", "Enable MCP server");
-    let on = switch["aria"]["toggled"] == "True";
-    if drawn.last() != Some(&on) {
-        drawn.push(on);
-    }
-}
-
-/// Turns the MCP switch to `chosen`, hands on the fake core's answers one at a time and expects
-/// the switch to draw its old value and then `chosen` alone.
-async fn turned_mcp_switch_draws_the_choice_once(chosen: bool) {
-    let mut library = FakeLibrary::new("library-1");
-    library.config.as_mut().expect("the fake library has a config").mcp.enabled = !chosen;
-    let mut settings = open_automation(library).await;
-    settings.read_aloud();
-    let mut drawn = Vec::new();
-    record_switch(&mut settings, &mut drawn);
-
-    settings.window.click("settings-mcp-enabled");
-    record_switch(&mut settings, &mut drawn);
-    while settings.app.host.line.hand_on_next() {
-        record_switch(&mut settings, &mut drawn);
-    }
-
-    assert_eq!(drawn, [!chosen, chosen]);
-    assert_eq!(settings.writes("set_mcp_server_config"), [format!("{chosen}, 47777")]);
-    settings.finish();
-}
-
-#[gpui::test]
-async fn turning_mcp_on_draws_the_choice_once(_cx: &mut TestAppContext) {
-    turned_mcp_switch_draws_the_choice_once(true).await;
-}
-
-#[gpui::test]
-async fn turning_mcp_off_draws_the_choice_once(_cx: &mut TestAppContext) {
-    turned_mcp_switch_draws_the_choice_once(false).await;
 }

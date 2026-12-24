@@ -386,6 +386,7 @@ extension WorkBudgets {
         .toggleSettingsIdentify: 2,
         .toggleSettingsLoudnessTags: 53,
         .toggleSettingsMcp: 2,
+        .toggleSettingsMcpWhileSaving: 2,
         .toggleSettingsMusicBrainz: 2,
         .toggleSettingsRestorePlayback: 2,
         .toggleSettingsSidePause: 2,
