@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeErrorCategory, ImageTurn};
+use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeErrorCategory, ImageTurn, PictureFit};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::focus::kept_focus;
 use bae_gpui_components::GpuiLightbox;
@@ -173,8 +173,12 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
     if capture.state.stage != Stage::Loading {
         // Joins the stage's request, to wait for its answer.
         let picture: ImageContent = capture.current().image;
-        let request =
-            capture.gallery.images().request(picture, capture.stage_pixels, ImageTurn::Focused);
+        let request = capture.gallery.images().request(
+            picture,
+            capture.stage_pixels,
+            PictureFit::Contain,
+            ImageTurn::Focused,
+        );
         capture.gallery.deliver(cx)?;
         // A failed state's answer is the failure the stage shows.
         let _answer = cx.foreground_executor().block_on(request.result());

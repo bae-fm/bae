@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::ImageTurn;
+use bae_gpui_bae_kit::{ImageTurn, PictureFit};
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageFailure, ImageRequest, ImageResult, ImageStore, LightboxFailure,
 };
@@ -19,44 +19,49 @@ pub struct PictureLoad<H> {
     images: ImageStore<H>,
     source: ImageContent,
     pixels: u32,
+    fit: PictureFit,
     scale: f32,
     turn: ImageTurn,
     state: State<H>,
 }
 
 impl<H: ImageCore> PictureLoad<H> {
-    /// Ask for `source` drawn `side` points wide at `scale`. A picture the
-    /// library holds decoded is ready at once. Otherwise `receive` gets the
-    /// answer, which its owner hands to [`PictureLoad::answer`].
+    /// Ask for `source` for a slot `side` points wide at `scale` that shows it as
+    /// `fit` says. A picture the library holds decoded is ready at once.
+    /// Otherwise `receive` gets the answer, which its owner hands to
+    /// [`PictureLoad::answer`].
     pub fn ask<T: 'static>(
         images: &ImageStore<H>,
         source: ImageContent,
         side: Pixels,
+        fit: PictureFit,
         scale: f32,
         turn: ImageTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
         let pixels = ImageStore::<H>::pixel_width(side.into(), scale);
-        let state = if let Some(image) = images.cached_image(&source, pixels) {
+        let state = if let Some(image) = images.cached_image(&source, pixels, fit) {
             State::Ready(image)
         } else {
-            Self::request(images, &source, pixels, turn, cx, receive)
+            Self::request(images, &source, pixels, fit, turn, cx, receive)
         };
-        Self { images: images.clone(), source, pixels, scale, turn, state }
+        Self { images: images.clone(), source, pixels, fit, scale, turn, state }
     }
 
     /// Whether this load asked for `source` of the same library at the size
-    /// `side` points take at `scale`.
+    /// `side` points take at `scale`, for a slot that shows it as `fit` says.
     pub fn asks_for(
         &self,
         images: &ImageStore<H>,
         source: &ImageContent,
         side: Pixels,
+        fit: PictureFit,
         scale: f32,
     ) -> bool {
         self.images.same_store(images)
             && self.source == *source
+            && self.fit == fit
             && self.scale == scale
             && self.pixels == ImageStore::<H>::pixel_width(side.into(), scale)
     }
@@ -84,9 +89,9 @@ impl<H: ImageCore> PictureLoad<H> {
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
-        let Self { images, source, pixels, scale, turn, .. } = self;
-        let state = Self::request(&images, &source, pixels, turn, cx, receive);
-        Self { images, source, pixels, scale, turn, state }
+        let Self { images, source, pixels, fit, scale, turn, .. } = self;
+        let state = Self::request(&images, &source, pixels, fit, turn, cx, receive);
+        Self { images, source, pixels, fit, scale, turn, state }
     }
 
     /// Ask the library for the picture, whose answer `receive` gets.
@@ -94,11 +99,12 @@ impl<H: ImageCore> PictureLoad<H> {
         images: &ImageStore<H>,
         source: &ImageContent,
         pixels: u32,
+        fit: PictureFit,
         turn: ImageTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> State<H> {
-        let demand = images.request(source.clone(), pixels, turn);
+        let demand = images.request(source.clone(), pixels, fit, turn);
         let task = demand.present(cx, receive);
         State::Loading { demand, _task: task }
     }

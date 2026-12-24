@@ -629,12 +629,12 @@ mod scenes {
         window: &mut Window,
         cx: &mut App,
     ) -> std::sync::Arc<gpui::RenderImage> {
-        use bae_gpui_bae_kit::ImageLoader;
+        use bae_gpui_bae_kit::{ImageLoader, PictureFit};
         use bae_gpui_bae_kit_services::ImageStore;
 
         let pixels = ImageStore::<()>::pixel_width(side.into(), window.scale_factor());
         let picture = window.use_keyed_state(name, cx, |_, _| {
-            ImageLoader::decode(&board_picture_bytes(name), pixels)
+            ImageLoader::decode(&board_picture_bytes(name), pixels, PictureFit::Cover)
                 .expect("the board picture decodes")
         });
         picture.read(cx).clone()

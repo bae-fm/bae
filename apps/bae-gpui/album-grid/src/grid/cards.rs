@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
     BridgeAlbumGridRows, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
-    BridgeLibraryBrowseSection, ImageTurn,
+    BridgeLibraryBrowseSection, ImageTurn, PictureFit,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -132,8 +132,11 @@ impl<H: ImageCore> Slot<H> {
             return;
         };
         let source = cover_source(image.clone());
-        let kept =
-            self.cover.as_ref().is_some_and(|load| load.asks_for(images, &source, side, scale));
+        let fit = PictureFit::Cover;
+        let kept = self
+            .cover
+            .as_ref()
+            .is_some_and(|load| load.asks_for(images, &source, side, fit, scale));
         if kept {
             return;
         }
@@ -142,6 +145,7 @@ impl<H: ImageCore> Slot<H> {
             images,
             source,
             side,
+            fit,
             scale,
             ImageTurn::Visible,
             cx,

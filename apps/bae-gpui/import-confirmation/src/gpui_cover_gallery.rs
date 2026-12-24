@@ -348,8 +348,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             if self.shapes.contains_key(&picture.id) {
                 continue;
             }
-            if let Some(image) =
-                self.services.lightbox.images().cached_image(&picture.image, pixels)
+            let images = self.services.lightbox.images();
+            if let Some(image) = images.cached_image(&picture.image, pixels, artwork.picture_fit())
             {
                 self.shapes.insert(picture.id.clone(), Artwork::shape(&image));
             }

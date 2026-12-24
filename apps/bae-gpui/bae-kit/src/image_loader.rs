@@ -6,30 +6,55 @@ use image::{
     RgbaImage,
 };
 
+/// How a square slot shows a picture that is not square.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PictureFit {
+    /// The picture fills the slot, which crops what passes its sides.
+    Cover,
+    /// The whole picture is inside the slot.
+    Contain,
+}
+
+impl PictureFit {
+    /// The length of the picture's side that the slot's side bounds.
+    fn bounded_side(self, width: u32, height: u32) -> u32 {
+        match self {
+            Self::Cover => width.min(height),
+            Self::Contain => width.max(height),
+        }
+    }
+}
+
 pub struct ImageLoader;
 
 impl ImageLoader {
-    /// Decode the upright first frame on an image decode worker.
-    pub fn decode(bytes: &[u8], max_edge: u32) -> Result<Arc<RenderImage>, ImageError> {
+    /// Decode the upright first frame on an image decode worker, shrunk for a slot `edge`
+    /// pixels wide that shows it as `fit` says.
+    pub fn decode(
+        bytes: &[u8],
+        edge: u32,
+        fit: PictureFit,
+    ) -> Result<Arc<RenderImage>, ImageError> {
         let mut decoder =
             ImageReader::new(Cursor::new(bytes)).with_guessed_format()?.into_decoder()?;
         let orientation = decoder.orientation()?;
         let mut image = DynamicImage::from_decoder(decoder)?;
         image.apply_orientation(orientation);
-        let pixels = if image.width().max(image.height()) > max_edge {
-            Self::shrink(image, max_edge)
+        let pixels = if fit.bounded_side(image.width(), image.height()) > edge {
+            Self::shrink(image, edge, fit)
         } else {
             image.into_rgba8()
         };
         Ok(Self::render(pixels))
     }
 
-    /// Shrink a picture so that its long side is `edge`, as a browser draws it: halve it, by
-    /// averaging blocks of two by two pixels, while the result is at least `edge` long, then
-    /// blend the four pixels nearest the centre of each pixel. A filter that weighs more
+    /// Shrink a picture as a browser draws it, until its short side for `PictureFit::Cover`,
+    /// or its long side for `PictureFit::Contain`, is `edge` long: halve it, by averaging
+    /// blocks of two by two pixels, while that side of the result is at least `edge` long,
+    /// then blend the four pixels nearest the centre of each pixel. A filter that weighs more
     /// pixels draws the picture softer than a browser does.
-    fn shrink(mut image: DynamicImage, edge: u32) -> RgbaImage {
-        let halvings = (image.width().max(image.height()) / edge).ilog2();
+    fn shrink(mut image: DynamicImage, edge: u32, fit: PictureFit) -> RgbaImage {
+        let halvings = (fit.bounded_side(image.width(), image.height()) / edge).ilog2();
         if halvings > 0 {
             // Halving that many times averages blocks of this many pixels. `thumbnail_exact`
             // moves the picture unless each output pixel covers a whole number of source
@@ -40,7 +65,7 @@ impl ImageLoader {
                 image.crop_imm(0, 0, width * block, height * block).thumbnail_exact(width, height);
         }
         let source = image.into_rgba8();
-        let scale = f64::from(edge) / f64::from(source.width().max(source.height()));
+        let scale = f64::from(edge) / f64::from(fit.bounded_side(source.width(), source.height()));
         let scaled = |side: u32| ((f64::from(side) * scale).round() as u32).max(1);
         let (width, height) = (scaled(source.width()), scaled(source.height()));
         RgbaImage::from_fn(width, height, |x, y| {

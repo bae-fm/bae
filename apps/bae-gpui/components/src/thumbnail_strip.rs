@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
-    ImageTurn,
+    ImageTurn, PictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -304,7 +304,13 @@ where
                 .map(|index| held.swap_remove(index));
             let thumbnail = match kept {
                 Some(mut thumbnail)
-                    if thumbnail.load.asks_for(&strip.images, item.image(), side, scale) =>
+                    if thumbnail.load.asks_for(
+                        &strip.images,
+                        item.image(),
+                        side,
+                        PictureFit::Contain,
+                        scale,
+                    ) =>
                 {
                     thumbnail.load.set_turn(turn);
                     thumbnail
@@ -322,6 +328,7 @@ where
                         &strip.images,
                         item.image().clone(),
                         side,
+                        PictureFit::Contain,
                         scale,
                         turn,
                         cx,

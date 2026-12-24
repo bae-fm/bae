@@ -7,7 +7,8 @@ use bae_gpui_bae_kit::{
     assets::site_mark_bytes,
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::GpuiTheme,
-    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, ImageTurn, SiteMarkKind,
+    BridgeCatalog, BridgeCoverImageSource, BridgeError, BridgeLinkSite, ImageTurn, PictureFit,
+    SiteMarkKind,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -185,7 +186,7 @@ async fn clicking_a_failed_cover_asks_again(_cx: &mut TestAppContext) {
     assert_eq!(fixture.line.calls().len(), 2);
     assert_eq!(fixture.clicks(), 0);
     assert_eq!(fixture.input.visual.debug_bounds("cover").unwrap(), before);
-    assert!(fixture.store.cached_image(&source, 120).is_some());
+    assert!(fixture.store.cached_image(&source, 120, PictureFit::Cover).is_some());
     WorkBudget::discrete("Retry a failed cover")
         .allow_draws(3, "The new image changes the visible answer")
         .check(&fixture.counter.take())
@@ -228,12 +229,12 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
         })
         .unwrap();
     fixture.settle();
-    assert!(fixture.store.cached_image(&new, 120).is_some());
+    assert!(fixture.store.cached_image(&new, 120, PictureFit::Cover).is_some());
     fixture.fake.answer_image(&old, 120, Ok(Some(png())));
     fixture.line.release(CALL);
     fixture.counter.take();
     fixture.settle();
-    assert!(fixture.store.cached_image(&old, 120).is_none());
+    assert!(fixture.store.cached_image(&old, 120, PictureFit::Cover).is_none());
     WorkBudget::discrete("Drop the answer to the recycled cover")
         .allow_draws(0, "The old image has no visible leaf")
         .check(&fixture.counter.take())

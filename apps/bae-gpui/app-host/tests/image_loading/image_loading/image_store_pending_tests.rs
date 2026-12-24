@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::ImageTurn;
+use bae_gpui_bae_kit::{ImageTurn, PictureFit};
 use gpui::TestAppContext;
 
 use super::{cover, png, Fixture};
@@ -7,7 +7,7 @@ use super::{cover, png, Fixture};
 fn registers_before_yielding(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
-    let request = f.store.request(image, 112, ImageTurn::Visible);
+    let request = f.store.request(image, 112, PictureFit::Cover, ImageTurn::Visible);
     assert_eq!(f.store.unanswered_images(), 1);
     assert!(f.line.calls().is_empty());
     drop(request);
@@ -20,8 +20,8 @@ fn unanswered_images_counts_loads_under_way(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     f.line.hold("fetch_library_image_bytes");
     let requests = [
-        f.store.request(cover("a", "v1"), 112, ImageTurn::Visible),
-        f.store.request(cover("b", "v1"), 112, ImageTurn::Visible),
+        f.store.request(cover("a", "v1"), 112, PictureFit::Cover, ImageTurn::Visible),
+        f.store.request(cover("b", "v1"), 112, PictureFit::Cover, ImageTurn::Visible),
     ];
     cx.run_until_parked();
     assert_eq!(f.store.unanswered_images(), 2);
@@ -37,7 +37,7 @@ fn an_ask_counts_before_its_load_runs(cx: &mut TestAppContext) {
     let image = cover("release", "v1");
     f.fake.answer_image(&image, 112, Ok(Some(png())));
     assert_eq!(f.store.unanswered_images(), 0);
-    let request = f.store.request(image, 112, ImageTurn::Visible);
+    let request = f.store.request(image, 112, PictureFit::Cover, ImageTurn::Visible);
     assert_eq!(f.store.unanswered_images(), 1);
     assert!(f.line.calls().is_empty());
     drop(request);
@@ -49,8 +49,8 @@ fn shared_load_counts_once_in_the_fake(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     f.line.hold("fetch_library_image_bytes");
     let image = cover("release", "v1");
-    let first = f.store.request(image.clone(), 112, ImageTurn::Visible);
-    let second = f.store.request(image, 112, ImageTurn::Visible);
+    let first = f.store.request(image.clone(), 112, PictureFit::Cover, ImageTurn::Visible);
+    let second = f.store.request(image, 112, PictureFit::Cover, ImageTurn::Visible);
     cx.run_until_parked();
     assert_eq!(f.line.snapshot().pending_calls.len(), 1);
     assert_eq!(f.store.unanswered_images(), 1);

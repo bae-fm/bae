@@ -64,10 +64,13 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
     for (leaf, turn) in [(&first, ImageTurn::Visible), (&second, ImageTurn::Focused)] {
         leaf.update(cx, |leaf, cx| {
             leaf.load.replace(|| {
-                store.request(embedded.clone().into(), 112, turn).present(cx, |leaf, result, cx| {
-                    leaf.picture = result.unwrap();
-                    cx.notify();
-                })
+                store.request(embedded.clone().into(), 112, PictureFit::Cover, turn).present(
+                    cx,
+                    |leaf, result, cx| {
+                        leaf.picture = result.unwrap();
+                        cx.notify();
+                    },
+                )
             });
         });
     }
@@ -79,10 +82,13 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
     first.update(cx, |leaf, _| leaf.load.cancel());
     second.update(cx, |leaf, cx| {
         leaf.load.replace(|| {
-            store.request(new_cover, 112, ImageTurn::Visible).present(cx, |leaf, result, cx| {
-                leaf.picture = result.unwrap();
-                cx.notify();
-            })
+            store.request(new_cover, 112, PictureFit::Cover, ImageTurn::Visible).present(
+                cx,
+                |leaf, result, cx| {
+                    leaf.picture = result.unwrap();
+                    cx.notify();
+                },
+            )
         });
     });
     settling.wait(cx, |_| store.unanswered_images()).unwrap();
@@ -102,6 +108,7 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFileVersion, BridgeGallerySource, BridgeRemoteImageSet, ImageLoader,
+    PictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageFailure};
 
@@ -111,10 +118,10 @@ use super::Fixture;
 fn cached_image_round_trip(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
-    assert!(f.store.cached_image(&image, 112).is_none());
+    assert!(f.store.cached_image(&image, 112, PictureFit::Cover).is_none());
     f.fake.answer_image(&image, 112, Ok(Some(png())));
     let loaded = f.load(image.clone(), 112, cx).unwrap().unwrap();
-    assert!(Arc::ptr_eq(&f.store.cached_image(&image, 112).unwrap(), &loaded));
+    assert!(Arc::ptr_eq(&f.store.cached_image(&image, 112, PictureFit::Cover).unwrap(), &loaded));
     assert!(Arc::ptr_eq(&f.load(image, 112, cx).unwrap().unwrap(), &loaded));
     assert_eq!(f.line.calls().len(), 1);
 }
@@ -128,9 +135,12 @@ fn cancelled_cached_presentation_does_not_run(cx: &mut TestAppContext) {
     let leaf = cx.new(|_| Leaf::default());
     leaf.update(cx, |leaf, cx| {
         leaf.load.replace(|| {
-            f.store.request(image, 112, ImageTurn::Visible).present(cx, |_, _, _| {
-                panic!("The cancelled cache answer reached the leaf");
-            })
+            f.store.request(image, 112, PictureFit::Cover, ImageTurn::Visible).present(
+                cx,
+                |_, _, _| {
+                    panic!("The cancelled cache answer reached the leaf");
+                },
+            )
         });
         leaf.load.cancel();
     });
@@ -201,7 +211,8 @@ fn absent_library_image_resolves_to_nil(cx: &mut TestAppContext) {
 fn last_cancelled_request_cancels_the_fetch(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     f.line.hold("fetch_library_image_bytes");
-    let request = f.store.request(cover("release", "v1"), 112, ImageTurn::Visible);
+    let request =
+        f.store.request(cover("release", "v1"), 112, PictureFit::Cover, ImageTurn::Visible);
     cx.run_until_parked();
     assert_eq!(f.line.snapshot().pending_calls.len(), 1);
     drop(request);
@@ -214,8 +225,8 @@ fn cancelled_request_leaves_the_shared_fetch_running(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
     f.line.hold("fetch_library_image_bytes");
-    let dropped = f.store.request(image.clone(), 112, ImageTurn::Focused);
-    let waiting = f.store.request(image.clone(), 112, ImageTurn::Visible);
+    let dropped = f.store.request(image.clone(), 112, PictureFit::Cover, ImageTurn::Focused);
+    let waiting = f.store.request(image.clone(), 112, PictureFit::Cover, ImageTurn::Visible);
     cx.run_until_parked();
     drop(dropped);
     cx.run_until_parked();
@@ -242,8 +253,8 @@ fn a_load_asks_the_highest_turn_of_its_requests(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = local(1_000);
     f.line.hold("picture");
-    let first = f.store.request(image.clone(), 112, ImageTurn::Prefetch);
-    let second = f.store.request(image.clone(), 112, ImageTurn::Visible);
+    let first = f.store.request(image.clone(), 112, PictureFit::Cover, ImageTurn::Prefetch);
+    let second = f.store.request(image.clone(), 112, PictureFit::Cover, ImageTurn::Visible);
     cx.run_until_parked();
     let source = image.tiled_source().unwrap();
     assert_eq!(f.fake.picture_turn(source, 112), ImageTurn::Visible);
@@ -263,7 +274,7 @@ fn version_bump_misses(cx: &mut TestAppContext) {
     f.fake.answer_image(&first, 112, Ok(Some(png())));
     f.fake.answer_image(&next, 112, Ok(Some(png())));
     let before = f.load(first, 112, cx).unwrap().unwrap();
-    assert!(f.store.cached_image(&next, 112).is_none());
+    assert!(f.store.cached_image(&next, 112, PictureFit::Cover).is_none());
     assert_ne!(f.load(next, 112, cx).unwrap().unwrap().id, before.id);
     assert_eq!(f.line.calls().len(), 2);
 }
@@ -306,7 +317,7 @@ fn changed_modification_time_misses_the_cache(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     for time in [1_000, 1_001] {
         let image = local(time);
-        assert!(f.store.cached_image(&image, 112).is_none());
+        assert!(f.store.cached_image(&image, 112, PictureFit::Cover).is_none());
         f.fake.answer_image(&image, 112, Ok(Some(png())));
         f.load(image, 112, cx).unwrap().unwrap();
     }
@@ -331,7 +342,7 @@ fn embedded_cover_is_fetched_once_per_hash(cx: &mut TestAppContext) {
 
 #[test]
 fn stores_images_by_key_and_computes_decoded_byte_cost() {
-    let red = ImageLoader::decode(&png(), 112).unwrap();
+    let red = ImageLoader::decode(&png(), 112, PictureFit::Cover).unwrap();
     assert_eq!(ImageLoader::decoded_byte_cost(&red), Some(4));
     assert_eq!(ImageLoader::byte_cost(1024, 768), Some(3_145_728));
     assert_eq!(ImageLoader::byte_cost(u32::MAX, u32::MAX), None);
@@ -398,7 +409,7 @@ fn queue(
     cx: &TestAppContext,
 ) -> ImageRequest<FakeImages> {
     f.fake.answer_image(&image, 112, Ok(Some(png())));
-    let request = f.store.request(image, 112, turn);
+    let request = f.store.request(image, 112, PictureFit::Cover, turn);
     cx.run_until_parked();
     assert!(f.line.hand_on_next());
     cx.run_until_parked();
@@ -460,7 +471,7 @@ fn request_after_cancel_joins_the_running_decode(cx: &mut TestAppContext) {
     let first = queue(&f, image.clone(), ImageTurn::Visible, cx);
     hold.next();
     drop(first);
-    let second = f.store.request(image, 112, ImageTurn::Focused);
+    let second = f.store.request(image, 112, PictureFit::Cover, ImageTurn::Focused);
     drop(hold);
     f.await_request(second, cx).unwrap().unwrap();
     assert_eq!(f.line.calls().len(), 1);
@@ -480,7 +491,7 @@ fn cancel_before_the_decode_starts_drops_it(cx: &mut TestAppContext) {
     drop(occupied);
     drop(hold);
     f.settle(cx);
-    assert!(f.store.cached_image(&unused, 112).is_none());
+    assert!(f.store.cached_image(&unused, 112, PictureFit::Cover).is_none());
 }
 
 #[gpui::test]
@@ -510,7 +521,7 @@ fn decodes_upright_bgra() {
         84, 120, 156, 99, 248, 207, 192, 0, 66, 255, 1, 15, 249, 3, 253, 133, 17, 153, 118, 0, 0,
         0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
     ];
-    let image = ImageLoader::decode(&bytes, 112).unwrap();
+    let image = ImageLoader::decode(&bytes, 112, PictureFit::Cover).unwrap();
     assert_eq!(image.size(0).width.0, 1);
     assert_eq!(image.size(0).height.0, 2);
     assert_eq!(image.as_bytes(0).unwrap(), &[0, 0, 255, 255, 255, 0, 0, 255]);
@@ -523,7 +534,7 @@ fn scales_a_picture_down_in_place() {
     let mut png = std::io::Cursor::new(Vec::new());
     ramp.write_to(&mut png, image::ImageFormat::Png).unwrap();
 
-    let image = ImageLoader::decode(&png.into_inner(), 90).unwrap();
+    let image = ImageLoader::decode(&png.into_inner(), 90, PictureFit::Cover).unwrap();
 
     // A pixel away from the edges has the source's colour at its own centre.
     let bgra = image.as_bytes(0).unwrap();
@@ -536,6 +547,35 @@ fn scales_a_picture_down_in_place() {
     }
 }
 
+/// A black PNG that is not square.
+fn wide_png() -> Vec<u8> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbImage::new(600, 500).write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
+#[test]
+fn shrinks_a_cropped_picture_until_its_short_side_fills_the_slot() {
+    let image = ImageLoader::decode(&wide_png(), 64, PictureFit::Cover).unwrap();
+
+    assert_eq!((image.size(0).width.0, image.size(0).height.0), (77, 64));
+}
+
+#[gpui::test]
+fn a_picture_cropped_and_fitted_is_decoded_for_each(cx: &mut TestAppContext) {
+    let f = Fixture::new(cx);
+    let image = cover("release", "v1");
+    f.fake.answer_image(&image, 64, Ok(Some(wide_png())));
+
+    let cropped = f.load(image.clone(), 64, cx).unwrap().unwrap();
+    let request = f.store.request(image, 64, PictureFit::Contain, ImageTurn::Visible);
+    let fitted = f.await_request(request, cx).unwrap().unwrap();
+
+    assert_eq!((cropped.size(0).width.0, cropped.size(0).height.0), (77, 64));
+    assert_eq!((fitted.size(0).width.0, fitted.size(0).height.0), (64, 53));
+    assert_eq!(f.line.calls().len(), 2);
+}
+
 /// The reds of the first row that a picture `side` pixels square, grey in each column as
 /// `column` gives it, decodes to at `max_edge`.
 fn shrunk_columns(side: u32, max_edge: u32, column: impl Fn(u32) -> u8) -> Vec<u8> {
@@ -543,7 +583,7 @@ fn shrunk_columns(side: u32, max_edge: u32, column: impl Fn(u32) -> u8) -> Vec<u
     let mut png = std::io::Cursor::new(Vec::new());
     columns.write_to(&mut png, image::ImageFormat::Png).unwrap();
 
-    let image = ImageLoader::decode(&png.into_inner(), max_edge).unwrap();
+    let image = ImageLoader::decode(&png.into_inner(), max_edge, PictureFit::Cover).unwrap();
 
     let row = max_edge as usize * 4;
     image.as_bytes(0).unwrap()[..row].chunks(4).map(|pixel| pixel[2]).collect()

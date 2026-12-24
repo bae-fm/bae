@@ -10,7 +10,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCoverImageSource,
+    BridgeCoverImageSource, PictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
@@ -175,7 +175,7 @@ fn recycled_and_moving_pictures_reuse_atlas_entries() {
     .unwrap();
     settling.wait_for_shot(&mut cx, None, |_| store.unanswered_images()).unwrap();
     assert_eq!(decodes.load(Ordering::Relaxed), 1);
-    let image = store.cached_image(&new, 240).unwrap();
+    let image = store.cached_image(&new, 240, PictureFit::Cover).unwrap();
     assert!(cx
         .update_window(cover_window.into(), |_, window, _| { window.has_image_atlas_entry(&image) })
         .unwrap());

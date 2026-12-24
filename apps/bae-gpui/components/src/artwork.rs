@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, ThemeOpacity, ThemeRadius},
-    ImageTurn,
+    ImageTurn, PictureFit,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image};
@@ -186,6 +186,15 @@ impl Artwork {
             // Twice the height, so that a wide picture is decoded sharp across its width.
             Some(_) => self.side * 2.,
             None => self.side,
+        }
+    }
+
+    /// How the picture is shown in the frame: a picture in its own shape is drawn whole,
+    /// and a square frame crops it.
+    pub fn picture_fit(self) -> PictureFit {
+        match self.own_shape {
+            Some(_) => PictureFit::Contain,
+            None => PictureFit::Cover,
         }
     }
 

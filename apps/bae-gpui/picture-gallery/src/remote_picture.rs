@@ -55,11 +55,12 @@ impl<S: PersonSources, H: ImageCore> RemotePicture<S, H> {
         self.image = None;
         let people = self.services.people.clone();
         let images = self.services.images.clone();
+        let fit = style.picture_fit();
         let pending = self.services.unanswered.begin();
         let window = window.window_handle().window_id();
         self.read = cx.spawn(async move |picture, cx| {
             let answer = match people.picture_bytes(address.clone()).await {
-                Ok(bytes) => images.decode(bytes, pixels).await,
+                Ok(bytes) => images.decode(bytes, pixels, fit).await,
                 Err(error) => Err(error.into()),
             };
             drop(pending);

@@ -1,7 +1,7 @@
 use std::{error::Error, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    line_clock::line_now_ms, BridgeCoverImageSource, BridgeImageRef, ImageTurn,
+    line_clock::line_now_ms, BridgeCoverImageSource, BridgeImageRef, ImageTurn, PictureFit,
 };
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
@@ -185,7 +185,9 @@ impl MediaSession {
         self.cover = next.clone();
         if let Some(cover) = next {
             let source = BridgeCoverImageSource::Library { image: cover.1.clone() };
-            let request = images.request(source.into(), 512, ImageTurn::Visible);
+            // The system's media controls get the whole picture.
+            let request =
+                images.request(source.into(), 512, PictureFit::Contain, ImageTurn::Visible);
             self.artwork_task = Some(request.present(cx, move |session, result, cx| {
                 if session.cover.as_ref() != Some(&cover) {
                     return;

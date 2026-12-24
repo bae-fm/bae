@@ -6,7 +6,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeError, BridgePictureTiles, BridgePictureTurn,
-    BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader, ImageTurn,
+    BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader, ImageTurn, PictureFit,
 };
 use bae_gpui_bae_kit_store::{PendingAnswer, UnansweredCount};
 use gpui::{BackgroundExecutor, Context, RenderImage, Task};
@@ -91,8 +91,13 @@ impl<H> ImageStore<H> {
         self.0.unanswered.value()
     }
 
-    pub fn cached_image(&self, content: &ImageContent, pixels: u32) -> Option<Arc<RenderImage>> {
-        self.0.state.lock().unwrap().cache.get(&content.key(pixels))
+    pub fn cached_image(
+        &self,
+        content: &ImageContent,
+        pixels: u32,
+        fit: PictureFit,
+    ) -> Option<Arc<RenderImage>> {
+        self.0.state.lock().unwrap().cache.get(&content.key(pixels, fit))
     }
 
     pub fn pixel_width(points: f32, display_scale: f32) -> u32 {
@@ -115,13 +120,14 @@ impl<H> Store<H> {
     async fn decode_now(
         &self,
         bytes: Vec<u8>,
-        max_edge: u32,
+        pixels: u32,
+        fit: PictureFit,
         turn: BridgePictureTurn,
     ) -> Result<Arc<RenderImage>, ImageFailure> {
         let turn = BridgePictureTurnSignal::new(turn);
         let admission = Arc::<DecodeAdmission>::default();
         self.queue
-            .run(turn, admission, move || ImageLoader::decode(&bytes, max_edge))
+            .run(turn, admission, move || ImageLoader::decode(&bytes, pixels, fit))
             .await?
             .expect("a live request admits its decode")
             .map_err(|error| ImageFailure::Decode(error.to_string()))
@@ -130,8 +136,14 @@ impl<H> Store<H> {
 
 impl<H: ImageCore> ImageStore<H> {
     /// Register demand before the caller gives control back to the executor.
-    pub fn request(&self, content: ImageContent, pixels: u32, turn: ImageTurn) -> ImageRequest<H> {
-        let key = content.key(pixels);
+    pub fn request(
+        &self,
+        content: ImageContent,
+        pixels: u32,
+        fit: PictureFit,
+        turn: ImageTurn,
+    ) -> ImageRequest<H> {
+        let key = content.key(pixels, fit);
         let mut state = self.0.state.lock().unwrap();
         if let Some(image) = state.cache.get(&key) {
             return ImageRequest { answer: Answer::Cached(image), demand: None };
@@ -169,7 +181,9 @@ impl<H: ImageCore> ImageStore<H> {
                     Ok(Some(bytes)) => {
                         match store
                             .queue
-                            .run(turn, control, move || ImageLoader::decode(&bytes, pixels.max(1)))
+                            .run(turn, control, move || {
+                                ImageLoader::decode(&bytes, pixels.max(1), fit)
+                            })
                             .await
                         {
                             Ok(Some(decoded)) => decoded
@@ -238,11 +252,12 @@ impl<H: ImageCore> ImageStore<H> {
         &self,
         bytes: Vec<u8>,
         pixels: u32,
+        fit: PictureFit,
     ) -> impl Future<Output = Result<Arc<RenderImage>, ImageFailure>> + use<H> {
         let store = self.0.clone();
         let pending = self.0.unanswered.begin();
         async move {
-            let result = store.decode_now(bytes, pixels, BridgePictureTurn::Visible).await;
+            let result = store.decode_now(bytes, pixels, fit, BridgePictureTurn::Visible).await;
             drop(pending);
             result
         }
@@ -271,7 +286,10 @@ impl<H: ImageCore> ImageStore<H> {
         async move {
             let result = async {
                 let bytes = store.core.picture_tile(picture, key.level, key.x, key.y).await?;
-                store.decode_now(bytes, u32::MAX, BridgePictureTurn::Focused).await
+                // A tile is drawn at its own size.
+                store
+                    .decode_now(bytes, u32::MAX, PictureFit::Contain, BridgePictureTurn::Focused)
+                    .await
             }
             .await;
             drop(pending);
