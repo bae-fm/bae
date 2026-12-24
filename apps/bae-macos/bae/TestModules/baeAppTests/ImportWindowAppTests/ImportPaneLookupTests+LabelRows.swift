@@ -28,7 +28,7 @@ extension ImportPaneLookupTests {
         let labels = [
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
         ]
-        try await Self.withRefusedLabelName(labels) { run, _ in
+        try await Self.withRefusedLabelName(labels) { run in
             try await Self.type(
                 "CAT-NEW",
                 over: "CAT-1",
@@ -63,7 +63,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
-        try await Self.withRefusedLabelName(labels) { run, _ in
+        try await Self.withRefusedLabelName(labels) { run in
             let remove = try run.control("Remove Label One")
             let over = try await run.overBudget(
                 .importPane(.removeLabelWithRefusedText),
@@ -138,7 +138,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
-        try await Self.withRefusedLabelName(labels, refusals: 2) { run, fake in
+        try await Self.withRefusedLabelName(labels, refusals: 2) { run in
             let remove = try run.control("Remove Label One")
             let over = try await run.overBudget(
                 .importPane(.removeRefusedLabel),
@@ -150,6 +150,7 @@ extension ImportPaneLookupTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             try await Self.dismissAlert(in: run)
             // Another device removes the second label.
+            let fake = run.app.handle.fakeImport
             var candidate = try #require(
                 fake.candidates.candidates.value[ImportPaneFixture.key]
             )
@@ -203,14 +204,11 @@ extension ImportPaneLookupTests {
     private static func withRefusedLabelName(
         _ labels: [BridgeRawLabelEdit],
         refusals: Int = 1,
-        _ body: (HarnessWindow, FakeImport) async throws -> Void
+        _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        var opened: FakeImport?
         try await openInMainWindow { fake in
-            opened = fake
             storeLabels(labels, on: fake, refusing: refusals)
         } _: { run in
-            let fake = try #require(opened)
             try await run.withKeyFocus {
                 try await type(
                     "Label New",
@@ -227,7 +225,7 @@ extension ImportPaneLookupTests {
                     run.window.attachedSheet != nil
                 }
                 try await dismissAlert(in: run)
-                try await body(run, fake)
+                try await body(run)
             }
         }
     }
