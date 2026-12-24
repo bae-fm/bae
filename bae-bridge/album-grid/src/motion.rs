@@ -2,6 +2,7 @@
 //! starts, and where the cells that leave the view go.
 
 use std::{collections::HashSet, sync::Arc};
+use tracing::error;
 
 use crate::{
     BridgeAlbumGridCell, BridgeAlbumGridChange, BridgeAlbumGridLaid, BridgeAlbumGridPlacedCell,
@@ -136,7 +137,7 @@ impl BridgeAlbumGridBefore {
                         {
                             return None;
                         }
-                        BridgeAlbumGridPose::shown(after.frame(drawn.cell)?)
+                        BridgeAlbumGridPose::shown(kept_frame(after, drawn.cell)?)
                     }
                 };
                 Some(BridgeAlbumGridLeaving {
@@ -157,7 +158,25 @@ impl BridgeAlbumGridBefore {
         if self.change != BridgeAlbumGridChange::Same {
             return None;
         }
-        let card = BridgeAlbumGridCell::Card { position: self.laid.card_above_detail()? };
-        Some(after.frame(card)?.top - self.laid.frame(card)?.top)
+        let Some(position) = self.laid.card_above_detail() else {
+            error!("the album grid's drawn detail stands under no card");
+            return None;
+        };
+        let card = BridgeAlbumGridCell::Card { position };
+        Some(kept_frame(after, card)?.top - kept_frame(&self.laid, card)?.top)
     }
+}
+
+/// Where `laid` has `cell`, which it must: the list is unchanged, so the rows
+/// drawn before the change and after it have the same cards and headings. Rows
+/// without it are a bug, which is logged.
+fn kept_frame(
+    laid: &BridgeAlbumGridLaid,
+    cell: BridgeAlbumGridCell,
+) -> Option<BridgeAlbumGridRect> {
+    let frame = laid.frame(cell);
+    if frame.is_none() {
+        error!("the album grid's rows of an unchanged list have no place for {cell:?}");
+    }
+    frame
 }
