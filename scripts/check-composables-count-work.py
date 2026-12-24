@@ -76,6 +76,7 @@ COMPOSITION_ONLY = {
     "ui/library/DetailAnswer.kt:DetailAnswer": CONTENT,
     "ui/components/AndroidProgress.kt:IdleBetweenSteps": CONTENT,
     "ui/welcome/RunningProgress.kt:StatusUnlessStepping": CONTENT,
+    "activity/ContentView.kt:CastCodeRequest": DIALOGS,
     "ui/albumpage/AndroidLightbox.kt:AndroidAlbumLightbox": DIALOGS,
     "ui/welcome/LibraryRemovalDialogs.kt:DetailsSheetHost": DIALOGS,
     "ui/welcome/LibraryRemovalDialogs.kt:FailedRemovalHost": DIALOGS,

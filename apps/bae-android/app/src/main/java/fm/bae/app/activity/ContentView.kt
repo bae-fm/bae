@@ -29,6 +29,7 @@ import fm.bae.app.OAuthProviders
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
+import fm.bae.app.data.CastStart
 import fm.bae.app.data.SessionMessage
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
@@ -397,6 +398,15 @@ private fun Routing.sessionActions(
     reloadLibraries = { scope.launch { AppSessionHolder.reloadLibraries(context) } },
 )
 
+/** An AirPlay receiver's request for its PIN or password, over whatever is on screen. */
+@Composable
+private fun CastCodeRequest(castStart: CastStart) {
+    val codeSheet by castStart.codeSheet.collectAsState()
+    codeSheet?.let { sheet ->
+        AndroidPlaybackCastPin(sheet = sheet, onPair = castStart::pair, onCancel = castStart::cancelCode)
+    }
+}
+
 /**
  * The open library UI and what the app's snackbar says over its screens: it
  * confirms Play next and Add to queue, since the now-playing bar is hidden
@@ -434,15 +444,7 @@ private fun LibraryOpenScreen(
         onPairAgain = { session.castStart.cast(it) },
         onDismiss = session::dismissPlaybackFailure,
     )
-    // An AirPlay receiver's request for its PIN or password, over whatever is on screen.
-    val codeSheet by session.castStart.codeSheet.collectAsState()
-    codeSheet?.let { sheet ->
-        AndroidPlaybackCastPin(
-            sheet = sheet,
-            onPair = session.castStart::pair,
-            onCancel = session.castStart::cancelCode,
-        )
-    }
+    CastCodeRequest(session.castStart)
     // The Resume shortcut plays the queue that opening the library restored paused;
     // the Search shortcut goes on to the library screen.
     val searchRequests = remember(session) { Channel<Unit>(Channel.UNLIMITED) }
