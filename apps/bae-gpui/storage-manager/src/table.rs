@@ -90,6 +90,13 @@ struct EdgeDrag {
     release: Pixels,
 }
 
+/// A release's row as the table drew it, which a press of the row acts on.
+struct DrawnRelease {
+    position: usize,
+    row: BridgeStorageRow,
+    selected: bool,
+}
+
 /// The row the arrow keys move from.
 struct Cursor {
     release: String,
@@ -339,15 +346,18 @@ impl<H: ImageCore> GpuiTable<H> {
         self.manager.update(cx, |manager, cx| manager.select(selected, cx));
     }
 
-    /// The release of the row at `position`, none while it is being read.
-    fn release_at(&self, position: usize, cx: &App) -> Option<String> {
-        Some(self.manager.read(cx).row(position, cx)?.release.id.clone())
+    /// The row at `position` as the table draws it, none while it is being read.
+    fn drawn(&self, position: usize, cx: &App) -> Option<DrawnRelease> {
+        let manager = self.manager.read(cx);
+        let row = manager.row(position, cx)?.clone();
+        let selected = manager.selected().contains(&row.release.id);
+        Some(DrawnRelease { position, row, selected })
     }
 
-    /// Pick the row at `position` with `modifiers` held. A row still being read can't be picked.
-    fn pick(&mut self, position: usize, modifiers: Modifiers, cx: &mut Context<Self>) {
-        let Some(id) = self.release_at(position, cx) else { return };
-        self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(position) });
+    /// Pick the release of the `drawn` row with `modifiers` held.
+    fn pick(&mut self, drawn: &DrawnRelease, modifiers: Modifiers, cx: &mut Context<Self>) {
+        let id = drawn.row.release.id.clone();
+        self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(drawn.position) });
         if modifiers.shift {
             let from = self.anchor.get_or_insert_with(|| id.clone()).clone();
             self.manager.update(cx, |manager, cx| manager.select_between(from, id, cx));
@@ -355,25 +365,26 @@ impl<H: ImageCore> GpuiTable<H> {
         }
         self.anchor = Some(id.clone());
         if modifiers.secondary(cx) {
-            let selected = !self.manager.read(cx).selected().contains(&id);
+            let selected = !drawn.selected;
             self.manager.update(cx, |manager, cx| manager.set_release_selected(id, selected, cx));
         } else {
             self.select(BTreeSet::from([id]), cx);
         }
     }
 
+    /// Take a press of the row that drew `drawn`.
     fn press(
         &mut self,
-        position: usize,
+        drawn: &DrawnRelease,
         event: &MouseDownEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus, cx);
         match event.click_count {
-            1 => self.pick(position, event.modifiers, cx),
+            1 => self.pick(drawn, event.modifiers, cx),
             2 => {
-                let Some(id) = self.release_at(position, cx) else { return };
+                let id = drawn.row.release.id.clone();
                 let handlers = self.handlers.clone();
                 window.defer(cx, move |window, cx| (handlers.double_click)(id, window, cx));
             }
@@ -410,7 +421,10 @@ impl<H: ImageCore> GpuiTable<H> {
             None => 0,
         };
         self.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
-        self.pick(next, modifiers, cx);
+        // A row still being read can't be picked.
+        if let Some(drawn) = self.drawn(next, cx) {
+            self.pick(&drawn, modifiers, cx);
+        }
         cx.notify();
     }
 
@@ -418,28 +432,28 @@ impl<H: ImageCore> GpuiTable<H> {
         let Some(position) = self.cursor.as_ref().and_then(|cursor| cursor.drawn_at) else {
             return;
         };
+        let Some(drawn) = self.drawn(position, cx) else { return };
         let base = self.scroll.0.borrow().base_handle.clone();
         let below = ROW_HEIGHT * (position + 1) as f32 + base.offset().y;
         let at = base.bounds().origin + point(ThemeSpace::EDGE, below);
-        self.open_menu(position, at, true, window, cx);
+        self.open_menu(&drawn, at, true, window, cx);
     }
 
-    /// The menu of the row at `position`: on the selection when the row is in it, else on the
-    /// row alone, which it selects.
+    /// The menu of the `drawn` row: on the selection when the row is in it, else on the row
+    /// alone, which it selects.
     fn open_menu(
         &mut self,
-        position: usize,
+        drawn: &DrawnRelease,
         at: Point<Pixels>,
         keyboard: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         window.focus(&self.focus, cx);
-        let manager = self.manager.read(cx);
-        let Some(row) = manager.row(position, cx) else { return };
+        let row = &drawn.row;
         let id = row.release.id.clone();
         let clicked = id.clone();
-        let offer = match manager.selected().contains(&id) {
+        let offer = match drawn.selected {
             true => self.selection_offer(cx),
             false => {
                 let offer = MenuOffer::Releases(MenuReleases::new(
@@ -452,7 +466,7 @@ impl<H: ImageCore> GpuiTable<H> {
                     },
                 ));
                 self.anchor = Some(id.clone());
-                self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(position) });
+                self.cursor = Some(Cursor { release: id.clone(), drawn_at: Some(drawn.position) });
                 self.select(BTreeSet::from([id]), cx);
                 offer
             }
@@ -569,12 +583,13 @@ impl<H: ImageCore> GpuiTable<H> {
                 }))
                 .into_any_element();
         };
-        let row = row.clone();
-        let cells = self.cells_of(&row, places, cx);
+        let drawn = Rc::new(DrawnRelease { position, row: row.clone(), selected });
+        let cells = self.cells_of(&drawn.row, places, cx);
+        let pressed = drawn.clone();
         line.on_mouse_down(
             MouseButton::Left,
             cx.listener(move |table, event: &MouseDownEvent, window, cx| {
-                table.press(position, event, window, cx)
+                table.press(&pressed, event, window, cx)
             }),
         )
         .on_mouse_down(
@@ -582,7 +597,7 @@ impl<H: ImageCore> GpuiTable<H> {
             cx.listener(move |table, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 window.prevent_default();
-                table.open_menu(position, event.position, false, window, cx);
+                table.open_menu(&drawn, event.position, false, window, cx);
             }),
         )
         .children(places.iter().zip(cells).map(|(place, cell)| {

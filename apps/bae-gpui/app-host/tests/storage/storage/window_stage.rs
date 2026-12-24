@@ -1,7 +1,12 @@
 //! The Storage Manager window over a fake library, with the Mac fixture's four releases.
 
 use std::{
-    cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime,
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+    path::PathBuf,
+    rc::Rc,
+    sync::{Arc, Mutex},
+    time::SystemTime,
 };
 
 use bae_gpui::storage_list_failed;
@@ -30,7 +35,8 @@ use bae_gpui_storage_manager::{
     ChooseFolder, GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary,
 };
 use gpui::{
-    AppContext, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point,
+    AnyWindowHandle, AppContext, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, Pixels, PlatformInput, Point, Subscription,
 };
 
 use crate::{
@@ -38,6 +44,9 @@ use crate::{
     test_strings::english,
 };
 use bae_gpui_work_budgets::WorkBudget;
+
+/// The releases a window's list answers with.
+pub(super) type ListedRows = Arc<Mutex<Vec<BridgeStorageRow>>>;
 
 /// The id of the release titled `Album 0<index>`.
 pub(super) fn id(index: usize) -> String {
@@ -114,6 +123,63 @@ impl WindowStage {
     /// The window whose list answers each request with what `answers` gives.
     pub(super) async fn answering(answers: Option<Answers>) -> Self {
         Self::opening(answers, None, &[]).await
+    }
+
+    /// The window over a list of `rows`, which the test changes through what this answers.
+    pub(super) async fn listing(rows: Vec<BridgeStorageRow>) -> (Self, ListedRows) {
+        let listed = ListedRows::new(Mutex::new(rows));
+        let read = listed.clone();
+        let answers: Answers = Arc::new(move |_| read.lock().unwrap().clone());
+        (Self::answering(Some(answers)).await, listed)
+    }
+
+    /// Have the list answer `rows`, which put another release on top, and send `event` once the
+    /// list's rows have that release there, before the window draws it. Then hand on the
+    /// selection's answer of `selected`.
+    pub(super) fn send_before_drawing(
+        &mut self,
+        listed: &ListedRows,
+        rows: Vec<BridgeStorageRow>,
+        event: PlatformInput,
+        selected: &[usize],
+    ) {
+        let top = rows[0].release.id.clone();
+        *listed.lock().unwrap() = rows;
+        let window: AnyWindowHandle = self.window.window.into();
+        let manager = self.manager.clone();
+        let sent: Rc<Cell<bool>> = Rc::default();
+        let seen = sent.clone();
+        let observing = self.window.app.cx.new(|cx| {
+            StorageManagerStore::observe_list(
+                &manager.clone(),
+                move |_: &mut Option<Subscription>, cx| {
+                    let row = manager.read(cx).row(0, cx);
+                    if seen.get() || row.map(|row| row.release.id.as_str()) != Some(top.as_str()) {
+                        return;
+                    }
+                    seen.set(true);
+                    let event = event.clone();
+                    window
+                        .update(cx, |_, window, cx| window.dispatch_event(event, cx))
+                        .expect("the window is open");
+                },
+                cx,
+            )
+        });
+        let storage = self.storage.clone();
+        let line = self.window.app.host.line.clone();
+        let budget = WorkBudget::discrete("Act on a row as a release arrives on top")
+            .allow_draws(4, "The new rows, their count, the act and the selection's answer");
+        self.window.counted(budget, |input| {
+            storage.list_changed();
+            input.visual.run_until_parked();
+            while line.hand_on_next() {
+                input.visual.run_until_parked();
+            }
+            storage.selection_read().owe(Ok(answered(selected)));
+        });
+        assert!(sent.get(), "the rows never had the new release on top");
+        drop(observing);
     }
 
     /// The window over a store that an earlier window left the releases `selected` in, whose

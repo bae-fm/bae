@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::BridgeStorageRow;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Modifiers, ScrollDelta, ScrollEvent, TestAppContext};
+use gpui::{
+    InputEvent, Modifiers, MouseButton, MouseDownEvent, ScrollDelta, ScrollEvent, TestAppContext,
+};
 
 use super::window_stage::{answered, id, rows, WindowStage};
 
@@ -86,8 +89,8 @@ async fn selection_answer_for_rows_no_longer_selected_offers_no_action(_cx: &mut
     stage.window.counted(budget, |input| {
         WindowStage::press(input, at, Modifiers::none(), 1);
         input.visual.run_until_parked();
-        input.visual.simulate_mouse_down(at, gpui::MouseButton::Right, Modifiers::none());
-        input.visual.simulate_mouse_up(at, gpui::MouseButton::Right, Modifiers::none());
+        input.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        input.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
         input.visual.run_until_parked();
         // An answer about another selection.
         storage.selection_read().owe(Ok(answered(&[2])));
@@ -182,6 +185,36 @@ async fn an_arrow_picks_the_first_row_in_view_when_the_picked_one_is_not(_cx: &m
     assert_eq!(selected(&stage), format!("[{:?}]", id(5)));
     assert_eq!(stage.selected_rows(), [5]);
     stage.finish();
+}
+
+/// The press comes before the window draws the release that arrived on top, so it lands on the
+/// row the person sees.
+#[gpui::test]
+async fn a_press_picks_the_release_its_row_drew(_cx: &mut TestAppContext) {
+    let (mut stage, listed) = WindowStage::listing(rows()).await;
+    let at = stage.point_of("Album 02");
+    let mut arrived = rows();
+    arrived.insert(0, row_on_top());
+
+    let pressed = MouseDownEvent {
+        position: at,
+        button: MouseButton::Left,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+        first_mouse: false,
+    };
+    stage.send_before_drawing(&listed, arrived, pressed.to_platform_input(), &[2]);
+
+    assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
+    stage.finish();
+}
+
+/// A release that sorts above the fixture's four.
+fn row_on_top() -> BridgeStorageRow {
+    let mut row = rows()[0].clone();
+    row.release.id = id(9);
+    row.album.title = "Album 09".into();
+    row
 }
 
 #[gpui::test]

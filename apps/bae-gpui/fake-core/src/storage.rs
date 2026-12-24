@@ -186,30 +186,37 @@ impl FakeStorage {
         let outputs = self.clone();
         StorageManagerReads {
             list: Box::new(move |request| {
-                let rows = match &list.answers {
-                    Some(answers) => answers(&request),
-                    None => list.rows.clone(),
-                };
-                let counted = list.count.unwrap_or(rows.len());
-                let count = LibraryListCount {
-                    rows: counted,
-                    items: counted,
-                    extra: BridgeTransfersListCountExtra::Storage {
-                        total_size: list.total_size,
-                        searching: !request.search.is_empty(),
-                    },
-                };
+                // Each answer takes the rows as they are then.
+                let (fake, asked) = (list.clone(), request.clone());
+                let rows = Arc::new(move || {
+                    Arc::<[BridgeStorageRow]>::from(match &fake.answers {
+                        Some(answers) => answers(&asked),
+                        None => fake.rows.clone(),
+                    })
+                });
+                let counted = rows.clone();
+                let (count, total_size) = (list.count, list.total_size);
+                let searching = !request.search.is_empty();
                 let key = format!("{request:?}");
-                let rows = Arc::<[BridgeStorageRow]>::from(rows);
                 let failure = list.count_failure.clone();
                 live_list_reads(
                     &list.line,
                     &list.list_changes,
                     "storage_list",
                     key,
-                    move || Ok(rows.clone()),
+                    move || Ok(rows()),
                     |_, _, _: &[()]| Vec::new(),
-                    move || failure.lock().unwrap().take().map_or_else(|| Ok(count.clone()), Err),
+                    move || {
+                        if let Some(error) = failure.lock().unwrap().take() {
+                            return Err(error);
+                        }
+                        let count = count.unwrap_or_else(|| counted().len());
+                        Ok(LibraryListCount {
+                            rows: count,
+                            items: count,
+                            extra: BridgeTransfersListCountExtra::Storage { total_size, searching },
+                        })
+                    },
                     None,
                 )
             }),
