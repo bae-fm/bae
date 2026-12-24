@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 
 @testable import MacServices
@@ -833,34 +834,16 @@ extension PreviewData {
     // MARK: - Formats
 
     /// The file name pattern a new library starts with, for seeding
-    /// shot configs (mirrors bae-preferences' default).
+    /// shot configs.
     public static func exportFilenamePattern(codec: BridgeSaveCodec)
         -> BridgeSaveFilenamePattern
     {
-        BridgeSaveFilenamePattern(
-            pieces: [
-                .value(value: .trackNumber), .text(text: " "),
-                .value(value: .title),
-            ],
-            note: .preview(parts: [
-                .text(text: "04 "), .trackTitle,
-                .text(text: "." + bridgeSaveCodecExtension(codec: codec)),
-            ]),
-            addValues: [
-                .artist, .album, .albumYear, .releaseYear, .discNumber,
-                .trackTotal,
-            ]
-        )
+        LibrarySessionSeed.fakeFilenamePattern(codec: codec)
     }
 
     /// The folder name pattern a new library starts with.
-    public static let exportFolderPattern = BridgeSaveFolderPattern(
-        pieces: [
-            .value(value: .artist), .text(text: " - "), .value(value: .album),
-        ],
-        note: .preview(parts: [.artistName, .text(text: " - "), .albumTitle]),
-        addValues: [.albumYear, .releaseYear, .label, .catalogNumber]
-    )
+    public static let exportFolderPattern =
+        LibrarySessionSeed.fake.saving.folderPattern
     /// The cover and loudness settings a new library starts with: all on.
     public static let saveExtras = BridgeSaveExtras(
         embedCover: true,

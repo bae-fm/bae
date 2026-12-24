@@ -749,7 +749,7 @@ private func testBridgeConfig() -> BridgeConfig {
 private var emptySeed: LibrarySessionSeed {
     LibrarySessionSeed(
         uploadsPaused: false,
-        saving: .test,
+        saving: LibrarySessionSeed.fake.saving,
         recordedStorage: .test()
     )
 }

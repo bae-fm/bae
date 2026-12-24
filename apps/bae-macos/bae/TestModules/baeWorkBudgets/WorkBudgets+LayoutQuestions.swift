@@ -377,6 +377,7 @@ extension WorkBudgets {
         .confirmDisableSettingsCast: 59,
         .confirmDisableSettingsDiscogs: 130,
         .copySettingsSubsonicAddress: 0,
+        .clearSettingsFilename: 32,
         .deleteSettingsFilenameValue: 97,
         .forwardDeleteSettingsFilenameValue: 97,
         .deleteSettingsSaveFormat: 137,
@@ -393,9 +394,9 @@ extension WorkBudgets {
         .openAutomationSettings: 171,
         .openImportSettings: 317,
         .openPlaybackSettings: 187,
-        // The fixture's two name patterns are empty, so each name field draws
-        // an error line. SwiftUI asks each line 5 questions.
-        .openSaveAsSettings: 204,
+        // The rows are the one format and its Add button, the file and folder
+        // name fields, each with its preview, and the three extras.
+        .openSaveAsSettings: 194,
         .openSettingsSaveFormat: 978,
         .openSubsonicSettings: 132,
         .openTransfersSettings: 118,

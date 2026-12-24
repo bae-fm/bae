@@ -4,7 +4,8 @@
 
     extension LibrarySessionSeed {
         /// What a freshly opened library starts its stores with: uploads
-        /// running, one save format and no recorded storage.
+        /// running, one save format, core's default name patterns and no
+        /// recorded storage.
         public static let fake: LibrarySessionSeed = withStorage(nil)
 
         /// A freshly opened library that records `recordedStorage`, none when nil.
@@ -21,26 +22,44 @@
                 saving: BridgeSaving(
                     savePresets: [flac],
                     canDeleteSavePreset: false,
-                    filenamePattern: BridgeSaveFilenamePattern(
-                        pieces: [],
-                        note: .invalid(error: .empty),
-                        addValues: [
-                            .trackNumber, .title, .artist, .album, .albumYear,
-                            .releaseYear, .discNumber, .trackTotal,
-                        ]
-                    ),
+                    filenamePattern: fakeFilenamePattern(codec: flac.codec),
                     folderPattern: BridgeSaveFolderPattern(
-                        pieces: [],
-                        note: .invalid(error: .empty),
+                        pieces: [
+                            .value(value: .artist), .text(text: " - "),
+                            .value(value: .album),
+                        ],
+                        note: .preview(parts: [
+                            .artistName, .text(text: " - "), .albumTitle,
+                        ]),
                         addValues: [
-                            .artist, .album, .albumYear, .releaseYear, .label,
-                            .catalogNumber,
+                            .albumYear, .releaseYear, .label, .catalogNumber,
                         ]
                     ),
                     lastSavePreset: flac
                 ),
                 recordedStorage: recordedStorage
                     ?? BridgeRecordedStorage(location: nil, access: nil)
+            )
+        }
+
+        /// The file name pattern a new library starts with, as it reads while
+        /// saves start in `codec`. The pieces mirror bae-preferences' default.
+        public static func fakeFilenamePattern(codec: BridgeSaveCodec)
+            -> BridgeSaveFilenamePattern
+        {
+            BridgeSaveFilenamePattern(
+                pieces: [
+                    .value(value: .trackNumber), .text(text: " "),
+                    .value(value: .title),
+                ],
+                note: .preview(parts: [
+                    .text(text: "04 "), .trackTitle,
+                    .text(text: "." + bridgeSaveCodecExtension(codec: codec)),
+                ]),
+                addValues: [
+                    .artist, .album, .albumYear, .releaseYear, .discNumber,
+                    .trackTotal,
+                ]
             )
         }
     }

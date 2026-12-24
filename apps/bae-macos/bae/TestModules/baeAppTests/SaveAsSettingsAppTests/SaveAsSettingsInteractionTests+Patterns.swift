@@ -127,6 +127,28 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("Clearing the file name pattern shows why it can't make a name")
+    func clearingTheFileNameShowsItsErrorLine() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let editor = try await focusFilename(in: settings)
+                editor.selectAll(nil)
+                let expected: [BridgeSaveFilenamePiece] = []
+                settings.app.handle.fakeSettings.answerFilenameWrite(
+                    with: emptyFilename
+                )
+                try await settings.interact(
+                    .clearSettingsFilename,
+                    calls: [RecordedCall("setFilenamePieces", "\(expected)")]
+                ) {
+                    try HostedInput.keyDown(.delete, in: settings.window)
+                } check: {
+                    try settings.expectText("A name cannot be empty.")
+                }
+            }
+        }
+    }
+
     @Test("Delete after a chip removes its value from the file name preview")
     func deletingAfterAChipRemovesTheValue() async throws {
         try await SettingsInteractionWindow.open(
@@ -236,19 +258,36 @@ extension SaveAsSettingsInteractionTests {
         )
     }
 
+    private var emptyFilename: BridgeSaveFilenamePattern {
+        BridgeSaveFilenamePattern(
+            pieces: [],
+            note: .invalid(error: .empty),
+            addValues: [
+                .trackNumber, .title, .artist, .album, .albumYear,
+                .releaseYear, .discNumber, .trackTotal,
+            ]
+        )
+    }
+
     private func filenameText(_ text: String) -> BridgeSaveFilenamePattern {
-        var pattern = LibrarySessionSeed.fake.saving.filenamePattern
-        pattern.pieces = [.text(text: text)]
-        pattern.note = .preview(parts: [
-            .text(text: text), .text(text: ".flac"),
-        ])
-        return pattern
+        BridgeSaveFilenamePattern(
+            pieces: [.text(text: text)],
+            note: .preview(parts: [.text(text: text), .text(text: ".flac")]),
+            addValues: [
+                .trackNumber, .title, .artist, .album, .albumYear,
+                .releaseYear, .discNumber, .trackTotal,
+            ]
+        )
     }
 
     private func folderText(_ text: String) -> BridgeSaveFolderPattern {
-        var pattern = LibrarySessionSeed.fake.saving.folderPattern
-        pattern.pieces = [.text(text: text)]
-        pattern.note = .preview(parts: [.text(text: text)])
-        return pattern
+        BridgeSaveFolderPattern(
+            pieces: [.text(text: text)],
+            note: .preview(parts: [.text(text: text)]),
+            addValues: [
+                .artist, .album, .albumYear, .releaseYear, .label,
+                .catalogNumber,
+            ]
+        )
     }
 }

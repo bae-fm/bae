@@ -139,6 +139,11 @@ struct SaveAsSettingsInteractionTests {
                         codec: .wav(bitDepth: .sameAsSource)
                     )
                 )
+                let codec = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
+                settings.app.handle.fakeSettings.answerFilenamePreview(
+                    of: codec,
+                    with: LibrarySessionSeed.fakeFilenamePattern(codec: codec)
+                )
                 try await settings.choose(
                     "WAV",
                     in: "Format",
@@ -152,6 +157,7 @@ struct SaveAsSettingsInteractionTests {
                     window: sheet
                 ) {
                     try settings.expectText("WAV")
+                    try settings.expectText("Preview: 04 Track title.wav")
                 }
             }
         }
@@ -163,6 +169,10 @@ struct SaveAsSettingsInteractionTests {
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 let codec = BridgeSaveCodec.flac(bitDepth: .bits16)
+                settings.app.handle.fakeSettings.answerFilenamePreview(
+                    of: codec,
+                    with: LibrarySessionSeed.fakeFilenamePattern(codec: codec)
+                )
                 try await settings.choose(
                     BridgeSaveBitDepth.bits16.label,
                     in: "Bit depth",

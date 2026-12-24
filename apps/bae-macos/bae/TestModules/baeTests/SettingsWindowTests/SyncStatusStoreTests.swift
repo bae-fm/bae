@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Testing
 
@@ -213,7 +214,7 @@ struct SyncStatusStoreTests {
     private func configStore() -> ConfigStore {
         ConfigStore(
             config: Config(bridge: .test()),
-            saving: .test,
+            saving: LibrarySessionSeed.fake.saving,
             recorded: .test()
         )
     }

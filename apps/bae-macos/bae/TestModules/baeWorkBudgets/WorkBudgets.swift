@@ -197,6 +197,8 @@ enum Interaction: Hashable, Sendable {
     case refuseSettingsMcp
     /// Type text into the folder name pattern.
     case typeSettingsFolderName
+    /// Press Delete with the whole file name pattern selected.
+    case clearSettingsFilename
     /// Press Delete after a file name value.
     case deleteSettingsFilenameValue
     /// Press Forward Delete before a file name value.

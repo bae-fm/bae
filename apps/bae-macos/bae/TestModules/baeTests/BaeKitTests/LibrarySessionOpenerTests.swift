@@ -272,7 +272,9 @@ private final class FakeSettings: BridgeSettings, @unchecked Sendable {
     }
 
     override func getConfig() async throws -> BridgeConfig { config }
-    override func getSaving() async throws -> BridgeSaving { .test }
+    override func getSaving() async throws -> BridgeSaving {
+        LibrarySessionSeed.fake.saving
+    }
     override func getRecordedStorage() async throws -> BridgeRecordedStorage {
         .test()
     }
