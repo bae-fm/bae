@@ -58,6 +58,13 @@ impl FakeAlbumListing {
         self.lists.lock().unwrap().failure = failure;
     }
 
+    /// Fail each list read with `failure`, the open ones included, until the listing next
+    /// changes.
+    pub fn fail_open_lists(&self, failure: BridgeError) {
+        self.fail_lists(Some(failure));
+        self.changes.changed();
+    }
+
     /// Fail each read of where a card of `album_id` is from now on.
     pub fn fail_places(&self, album_id: &str) {
         self.unplaced.lock().unwrap().insert(album_id.into());

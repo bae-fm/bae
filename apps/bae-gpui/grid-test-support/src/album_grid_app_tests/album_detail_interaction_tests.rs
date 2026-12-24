@@ -244,16 +244,26 @@ async fn a_detail_stays_under_its_card_as_the_album_leaves_the_loaded_rows(
 /// around it until the rows at the album's new place have loaded.
 #[gpui::test]
 async fn a_detail_moves_with_its_rows(_cx: &mut TestAppContext) {
-    detail_on_top_moves_with_its_rows(false).await;
+    detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, false);
+}
+
+/// A failed read of the list that has answered leaves the grid waiting for its
+/// reads to agree, as before the failure.
+#[gpui::test]
+async fn a_detail_moves_with_its_rows_after_a_failed_read_answers(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(60)).await;
+    fixture.fail_list_reads();
+    fixture.change(Albums::flat(60));
+    detail_on_top_moves_with_its_rows(fixture, false);
 }
 
 #[gpui::test]
 async fn a_detail_on_top_moves_with_its_rows_as_the_place_answers_first(_cx: &mut TestAppContext) {
-    detail_on_top_moves_with_its_rows(true).await;
+    detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, true);
 }
 
-async fn detail_on_top_moves_with_its_rows(place_first: bool) {
-    let mut fixture = GridFixture::open(Albums::flat(60)).await;
+/// `fixture` lists 60 albums.
+fn detail_on_top_moves_with_its_rows(mut fixture: GridFixture, place_first: bool) {
     fixture.click("album-card-album-1-");
     let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
     fixture.scroll(f32::from(top) + 20.);

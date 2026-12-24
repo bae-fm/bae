@@ -14,8 +14,8 @@ use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection,
-    BridgeSortField, RecordingBugReporter,
+    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
+    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -458,6 +458,14 @@ impl GridFixture {
             self.app.cx.run_until_parked();
             check(self);
         }
+        self.settle();
+    }
+
+    /// Fail core's reads of the list, the open ones included, until the albums
+    /// next change.
+    pub(crate) fn fail_list_reads(&mut self) {
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+        self.listing.fail_open_lists(failure);
         self.settle();
     }
 

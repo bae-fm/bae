@@ -289,6 +289,40 @@ fn reopened_read_failure_keeps_rows(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn an_answered_read_clears_its_failure(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 1);
+    test.settle(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.probe.rows().owe(Err(error.clone()));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.read_error(), Some(&error)));
+
+    test.show_rows(0, vec!["a0000"]);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.read_error(), None));
+}
+
+#[gpui::test]
+fn an_answered_read_leaves_another_reads_failure(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 1);
+    test.settle(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.probe.rows().owe(Err(error.clone()));
+    test.settle(cx);
+    let count_error = BridgeError::diagnostic(BridgeErrorCategory::Database, "busy");
+    test.probe.count().owe(Err(count_error));
+    test.settle(cx);
+
+    test.show_count(1, 1);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.read_error(), Some(&error)));
+}
+
+#[gpui::test]
 fn reopen_drops_count(cx: &mut TestAppContext) {
     let test = TestList::new(cx);
     test.open(cx);

@@ -19,6 +19,14 @@ pub struct ListAnchor<Id> {
 type RowId<Row, Id> = Box<dyn Fn(&Row) -> Id>;
 type SameRows<Row> = fn(&[Row], &[Row]) -> bool;
 
+/// The list's live reads, which it tells apart to keep their failures.
+#[derive(Clone, Copy, PartialEq)]
+enum ListRead {
+    Rows,
+    Count,
+    Sections,
+}
+
 enum ListWait {
     Rows,
     Count,
@@ -75,7 +83,9 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     sections: Option<Sections>,
     first_read_answered: bool,
     initial_error: Option<BridgeError>,
-    read_error: Option<BridgeError>,
+    /// The failure of each read that failed after the first read answered and
+    /// has not answered since, the latest last.
+    failed_reads: Vec<(ListRead, BridgeError)>,
     viewport: Range<usize>,
     reported: Option<Range<usize>>,
     reveal: Option<Range<usize>>,
@@ -119,7 +129,7 @@ where
             sections: None,
             first_read_answered: false,
             initial_error: None,
-            read_error: None,
+            failed_reads: Vec::new(),
             viewport: 0..1,
             reported: None,
             reveal: None,
@@ -202,7 +212,7 @@ where
     fn open_reads(&mut self, cx: &mut Context<Self>) {
         self.sections_answered = self.queries.sections.is_none();
         self.initial_error = None;
-        self.read_error = None;
+        self.failed_reads.clear();
         match (self.queries.count)() {
             Ok(source) => {
                 let on_cancel_error = self.on_cancel_error.clone();
@@ -215,7 +225,7 @@ where
                     move |error| on_cancel_error(error),
                 );
             }
-            Err(error) => self.failed(error, cx),
+            Err(error) => self.failed(ListRead::Count, error, cx),
         }
         if let Some(sections) = &self.queries.sections {
             match sections() {
@@ -227,8 +237,9 @@ where
                         cx,
                         |list, answer, cx| {
                             match answer {
-                                Err(error) => list.failed(error, cx),
+                                Err(error) => list.failed(ListRead::Sections, error, cx),
                                 Ok(sections) => {
+                                    list.answered(ListRead::Sections, cx);
                                     list.sections_answered = true;
                                     list.set_sections(Some(sections));
                                     list.update_first_answer();
@@ -241,7 +252,7 @@ where
                         move |error| on_cancel_error(error),
                     );
                 }
-                Err(error) => self.failed(error, cx),
+                Err(error) => self.failed(ListRead::Sections, error, cx),
             }
         } else {
             self.set_sections(None);
@@ -268,7 +279,7 @@ where
                 }
                 self.view = Some(view);
             }
-            Err(error) => self.failed(error, cx),
+            Err(error) => self.failed(ListRead::Rows, error, cx),
         }
         cx.notify();
     }
@@ -278,7 +289,7 @@ where
         self.sections_revision += 1;
     }
 
-    fn failed(&mut self, error: BridgeError, cx: &mut Context<Self>) {
+    fn failed(&mut self, read: ListRead, error: BridgeError, cx: &mut Context<Self>) {
         if matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
             return;
         }
@@ -286,9 +297,20 @@ where
         self.waiting.release_all();
         if self.first_read_answered {
             cx.emit(ListReadFailed(error.clone()));
-            self.read_error = Some(error);
+            self.failed_reads.retain(|(failed, _)| *failed != read);
+            self.failed_reads.push((read, error));
         } else {
             self.initial_error = Some(error);
+        }
+    }
+
+    /// `read` answered, so a failure it had is over. The observers hear it
+    /// whether or not the answer changes what they draw.
+    fn answered(&mut self, read: ListRead, cx: &mut Context<Self>) {
+        let failures = self.failed_reads.len();
+        self.failed_reads.retain(|(failed, _)| *failed != read);
+        if self.failed_reads.len() != failures {
+            cx.notify();
         }
     }
 
@@ -299,6 +321,7 @@ where
     ) -> Delivery {
         match answer {
             Ok(count) => {
+                self.answered(ListRead::Count, cx);
                 match self.replacement.take() {
                     Some(Replacement::Rows(rows)) => {
                         self.count = Some(count);
@@ -323,7 +346,7 @@ where
                 Delivery::Changed
             }
             Err(error) => {
-                self.failed(error, cx);
+                self.failed(ListRead::Count, error, cx);
                 Delivery::Changed
             }
         }
@@ -336,6 +359,7 @@ where
     ) -> Delivery {
         match answer {
             Ok(next) => {
+                self.answered(ListRead::Rows, cx);
                 match self.replacement.take() {
                     Some(Replacement::Count(count)) => self.count = Some(count),
                     Some(Replacement::Waiting | Replacement::Rows(_)) => {
@@ -354,7 +378,7 @@ where
                 delivery
             }
             Err(error) => {
-                self.failed(error, cx);
+                self.failed(ListRead::Rows, error, cx);
                 Delivery::Changed
             }
         }
@@ -425,7 +449,7 @@ where
     }
 
     fn is_settled(&self, key: &ListWait) -> bool {
-        if self.initial_error.is_some() || self.read_error.is_some() {
+        if self.initial_error.is_some() || self.read_error().is_some() {
             return true;
         }
         match key {
@@ -535,11 +559,13 @@ where
 
     /// The failure of the requested window before it replaces the displayed one.
     pub fn replacement_error(&self) -> Option<&BridgeError> {
-        self.initial_error.as_ref().or(self.replacement.as_ref().and(self.read_error.as_ref()))
+        self.initial_error.as_ref().or(self.replacement.as_ref().and(self.read_error()))
     }
 
+    /// The failure of the read that failed last, of those that have not
+    /// answered since.
     pub fn read_error(&self) -> Option<&BridgeError> {
-        self.read_error.as_ref()
+        self.failed_reads.last().map(|(_, error)| error)
     }
 
     /// Report final data positions and the top row after layout.
