@@ -7,16 +7,29 @@ import SwiftUI
 @testable import ReleaseEditing
 
 extension CandidateIdentifyRead {
-    /// What a key shows once each of its reads has delivered these values.
+    /// What a key shows once each of its reads has delivered these values:
+    /// `typed` is the typed search the key holds, if any, and the form
+    /// suggests no clues.
     static func delivered(
         runtime: BridgeCandidateRuntimeSnapshot,
         cards: BridgeCandidateCards,
-        search: CandidateSearchRead
+        typed: TypedSearch? = nil
     ) -> CandidateIdentifyRead {
         CandidateIdentifyRead(
             runtime: LibraryProjectionState(value: runtime, delivered: true),
             cards: LibraryProjectionState(value: cards, delivered: true),
-            search: LibraryProjectionState(value: search, delivered: true)
+            searchHead: LibraryProjectionState(
+                value: BridgeSearchHead(typed: typed?.head, signals: nil),
+                delivered: true
+            ),
+            searchSources: LibraryProjectionState(
+                value: BridgeSearchSources(sources: typed?.sources ?? []),
+                delivered: true
+            ),
+            searchCards: LibraryProjectionState(
+                value: BridgeSearchCards(groups: typed?.groups ?? []),
+                delivered: true
+            )
         )
     }
 }

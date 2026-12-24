@@ -255,7 +255,7 @@ extension MacImportIdentify {
         // until the read answers, and while it fails, the pane shows none.
         let runtime = input.read?.runtime
         let shownRuntime = runtime?.error == nil ? runtime?.value : nil
-        let search = input.read?.search.value
+        let search = input.read?.typedSearch
         return ImportSearchState(
             identifyState: shownRuntime.map {
                 IdentifyState(shown: $0.identifyState)
@@ -264,10 +264,10 @@ extension MacImportIdentify {
                 .map(ReleaseGroup.init(bridge:)) ?? [],
             hasIdentifiedGroups: shownRuntime?.hasGroups ?? false,
             error: candidate.error,
-            search: search?.typed,
+            search: search?.value,
             runFailure: runtime?.error,
             matchesFailure: input.read?.cards.error,
-            searchFailure: input.read?.search.error,
+            searchFailure: search?.error,
             loadingPick: importStore.loadingPick(forKey: input.key),
             releaseSelectionFailure: importStore.releaseSelectionFailure(
                 forKey: input.key
@@ -277,7 +277,8 @@ extension MacImportIdentify {
             // The signals the search head carries — the run's while one
             // reads the folder, else the stored ones — feed the form's
             // suggestion pools and its scanning indicator.
-            signals: search?.head.signals.map(Signals.init(bridge:)),
+            signals: input.read?.searchHead.value?.signals
+                .map(Signals.init(bridge:)),
             needsYou: candidate.live?.needsYou,
         )
     }

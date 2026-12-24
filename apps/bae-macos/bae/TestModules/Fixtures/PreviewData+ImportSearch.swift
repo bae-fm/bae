@@ -490,19 +490,6 @@ extension PreviewData {
         groups: searchGroupsManualBridge
     )
 
-    /// What a key shows of its search while `typed` is the typed search it
-    /// holds, if any, and the form suggests no clues.
-    static func searchRead(_ typed: TypedSearch? = nil) -> CandidateSearchRead {
-        CandidateSearchRead(
-            head: BridgeSearchHead(
-                typed: typed?.head,
-                signals: nil
-            ),
-            sources: BridgeSearchSources(sources: typed?.sources ?? []),
-            cards: BridgeSearchCards(groups: typed?.groups ?? [])
-        )
-    }
-
     // MARK: - Pane states
 
     /// Find online before an automatic run starts.

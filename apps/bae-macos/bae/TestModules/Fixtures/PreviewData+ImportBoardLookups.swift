@@ -291,8 +291,7 @@ extension PreviewData {
                 identifyState: .state(state: state),
                 hasGroups: true
             ),
-            cards: BridgeCandidateCards(groups: [group]),
-            search: searchRead()
+            cards: BridgeCandidateCards(groups: [group])
         )
     }
 

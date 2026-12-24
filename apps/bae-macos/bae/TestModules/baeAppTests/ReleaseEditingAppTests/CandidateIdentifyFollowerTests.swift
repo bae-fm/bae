@@ -158,7 +158,26 @@ struct CandidateIdentifyFollowerTests {
         try await Wait.until("the key to show") { follower.shown != nil }
         #expect(follower.shown?.cards.error == DisplayError(failure))
         #expect(follower.shown?.runtime.error == nil)
-        #expect(follower.shown?.search.error == nil)
+        #expect(follower.shown?.typedSearch.error == nil)
+    }
+
+    /// The form's clues come from the head's read, so a failure of another
+    /// search read leaves them.
+    @Test
+    func theHeadsCluesStayWhenAnotherSearchReadFails() async throws {
+        let a = KeyFeeds()
+        let follower = CandidateIdentifyFollower()
+        follower.follow(key: keyA, opening: opening([keyA: a]))
+        let signals = BridgeSignals(
+            text: .scanning(catalogs: [], freeText: ["Album Title"])
+        )
+        a.runtime.send(runtime(.idle))
+        a.cards.send(cards())
+        a.searchHead.send(BridgeSearchHead(typed: nil, signals: signals))
+        a.searchSources.fail(failure)
+        a.searchCards.send(BridgeSearchCards(groups: []))
+        try await Wait.until("the key to show") { follower.shown != nil }
+        #expect(follower.shown?.searchHead.value?.signals == signals)
     }
 
     /// The next value a failed read delivers takes its failure away.

@@ -753,7 +753,7 @@ extension PreviewData {
                 hasGroups: false
             ),
             cards: BridgeCandidateCards(groups: []),
-            search: searchRead(search)
+            typed: search
         )
     }
 

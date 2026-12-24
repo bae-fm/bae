@@ -10,28 +10,6 @@ private let logger = Logger.bae("CandidateRuntimeReader")
 
 // MARK: - What a key shows
 
-/// What one key's pane shows of its search: the head with the clues the form
-/// suggests, each source's part of the typed search and its match cards,
-/// which three reads return. The sources and the cards are empty while the key
-/// holds no typed search.
-struct CandidateSearchRead: Equatable {
-    let head: BridgeSearchHead
-    let sources: BridgeSearchSources
-    let cards: BridgeSearchCards
-
-    /// The typed search as the pane's result area draws it; `nil` while the
-    /// key holds none.
-    var typed: TypedSearch? {
-        head.typed.map {
-            TypedSearch(
-                head: $0,
-                sources: sources.sources,
-                groups: cards.groups
-            )
-        }
-    }
-}
-
 /// A typed search with its three reads put together for the result area.
 struct TypedSearch {
     let head: BridgeTypedSearchHead
@@ -39,18 +17,55 @@ struct TypedSearch {
     let groups: [BridgeReleaseGroup]
 }
 
-/// What one key's pane shows of identification: what is in flight for it,
-/// the match cards of its identify state and its search, which five reads
-/// return. Each part has the failure over it while a read of it fails. A read
-/// that answers with what the pane shows already changes nothing the pane
-/// draws, and equal values notify no view.
+/// What one key's pane shows of identification, as its five reads answer:
+/// what is in flight for it, the match cards of its identify state, and its
+/// search's head with the clues the form suggests, each source's part and its
+/// match cards, the last two empty while the key holds no typed search. Each
+/// read has the failure over it while it fails. A read that answers with what
+/// the pane shows already changes nothing the pane draws, and equal values
+/// notify no view.
 struct CandidateIdentifyRead: Equatable {
-    let runtime: LibraryProjectionState<BridgeCandidateRuntimeSnapshot>
-    let cards: LibraryProjectionState<BridgeCandidateCards>
-    /// The typed search's three reads put together: their values once each
-    /// has delivered one, and the head's failure, else the sources', else the
-    /// cards'.
-    let search: LibraryProjectionState<CandidateSearchRead>
+    var runtime = LibraryProjectionState<BridgeCandidateRuntimeSnapshot>()
+    var cards = LibraryProjectionState<BridgeCandidateCards>()
+    var searchHead = LibraryProjectionState<BridgeSearchHead>()
+    var searchSources = LibraryProjectionState<BridgeSearchSources>()
+    var searchCards = LibraryProjectionState<BridgeSearchCards>()
+
+    /// Whether each of the five reads has delivered a value or failed.
+    var isAnswered: Bool {
+        runtime.isAnswered && cards.isAnswered && searchHead.isAnswered
+            && searchSources.isAnswered && searchCards.isAnswered
+    }
+
+    /// The typed search as the pane's result area draws it, which its three
+    /// reads answer together, with no value while the key holds none. Its
+    /// failure is the head's, else the sources', else the cards'.
+    var typedSearch: LibraryProjectionState<TypedSearch> {
+        var answered: TypedSearch??
+        if let head = searchHead.value, let sources = searchSources.value,
+            let cards = searchCards.value
+        {
+            answered = .some(
+                head.typed.map {
+                    TypedSearch(
+                        head: $0,
+                        sources: sources.sources,
+                        groups: cards.groups
+                    )
+                }
+            )
+        }
+        return LibraryProjectionState.settled(
+            failure: searchHead.error ?? searchSources.error
+                ?? searchCards.error,
+            answered: answered
+        ) ?? LibraryProjectionState()
+    }
+}
+
+extension LibraryProjectionState {
+    /// Whether the read has delivered a value or failed.
+    fileprivate var isAnswered: Bool { delivered || error != nil }
 }
 
 // MARK: - Environment key
@@ -69,53 +84,13 @@ extension EnvironmentValues {
 /// subscriptions that deliver the answers.
 @MainActor
 private final class FollowedKey {
-    var runtime = LibraryProjectionState<BridgeCandidateRuntimeSnapshot>()
-    var cards = LibraryProjectionState<BridgeCandidateCards>()
-    var searchHead = LibraryProjectionState<BridgeSearchHead>()
-    var searchSources = LibraryProjectionState<BridgeSearchSources>()
-    var searchCards = LibraryProjectionState<BridgeSearchCards>()
+    var read = CandidateIdentifyRead()
     var subscriptions: [any Sendable] = []
     let key: Data
 
     init(key: Data) {
         self.key = key
     }
-
-    /// What the five reads answered together, once each has delivered a value
-    /// or failed; `nil` until then.
-    var answered: CandidateIdentifyRead? {
-        guard runtime.isAnswered, cards.isAnswered, searchHead.isAnswered,
-            searchSources.isAnswered, searchCards.isAnswered
-        else { return nil }
-        return CandidateIdentifyRead(
-            runtime: runtime,
-            cards: cards,
-            search: search
-        )
-    }
-
-    private var search: LibraryProjectionState<CandidateSearchRead> {
-        var value: CandidateSearchRead?
-        if let head = searchHead.value, let sources = searchSources.value,
-            let cards = searchCards.value
-        {
-            value = CandidateSearchRead(
-                head: head,
-                sources: sources,
-                cards: cards
-            )
-        }
-        return LibraryProjectionState(
-            value: value,
-            delivered: value != nil,
-            error: searchHead.error ?? searchSources.error ?? searchCards.error
-        )
-    }
-}
-
-extension LibraryProjectionState {
-    /// Whether the read has delivered a value or failed.
-    fileprivate var isAnswered: Bool { delivered || error != nil }
 }
 
 /// How a follower opens the five reads of a key: through the importer in the
@@ -211,15 +186,15 @@ final class CandidateIdentifyFollower {
     private func subscribe<Value: Sendable>(
         _ source: PulledValues<Value>,
         to key: FollowedKey,
-        into state: ReferenceWritableKeyPath<
-            FollowedKey, LibraryProjectionState<Value>
+        into state: WritableKeyPath<
+            CandidateIdentifyRead, LibraryProjectionState<Value>
         >
     ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             source,
             onValue: { [weak self, weak key] value in
                 guard let self, let key, following === key else { return }
-                key[keyPath: state] = LibraryProjectionState(
+                key.read[keyPath: state] = LibraryProjectionState(
                     value: value,
                     delivered: true
                 )
@@ -230,16 +205,17 @@ final class CandidateIdentifyFollower {
                     "a candidate read failed: \(String(reflecting: error))"
                 )
                 guard let self, let key, following === key else { return }
-                key[keyPath: state] = key[keyPath: state].failed(error)
+                key.read[keyPath: state] = key.read[keyPath: state]
+                    .failed(error)
                 show(key)
             }
         )
     }
 
     private func show(_ key: FollowedKey) {
-        guard let read = key.answered else { return }
+        guard key.read.isAnswered else { return }
         shownKey = key.key
-        shown = read
+        shown = key.read
     }
 }
 

@@ -35,7 +35,7 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
     /// while no read failed and they have not all answered. Each read keeps
     /// its last answer through a failure, so the state is the same whichever
     /// order the answers and the failure came in.
-    static func settled(
+    public static func settled(
         failure: DisplayError?,
         answered: Value??
     ) -> LibraryProjectionState<Value>? {
