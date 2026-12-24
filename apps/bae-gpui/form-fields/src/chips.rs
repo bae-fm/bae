@@ -29,12 +29,10 @@ const CHIPS: u32 = 32;
 #[derive(Deserialize, Serialize)]
 struct CopiedChip {
     format: String,
-    version: u32,
     kind: String,
 }
 
 const FORMAT: &str = "bae.field-chip";
-const VERSION: u32 = 1;
 
 /// The character that stands for the value at `index` in a field's text.
 pub(crate) fn chip_char(index: usize) -> char {
@@ -119,7 +117,7 @@ pub(crate) fn copied(text: &str, values: &[ChipValue]) -> ClipboardItem {
     match alone {
         Some(value) => ClipboardItem::new_string_with_json_metadata(
             value.name.to_string(),
-            CopiedChip { format: FORMAT.to_owned(), version: VERSION, kind: value.kind.to_owned() },
+            CopiedChip { format: FORMAT.to_owned(), kind: value.kind.to_owned() },
         ),
         None => ClipboardItem::new_string(readable(text, values)),
     }
@@ -133,7 +131,7 @@ pub(crate) fn pasted(item: &ClipboardItem, values: &[ChipValue]) -> Option<Strin
     let chip = item
         .metadata()
         .and_then(|metadata| serde_json::from_str::<CopiedChip>(metadata).ok())
-        .filter(|chip| chip.format == FORMAT && chip.version == VERSION)
+        .filter(|chip| chip.format == FORMAT)
         .and_then(|chip| {
             values.iter().position(|value| value.kind == chip.kind && value.name.as_ref() == words)
         });
