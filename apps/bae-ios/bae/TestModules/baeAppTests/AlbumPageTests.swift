@@ -109,11 +109,11 @@ final class AlbumPageTests: HostedTestCase {
         assertCall("setRating", "\(Self.ratingTarget), nil", in: library)
     }
 
-    func testAddHeartShowsTheHeartOnTheAlbum() async throws {
+    func testAddHeartDrawsTheHeartOnTheAlbumOnce() async throws {
         try await checkHeart(adding: true, interaction: .heartAlbumOnIphone)
     }
 
-    func testRemoveHeartClearsTheHeartFromTheAlbum() async throws {
+    func testRemoveHeartClearsTheHeartFromTheAlbumOnce() async throws {
         try await checkHeart(adding: false, interaction: .unheartAlbumOnIphone)
     }
 
@@ -470,10 +470,14 @@ extension AlbumPageTests {
             change: .rating(.heart(hearted: adding, hearters: nil))
         )
         try await screen.tap(Self.options)
+        var drawn: [Bool] = []
         try await screen.checkWork(action) {
             try await screen.tap(.button(adding ? "Add heart" : "Remove heart"))
+            drawn = try await screen.drawnAtEachStep(after: "setHearted") {
+                screen.find(.image("Hearted")) != nil
+            }
         }
-        XCTAssertEqual(screen.find(.image("Hearted")) != nil, adding)
+        XCTAssertTrue(drawn.allSatisfy { $0 == adding }, "\(drawn)")
         assertCall("setHearted", "\(Self.ratingTarget), \(adding)", in: library)
         try await screen.tap(Self.options)
         _ = try await screen.element(.button(adding ? "Remove heart" : "Add heart"))

@@ -80,6 +80,33 @@ extension HostedScreen {
         XCTAssertTrue(shown(), "After settling, \(what) did not show.", file: file, line: line)
     }
 
+    /// Waits for the fake to receive the call named `name`, then returns what
+    /// `drawn` reads at each of the fake's answers
+    /// (`FakeSettling.drawnAtEachAnswer`).
+    func drawnAtEachStep<Value>(
+        after name: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ drawn: @MainActor () -> Value
+    ) async throws -> [Value] {
+        guard let fake else { throw FakeCoreRequired() }
+        try await wait(for: "core to receive \(name)", file: file, line: line) {
+            fake.calls.all.contains { $0.name == name }
+        }
+        return try await FakeSettling.drawnAtEachAnswer(
+            line: fake,
+            taken: {
+                try await untilSettled(
+                    "the app to take an answer",
+                    file: file,
+                    line: line,
+                    handingOnAnswers: false
+                )
+            },
+            drawn: drawn
+        )
+    }
+
     /// How many times the screen's views named `view` ran their bodies
     /// at the first settled reading.
     func settledBodies(
