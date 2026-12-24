@@ -54,6 +54,7 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         id: Some("rel-1".into()),
         value: Some(bae_gpui_bae_kit::BridgeStorageInspector {
             transfers: Vec::new(),
+            waiting_file: None,
             has_files: false,
             files: Vec::new(),
         }),
