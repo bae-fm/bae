@@ -27,6 +27,10 @@ struct StorageTransferControls: View {
     private var clockNow
 
     let items: [BridgeStorageInspectorTransfer]
+    /// The inspector's Restore source file… sheet, which a waiting upload's
+    /// row opens.
+    @Binding
+    var restoring: RestoreFileSheetState?
 
     var body: some View {
         // Read once, so every row words its queued time against the same
@@ -136,7 +140,13 @@ struct StorageTransferControls: View {
                     title: release.title,
                     fileCount: release.fileCount,
                     totalSize: release.totalSize,
-                    missing: missing
+                    missing: missing,
+                    onRestore: {
+                        restoring = RestoreFileSheetState(
+                            releaseId: release.id,
+                            missing: missing
+                        )
+                    }
                 )
             ) {
                 run { try await sync.cancelReleaseTransition(release.id) }

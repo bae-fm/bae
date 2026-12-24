@@ -19,6 +19,13 @@ public struct StorageInspector: View {
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
 
+    /// The Restore source file… sheet while it is open. It is presented here,
+    /// on a view that stays, and not on the row that offers it: SwiftUI closes
+    /// a sheet inside the window's layout pass when the view that presents it
+    /// goes.
+    @State
+    private var restoring: RestoreFileSheetState?
+
     public var body: some View {
         VStack(spacing: 0) {
             // The inspector shows a release only when the list holds exactly
@@ -27,7 +34,8 @@ public struct StorageInspector: View {
             if let releaseId = storageManagerStore.soleRelease {
                 StorageContentsInspector(
                     releaseId: releaseId,
-                    initialSelectedFileId: initialSelectedFileId
+                    initialSelectedFileId: initialSelectedFileId,
+                    restoring: $restoring
                 )
             }
             else {
@@ -42,6 +50,25 @@ public struct StorageInspector: View {
             maxHeight: .infinity,
             alignment: .top
         )
+        // The sheet is about the sole release's upload.
+        .onChange(of: storageManagerStore.soleRelease) { restoring = nil }
+        .sheet(item: $restoring) { sheet in
+            RestoreFileSheet(
+                heading: MacFailedTransferRow.absence(of: sheet.missing),
+                detail: nil,
+                isPresented: { restoring == sheet },
+                onDismiss: { restoring = nil }
+            )
+        }
         .countsLayout(countsBody)
     }
+}
+
+/// What the Restore source file… sheet is about while it is open: the release,
+/// and the file its upload waits for.
+struct RestoreFileSheetState: Identifiable, Hashable {
+    let releaseId: String
+    let missing: String
+
+    var id: Self { self }
 }

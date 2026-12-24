@@ -19,6 +19,8 @@ import Testing
 @MainActor
 @Suite("Restoring a source file in the Storage manager", .serialized)
 struct StorageManagerRestoreTests {
+    private static let restoreWords = "Restore source file…"
+
     @Test("Retry goes on after the sheet closes, and its failure shows")
     func retryingGoesOnAfterTheSheetCloses() async throws {
         let refusal = BridgeError.Diagnostic(
@@ -58,8 +60,8 @@ struct StorageManagerRestoreTests {
                         Self.inspector(waitingFor: nil),
                         of: release.id
                     )
-                    try await run.settled("the sheet to close") {
-                        run.window.attachedSheet == nil
+                    try await Self.closeSheetByRead(in: run) {
+                        #expect(run.app.line.handOnNext())
                     }
                     #expect(
                         run.app.line.handOnHeld(call: "retryOutbox"),
@@ -95,7 +97,7 @@ struct StorageManagerRestoreTests {
             inspector(waitingFor: "Track.flac"),
             of: StorageManagerFixture.local.id
         )
-        let words = "Restore source file…"
+        let words = restoreWords
         try await run.settled("the inspector to offer \(words)") {
             try run.element(named: words, as: .button) != nil
         }
@@ -103,6 +105,34 @@ struct StorageManagerRestoreTests {
         try await run.settled("the restore sheet to open") {
             run.window.attachedSheet != nil
         }
+    }
+
+    /// Runs `handOn`, which hands on the read that closes the window's sheet,
+    /// waits for the sheet to close and expects AppKit to have ended it
+    /// outside a layout pass. The app takes the read on a later turn of the
+    /// run loop, and SwiftUI may close the sheet before the test can look, so
+    /// this reads the call stack as the sheet ends.
+    private static func closeSheetByRead(
+        in run: HarnessWindow,
+        _ handOn: () -> Void
+    ) async throws {
+        let ends = CallLog<[String]>()
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.didEndSheetNotification,
+            object: run.window,
+            queue: nil
+        ) { _ in ends.record(Thread.callStackSymbols) }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        handOn()
+        try await run.settled("the sheet to close") {
+            run.window.attachedSheet == nil
+        }
+        let stack = try #require(ends.all.first, "AppKit ended no sheet")
+        let layout = stack.filter {
+            $0.contains(" AppKit ")
+                && $0.localizedCaseInsensitiveContains("layout")
+        }
+        #expect(layout.isEmpty, "a layout pass closed the sheet: \(layout)")
     }
 
     /// The inspector of the release whose upload waits for `missing`, or of

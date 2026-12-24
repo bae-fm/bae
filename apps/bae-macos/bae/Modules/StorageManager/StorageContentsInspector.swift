@@ -16,9 +16,19 @@ struct StorageContentsInspector: View {
     private var storageReads
 
     let releaseId: String
+    /// The inspector's Restore source file… sheet, which the transfer
+    /// controls open and which closes once a read says the upload no longer
+    /// waits for its file.
+    @Binding
+    private var restoring: RestoreFileSheetState?
 
-    init(releaseId: String, initialSelectedFileId: String? = nil) {
+    init(
+        releaseId: String,
+        initialSelectedFileId: String?,
+        restoring: Binding<RestoreFileSheetState?>
+    ) {
         self.releaseId = releaseId
+        _restoring = restoring
         _selectedFileId = State(initialValue: initialSelectedFileId)
     }
 
@@ -59,7 +69,10 @@ struct StorageContentsInspector: View {
             }
             else if let inspector {
                 VStack(spacing: 0) {
-                    StorageTransferControls(items: inspector.transfers)
+                    StorageTransferControls(
+                        items: inspector.transfers,
+                        restoring: $restoring
+                    )
                     fileList(inspector)
                     if let selectedFile {
                         MacDivider()
@@ -128,6 +141,11 @@ struct StorageContentsInspector: View {
                 onValue: { _, value in
                     inspector = value
                     error = nil
+                    if let sheet = restoring,
+                        value?.uploadWaits(for: sheet.missing) != true
+                    {
+                        restoring = nil
+                    }
                 },
                 onError: { _, error in self.error = DisplayError(error) }
             )
@@ -157,5 +175,15 @@ struct StorageContentsInspector: View {
             )
         self.fileReader = fileReader
         fileReader.show(fileId)
+    }
+}
+
+extension BridgeStorageInspector {
+    /// Whether an upload of the release waits for the file `missing`.
+    fileprivate func uploadWaits(for missing: String) -> Bool {
+        transfers.contains { transfer in
+            guard case .upload(_, let upload) = transfer else { return false }
+            return upload.step == .waitingForFile(fileName: missing)
+        }
     }
 }

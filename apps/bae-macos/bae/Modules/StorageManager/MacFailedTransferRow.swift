@@ -7,8 +7,8 @@ import SwiftUI
 /// notice under them. A pin and a release moving to This Mac read alike but
 /// for their words; the notice of a failed download says why and offers
 /// Retry, which queues every failed download again. An upload held by a
-/// missing original names the file and offers Restore source file…, whose
-/// sheet says to put the file back and retries the upload. A move to the
+/// missing original names the file and offers Restore source file…, which
+/// opens a sheet that says to put the file back. A move to the
 /// cloud that failed because a file's original changed names the file and
 /// offers Details and Cancel upload, which ends the move.
 struct MacFailedTransferRow: View {
@@ -22,12 +22,15 @@ struct MacFailedTransferRow: View {
         case download(BridgeDownloadOp, onRetry: () -> Void)
         /// An upload that waits for the file `missing`, whose original is
         /// gone, with the release's album title and its files' count and
-        /// size.
+        /// size; `onRestore` opens the sheet about that file, which the row
+        /// does not present, since the row goes once the upload stops
+        /// waiting.
         case uploadWaiting(
             title: String,
             fileCount: UInt64,
             totalSize: UInt64,
-            missing: String
+            missing: String,
+            onRestore: () -> Void
         )
         /// A move to the cloud that failed because the original of the file
         /// `changed` is no longer what was imported, with the release's
@@ -45,9 +48,6 @@ struct MacFailedTransferRow: View {
 
     let entry: Entry
     let onCancel: () -> Void
-
-    @State
-    private var restoring = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,16 +78,6 @@ struct MacFailedTransferRow: View {
         } below: {
             notice
         }
-        .sheet(isPresented: $restoring) {
-            if case .uploadWaiting(_, _, _, let missing) = entry {
-                RestoreFileSheet(
-                    heading: Self.absence(of: missing),
-                    detail: nil,
-                    isPresented: { restoring },
-                    onDismiss: { restoring = false }
-                )
-            }
-        }
     }
 
     private var icon: String {
@@ -100,7 +90,7 @@ struct MacFailedTransferRow: View {
     private var title: String {
         switch entry {
         case .download(let op, _): op.titleText
-        case .uploadWaiting(let title, _, _, _): title
+        case .uploadWaiting(let title, _, _, _, _): title
         case .moveFailed(let title, _, _, _, _): title
         }
     }
@@ -109,7 +99,7 @@ struct MacFailedTransferRow: View {
         switch entry {
         case .download(let op, _):
             op.detailText
-        case .uploadWaiting(_, let fileCount, let totalSize, _),
+        case .uploadWaiting(_, let fileCount, let totalSize, _, _),
             .moveFailed(_, let fileCount, let totalSize, _, _):
             BridgeQueuedRelease.filesText(
                 fileCount: fileCount,
@@ -135,16 +125,17 @@ struct MacFailedTransferRow: View {
                     action: ErrorAction(perform: onRetry)
                 )
             }
-        case .uploadWaiting(_, _, _, let missing):
+        case .uploadWaiting(_, _, _, let missing, let onRestore):
             MacNotice(
                 title: String(localized: "Waiting for a file"),
                 advice: Self.absence(of: missing),
                 error: nil,
                 tone: .warning,
                 look: .quiet,
-                action: ErrorAction("Restore source file…") {
-                    restoring = true
-                },
+                action: ErrorAction(
+                    "Restore source file…",
+                    perform: onRestore
+                ),
                 buttons: .below
             )
         case .moveFailed(_, _, _, let changed, let reason):
@@ -162,7 +153,7 @@ struct MacFailedTransferRow: View {
     }
 
     /// What the waiting upload's notice says of the file `missing`.
-    private static func absence(of missing: String) -> String {
+    static func absence(of missing: String) -> String {
         String(localized: "\(missing) is no longer where you imported it from.")
     }
 }

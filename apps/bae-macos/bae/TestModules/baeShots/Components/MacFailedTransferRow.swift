@@ -26,7 +26,8 @@ extension ShotScene {
                 title: "Glass Harbor",
                 fileCount: 9,
                 totalSize: 356_000_000,
-                missing: "01 Harbor Lights.flac"
+                missing: "01 Harbor Lights.flac",
+                onRestore: {}
             ),
             height: 150
         ),
