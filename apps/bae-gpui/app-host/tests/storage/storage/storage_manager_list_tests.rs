@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun, BridgeReleaseUpload,
     BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
     BridgeStorageSortField, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress,
+    BridgeUploadActivity, BridgeUploadBar, BridgeUploadProgress, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::WorkBudget;
@@ -136,7 +136,7 @@ async fn footer_queue_row_reads_no_list(_cx: &mut TestAppContext) {
 async fn pushed_progress_draws_once_and_reads_no_list(_cx: &mut TestAppContext) {
     let mut stage = open(|_| {
         let mut all = releases(&[1, 2]);
-        all[0].status = BridgeStorageRowStatus::Uploading;
+        all[0].status = BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::Sending };
         all[0].release.upload = Some(BridgeReleaseUpload {
             progress: BridgeUploadProgress {
                 queued: 0,
@@ -144,7 +144,7 @@ async fn pushed_progress_draws_once_and_reads_no_list(_cx: &mut TestAppContext) 
                 activity: BridgeUploadActivity::Uploading,
             },
             summary: Vec::new(),
-            missing: None,
+            step: BridgeUploadStep::Sending,
         });
         all
     })
