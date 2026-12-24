@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_import_confirmation::ViewInLibrary;
 use bae_gpui_services::{
-    desktop_subscriptions::{Candidate, ImportSelectionObservation},
+    desktop_subscriptions::{Candidate, HeadWatch, ImportSelectionObservation},
     importer::Importer,
 };
 use gpui::{
@@ -84,7 +84,7 @@ struct Imported<E: ReleaseEditing, I: Importer, S, H: ImageCore> {
     editor: Editor<E, I, S, H>,
     /// The folder's name and place, which the line draws.
     line: (String, BridgeCandidatePanePlacement),
-    _subscriptions: [Subscription; 2],
+    _images_changed: Subscription,
 }
 
 /// A completed import: the saved release's editor, with the source folder's pictures. It shows the
@@ -99,6 +99,7 @@ pub struct GpuiImportFolderImported<
 > {
     parts: ImportFolderImportedParts<E, I, P, S, H>,
     shown: Option<Imported<E, I, S, H>>,
+    head: HeadWatch,
     view_focus: FocusHandle,
     retry_focus: FocusHandle,
     details_focus: FocusHandle,
@@ -141,6 +142,7 @@ where
         let mut pane = Self {
             parts,
             shown: None,
+            head: HeadWatch::default(),
             view_focus: cx.focus_handle(),
             retry_focus: cx.focus_handle(),
             details_focus: cx.focus_handle(),
@@ -153,6 +155,9 @@ where
     /// Takes the candidate the pane reads now, while it is an imported one.
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let reads = self.parts.observation.read(cx).shown(cx).cloned();
+        self.head.follow(reads.as_ref().map(|reads| &reads.head), |head| {
+            cx.observe_in(head, window, |pane, _, window, cx| pane.follow(window, cx))
+        });
         let next = reads.and_then(|reads| {
             let head = reads.head.read(cx).as_ref();
             let release = release(head)?;
@@ -167,28 +172,29 @@ where
         };
         let shown = self.shown.as_ref().map(|shown| shown.reads.head.entity_id());
         if shown == Some(reads.head.entity_id()) {
-            self.head_changed(window, cx);
+            self.changed(release, line, window, cx);
             return;
         }
-        let subscriptions = [
-            cx.observe_in(&reads.head, window, |pane, _, window, cx| pane.head_changed(window, cx)),
-            cx.observe(&reads.images, |pane, _, cx| pane.show_pictures(cx)),
-        ];
+        let images_changed = cx.observe(&reads.images, |pane, _, cx| pane.show_pictures(cx));
         let editor = Editor::Reading { _read: self.read(release.release_id.clone(), window, cx) };
-        self.shown = Some(Imported { reads, release, editor, line, _subscriptions: subscriptions });
+        self.shown =
+            Some(Imported { reads, release, editor, line, _images_changed: images_changed });
         cx.notify();
     }
 
     /// Reads the release again where the head names another, and draws the line again where its
     /// words changed.
-    fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(shown) = &self.shown else { return };
-        let head = shown.reads.head.read(cx).clone();
-        let Some(next) = release(head.as_ref()) else { return };
-        let line = line_parts(&head.expect("a release is a head's"));
+    fn changed(
+        &mut self,
+        next: BridgeImportedRelease,
+        line: (String, BridgeCandidatePanePlacement),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = self.shown.as_ref().expect("the release is the shown folder's");
         let another = next != shown.release;
         let editor = another.then(|| self.read(next.release_id.clone(), window, cx));
-        let shown = self.shown.as_mut().expect("the head is the shown folder's");
+        let shown = self.shown.as_mut().expect("the release is the shown folder's");
         let changed = another || line != shown.line;
         (shown.release, shown.line) = (next, line);
         if let Some(reading) = editor {

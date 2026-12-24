@@ -22,7 +22,7 @@ use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
     SubscriptionEnd, UnansweredCount,
 };
-use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription};
+use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Subscription};
 
 use crate::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
@@ -46,6 +46,29 @@ pub struct CandidateHeadArrived {
 }
 
 impl EventEmitter<CandidateHeadArrived> for ImportSelectionObservation {}
+
+/// A view's subscription to the head of the candidate it reads. A head that changes notifies its
+/// own entity, not the observation that shows it.
+#[derive(Default)]
+pub struct HeadWatch(Option<(EntityId, Subscription)>);
+
+impl HeadWatch {
+    /// Watches `head` through `subscribe`, unless it is watched already.
+    pub fn follow<T: 'static>(
+        &mut self,
+        head: Option<&Entity<T>>,
+        subscribe: impl FnOnce(&Entity<T>) -> Subscription,
+    ) {
+        match head {
+            None => self.0 = None,
+            Some(head) => {
+                if self.0.as_ref().is_none_or(|(watched, _)| *watched != head.entity_id()) {
+                    self.0 = Some((head.entity_id(), subscribe(head)));
+                }
+            }
+        }
+    }
+}
 
 macro_rules! candidate_pane {
     (

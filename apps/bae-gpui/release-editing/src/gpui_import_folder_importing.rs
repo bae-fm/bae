@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_store::LatestStream;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiProgressContainer};
 use bae_gpui_services::{
-    desktop_subscriptions::{Candidate, ImportSelectionObservation},
+    desktop_subscriptions::{Candidate, HeadWatch, ImportSelectionObservation},
     importer::Importer,
 };
 use gpui::{
@@ -91,7 +91,7 @@ struct Importing {
     step: BridgeImportStep,
     /// The bar of the step, once the import has left the queue.
     progress: Option<Entity<GpuiProgressContainer>>,
-    _subscriptions: [Subscription; 2],
+    _summary_changed: Subscription,
 }
 
 /// A folder being imported, or waiting in the queue to import, read-only. It shows the
@@ -99,6 +99,7 @@ struct Importing {
 pub struct GpuiImportFolderImporting<I: Importer, P: PreviewAudio, H: ImageCore> {
     parts: ImportFolderImportingParts<I, P, H>,
     shown: Option<Importing>,
+    head: HeadWatch,
     _subscriptions: [Subscription; 3],
 }
 
@@ -109,7 +110,8 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
         ];
-        let mut pane = Self { parts, shown: None, _subscriptions: subscriptions };
+        let head = HeadWatch::default();
+        let mut pane = Self { parts, shown: None, head, _subscriptions: subscriptions };
         pane.follow(cx);
         pane
     }
@@ -117,6 +119,9 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
     /// Takes the candidate the pane reads now, while its import runs or waits.
     fn follow(&mut self, cx: &mut Context<Self>) {
         let reads = self.parts.observation.read(cx).shown(cx).cloned();
+        self.head.follow(reads.as_ref().map(|reads| &reads.head), |head| {
+            cx.observe(head, |pane, _, cx| pane.follow(cx))
+        });
         let next = reads.and_then(|reads| {
             let head = reads.head.read(cx).as_ref();
             let step = step(head)?;
@@ -131,16 +136,13 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
         };
         let shown = self.shown.as_ref().map(|shown| shown.reads.head.entity_id());
         if shown == Some(reads.head.entity_id()) {
-            self.head_changed(cx);
+            self.moved(step, drawn, cx);
             return;
         }
-        let subscriptions = [
-            cx.observe(&reads.head, |pane, _, cx| pane.head_changed(cx)),
-            cx.observe(&reads.summary, |_, _, cx| cx.notify()),
-        ];
+        let summary_changed = cx.observe(&reads.summary, |_, _, cx| cx.notify());
         let progress = (!drawn.queued).then(|| self.bar(&reads.key, &step, cx));
         self.shown =
-            Some(Importing { reads, drawn, step, progress, _subscriptions: subscriptions });
+            Some(Importing { reads, drawn, step, progress, _summary_changed: summary_changed });
         cx.notify();
     }
 
@@ -155,14 +157,10 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
         import_progress(strings, theme, &percents, step, cx)
     }
 
-    /// Moves the bar to the head's step, and draws the pane again only where its own parts
-    /// changed. A head with no running import leaves the pane as it was until its window shows
-    /// another.
-    fn head_changed(&mut self, cx: &mut Context<Self>) {
-        let Some(shown) = &self.shown else { return };
-        let head = shown.reads.head.read(cx).as_ref();
-        let Some(next) = step(head) else { return };
-        let next_drawn = drawn(head.expect("a step is a head's"), &next);
+    /// Moves the bar of the shown import to `next`, and draws the pane again only where its own
+    /// parts changed.
+    fn moved(&mut self, next: BridgeImportStep, next_drawn: Drawn, cx: &mut Context<Self>) {
+        let shown = self.shown.as_ref().expect("the step is the shown import's");
         let key = shown.reads.key.clone();
         let requeued = next_drawn.queued != shown.drawn.queued;
         let moved = next != shown.step;
@@ -174,7 +172,7 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
             }
             shown.progress.clone()
         };
-        let shown = self.shown.as_mut().expect("the head is the shown import's");
+        let shown = self.shown.as_mut().expect("the step is the shown import's");
         let changed = next_drawn != shown.drawn;
         (shown.drawn, shown.step, shown.progress) = (next_drawn, next, progress);
         if changed {

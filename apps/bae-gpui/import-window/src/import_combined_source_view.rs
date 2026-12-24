@@ -13,9 +13,12 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiButton, GpuiMenuItem,
     MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
 };
-use bae_gpui_services::{desktop_subscriptions::ImportSelectionObservation, importer::Importer};
+use bae_gpui_services::{
+    desktop_subscriptions::{HeadWatch, ImportSelectionObservation},
+    importer::Importer,
+};
 use gpui::{
-    div, App, Context, Empty, Entity, EntityId, FocusHandle, IntoElement, ParentElement, Render,
+    div, App, Context, Empty, Entity, FocusHandle, IntoElement, ParentElement, Render,
     SharedString, Styled, Subscription, Window,
 };
 
@@ -46,8 +49,7 @@ pub struct ImportCombinedSourceView<I: Importer> {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     shown: Option<Combined>,
-    /// The read of the shown candidate's head, which its changes are heard on.
-    head: Option<(EntityId, Subscription)>,
+    head: HeadWatch,
     folders_focus: FocusHandle,
     folders_anchor: AnchorBounds,
     separate_focus: FocusHandle,
@@ -76,7 +78,7 @@ impl<I: Importer> ImportCombinedSourceView<I> {
             strings,
             theme,
             shown: None,
-            head: None,
+            head: HeadWatch::default(),
             folders_focus: cx.focus_handle(),
             folders_anchor: AnchorBounds::default(),
             separate_focus: cx.focus_handle(),
@@ -88,20 +90,9 @@ impl<I: Importer> ImportCombinedSourceView<I> {
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        let reads = self.observation.read(cx).shown(cx).cloned();
-        let Some(reads) = reads else {
-            self.head = None;
-            self.show(None, cx);
-            return;
-        };
-        let head = reads.head.entity_id();
-        if self.head.as_ref().is_none_or(|(shown, _)| *shown != head) {
-            let changed = cx.observe(&reads.head, |view, head, cx| {
-                view.show(combined(head.read(cx).as_ref()), cx)
-            });
-            self.head = Some((head, changed));
-        }
-        self.show(combined(reads.head.read(cx).as_ref()), cx);
+        let head = self.observation.read(cx).shown(cx).map(|reads| reads.head.clone());
+        self.head.follow(head.as_ref(), |head| cx.observe(head, |view, _, cx| view.follow(cx)));
+        self.show(head.and_then(|head| combined(head.read(cx).as_ref())), cx);
     }
 
     fn show(&mut self, next: Option<Combined>, cx: &mut Context<Self>) {

@@ -7,12 +7,14 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiContentUnavailable;
 use bae_gpui_services::{
-    desktop_subscriptions::{ImportSelectionObservation, InvalidCandidateSelectionObservation},
+    desktop_subscriptions::{
+        HeadWatch, ImportSelectionObservation, InvalidCandidateSelectionObservation,
+    },
     import_selection::ImportSelection,
 };
 use gpui::{
-    div, AnyView, App, Context, Empty, Entity, EntityId, IntoElement, ParentElement, Render,
-    Styled, Subscription, Window,
+    div, AnyView, App, Context, Empty, Entity, IntoElement, ParentElement, Render, Styled,
+    Subscription, Window,
 };
 
 /// The views the pane shows. Each follows the selection's reads itself.
@@ -50,7 +52,7 @@ pub(crate) struct GpuiImportPane {
     theme: Entity<GpuiWindowTheme>,
     shows: Shows,
     /// The head of the folder the pane reads, whose import status picks the view.
-    head: Option<(EntityId, Subscription)>,
+    head: HeadWatch,
     _subscriptions: [Subscription; 5],
 }
 
@@ -79,7 +81,7 @@ impl GpuiImportPane {
             strings,
             theme,
             shows: Shows::Waiting,
-            head: None,
+            head: HeadWatch::default(),
             _subscriptions: subscriptions,
         };
         pane.follow(cx);
@@ -87,23 +89,12 @@ impl GpuiImportPane {
     }
 
     fn follow(&mut self, cx: &mut Context<Self>) {
-        self.follow_head(cx);
+        let head = self.observation.read(cx).shown(cx).map(|reads| reads.head.clone());
+        self.head.follow(head.as_ref(), |head| cx.observe(head, |pane, _, cx| pane.follow(cx)));
         let shows = self.choose(cx);
         if self.shows != shows {
             self.shows = shows;
             cx.notify();
-        }
-    }
-
-    fn follow_head(&mut self, cx: &mut Context<Self>) {
-        let head = self.observation.read(cx).shown(cx).map(|reads| reads.head.clone());
-        let Some(head) = head else {
-            self.head = None;
-            return;
-        };
-        if self.head.as_ref().is_none_or(|(shown, _)| *shown != head.entity_id()) {
-            let changed = cx.observe(&head, |pane, _, cx| pane.follow(cx));
-            self.head = Some((head.entity_id(), changed));
         }
     }
 

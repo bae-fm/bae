@@ -12,7 +12,7 @@ use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::CandidatePicks,
     commit_fields::{CommitFields, FieldNotStored},
-    desktop_subscriptions::{move_pane_of, ImportSelectionObservation},
+    desktop_subscriptions::{move_pane_of, HeadWatch, ImportSelectionObservation},
     importer::Importer,
 };
 use gpui::{
@@ -122,8 +122,7 @@ pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
     parts: FindOnlineBrowserParts<I, H>,
     reader: CandidateRuntimeReader<BrowserCandidate>,
     drawn: Option<DrawnPane<H>>,
-    /// Follows the head entity of the selected folder, which the selection replaces.
-    head: Option<(EntityId, Subscription)>,
+    head: HeadWatch,
     _subscriptions: [Subscription; 3],
 }
 
@@ -149,8 +148,13 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
                 browser.follow_pick(window, cx)
             }),
         ];
-        let mut browser =
-            Self { parts, reader, drawn: None, head: None, _subscriptions: subscriptions };
+        let mut browser = Self {
+            parts,
+            reader,
+            drawn: None,
+            head: HeadWatch::default(),
+            _subscriptions: subscriptions,
+        };
         browser.follow_selection(window, cx);
         browser
     }
@@ -163,19 +167,9 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
                 BrowserCandidate { head: candidate.head.clone(), state: state.clone() },
             )
         });
-        match &shown {
-            Some((_, candidate)) => {
-                let head = candidate.head.entity_id();
-                if self.head.as_ref().is_none_or(|(followed, _)| *followed != head) {
-                    let subscription =
-                        cx.observe_in(&candidate.head, window, |browser, _, window, cx| {
-                            browser.refresh(window, cx)
-                        });
-                    self.head = Some((head, subscription));
-                }
-            }
-            None => self.head = None,
-        }
+        self.head.follow(shown.as_ref().map(|(_, candidate)| &candidate.head), |head| {
+            cx.observe_in(head, window, |browser, _, window, cx| browser.refresh(window, cx))
+        });
         self.reader.show(shown, cx);
         self.refresh(window, cx);
     }
