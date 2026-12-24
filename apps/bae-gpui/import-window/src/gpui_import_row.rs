@@ -11,9 +11,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace,
-    },
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity},
     BridgeIdentifyingStep, BridgeImportStep, BridgeTriageRow, BridgeTriageRowStatus,
     BridgeTriageStateLine, BridgeUploadActivity,
 };
@@ -26,9 +24,7 @@ use bae_gpui_bae_kit_views::{
     AnchorBounds, ContextMenu, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines, StatusChip,
 };
 use bae_gpui_components::GpuiProgressContainer;
-use bae_gpui_release_editing::{
-    GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
-};
+use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, AnyView, App, Context, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
@@ -38,7 +34,7 @@ use gpui::{
 use crate::{
     candidate_action_menu_items::candidate_action_menu_items,
     import_candidate_table_layout::{line_height, ImportCandidateTableLayout},
-    import_list_row_layout::{ImportFolderNameLine, ImportListRowLayout, ImportRowStateText},
+    import_list_row_layout::{import_row_state_line, ImportListRowLayout, ImportListRowText},
     import_row_reading::{imported_release, read_from_record, reading_album},
     ImportListEntryActions, ImportListRowEnvironment,
 };
@@ -230,46 +226,25 @@ impl<H: ImageCore> GpuiImportRow<H> {
             .into_any_element()
     }
 
-    fn meta(
-        &self,
-        theme: GpuiTheme,
-        strings: &Strings,
-        direction: TextDirection,
-        cx: &App,
-    ) -> AnyElement {
-        let heading = match reading_album(&self.row.reading) {
-            Some(album) => GpuiImportReleaseSummary {
-                id: "summary".into(),
-                summary: ImportReleaseSummary::from_album(album, strings),
-                style: ImportReleaseSummaryStyle::Sidebar,
-                title_accessory: Some(self.record_arrow(theme, strings, cx)),
-                theme,
-            }
-            .element(strings, cx),
-            None => {
-                ImportFolderNameLine { folder_name: self.row.folder_name.clone().into(), theme }
-                    .element(direction, cx)
-                    .into_any_element()
-            }
-        };
+    fn meta(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+        let release = reading_album(&self.row.reading).map(|album| {
+            let summary = ImportReleaseSummary::from_album(album, strings);
+            (summary, Some(self.record_arrow(theme, strings, cx)))
+        });
         let bar = self.line.as_ref().map(|line| {
             let size =
                 StyleRefinement::default().w_full().h(line_height(GpuiThemeTextStyle::DETAIL));
             AnyView::from(line.view.clone()).cached(size).into_any_element()
         });
-        let state = self
-            .state_text(strings)
-            .map(|text| ImportRowStateText { text, theme }.element(cx).into_any_element());
-        div()
-            .w_full()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::LINE)
-            .child(heading)
-            .children(bar)
-            .children(state)
-            .into_any_element()
+        let state = self.state_text(strings).map(|text| import_row_state_line(text, theme, cx));
+        ImportListRowText {
+            id: "summary".into(),
+            release,
+            folder_name: self.row.folder_name.clone().into(),
+            lines: bar.into_iter().chain(state).collect(),
+            theme,
+        }
+        .element(strings, cx)
     }
 
     /// The badge of a row that waits on the person, or what runs for the candidate.
@@ -363,7 +338,7 @@ impl<H: ImageCore> Render for GpuiImportRow<H> {
         let direction = TextDirection::translated(strings);
         let content = ImportListRowLayout {
             cover,
-            meta: self.meta(theme, strings, direction, cx),
+            meta: self.meta(theme, strings, cx),
             trailing: self.trailing(theme, strings, cx),
             grouped: self.grouped,
         }

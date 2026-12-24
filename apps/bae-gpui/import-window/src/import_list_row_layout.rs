@@ -1,12 +1,19 @@
 //! The frame of a Found or Skipped row and the lines its text column can hold.
 
 use bae_gpui_bae_kit::{
+    strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_components::{cut_words, LineCut};
-use gpui::{div, px, AnyElement, App, Div, ParentElement, Pixels, SharedString, Styled};
+use bae_gpui_release_editing::{
+    one_line, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, IntoElement, ParentElement,
+    Pixels, SharedString, Styled,
+};
 
 /// Where a member row's rail runs, from the list's edge: under the header's chevron.
 const RAIL_INSET: Pixels = px(16.);
@@ -80,22 +87,52 @@ impl ImportFolderNameLine {
     }
 }
 
-/// The text below the title and artist in an import list row.
-pub(crate) struct ImportRowStateText {
-    pub(crate) text: SharedString,
+/// The text column of an import list row: the release's title and artist, or its folder's name
+/// while bae has read no release for it, then the lines about it.
+pub(crate) struct ImportListRowText {
+    /// The id of the release's summary.
+    pub(crate) id: ElementId,
+    /// The release, and what follows its title.
+    pub(crate) release: Option<(ImportReleaseSummary, Option<AnyElement>)>,
+    pub(crate) folder_name: SharedString,
+    pub(crate) lines: Vec<AnyElement>,
     pub(crate) theme: GpuiTheme,
 }
 
-impl ImportRowStateText {
-    pub(crate) fn element(self, cx: &App) -> Div {
-        GpuiThemeTextStyle::DETAIL
-            .styled_div(true)
+impl ImportListRowText {
+    pub(crate) fn element(self, strings: &Strings, cx: &App) -> AnyElement {
+        let Self { id, release, folder_name, lines, theme } = self;
+        let direction = TextDirection::translated(strings);
+        let heading = match release {
+            Some((summary, title_accessory)) => GpuiImportReleaseSummary {
+                id,
+                summary,
+                style: ImportReleaseSummaryStyle::Sidebar,
+                title_accessory,
+                theme,
+            }
+            .element(strings, cx),
+            None => ImportFolderNameLine { folder_name, theme }
+                .element(direction, cx)
+                .into_any_element(),
+        };
+        div()
             .w_full()
             .min_w_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_overflow(LineCut::Prose.overflow())
-            .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(self.text, cx))
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::LINE)
+            .when(direction.is_rtl(), |column| column.text_right())
+            .child(heading)
+            .children(lines)
+            .into_any_element()
     }
+}
+
+/// A line of words about a row, under its title and artist.
+pub(crate) fn import_row_state_line(text: SharedString, theme: GpuiTheme, cx: &App) -> AnyElement {
+    one_line(GpuiThemeTextStyle::DETAIL, text, cx)
+        .w_full()
+        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+        .into_any_element()
 }

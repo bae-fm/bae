@@ -163,7 +163,8 @@ impl GpuiImportReleaseSummary {
     }
 }
 
-fn one_line(style: GpuiThemeTextStyle, line: String, cx: &App) -> Div {
+/// One line of prose in `style`, cut with an ellipsis where it runs out of room.
+pub fn one_line(style: GpuiThemeTextStyle, line: impl Into<SharedString>, cx: &App) -> Div {
     style
         .styled_div(true)
         .min_w_0()

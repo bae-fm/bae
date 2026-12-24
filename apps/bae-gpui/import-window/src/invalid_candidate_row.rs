@@ -5,28 +5,22 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
-    strings::Strings,
-    text,
-    text_direction::TextDirection,
-    theme::{ThemeOpacity, ThemeSpace},
-    BridgeInvalidCandidate,
+    bridge_words::BridgeText, strings::Strings, text, text_direction::TextDirection,
+    theme::ThemeOpacity, BridgeInvalidCandidate,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::help_tip, focus::kept_focus, spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem,
     MenuEntry, MenuLines,
 };
-use bae_gpui_release_editing::{
-    GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
-};
+use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, ElementId, InteractiveElement, IntoElement,
+    prelude::FluentBuilder, AnyElement, App, ElementId, InteractiveElement, IntoElement,
     ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
-    import_list_row_layout::{ImportFolderNameLine, ImportListRowLayout, ImportRowStateText},
+    import_list_row_layout::{import_row_state_line, ImportListRowLayout, ImportListRowText},
     ImportCandidateTableLayout, ImportListEntryActions, ImportListRowEnvironment,
 };
 
@@ -68,31 +62,14 @@ impl InvalidCandidateRow {
                 release.as_ref().and_then(|release| release.artist.clone()).map(Into::into);
             spoken_row_name([Some(&title), artist.as_ref(), Some(&reason)], strings)
         };
-        let heading = match release {
-            Some(summary) => GpuiImportReleaseSummary {
-                id: (id.clone(), "summary").into(),
-                summary,
-                style: ImportReleaseSummaryStyle::Sidebar,
-                title_accessory: None,
-                theme,
-            }
-            .element(strings, cx),
-            None => ImportFolderNameLine {
-                folder_name: invalid.source_folder_name.clone().into(),
-                theme,
-            }
-            .element(direction, cx)
-            .into_any_element(),
-        };
-        let meta = div()
-            .w_full()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::LINE)
-            .child(heading)
-            .child(ImportRowStateText { text: reason.clone(), theme }.element(cx))
-            .into_any_element();
+        let meta = ImportListRowText {
+            id: (id.clone(), "summary").into(),
+            release: release.map(|summary| (summary, None)),
+            folder_name: invalid.source_folder_name.clone().into(),
+            lines: vec![import_row_state_line(reason.clone(), theme, cx)],
+            theme,
+        }
+        .element(strings, cx);
         let row = ImportListRowLayout { cover, meta, trailing: None, grouped: false }
             .element(theme, direction)
             .h(ImportCandidateTableLayout::height_for_invalid(&invalid))

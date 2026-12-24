@@ -98,8 +98,8 @@ pub use import_mapping_flow::{
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{
-    DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
-    PressingLines, SourceAudioLine,
+    one_line, DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary,
+    ImportReleaseSummaryStyle, PressingLines, SourceAudioLine,
 };
 pub use import_search_form_view::ImportSearchFormView;
 pub use import_sheet_caption::GpuiImportSheetCaption;
