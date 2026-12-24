@@ -325,11 +325,15 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
         }
     }
 
-    /// Makes one change of the form, at once.
+    /// Makes one change of the form, at once. A stored change clears the last failure, except
+    /// while a command runs: the command cleared the older one as it started, so a failure held
+    /// then, such as why core refused a field's text, is the command's own.
     pub(crate) fn change(&mut self, change: ReleaseFormChange, cx: &mut Context<Self>) -> Stored {
         match self.form.changing(change) {
             Ok(form) => {
-                self.failure = None;
+                if self.operation.is_none() {
+                    self.failure = None;
+                }
                 self.hold(form, cx);
                 Ok(())
             }

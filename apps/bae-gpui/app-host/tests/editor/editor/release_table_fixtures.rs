@@ -85,7 +85,7 @@ impl Render for TableStage {
 }
 
 /// What a change to a track makes of the form, as core makes its row.
-fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
+pub(super) fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     let ReleaseFormChange::Track(track) = change else {
         panic!("the table sends its tracks' changes, not {change:?}");
     };

@@ -22,7 +22,7 @@ use super::{
     album_fixtures::untitled,
     release_editor_interaction_tests_pressing::field_values,
     release_editor_stage::{open, EditorWindow},
-    release_table_fixtures::{one_side, open_table, track_row},
+    release_table_fixtures::{change_track, one_side, open_table, track_row},
     saved_release_stage::{
         changed, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
@@ -257,6 +257,52 @@ async fn a_refused_field_text_stops_the_save(_cx: &mut TestAppContext) {
     // The notice names the refusal's category, and *Details* holds its words.
     assert!(editor.paints("Something went wrong with your settings."));
     assert!(editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(
+        saved(one_side(vec![track_row(1), track_row(2)])),
+        |before, edit| match edit {
+            FakeReleaseEdit::Change(ReleaseFormChange::Track(track)) if track.id == "track-1" => {
+                Err(BridgeError::config("The title is refused".to_owned()))
+            }
+            FakeReleaseEdit::Change(change @ ReleaseFormChange::Track(_)) => {
+                let mut after = changed(before, edit)?;
+                change_track(&mut after, change);
+                Ok(after)
+            }
+            _ => changed(before, edit),
+        },
+        |_| {},
+    )
+    .await;
+    // A year that is taken changes the form, which turns Save on.
+    editor.press("Focus the year", "album-year");
+    editor.window.input.type_text("1999");
+    editor.window.input.activate_accessibility();
+    // Each click also leaves a field, whose write core answers.
+    editor.press_answering("Focus the first title", "track-title-track-1", 2);
+    editor.window.input.shortcut("cmd-a");
+    editor.window.input.shortcut("ctrl-a");
+    editor.window.input.type_text("Refused title");
+    editor.press_answering("Focus the second title", "track-title-track-2", 2);
+    editor.window.input.shortcut("cmd-a");
+    editor.window.input.shortcut("ctrl-a");
+
+    // A screen reader presses Save before the typing pause ends. The focus stays in the second
+    // title, so Save sends the refused title again and then the other.
+    let budget = WorkBudget::discrete("Type a title and Save")
+        .allow_draws(20, "GPUI draws each typed character, the press and each answer");
+    editor.window.counted(budget, |input| {
+        input.type_text("Stored title");
+        input.screen_reader_click("Button", "Save");
+    });
+    assert!(editor.calls("save_release_edit").is_empty());
+    assert!(editor.paints("Something went wrong with your settings."));
+    assert!(editor.field_reads("Refused title"));
+    assert!(editor.field_reads("Stored title"));
     editor.finish();
 }
 
