@@ -104,7 +104,7 @@ impl GpuiOutputRow<'_> {
         let row = QueueRow {
             icon: "ios_share.svg",
             content,
-            queued: Some(strings.relative_time(queued_at, self.now).into()),
+            queued: Some(strings.abbreviated_relative_time(queued_at, self.now).into()),
             cancel,
             below,
         }

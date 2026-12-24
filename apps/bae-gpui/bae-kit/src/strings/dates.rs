@@ -22,10 +22,16 @@ pub(super) struct DateFormats {
     day: DateTimeFormatter<YMD>,
     long: DateTimeFormatter<YMD>,
     retry: DateTimeFormatter<YMDT>,
-    relative_seconds: RelativeTimeFormatter,
-    relative_minutes: RelativeTimeFormatter,
-    relative_hours: RelativeTimeFormatter,
-    relative_days: RelativeTimeFormatter,
+    relative: RelativeFormats,
+    abbreviated_relative: RelativeFormats,
+}
+
+/// Words a span of time in the one unit that fits it.
+struct RelativeFormats {
+    seconds: RelativeTimeFormatter,
+    minutes: RelativeTimeFormatter,
+    hours: RelativeTimeFormatter,
+    days: RelativeTimeFormatter,
 }
 
 impl DateFormats {
@@ -41,42 +47,62 @@ impl DateFormats {
                 .expect("ICU compiled data covers long dates"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
                 .expect("ICU compiled data covers retry times"),
-            relative_seconds: RelativeTimeFormatter::try_new_long_second(
-                locale.clone().into(),
-                Default::default(),
-            )
-            .expect("ICU compiled data covers relative seconds"),
-            relative_minutes: RelativeTimeFormatter::try_new_long_minute(
-                locale.clone().into(),
-                Default::default(),
-            )
-            .expect("ICU compiled data covers relative minutes"),
-            relative_hours: RelativeTimeFormatter::try_new_long_hour(
-                locale.clone().into(),
-                Default::default(),
-            )
-            .expect("ICU compiled data covers relative hours"),
-            relative_days: RelativeTimeFormatter::try_new_long_day(
-                locale.into(),
-                Default::default(),
-            )
-            .expect("ICU compiled data covers relative days"),
+            relative: RelativeFormats {
+                seconds: RelativeTimeFormatter::try_new_long_second(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers relative seconds"),
+                minutes: RelativeTimeFormatter::try_new_long_minute(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers relative minutes"),
+                hours: RelativeTimeFormatter::try_new_long_hour(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers relative hours"),
+                days: RelativeTimeFormatter::try_new_long_day(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers relative days"),
+            },
+            abbreviated_relative: RelativeFormats {
+                seconds: RelativeTimeFormatter::try_new_narrow_second(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers abbreviated seconds"),
+                minutes: RelativeTimeFormatter::try_new_narrow_minute(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers abbreviated minutes"),
+                hours: RelativeTimeFormatter::try_new_narrow_hour(
+                    locale.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers abbreviated hours"),
+                days: RelativeTimeFormatter::try_new_narrow_day(locale.into(), Default::default())
+                    .expect("ICU compiled data covers abbreviated days"),
+            },
         }
     }
 }
 
-impl Strings {
-    /// How long before `now` or after it `instant` is, in the locale's words.
-    pub fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
+impl RelativeFormats {
+    fn word(&self, instant: SystemTime, now: SystemTime) -> String {
         let (elapsed, seconds) = match now.duration_since(instant) {
             Ok(span) => (true, span.as_secs()),
             Err(error) => (false, error.duration().as_secs()),
         };
         let (divisor, formatter) = match seconds {
-            0..=59 => (1, &self.dates.relative_seconds),
-            60..=3599 => (60, &self.dates.relative_minutes),
-            3600..=86399 => (3600, &self.dates.relative_hours),
-            _ => (86400, &self.dates.relative_days),
+            0..=59 => (1, &self.seconds),
+            60..=3599 => (60, &self.minutes),
+            3600..=86399 => (3600, &self.hours),
+            _ => (86400, &self.days),
         };
         let amount = i128::from(seconds / divisor);
         let value = match (elapsed, amount) {
@@ -85,6 +111,18 @@ impl Strings {
             (false, amount) => Decimal::from(amount),
         };
         formatter.format(value).to_string()
+    }
+}
+
+impl Strings {
+    /// How long before `now` or after it `instant` is, in the locale's words.
+    pub fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
+        self.dates.relative.word(instant, now)
+    }
+
+    /// The same with the unit abbreviated, such as "1m ago".
+    pub fn abbreviated_relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
+        self.dates.abbreviated_relative.word(instant, now)
     }
 
     pub fn clock_time(&self, millis: i64, zone: &DesktopTimeZone) -> Option<String> {
