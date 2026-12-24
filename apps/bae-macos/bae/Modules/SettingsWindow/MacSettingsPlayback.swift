@@ -149,8 +149,8 @@ struct MacSettingsPlayback: View {
 /// The receivers bae has found, one row each, the one playing first, or a
 /// spinner until the first one answers. Browsing has no end while the pane is
 /// open, so an empty list is still looking.
-/// It reads the receivers and the connection itself, so a receiver found
-/// redraws this section and not the pane around it.
+/// It reads the receivers itself, so a receiver found redraws this section
+/// and not the pane around it.
 private struct CastReceiversSection: View {
     @CountsBody(CastReceiversSection.self)
     private var countsBody
@@ -173,7 +173,7 @@ private struct CastReceiversSection: View {
                 MacCastRows(
                     place: .page,
                     receivers: castStore.receivers,
-                    connecting: start.connecting,
+                    connecting: { start.connecting },
                     onCast: { receiver in start.cast(to: receiver) },
                     onDisconnect: cast.stopCasting
                 )

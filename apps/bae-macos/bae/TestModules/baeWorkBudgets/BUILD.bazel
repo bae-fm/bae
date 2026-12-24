@@ -129,7 +129,6 @@ bae_swift_test_library(
         "WorkBudgets+PlayAlbumNext.swift",
         "WorkBudgets+PlayFromTrack.swift",
         "WorkBudgets+PlayNextFromHistoryMenu.swift",
-        "WorkBudgets+PlayOnSettingsReceiver.swift",
         "WorkBudgets+PlayPickedNext.swift",
         "WorkBudgets+PlayPickedTracks.swift",
         "WorkBudgets+PlayQueuedEntry.swift",

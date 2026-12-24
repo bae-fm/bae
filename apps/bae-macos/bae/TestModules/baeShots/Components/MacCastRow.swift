@@ -14,24 +14,21 @@ extension ShotScene {
                     MacCastRow(
                         receiver: castReceiver("Living Room", .cast),
                         role: .casting(onDisconnect: {}),
-                        place: .picker,
-                        wait: nil
+                        place: .picker
                     )
                 )
                 popoverRow(
                     MacCastRow(
                         receiver: castReceiver("Kitchen", .airPlay),
-                        role: .found(onCast: {}),
-                        place: .picker,
-                        wait: nil
+                        role: .found(wait: { nil }, onCast: {}),
+                        place: .picker
                     )
                 )
                 popoverRow(
                     MacCastRow(
                         receiver: castReceiver("Den receiver", .dlna),
-                        role: .found(onCast: {}),
-                        place: .picker,
-                        wait: nil
+                        role: .found(wait: { nil }, onCast: {}),
+                        place: .picker
                     )
                 )
             }
@@ -47,9 +44,8 @@ extension ShotScene {
                             "Denon AVR-X3800H Home Theater Receiver (Basement)",
                             .dlna
                         ),
-                        role: .found(onCast: {}),
-                        place: .picker,
-                        wait: nil
+                        role: .found(wait: { nil }, onCast: {}),
+                        place: .picker
                     )
                 )
             }
@@ -69,9 +65,8 @@ extension ShotScene {
                 popoverRow(
                     MacCastRow(
                         receiver: castReceiver("Kitchen", .airPlay),
-                        role: .found(onCast: {}),
-                        place: place,
-                        wait: wait
+                        role: .found(wait: { wait }, onCast: {}),
+                        place: place
                     )
                 )
             }

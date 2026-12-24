@@ -121,7 +121,7 @@ struct MacCastPopover: View {
                 MacCastRows(
                     place: .picker,
                     receivers: receivers,
-                    connecting: start.connecting,
+                    connecting: { start.connecting },
                     onCast: { receiver in asked = start.cast(to: receiver) },
                     onDisconnect: onDisconnect
                 )

@@ -339,7 +339,9 @@ extension WorkBudgets {
         .closeSettingsSaveFormat: 112,
         // The receiver row lays out when playback stops. The form lays out
         // again when the preference update removes the two Cast sections.
-        .confirmDisableSettingsCast: 47,
+        // 12 of them go to the line under the receiver's name, a view of its
+        // own.
+        .confirmDisableSettingsCast: 59,
         .confirmDisableSettingsDiscogs: 130,
         .copySettingsSubsonicAddress: 0,
         .deleteSettingsFilenameValue: 97,
@@ -347,7 +349,9 @@ extension WorkBudgets {
         .deleteSettingsSaveFormat: 137,
         .importSettings(.disableAutomatic): 2,
         .disableSettingsCast: 2,
-        .disconnectSettingsReceiver: 74,
+        // 12 of them go to the line under the receiver's name, a view of its
+        // own.
+        .disconnectSettingsReceiver: 86,
         .enableSettingsCast: 38,
         .openAboutSettings: 44,
         .openAppearanceSettings: 208,
@@ -360,7 +364,9 @@ extension WorkBudgets {
         .openSettingsSaveFormat: 978,
         .openSubsonicSettings: 132,
         .openTransfersSettings: 118,
-        .playOnSettingsReceiver: 72,
+        // 30 of them go to the line and the spinner of the receiver's row,
+        // views of their own so that the connection's end draws nothing.
+        .playOnSettingsReceiver: 102,
         .refuseAlbumDetail: 84,
         .refuseSettingsMcp: 52,
         .retryMcpStatusRead: 0,

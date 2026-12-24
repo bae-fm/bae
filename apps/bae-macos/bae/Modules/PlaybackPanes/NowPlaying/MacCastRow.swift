@@ -5,22 +5,22 @@ import MacComponents
 import SwiftUI
 
 /// The rows of a receiver list, wherever bae lists them: the one playback is
-/// cast to first, then the rest, the receiver of the cast `connecting` saying
-/// so on its row.
+/// cast to first, then the rest, the receiver of the cast `connecting` reads
+/// saying so on its row.
 public struct MacCastRows: View {
     @CountsBody(MacCastRows.self)
     private var countsBody
 
     let place: MacCastRow.Place
     let receivers: [BridgeListedCastReceiver]
-    let connecting: CastStart.Connecting?
+    let connecting: () -> CastStart.Connecting?
     let onCast: (BridgeCastReceiver) -> Void
     let onDisconnect: () -> Void
 
     public init(
         place: MacCastRow.Place,
         receivers: [BridgeListedCastReceiver],
-        connecting: CastStart.Connecting?,
+        connecting: @escaping () -> CastStart.Connecting?,
         onCast: @escaping (BridgeCastReceiver) -> Void,
         onDisconnect: @escaping () -> Void
     ) {
@@ -37,9 +37,11 @@ public struct MacCastRows: View {
                 receiver: listed.receiver,
                 role: listed.isCasting
                     ? .casting(onDisconnect: onDisconnect)
-                    : .found(onCast: { onCast(listed.receiver) }),
-                place: place,
-                wait: wait(on: listed.receiver)
+                    : .found(
+                        wait: { wait(on: listed.receiver) },
+                        onCast: { onCast(listed.receiver) }
+                    ),
+                place: place
             )
         }
         .countsLayout(countsBody)
@@ -48,7 +50,9 @@ public struct MacCastRows: View {
     /// What the row of `receiver` waits on, when the cast connecting is to
     /// it.
     private func wait(on receiver: BridgeCastReceiver) -> MacCastRow.Wait? {
-        guard let connecting, connecting.receiver.id == receiver.id else {
+        guard let connecting = connecting(),
+            connecting.receiver.id == receiver.id
+        else {
             return nil
         }
         return connecting.ownerDeciding ? .ownerDeciding : .connecting
@@ -62,7 +66,7 @@ public struct MacCastRows: View {
 /// Details and, on the receiver playing, Disconnect. Any other row plays on
 /// its receiver when clicked. While bae connects to the receiver, the row
 /// says what it waits on in italic in place of its kind, with a spinner at
-/// its end.
+/// its end, until playback is on it.
 public struct MacCastRow: View {
     @CountsBody(MacCastRow.self)
     private var countsBody
@@ -79,8 +83,9 @@ public struct MacCastRow: View {
     enum Role {
         /// Playback is on it; the row offers Disconnect.
         case casting(onDisconnect: () -> Void)
-        /// Discovery found it; clicking the row plays on it.
-        case found(onCast: () -> Void)
+        /// Discovery found it; clicking the row plays on it. While bae
+        /// connects to it, the row says what bae waits on, which `wait` reads.
+        case found(wait: () -> Wait?, onCast: () -> Void)
     }
 
     /// What bae waits on while it connects to the row's receiver.
@@ -95,7 +100,6 @@ public struct MacCastRow: View {
     let receiver: BridgeCastReceiver
     let role: Role
     let place: Place
-    let wait: Wait?
 
     @State
     private var showsDetails = false
@@ -105,7 +109,7 @@ public struct MacCastRow: View {
             switch role {
             case .casting:
                 ownOrder(item)
-            case .found(let onCast):
+            case .found(let wait, let onCast):
                 switch place {
                 case .picker:
                     Button(action: onCast) {
@@ -114,7 +118,7 @@ public struct MacCastRow: View {
                     .buttonStyle(.accentPlain)
                     // Named as macOS names a row button: its name and its second
                     // line, without the spinner of a wait.
-                    .accessibilityLabel(buttonName)
+                    .accessibilityLabel(buttonName(waitingOn: wait()))
                 case .page:
                     // The row holds the ⋯ menu, which a button around the row
                     // would take in as part of its own label.
@@ -169,13 +173,8 @@ public struct MacCastRow: View {
                     .themeText(.rowTitle)
                     .lineLimit(2)
                     .truncationMode(.tail)
-                if let wait {
-                    Text(verbatim: waitWords(wait))
-                        .themeText(.detail)
-                        .italic()
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                else if casting {
+                switch role {
+                case .casting:
                     Text(
                         LocalizedStringResource(
                             "cast.receiver.playing",
@@ -186,18 +185,15 @@ public struct MacCastRow: View {
                     )
                     .themeText(.detail)
                     .foregroundStyle(Theme.accent)
-                }
-                else {
-                    Text(verbatim: receiver.kind.productName)
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+                case .found(let wait, _):
+                    FoundReceiverLine(receiver: receiver, wait: wait)
                 }
             }
             // Read before the row's end in a row read in its own order.
             .accessibilitySortPriority(readsOwnElements ? 1 : 0)
         } trail: {
-            if wait != nil {
-                MacSpinner()
+            if case .found(let wait, _) = role {
+                CastWaitSpinner(wait: wait)
             }
             switch place {
             case .picker:
@@ -228,8 +224,8 @@ public struct MacCastRow: View {
 
     /// The name VoiceOver reads for a row the person clicks to play on: the
     /// receiver's name and its second line, what bae waits on or its kind.
-    private var buttonName: Text {
-        let line = wait.map(waitWords) ?? receiver.kind.productName
+    private func buttonName(waitingOn wait: Wait?) -> Text {
+        let line = wait?.words(for: receiver) ?? receiver.kind.productName
         return Text(
             LocalizedStringResource(
                 "cast.receiver.button",
@@ -238,27 +234,6 @@ public struct MacCastRow: View {
                     "VoiceOver's name for a receiver's row in the Play on popover: the receiver's name, then the line under it (its kind, or what bae waits on while it connects)."
             )
         )
-    }
-
-    /// The words of `wait`, under the receiver's name.
-    private func waitWords(_ wait: Wait) -> String {
-        switch wait {
-        case .connecting:
-            String(
-                localized: LocalizedStringResource(
-                    "cast.receiver.connecting",
-                    defaultValue: "Connecting…",
-                    comment:
-                        "Under a receiver's name in the Play on popover and the Playback settings, in place of its kind, while bae connects to it."
-                )
-            )
-        case .ownerDeciding:
-            String(
-                localized: "Accept on \(receiver.name)…",
-                comment:
-                    "Under a receiver's name in the Play on popover and the Playback settings, and the Play on button's tooltip, once the receiver has held bae's request for five seconds: its owner may have to accept bae on it. The argument is the receiver's name."
-            )
-        }
     }
 
     /// The room beside a row's glyph and Disconnect: the picker's rows sit in
@@ -277,5 +252,73 @@ public struct MacCastRow: View {
         case .picker: ThemeSpace.related + ThemeSpace.line
         case .page: 0
         }
+    }
+}
+
+extension MacCastRow.Wait {
+    /// The words under `receiver`'s name.
+    fileprivate func words(for receiver: BridgeCastReceiver) -> String {
+        switch self {
+        case .connecting:
+            String(
+                localized: LocalizedStringResource(
+                    "cast.receiver.connecting",
+                    defaultValue: "Connecting…",
+                    comment:
+                        "Under a receiver's name in the Play on popover and the Playback settings, in place of its kind, while bae connects to it."
+                )
+            )
+        case .ownerDeciding:
+            String(
+                localized: "Accept on \(receiver.name)…",
+                comment:
+                    "Under a receiver's name in the Play on popover and the Playback settings, and the Play on button's tooltip, once the receiver has held bae's request for five seconds: its owner may have to accept bae on it. The argument is the receiver's name."
+            )
+        }
+    }
+}
+
+/// The line under the name of a receiver discovery found: its kind, or while
+/// bae connects to it, what bae waits on. The line reads the wait itself, so a
+/// row that shows Playing, which has no such line, draws nothing as the
+/// connection ends.
+private struct FoundReceiverLine: View {
+    @CountsBody(FoundReceiverLine.self)
+    private var countsBody
+
+    let receiver: BridgeCastReceiver
+    let wait: () -> MacCastRow.Wait?
+
+    var body: some View {
+        Group {
+            if let wait = wait() {
+                Text(verbatim: wait.words(for: receiver))
+                    .themeText(.detail)
+                    .italic()
+            }
+            else {
+                Text(verbatim: receiver.kind.productName)
+                    .themeText(.detail)
+            }
+        }
+        .foregroundStyle(Theme.textSecondary)
+        .countsLayout(countsBody)
+    }
+}
+
+/// The spinner at the end of a found receiver's row while bae connects to it.
+private struct CastWaitSpinner: View {
+    @CountsBody(CastWaitSpinner.self)
+    private var countsBody
+
+    let wait: () -> MacCastRow.Wait?
+
+    var body: some View {
+        Group {
+            if wait() != nil {
+                MacSpinner()
+            }
+        }
+        .countsLayout(countsBody)
     }
 }
