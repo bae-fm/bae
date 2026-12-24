@@ -359,11 +359,13 @@ fn invite_onedrive(
 }
 
 fn invite_s3(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    // The secret is typed first, so that the board's focused field is the key's id.
     let steps = [
         INVITE,
-        WindowStep::Type("AKIAEXAMPLEKEY"),
         WindowStep::Key("tab"),
         WindowStep::Type("abcdefghijkl"),
+        WindowStep::Key("shift-tab"),
+        WindowStep::Type("AKIAEXAMPLEKEY"),
     ];
     stepped(renderer, name, board, fixture::on_s3(), &steps)
 }

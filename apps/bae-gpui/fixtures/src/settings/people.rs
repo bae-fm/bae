@@ -205,10 +205,12 @@ pub fn invite(address: &str, initials: &str, shown: BridgeInviteShown) -> Bridge
 
 /// The invite to dan@example.com, whose request to join this computer decides.
 pub fn deciding() -> BridgeInvite {
-    let request = BridgeJoinRequest::fixture("11", "Dan", "Dan's laptop", 412_778);
+    // A request names its invite by the invite's id, which is a UUID.
+    let id = "00000000-0000-4000-8000-000000000011";
+    let request = BridgeJoinRequest::fixture(id, "Dan", "Dan's laptop", 412_778);
     let progress = BridgeInviteProgress::Deciding { request: Arc::new(request) };
     let shown = BridgeInviteShown::Code { code: "CVI1-ABCDEFGH".into(), progress };
-    invite("dan@example.com", "D", shown)
+    BridgeInvite { id: id.into(), ..invite("dan@example.com", "D", shown) }
 }
 
 /// The change from this computer that makes Ben an admin, in `state`, and where it shows.
