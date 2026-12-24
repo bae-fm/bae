@@ -38,10 +38,7 @@ private struct PendingRecordRow: View {
     }
 
     private var reason: DisplayError {
-        DisplayError(
-            line: localizedCoreString(record.reason.key),
-            detail: record.reason.detail
-        )
+        DisplayError(pending: record.reason)
     }
 
     var body: some View {

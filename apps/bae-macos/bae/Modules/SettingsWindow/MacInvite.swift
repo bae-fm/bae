@@ -68,10 +68,7 @@ struct MacInvite: View {
     private var granting: some View {
         if let held = invite.held {
             MacNotice(
-                error: DisplayError(
-                    line: localizedCoreString(held.reason.key),
-                    detail: held.reason.detail
-                ),
+                error: DisplayError(pending: held.reason),
                 look: .quiet
             )
         }

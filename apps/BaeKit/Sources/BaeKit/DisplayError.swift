@@ -86,6 +86,15 @@ public struct DisplayError: Equatable, Sendable {
         self.init(line: line, detail: detail, offersRetry: true, isBug: false)
     }
 
+    /// What coven waits on: the reason's line, with the error behind it for
+    /// Details when coven kept one.
+    public init(pending reason: BridgePendingReason) {
+        self.init(
+            line: localizedCoreString(reason.key),
+            detail: reason.detail
+        )
+    }
+
     private init(
         line: String,
         detail: String?,

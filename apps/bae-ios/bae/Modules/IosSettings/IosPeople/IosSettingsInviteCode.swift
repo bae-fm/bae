@@ -89,12 +89,10 @@ struct IosSettingsInviteCode: View {
             return .code(code)
         case .granting:
             if let held = invite.held {
-                let why = localizedCoreString(held.reason.key)
+                let reason = DisplayError(pending: held.reason)
                 return .held(
-                    why: Text(verbatim: why),
-                    details: held.reason.detail.map { detail in
-                        { failure = DisplayError(line: why, detail: detail) }
-                    }
+                    why: Text(verbatim: reason.line),
+                    details: reason.detail.map { _ in { failure = reason } }
                 )
             }
             return .sharing(message: String(localized: "Sharing the library with \(invite.label)…"))
