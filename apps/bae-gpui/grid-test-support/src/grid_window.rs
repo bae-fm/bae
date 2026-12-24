@@ -23,7 +23,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_components::SidePaneMotion;
+use bae_gpui_components::{ErrorAlert, SidePaneMotion};
 use bae_gpui_services::{
     album_grid_selection::AlbumGridSelection, app_error_alert::AppErrorAlert,
     browse_list_slot::BrowseListSlot, drag_payload::DragSession, ui_store::UiStore,
@@ -41,6 +41,8 @@ pub(crate) struct GridHost<I: ImageCore> {
     root: FocusHandle,
     pub(crate) grid: Entity<GpuiAlbumGrid<I>>,
     stack: Entity<Presentations>,
+    /// Opens the app's errors on the stack.
+    _error_alert: Entity<ErrorAlert>,
     pub(crate) theme: Entity<GpuiWindowTheme>,
     layout: Rc<MainWindowLayoutState>,
     /// The other parts of the main window, around the grid once a test stands it in the
@@ -147,8 +149,9 @@ where
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            let window_id = window.window_handle().window_id();
-            alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+            let error_alert = cx.new(|cx| {
+                ErrorAlert::new(alert.clone(), stack.clone(), strings.clone(), window, cx)
+            });
             let parts = GridWindowParts {
                 ui: ui.clone(),
                 alert,
@@ -166,7 +169,15 @@ where
                     scrolled.borrow_mut().push(event.0);
                 })
                 .detach();
-                GridHost { root, grid, stack, theme, layout, parts: None }
+                GridHost {
+                    root,
+                    grid,
+                    stack,
+                    _error_alert: error_alert,
+                    theme,
+                    layout,
+                    parts: None,
+                }
             })
         })
     };

@@ -170,8 +170,7 @@ impl GridFixture {
                 (id.to_owned(), card)
             })
             .collect();
-        let (offset, content_height) =
-            self.read(|cx| self.grid.read(cx).scroll_place()).expect("the grid has drawn its rows");
+        let (offset, content_height) = self.scroll_place();
         BridgeAlbumGridFrame {
             offset,
             content_height,

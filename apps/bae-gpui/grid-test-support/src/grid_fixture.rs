@@ -230,6 +230,21 @@ pub(crate) fn opening_budget(interaction: &'static str) -> WorkBudget {
     )
 }
 
+/// Which of a write's reads answers first: the list's window, the artists' groups with the
+/// list's count, or core's place of a card the grid follows.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum First {
+    Rows,
+    Groups,
+    Place,
+}
+
+/// The work limit of a resize that changes the grid's columns.
+pub(crate) fn columns_budget() -> WorkBudget {
+    WorkBudget::discrete("Change the grid's columns")
+        .allow_draws(3, "the resize's draws and the list's rows at the positions now in view")
+}
+
 /// The height of a detail at `bounds`. A closed one has none.
 pub(crate) fn height_of(bounds: Option<gpui::Bounds<Pixels>>) -> Pixels {
     bounds.map_or(Pixels::ZERO, |bounds| bounds.size.height)
@@ -266,6 +281,11 @@ impl GridFixture {
     /// How often the grid has told the heading where to be.
     pub(crate) fn offsets_reported(&self) -> usize {
         self.offsets.borrow().len()
+    }
+
+    /// The offset the grid is scrolled to, and the height its last draw scrolls over.
+    pub(crate) fn scroll_place(&self) -> (f64, f64) {
+        self.read(|cx| self.grid.read(cx).scroll_place()).expect("the grid has drawn its rows")
     }
 
     /// Where the grid last told the heading over it to be.
@@ -461,6 +481,24 @@ impl GridFixture {
         self.settle();
     }
 
+    /// List `albums` from now on, handing the grid `first`'s answer before the others, and
+    /// `check` what it draws after that one and after all of them.
+    pub(crate) fn change_answering_first(
+        &mut self,
+        albums: Albums,
+        first: First,
+        mut check: impl FnMut(&mut Self),
+    ) {
+        match first {
+            First::Rows => self.change_before_the_groups(albums),
+            First::Groups => self.change_before_the_rows(albums),
+            First::Place => self.change_answering(albums, &["subscribe_album_place"]),
+        }
+        check(self);
+        self.settle();
+        check(self);
+    }
+
     /// Fail core's reads of the list, the open ones included, until the albums
     /// next change.
     pub(crate) fn fail_list_reads(&mut self) {
@@ -477,9 +515,7 @@ impl GridFixture {
 
     /// Resize the grid's window to `width`, which changes its columns.
     pub(crate) fn change_columns(&mut self, width: f32) {
-        let budget = WorkBudget::discrete("Change the grid's columns")
-            .allow_draws(3, "the resize's draws and the list's rows at the positions now in view");
-        self.within(budget, |fixture| {
+        self.within(columns_budget(), |fixture| {
             fixture.window.resize(size(px(width), px(HEIGHT)));
             fixture.settle();
         });

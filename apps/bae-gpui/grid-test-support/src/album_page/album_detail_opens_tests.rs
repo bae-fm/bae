@@ -9,8 +9,7 @@ use crate::grid_fixture::{scroll_budget, Albums, GridFixture};
 
 /// The height the grid's last draw scrolls over, which an open page adds its own to.
 fn content_height(fixture: &mut GridFixture) -> f64 {
-    let grid = fixture.grid.clone();
-    fixture.read(|cx| grid.read(cx).scroll_place()).expect("the grid has drawn").1
+    fixture.scroll_place().1
 }
 
 #[gpui::test]

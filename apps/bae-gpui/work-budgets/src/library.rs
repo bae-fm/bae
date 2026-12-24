@@ -26,6 +26,12 @@ pub fn library_open_album_leaves() -> WorkBudget {
     WorkBudget::discrete("library-open-album-leaves").allow_draws(7, "GPUI draws each answer")
 }
 
+/// A write that adds, removes or moves albums of the grid, with no press in this window: GPUI
+/// draws each answer that the window shows once.
+pub fn library_albums_written() -> WorkBudget {
+    WorkBudget::discrete("library-albums-written").allow_draws(7, "GPUI draws each answer")
+}
+
 /// The save of a sort that the view under the Library's heading doesn't show, which only the
 /// heading reads.
 pub fn library_unshown_sort_saved() -> WorkBudget {

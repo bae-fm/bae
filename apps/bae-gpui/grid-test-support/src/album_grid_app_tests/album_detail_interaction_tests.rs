@@ -1,8 +1,8 @@
-use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, TestAppContext};
+use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
+use gpui::{px, size, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{album, opening_budget, press_budget, Albums, GridFixture, WIDTH},
+    grid_fixture::{album, opening_budget, press_budget, Albums, First, GridFixture, WIDTH},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -216,6 +216,106 @@ async fn a_grouped_detail_stays_as_its_place_answers_first(_cx: &mut TestAppCont
         fixture.change_place_first(added, check);
     });
     fixture.finish();
+}
+
+/// The last card of the second of two artists' one full row each.
+const LAST_GROUPED: &str = "album-card-album-6-artist-2";
+
+/// Open [`LAST_GROUPED`], then add an album before its artist's albums, which puts the card in a
+/// new row, and check that the detail stays under it as `first` answers the write first.
+async fn detail_follows_the_last_grouped_card(first: First) {
+    // Tall enough for the detail under the third row of cards.
+    let mut fixture = open_tall(Albums::grouped(&[3, 3]), 1400.).await;
+    fixture.group_by_artist(true);
+    fixture.click(LAST_GROUPED);
+    let mut added = Albums::grouped(&[3, 3]);
+    added.groups[1].1.insert(0, album(7, "artist-2"));
+    added.flat.insert(3, album(7, "artist-2"));
+    let row = fixture.top_of(LAST_GROUPED);
+    fixture.within(library_albums_written(), |fixture| {
+        fixture.change_answering_first(added, first, |fixture| {
+            assert_detail_under(fixture, LAST_GROUPED);
+        });
+    });
+    assert!(fixture.top_of(LAST_GROUPED) > row);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_grouped_detail_stays_as_the_rows_answer_first(_cx: &mut TestAppContext) {
+    detail_follows_the_last_grouped_card(First::Rows).await;
+}
+
+#[gpui::test]
+async fn a_grouped_last_card_keeps_its_detail_as_its_place_answers_first(_cx: &mut TestAppContext) {
+    detail_follows_the_last_grouped_card(First::Place).await;
+}
+
+/// Artists A and B with a row of albums each and C with four rows, with B's first album, album
+/// 4, moved to the second of C's rows, or else to the end of B's.
+fn with_album_four_moved(to_the_third_artist: bool) -> Albums {
+    let mut albums = Albums::grouped(&[3, 3, 12]);
+    let moved = albums.groups[1].1.remove(0);
+    if to_the_third_artist {
+        albums.groups[2].1.insert(4, moved);
+    } else {
+        albums.groups[1].1.push(moved);
+    }
+    albums
+}
+
+/// Check that album 4 has one card, open, with its top at `top` and the detail under it.
+fn assert_open_card_at(fixture: &mut GridFixture, top: Pixels) {
+    let cards = ["album-card-album-4-artist-2", "album-card-album-4-artist-3"];
+    let drawn: Vec<_> = cards.into_iter().filter(|card| fixture.bounds(card).is_some()).collect();
+    let [card] = drawn[..] else { panic!("album 4 has one card, not {drawn:?}") };
+    assert_eq!(fixture.top_of(card), top);
+    assert_detail_under(fixture, card);
+    assert_eq!(fixture.open_album().as_deref(), Some("album-4"));
+}
+
+/// Open B's first album, then write it to C's group and back, with `first` answering each write
+/// first.
+async fn the_open_album_moves_there_and_back(first: First) {
+    let mut fixture = open_tall(Albums::grouped(&[3, 3, 12]), 1050.).await;
+    fixture.group_by_artist(true);
+    fixture.scroll(80.);
+    let card = "album-card-album-4-artist-2";
+    fixture.click(card);
+    let top = fixture.top_of(card);
+    for to_the_third_artist in [true, false] {
+        let offset = fixture.scroll_place().0;
+        fixture.within(library_albums_written(), |fixture| {
+            let moved = with_album_four_moved(to_the_third_artist);
+            fixture.change_answering_first(moved, first, |fixture| {
+                assert_open_card_at(fixture, top);
+            });
+        });
+        // The card moved down the list and back, and the grid scrolled with it.
+        assert_eq!(fixture.scroll_place().0 > offset, to_the_third_artist);
+    }
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_open_album_moves_to_another_artists_group_as_the_rows_answer_first(
+    _cx: &mut TestAppContext,
+) {
+    the_open_album_moves_there_and_back(First::Rows).await;
+}
+
+#[gpui::test]
+async fn the_open_album_moves_to_another_artists_group_as_the_groups_answer_first(
+    _cx: &mut TestAppContext,
+) {
+    the_open_album_moves_there_and_back(First::Groups).await;
+}
+
+#[gpui::test]
+async fn the_open_album_moves_to_another_artists_group_as_the_place_answers_first(
+    _cx: &mut TestAppContext,
+) {
+    the_open_album_moves_there_and_back(First::Place).await;
 }
 
 /// While the card of an album that moves far down the list is in view, its

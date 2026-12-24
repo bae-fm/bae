@@ -5,3 +5,4 @@ mod library_detail_switch_tests;
 pub(crate) mod library_frame_time_tests;
 mod library_heading_motion_tests;
 mod library_panel_motion_tests;
+mod library_reduced_motion_tests;

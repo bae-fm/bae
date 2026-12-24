@@ -1,7 +1,7 @@
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{album, grouping_budget, Albums, GridFixture};
+use crate::grid_fixture::{album, grouping_budget, press_budget, Albums, GridFixture};
 
 /// Album 7 starts a row in three columns, and another order puts it in a row
 /// further down.
@@ -172,5 +172,55 @@ async fn albums_arriving_at_the_top_show_first(_cx: &mut TestAppContext) {
     assert_eq!(fixture.top_of("album-card-album-31-"), top);
     assert!(fixture.top_of("album-card-album-1-") > top);
     assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn sorting_at_the_top_with_a_detail_open(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    let first = "album-card-album-1-";
+    fixture.click(first);
+    let top = fixture.top_of(first);
+    let under = fixture.top_of("test-detail-album-1") - top;
+    assert_eq!(fixture.scroll_place().0, 0.);
+    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
+    // The grid stays at its top and shows the new order from its first album.
+    assert_eq!(fixture.scroll_place().0, 0.);
+    assert_eq!(fixture.top_of("album-card-album-30-"), top);
+    assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
+    // The open album, now the last, keeps its detail under its card.
+    fixture.scroll(10_000.);
+    assert_eq!(fixture.top_of("test-detail-album-1") - fixture.top_of(first), under);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn grouping_when_the_place_read_fails(_cx: &mut TestAppContext) {
+    // Six artists' albums, which the flat and the grouped list give in the same order, so the
+    // card on top has the same position in both.
+    let mut fixture = GridFixture::open(six_artists()).await;
+    fixture.scroll(400.);
+    let (flat, grouped) = ("album-card-album-4-", "album-card-album-4-artist-1");
+    fixture.fail_places("album-4");
+    let top = fixture.top_of(flat);
+    let asked = fixture.line.calls().len();
+    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    assert_eq!(fixture.top_of(grouped), top);
+    let asked_for_the_card = fixture.line.calls()[asked..].iter().any(|call| {
+        call.name == "subscribe_album_place"
+            && call.arguments.contains("group_by_artist: true")
+            && call.arguments.contains("\"album-4\"")
+    });
+    assert!(asked_for_the_card, "{:?}", &fixture.line.calls()[asked..]);
+    // The alert keeps its last two words on one line with a non-breaking space.
+    let words: Vec<_> =
+        fixture.window.painted_words().iter().map(|word| word.replace('\u{a0}', " ")).collect();
+    let why = "The list fixture can't place this card";
+    assert!(words.iter().any(|word| word.contains(why)), "{words:?}");
+    fixture.within(press_budget("Press the alert's OK"), |fixture| {
+        fixture.click("alert-answer-0");
+    });
+    assert_eq!(fixture.bounds("alert-answer-0"), None);
+    assert_eq!(fixture.top_of(grouped), top);
     fixture.finish();
 }
