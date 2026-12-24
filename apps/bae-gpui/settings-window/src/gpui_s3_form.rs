@@ -185,7 +185,7 @@ impl GpuiS3Form {
             retry: None,
             details_focus: self.details_focus.clone(),
         };
-        Some(notice.element(&self.presentations, &self.strings, theme, cx))
+        Some(notice.element(self.presentations.downgrade(), &self.strings, theme, cx))
     }
 
     fn row(

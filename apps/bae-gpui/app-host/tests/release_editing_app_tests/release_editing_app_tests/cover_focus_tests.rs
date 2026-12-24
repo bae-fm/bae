@@ -112,7 +112,7 @@ async fn retry_on_a_failed_read_keeps_the_keys(_cx: &mut TestAppContext) {
     let (reads, shown) = (sheet.reads.clone(), samples.clone());
     let window = &mut sheet.window;
     sheet.app.counted(cover_retry("retry_shows_the_gallery", 2), |app| {
-        window.click("cover-read-retry");
+        window.click("cover-read-failure-retry");
         let focus = shown[0].picture.key.clone();
         reads.answer(request(None), Some(gallery(&shown, &focus)));
         app.settle().expect("the gallery shows");
@@ -134,7 +134,7 @@ async fn retry_on_a_failed_lookup_keeps_the_keys(_cx: &mut TestAppContext) {
 
     let window = &mut sheet.window;
     sheet.app.counted(cover_press("retry_looks_the_catalogs_up_again"), |_| {
-        window.click("cover-lookup-retry")
+        window.click("cover-lookup-failure-retry")
     });
     sheet.answer_lookup();
 

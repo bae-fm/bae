@@ -236,7 +236,12 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> RenameSheet<C,
                 retry: None,
                 details_focus: self.details.clone(),
             }
-            .element(&self.rename_of.presentations, &self.rename_of.strings, theme, cx)
+            .element(
+                self.rename_of.presentations.downgrade(),
+                &self.rename_of.strings,
+                theme,
+                cx,
+            )
         });
         let cancel = cancel.clone();
         let cancel = GpuiButton::default().element(

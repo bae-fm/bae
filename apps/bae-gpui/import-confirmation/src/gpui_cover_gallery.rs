@@ -4,7 +4,7 @@
 use std::{collections::HashMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, StatusTone},
+    bridge_words::DisplayError,
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -13,9 +13,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::ConfirmControl, shot_elements::shot_text,
-    view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiNotice,
-    GpuiSpinner, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, PresentationId,
-    Presentations, WindowAction,
+    view_work_counter::ViewWorkCounter, ButtonAction, FailureNotice, GpuiButton, GpuiDivider,
+    GpuiSpinner, NoticeLook, NoticeRow, PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiContentUnavailable, GpuiModalHeader};
 use bae_gpui_services::{
@@ -614,13 +613,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let covers = self.covers.read(cx);
         let failure = covers.failure().expect("the failed status follows the failure");
         let state = self.covers.clone();
-        let retry = NoticeAction::retry(
-            failure,
-            "cover-lookup-retry",
-            &self.retry_focus,
-            self.services.strings.read(cx),
-            move |_, cx| state.update(cx, |covers, cx| covers.retry(cx)),
-        );
+        let retry: WindowAction =
+            Rc::new(move |_, cx| state.update(cx, |covers, cx| covers.retry(cx)));
+        let retry = Some((retry, &self.retry_focus));
         let look = NoticeLook::Filled(NoticeRow::default());
         self.notice("cover-lookup-failure", failure, look, retry, &self.lookup_focus, cx)
     }
@@ -631,36 +626,26 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         id: &'static str,
         error: &DisplayError,
         look: NoticeLook,
-        action: Option<NoticeAction>,
+        retry: Option<(WindowAction, &FocusHandle)>,
         details: &FocusHandle,
         cx: &App,
     ) -> AnyElement {
-        let mut notice = GpuiNotice::new(
-            id,
-            NoticeHeading::Line(error.line.clone().into()),
-            StatusTone::Danger,
-            look,
-        );
-        notice.action = action;
-        notice.details = self.details(error, details);
-        notice.element(self.theme(cx), self.services.strings.read(cx), cx)
-    }
-
-    fn details(&self, error: &DisplayError, focus: &FocusHandle) -> Option<NoticeDetails> {
-        let (stack, strings) = (self.stack.clone(), self.services.strings.clone());
-        NoticeDetails::alert(stack, strings, focus.clone(), error)
-    }
-
-    /// Retry for a read that failed, where reading again can help.
-    fn retry_read(&self, error: &DisplayError, cx: &App) -> Option<NoticeAction> {
-        let covers = self.covers.clone();
-        NoticeAction::retry(
-            error,
-            "cover-read-retry",
-            &self.read_retry_focus,
-            self.services.strings.read(cx),
-            move |_, cx| covers.update(cx, |covers, cx| covers.retry_read(cx)),
+        let details_focus = details.clone();
+        FailureNotice { id, title: None, error, look, retry, details_focus }.element(
+            self.stack.clone(),
+            &self.services.strings,
+            self.theme(cx),
+            cx,
         )
+    }
+
+    /// What a read's Retry does, and its focus.
+    fn retry_read(&self) -> (WindowAction, &FocusHandle) {
+        let covers = self.covers.clone();
+        let retry = move |_: &mut Window, cx: &mut App| {
+            covers.update(cx, |covers, cx| covers.retry_read(cx))
+        };
+        (Rc::new(retry), &self.read_retry_focus)
     }
 
     /// The heading of the section at the top of the list at `bounds`, and where it goes, once
@@ -827,7 +812,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             column.push(self.notice("cover-failure", failure, look, None, details, cx));
         }
         if let Some(failure) = self.covers.read(cx).read_failure() {
-            let retry = self.retry_read(failure, cx);
+            let retry = Some(self.retry_read());
             let details = &self.read_details_focus;
             let look = NoticeLook::Filled(NoticeRow::default());
             column.push(self.notice("cover-read-failure", failure, look, retry, details, cx));
@@ -844,7 +829,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             // The read failed before any gallery arrived, so the notice stands in place of
             // the sections and the preview.
             let look = NoticeLook::Centered(Default::default());
-            let retry = self.retry_read(error, cx);
+            let retry = Some(self.retry_read());
             let details = &self.read_details_focus;
             let notice = self.notice("cover-read-failure", error, look, retry, details, cx);
             return body.flex_col().child(notice);

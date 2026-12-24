@@ -361,7 +361,8 @@ impl GpuiFolderPicker {
                 retry: None,
                 details_focus: self.details_focus.clone(),
             };
-            notices.push(notice.element(&self.presentations, &self.strings, theme, cx));
+            let presentations = self.presentations.downgrade();
+            notices.push(notice.element(presentations, &self.strings, theme, cx));
         }
         notices
     }

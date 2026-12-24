@@ -387,7 +387,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 retry: Some((retry, &self.retry_focus)),
                 details_focus: self.details_focus.clone(),
             }
-            .element(self.actions.stack(), self.actions.strings(), theme, cx)
+            .element(
+                self.actions.stack().downgrade(),
+                self.actions.strings(),
+                theme,
+                cx,
+            )
         });
         div().size_full().flex().flex_col().justify_center().children(notice).into_any_element()
     }

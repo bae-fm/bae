@@ -130,7 +130,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> AdminChangesSection<H> {
                     retry: None,
                     details_focus,
                 }
-                .element(&presentations, &strings, theme, cx),
+                .element(presentations.downgrade(), &strings, theme, cx),
             ));
         }
         let words = strings.read(cx);

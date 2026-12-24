@@ -257,7 +257,7 @@ async fn a_read_that_fails_closes_the_lightbox(_cx: &mut TestAppContext) {
     });
 
     assert!(!sheet.lightbox_is_up());
-    assert!(sheet.has("cover-read-retry"));
+    assert!(sheet.has("cover-read-failure-retry"));
     sheet.finish();
 }
 

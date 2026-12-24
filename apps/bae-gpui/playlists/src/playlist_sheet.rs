@@ -297,7 +297,7 @@ impl<H: LibrarySessionHandle> Render for PlaylistSheet<H> {
                 retry: None,
                 details_focus: self.details.clone(),
             }
-            .element(&self.parts.stack, &self.parts.strings, theme, cx)
+            .element(self.parts.stack.downgrade(), &self.parts.strings, theme, cx)
         });
         let sheet = cx.entity().downgrade();
         let segmented = GpuiSegmentedControl { group, segments, fills_width: false }.element(

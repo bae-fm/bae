@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::GpuiTheme,
 };
-use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
+use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, WeakEntity, Window};
 
 use crate::{
     error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails,
@@ -45,7 +45,7 @@ impl FailedReadNotice {
             retry: Some((retry, &retry_focus)),
             details_focus,
         }
-        .element(presentations, strings, theme, cx)
+        .element(presentations.downgrade(), strings, theme, cx)
     }
 }
 
@@ -64,9 +64,11 @@ pub struct FailureNotice<'a> {
 }
 
 impl FailureNotice<'_> {
+    /// The notice, whose *Details* alert opens over `presentations`, which a view that the stack
+    /// keeps holds weakly.
     pub fn element(
         self,
-        presentations: &Entity<Presentations>,
+        presentations: WeakEntity<Presentations>,
         strings: &Entity<Strings>,
         theme: GpuiTheme,
         cx: &App,
@@ -89,14 +91,14 @@ impl FailureNotice<'_> {
             )
         });
         notice.details =
-            error_details_opener(error, said, None, presentations.downgrade(), strings).map(
-                |open| NoticeDetails {
+            error_details_opener(error, said, None, presentations, strings).map(|open| {
+                NoticeDetails {
                     opening: NoticeOpening::Button,
                     focus: details_focus,
                     tab_stop: true,
                     open,
-                },
-            );
+                }
+            });
         notice.element(theme, strings.read(cx), cx)
     }
 }

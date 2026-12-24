@@ -99,7 +99,8 @@ async fn a_read_that_fails_after_a_save_can_be_made_again(_cx: &mut TestAppConte
     });
     assert!(sheet.says("Could not change the cover"));
     assert!(sheet.says("Could not reach the cloud"));
-    let retry = sheet.window.visual.debug_bounds("cover-read-retry").expect("Retry is drawn");
+    let retry =
+        sheet.window.visual.debug_bounds("cover-read-failure-retry").expect("Retry is drawn");
 
     // A press that ends off Retry leaves the keyboard on it, and the notice goes with the
     // read that the arrow makes again.
@@ -197,7 +198,7 @@ async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
     let (reads, samples) = (sheet.reads.clone(), sheet.samples.clone());
     let window = &mut sheet.window;
     sheet.app.counted(cover_retry("retry_shows_the_gallery", 1), |app| {
-        window.click("cover-read-retry");
+        window.click("cover-read-failure-retry");
         let focus = samples[0].picture.key.clone();
         reads.answer(request(None), Some(gallery(&samples, &focus)));
         app.settle().expect("the gallery shows");
