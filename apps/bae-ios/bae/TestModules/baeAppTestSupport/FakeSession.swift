@@ -20,6 +20,8 @@ struct FakeSession {
     /// own: a notification a test posts to the default center reaches UIKit
     /// too, which ends a test host on a Mac.
     let notifications = NotificationCenter()
+    /// The background tasks the session began and ended.
+    let backgroundTasks = BackgroundTaskCalls()
     /// The bugs the session reported.
     let reporter: RecordingBugReporter
 
@@ -38,6 +40,7 @@ struct FakeSession {
             diagnostics: FakeBridgeDiagnostics(line: host.line),
             bugReports: BugReports(reporter),
             notifications: notifications,
+            backgroundTasks: backgroundTasks.tasks,
             wiring: host.wiring(albums: albums)
         )
     }

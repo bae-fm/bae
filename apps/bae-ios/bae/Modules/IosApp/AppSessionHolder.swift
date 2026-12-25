@@ -44,6 +44,9 @@ public final class AppSessionHolder {
     /// the background.
     @ObservationIgnored
     private let notifications: NotificationCenter
+    /// What keeps iOS from suspending bae while work runs in the background.
+    @ObservationIgnored
+    private let backgroundTasks: BackgroundTasks
     @ObservationIgnored
     private let backgroundTelemetry: BackgroundTelemetry
     @ObservationIgnored
@@ -119,14 +122,17 @@ public final class AppSessionHolder {
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports,
         notifications: NotificationCenter,
+        backgroundTasks: BackgroundTasks,
         wiring: HostWiring? = nil
     ) {
         self.environment = environment
         self.diagnostics = diagnostics
         self.notifications = notifications
+        self.backgroundTasks = backgroundTasks
         backgroundTelemetry = BackgroundTelemetry(
             diagnostics: diagnostics,
-            notifications: notifications
+            notifications: notifications,
+            backgroundTasks: backgroundTasks
         )
         self.bugReports = bugReports
         switch launch {
@@ -494,7 +500,8 @@ extension AppSessionHolder {
                 memoryRelease = MemoryRelease(
                     release: service.releaseMemory,
                     bugReports: bugReports,
-                    notifications: notifications
+                    notifications: notifications,
+                    backgroundTasks: backgroundTasks
                 )
             }
             screen = .libraryOpen(service)

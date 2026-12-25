@@ -8,11 +8,11 @@ private let logger = Logger.bae("BackgroundTasks")
 /// while the work runs. `begin` and `end` are UIKit's two calls, which a test
 /// replaces to count them.
 @MainActor
-struct BackgroundTasks {
+public struct BackgroundTasks {
     let begin: (String, @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
     let end: (UIBackgroundTaskIdentifier) -> Void
 
-    static let application = BackgroundTasks(
+    public static let application = BackgroundTasks(
         begin: { name, expired in
             UIApplication.shared.beginBackgroundTask(withName: name, expirationHandler: expired)
         },

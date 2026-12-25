@@ -16,17 +16,20 @@ final class MemoryRelease: NSObject {
     private let release: @MainActor () async throws -> Void
     private let bugReports: BugReports
     private let notifications: NotificationCenter
+    private let backgroundTasks: BackgroundTasks
     private let warningRelease = CancellableTaskSlot()
     private let backgroundRelease = CancellableTaskSlot()
 
     init(
         release: @escaping @MainActor () async throws -> Void,
         bugReports: BugReports,
-        notifications: NotificationCenter
+        notifications: NotificationCenter,
+        backgroundTasks: BackgroundTasks
     ) {
         self.release = release
         self.bugReports = bugReports
         self.notifications = notifications
+        self.backgroundTasks = backgroundTasks
         super.init()
         notifications.addObserver(
             self,
@@ -57,7 +60,7 @@ final class MemoryRelease: NSObject {
     @objc
     private func enteredBackground() {
         backgroundRelease.replace(task: {
-            BackgroundTasks.application.run("Release memory") { await self.releaseNow() }
+            backgroundTasks.run("Release memory") { await self.releaseNow() }
         })
     }
 

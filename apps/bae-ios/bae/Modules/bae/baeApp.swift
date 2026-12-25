@@ -71,7 +71,8 @@ struct BaeApp: App {
                 environment: environment,
                 diagnostics: diagnostics,
                 bugReports: bugReports,
-                notifications: .default
+                notifications: .default,
+                backgroundTasks: .application
             )
         )
     }

@@ -1,7 +1,7 @@
-import UIKit
 import XCTest
 
 @testable import IosApp
+@testable import baeAppTestSupport
 
 /// A background task ends once, whether its work or its expiration comes
 /// first.
@@ -10,9 +10,9 @@ final class BackgroundTasksTests: XCTestCase {
     func testTheTaskEndsOnceWhenTheWorkEnds() async throws {
         let calls = BackgroundTaskCalls()
         await calls.tasks.run("work") {}.value
-        XCTAssertEqual(calls.ended, [calls.given])
+        XCTAssertEqual(calls.ended, ["work"])
         try calls.expire()
-        XCTAssertEqual(calls.ended, [calls.given])
+        XCTAssertEqual(calls.ended, ["work"])
     }
 
     @MainActor
@@ -28,32 +28,9 @@ final class BackgroundTasksTests: XCTestCase {
             cancelled = Task.isCancelled
         }
         try calls.expire()
-        XCTAssertEqual(calls.ended, [calls.given])
+        XCTAssertEqual(calls.ended, ["work"])
         await run.value
         XCTAssertTrue(cancelled)
-        XCTAssertEqual(calls.ended, [calls.given])
-    }
-}
-
-/// The begin and end calls of background tasks, counted.
-@MainActor
-private final class BackgroundTaskCalls {
-    let given = UIBackgroundTaskIdentifier(rawValue: 7)
-    private(set) var ended: [UIBackgroundTaskIdentifier] = []
-    private var expiration: (@MainActor @Sendable () -> Void)?
-
-    var tasks: BackgroundTasks {
-        BackgroundTasks(
-            begin: { [self] _, expired in
-                expiration = expired
-                return given
-            },
-            end: { [self] in ended.append($0) }
-        )
-    }
-
-    /// Expire the task, as iOS does when its time runs out.
-    func expire() throws {
-        try XCTUnwrap(expiration)()
+        XCTAssertEqual(calls.ended, ["work"])
     }
 }

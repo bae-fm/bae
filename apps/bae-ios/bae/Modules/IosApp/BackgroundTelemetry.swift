@@ -11,9 +11,15 @@ private let logger = Logger.bae("BackgroundTelemetry")
 @MainActor
 final class BackgroundTelemetry: NSObject {
     private let diagnostics: BridgeDiagnostics
+    private let backgroundTasks: BackgroundTasks
 
-    init(diagnostics: BridgeDiagnostics, notifications: NotificationCenter) {
+    init(
+        diagnostics: BridgeDiagnostics,
+        notifications: NotificationCenter,
+        backgroundTasks: BackgroundTasks
+    ) {
         self.diagnostics = diagnostics
+        self.backgroundTasks = backgroundTasks
         super.init()
         notifications.addObserver(
             self,
@@ -25,7 +31,7 @@ final class BackgroundTelemetry: NSObject {
 
     @objc
     private func enteredBackground() {
-        BackgroundTasks.application.run("Send telemetry") { [diagnostics] in
+        backgroundTasks.run("Send telemetry") { [diagnostics] in
             do {
                 // The call blocks its caller until the events are sent.
                 try await DetachedWork.run { try diagnostics.flushTelemetry() }
