@@ -51,7 +51,7 @@ impl ImportListRowLayout {
         }
         let rail =
             div().absolute().top_0().bottom_0().w(px(1.)).bg(theme.color(GpuiThemeColor::HAIRLINE));
-        line.child(if direction.is_rtl() { rail.right(RAIL_INSET) } else { rail.left(RAIL_INSET) })
+        line.child(direction.inset_leading(rail, RAIL_INSET))
     }
 }
 

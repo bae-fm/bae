@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, IntoElement,
-    ParentElement, RenderOnce, SharedString, Styled, Window,
+    ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
 };
 
 use crate::GpuiImportDestination;
@@ -172,11 +172,8 @@ impl GpuiIdentifyBar {
         let idle = reading.is_none();
         // The reading line stands further from the buttons than they stand from each other.
         let spinner = reading.map(|reading| {
-            div()
-                .map(|line| match direction {
-                    TextDirection::LeftToRight => line.mr(ThemeSpace::INLINE),
-                    TextDirection::RightToLeft => line.ml(ThemeSpace::INLINE),
-                })
+            direction
+                .margin(div(), Pixels::ZERO, ThemeSpace::INLINE)
                 .child(GpuiSpinner::new(reading, theme).sized(px(14.)).render(window, cx))
         });
         let trailing =

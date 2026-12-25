@@ -100,7 +100,7 @@ impl Render for ImportListSplit {
             .top_0()
             .bottom_0()
             .w(grip_width)
-            .map(|grip| if direction.is_rtl() { grip.right(outset) } else { grip.left(outset) })
+            .map(|grip| direction.inset_leading(grip, outset))
             .occlude()
             .cursor_col_resize()
             .on_mouse_down(
