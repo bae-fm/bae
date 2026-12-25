@@ -254,6 +254,10 @@ private final class FieldWrites {
 
     /// The write in flight, or else the answered one.
     var latest: Write?
+    /// The last text the field and the store both had: the stored value the
+    /// field showed, or the text core last stored. A draft equal to it has
+    /// nothing to send, also when the stored value has changed since.
+    var agreed: String?
 }
 
 /// A text field for a value stored elsewhere, whose draft commits on blur,
@@ -517,8 +521,10 @@ public struct CommittedTextField: View {
             if write.text == text { return write.sent }
             replaced = write
         }
-        else if text == value {
+        else if text == writes.agreed || text == value {
             writes.latest = nil
+            // A stored value that changed while the field had the focus.
+            show(value)
             return nil
         }
         let replacement = FieldWrites.Replacement()
@@ -565,7 +571,9 @@ public struct CommittedTextField: View {
     /// arrived while the field waited for it.
     private func answered(_ answer: CommitAnswer) {
         writes.latest?.answer = answer
-        if answer == .stored, let held = writes.latest?.heldBack {
+        guard answer == .stored else { return }
+        writes.agreed = writes.latest?.text
+        if let held = writes.latest?.heldBack {
             show(held)
         }
     }
@@ -579,6 +587,7 @@ public struct CommittedTextField: View {
         }
         else {
             draft = stored
+            writes.agreed = stored
         }
     }
 }

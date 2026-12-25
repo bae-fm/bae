@@ -11,6 +11,7 @@ bae_swift_test_library(
         "ButtonsChoicesTests.swift",
         "CommittedTextFieldOffTests.swift",
         "CommittedTextFieldOffTests+Counts.swift",
+        "CommittedTextFieldOffTests+Focus.swift",
         "CommittedTextFieldOffTests+Undo.swift",
         "FieldActionsTests.swift",
         "ImageTileLoadingTests.swift",

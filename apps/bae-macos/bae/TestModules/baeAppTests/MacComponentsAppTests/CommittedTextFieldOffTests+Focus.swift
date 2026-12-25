@@ -1,0 +1,125 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import FakeCore
+import SwiftUI
+import Testing
+
+@testable import MacComponents
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+extension CommittedTextFieldOffTests {
+    /// A request to finish the edits sends the typed text, and leaving the
+    /// field sends nothing more.
+    @Test
+    func aCommitRequestSendsAPendingEditOnceBeforeBlur() async throws {
+        let commands = EditingCommitCommands()
+        // Never advanced before the request, so the pause does not end.
+        let clock = ManualClock()
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                editingCommands: commands,
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(clock)),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            await clock.untilSleeps(begun: 1)
+
+            #expect(await commands.commitActiveEdits() == .stored)
+            #expect(sent == [typed])
+
+            HostedInput.focus(nil, in: window)
+            clock.advance(by: CommittedTextField.commitDelay)
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent == [typed])
+        }
+    }
+
+    @Test
+    func focusedFieldRingsOutsideItsOwnOutline() async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "",
+                onCommit: { _ in .stored }
+            )
+            .frame(width: 200)
+            .padding(20),
+            size: NSSize(width: 240, height: 80)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            // The editor's alignment rectangle is the field's outline.
+            let outline = editor.convert(
+                editor.alignmentRect(forFrame: editor.bounds),
+                to: host
+            )
+            /// How opaque the window is `distance` left of the outline.
+            @MainActor
+            func ink(leftBy distance: CGFloat) throws -> CGFloat {
+                let bitmap = try SnapshotTestSupport.bitmap(of: host)
+                let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
+                let colour = bitmap.colorAt(
+                    x: Int((outline.minX - distance) * scale),
+                    y: Int(outline.midY * scale)
+                )
+                return try #require(colour).alphaComponent
+            }
+            #expect(try ink(leftBy: 2.5) == 0)
+
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(try ink(leftBy: 0.5) > 0)
+            #expect(try ink(leftBy: 2.5) > 0)
+            #expect(try ink(leftBy: 3.5) == 0)
+        }
+    }
+
+    @Test
+    func storedUpdateWaitsForTheEditorToLoseFocus() async throws {
+        var sent: [String] = []
+        func field(value: String) -> some View {
+            CommittedTextField(
+                placeholder: "Username",
+                value: value,
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "Home music"),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let editor = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            HostedInput.focus(editor, in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            host.rootView.content = field(value: "Library name")
+            try await SnapshotTestSupport.settle(host)
+            #expect(editor.stringValue == "Home music")
+
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(editor.stringValue == "Library name")
+            #expect(sent.isEmpty)
+        }
+    }
+}
