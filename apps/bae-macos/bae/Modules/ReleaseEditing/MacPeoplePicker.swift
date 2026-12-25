@@ -107,14 +107,7 @@ struct MacPeoplePicker: View {
                 failureNotice(error)
             }
             if let list = search?.list {
-                ForEach(0..<list.positionCount, id: \.self) { index in
-                    foundPerson(list.row(at: index))
-                        .readTaskOnAppearance(
-                            id: RowLoadID(epoch: list.loadEpoch, index: index)
-                        ) {
-                            await list.holdPage(containing: index)
-                        }
-                }
+                libraryPeople(list)
             }
             if !typedName.isEmpty {
                 catalogPeople
@@ -136,6 +129,32 @@ struct MacPeoplePicker: View {
             opened.close()
         }
         .countsLayout(countsBody)
+    }
+
+    /// The people of `list`, a row for each of its positions.
+    private func libraryPeople(_ list: ArtistSearchList) -> some View {
+        // Read here, so that each delivery gives the rows their ids again.
+        let delivered = list.delivered
+        let places = (0..<list.positionCount).lazy
+            .map { position in
+                FoundPlace(
+                    position: position,
+                    id: delivered?.row(at: position)
+                        .map { .person(list.loadEpoch, $0.id) }
+                        ?? .unread(list.loadEpoch, position)
+                )
+            }
+        return ForEach(places) { place in
+            foundPerson(list.row(at: place.position))
+                .readTaskOnAppearance(
+                    id: RowLoadID(
+                        epoch: list.loadEpoch,
+                        index: place.position
+                    )
+                ) {
+                    await list.holdPage(containing: place.position)
+                }
+        }
     }
 
     /// One person the search found: their picture and name, and the other
@@ -282,6 +301,20 @@ struct MacPeoplePicker: View {
         onChange(.add(credit: .typed(typedName)))
         onClose()
     }
+}
+
+/// A position of the search's list. Its row is identified by the person there,
+/// so that the dropdown keeps the row on top in place when a person arrives
+/// above it.
+private struct FoundPlace: Identifiable {
+    enum RowID: Hashable {
+        case person(LoadEpoch, String)
+        /// A position whose row the list hasn't read.
+        case unread(LoadEpoch, Int)
+    }
+
+    let position: Int
+    let id: RowID
 }
 
 extension BridgePersonStanding {
