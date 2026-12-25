@@ -35,6 +35,7 @@ bae_swift_test_library(
         "Settled.swift",
         "SheetSlide.swift",
         "SnapshotTestSupport+HostedWindow.swift",
+        "SwitchedField.swift",
         "SystemPanel.swift",
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",

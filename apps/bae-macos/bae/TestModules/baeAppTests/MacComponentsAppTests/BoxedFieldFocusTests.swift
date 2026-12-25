@@ -1,7 +1,6 @@
 import AppKit
 import BaeKit
 import BaeKitViews
-import Observation
 import SwiftUI
 import Testing
 
@@ -51,9 +50,9 @@ struct BoxedFieldFocusTests {
     @Test("a field that takes the keyboard has it as it appears and turns on")
     func aFieldThatTakesTheKeyboardHasItWheneverItIsOn() async throws {
         let size = NSSize(width: 480, height: 60)
-        let power = Power()
+        let power = FieldPower()
         try await SnapshotTestSupport.withHostedWindow(
-            SwitchedField(power: power)
+            keyboardField(power: power)
                 .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
@@ -83,7 +82,7 @@ struct BoxedFieldFocusTests {
         let size = NSSize(width: 480, height: 60)
         let accent = AccentChoice.mint
         try await SnapshotTestSupport.withHostedWindow(
-            SwitchedField(power: Power())
+            keyboardField(power: FieldPower())
                 .frame(width: size.width, height: size.height)
                 .appearance(mode: .dark, accent: accent, tone: .midnight),
             size: size
@@ -140,19 +139,10 @@ private struct FocusProbe: View {
     }
 }
 
-/// Whether `SwitchedField` is on.
-@MainActor
-@Observable
-private final class Power {
-    var on = true
-}
-
 /// A `BoxedField` that takes the keyboard whenever it is on.
-private struct SwitchedField: View {
-    let power: Power
-
-    var body: some View {
+@MainActor
+private func keyboardField(power: FieldPower) -> some View {
+    SwitchedField(power: power) {
         BoxedField(text: .constant("Home music"), focusesWhenOn: true)
-            .disabled(!power.on)
     }
 }
