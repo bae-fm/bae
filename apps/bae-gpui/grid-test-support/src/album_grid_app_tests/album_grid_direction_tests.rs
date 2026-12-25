@@ -1,11 +1,11 @@
-//! The grid's cards and the heading's controls start at the side where the language's lines
-//! start.
+//! The grid's cards and open album and the heading start at the side where the language's lines
+//! start, and the scroll bar is at the other side.
 
 use bae_gpui_app_host::component_window::ComponentWindow;
 use bae_gpui_bae_kit::{text_direction::TextDirection, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Bounds, Pixels, TestAppContext, TextAlign};
+use gpui::{px, Bounds, Pixels, TestAppContext, TextAlign};
 
 use crate::{
     grid_fixture::{bounds, opening_budget, Albums, GridFixture},
@@ -16,7 +16,11 @@ const FIRST: &str = "album-card-album-1-";
 const SECOND: &str = "album-card-album-2-";
 
 async fn grid_in(language: &str) -> GridFixture {
-    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    grid_of_in(6, language).await
+}
+
+async fn grid_of_in(albums: usize, language: &str) -> GridFixture {
+    let mut fixture = GridFixture::open(Albums::flat(albums)).await;
     fixture.read_in(language);
     fixture
 }
@@ -94,6 +98,50 @@ async fn a_click_selects_the_card_under_it_in_hebrew(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+#[gpui::test]
+async fn a_click_after_a_scroll_opens_the_card_under_it_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = grid_of_in(40, "he").await;
+    fixture.scroll_to_the_middle();
+    let row = fixture.rows()[0].clone();
+    let rightmost = *row.last().expect("a row has cards");
+    let listed = fixture.card_ids.iter().find(|id| row.contains(id));
+    assert_eq!(listed, Some(&rightmost));
+    fixture.within(opening_budget("Press a card"), |fixture| fixture.click(rightmost));
+    fixture.assert_shows_open(&[rightmost]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_detail_opens_under_its_row(_cx: &mut TestAppContext) {
+    let mut fixture = grid_in("he").await;
+    fixture.within(opening_budget("Press a card"), |fixture| fixture.click(FIRST));
+    let (card, detail) = (bounds(&mut fixture, FIRST), bounds(&mut fixture, "album-detail"));
+    assert!((detail.right() - card.right()).abs() <= px(1.), "{detail:?} is not under {card:?}");
+    assert!(detail.top() >= card.bottom(), "{detail:?} is not below {card:?}");
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_each_row_from_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = grid_in("he").await;
+    let rows = fixture.rows();
+    let listed = fixture.card_ids[..rows[0].len() + rows[1].len()].to_vec();
+    assert_eq!(fixture.read_order(&listed), listed);
+    assert_eq!(rows[0].last(), Some(&listed[0]));
+    assert_eq!(rows[1].last(), Some(&listed[rows[0].len()]));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_scroll_bars_thumb_is_at_the_left_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = grid_of_in(40, "he").await;
+    fixture.point_at("grid-view");
+    let (grid, thumb) =
+        (bounds(&mut fixture, "grid-view"), bounds(&mut fixture, "album-grid-thumb"));
+    assert_eq!(thumb.left() - grid.left(), ThemeSpace::LINE);
+    fixture.finish();
+}
+
 /// Where the heading, the view's name and its controls are, in `direction`.
 async fn heading_places(direction: TextDirection) -> [Bounds<Pixels>; 3] {
     let mut test = ComponentWindow::open(move |_, cx| {
@@ -119,4 +167,14 @@ async fn the_headings_controls_are_at_the_left_in_hebrew(_cx: &mut TestAppContex
     let [heading, name, controls] = heading_places(TextDirection::RightToLeft).await;
     let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
     assert_eq!((heading.right() - name.right(), controls.left() - heading.left()), (inset, inset));
+}
+
+#[gpui::test]
+async fn the_headings_name_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = grid_in("he").await;
+    fixture.stand_in_main_window();
+    let (card, name) = (bounds(&mut fixture, FIRST), bounds(&mut fixture, "library-view-title"));
+    let gap = card.right() - ThemeSpace::COMPACT - name.right();
+    assert!(gap.abs() <= px(2.), "the name is at {name:?}, the first column at {card:?}");
+    fixture.finish();
 }

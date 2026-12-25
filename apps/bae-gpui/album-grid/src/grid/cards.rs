@@ -871,6 +871,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let grid = cx.weak_entity();
         let element = div()
             .id("album-grid-thumb")
+            .debug_selector(|| "album-grid-thumb".into())
             .w(THUMB_WIDTH)
             .h(px(height as f32))
             .rounded(THUMB_WIDTH / 2.)
