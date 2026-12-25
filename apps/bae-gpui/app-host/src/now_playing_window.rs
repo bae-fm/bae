@@ -28,8 +28,8 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Window,
+    div, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -452,12 +452,17 @@ impl BarWindow {
             .collect()
     }
 
-    /// The middle of the control named `name`, where a test presses it.
-    pub fn middle_of(&mut self, name: &str) -> Point<Pixels> {
+    /// The box of the control named `name`.
+    pub fn bounds_of(&mut self, name: &str) -> Bounds<Pixels> {
         let painted = self.window.input.painted_semantics();
         let named = painted.iter().find(|(semantics, _)| semantics.label.as_deref() == Some(name));
         let (_, bounds) = named.unwrap_or_else(|| panic!("no control is named {name}"));
-        bounds.center()
+        *bounds
+    }
+
+    /// The middle of the control named `name`, where a test presses it.
+    pub fn middle_of(&mut self, name: &str) -> Point<Pixels> {
+        self.bounds_of(name).center()
     }
 
     /// The window's content to click and press in.

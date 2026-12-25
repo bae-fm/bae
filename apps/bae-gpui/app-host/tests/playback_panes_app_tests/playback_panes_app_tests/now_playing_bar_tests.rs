@@ -25,7 +25,7 @@ use bae_gpui_services::drag_payload::AlbumDragPayload;
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };
-use gpui::{px, Bounds, Modifiers, MouseButton, Pixels, TestAppContext};
+use gpui::{px, Modifiers, MouseButton, TestAppContext};
 
 /// The tracks of the dropped albums, in the order core reads them.
 const ORDERED: [&str; 3] = ["track-7", "track-8", "track-9"];
@@ -362,19 +362,12 @@ async fn bar_in_hebrew() -> BarWindow {
     stage
 }
 
-/// The box of the control that the bar calls `label`.
-fn control(stage: &mut BarWindow, label: &str) -> Bounds<Pixels> {
-    let controls = stage.window.input.painted_semantics();
-    let control = controls.iter().find(|(shown, _)| shown.label.as_deref() == Some(label));
-    control.unwrap_or_else(|| panic!("the bar has no control {label}")).1
-}
-
 #[gpui::test]
 async fn the_transport_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
     let mut stage = bar_in_hebrew().await;
     let hebrew = strings_in("he");
-    let previous = control(&mut stage, &text!(hebrew, Localizable, "Previous"));
-    let next = control(&mut stage, &text!(hebrew, Localizable, "Next"));
+    let previous = stage.bounds_of(&text!(hebrew, Localizable, "Previous"));
+    let next = stage.bounds_of(&text!(hebrew, Localizable, "Next"));
     assert!(previous.right() <= next.left(), "{previous:?} {next:?}");
     stage.finish();
 }
@@ -394,7 +387,7 @@ async fn the_bar_puts_the_playing_track_at_the_right_in_hebrew(_cx: &mut TestApp
     let title = format!("Title {PLAYING_TRACK}");
     let texts = stage.window.input.painted_texts();
     let track = texts.iter().find(|(text, _)| *text == title).expect("the bar names the track").1;
-    let volume = control(&mut stage, &text!(strings_in("he"), Localizable, "Volume"));
+    let volume = stage.bounds_of(&text!(strings_in("he"), Localizable, "Volume"));
     assert!(volume.right() <= track.left(), "{volume:?} {track:?}");
     stage.finish();
 }
