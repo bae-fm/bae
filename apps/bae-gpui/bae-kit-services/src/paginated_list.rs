@@ -90,6 +90,9 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     reported: Option<Range<usize>>,
     reveal: Option<Range<usize>>,
     anchor: Option<ListAnchor<Id>>,
+    /// Where the answers alone put the view while the anchor's row is past the rows counted:
+    /// the position and offset of the first such report after the last answer.
+    placed_by_answers: Option<(usize, Pixels)>,
     waiting: Waiting<ListWait>,
     sections_answered: bool,
     sections_revision: u64,
@@ -134,6 +137,7 @@ where
             reported: None,
             reveal: None,
             anchor: None,
+            placed_by_answers: None,
             waiting: Waiting::default(),
             sections_answered: false,
             sections_revision: 0,
@@ -307,6 +311,7 @@ where
     /// `read` answered, so a failure it had is over. The observers hear it
     /// whether or not the answer changes what they draw.
     fn answered(&mut self, read: ListRead, cx: &mut Context<Self>) {
+        self.placed_by_answers = None;
         let failures = self.failed_reads.len();
         self.failed_reads.retain(|(failed, _)| *failed != read);
         if self.failed_reads.len() != failures {
@@ -590,11 +595,8 @@ where
         }
         self.viewport = range;
         // The rows of a window that is being replaced can be in another order than the ones
-        // asked for, so none of them anchors those. While the anchor's row is past the rows
-        // counted, the view can't have it on top, so its report doesn't replace the anchor.
-        let past_count =
-            self.anchored_row().is_some_and(|(position, _)| position >= self.position_count());
-        if self.replacement.is_none() && !past_count {
+        // asked for, so none of them anchors those.
+        if self.replacement.is_none() && !self.keeps_anchor(anchor.as_ref()) {
             self.anchor = anchor;
         }
         if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
@@ -602,6 +604,17 @@ where
         }
         self.report();
         self.settle_waits();
+    }
+
+    /// Whether the anchor stays through the report of `top`, the view's top row. While the
+    /// anchor's row is past the rows counted, the view can't have it on top: it stands where
+    /// the answers put it until the person scrolls it elsewhere.
+    fn keeps_anchor(&mut self, top: Option<&ListAnchor<Id>>) -> bool {
+        let past_count =
+            self.anchored_row().is_some_and(|(position, _)| position >= self.position_count());
+        let Some(top) = top.filter(|_| past_count) else { return false };
+        let place = (top.position, top.offset);
+        place == *self.placed_by_answers.get_or_insert(place)
     }
 
     pub fn reveal(&mut self, position: usize) {

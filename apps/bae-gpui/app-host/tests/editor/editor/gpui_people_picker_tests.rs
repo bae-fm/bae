@@ -372,6 +372,20 @@ async fn with_the_last_person_on_top(library: &[&str]) -> (Fixture, Pixels) {
     (picker, top)
 }
 
+const FOUR_PEOPLE: BridgePeopleListCount = BridgePeopleListCount { rows: 4, items: 4 };
+
+/// Person 3 arrives first among the three people found, and the rows answer before the count
+/// does. Core's window keeps the rows around those on screen, so a request for other rows in
+/// view answers nothing new after that.
+fn a_person_arrives_and_the_rows_answer(picker: &mut Fixture) {
+    let list = search_list("Person");
+    let names = ["Person 3", "Person 0", "Person 1", "Person 2"];
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
+    picker.people.set_list(list.clone(), Vec::new());
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+}
+
 #[gpui::test]
 async fn a_count_that_answers_first_keeps_the_last_person_on_top(_cx: &mut TestAppContext) {
     let names = ["Person 0", "Person 1", "Person 2", "Person 3", "Person 4", "Person 5"];
@@ -400,17 +414,26 @@ async fn rows_that_answer_first_keep_the_last_person_on_top(_cx: &mut TestAppCon
         with_the_last_person_on_top(&["Person 0", "Person 1", "Person 2"]).await;
     assert_eq!(picker.row_top("people-found-person-2"), top);
 
-    // Person 3 arrives first among the people found, and the rows answer before the count does.
-    let list = search_list("Person");
-    let names = ["Person 3", "Person 0", "Person 1", "Person 2"];
-    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
-    picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
-    picker.window.app.settle().unwrap();
+    a_person_arrives_and_the_rows_answer(&mut picker);
     assert_eq!(picker.row_top("people-found-person-1"), top, "a library person is on top");
 
-    picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: 4, items: 4 }));
+    picker.people.answer_count(&search_list("Person"), Ok(FOUR_PEOPLE));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-2"), top);
+    picker.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_before_the_count_answers_keeps_the_row_scrolled_to(_cx: &mut TestAppContext) {
+    let (mut picker, top) =
+        with_the_last_person_on_top(&["Person 0", "Person 1", "Person 2"]).await;
+    a_person_arrives_and_the_rows_answer(&mut picker);
+
+    picker.scroll("people-found-person-1", -GpuiLibraryRow::height());
+    assert_eq!(picker.row_top("people-found-person-0"), top);
+
+    picker.people.answer_count(&search_list("Person"), Ok(FOUR_PEOPLE));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-0"), top);
     picker.finish();
 }

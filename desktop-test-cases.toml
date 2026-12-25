@@ -4415,6 +4415,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_catalog_out_of_reach_keeps_the_librarys_rows",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_late_answer_changes_no_row",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::each_search_asks_once_for_the_settled_text",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::rows_that_answer_first_keep_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::a_listed_length_is_described",
