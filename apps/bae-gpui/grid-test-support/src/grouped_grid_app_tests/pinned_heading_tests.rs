@@ -24,7 +24,8 @@ async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// The strip stays where it is as an album's detail opens under it.
+/// The strip stays where it is, over the cards, as an album's detail opens
+/// under it.
 #[gpui::test]
 async fn stays_through_a_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
@@ -37,8 +38,15 @@ async fn stays_through_a_detail(_cx: &mut TestAppContext) {
         "a press's four draws, core's place of the open album's card and the list's rows at the \
          window the detail leaves in view",
     );
-    fixture.within(press, |fixture| fixture.click("album-card-album-4-artist-1"));
-    assert_eq!(fixture.bounds(FIRST).expect("the strip stays").origin.y, Pixels::ZERO);
+    fixture.allow_motion();
+    let strip = fixture.bounds(FIRST).expect("the strip stays");
+    assert_eq!(strip.origin.y, Pixels::ZERO);
+    fixture.within(press, |fixture| fixture.click_to_first_draw("album-card-album-4-artist-1"));
+    let strips = fixture.each_motion_frame(|fixture| {
+        fixture.assert_no_card_over_strip(FIRST);
+        fixture.bounds(FIRST)
+    });
+    assert!(strips.iter().all(|at| *at == Some(strip)), "the strip moves: {strips:?}");
     assert!(fixture.bounds("album-detail").is_some());
     fixture.finish();
 }

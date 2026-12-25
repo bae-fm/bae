@@ -166,23 +166,26 @@ impl FakeAlbumBrowse {
 
     /// The grid's window and count over what `listed` answers, with what
     /// `beside` says of each window, and with its sections while it is grouped.
+    /// The sections' read records the sort it asks for.
     fn grid_reads<Row: Clone + Send + Sync + 'static, Extra: Send + 'static>(
         &self,
         list: BridgeAlbumsList,
         listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
         beside: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Beside<AlbumCard> + Send + Sync + 'static,
-        grouped: bool,
     ) -> BrowseQueries<Row, Extra> {
-        let sections = grouped.then(|| {
-            let line = self.line.clone();
-            let listing = self.listing.clone();
-            Box::new(move || {
-                let read = listing.clone();
-                Ok(live(&line, &listing.changes, "subscribe_album_sections", "", move || {
-                    Ok(read.sections())
-                }))
-            }) as Box<dyn Fn() -> _>
-        });
+        let sections = match &list {
+            BridgeAlbumsList::AlbumGrid { sort, group_by_artist: true } => {
+                let sort = format!("{sort:?}");
+                let line = self.line.clone();
+                let listing = self.listing.clone();
+                Some(Box::new(move || {
+                    let read = listing.clone();
+                    let operation = "subscribe_album_sections";
+                    Ok(live(&line, &listing.changes, operation, &sort, move || Ok(read.sections())))
+                }) as Box<dyn Fn() -> _>)
+            }
+            _ => None,
+        };
         let listing = self.listing.clone();
         let listed = Arc::new(move || {
             // The rows' closure locks the lists again.
@@ -243,7 +246,7 @@ impl FakeAlbumBrowse {
                     if grouping.by_artist { window_groups(&sections, &window) } else { Vec::new() };
                 (marked, groups)
             };
-        self.grid_reads(list, listed, beside, grouping.by_artist)
+        self.grid_reads(list, listed, beside)
     }
 
     pub fn artist_list(
@@ -256,7 +259,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Artists { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| Beside::default(), false)
+        self.grid_reads(list, listed, |_, _, _| Beside::default())
     }
 
     pub fn composer_list(
@@ -269,7 +272,7 @@ impl FakeAlbumBrowse {
             BridgeAlbumsListRows::Composers { rows } => Ok(uncounted(rows)),
             _ => Err(wrong_rows()),
         };
-        self.grid_reads(list, listed, |_, _, _| Beside::default(), false)
+        self.grid_reads(list, listed, |_, _, _| Beside::default())
     }
 
     pub fn album_place_reads(

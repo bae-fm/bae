@@ -8,7 +8,10 @@ use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers
 use bae_gpui_work_budgets::{library_albums_picked, library_press};
 use gpui::{Modifiers, TestAppContext};
 
-use super::stage::{artists_by_name, composers_by_name, Fixture, LibraryStage};
+use super::{
+    person_page_interaction_tests::people_with_albums,
+    stage::{artists_by_name, composers_by_name, Fixture, LibraryStage},
+};
 
 /// The album grid, not grouped, with its albums sorted by `sort`.
 fn albums_sorted<const N: usize>(
@@ -129,11 +132,16 @@ async fn scroll_collapses_the_heading(cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// List six albums in artists' groups while the grid is grouped: by date added,
+/// newest first, two artists' albums and then Singer's four.
+fn group_six_albums(stage: &mut LibraryStage) {
+    stage.group_albums((1..=6).collect(), &[("Artist 06", 1), ("Artist 05", 1), ("Singer", 4)]);
+}
+
 #[gpui::test]
 async fn group_by_artist_heads_each_artists_albums(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture { albums: 6, ..Fixture::default() }, cx).await;
-    // By date added, newest first: two artists' albums and then Singer's four.
-    stage.group_albums((1..=6).collect(), &[("Artist 06", 1), ("Artist 05", 1), ("Singer", 4)]);
+    group_six_albums(&mut stage);
     assert!(!stage.shows("artist-group-heading-Singer"));
 
     stage.within(library_press("Group the albums by artist", 4), |stage| {
@@ -151,6 +159,66 @@ async fn group_by_artist_heads_each_artists_albums(cx: &mut TestAppContext) {
     stage.settle();
     let checkbox = stage.window.accessible_node("CheckBox", "Group by artist");
     assert_eq!(checkbox["aria"]["toggled"], "True", "{checkbox}");
+    stage.close();
+}
+
+#[gpui::test]
+async fn group_by_artist_again_shows_the_flat_grid(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture { albums: 6, ..Fixture::default() }, cx).await;
+    group_six_albums(&mut stage);
+    stage.click_named("Group by artist");
+    assert!(stage.shows("artist-group-heading-Singer"), "{:?}", stage.words());
+
+    stage.within(library_press("Show the flat grid again", 4), |stage| {
+        stage.click_named("Group by artist");
+    });
+
+    assert!(!stage.shows("artist-group-heading-Singer"), "{:?}", stage.words());
+    assert!(stage.shows("album-card-album-6-"), "{:?}", stage.words());
+    stage.expect_browse(&albums_sorted([(
+        BridgeSortField::DateAdded,
+        BridgeSortDirection::Descending,
+    )]));
+    stage.close();
+}
+
+/// The Library with the page of Singer, its albums grouped by artist in
+/// `groups`, each an artist and how many albums they have.
+async fn grouped_with_singers_page(
+    albums: usize,
+    groups: &[(&str, u64)],
+    cx: &mut TestAppContext,
+) -> LibraryStage {
+    let people = people_with_albums("Singer", "Singer");
+    let mut stage = LibraryStage::open(Fixture { albums, people, ..Fixture::default() }, cx).await;
+    stage.group_albums((1..=albums).collect(), groups);
+    stage.click_named("Group by artist");
+    stage
+}
+
+/// Click `id`, which names Singer: the app reads Singer's page, which shows.
+fn open_singer(stage: &mut LibraryStage, id: &'static str) {
+    stage.within(library_press("Open an artist from the grid", 8), |stage| stage.click(id));
+
+    assert_eq!(stage.calls("subscribe_person_head.set_id"), [r#""Singer""#]);
+    // The page's section of albums offers the rest of them.
+    assert!(stage.paints("See all"), "{:?}", stage.words());
+}
+
+#[gpui::test]
+async fn heading_opens_the_artist(cx: &mut TestAppContext) {
+    let mut stage = grouped_with_singers_page(6, &[("Singer", 4), ("Artist 05", 2)], cx).await;
+
+    open_singer(&mut stage, "artist-group-heading-Singer");
+    stage.close();
+}
+
+#[gpui::test]
+async fn pinned_strip_opens_the_artist(cx: &mut TestAppContext) {
+    let mut stage = grouped_with_singers_page(40, &[("Singer", 20), ("Artist 05", 20)], cx).await;
+    stage.wheel(-20.);
+
+    open_singer(&mut stage, "artist-group-pinned-Singer");
     stage.close();
 }
 

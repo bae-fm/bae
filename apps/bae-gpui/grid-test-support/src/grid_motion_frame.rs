@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumGridRect, BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
-use gpui::{px, Bounds, Pixels, SpringState};
+use gpui::{px, Bounds, Pixels, ScaledPixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
 
@@ -115,6 +115,14 @@ fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
     }
 }
 
+/// Whether `bounds` is inside one of `cards`.
+fn within_a_card(cards: &[(&str, Bounds<Pixels>)], bounds: Bounds<ScaledPixels>) -> bool {
+    cards.iter().any(|(_, card)| {
+        let card = card.scale(1.);
+        card.contains(&bounds.origin) && card.contains(&bounds.bottom_right())
+    })
+}
+
 /// `bounds` of the window, in the grid's `view`.
 fn in_view(view: Bounds<Pixels>, bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
     rect(Bounds::new(bounds.origin - view.origin, bounds.size))
@@ -175,15 +183,68 @@ impl GridFixture {
             .collect()
     }
 
+    /// Each card the window's last frame draws.
+    fn drawn_cards(&mut self) -> Vec<(&'static str, Bounds<Pixels>)> {
+        let ids = self.card_ids.clone().into_iter();
+        ids.filter_map(|id| Some((id, self.bounds(id)?))).collect()
+    }
+
+    /// Each quad and picture that the window's last frame paints after the
+    /// background of the panel at `panel`, which draws after what the panel
+    /// covers: its bounds, and the part of them that its content mask lets
+    /// show. `None` when no quad paints a background there.
+    fn painted_over(
+        &mut self,
+        panel: Bounds<Pixels>,
+    ) -> Option<Vec<(Bounds<ScaledPixels>, Bounds<ScaledPixels>)>> {
+        let (quads, pictures) = self
+            .window
+            .visual
+            .update(|window, _| (window.painted_quads(), window.painted_pictures()));
+        let panel = panel.scale(1.);
+        let mut quads = quads
+            .into_iter()
+            .filter(|quad| quad.background.as_solid().is_some_and(|color| color.a > 0.));
+        let order = quads.find(|quad| quad.bounds == panel)?.order;
+        let quads = quads.map(|quad| (quad.bounds, quad.content_mask.bounds));
+        let pictures = pictures
+            .into_iter()
+            .filter(|picture| picture.order > order)
+            .map(|picture| (picture.bounds, picture.content_mask.bounds));
+        Some(
+            quads.chain(pictures).map(|(bounds, mask)| (bounds, bounds.intersect(&mask))).collect(),
+        )
+    }
+
+    /// Check that the window's last frame paints no card over the pinned strip
+    /// `strip`, which a card reaches under.
+    #[track_caller]
+    pub(crate) fn assert_no_card_over_strip(&mut self, strip: &'static str) {
+        let panel = self.bounds(strip).unwrap_or_else(|| panic!("no strip {strip}"));
+        let cards = self.drawn_cards();
+        assert!(
+            cards.iter().any(|(_, card)| card.intersects(&panel)),
+            "no card reaches under the strip at {panel:?}"
+        );
+        let over = self.painted_over(panel).expect("the strip paints its background");
+        let panel = panel.scale(1.);
+        // The strip's own picture is inside the strip.
+        let inside = |bounds: &Bounds<ScaledPixels>| {
+            panel.contains(&bounds.origin) && panel.contains(&bounds.bottom_right())
+        };
+        let cards_over: Vec<_> = over
+            .into_iter()
+            .filter(|(bounds, shows)| {
+                shows.intersects(&panel) && !inside(bounds) && within_a_card(&cards, *bounds)
+            })
+            .collect();
+        assert!(cards_over.is_empty(), "cards paint over the strip: {cards_over:?}");
+    }
+
     /// What the window's last frame shows. No card paints over a detail in
     /// it.
     pub(crate) fn shown(&mut self) -> BridgeAlbumGridFrame {
-        let mut cards = Vec::new();
-        for id in self.card_ids.clone() {
-            if let Some(bounds) = self.bounds(id) {
-                cards.push((id, bounds));
-            }
-        }
+        let cards = self.drawn_cards();
         let detail = self.bounds("album-detail");
         let closing = self.bounds("album-detail-closing");
         let (quads, pictures) = self
@@ -202,25 +263,17 @@ impl GridFixture {
         // What a detail paints over draws before its panel. A card's quad or picture
         // that draws after the panel and reaches into it paints over the detail.
         let card_over_detail = [detail, closing].into_iter().flatten().any(|panel| {
-            let panel = panel.scale(1.);
-            let Some(at) = painted.iter().position(|(quad, ..)| *quad == panel) else {
+            let Some(over) = self.painted_over(panel) else {
                 // A detail of no height paints nothing that a card could cover.
-                assert!(panel.size.height.0 == 0., "the detail at {panel:?} paints no panel");
+                assert!(
+                    panel.size.height == Pixels::ZERO,
+                    "the detail at {panel:?} paints no panel"
+                );
                 return false;
             };
-            let order = painted[at].2;
-            let quads_over = painted[at + 1..].iter().map(|(quad, ..)| *quad);
-            let pictures_over = pictures
-                .iter()
-                .filter(|picture| picture.order > order)
-                .map(|picture| picture.bounds);
-            quads_over.chain(pictures_over).any(|over| {
-                over.intersects(&panel)
-                    && cards.iter().any(|(_, card)| {
-                        let card = card.scale(1.);
-                        card.contains(&over.origin) && card.contains(&over.bottom_right())
-                    })
-            })
+            let panel = panel.scale(1.);
+            over.into_iter()
+                .any(|(bounds, _)| bounds.intersects(&panel) && within_a_card(&cards, bounds))
         });
         assert!(!card_over_detail, "the frame paints a card over a detail");
         let cards: HashMap<_, _> = cards

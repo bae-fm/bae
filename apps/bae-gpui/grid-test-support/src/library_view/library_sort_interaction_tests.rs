@@ -3,7 +3,8 @@
 use bae_gpui_app_host::people_window::artists;
 use bae_gpui_app_test_support::WindowStep;
 use bae_gpui_bae_kit::{
-    BridgeArtistSummary, BridgeComposerSortField, BridgeSortDirection, BridgeSortField,
+    BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField, BridgeSortDirection,
+    BridgeSortField,
 };
 use bae_gpui_services::ui_store::LibraryBrowserMode::Artists;
 use bae_gpui_work_budgets::{
@@ -11,7 +12,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::TestAppContext;
 
-use super::stage::{Fixture, LibraryStage};
+use super::stage::{artists_sorted, Fixture, LibraryStage};
 
 /// Three artists, whose album counts run against their names' order.
 fn counted_artists() -> Vec<BridgeArtistSummary> {
@@ -56,6 +57,7 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
         stage.click_named("Artist");
     });
 
+    stage.named("Artist");
     // The direction stays descending, so Singer's four albums come first.
     let first: Vec<String> = stage.painted("Album 0").into_iter().take(4).collect();
     assert_eq!(first, ["Album 01", "Album 02", "Album 03", "Album 04"]);
@@ -118,12 +120,17 @@ async fn artists_stage(cx: &mut TestAppContext) -> LibraryStage {
 #[gpui::test]
 async fn direction_reverses_the_artists(cx: &mut TestAppContext) {
     let mut stage = artists_stage(cx).await;
+    assert_eq!(stage.painted("Artist 0"), ["Artist 000", "Artist 001", "Artist 002"]);
 
     stage.within(library_press("Reverse the artists' sort", 3), |stage| {
         stage.click_named("Ascending");
     });
 
     assert_eq!(stage.painted("Artist 0"), ["Artist 002", "Artist 001", "Artist 000"]);
+    stage.expect_browse(&artists_sorted(
+        BridgeArtistSortField::Name,
+        BridgeSortDirection::Descending,
+    ));
     stage.close();
 }
 
@@ -137,6 +144,10 @@ async fn field_menu_sorts_artists_by_count(cx: &mut TestAppContext) {
     });
 
     assert_eq!(stage.painted("Artist 0"), ["Artist 002", "Artist 001", "Artist 000"]);
+    stage.expect_browse(&artists_sorted(
+        BridgeArtistSortField::AlbumCount,
+        BridgeSortDirection::Ascending,
+    ));
     stage.close();
 }
 

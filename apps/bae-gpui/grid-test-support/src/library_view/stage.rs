@@ -91,11 +91,17 @@ pub(super) fn numbered_album(number: usize) -> BridgeAlbumAppearance {
     row
 }
 
+/// The artists list sorted by `field` in `direction`.
+pub(super) fn artists_sorted(
+    field: BridgeArtistSortField,
+    direction: BridgeSortDirection,
+) -> BridgeAlbumsList {
+    BridgeAlbumsList::Artists { sort: vec![BridgeArtistSortCriterion { field, direction }] }
+}
+
 /// The artists list as the window first reads it.
 pub(super) fn artists_by_name() -> BridgeAlbumsList {
-    let field = BridgeArtistSortField::Name;
-    let direction = BridgeSortDirection::Ascending;
-    BridgeAlbumsList::Artists { sort: vec![BridgeArtistSortCriterion { field, direction }] }
+    artists_sorted(BridgeArtistSortField::Name, BridgeSortDirection::Ascending)
 }
 
 /// The composers list as the window first reads it.

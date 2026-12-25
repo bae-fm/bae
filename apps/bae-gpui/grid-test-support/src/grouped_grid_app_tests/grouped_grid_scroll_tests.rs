@@ -1,6 +1,9 @@
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{album, opening_budget, scroll_budget, Albums, GridFixture};
+use crate::{
+    grid_fixture::{album, opening_budget, scroll_budget, Albums, GridFixture},
+    grid_window::HEIGHT,
+};
 
 /// How far one turn of the wheel scrolls.
 const STEP: Pixels = px(150.);
@@ -19,25 +22,24 @@ fn shared_by_three_artists() -> Albums {
     Albums { flat, groups }
 }
 
-/// Turn the wheel by `step` until the grid stops, checking that no draw moves
-/// the scroll but by the wheel. Answers where the scroll stops.
+/// Turn the wheel by `step` until the grid stops, checking that each turn moves
+/// the scroll once, by the whole turn or to the end of the list, and that no
+/// draw moves it otherwise. Answers where the scroll stops.
 fn sweep(fixture: &mut GridFixture, from: Pixels, step: Pixels) -> Pixels {
     let mut at = from;
     // The list takes fewer turns than this from one end to the other.
     for _ in 0..30 {
+        let (_, content_height) = fixture.scroll_place();
+        let room = if step > Pixels::ZERO { px(content_height as f32 - HEIGHT) - at } else { at };
         fixture.offsets.borrow_mut().clear();
         fixture.within(scroll_budget(), |fixture| fixture.scroll(f32::from(step)));
         let offsets = fixture.offsets.borrow().clone();
-        let [next] = offsets[..] else {
-            assert_eq!(offsets, [], "one turn of the wheel moves the scroll once");
+        if room == Pixels::ZERO {
+            assert_eq!(offsets, [], "the scroll is at the end of the list");
             return at;
-        };
-        let moved = next - at;
-        assert!(
-            moved == step
-                || (moved.abs() < step.abs() && (moved > Pixels::ZERO) == (step > Pixels::ZERO)),
-            "the wheel turned {step:?} from {at:?} and the scroll went to {next:?}",
-        );
+        }
+        let next = at + room.min(step.abs()) * step.signum();
+        assert_eq!(offsets, [next], "the wheel turned {step:?} from {at:?} with {room:?} left");
         at = next;
     }
     panic!("the grid did not reach the end of its list");
