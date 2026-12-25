@@ -1,11 +1,14 @@
 """Writes the list of bae's packages and the kinds of file each holds
 (bazel/check_packages.bzl), from the files in the tree.
 
-Usage: bazel run //tools/bazel-gen:check_packages -- [--check]
+Usage, from the top of the repository:
 
-Every Bazel command checks that list as it loads the packages (check_srcs() in
-bazel/check_srcs.bzl). With --check, it writes nothing and fails when the list
-differs from what it would write.
+    python3 tools/bazel-gen/check_packages.py [--check]
+
+Bazel checks that list as it loads the packages (check_srcs() in
+bazel/check_srcs.bzl), so a stale list can stop a Bazel command, `bazel run` of
+this script included. With --check, the script writes nothing and fails when
+the list differs from what it would write.
 """
 
 import ast
@@ -16,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# The checkout `bazel run` runs in.
+# The checkout: the one `bazel run` names, else the current folder.
 ROOT = Path(os.environ.get("BUILD_WORKSPACE_DIRECTORY") or os.getcwd())
 HEADER = "# Written by tools/bazel-gen/check_packages.py from the files in the tree; do not edit.\n"
 PACKAGES_FILE = Path("bazel/check_packages.bzl")
@@ -165,7 +168,7 @@ def main():
     if target.exists() and target.read_text() == text:
         return
     if check:
-        sys.exit(f"{PACKAGES_FILE} differs from the tree; run bazel run //tools/bazel-gen:check_packages")
+        sys.exit(f"{PACKAGES_FILE} differs from the tree; from the top of the repository, run python3 tools/bazel-gen/check_packages.py")
     target.write_text(text)
 
 

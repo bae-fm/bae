@@ -12,7 +12,9 @@ of the kinds it holds.
 
 bazel/check_packages.bzl names each package and the kinds it holds;
 tools/bazel-gen/check_packages.py writes it, and `bazel run //:format`
-rewrites it on every call.
+rewrites it on every call. A stale list can stop Bazel from loading the
+packages that `//:format` needs, so the script also runs by itself, from the
+top of the repository: `python3 tools/bazel-gen/check_packages.py`.
 """
 
 load("//bazel:check_packages.bzl", "PACKAGES")
@@ -193,7 +195,7 @@ def check_srcs():
             visibility = ["//visibility:public"],
         )
     if sorted(held) != sorted(PACKAGES.get(package, [])):
-        fail("bazel/check_packages.bzl lists the kinds %s for //%s, which holds %s: run bazel run //tools/bazel-gen:check_packages" % (
+        fail("bazel/check_packages.bzl lists the kinds %s for //%s, which holds %s: from the top of the repository, run python3 tools/bazel-gen/check_packages.py" % (
             PACKAGES.get(package),
             package,
             held,
