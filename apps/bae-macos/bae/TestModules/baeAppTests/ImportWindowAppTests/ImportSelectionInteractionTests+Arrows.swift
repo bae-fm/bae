@@ -340,10 +340,13 @@ extension ImportSelectionInteractionTests {
         try await list.open { run, table in
             try await list.click(row: 1, run, table)
 
-            try list.addOnTop("Release 004", run)
-            try run.key(.downArrow)
-            try await run.settled("the third release to be selected") {
-                table.selectedRowIndexes == [3]
+            let over = try await run.overBudget(
+                .importList(.selectNextRow),
+                settling: "the third release to be selected",
+                until: { table.selectedRowIndexes == [3] }
+            ) {
+                try list.addOnTop("Release 004", run)
+                try run.key(.downArrow)
             }
             let request = try run.importRequest()
             let from = [list.keys[1].base64EncodedString()]
@@ -352,6 +355,7 @@ extension ImportSelectionInteractionTests {
                     == ["\(request), \(from), 0, false"]
             )
             #expect(list.lastSelection(run) == [list.keys[2]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -427,6 +431,11 @@ extension ImportSelectionInteractionTests {
             #expect(queued)
         }
     }
+}
+
+/// A test asked for the lookup of a row that shows no release.
+private struct RowIsNotARelease: Error {
+    let index: Int
 }
 
 /// A list of releases, in one folder group under its header when `grouped`,
@@ -545,9 +554,9 @@ private struct ArrowList {
 
     /// Queues the lookup of the release at `index`, in a list with no group.
     func startLookup(_ index: Int, _ run: HarnessWindow) throws {
-        shown.change { rows in
+        try shown.change { rows in
             guard case .candidate(let key, var row, let group) = rows[index]
-            else { return }
+            else { throw RowIsNotARelease(index: index) }
             row.live.identifying = .queued
             rows[index] = .candidate(stableKey: key, row: row, group: group)
         }
