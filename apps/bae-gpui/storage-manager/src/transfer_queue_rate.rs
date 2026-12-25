@@ -19,9 +19,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
-    div, size, AnyView, App, AppContext, Context, Div, Entity, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement,
-    StyleRefinement, Styled, Subscription, TextAlign, Window,
+    div, size, AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Pixels,
+    Render, SharedString, Size, StyleRefinement, Styled, Subscription, TextAlign, Window,
 };
 
 use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
@@ -320,24 +319,21 @@ impl Render for GpuiTransferQueueRate {
         let direction = TextDirection::translated(strings);
         let accent = theme.accent();
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        let (glyph_id, words_id, name, icon, color) = match self.queue.kind() {
+        let (glyph_id, name, icon, color) = match self.queue.kind() {
             StorageQueueKind::Uploads => (
                 "uploads-glyph",
-                "uploads-rate",
                 text!(strings, Localizable, "Uploads"),
                 "arrow_upward.svg",
                 accent,
             ),
             StorageQueueKind::Downloads => (
                 "downloads-glyph",
-                "downloads-rate",
                 text!(strings, Localizable, "Downloads"),
                 "arrow_downward.svg",
                 accent,
             ),
             StorageQueueKind::Outputs => (
                 "exports-glyph",
-                "exports-rate",
                 text!(strings, Localizable, "Exports"),
                 "ios_share.svg",
                 secondary,
@@ -353,23 +349,15 @@ impl Render for GpuiTransferQueueRate {
         let words = match self.queue.hold(&self.look, &self.time_zone, cx) {
             Some(hold) => GpuiThemeTextStyle::BODY
                 .styled_div(true)
-                .id(words_id)
-                .role(Role::Label)
-                .aria_value(hold.clone())
                 .whitespace_nowrap()
                 .child(shot_text(hold, cx)),
             None => {
                 let rate = self.rate.read(cx).text().clone();
-                div()
-                    .id(words_id)
-                    .role(Role::Label)
-                    .aria_value(rate.clone())
-                    .px(ThemeSpace::LINE)
-                    .child(if rate.is_empty() {
-                        self.rate.clone().into_any_element()
-                    } else {
-                        shot_painted_text(self.rate.clone(), rate, cx)
-                    })
+                div().px(ThemeSpace::LINE).child(if rate.is_empty() {
+                    self.rate.clone().into_any_element()
+                } else {
+                    shot_painted_text(self.rate.clone(), rate, cx)
+                })
             }
         };
         direction

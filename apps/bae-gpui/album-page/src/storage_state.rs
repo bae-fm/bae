@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseStorageState,
 };
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
-use gpui::{App, InteractiveElement, ParentElement, Role, StatefulInteractiveElement, Styled};
+use gpui::{App, InteractiveElement, ParentElement, Styled};
 
 /// The word Local, Pinned or In cloud, for where a release's files rest.
 pub struct GpuiStorageState(pub BridgeReleaseStorageState);
@@ -26,10 +26,7 @@ impl GpuiStorageState {
         .into_owned();
         GpuiThemeTextStyle::BODY
             .styled_div(true)
-            .id("storage-state")
             .debug_selector(|| "storage-state".into())
-            .role(Role::Label)
-            .aria_value(word.clone())
             .flex_none()
             .whitespace_nowrap()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))

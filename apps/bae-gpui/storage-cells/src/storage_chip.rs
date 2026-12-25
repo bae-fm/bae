@@ -387,9 +387,6 @@ impl Render for GpuiStorageChip {
                 .left_0()
                 .size_full();
                 transfer_chip_box(strings)
-                    .id("storage-chip")
-                    .role(Role::Label)
-                    .aria_value(words.clone())
                     .relative()
                     .flex_none()
                     .rounded(ThemeRadius::CHIP)

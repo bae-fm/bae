@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{
     control::Control,
     raised_shadow,
-    shot_elements::{labelled_text, shot_selected},
+    shot_elements::{shot_selected, shot_text},
     spoken_row_name, ButtonAction, ButtonSize, Heart, Stars, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
@@ -345,7 +345,9 @@ impl GpuiTrackRow {
             TrackRowLead::Hanging { text, width } => Some(match text {
                 Some(text) => {
                     let style = GpuiThemeTextStyle::DETAIL;
-                    labelled_text("track-number", text, style.styled_div(true), cx)
+                    style
+                        .styled_div(true)
+                        .child(shot_text(text, cx))
                         .font(style.tabular_font())
                         .flex_none()
                         .w(width)
@@ -371,8 +373,10 @@ impl GpuiTrackRow {
         } else {
             theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
-        let line = |id: &'static str, text: SharedString, style: GpuiThemeTextStyle| {
-            labelled_text(id, text, style.styled_div(true), cx)
+        let line = |text: SharedString, style: GpuiThemeTextStyle| {
+            style
+                .styled_div(true)
+                .child(shot_text(text, cx))
                 .min_w_0()
                 .whitespace_nowrap()
                 .overflow_hidden()
@@ -385,24 +389,17 @@ impl GpuiTrackRow {
             .flex_col()
             .gap(ThemeSpace::LINE)
             .when(direction.is_rtl(), Styled::text_right)
-            .child(
-                line("track-title", title, GpuiThemeTextStyle::ROW_TITLE).text_color(title_color),
-            )
+            .child(line(title, GpuiThemeTextStyle::ROW_TITLE).text_color(title_color))
             .children(subtitle.map(|subtitle| {
-                line("track-subtitle", subtitle, GpuiThemeTextStyle::DETAIL)
+                line(subtitle, GpuiThemeTextStyle::DETAIL)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             }));
 
-        let who = who.map(|who| {
-            div()
-                .id("track-who")
-                .role(Role::Label)
-                .aria_value(who.name.clone())
-                .flex_none()
-                .child(person(&who, window, cx))
-        });
+        let who = who.map(|who| div().flex_none().child(person(&who, window, cx)));
         let style = GpuiThemeTextStyle::DETAIL;
-        let duration = labelled_text("track-duration", duration, style.styled_div(true), cx)
+        let duration = style
+            .styled_div(true)
+            .child(shot_text(duration, cx))
             .font(style.tabular_font())
             .flex_none()
             .when(shows_cover, |duration| duration.min_w(Self::DURATION_WIDTH))

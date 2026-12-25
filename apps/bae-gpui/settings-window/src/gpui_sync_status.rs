@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::labelled_text, GpuiRow, RowText, RowValue};
+use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiRow, RowText, RowValue};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, SharedString, Styled, Window};
 
@@ -37,8 +37,7 @@ impl GpuiSyncStatus {
         let mut rows = vec![BoxRow::Row(Box::new(status))];
         let countdown = self.countdown;
         let cause = self.cause.map(|cause| {
-            let line =
-                labelled_text("sync-cause", cause, GpuiThemeTextStyle::DETAIL.styled_div(true), cx);
+            let line = GpuiThemeTextStyle::DETAIL.styled_div(true).child(shot_text(cause, cx));
             div()
                 .flex()
                 .flex_col()

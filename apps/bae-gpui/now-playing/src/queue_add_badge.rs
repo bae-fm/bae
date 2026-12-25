@@ -15,10 +15,9 @@ use bae_gpui_bae_kit_views::{
     MotionSettings,
 };
 use gpui::{
-    div, ease_out_quint, point, px, A11ySubtreeBuilder, Animation, AnimationExt, App, Bounds,
-    Context, Div, Element, ElementId, Entity, GlobalElementId, InspectorElementId,
-    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Render, Role, SharedString,
-    Stateful, StatefulInteractiveElement, Styled, Task, Window,
+    div, ease_out_quint, point, px, Animation, AnimationExt, App, Bounds, Context, Div, Element,
+    ElementId, Entity, GlobalElementId, InspectorElementId, IntoElement, LayoutId, ParentElement,
+    Pixels, Render, SharedString, Styled, Task, Window,
 };
 
 /// How long the badge stands after an addition, before it goes.
@@ -95,11 +94,10 @@ impl Render for GpuiQueueAddBadge {
         let accent = theme.accent_colors();
         let ink = accent.on_fill;
         // A badge on its way out says nothing to a screen reader.
-        let words = shot_text(number.clone(), cx);
+        let words = shot_text(number, cx);
         let words = if leaving { unspoken(words) } else { words };
         let capsule = GpuiThemeTextStyle::CHIP
             .styled_div(true)
-            .id("queue-add-badge")
             .flex()
             .items_center()
             .gap(ThemeSpace::HAIRLINE)
@@ -111,7 +109,6 @@ impl Render for GpuiQueueAddBadge {
             .text_color(ink)
             .child(symbol("add.svg", GpuiThemeIcon::BADGE.symbol_size(), ink))
             .child(words);
-        let capsule = if leaving { capsule } else { capsule.role(Role::Label).aria_label(number) };
         if motion_off {
             return capsule.into_any_element();
         }
@@ -141,15 +138,15 @@ impl Render for GpuiQueueAddBadge {
 /// The capsule painted `drop` below the place it is laid out at, so that its motion moves what
 /// it paints and lays out nothing.
 struct Lowered {
-    capsule: Stateful<Div>,
+    capsule: Div,
     drop: Pixels,
     /// Its exit has ended, and it paints nothing.
     unseen: bool,
 }
 
 impl Element for Lowered {
-    type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;
-    type PrepaintState = <Stateful<Div> as Element>::PrepaintState;
+    type RequestLayoutState = <Div as Element>::RequestLayoutState;
+    type PrepaintState = <Div as Element>::PrepaintState;
 
     fn id(&self) -> Option<ElementId> {
         Element::id(&self.capsule)
@@ -157,23 +154,6 @@ impl Element for Lowered {
 
     fn source_location(&self) -> Option<&'static Location<'static>> {
         self.capsule.source_location()
-    }
-
-    fn a11y_role(&self) -> Option<Role> {
-        self.capsule.a11y_role()
-    }
-
-    fn write_a11y_info(&self, node: &mut gpui::accesskit::Node) {
-        self.capsule.write_a11y_info(node);
-    }
-
-    fn a11y_synthetic_children(
-        &mut self,
-        prepaint: &mut Self::PrepaintState,
-        builder: &mut A11ySubtreeBuilder,
-    ) {
-        // `StatefulInteractiveElement` has a builder of the same name.
-        Element::a11y_synthetic_children(&mut self.capsule, prepaint, builder);
     }
 
     fn request_layout(

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     line_width,
-    shot_elements::{labelled_image, labelled_text},
+    shot_elements::{labelled_image, shot_text},
     WindowAction,
 };
 use gpui::{
@@ -91,11 +91,9 @@ impl GpuiTrackLead {
             .font(style.tabular_font())
             .whitespace_nowrap()
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY));
-        let number = if shows_number {
-            labelled_text("track-number", number, line, cx).into_any_element()
-        } else {
-            line.child(number).into_any_element()
-        };
+        let number =
+            if shows_number { line.child(shot_text(number, cx)) } else { line.child(number) }
+                .into_any_element();
 
         // A track that loads draws as playing, so a row draws the same before and
         // after its track starts.

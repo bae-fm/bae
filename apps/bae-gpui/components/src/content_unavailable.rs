@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::labelled_text;
+use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, IntoElement, ParentElement,
     SharedString, Styled,
@@ -67,23 +67,17 @@ impl GpuiContentUnavailable {
                 };
                 pane.pb(padding)
             })
-            .child(labelled_text(
-                "content-unavailable-title",
-                self.title,
+            .child(
                 GpuiThemeTextStyle::CONTENT_TITLE
                     .styled_div(true)
-                    .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY)),
-                cx,
-            ))
+                    .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                    .child(shot_text(self.title, cx)),
+            )
             .children(self.description.map(|description| {
-                labelled_text(
-                    "content-unavailable-description",
-                    description,
-                    GpuiThemeTextStyle::BODY
-                        .styled_div(true)
-                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY)),
-                    cx,
-                )
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(description, cx))
             }))
             .when(has_actions, |pane| {
                 pane.child(

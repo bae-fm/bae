@@ -366,8 +366,10 @@ fn read(window: &mut ComponentWindow<BandFixture>) -> Vec<(String, String)> {
         .into_iter()
         .filter_map(|node| {
             let role = node["aria"]["role"].as_str()?.to_owned();
-            let label = node["aria"]["label"].as_str()?.to_owned();
-            Some((role, label))
+            // A reader hears a text's value and a control's name.
+            let aria = &node["aria"];
+            let words = aria["label"].as_str().or_else(|| aria["value"].as_str())?.to_owned();
+            Some((role, words))
         })
         .collect()
 }
@@ -414,6 +416,7 @@ async fn a_screen_reader_reads_each_chip_and_each_code(_cx: &mut TestAppContext)
         named("Label", "ISRC"),
         named("Label", "XX0000000001"),
         named("Button", "+10"),
+        named("Label", "Searching…"),
         named("Button", "+2 more"),
     ];
     let at = chips.iter().position(|node| *node == expected[0]).expect("the band is read");

@@ -8,9 +8,9 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::text_direction::TextDirection;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Bounds, Div, Element, ElementId, FocusHandle,
-    Global, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId,
-    ParentElement, Pixels, SharedString, Stateful, StatefulInteractiveElement, TextStyle, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global,
+    GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement,
+    Pixels, SharedString, StatefulInteractiveElement, TextStyle, Window,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,16 +125,6 @@ pub(crate) fn described_image(
         .when_some(description, |image, description| image.aria_description(description))
         .child(graphic);
     observed(image, semantics, cx)
-}
-
-/// A div that paints `text` and that a screen reader reads as `text`.
-pub fn labelled_text(
-    id: impl Into<ElementId>,
-    text: SharedString,
-    view: Div,
-    cx: &App,
-) -> Stateful<Div> {
-    view.id(id).role(gpui::Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }
 
 /// `text`, which a shot records and a screen reader reads.

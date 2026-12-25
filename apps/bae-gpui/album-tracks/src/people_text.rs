@@ -65,7 +65,7 @@ impl RenderOnce for GpuiPeopleText {
                         }
                         .into_any_element()
                     }
-                    // Not `labelled_text`: a shot records the sentence these words
+                    // Not `shot_text`: a shot records the sentence these words
                     // are part of, below.
                     None => div()
                         .id(ElementId::NamedInteger(self.id.clone(), index as u64))

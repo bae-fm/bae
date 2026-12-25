@@ -12,7 +12,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 fn draw(name: &'static str, cx: &App) -> AnyElement {
     preview(GpuiToken::new(name).element(
-        "token",
         BaeShotLook::COMPONENT.theme(),
         GpuiThemeTextStyle::BODY,
         cx,

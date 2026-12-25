@@ -8,7 +8,7 @@ use bae_gpui_components::LinkControl;
 use gpui::{
     div, point, px, size, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
     HighlightStyle, InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement,
-    Pixels, Role, SharedString, StatefulInteractiveElement, Styled, StyledText, TextLayout,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, StyledText, TextLayout,
     UnderlineStyle, Window,
 };
 use url::Url;
@@ -69,12 +69,7 @@ impl LinkedParagraph {
         let text = self.text.clone();
         let links =
             LinkedText { id, styled, text: self.text, links: self.links, theme, hover, open };
-        div()
-            .id(id)
-            .role(Role::Label)
-            .aria_value(text.clone())
-            .child(shot_painted_text(links, text, cx))
-            .into_any_element()
+        div().child(shot_painted_text(links, text, cx)).into_any_element()
     }
 }
 

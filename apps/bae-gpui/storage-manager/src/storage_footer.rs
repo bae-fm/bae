@@ -10,8 +10,8 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiErrorLine,
 };
 use gpui::{
-    div, AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
+    div, AnyElement, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
+    Styled, Subscription, Window,
 };
 
 use crate::{GpuiTransferQueueRate, QueuePauses, QueueStores, StorageBarLook, TransferQueue};
@@ -123,15 +123,7 @@ impl GpuiStorageFooter {
                 });
                 let line: SharedString =
                     FactList::joined([Some(releases.as_ref()), total.as_deref()], strings).into();
-                Some(
-                    div()
-                        .id("storage-summary")
-                        .role(Role::Label)
-                        .aria_value(line.clone())
-                        .truncate()
-                        .child(shot_text(line, cx))
-                        .into_any_element(),
-                )
+                Some(div().truncate().child(shot_text(line, cx)).into_any_element())
             }
             Err(error) => {
                 let line = error.localized_line(strings)?;

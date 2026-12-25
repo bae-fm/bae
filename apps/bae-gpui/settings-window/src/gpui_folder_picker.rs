@@ -401,9 +401,6 @@ impl Render for GpuiFolderPicker {
         let heading = SharedString::from(heading.into_owned());
         let heading = GpuiThemeTextStyle::BODY
             .styled_div(true)
-            .id("folder-heading")
-            .role(Role::Label)
-            .aria_value(heading.clone())
             .w_full()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .child(shot_text(heading, cx));

@@ -4,8 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, ROW_HEIGHT};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, InteractiveElement, ParentElement, Pixels,
-    Role, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, Pixels, SharedString, Styled,
 };
 
 /// How a field row names its field.
@@ -43,16 +42,9 @@ impl GpuiFieldRow {
         let Self { label, field, after } = self;
         let aligned = matches!(label, FieldRowLabel::Aligned);
         let label = match label {
-            FieldRowLabel::Shown { text, width } => Some(
-                div()
-                    .id(text.clone())
-                    .role(Role::Label)
-                    .aria_value(text.clone())
-                    .flex_none()
-                    .w(width)
-                    .pt(ThemeSpace::RELATED)
-                    .child(shot_text(text, cx)),
-            ),
+            FieldRowLabel::Shown { text, width } => {
+                Some(div().flex_none().w(width).pt(ThemeSpace::RELATED).child(shot_text(text, cx)))
+            }
             FieldRowLabel::Aligned | FieldRowLabel::Hidden => None,
         };
         let field = div()

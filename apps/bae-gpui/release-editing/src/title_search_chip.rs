@@ -193,12 +193,8 @@ impl TitleSearchChip {
             strings,
             cx,
         );
-        let name = |id: &'static str, words: &SharedString| {
-            chip_name(style, theme, strings)
-                .id(id)
-                .role(Role::Label)
-                .aria_label(words.clone())
-                .child(shot_text(words.clone(), cx))
+        let name = |words: &SharedString| {
+            chip_name(style, theme, strings).child(shot_text(words.clone(), cx))
         };
         // Each field is as wide as its words, which a hidden copy of them sets, so the typed
         // text never leaves a gap after it.
@@ -228,9 +224,9 @@ impl TitleSearchChip {
             .frame(theme)
             .id("identifier-title")
             .role(Role::Group)
-            .child(name("identifier-title-artist-name", &artist_name))
+            .child(name(&artist_name))
             .child(field(&self.artist, false))
-            .child(name("identifier-title-album-name", &title_name))
+            .child(name(&title_name))
             .child(field(&self.album, trailing.is_none()))
             .children(trailing)
             .into_any_element()

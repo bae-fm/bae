@@ -1,8 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle};
-use gpui::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement, Styled,
-};
+use gpui::{App, ElementId, InteractiveElement, IntoElement, ParentElement, SharedString, Styled};
 
 use crate::shot_elements::shot_text;
 
@@ -22,8 +19,6 @@ impl GpuiErrorLine {
             .styled_div(true)
             .id(id)
             .debug_selector(move || selector.to_string())
-            .role(Role::Label)
-            .aria_value(text.clone())
             .min_w_0()
             .text_color(theme.color(GpuiThemeColor::DANGER))
             .child(shot_text(text, cx))

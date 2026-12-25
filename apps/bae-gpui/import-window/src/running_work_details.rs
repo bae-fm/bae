@@ -262,7 +262,7 @@ impl RunningWorkDetails {
 
     fn scans(&self, cx: &App) -> AnyElement {
         let controls = self.controls.read(cx);
-        let folders = controls.state().scanning_folders.iter().enumerate().map(|(row, scan)| {
+        let folders = controls.state().scanning_folders.iter().map(|scan| {
             let found = self.found.get(&scan.folder.path).expect("a scanning folder has its count");
             div()
                 .flex()
@@ -276,14 +276,11 @@ impl RunningWorkDetails {
                         .text_overflow(LineCut::FileName.overflow())
                         .child(shot_text(SharedString::from(scan.folder.name.clone()), cx)),
                 )
-                .child(
-                    div()
-                        .id(("import-scan-found", row))
-                        .role(Role::Label)
-                        .aria_value(found.read(cx).text().clone())
-                        .flex_none()
-                        .child(shot_painted_text(found.clone(), found.read(cx).text().clone(), cx)),
-                )
+                .child(div().flex_none().child(shot_painted_text(
+                    found.clone(),
+                    found.read(cx).text().clone(),
+                    cx,
+                )))
         });
         div().flex().flex_col().gap(ThemeSpace::RELATED).children(folders).into_any_element()
     }

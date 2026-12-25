@@ -426,7 +426,7 @@ impl GpuiIdentifierChipView {
         let style = chip.style;
         let help = chip.help.clone();
         let Some(edit) = chip.press.clone() else {
-            let parts = self.parts(true, theme, strings, cx);
+            let parts = self.parts(theme, strings, cx);
             // A dash chip is its name alone, which is the whole chip's element.
             let dash = style == IdentifierChipStyle::Dash;
             return style
@@ -444,7 +444,7 @@ impl GpuiIdentifierChipView {
                 .into_any_element();
         };
         let control = Control::new(id, chip.spoken(strings), &self.toggle).enabled(chip.enabled);
-        let parts = self.parts(false, theme, strings, cx);
+        let parts = self.parts(theme, strings, cx);
         let view = match separate {
             true => div().flex().min_w_0().items_center().gap(ThemeSpace::COMPACT),
             false => style.frame(theme),
@@ -468,21 +468,11 @@ impl GpuiIdentifierChipView {
         }
     }
 
-    /// The name and what the chip holds. `read` gives each part an element of its own, which
-    /// a button's parts do not have.
-    fn parts(&self, read: bool, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
+    /// The name and what the chip holds.
+    fn parts(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         let chip = &self.chip;
-        let id = &chip.id;
-        let part = |view: Div, name: &str, words: SharedString| -> AnyElement {
-            let view = view.child(shot_text(words.clone(), cx));
-            match read {
-                true => view
-                    .id(SharedString::from(format!("{id}-{name}")))
-                    .role(Role::Label)
-                    .aria_label(words)
-                    .into_any_element(),
-                false => view.into_any_element(),
-            }
+        let part = |view: Div, words: SharedString| -> AnyElement {
+            view.child(shot_text(words, cx)).into_any_element()
         };
         let value = || {
             value_inset(theme)
@@ -494,15 +484,15 @@ impl GpuiIdentifierChipView {
                 .text_color(chip.style.value_color(theme))
         };
         let name = chip_name(chip.style, theme, strings);
-        let mut parts = vec![part(name, "name", chip.label.clone())];
+        let mut parts = vec![part(name, chip.label.clone())];
         match &chip.content {
             ChipContent::Empty => {}
             ChipContent::Value(words) => {
-                parts.push(part(value(), "value", words.clone()));
+                parts.push(part(value(), words.clone()));
             }
             ChipContent::Values(values) => {
                 let shown = SharedString::from(values.shown.clone());
-                parts.push(part(value(), "value", shown));
+                parts.push(part(value(), shown));
                 if let Some(more) = values.more_title(strings) {
                     let handles = self.values.as_ref().expect("a chip with values has its handles");
                     parts.push(self.more_button(values, more, handles, theme, strings, cx));
@@ -589,14 +579,8 @@ impl GpuiIdentifierValuesPopover {
 impl Render for GpuiIdentifierValuesPopover {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let lines = self.lines.iter().enumerate().map(|(at, line)| {
-            div()
-                .id(("identifier-value", at))
-                .role(Role::Label)
-                .aria_label(line.clone())
-                .flex_none()
-                .child(shot_text(line.clone(), cx))
-        });
+        let lines =
+            self.lines.iter().map(|line| div().flex_none().child(shot_text(line.clone(), cx)));
         GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .id("identifier-values")

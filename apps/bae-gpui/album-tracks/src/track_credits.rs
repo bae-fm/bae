@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    shot_elements::labelled_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiPopover,
+    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiPopover,
     NoticeDetails, PopoverPlacement, PopoverRequest, Presentations,
 };
 use bae_gpui_components::GpuiLinkText;
@@ -53,18 +53,12 @@ impl GpuiTrackCreditsFace<'_> {
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .child(labelled_text(
-                "track-credits-title",
-                self.credits.title.clone().into(),
-                GpuiThemeTextStyle::HEADING.styled_div(true),
-                cx,
-            ))
-            .child(labelled_text(
-                "track-credits-number",
-                number.into(),
-                div().text_color(secondary),
-                cx,
-            ));
+            .child(
+                GpuiThemeTextStyle::HEADING
+                    .styled_div(true)
+                    .child(shot_text(self.credits.title.clone(), cx)),
+            )
+            .child(div().text_color(secondary).child(shot_text(number, cx)));
         let sections: Vec<AnyElement> = self
             .credits
             .sections
@@ -136,8 +130,7 @@ impl GpuiTrackCreditsFace<'_> {
                     theme: self.theme,
                     open: self.open_link.clone(),
                 };
-                let role = credit.role.text(strings).into();
-                let role = labelled_text("track-credit-role", role, div(), cx);
+                let role = div().child(shot_text(credit.role.text(strings), cx));
                 self.row(id, 0, names.into_any_element(), role.into_any_element(), window)
             })
             .collect()

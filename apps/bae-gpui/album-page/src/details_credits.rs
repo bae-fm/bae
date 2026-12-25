@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
     BridgeImageRef, BridgeNameLink,
 };
-use bae_gpui_bae_kit_views::shot_elements::labelled_text;
+use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiLinkText};
 use gpui::{
     div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
@@ -145,28 +145,22 @@ impl GpuiDetailsCredits<'_> {
         };
         let role = SharedString::from(credit.role.text(strings));
         let tracks = credit.tracks.as_ref().map(|tracks| {
-            labelled_text(
-                ElementId::Name(format!("{id}-tracks").into()),
-                tracks.text(strings).into(),
-                GpuiThemeTextStyle::FINE
-                    .styled_div(true)
-                    .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY)),
-                cx,
-            )
+            GpuiThemeTextStyle::FINE
+                .styled_div(true)
+                .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
+                .child(shot_text(tracks.text(strings), cx))
         });
         div()
             .flex()
             .flex_col()
             .min_w_0()
             .child(GpuiThemeTextStyle::BODY.styled_div(true).flex().child(name))
-            .child(labelled_text(
-                ElementId::Name(format!("{id}-role").into()),
-                role,
+            .child(
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
-                    .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY)),
-                cx,
-            ))
+                    .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(role, cx)),
+            )
             .children(tracks)
     }
 
@@ -188,13 +182,12 @@ impl GpuiDetailsCredits<'_> {
             theme: self.theme,
             open: self.open_link.clone(),
         };
-        let role = div().child(labelled_text(
-            ElementId::Name(format!("{id}-role").into()),
-            credit.role.text(strings).into(),
-            div().text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY)),
-            cx,
-        ));
-        self.row(id, role, names.into_any_element(), credit.tracks.as_ref(), strings, cx)
+        let role = div().child(
+            div()
+                .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .child(shot_text(credit.role.text(strings), cx)),
+        );
+        self.row(role, names.into_any_element(), credit.tracks.as_ref(), strings, cx)
     }
 
     /// A work's title, which opens its page, "by" and its writers, then its
@@ -234,13 +227,12 @@ impl GpuiDetailsCredits<'_> {
         });
         let writers =
             div().text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY)).children(writers);
-        self.row(id, title, writers.into_any_element(), work.tracks.as_ref(), strings, cx)
+        self.row(title, writers.into_any_element(), work.tracks.as_ref(), strings, cx)
     }
 
     /// One row on the grid every section shares.
     fn row(
         &self,
-        id: SharedString,
         first: gpui::Div,
         names: AnyElement,
         tracks: Option<&BridgeCoveredTracks>,
@@ -248,15 +240,11 @@ impl GpuiDetailsCredits<'_> {
         cx: &App,
     ) -> AnyElement {
         let tracks = tracks.map(|tracks| {
-            labelled_text(
-                ElementId::Name(format!("{id}-tracks").into()),
-                tracks.text(strings).into(),
-                div()
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY)),
-                cx,
-            )
+            div()
+                .flex_none()
+                .whitespace_nowrap()
+                .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
+                .child(shot_text(tracks.text(strings), cx))
         });
         TextDirection::translated(strings)
             .row(GpuiThemeTextStyle::BODY.styled_div(true))

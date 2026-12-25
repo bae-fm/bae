@@ -10,8 +10,7 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
-    div, px, AnyElement, App, InteractiveElement, IntoElement, ParentElement, Pixels, Role,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, px, AnyElement, App, IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
 };
 
 /// The release's cover beside its album's title.
@@ -50,9 +49,6 @@ impl GpuiReleaseCell<'_> {
             .child(
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
-                    .id("release-title")
-                    .role(Role::Label)
-                    .aria_value(self.title.clone())
                     .min_w_0()
                     .whitespace_nowrap()
                     .overflow_hidden()

@@ -13,8 +13,7 @@ use bae_gpui_bae_kit_views::{
     GpuiErrorLine, WindowAction,
 };
 use gpui::{
-    div, px, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement, Styled,
+    div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Role, SharedString, Styled,
 };
 
 /// What the field says of its pattern.
@@ -57,9 +56,6 @@ impl GpuiFileNameField {
                     text!(strings, Localizable, "Preview: %@", name.as_ref()).into_owned().into();
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
-                    .id((ElementId::from(id), "preview"))
-                    .role(Role::Label)
-                    .aria_value(words.clone())
                     .text_color(secondary)
                     .child(shot_text(words, cx))
                     .into_any_element()
@@ -73,13 +69,7 @@ impl GpuiFileNameField {
                 .items_center()
                 .gap(ThemeSpace::COMPACT)
                 .text_color(secondary)
-                .child(
-                    div()
-                        .id((ElementId::from(id), "add"))
-                        .role(Role::Label)
-                        .aria_value(words.clone())
-                        .child(shot_text(words, cx)),
-                );
+                .child(div().child(shot_text(words, cx)));
             row.children(add.into_iter().map(|value| chip_button(value, theme, cx)))
         });
         div()
