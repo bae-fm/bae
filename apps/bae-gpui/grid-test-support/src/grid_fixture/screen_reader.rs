@@ -72,7 +72,8 @@ impl GridFixture {
             .collect()
     }
 
-    /// The controls among `ids` in the order a screen reader reads them.
+    /// The controls and texts among `ids` in the order a screen reader reads
+    /// them. A control is named by its element id, and a text by its words.
     pub(crate) fn read_order(&mut self, ids: &[&'static str]) -> Vec<&'static str> {
         self.window.activate_accessibility();
         self.settle();
@@ -80,7 +81,9 @@ impl GridFixture {
             ids.iter().map(|id| (format!("{:?}", gpui::ElementId::from(*id)), *id)).collect();
         let read = self.window.read_in_order().into_iter();
         read.filter_map(|node| {
-            elements.iter().find(|(element, _)| node["element_id"] == element.as_str())
+            elements.iter().find(|(element, id)| {
+                node["element_id"] == element.as_str() || node["aria"]["value"] == *id
+            })
         })
         .map(|(_, id)| *id)
         .collect()

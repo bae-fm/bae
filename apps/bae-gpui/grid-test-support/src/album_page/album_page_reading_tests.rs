@@ -132,7 +132,7 @@ async fn a_screen_reader_and_tab_reach_close_before_the_albums_controls(_cx: &mu
     stage.open_page(4, &page(4, &["release-4"], "release-4"));
     let order = [
         "album-panel-close",
-        "album-header-title",
+        "Album 4",
         "album-header-play",
         "album-header-details",
         "album-header-options",
