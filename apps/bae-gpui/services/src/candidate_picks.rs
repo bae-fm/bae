@@ -34,6 +34,7 @@ pub struct LoadingPick<'a> {
 }
 
 /// How a candidate's pick ended, for the pane.
+#[derive(Debug)]
 pub enum PickEnded {
     /// The pick wrote the draft it read.
     Applied { key: Vec<u8> },
@@ -385,7 +386,10 @@ pub fn follow_picks<I: Importer>(
     });
     let pane = pane.downgrade();
     let ended = cx.subscribe(picks, move |_, ended: &PickEnded, cx| {
-        let Some(pane) = pane.upgrade() else { return };
+        let Some(pane) = pane.upgrade() else {
+            tracing::debug!("The pane closed before it heard how a pick ended: {ended:?}");
+            return;
+        };
         match ended {
             PickEnded::Applied { key } => move_pane_of(&pane, key, PaneMove::Draft, cx),
             PickEnded::Refused { key, error } => {
