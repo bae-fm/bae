@@ -30,7 +30,7 @@ use gpui::{
 
 use crate::{
     painted_scene::{Painted, Painter},
-    pictures::{cover, png},
+    pictures::{blank_png, cover, png},
     test_strings::english,
     FakeApp,
 };
@@ -123,6 +123,24 @@ impl CoverTest {
         self.settling.wait(&self.app.cx, |_| self.store.unanswered_images()).unwrap();
     }
 
+    /// Give the cover's slot the picture `source`.
+    fn show(&self, source: &ImageContent) {
+        self.app
+            .cx
+            .update(|cx| {
+                self.window.update(cx, |view, _, cx| {
+                    view.source = Some(source.clone());
+                    cx.notify();
+                })
+            })
+            .unwrap();
+    }
+
+    /// How many pixels across each picture the window paints is.
+    fn painted_widths(&mut self) -> Vec<i32> {
+        self.input.painted_pictures().into_iter().map(|(_, pixels)| pixels).collect()
+    }
+
     fn clicks(&self) -> usize {
         self.app.cx.read(|cx| self.window.read(cx).unwrap().clicks)
     }
@@ -171,16 +189,7 @@ async fn clicking_a_failed_cover_asks_again(_cx: &mut TestAppContext) {
         BridgePictureFit::Cover,
         Err(BridgeError::diagnostic(bae_gpui_bae_kit::BridgeErrorCategory::Network, "503")),
     );
-    fixture
-        .app
-        .cx
-        .update(|cx| {
-            fixture.window.update(cx, |view, _, cx| {
-                view.source = Some(source.clone());
-                cx.notify();
-            })
-        })
-        .unwrap();
+    fixture.show(&source);
     fixture.settle();
     assert_eq!(fixture.line.calls().len(), 1);
     let before = fixture.input.visual.debug_bounds("cover").unwrap();
@@ -223,16 +232,7 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
         BridgeCoverImageSource::Embedded { candidate_key: vec![1], hash: "new".into() }.into();
     let fixture = CoverTest::open(Some(old.clone())).await;
     fixture.fake.answer_image(&new, 120, BridgePictureFit::Cover, Ok(Some(png())));
-    fixture
-        .app
-        .cx
-        .update(|cx| {
-            fixture.window.update(cx, |view, _, cx| {
-                view.source = Some(new.clone());
-                cx.notify();
-            })
-        })
-        .unwrap();
+    fixture.show(&new);
     fixture.settle();
     assert!(fixture.store.cached_image(&new, 120, BridgePictureFit::Cover).is_some());
     fixture.fake.answer_image(&old, 120, BridgePictureFit::Cover, Ok(Some(png())));
@@ -242,6 +242,34 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
     assert!(fixture.store.cached_image(&old, 120, BridgePictureFit::Cover).is_none());
     WorkBudget::discrete("Drop the answer to the recycled cover")
         .allow_draws(0, "The old image has no visible leaf")
+        .check(&fixture.counter.take())
+        .unwrap();
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_cover_stays_until_its_new_scale_arrives(_cx: &mut TestAppContext) {
+    let source = cover("kept", "1");
+    let mut fixture = CoverTest::open(None).await;
+    let answer = |pixels| Ok(Some(blank_png(pixels, pixels)));
+    fixture.fake.answer_image(&source, 120, BridgePictureFit::Cover, answer(120));
+    fixture.show(&source);
+    fixture.settle();
+    assert_eq!(fixture.painted_widths(), [120]);
+    fixture.line.hold(CALL);
+    fixture.counter.take();
+
+    fixture.input.scale(2.);
+    fixture.app.cx.run_until_parked();
+
+    assert!(fixture.line.is_held(CALL), "the new size is yet to arrive");
+    assert_eq!(fixture.painted_widths(), [120]);
+    fixture.fake.answer_image(&source, 240, BridgePictureFit::Cover, answer(240));
+    fixture.line.release(CALL);
+    fixture.settle();
+    assert_eq!(fixture.painted_widths(), [240]);
+    WorkBudget::discrete("Move a cover's window to a screen of another scale")
+        .allow_draws(2, "the new scale, then the picture decoded for it")
         .check(&fixture.counter.take())
         .unwrap();
     fixture.finish();

@@ -305,6 +305,31 @@ async fn thumbnails_keep_their_pictures_shapes(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn thumbnails_stay_until_their_new_scale_arrives(_cx: &mut TestAppContext) {
+    let pictures = [("shown", 64, 64), ("spread", 128, 64)];
+    let mut strip = StripWindow::open(&pictures).await;
+    strip.show(vec![group("Pictures", &["shown", "spread"], false)]);
+    strip.settle();
+    assert_eq!(strip.component.input.painted_pictures().len(), 2);
+    strip.component.app.host.line.hold(CALL);
+
+    strip.component.input("Move to a screen of twice the scale", |input| input.scale(2.));
+
+    assert!(strip.component.app.host.line.is_held(CALL), "the new size is yet to arrive");
+    assert_eq!(strip.component.input.painted_pictures().len(), 2);
+    assert_eq!(strip.thumbnail("thumbnail-2").size, size(px(112.), px(56.)));
+    let pixels = ImageStore::<FakeImages>::pixel_width(112., 2.);
+    for (id, width, height) in pictures {
+        let answer = Ok(Some(picture(width, height)));
+        strip.fake.answer_image(&cover(id, "1"), pixels, BridgePictureFit::Contain, answer);
+    }
+    strip.component.app.host.line.release(CALL);
+    strip.settle();
+    assert_eq!(strip.component.input.painted_pictures().len(), 2);
+    strip.component.finish();
+}
+
+#[gpui::test]
 async fn resize_builds_no_thumbnail(_cx: &mut TestAppContext) {
     let ids = ["one", "two", "shown", "four"];
     let mut strip = StripWindow::open(&ids.map(|id| (id, 64, 64))).await;

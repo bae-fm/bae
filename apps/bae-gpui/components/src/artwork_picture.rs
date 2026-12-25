@@ -48,8 +48,18 @@ impl<H: ImageCore> ArtworkPicture<H> {
         {
             load.set_turn(turn);
         } else {
-            drop(self.load.take());
-            let load = PictureLoad::ask(images, source, side, fit, scale, turn, cx, Self::answered);
+            let earlier = self.load.take();
+            let load = PictureLoad::ask_after(
+                earlier,
+                images,
+                source,
+                side,
+                fit,
+                scale,
+                turn,
+                cx,
+                Self::answered,
+            );
             self.load = Some(load);
         }
     }

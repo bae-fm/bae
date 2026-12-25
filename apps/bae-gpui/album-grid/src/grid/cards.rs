@@ -144,14 +144,11 @@ impl<H: ImageCore> Slot<H> {
         let receive = move |grid: &mut GpuiAlbumGrid<H>, answer, cx: &mut Context<_>| {
             grid.cover_answered(&answered, answer, cx)
         };
-        let same = self.cover.take().filter(|load| load.asks_for_picture(images, &source, fit));
-        self.cover = Some(match same {
-            Some(load) => load.resized(side, scale, cx, receive),
-            None => {
-                let turn = ImageTurn::Visible;
-                PictureLoad::ask(images, source, side, fit, scale, turn, cx, receive)
-            }
-        });
+        let earlier = self.cover.take();
+        let turn = ImageTurn::Visible;
+        let load =
+            PictureLoad::ask_after(earlier, images, source, side, fit, scale, turn, cx, receive);
+        self.cover = Some(load);
     }
 }
 

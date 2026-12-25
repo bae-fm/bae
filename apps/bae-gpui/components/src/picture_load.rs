@@ -54,18 +54,24 @@ impl<H: ImageCore> PictureLoad<H> {
         Self { images: images.clone(), source, pixels, fit, scale, turn, state }
     }
 
-    /// Ask for the same picture for a slot `side` points wide at `scale`. Until the library
-    /// answers, the load gives the picture at the size it had.
-    pub fn resized<T: 'static>(
-        self,
+    /// Ask as [`PictureLoad::ask`] does, in the place of `earlier`, the slot's load until now.
+    /// Where `earlier` asked for the same picture, at another size or scale, the new load gives
+    /// the picture that `earlier` gave until the library answers.
+    pub fn ask_after<T: 'static>(
+        earlier: Option<Self>,
+        images: &ImageStore<H>,
+        source: ImageContent,
         side: Pixels,
+        fit: BridgePictureFit,
         scale: f32,
+        turn: ImageTurn,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
-        let shown = self.image().cloned();
-        let Self { images, source, fit, turn, .. } = self;
-        let mut load = Self::ask(&images, source, side, fit, scale, turn, cx, receive);
+        let shown = earlier
+            .filter(|load| load.asks_for_picture(images, &source, fit))
+            .and_then(|load| load.image().cloned());
+        let mut load = Self::ask(images, source, side, fit, scale, turn, cx, receive);
         if let State::Loading { previous, .. } = &mut load.state {
             *previous = shown;
         }
@@ -89,7 +95,7 @@ impl<H: ImageCore> PictureLoad<H> {
 
     /// Whether this load asked for `source` of the same library, at any size, for a slot that
     /// shows it as `fit` says.
-    pub fn asks_for_picture(
+    fn asks_for_picture(
         &self,
         images: &ImageStore<H>,
         source: &ImageContent,
@@ -142,7 +148,7 @@ impl<H: ImageCore> PictureLoad<H> {
     }
 
     /// The picture to show now: the one asked for, or while it loads, the one that
-    /// [`PictureLoad::resized`] kept.
+    /// [`PictureLoad::ask_after`] kept.
     pub fn image(&self) -> Option<&Arc<RenderImage>> {
         match &self.state {
             State::Ready(image) => Some(image),

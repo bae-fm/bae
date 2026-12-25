@@ -442,6 +442,31 @@ async fn closing_the_sheet_ends_its_reads_and_writes(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_source_picture_stays_until_its_new_scale_arrives(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(fixtures()).await;
+    let paints = |gallery: &mut Gallery| {
+        let tile = gallery.window.visual.debug_bounds(COMMONS_TILE).expect("the tile is drawn");
+        let pictures = gallery.window.painted_pictures();
+        pictures.iter().any(|(bounds, _)| tile.contains(&bounds.center()))
+    };
+    assert!(paints(&mut gallery));
+    gallery.app.host.line.hold("source_picture_bytes");
+
+    let window = &mut gallery.window;
+    let budget = bae_gpui_work_budgets::WorkBudget::discrete(
+        "Move the pictures sheet to a screen of another scale",
+    );
+    gallery.app.counted(budget, |_| window.scale(1.25));
+
+    assert!(gallery.app.host.line.is_held("source_picture_bytes"), "the new size is yet to arrive");
+    assert!(paints(&mut gallery));
+    gallery.app.host.line.release("source_picture_bytes");
+    gallery.app.settle().expect("the pictures of the new size arrive");
+    assert!(paints(&mut gallery));
+    gallery.finish();
+}
+
+#[gpui::test]
 async fn a_late_source_picture_is_dropped(_cx: &mut TestAppContext) {
     let mut gallery = Gallery::open(fixtures()).await;
     gallery.app.host.line.hold("source_picture_bytes");

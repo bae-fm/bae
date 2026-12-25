@@ -316,15 +316,18 @@ where
                     thumbnail
                 }
                 kept => {
-                    let (key, focus, retry_focus) = match kept {
-                        Some(thumbnail) => (thumbnail.key, thumbnail.focus, thumbnail.retry_focus),
+                    let (key, focus, retry_focus, earlier) = match kept {
+                        Some(Thumbnail { key, focus, retry_focus, load, .. }) => {
+                            (key, focus, retry_focus, Some(load))
+                        }
                         None => {
                             self.next_key += 1;
-                            (self.next_key, cx.focus_handle(), cx.focus_handle())
+                            (self.next_key, cx.focus_handle(), cx.focus_handle(), None)
                         }
                     };
                     let id = item.id().clone();
-                    let load = PictureLoad::ask(
+                    let load = PictureLoad::ask_after(
+                        earlier,
                         &strip.images,
                         item.image().clone(),
                         side,

@@ -50,9 +50,12 @@ impl<S: PersonSources, H: ImageCore> RemotePicture<S, H> {
         if self.asked.as_ref().is_some_and(|(asked, size)| asked == address && *size == pixels) {
             return;
         }
+        // The picture of the same address stays until its copy at the new size arrives.
+        if self.asked.as_ref().is_some_and(|(asked, _)| asked != address) {
+            self.image = None;
+        }
         let address = address.to_owned();
         self.asked = Some((address.clone(), pixels));
-        self.image = None;
         let people = self.services.people.clone();
         let images = self.services.images.clone();
         let fit = style.picture_fit();
