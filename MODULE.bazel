@@ -1045,6 +1045,7 @@ crate.annotation(
         ("gpui", [
             "//bazel/patches:gpui-motion.patch",
             "//bazel/patches:gpui-reused-view-accessibility.patch",
+            "//bazel/patches:gpui-text-accessibility.patch",
             "//bazel/patches:gpui-text-baseline.patch",
             "//bazel/patches:gpui-text-width.patch",
             "//bazel/patches:gpui-text-wrap.patch",
@@ -1095,6 +1096,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
     patches = [
         "//bazel/patches:gpui-headless-decorations.patch",
         "//bazel/patches:gpui-reused-view-accessibility.patch",
+        "//bazel/patches:gpui-text-accessibility.patch",
         "//bazel/patches:gpui-test-accessibility-action.patch",
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
@@ -1111,6 +1113,7 @@ crate.annotation(
     patch_args = ["-p1"],
     patches = [
         "//bazel/patches:gpui-reused-view-accessibility.patch",
+        "//bazel/patches:gpui-text-accessibility.patch",
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",

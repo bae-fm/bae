@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_store::ReleaseDetail;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     focus,
-    shot_elements::{labelled_text, shot_text},
+    shot_elements::{labelled_text, shot_mark},
     ButtonAction, ButtonKind, GpuiButton, Heart, MenuLines, Presentations, Stars, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
@@ -170,7 +170,7 @@ impl GpuiAlbumHeader<'_> {
                     .flex_none()
                     .gap(ThemeSpace::GROUP)
                     .text_color(tertiary)
-                    .child(shot_text(dot, cx))
+                    .child(shot_mark(dot, cx))
                     .child(labelled_text("album-header-year", year, div(), cx))
             }));
         let head = div().min_w_0().flex().flex_col().gap(ThemeSpace::INLINE).child(title);

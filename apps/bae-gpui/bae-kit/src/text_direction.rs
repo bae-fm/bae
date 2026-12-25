@@ -54,6 +54,11 @@ impl TextDirection {
         format!("\u{2068}{text}\u{2069}")
     }
 
+    /// `text` without the marks that [`Self::line`] and [`Self::interpolated`] add.
+    pub fn without_isolates(text: &str) -> String {
+        text.chars().filter(|mark| !matches!(mark, '\u{2066}'..='\u{2069}')).collect()
+    }
+
     pub fn forward_symbol(self) -> &'static str {
         match self {
             Self::LeftToRight => "chevron_right.svg",

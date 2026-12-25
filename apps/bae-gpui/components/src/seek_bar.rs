@@ -12,7 +12,9 @@ use bae_gpui_bae_kit::{
     BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_store::LatestSource;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, TickingLabel};
+use bae_gpui_bae_kit_views::{
+    shot_elements::unspoken, view_work_counter::ViewWorkCounter, TickingLabel,
+};
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div, Entity,
     InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString, Stateful,
@@ -283,8 +285,9 @@ impl Render for GpuiSeekBar {
             .w_full()
             .h(px(20.))
             .gap(ThemeSpace::GROUP - ThemeSpace::HAIRLINE)
-            .child(clock_words(elapsed, elapsed_text, &self.theme, cx))
+            // Each clock's own node reads its words.
+            .child(unspoken(clock_words(elapsed, elapsed_text, &self.theme, cx)))
             .child(div().flex_1().min_w_0().child(GpuiSlimTrack::cached(&self.track)))
-            .child(clock_words(duration, duration_text, &self.theme, cx))
+            .child(unspoken(clock_words(duration, duration_text, &self.theme, cx)))
     }
 }

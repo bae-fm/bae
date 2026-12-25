@@ -1,5 +1,6 @@
 #![cfg(all(debug_assertions, target_os = "linux"))]
 
+mod screen_reader_texts;
 mod text_fields;
 mod text_width;
 mod theme_text;

@@ -436,10 +436,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 let next =
                     headings.get(current + 1).and_then(|(index, _)| state.bounds_for_item(*index));
                 let y = next.map_or(line, |next| line.min(next.top() - height));
-                let kind = headings[current].1.clone();
+                let (index, kind) = headings[current].clone();
+                let row_drawn = index >= top;
                 let width = bounds.size.width;
                 let mut element = page.update(cx, |page, cx| {
-                    page.held_heading(&kind, y - bounds.top() + height, width, cx)
+                    page.held_heading(&kind, row_drawn, y - bounds.top() + height, width, cx)
                 });
                 let space =
                     size(AvailableSpace::Definite(bounds.size.width), AvailableSpace::MinContent);

@@ -234,11 +234,13 @@ async fn a_screen_reader_reads_the_sheet_in_order(_cx: &mut TestAppContext) {
         read,
         [
             "Dialog: Storage",
+            "Label: Storage",
             "Button: Done",
             "Label: Local",
             "Button: Move to cloud",
             "Button: Export…",
             "Button: Save as…",
+            "Label: Files",
             "ColumnHeader: Name",
             "ColumnHeader: Audio",
             "ColumnHeader: Size",

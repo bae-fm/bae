@@ -223,7 +223,10 @@ pub(super) fn assert_named_in_order<View: Render>(
 ) {
     let nodes = window.input.read_aria().into_iter();
     let named: Vec<_> = nodes
-        .filter(|aria| aria["role"] != "Group")
+        // A text's node has its words as its value and no name.
+        .filter(|aria| {
+            aria["role"] != "Group" && !(aria["role"] == "Label" && aria["label"].is_null())
+        })
         .map(|aria| role_and_name(&aria))
         .take(expected.len())
         .collect();

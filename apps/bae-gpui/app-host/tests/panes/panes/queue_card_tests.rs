@@ -167,11 +167,15 @@ async fn a_screen_reader_reads_the_card_then_the_lane(_cx: &mut TestAppContext) 
         .into_iter()
         .filter_map(|node| {
             let aria = &node["aria"];
-            Some((aria["role"].as_str()?.to_owned(), aria["label"].as_str()?.to_owned()))
+            let words = aria["label"].as_str().or_else(|| aria["value"].as_str())?;
+            Some((aria["role"].as_str()?.to_owned(), words.to_owned()))
         })
         .collect();
     let expected = [
         ("Button", "Go to now playing"),
+        ("Label", "Now playing"),
+        ("Label", "Current song"),
+        ("Label", "Artist Name"),
         ("Button", "Pause"),
         ("Button", "Clear up next"),
         ("ListItem", "Track a"),

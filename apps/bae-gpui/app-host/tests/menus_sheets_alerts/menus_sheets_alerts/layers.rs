@@ -210,6 +210,23 @@ async fn a_button_answers_the_alert(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+#[gpui::test]
+async fn a_screen_reader_reads_an_alerts_title_and_message(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    stage.layers.component.input.activate_accessibility();
+    open_alert(&mut stage, "Remove Home music?");
+    let read = stage.layers.component.input.read_aria();
+    let texts: Vec<String> = read
+        .iter()
+        .filter(|aria| aria["role"] == "Label")
+        // The title ties its last words together with a space that does not break.
+        .filter_map(|aria| aria["value"].as_str().map(|words| words.replace('\u{a0}', " ")))
+        .collect();
+    let said = ["Remove Home music?", "The library stays in the cloud."];
+    assert!(texts.windows(2).any(|pair| pair == said), "{read:?}");
+    stage.finish();
+}
+
 /// A view that holds the window's stack, as a sheet's view does to open alerts over itself.
 struct HoldsStack {
     _stack: Entity<Presentations>,

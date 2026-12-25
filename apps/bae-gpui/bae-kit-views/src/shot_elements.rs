@@ -1,7 +1,12 @@
-//! Paint observations for offscreen shots.
+//! Paint observations for offscreen shots, and the node each text has in the accessibility tree.
+//!
+//! A text drawn with [`shot_text`] or [`shot_painted_text`] is recorded by a shot and read by a
+//! screen reader. A node that has a name or a value and is a control or a single item, such as a
+//! button or a heading, speaks for the texts inside it, which then get no node of their own.
 
 use std::{cell::RefCell, rc::Rc};
 
+use bae_gpui_bae_kit::text_direction::TextDirection;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Bounds, Div, Element, ElementId, FocusHandle,
     Global, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId,
@@ -132,20 +137,30 @@ pub fn labelled_text(
     view.id(id).role(gpui::Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }
 
+/// `text`, which a shot records and a screen reader reads.
 pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
     let text = text.into();
-    if cx.has_global::<ShotPaint>() {
-        return observe(text.clone(), Observation::Text(text), cx);
-    }
-    text.into_any_element()
+    shot_painted_text(text.clone(), text, cx)
 }
 
-/// Records `text` for an element that paints those words itself.
+/// `element`, which paints `text` itself: a shot records those words and a screen reader reads
+/// them.
 pub fn shot_painted_text(element: impl IntoElement, text: SharedString, cx: &App) -> AnyElement {
-    if cx.has_global::<ShotPaint>() {
-        return observe(element, Observation::Text(text), cx);
-    }
-    element.into_any_element()
+    let spoken = SpokenText { element: element.into_any_element(), words: text.clone() };
+    observe(spoken, Observation::Text(text), cx)
+}
+
+/// A mark that is made of a character, such as the dot between two facts: a shot records it and a
+/// screen reader skips it.
+pub fn shot_mark(mark: impl Into<SharedString>, cx: &App) -> AnyElement {
+    unspoken(shot_text(mark, cx))
+}
+
+/// `element`, whose texts a screen reader skips, for words that it hears elsewhere, such as a row's
+/// words that the row's name lists or a copy of a heading that a list holds at its top. The named
+/// nodes inside `element` stay.
+pub fn unspoken(element: impl IntoElement) -> AnyElement {
+    Unspoken(element.into_any_element()).into_any()
 }
 
 pub fn shot_button(
@@ -330,5 +345,113 @@ impl Element for Observed {
                 cx.global_mut::<ShotPaint>().framed = framed;
             }
         }
+    }
+}
+
+/// An element that paints `words`, with their node in the accessibility tree.
+struct SpokenText {
+    element: AnyElement,
+    words: SharedString,
+}
+
+impl Element for SpokenText {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.element.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if window.is_a11y_active() {
+            window.a11y_text(TextDirection::without_isolates(&self.words).into(), bounds);
+        }
+        self.element.prepaint(window, cx);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.element.paint(window, cx);
+    }
+}
+
+/// An element whose texts get no node in the accessibility tree.
+struct Unspoken(AnyElement);
+
+impl Element for Unspoken {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.0.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        window.a11y_without_text(|window| self.0.prepaint(window, cx));
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.0.paint(window, cx);
     }
 }

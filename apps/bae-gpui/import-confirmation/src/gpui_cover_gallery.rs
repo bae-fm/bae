@@ -12,9 +12,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow, PresentationId,
-    Presentations, WindowAction,
+    control::Control,
+    shot_elements::{shot_text, unspoken},
+    view_work_counter::ViewWorkCounter,
+    ButtonAction, FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow,
+    PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiBalancedText, GpuiModalHeader};
 use bae_gpui_picture_gallery::{GpuiCoverLightbox, ShowPicture};
@@ -661,10 +663,13 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         if top == 0 && offset_in_item == Pixels::ZERO {
             return None;
         }
-        let section = self.rows.iter().take(top + 1).rev().find_map(|row| match row {
-            Row::Heading { section } => Some(*section),
-            _ => None,
-        })?;
+        let above = self.rows.iter().enumerate().take(top + 1).rev();
+        let (index, section) = above
+            .filter_map(|(index, row)| match row {
+                Row::Heading { section } => Some((index, *section)),
+                _ => None,
+            })
+            .next()?;
         let next = self
             .rows
             .iter()
@@ -674,7 +679,10 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             .and_then(|(index, _)| self.list.bounds_for_item(index));
         let pushed = next.map(|next| next.origin.y - heading_height());
         let y = pushed.map_or(bounds.top(), |pushed| pushed.min(bounds.top()));
-        Some((Point { x: bounds.left(), y }, self.heading(section, true, cx)))
+        let heading = self.heading(section, true, cx);
+        // A screen reader hears the heading's own row while the list still draws it.
+        let heading = if index == top { unspoken(heading) } else { heading };
+        Some((Point { x: bounds.left(), y }, heading))
     }
 
     /// A section's heading, with a rule under it while it stays at the top.

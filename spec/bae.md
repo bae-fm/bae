@@ -350,10 +350,14 @@ Screen readers announce each control's name and state, including whether
 it can act. When one part of a window redraws, a screen reader still finds and
 presses the controls of the other parts. A menu button reports whether its
 menu is open. A glyph button offers help and a screen reader skips a
-decorative glyph within its control. What a control shows beyond its name,
-such as the value under a menu item's title or why a file is damaged, is its
-description. On Windows and Linux, a menu item's keys are its keyboard
-shortcut, and the count on the *Identifying* button is its value.
+decorative glyph within its control. On Windows and Linux, a screen reader
+reads the texts a window shows, in the order the window shows them. The screen
+reader reads a button, link, tab, menu item, field, picture or heading by its
+name and value, and an import row by a name that lists the row's words, and
+does not read the words drawn inside these a second time. What a control shows
+beyond its name, such as the value under a menu item's title or why a file is
+damaged, is its description. On Windows and Linux, a menu item's keys are its
+keyboard shortcut, and the count on the *Identifying* button is its value.
 When a list changes, bae keeps the focused row visible by its identity.
 If the list removes that row, focus moves to the next surviving row, then the
 previous surviving row, then the list itself.

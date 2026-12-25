@@ -1,0 +1,199 @@
+Make each text a node of the accessibility tree, so a screen reader reads the words a window shows.
+
+diff --git a/src/element.rs b/src/element.rs
+--- a/src/element.rs
++++ b/src/element.rs
+@@ -240,6 +240,11 @@
+ impl PathHash {
+     /// The hash of an empty id path.
+     pub(crate) const EMPTY: Self = Self(0);
++
++    /// The hash as a number.
++    pub(crate) fn value(self) -> u64 {
++        self.0
++    }
+ 
+     /// The hash of this path with `id` appended.
+     pub(crate) fn extend(self, id: &ElementId) -> Self {
+@@ -446,12 +451,7 @@
+                             let node_id = global_id.accesskit_node_id();
+                             let mut node = accesskit::Node::new(role);
+                             let scale = window.scale_factor();
+-                            node.set_bounds(accesskit::Rect {
+-                                x0: (bounds.origin.x.0 * scale) as f64,
+-                                y0: (bounds.origin.y.0 * scale) as f64,
+-                                x1: ((bounds.origin.x.0 + bounds.size.width.0) * scale) as f64,
+-                                y1: ((bounds.origin.y.0 + bounds.size.height.0) * scale) as f64,
+-                            });
++                            node.set_bounds(crate::window::a11y::node_rect(bounds, scale));
+                             self.element.write_a11y_info(&mut node);
+                             window.a11y.node_bounds.insert(node_id, bounds);
+                             pushed_a11y_node = window.a11y.nodes.push(node_id, node);
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -8022,6 +8022,36 @@
+     /// with the window, for others it's just a simple global function call.
+     pub fn play_system_bell(&self) {
+         self.platform_window.play_system_bell()
++    }
++
++    /// Adds the accessibility node of `words`, which the current element paints
++    /// in `bounds`: a Label with the words as its value. No node is added for
++    /// empty words, inside a node that speaks for its texts or inside
++    /// [`Self::a11y_without_text`]. Call this during prepaint.
++    pub fn a11y_text(&mut self, words: SharedString, bounds: Bounds<Pixels>) {
++        self.invalidator.debug_assert_prepaint();
++        if !self.a11y.is_active()
++            || words.is_empty()
++            || self.a11y.without_text > 0
++            || self.a11y.nodes.speaks_for_texts()
++        {
++            return;
++        }
++        let id = self.a11y.next_text_id(self.element_id_stack.hash());
++        let mut node = accesskit::Node::new(accesskit::Role::Label);
++        node.set_bounds(a11y::node_rect(bounds, self.scale_factor()));
++        node.set_value(words.to_string());
++        self.a11y.node_bounds.insert(id, bounds);
++        self.a11y.nodes.push_leaf(id, node);
++    }
++
++    /// Runs `f`, giving no accessibility node to a text that it prepaints, for
++    /// words that a screen reader hears elsewhere.
++    pub fn a11y_without_text<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
++        self.a11y.without_text += 1;
++        let result = f(self);
++        self.a11y.without_text -= 1;
++        result
+     }
+ 
+     /// Returns whether accessibility support is enabled for this window.
+diff --git a/src/window/a11y.rs b/src/window/a11y.rs
+--- a/src/window/a11y.rs
++++ b/src/window/a11y.rs
+@@ -73,6 +73,15 @@
+ //! last frame into the new one, with their IDs, their focus and their action
+ //! listeners.
+ //!
++//! #### Texts
++//!
++//! A text that an element paints has no [`ElementId`], and many may share one
++//! source line, so it has no node of its own. [`Window::a11y_text`] adds one,
++//! a [`accesskit::Role::Label`] with the words as its value. A node on the
++//! stack that has a name or a value, and whose role is a control or a single
++//! item, speaks for the texts inside it, which then get none.
++//! [`Window::a11y_without_text`] gives none to words that are spoken elsewhere.
++//!
+ //! #### Synthetic children
+ //!
+ //! Additionally, some nodes can register "synthetic children" using
+@@ -160,6 +169,10 @@
+     pub(crate) focus_ids: FxHashMap<NodeId, FocusId>,
+     pub(crate) node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
+     pub(crate) action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
++    /// How many texts this frame has added under each element ID path.
++    text_counts: FxHashMap<PathHash, u64>,
++    /// How many calls of [`Window::a11y_without_text`] are on the call stack.
++    pub(crate) without_text: usize,
+     /// The nodes of the last frame that built a tree, in the order the frame
+     /// finished them, which puts a node after its descendants.
+     last_nodes: Vec<(NodeId, accesskit::Node)>,
+@@ -177,6 +190,16 @@
+     /// Maps a view's [`EntityId`] to its `Render` type name
+     #[cfg(debug_assertions)]
+     pub(crate) view_type_names: FxHashMap<EntityId, &'static str>,
++}
++
++/// `bounds` as a node states them, in device pixels.
++pub(crate) fn node_rect(bounds: Bounds<Pixels>, scale: f32) -> accesskit::Rect {
++    accesskit::Rect {
++        x0: (bounds.origin.x.0 * scale) as f64,
++        y0: (bounds.origin.y.0 * scale) as f64,
++        x1: ((bounds.origin.x.0 + bounds.size.width.0) * scale) as f64,
++        y1: ((bounds.origin.y.0 + bounds.size.height.0) * scale) as f64,
++    }
+ }
+ 
+ /// The tree of the last frame that built one, which [`A11y::reuse_nodes`] reads
+@@ -207,6 +230,8 @@
+             focus_ids: FxHashMap::default(),
+             node_bounds: FxHashMap::default(),
+             action_listeners: FxHashMap::default(),
++            text_counts: FxHashMap::default(),
++            without_text: 0,
+             last_nodes: Vec::new(),
+             rendered: None,
+             window_title,
+@@ -378,9 +403,19 @@
+             #[cfg(debug_assertions)]
+             node_info: std::mem::take(&mut self.nodes.node_info),
+         });
++        self.text_counts.clear();
+         self.nodes.begin_frame(self.window_title.as_ref());
+     }
+ 
++    /// The ID of the next text under the element ID path with the hash `path`,
++    /// by the text's position among them in this frame.
++    pub(crate) fn next_text_id(&mut self, path: PathHash) -> NodeId {
++        let count = self.text_counts.entry(path).or_default();
++        let id = ElementId::NamedInteger("gpui-a11y-text".into(), *count);
++        *count += 1;
++        NodeId(path.extend(&id).value())
++    }
++
+     /// Finalize the tree and produce a [`TreeUpdate`] for the platform adapter.
+     pub(crate) fn end_frame(&mut self, frame: debug::FrameDebugInfo) -> TreeUpdate {
+         let update = self.nodes.finalize();
+@@ -575,6 +610,51 @@
+     /// are those between its count before prepaint and its count after.
+     pub(crate) fn finished_count(&self) -> usize {
+         self.all_nodes.len()
++    }
++
++    /// Whether a node on the stack speaks for the texts painted inside it.
++    pub(crate) fn speaks_for_texts(&self) -> bool {
++        use accesskit::Role::*;
++        self.nodes_stack.iter().any(|node| {
++            matches!(
++                node.role(),
++                Button
++                    | DefaultButton
++                    | Link
++                    | CheckBox
++                    | Switch
++                    | RadioButton
++                    | Tab
++                    | MenuItem
++                    | MenuItemCheckBox
++                    | MenuItemRadio
++                    | ComboBox
++                    | EditableComboBox
++                    | Slider
++                    | SpinButton
++                    | ProgressIndicator
++                    | Image
++                    | Heading
++                    | Label
++                    | Cell
++                    | ColumnHeader
++                    | TextInput
++                    | MultilineTextInput
++                    | SearchInput
++                    | DateInput
++                    | DateTimeInput
++                    | WeekInput
++                    | MonthInput
++                    | TimeInput
++                    | EmailInput
++                    | NumberInput
++                    | PasswordInput
++                    | PhoneNumberInput
++                    | UrlInput
++            ) && (node.label().is_some()
++                || node.value().is_some()
++                || node.numeric_value().is_some())
++        })
+     }
+ 
+     pub(crate) fn current_node_mut(&mut self) -> Option<&mut accesskit::Node> {

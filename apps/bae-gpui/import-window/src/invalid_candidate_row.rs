@@ -12,12 +12,13 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::help_tip,
     ring::{focus_color, Ringed},
+    shot_elements::unspoken,
     spoken_row_name, AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, MenuLines,
 };
 use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{
     prelude::FluentBuilder, AnyElement, App, ElementId, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -87,7 +88,8 @@ impl InvalidCandidateRow {
         let keyboard = focus.clone();
         let row =
             ContextMenu { stack: environment.menus.clone(), focus, anchor, entries }.attach(row);
-        Ringed::inside_while_focused(row, &keyboard, focus_color(theme)).into_any_element()
+        // The row's name lists its words.
+        unspoken(Ringed::inside_while_focused(row, &keyboard, focus_color(theme)))
     }
 }
 

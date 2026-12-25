@@ -738,6 +738,8 @@ async fn a_screen_reader_reads_each_word_of_the_credits(_cx: &mut TestAppContext
     let popover = [
         "Track Title 1",
         "Track 1",
+        // The section's name, then its heading.
+        "Musicians",
         "Musicians",
         "Juno Vale",
         " and ",

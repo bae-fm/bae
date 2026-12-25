@@ -7,8 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeTransferCount, BridgeTransferStage,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonSize, GpuiButton, GpuiDivider,
-    WindowAction,
+    control::Control,
+    shot_elements::{shot_mark, shot_text},
+    ButtonAction, ButtonSize, GpuiButton, GpuiDivider, WindowAction,
 };
 use gpui::{
     div, AnyElement, App, Div, ElementId, FocusHandle, FontWeight, IntoElement, ParentElement,
@@ -70,7 +71,7 @@ fn counts(counts: Vec<BridgeTransferCount>, theme: GpuiTheme, strings: &Strings,
         let separator = (index > 0).then(|| {
             div()
                 .text_color(secondary)
-                .child(shot_text(FactList::separator(strings), cx))
+                .child(shot_mark(FactList::separator(strings), cx))
                 .into_any_element()
         });
         let words = shot_text(StorageWords::count(&count.label, strings).into_owned(), cx);

@@ -13,8 +13,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, GpuiNotice, NoticeAction, NoticeCentered,
-    NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, VisiblePositions,
+    control::Control,
+    shot_elements::{shot_text, unspoken},
+    GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
+    VisiblePositions,
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use bae_gpui_library_kit::{
@@ -166,10 +168,12 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     }
 
     /// The heading held at the top of a card `width` wide, over a surface `height` tall that
-    /// covers the rows that scroll under it.
+    /// covers the rows that scroll under it. While the list still draws the heading's own row
+    /// (`row_drawn`), a screen reader hears the words from that row.
     pub(crate) fn held_heading(
         &self,
         kind: &BridgePersonSectionKind,
+        row_drawn: bool,
         height: Pixels,
         width: Pixels,
         cx: &mut Context<Self>,
@@ -178,6 +182,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
         let main = width - GpuiLibraryPage::INSET * 2. - SIDEBAR - ThemeSpace::PAGE;
         let heading = self.heading(kind, "held-heading", theme, cx);
+        let heading = if row_drawn { unspoken(heading) } else { heading };
         // The card clips its content with square corners, so the surface rounds the card's
         // corner that it covers. GPUI limits a corner's radius to half its quad's shorter side:
         // the paint is at least two radii tall, and the surface clips it to `height`.

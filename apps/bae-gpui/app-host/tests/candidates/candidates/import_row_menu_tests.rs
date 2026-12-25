@@ -38,6 +38,8 @@ async fn a_rows_menu_opens_the_release_and_runs_cores_offers(_cx: &mut TestAppCo
     rows.offers.borrow_mut().push(ImportCandidateActionOffer::new(&skip, Some(b"key".to_vec())));
     rows.row(done_imported_row());
     rows.input.accessible_node("ListItem", "Album Title Sixteen, Artist Name");
+    // The row's name lists its words, so no text of the row is read again.
+    assert!(rows.input.read_aria().iter().all(|aria| aria["role"] != "Label"));
     let at = point(px(100.), px(20.));
 
     right_click(&mut rows, at);
@@ -95,6 +97,8 @@ async fn a_broken_folder_shows_and_separates(_cx: &mut TestAppContext) {
         cover: None,
     });
     assert_eq!(rows.names("ListItem"), ["Broken, 2 audio files are damaged"]);
+    // The row's name lists its words, so no text of the row is read again.
+    assert!(rows.input.read_aria().iter().all(|aria| aria["role"] != "Label"));
     let at = point(px(100.), px(20.));
 
     right_click(&mut rows, at);

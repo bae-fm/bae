@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, ControlElement, OnReturn},
-    shot_elements::{self, shot_selected, shot_text, Semantics},
+    shot_elements::{self, shot_selected, shot_text, unspoken, Semantics},
     spoken_row_name, ButtonAction, StatusChip, WindowAction,
 };
 use bae_gpui_components::{
@@ -346,7 +346,8 @@ impl LibraryRowShown {
                     cx,
                 );
                 let row = row.child(button);
-                return row.id(id).role(Role::Group).aria_label(name).into_any_element();
+                // The row's name lists its words.
+                return unspoken(row.id(id).role(Role::Group).aria_label(name));
             }
         };
         let row = row.when(picks, |row| {
