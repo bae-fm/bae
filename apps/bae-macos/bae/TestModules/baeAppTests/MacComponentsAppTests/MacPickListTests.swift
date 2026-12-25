@@ -55,6 +55,7 @@ struct MacPickListTests {
 
     private func pickList(
         _ rows: [Int],
+        list: LoadEpoch? = nil,
         revision: UInt64 = 0,
         query: Binding<String> = .constant(""),
         add: String? = nil,
@@ -68,6 +69,7 @@ struct MacPickListTests {
             note: nil,
             add: add,
             onAdd: onAdd,
+            foundList: { list },
             foundRevision: { revision }
         ) {
         } suggested: {
@@ -124,6 +126,46 @@ struct MacPickListTests {
             )
             try await SnapshotTestSupport.settle(host)
             #expect(found.frame.height == change.after)
+        }
+    }
+
+    @Test("A new search shows from its first row")
+    func aNewSearchShowsFromItsFirstRow() async throws {
+        let drawn = Drawn()
+        // Each search opens a list of its own.
+        let searches = [NSObject(), NSObject()]
+        let lists = searches.map {
+            LoadEpoch(instance: ObjectIdentifier($0))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            pickList(Array(0..<200), list: lists[0], drawn: drawn),
+            size: Self.size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let found = try foundRows(in: host)
+            try HostedInput.sendScroll(
+                CGSize(width: 0, height: 100),
+                at: found.convert(
+                    NSPoint(x: found.bounds.midX, y: found.bounds.midY),
+                    to: nil
+                ),
+                in: window
+            )
+            try await Wait.untilLaidOut(host) {
+                found.contentView.bounds.minY > 0
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            // The results of a new search replace the rows.
+            host.rootView.content = pickList(
+                Array(200..<400),
+                list: lists[1],
+                revision: 1,
+                drawn: drawn
+            )
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(found.contentView.bounds.minY == 0)
         }
     }
 

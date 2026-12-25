@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import FormFields
 import SwiftUI
@@ -14,7 +15,8 @@ import SwiftUI
 /// The found rows are built as they come near the view. Once the person has
 /// scrolled them, rows that come or go above the view leave the top row where
 /// it was, as long as the caller marks each row `keptRow`, gives it the same
-/// id from one value to the next and advances `foundRevision`.
+/// id from one value to the next and advances `foundRevision`. When
+/// `foundList` names another list, its rows show from the first one.
 ///
 /// It is the content of a `macPopover` that hangs from the middle of the
 /// bottom of what opens it. Its padding above the first row equals its
@@ -40,6 +42,8 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     /// The Add row's words, or `nil` for no Add row.
     let add: String?
     let onAdd: @MainActor () -> Void
+    /// The list the found rows are of; nil while they are of none.
+    let foundList: @MainActor () -> LoadEpoch?
     /// Advances when the found rows change.
     let foundRevision: @MainActor () -> UInt64
     @ViewBuilder
@@ -56,6 +60,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         note: String?,
         add: String?,
         onAdd: @escaping @MainActor () -> Void,
+        foundList: @escaping @MainActor () -> LoadEpoch?,
         foundRevision: @escaping @MainActor () -> UInt64,
         @ViewBuilder picked: () -> Picked,
         @ViewBuilder suggested: () -> Suggested,
@@ -67,6 +72,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         self.note = note
         self.add = add
         self.onAdd = onAdd
+        self.foundList = foundList
         self.foundRevision = foundRevision
         self.picked = picked()
         self.suggested = suggested()
@@ -88,7 +94,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
                 }
                 .scrollTargetLayout()
             }
-            .keepsTopRow(revision: foundRevision)
+            .keepsTopRow(list: foundList, revision: foundRevision)
             if let note {
                 Text(verbatim: note)
                     .themeText(.body)

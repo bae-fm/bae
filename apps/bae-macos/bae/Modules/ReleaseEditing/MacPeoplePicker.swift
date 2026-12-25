@@ -66,6 +66,7 @@ struct MacPeoplePicker: View {
             note: unreachableLine,
             add: addWords,
             onAdd: addTypedPerson,
+            foundList: { search?.list?.loadEpoch },
             foundRevision: { search?.list?.contentRevision ?? 0 }
         ) {
             ForEach(Array(credits.enumerated()), id: \.offset) {

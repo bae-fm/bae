@@ -73,6 +73,7 @@ extension ShotScene {
                     note: note,
                     add: add,
                     onAdd: {},
+                    foundList: { nil },
                     foundRevision: { 0 }
                 ) {
                     ForEach(picked, id: \.self) { name in

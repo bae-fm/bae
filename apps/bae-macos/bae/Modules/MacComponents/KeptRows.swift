@@ -1,3 +1,4 @@
+import BaeKitServices
 import SwiftUI
 
 /// The built rows of a lazy scroll view and where each stands in it, so that
@@ -60,11 +61,13 @@ extension EnvironmentValues {
 extension View {
     /// Keep the scroll view's top row in place as rows come or go above it:
     /// each time `revision` changes, the `keptRow`s of its
-    /// `scrollTargetLayout` on screen stay where they are.
+    /// `scrollTargetLayout` on screen stay where they are. When `list`, the
+    /// list the rows are of, changes, the rows show from the first one.
     public func keepsTopRow(
+        list: @escaping @MainActor () -> LoadEpoch? = { nil },
         revision: @escaping @MainActor () -> UInt64
     ) -> some View {
-        modifier(KeepsTopRow(revision: revision))
+        modifier(KeepsTopRow(list: list, revision: revision))
     }
 
     /// Mark a row that a scroll view can keep in place. `id` is the identity
@@ -91,10 +94,18 @@ private struct KeptRow<ID: Hashable & Sendable>: ViewModifier {
     }
 }
 
+/// The list a scroll view's rows are of, and how far those rows have changed.
+private struct RowsRevision: Equatable {
+    let list: LoadEpoch?
+    let content: UInt64
+}
+
 /// Keeps the scroll view's `keptRow`s on screen where they are each time
-/// `revision` changes. Only this modifier reads the revision and the scroll
-/// position, so neither redraws the view around the scroll view.
+/// `revision` changes, and shows another list from its first row. Only this
+/// modifier reads the list, the revision and the scroll position, so none of
+/// them redraws the view around the scroll view.
 private struct KeepsTopRow: ViewModifier {
+    let list: @MainActor () -> LoadEpoch?
     let revision: @MainActor () -> UInt64
 
     @State
@@ -117,8 +128,15 @@ private struct KeepsTopRow: ViewModifier {
             } action: {
                 rows.atTop = $1
             }
-            .onChange(of: revision()) {
-                rows.keepTopRow(&position)
+            .onChange(of: RowsRevision(list: list(), content: revision())) {
+                old,
+                new in
+                if old.list == new.list {
+                    rows.keepTopRow(&position)
+                }
+                else {
+                    position.scrollTo(edge: .top)
+                }
             }
     }
 }
