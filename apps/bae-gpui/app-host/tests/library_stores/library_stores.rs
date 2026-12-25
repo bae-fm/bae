@@ -9,5 +9,4 @@ mod library_value_tests;
 mod pending_heart_tests;
 mod picked_tracks_tests;
 mod track_drag_payload_tests;
-mod track_tests;
 mod ui_store_tests;

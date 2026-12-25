@@ -3,9 +3,12 @@ use serde_json::Value;
 use super::*;
 
 /// A nine-track side, which splits five and four, in a window of its own whose
-/// accessibility is active.
+/// accessibility is active. The first track's position is "A1", which no count
+/// of the rows gives.
 async fn read_stage() -> Stage {
-    let mut stage = Stage::open(one_side(9, BridgeTrackRating::Hidden), |_| {}).await;
+    let mut list = one_side(9, BridgeTrackRating::Hidden);
+    list.track_groups[0].tracks[0].position_text = "A1".into();
+    let mut stage = Stage::open(list, |_| {}).await;
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();
     stage
@@ -31,7 +34,7 @@ async fn a_screen_reader_reads_each_column_from_its_first_track(_cx: &mut TestAp
         .filter_map(|node| node["value"].as_str().or_else(|| node["label"].as_str()))
         .take(3)
         .collect();
-    assert_eq!(words, ["1", "Track Title 1", "3:00"]);
+    assert_eq!(words, ["A1", "Track Title 1", "3:00"]);
     stage.finish();
 }
 
