@@ -5,7 +5,10 @@
 //! not a check: run it in release with
 //!
 //! ```sh
-//! builds bazel test //bae-bridge:unit_tests --test_arg=storage_list_cost -- --ignored
+//! builds bazel test -c opt //bae-bridge/transfers:unit_tests \
+//!   --test_arg=storage_list_cost --test_arg=--ignored --test_arg=--nocapture \
+//!   --test_arg=--test-threads=1 \
+//!   --test_output=all --nocache_test_results --test_timeout=1800
 //! ```
 
 use super::order::{StorageList, StorageScope};

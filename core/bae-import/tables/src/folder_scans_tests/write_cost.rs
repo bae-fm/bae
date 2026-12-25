@@ -18,8 +18,10 @@ const CHUNK: u64 = 2_000;
 /// proportional to its size. Run it in release with
 ///
 /// ```sh
-/// scripts/cargo.sh test --release -p bae-import --features test-utils --lib -- \
-///     scan_write_cost --ignored --nocapture --test-threads 1
+/// builds bazel test -c opt //core/bae-import/tables:unit_tests \
+///   --test_arg=scan_write_cost --test_arg=--ignored --test_arg=--nocapture \
+///   --test_arg=--test-threads=1 \
+///   --test_output=all --nocache_test_results --test_timeout=1800
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: run in release with --ignored --nocapture"]

@@ -63,8 +63,10 @@ pub(super) const SIZES: [u64; 3] = [20_000, 100_000, 500_000];
 /// list's live query. A measurement, not a check: run it in release with
 ///
 /// ```sh
-/// scripts/cargo.sh test --release -p bae-import --features test-utils --lib -- \
-///     import_list_window_cost --ignored --nocapture --test-threads 1
+/// builds bazel test -c opt //core/bae-import/list:unit_tests \
+///   --test_arg=import_list_window_cost --test_arg=--ignored --test_arg=--nocapture \
+///   --test_arg=--test-threads=1 \
+///   --test_output=all --nocache_test_results --test_timeout=1800
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: run in release with --ignored --nocapture"]
@@ -87,8 +89,10 @@ async fn import_list_window_cost() {
 /// measurement, not a check: run it in release with
 ///
 /// ```sh
-/// scripts/cargo.sh test --release -p bae-import --features test-utils --lib -- \
-///     import_list_search_window_cost --ignored --nocapture --test-threads 1
+/// builds bazel test -c opt //core/bae-import/list:unit_tests \
+///   --test_arg=import_list_search_window_cost --test_arg=--ignored --test_arg=--nocapture \
+///   --test_arg=--test-threads=1 \
+///   --test_output=all --nocache_test_results --test_timeout=1800
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: run in release with --ignored --nocapture"]

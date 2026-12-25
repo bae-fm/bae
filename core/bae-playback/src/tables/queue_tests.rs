@@ -489,10 +489,15 @@ async fn the_queue_tables_hold_no_foreign_key_and_a_deleted_track_still_leaves()
 /// SQLite on the same file: the fill in play order, as bae fills, and in
 /// track order, with SQLite's default page cache and larger ones, and the
 /// emptying, with and without a pre-update hook.
-/// Ignored by default; run with
-/// `scripts/cargo.sh test -p bae-playback --lib -- playback_queue_bench --ignored --nocapture`.
 /// Each line it prints is one measurement over `RUNS` runs: the fastest,
 /// which other work on the machine slows least, the median and every run.
+/// Ignored by default; run it in release with
+///
+/// ```sh
+/// builds bazel test -c opt //core/bae-playback:unit_tests \
+///   --test_arg=playback_queue_bench --test_arg=--ignored --test_arg=--nocapture \
+///   --test_output=all --nocache_test_results --test_timeout=1800
+/// ```
 mod playback_queue_bench {
     use super::*;
     use std::time::Instant;

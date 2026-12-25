@@ -24,8 +24,9 @@
 //! machine's other work moves its readings. Run it on an otherwise idle
 //! machine, in the release profile, which measures the playback that ships:
 //!
-//!   scripts/cargo.sh test -p bae-app-base --release --features test-utils \
-//!     --test test_playback_cpu -- --ignored --nocapture
+//!   builds bazel test -c opt //core/bae-app-base:test_test_playback_cpu \
+//!     --test_arg=--ignored --test_arg=--nocapture \
+//!     --test_output=all --nocache_test_results
 //!
 //! Its own test binary, apart from the integration tests' (`tests/integration/`),
 //! so the process-wide getrusage reading takes no other test's work and the

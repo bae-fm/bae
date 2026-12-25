@@ -3,8 +3,11 @@
 //! storage, so every millisecond is coven's and bae's work, not the network.
 //! Run explicitly, in the release profile, with coven's timing lines:
 //!
-//!   RUST_LOG=info scripts/cargo.sh test --release -p bae-app-base --features test-utils \
-//!     --test integration -- test_restore_cost:: --ignored --nocapture --test-threads 1
+//!   builds bazel test -c opt //core/bae-app-base:test_integration \
+//!     --test_env=RUST_LOG=info \
+//!     --test_arg=test_restore_cost:: --test_arg=--ignored --test_arg=--nocapture \
+//!     --test_arg=--test-threads=1 \
+//!     --test_output=all --nocache_test_results
 //!
 //! The large library holds 3,000 albums of 13 tracks, written ten albums a
 //! write as the fixture writer seeds them, with a sync pass after each, as an

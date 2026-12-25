@@ -10,7 +10,8 @@
 //! folders do. Run explicitly:
 //!
 //!   builds bazel test //bae-bridge/import:test_integration \
-//!     --test_arg=test_import_live_query_reruns:: --test_arg=--ignored --test_arg=--nocapture
+//!     --test_arg=test_import_live_query_reruns:: --test_arg=--ignored --test_arg=--nocapture \
+//!     --test_output=all --nocache_test_results
 //!
 //! It prints each query's runs over the writes: all of them, those a write
 //! caused, and of those, the ones whose result was unchanged.

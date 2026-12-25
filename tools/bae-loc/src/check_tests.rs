@@ -202,8 +202,8 @@ fn real_catalog() -> Catalog {
     Catalog::from_toml(src).expect("real catalog parses")
 }
 
-/// The shipping catalog must always be valid. This gates `cargo test`, so an
-/// invalid edit to `bae-bridge/loc/catalog.toml` fails the build.
+/// The shipping catalog must always be valid, so an invalid edit to
+/// `bae-bridge/loc/catalog.toml` fails this test.
 #[test]
 fn real_catalog_is_valid() {
     if let Err(errs) = validate(&real_catalog()) {

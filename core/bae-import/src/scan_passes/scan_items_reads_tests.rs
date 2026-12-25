@@ -91,8 +91,10 @@ impl crate::file_tag_reader::FileTagReader for PictureTagReader {
 /// measurement, not a check. Run it in release with
 ///
 /// ```sh
-/// scripts/cargo.sh test --release -p bae-import --features test-utils --lib -- \
-///     unchanged_rescan_cost --ignored --nocapture --test-threads 1
+/// builds bazel test -c opt //core/bae-import:unit_tests \
+///   --test_arg=unchanged_rescan_cost --test_arg=--ignored --test_arg=--nocapture \
+///   --test_arg=--test-threads=1 \
+///   --test_output=all --nocache_test_results
 /// ```
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "measurement: run in release with --ignored --nocapture"]

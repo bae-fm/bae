@@ -3,8 +3,9 @@
 //! sink at debug as the macOS app's unified log takes. Run explicitly, in the
 //! release profile:
 //!
-//!   scripts/cargo.sh test --release -p bae-app-base --features test-utils \
-//!     --test integration -- test_library_create_cost:: --ignored --nocapture
+//!   builds bazel test -c opt //core/bae-app-base:test_integration \
+//!     --test_arg=test_library_create_cost:: --test_arg=--ignored --test_arg=--nocapture \
+//!     --test_output=all --nocache_test_results
 //!
 //! Creates the library several times, each in a fresh directory, and prints
 //! each creation's time and the median.

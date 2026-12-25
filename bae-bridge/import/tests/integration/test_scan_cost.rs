@@ -7,7 +7,8 @@
 //!
 //!   builds bazel test -c opt //bae-bridge/import:test_integration \
 //!     --test_arg=test_scan_cost:: --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_arg=--test-threads=1
+//!     --test_arg=--test-threads=1 \
+//!     --test_output=all --nocache_test_results --test_timeout=1800
 //!
 //! `flat_folders` lists every release folder at the top of the watched
 //! folder; `one_tree` puts them all below one top-level folder, ten to a

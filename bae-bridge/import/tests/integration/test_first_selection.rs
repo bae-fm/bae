@@ -5,7 +5,8 @@
 //! identified candidates. Run explicitly in Debug:
 //!
 //!   builds bazel test //bae-bridge/import:test_integration \
-//!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture
+//!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture \
+//!     --test_output=all --nocache_test_results
 //!
 //! `scripts/perf.sh run first-selection` runs it in the release profile.
 //! It prints the time of the first value and of each selection, and their

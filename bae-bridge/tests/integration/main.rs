@@ -1,8 +1,8 @@
 //! bae-bridge's integration tests, one module per area, built as one test
 //! binary: the apps' library service over an open library.
 //!
-//! Run one area with a filter on its module: `scripts/cargo.sh test -p
-//! bae-bridge --features test-utils --test integration -- test_live_reads::`.
+//! Run one area with a filter on its module: `builds bazel test
+//! //bae-bridge:test_integration --test_arg=test_live_reads::`.
 
 mod storage_list;
 mod test_album_people;
