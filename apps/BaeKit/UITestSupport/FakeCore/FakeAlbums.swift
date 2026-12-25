@@ -403,6 +403,22 @@
         }
     }
 
+    extension FakeAlbumPages {
+        /// The releases of `releaseIds` that belong to the albums `albumIds`,
+        /// in the order of `releaseIds`.
+        fileprivate func releaseIds(
+            _ releaseIds: [String],
+            ofAlbums albumIds: [String]
+        ) -> [String] {
+            releaseIds.filter { releaseId in
+                pages.value.contains {
+                    $0.release.id == releaseId
+                        && albumIds.contains($0.album.id)
+                }
+            }
+        }
+    }
+
     /// The albums area, which owes the library list's window the album rows its
     /// test gives, as core sends them, and then nothing. The test hands the rows
     /// on like any other answer.
@@ -415,6 +431,8 @@
             (@Sendable (BridgeAlbumsList) -> BridgeError?)?
         private let change: Change?
         private let albumRange: [String]?
+        /// Primary releases in the grid's order, of which a read answers those
+        /// of the albums it asks for.
         private let orderedReleaseIds: [String]?
         /// Whether the album grid's view delivers a window of its rows around
         /// the rows on screen, as core does, rather than the whole list.
@@ -631,7 +649,7 @@
                         "The test supplied no release IDs for \(albumIds)."
                     )
                 }
-                return orderedReleaseIds
+                return releaseIds(orderedReleaseIds, ofAlbums: albumIds)
             }
         }
 

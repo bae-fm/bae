@@ -303,7 +303,7 @@ extension LibraryViewInteractionTests {
             .landscape,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
-                orderedReleaseIds: [second.release.id],
+                orderedReleaseIds: [first.release.id, second.release.id],
                 playAnswer: .fakePlaying(
                     .init(
                         track: .init(
@@ -332,10 +332,12 @@ extension LibraryViewInteractionTests {
                 try await run.settled("core to receive the second's read") {
                     run.calls("releaseIdsInBrowseOrder").count == 2
                 }
-                // The first Play's answer, then the second's.
+                // The first Play's answer, which plays nothing.
                 try #require(
                     line.handOnHeld(call: "releaseIdsInBrowseOrder")
                 )
+                try await run.settled("the app to take the first answer")
+                #expect(run.calls("playReleases").isEmpty)
                 try #require(
                     line.handOnHeld(call: "releaseIdsInBrowseOrder")
                 )
@@ -349,6 +351,8 @@ extension LibraryViewInteractionTests {
                     }
             )
             #expect(run.calls("playReleases") == ["\([second.release.id])"])
+            // The now playing bar names the second album's track.
+            #expect(try run.isPlaying(track.display.title))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
