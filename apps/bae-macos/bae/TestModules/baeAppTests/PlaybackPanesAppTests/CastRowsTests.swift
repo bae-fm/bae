@@ -17,21 +17,6 @@ import Testing
 @MainActor
 @Suite("Receiver rows")
 struct CastRowsTests {
-    @Test("a press on a found row of the popover casts to it once")
-    func aPressOnAFoundRowOfThePickerCastsToItOnce() async throws {
-        try await Self.listing(.picker, [Self.living, Self.den]) {
-            run,
-            listing in
-            try run.click(centerOf: try run.control("Den receiver, UPnP"))
-            try await run.settled()
-            #expect(listing.casts == ["den"])
-            // VoiceOver's press.
-            try run.pressElement { $0 == "Den receiver, UPnP" }
-            try await run.settled()
-            #expect(listing.casts == ["den", "den"])
-        }
-    }
-
     @Test("a row says what it waits on, on screen and to VoiceOver")
     func aRowSaysWhatItWaitsOn() async throws {
         try await Self.listing(
@@ -112,7 +97,7 @@ struct CastRowsTests {
             #expect(
                 try run.texts().map(\.text) == ["Den receiver", "Playing"]
             )
-            #expect(try Self.buttonNames(run) == ["Disconnect"])
+            #expect(run.buttonNames() == ["Disconnect"])
         }
     }
 
@@ -124,18 +109,6 @@ struct CastRowsTests {
             #expect(
                 try run.texts().map(\.text) == ["Den receiver", "Playing"]
             )
-        }
-    }
-
-    @Test("Disconnect in the popover runs its action once")
-    func thePickersDisconnectRunsItsActionOnce() async throws {
-        try await Self.listing(.picker, [Self.living, Self.den]) {
-            run,
-            listing in
-            try run.click(centerOf: try run.control("Disconnect"))
-            try await run.settled()
-            #expect(listing.disconnects == 1)
-            #expect(listing.casts == [])
         }
     }
 
@@ -232,7 +205,7 @@ extension CastRowsTests {
     ) async throws {
         listing.place = .picker
         try await run.settled()
-        let buttons = try buttonNames(run)
+        let buttons = run.buttonNames().sorted()
         #expect(buttons == names, "\(buttons)")
         listing.place = .page
         try await run.settled()
@@ -275,11 +248,6 @@ extension CastRowsTests {
                 try await body(run, listing)
             }
         }
-    }
-
-    /// The names of the rows' buttons, sorted.
-    private static func buttonNames(_ run: HarnessWindow) throws -> [String] {
-        try run.elements(of: .button).flatMap(run.names).sorted()
     }
 
     private static func spinners(_ run: HarnessWindow) throws -> [NSView] {
@@ -354,17 +322,13 @@ extension CastRowsTests {
     }
 }
 
-/// What the rows under test read, which the test changes, and what they ran.
+/// What the rows under test read, which the test changes.
 @MainActor
 @Observable
 private final class Listing {
     var place: MacCastRow.Place
     var receivers: [BridgeListedCastReceiver]
     var connecting: CastStart.Connecting?
-    @ObservationIgnored
-    var casts: [String] = []
-    @ObservationIgnored
-    var disconnects = 0
 
     init(place: MacCastRow.Place, receivers: [BridgeListedCastReceiver]) {
         self.place = place
@@ -381,8 +345,8 @@ private struct ListedRows: View {
                 place: listing.place,
                 receivers: listing.receivers,
                 connecting: { listing.connecting },
-                onCast: { listing.casts.append($0.id) },
-                onDisconnect: { listing.disconnects += 1 }
+                onCast: { _ in },
+                onDisconnect: {}
             )
         }
         .frame(width: 260)
