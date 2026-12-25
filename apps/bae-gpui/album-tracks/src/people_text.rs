@@ -53,65 +53,58 @@ impl RenderOnce for GpuiPeopleText {
                 None => phrases.push(vec![run]),
             }
         }
-        let phrases = phrases.into_iter().enumerate().map(|(place, phrase)| {
-            let mut view = self.direction.row(div());
-            if self.one_line {
-                view = view.min_w_0().truncate();
-                view.style().flex_shrink = Some(shrink_weight(place));
-            }
-            view.children(phrase.into_iter().map(|(index, run)| {
-                match run.page {
-                    Some(page) => {
-                        let open = self.open.clone();
-                        let link = GpuiLinkText {
-                            id: ElementId::NamedInteger(self.id.clone(), index as u64),
-                            text: run.text.into(),
-                            tint: self.tint,
-                            theme: self.theme,
-                            open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
-                        };
-                        // A name narrower than its letters ends with an ellipsis.
-                        div()
-                            .when(self.one_line, |view| view.min_w_0())
-                            .child(link)
-                            .into_any_element()
+        let phrases = phrases.into_iter().map(|phrase| {
+            self.direction
+                .row(div())
+                .when(self.one_line, |view| view.flex_shrink_0().max_w_full().truncate())
+                .children(phrase.into_iter().map(|(index, run)| {
+                    match run.page {
+                        Some(page) => {
+                            let open = self.open.clone();
+                            let link = GpuiLinkText {
+                                id: ElementId::NamedInteger(self.id.clone(), index as u64),
+                                text: run.text.into(),
+                                tint: self.tint,
+                                theme: self.theme,
+                                open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
+                            };
+                            // A name narrower than its letters ends with an ellipsis.
+                            div()
+                                .when(self.one_line, |view| view.min_w_0())
+                                .child(link)
+                                .into_any_element()
+                        }
+                        // Not `shown_text`: a shot records the sentence these words
+                        // are part of, below.
+                        None => {
+                            // Words with no letters of their own, such as a comma,
+                            // read in the translation's direction.
+                            let shown = match self.direction {
+                                TextDirection::LeftToRight => run.text.clone(),
+                                TextDirection::RightToLeft => format!("{}\u{200F}", run.text),
+                            };
+                            div()
+                                .id(ElementId::NamedInteger(self.id.clone(), index as u64))
+                                .role(Role::Label)
+                                .aria_value(SharedString::from(run.text))
+                                .child(shown)
+                                .into_any_element()
+                        }
                     }
-                    // Not `shown_text`: a shot records the sentence these words
-                    // are part of, below.
-                    None => {
-                        // Words with no letters of their own, such as a comma,
-                        // read in the translation's direction.
-                        let shown = match self.direction {
-                            TextDirection::LeftToRight => run.text.clone(),
-                            TextDirection::RightToLeft => format!("{}\u{200F}", run.text),
-                        };
-                        div()
-                            .id(ElementId::NamedInteger(self.id.clone(), index as u64))
-                            .role(Role::Label)
-                            .aria_value(SharedString::from(run.text))
-                            .child(shown)
-                            .into_any_element()
-                    }
-                }
-            }))
+                }))
         });
-        let view = self
-            .direction
-            .row(div())
-            .when(!self.one_line, |view| view.flex_wrap())
-            .when(self.one_line, |view| view.min_w_0().overflow_hidden())
-            .children(phrases);
+        let view = if self.one_line {
+            // Each phrase is next to the rest of the line, and of the two only the rest gives up
+            // width, so the line is cut in the one phrase that it has no room for.
+            let line = || self.direction.row(div()).min_w_0().overflow_hidden();
+            phrases.rfold(line(), |rest, phrase| line().child(phrase).child(rest))
+        } else {
+            self.direction.row(div()).flex_wrap().children(phrases)
+        };
         match words {
             // A screen reader reads the sentence's names and words one by one.
             Some(words) => unspoken(shown_painted_text(view, words, cx)),
             None => view.into_any_element(),
         }
     }
-}
-
-/// How readily the phrase at `place` of a one-line sentence gives up width: far
-/// more readily than the phrase before it, so the line is cut at its end.
-fn shrink_weight(place: usize) -> f32 {
-    // Past this place the weight would pass what layout can multiply by a width.
-    10_000_f32.powi(place.min(8) as i32)
 }

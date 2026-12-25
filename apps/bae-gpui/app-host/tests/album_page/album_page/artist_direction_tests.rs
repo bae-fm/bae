@@ -181,22 +181,27 @@ async fn hebrew_credit_names_that_wrap_start_each_line_at_the_right(_cx: &mut Te
 /// Three names of ten like letters each, which together take two lines of [`CutArtists`].
 const LONG: &[&str] = &["oooooooooo", "nnnnnnnnnn", "uuuuuuuuuu"];
 
-/// The header's artists [`LONG`] in a language, in a line too narrow for them.
-struct CutArtists(&'static str);
+/// The header's artists in a language, in a line of a width too narrow for them.
+#[derive(Clone, Copy)]
+struct CutArtists {
+    language: &'static str,
+    artists: &'static [&'static str],
+    width: f32,
+}
 
 impl Render for CutArtists {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let artists = head_artists(
-            &credit_line(LONG),
+            &credit_line(self.artists),
             Rc::new(|_, _, _| {}),
             stage::theme(),
-            &strings_in(self.0),
+            &strings_in(self.language),
         );
         GpuiThemeTextStyle::HEADING
             .styled_div(true)
             .whitespace_nowrap()
-            .w(px(160.))
+            .w(px(self.width))
             .flex()
             .child(artists)
     }
@@ -211,8 +216,8 @@ struct CutLine {
 }
 
 impl CutLine {
-    fn paint(language: &'static str) -> Self {
-        let painted = Painter::new().paint(|_, cx| cx.new(|_| CutArtists(language)));
+    fn paint(line: CutArtists) -> Self {
+        let painted = Painter::new().paint(|_, cx| cx.new(|_| line));
         let of_color = |color: Hsla| {
             let sprites = painted.sprites.iter().filter(move |sprite| sprite.color == color);
             sprites.map(|sprite| sprite.bounds)
@@ -234,7 +239,8 @@ fn is_letter(mark: &Bounds<ScaledPixels>, letter: Bounds<ScaledPixels>) -> bool 
 /// an ellipsis.
 #[test]
 fn a_cut_line_of_artists_ends_with_an_ellipsis() {
-    let CutLine { marks, comma } = CutLine::paint("en-US");
+    let line = CutArtists { language: "en-US", artists: LONG, width: 160. };
+    let CutLine { marks, comma } = CutLine::paint(line);
     let letter = marks[0];
     let first = marks.iter().filter(|mark| mark.right() <= comma.left());
     assert_eq!(first.filter(|mark| is_letter(mark, letter)).count(), 10, "{marks:?}");
@@ -244,11 +250,25 @@ fn a_cut_line_of_artists_ends_with_an_ellipsis() {
 /// In Hebrew the first name is whole at the right and the cut is at its left.
 #[test]
 fn a_cut_line_of_artists_in_hebrew_keeps_the_first_name_at_the_right() {
-    let CutLine { marks, comma } = CutLine::paint("he");
+    let line = CutArtists { language: "he", artists: LONG, width: 160. };
+    let CutLine { marks, comma } = CutLine::paint(line);
     let letter = *marks.last().expect("the names are painted");
     let (first, rest): (Vec<_>, Vec<_>) =
         marks.iter().partition(|mark| mark.left() >= comma.right());
     assert_eq!(first.iter().filter(|mark| is_letter(mark, letter)).count(), 10, "{marks:?}");
     assert!(rest.iter().any(|mark| !is_letter(mark, letter)), "{marks:?}");
     assert!(rest.iter().filter(|mark| is_letter(mark, letter)).count() < 10, "{marks:?}");
+}
+
+/// Twelve artists, more than the line has room for: more than eight are whole, and the line is
+/// cut once.
+#[test]
+fn a_cut_line_of_many_artists_is_cut_once() {
+    let line = CutArtists { language: "en-US", artists: &["oo"; 12], width: 340. };
+    let CutLine { marks, .. } = CutLine::paint(line);
+    let letter = marks[0];
+    let (letters, ellipses): (Vec<&Bounds<ScaledPixels>>, Vec<_>) =
+        marks.iter().partition(|mark| is_letter(mark, letter));
+    assert!((18..24).contains(&letters.len()), "{marks:?}");
+    assert_eq!(ellipses.len(), 1, "{marks:?}");
 }
