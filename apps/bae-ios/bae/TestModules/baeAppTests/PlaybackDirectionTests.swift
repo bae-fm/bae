@@ -1,3 +1,4 @@
+import BaeKit
 import UIKit
 import XCTest
 
@@ -36,10 +37,11 @@ final class PlaybackDirectionTests: HostedTestCase {
     /// A label with the natural alignment takes its side from the app's
     /// language, which a test cannot change, so no picture here shows the
     /// difference: the test reads each time's alignment.
-    func testTheSeekBarsTimesStayAtTheirEnds() async throws {
-        let screen = try await PlayerFixture.open(for: self, fullPlayer: true).screen
+    func testTheSeekBarsTimesStayAtTheirEnds() {
+        let bar = IosSeekBarView(clock: DeviceLineClock())
+        bar.frame = CGRect(x: 0, y: 0, width: 320, height: bar.intrinsicContentSize.height)
+        bar.layoutIfNeeded()
 
-        let bar = try XCTUnwrap(seekBar(below: screen.window))
         let times = bar.subviews.compactMap { $0 as? UILabel }
             .sorted { $0.frame.minX < $1.frame.minX }
         XCTAssertEqual(times.map(\.textAlignment), [.left, .right])
@@ -65,10 +67,5 @@ final class PlaybackDirectionTests: HostedTestCase {
     private func turnRightToLeft(_ screen: HostedScreen) async throws {
         screen.window.traitOverrides.layoutDirection = .rightToLeft
         try await screen.untilSettled("the player to lay out from right to left")
-    }
-
-    private func seekBar(below view: UIView) -> IosSeekBarView? {
-        if let bar = view as? IosSeekBarView { return bar }
-        return view.subviews.lazy.compactMap { self.seekBar(below: $0) }.first
     }
 }
