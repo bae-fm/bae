@@ -1,6 +1,7 @@
 //! The apps' playlist lists and page.
 
 use crate::types::{BridgePlaylistCover, BridgeSharing};
+use bae_bridge_shared::reads::listed_under_item;
 use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits, BridgeMemberRef};
 use bae_members::profiles::Sharing;
 use bae_store::{DbError, Store};
@@ -313,19 +314,11 @@ pub(crate) fn subscribe_playlist_entries(
         .process(|_, rows| Ok(rows.map(|(_, rows)| entries_of(rows)).transpose()?.flatten()))
 }
 
-/// The entries `rows` hold; `None` when there are no rows, as the library holds
-/// no such playlist.
+/// The entries `rows` hold; `None` when the library holds no such playlist.
 fn entries_of(
     rows: Vec<PlaylistPageEntriesRow>,
 ) -> Result<Option<Vec<BridgePlaylistEntryRow>>, DbError> {
-    if rows.is_empty() {
-        return Ok(None);
-    }
-    rows.into_iter()
-        .filter_map(|row| row.entry)
-        .map(|entry| Ok(entry.record()?))
-        .collect::<Result<_, DbError>>()
-        .map(Some)
+    listed_under_item(rows.into_iter().map(|row| row.entry), |entry| Ok(entry.record()?))
 }
 
 #[cfg(test)]

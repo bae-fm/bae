@@ -3,6 +3,7 @@
 //! change in place.
 
 use crate::types::{BridgeReleaseFileColumn, BridgeReleaseFilesRequest};
+use bae_bridge_shared::reads::listed_under_item;
 use bae_bridge_shared::BridgeFile;
 use bae_records::records::file_fragments::ReleaseFileRecord;
 use bae_store::{DbError, Store};
@@ -112,17 +113,9 @@ fn params(request: &BridgeReleaseFilesRequest) -> coven::ReadAs<Option<ReleaseFi
     }
 }
 
-/// The files `rows` hold; `None` when there are none, as the library holds no
-/// such release.
+/// The files `rows` hold; `None` when the library holds no such release.
 fn files_of(rows: Vec<Option<ReleaseFileRecord>>) -> Result<Option<Vec<BridgeFile>>, DbError> {
-    if rows.is_empty() {
-        return Ok(None);
-    }
-    rows.into_iter()
-        .flatten()
-        .map(|row| Ok(BridgeFile::from_core(FileDetail::from_raw(row.into_file()?))))
-        .collect::<Result<_, DbError>>()
-        .map(Some)
+    listed_under_item(rows, |row| Ok(BridgeFile::from_core(FileDetail::from_raw(row.into_file()?))))
 }
 
 /// Follow the files of the release the request names, from none, in its order.
