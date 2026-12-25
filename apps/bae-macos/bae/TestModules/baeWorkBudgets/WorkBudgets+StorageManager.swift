@@ -6,6 +6,9 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case selectRelease
     /// Down moves the selection to the next release.
     case selectNextRelease
+    /// A click on a file in the inspector selects it and shows its details
+    /// under the list.
+    case selectFile
     /// Shift-Down adds the next release to the selection.
     case extendSelectionByArrow
     /// Shift-click selects the releases up to the clicked one.
@@ -131,6 +134,15 @@ extension WorkBudgets {
         ]
         + [
             exceptions(
+                of: .storageManager(.selectFile),
+                [
+                    (
+                        "the inspector draws again as the file is selected and as the file's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
                 of: .storageManager(.selectNextRelease),
                 [
                     (
@@ -138,7 +150,7 @@ extension WorkBudgets {
                         ["StorageContentsInspector": [.body: 3]]
                     )
                 ]
-            )
+            ),
         ]
         + [
             .askToMoveToCloud, .confirmMoveToCloud, .askToUnpin, .confirmUnpin,

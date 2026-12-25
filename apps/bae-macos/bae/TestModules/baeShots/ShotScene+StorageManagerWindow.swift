@@ -450,11 +450,7 @@ extension ShotScene {
             opening(contextMenu, over: manager),
             images: images,
             isReady: { fixture.storageManagerStore.list != nil },
-            // A selected file's row is on screen, as after a click on it.
-            isDrawn: { host in
-                (selectedFile == nil || scrollFilesToEnd(in: host))
-                    && (contextMenu?.open(over: host) ?? true)
-            }
+            isDrawn: { host in contextMenu?.open(over: host) ?? true }
         )
     }
 
@@ -472,31 +468,5 @@ extension ShotScene {
                 over: window
             )
         )
-    }
-
-    /// Scrolls the inspector's file list under `host` to its last row, and
-    /// returns whether it stands there.
-    @MainActor
-    private static func scrollFilesToEnd(in host: NSView) -> Bool {
-        var views = [host]
-        while let view = views.popLast() {
-            views.append(contentsOf: view.subviews)
-            guard let scrollView = view as? NSScrollView,
-                let document = scrollView.documentView,
-                // The inspector's list, at the window's trailing edge.
-                scrollView.convert(scrollView.bounds, to: host).minX > 600
-            else { continue }
-            let clip = scrollView.contentView
-            let end =
-                document.frame.height + clip.contentInsets.bottom
-                - clip.bounds.height
-            if abs(clip.bounds.origin.y - end) >= 0.5 {
-                clip.setBoundsOrigin(NSPoint(x: 0, y: end))
-                scrollView.reflectScrolledClipView(clip)
-                return false
-            }
-            return true
-        }
-        return false
     }
 }

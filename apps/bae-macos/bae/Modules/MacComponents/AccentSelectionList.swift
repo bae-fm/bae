@@ -8,7 +8,8 @@ import SwiftUI
 /// drawn in the Mac's accent, which bae never shows, and turns the row's text
 /// white. Clicking a row chooses it; the up and down arrows move the choice
 /// while the list has the keyboard focus, and VoiceOver reads the chosen row
-/// as selected.
+/// as selected. The list keeps the chosen row in view as its own height
+/// changes, as when details of that row open under it.
 public struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
     @CountsBody(AccentSelectionList.self)
     private var countsBody
@@ -47,6 +48,14 @@ public struct AccentSelectionList<Row, ID: Hashable, Content: View>: View {
             .focusable()
             .focused($focused)
             .focusEffectDisabled()
+            .onScrollGeometryChange(
+                for: CGFloat.self,
+                of: \.containerSize.height
+            ) { _, _ in
+                if let selection {
+                    proxy.scrollTo(selection)
+                }
+            }
             .onKeyPress(.upArrow) { move(by: -1, proxy) }
             .onKeyPress(.downArrow) { move(by: 1, proxy) }
         }

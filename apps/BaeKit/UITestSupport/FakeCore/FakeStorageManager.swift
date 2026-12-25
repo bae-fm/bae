@@ -5,8 +5,7 @@
 
     /// What core answers the desktop Storage Manager: the releases its list
     /// shows, what its inspector shows for each release and what its upload
-    /// queue holds. Its download and export queues hold no file, and the file
-    /// details know no file.
+    /// queue holds. Its download and export queues hold no file.
     public struct FakeStorageFixture: Sendable {
         let rows: [BridgeStorageRow]
         /// The upload queue's value; `nil` while the queue holds no file.
@@ -15,13 +14,18 @@
         #if os(macOS)
             /// The inspector's value for a release, by release id.
             let inspectors: [String: BridgeStorageInspector]
+            /// The details of a file, by file id; the file details know no
+            /// other file.
+            let files: [String: BridgeFile]
 
             public init(
                 rows: [BridgeStorageRow] = [],
-                inspectors: [String: BridgeStorageInspector] = [:]
+                inspectors: [String: BridgeStorageInspector] = [:],
+                files: [String: BridgeFile] = [:]
             ) {
                 self.rows = rows
                 self.inspectors = inspectors
+                self.files = files
             }
         #else
             public init(rows: [BridgeStorageRow] = []) {
@@ -304,7 +308,7 @@
             }
 
             func file() -> FakeStorageFileRead {
-                FakeStorageFileRead(line: line)
+                FakeStorageFileRead(line: line, files: fixture.files)
             }
         #endif
     }
@@ -570,19 +574,19 @@
             override func cancel() async throws { try await read.cancel() }
         }
 
-        /// The file details' read of one file, which knows no file.
+        /// The file details' read of one file of `files`.
         final class FakeStorageFileRead: StorageFileSubscription,
             @unchecked Sendable
         {
             private let read: SelectedRead<String, BridgeStorageFileSnapshot>
 
-            init(line: OwedAnswers) {
+            init(line: OwedAnswers, files: [String: BridgeFile]) {
                 read = SelectedRead(
                     line: line,
                     name: "StorageFileSubscription",
                     setIdCall: "storageFile.setId"
                 ) { id in
-                    BridgeStorageFileSnapshot(id: id, value: nil)
+                    BridgeStorageFileSnapshot(id: id, value: files[id])
                 }
                 super.init(noHandle: StorageFileSubscription.NoHandle())
             }

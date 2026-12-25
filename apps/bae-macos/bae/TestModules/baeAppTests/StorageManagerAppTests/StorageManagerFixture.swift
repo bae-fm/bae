@@ -59,18 +59,24 @@ enum StorageManagerFixture {
     /// Opens the Storage manager over a library of `rows` and the upload
     /// queue `uploadQueue`, in a window with its toolbar, as the app's Storage
     /// manager window is, and runs `body` once its table shows the releases.
+    /// The inspector lists the files that `files` names for a release, by
+    /// release id, and one audio file for each other release.
     static func open(
         rows: [BridgeStorageRow] = rows,
         uploadQueue: BridgeUploadQueueRun? = nil,
         inspectorPresented: Bool = true,
+        files: [String: [BridgeFile]] = [:],
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
         var storage = FakeStorageFixture(
             rows: rows,
             inspectors: Dictionary(
                 uniqueKeysWithValues: rows.map {
-                    ($0.id, inspector($0))
+                    ($0.id, inspector($0, files: files[$0.id]))
                 }
+            ),
+            files: Dictionary(
+                uniqueKeysWithValues: files.values.joined().map { ($0.id, $0) }
             )
         )
         storage.uploadQueue = uploadQueue
@@ -128,23 +134,36 @@ enum StorageManagerFixture {
         try HostedInput.click(headingOf: index, in: table)
     }
 
-    private static func inspector(_ row: BridgeStorageRow)
-        -> BridgeStorageInspector
-    {
-        BridgeStorageInspector(
+    private static func inspector(
+        _ row: BridgeStorageRow,
+        files: [BridgeFile]?
+    ) -> BridgeStorageInspector {
+        let listed =
+            files?
+            .map {
+                (id: $0.id, name: $0.originalFilename, size: $0.fileSize)
+            }
+            ?? [
+                (
+                    id: "\(row.id)-audio",
+                    name: audioName(of: row.id),
+                    size: row.release.totalSize
+                )
+            ]
+        return BridgeStorageInspector(
             transfers: [],
             waitingFile: nil,
             hasFiles: true,
-            files: [
+            files: listed.map {
                 BridgeStorageInspectorFile(
-                    id: "\(row.id)-audio",
-                    originalFilename: audioName(of: row.id),
-                    fileSize: row.release.totalSize,
+                    id: $0.id,
+                    originalFilename: $0.name,
+                    fileSize: $0.size,
                     upload: nil,
                     download: nil,
                     problem: nil
                 )
-            ]
+            }
         )
     }
 

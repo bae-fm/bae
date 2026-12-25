@@ -4918,7 +4918,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_removes_a_failed_export",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_removes_a_failed_pin",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_upload_ends_a_failed_move",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::details_keep_a_pressed_row_in_view",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::retry_retries_a_failed_pin",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_action_tests.rs::error_reported_to_this_window_opens_its_alert_here",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::double_clicking_an_edge_fits_its_column",

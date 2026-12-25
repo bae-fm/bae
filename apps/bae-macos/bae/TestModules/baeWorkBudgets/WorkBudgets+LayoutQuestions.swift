@@ -209,6 +209,7 @@ extension WorkBudgets {
         // layouts add up to 36 questions to each Storage Manager case.
         .storageManager(.selectRelease): 164,
         .storageManager(.selectNextRelease): 75,
+        .storageManager(.selectFile): 63,
         .storageManager(.extendSelectionByArrow): 14,
         .storageManager(.shiftClickRelease): 14,
         .storageManager(.commandClickRelease): 86,
