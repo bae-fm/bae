@@ -406,7 +406,7 @@ public final class BootstrapCodeForm {
                 let result = try await work(bootstrap)
                 // A result that holds an open store is delivered even after a
                 // cancel raced it, so the store is opened rather than leaked.
-                deliver(result, invite: invite, pairing: pairing)
+                try await deliver(result, invite: invite, pairing: pairing)
             }
             catch is CancellationError {
                 logger.debug("bootstrap cancelled")
@@ -574,44 +574,26 @@ extension BootstrapCodeForm {
     /// Continue the call this device has under way: a join after a cancel
     /// came as its request was sent, or the join or restore that kept this
     /// call from starting on the same library. A join goes first, as at
-    /// launch.
-    private func resumeUnfinished() {
-        let (joins, restores) = (unfinishedJoins, unfinishedRestores)
-        isRunning = true
-        task = UnansweredCommand.task(counting: unanswered) { [self] in
-            defer {
-                task = nil
-                isRunning = false
-            }
-            do {
-                let bootstrap = makeBootstrap()
-                bootstrap.setWaitingScreenShown(waitingScreenShown)
-                if let join = try await joins().first {
-                    self.bootstrap = bootstrap
-                    deliver(
-                        try await bootstrap.resume(join),
-                        invite: join.info(),
-                        pairing: false
-                    )
-                }
-                else if let restore = try await restores().first {
-                    self.bootstrap = bootstrap
-                    deliver(
-                        try await bootstrap.resumeRestore(restore),
-                        invite: nil,
-                        pairing: false
-                    )
-                }
-            }
-            catch is CancellationError {
-                logger.debug("resumed join cancelled")
-            }
-            catch {
-                logger.error(
-                    "resuming the join failed: \(String(reflecting: error))"
-                )
-                self.error = DisplayError(error)
-            }
+    /// launch. It runs as part of the attempt that found the call, whose
+    /// running step stays on screen.
+    private func resumeUnfinished() async throws {
+        let bootstrap = makeBootstrap()
+        bootstrap.setWaitingScreenShown(waitingScreenShown)
+        if let join = try await unfinishedJoins().first {
+            self.bootstrap = bootstrap
+            try await deliver(
+                try await bootstrap.resume(join),
+                invite: join.info(),
+                pairing: false
+            )
+        }
+        else if let restore = try await unfinishedRestores().first {
+            self.bootstrap = bootstrap
+            try await deliver(
+                try await bootstrap.resumeRestore(restore),
+                invite: nil,
+                pairing: false
+            )
         }
     }
 
@@ -621,7 +603,7 @@ extension BootstrapCodeForm {
         _ result: BridgeBootstrapResult,
         invite: BridgeInviteInfo?,
         pairing: Bool
-    ) {
+    ) async throws {
         // What opening the library starts goes on after the attempt's
         // command.
         switch result {
@@ -642,10 +624,7 @@ extension BootstrapCodeForm {
                 )
             }
         case .joinRequestSent, .callUnderWay:
-            // After the running attempt's task has ended.
-            UnansweredCommand.task(counting: unanswered) { [self] in
-                resumeUnfinished()
-            }
+            try await resumeUnfinished()
         case .savedCodeRemoved:
             error = DisplayError(
                 line: String(
