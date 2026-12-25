@@ -88,6 +88,28 @@ impl FakeAlbumListing {
     }
 }
 
+/// The albums a fake library has, which its selection read finds. A test keeps a clone and
+/// changes them as a write does, and each open selection read then owes its new answer.
+#[derive(Clone, Default)]
+pub struct FakeSelectableAlbums {
+    albums: Arc<Mutex<BTreeSet<String>>>,
+    changes: Changes,
+}
+
+impl FakeSelectableAlbums {
+    /// Have `albums` from now on.
+    pub fn change(&self, albums: &[&str]) {
+        *self.albums.lock().unwrap() = albums.iter().map(|id| id.to_string()).collect();
+        self.changes.changed();
+    }
+
+    /// Those of `requested` that the library doesn't have.
+    fn gone(&self, requested: &[String]) -> Vec<String> {
+        let albums = self.albums.lock().unwrap();
+        requested.iter().filter(|id| !albums.contains(*id)).cloned().collect()
+    }
+}
+
 /// What a grid list's reads answer from: its rows, how many items they hold and
 /// its count's extra.
 struct Listed<Row, Extra> {
@@ -100,7 +122,7 @@ struct Listed<Row, Extra> {
 pub struct FakeAlbumBrowse {
     line: OwedAnswers,
     pub listing: FakeAlbumListing,
-    pub selection: BTreeSet<String>,
+    pub selectable: FakeSelectableAlbums,
     pub release_order: Vec<String>,
     pub range: Vec<String>,
 }
@@ -119,7 +141,7 @@ impl FakeAlbumBrowse {
                 unplaced: Arc::default(),
                 changes: Changes::default(),
             },
-            selection: BTreeSet::new(),
+            selectable: FakeSelectableAlbums::default(),
             release_order: Vec::new(),
             range: Vec::new(),
         }
@@ -130,7 +152,7 @@ impl FakeAlbumBrowse {
         Arc::new(Self {
             line,
             listing: self.listing.clone(),
-            selection: self.selection.clone(),
+            selectable: self.selectable.clone(),
             release_order: self.release_order.clone(),
             range: self.range.clone(),
         })
@@ -266,9 +288,22 @@ impl FakeAlbumBrowse {
     pub fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>> {
         let read = PullQueue::new(&self.line, "subscribe_album_selection");
         let changed = read.clone();
-        read.owe(Ok(KeyedDetailDelivery { id: Some(Vec::new()), value: Some(Vec::new()) }));
         let line = self.line.clone();
-        let selection = self.selection.clone();
+        let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+        let answer = {
+            let (read, asked) = (Arc::downgrade(&read), asked.clone());
+            let selectable = self.selectable.clone();
+            Arc::new(move || {
+                if let Some(read) = read.upgrade() {
+                    let requested = asked.lock().unwrap().clone();
+                    let gone = selectable.gone(&requested);
+                    let delivery = KeyedDetailDelivery { id: Some(requested), value: Some(gone) };
+                    read.owe(Ok(delivery));
+                }
+            })
+        };
+        let again = answer.clone();
+        self.selectable.changes.follow(move || again());
         let awaiting = Arc::new(Mutex::new(None::<Vec<String>>));
         let requests = awaiting.clone();
         KeyedDetailQuery {
@@ -277,11 +312,10 @@ impl FakeAlbumBrowse {
                     "album_selection.set_albums",
                     &format!("{requested:?}"),
                 ))?;
-                let gone =
-                    requested.iter().filter(|id| !selection.contains(*id)).cloned().collect();
-                *requests.lock().unwrap() = Some(requested.clone());
+                *asked.lock().unwrap() = requested.clone();
+                *requests.lock().unwrap() = Some(requested);
                 changed.expect_answer();
-                changed.owe(Ok(KeyedDetailDelivery { id: Some(requested), value: Some(gone) }));
+                answer();
                 Ok(())
             }),
             values: detail_values(read, awaiting),

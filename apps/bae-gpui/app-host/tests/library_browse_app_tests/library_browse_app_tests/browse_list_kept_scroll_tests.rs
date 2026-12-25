@@ -72,6 +72,21 @@ async fn returns_at_the_kept_offset(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_wheel_past_either_end_stands_at_that_end(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+
+    window.wheel(30.);
+    assert_eq!(artists_offset(&window), px(0.));
+
+    window.wheel(-100_000.);
+    assert_eq!(window.painted("Artist ").last().map(String::as_str), Some("Artist 199"));
+    let end = artists_offset(&window);
+    window.wheel(-30.);
+    assert_eq!(artists_offset(&window), end);
+}
+
+#[gpui::test]
 async fn a_scroll_beside_a_page_leaves_the_page_alone(cx: &mut TestAppContext) {
     let mut window = PeopleWindow::open(listed(), cx).await;
     window.show::<BridgeArtistSummary>();

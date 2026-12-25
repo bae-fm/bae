@@ -1,6 +1,6 @@
 //! An open library's browse session over a fake library.
 
-use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumCard, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
-    FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeLibrary, OwedAnswers, RecordedCall,
+    FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakeSelectableAlbums,
+    OwedAnswers, RecordedCall,
 };
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
@@ -49,6 +50,8 @@ pub struct Browse {
     pub host: Arc<FakeBridgeHost>,
     pub line: OwedAnswers,
     pub listing: FakeAlbumListing,
+    /// The albums the selection read finds.
+    pub selectable: FakeSelectableAlbums,
     pub ui: Entity<UiStore>,
     /// The errors the windows' alerts show.
     pub alert: Entity<AppErrorAlert>,
@@ -78,7 +81,8 @@ impl Browse {
         let line = host.line.clone();
         let mut fake = FakeLibrary::new("library-1");
         fake.browse.listing.change(rows(albums), Vec::new());
-        fake.browse.selection = albums.iter().map(|id| id.to_string()).collect::<BTreeSet<_>>();
+        let selectable = fake.browse.selectable.clone();
+        selectable.change(albums);
         let listing = fake.browse.listing.clone();
         configure(&mut fake);
         let handle = host.prepared(Arc::new(fake)).open(false).unwrap();
@@ -119,6 +123,7 @@ impl Browse {
             host,
             line,
             listing,
+            selectable,
             ui,
             alert,
             session,

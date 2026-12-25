@@ -78,7 +78,7 @@ mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
-    album_browse::{FakeAlbumBrowse, FakeAlbumListing},
+    album_browse::{FakeAlbumBrowse, FakeAlbumListing, FakeSelectableAlbums},
     albums::{FakeAlbums, FakeDetailAnswers},
     desktop_reads::FakeDesktopReads,
     fake_album_commands::FakeAlbumCommands,

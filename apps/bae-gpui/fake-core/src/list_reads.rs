@@ -27,7 +27,7 @@ pub(super) struct Changes(Arc<Mutex<Vec<Owe>>>);
 
 impl Changes {
     /// Run `owe` now and after each change.
-    fn follow(&self, owe: impl Fn() + Send + Sync + 'static) {
+    pub(super) fn follow(&self, owe: impl Fn() + Send + Sync + 'static) {
         owe();
         self.0.lock().unwrap().push(Arc::new(owe));
     }

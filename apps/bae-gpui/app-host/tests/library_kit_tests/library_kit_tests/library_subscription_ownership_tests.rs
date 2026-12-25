@@ -176,6 +176,10 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
         store.show_playlist("first".into(), &reads, cx);
     });
     page.wait(cx);
+    let permission = page.store.read_with(cx, |store, _| {
+        store.can_create_playlist().answer().flatten().map(|permission| permission.can_create)
+    });
+    assert_eq!(permission, Some(true));
     page.store.update(cx, |store, cx| {
         store.show_playlist("second".into(), &reads, cx);
         store.show_playlist("second".into(), &reads, cx);
@@ -197,8 +201,13 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
         assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
     }
     for name in ["subscribe_playlist_head", "subscribe_playlist_entries"] {
-        let retarget = RecordedCall::new(&format!("{name}.set_id"), "second");
-        assert_eq!(calls.iter().filter(|call| **call == retarget).count(), 1);
+        let set_id = format!("{name}.set_id");
+        let asked: Vec<_> = calls
+            .iter()
+            .filter(|call| call.name == set_id)
+            .map(|call| call.arguments.as_str())
+            .collect();
+        assert_eq!(asked, ["first", "second"], "{name}");
     }
     assert_eq!(page.line.snapshot().open_reads.len(), 5);
     page.store.update(cx, |store, cx| drop(store.close(cx)));
@@ -259,14 +268,19 @@ fn page_eviction_keeps_selection(cx: &mut TestAppContext) {
     browse.listing.change(rows(&["album-c"]), Vec::new());
     browse.settle(cx);
 
+    assert_eq!(browse.session().read_with(cx, |session, cx| session.album_total(cx)), Some(1));
     assert_eq!(browse.selection(cx), ["album-a"]);
 }
 
 #[gpui::test]
 fn remote_deletion_clears_selection(cx: &mut TestAppContext) {
-    let browse = Browse::new(&["album-b"], cx);
+    let browse = Browse::new(&["album-a", "album-b"], cx);
     browse.select("album-a", true, cx);
     browse.select("album-b", true, cx);
+    assert_eq!(browse.selection(cx), ["album-a", "album-b"]);
+
+    browse.selectable.change(&["album-b"]);
+    browse.settle(cx);
 
     assert_eq!(browse.selection(cx), ["album-b"]);
 }
