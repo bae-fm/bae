@@ -14,8 +14,8 @@ use bae_gpui_fake_core::{FakeReleaseEditForm, FakeReleaseEditSnapshot};
 use bae_gpui_release_editing::{GpuiReleaseFields, ReleaseFieldsSetup};
 use bae_gpui_work_budgets::{release_field_change, WorkBudget};
 use gpui::{
-    point, px, Context, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput,
-    Render, TestAppContext, Window,
+    point, px, Context, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
+    PlatformInput, Point, Render, TestAppContext, Window,
 };
 
 use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
@@ -140,11 +140,25 @@ fn press_remove(fields: &mut Fields, interaction: &'static str, id: &'static str
     fields.counted(budget, |window| window.click(id));
 }
 
+/// Where the open menu's line that says `title` is.
+pub(super) fn menu_line<View: Render>(
+    window: &mut ComponentWindow<View>,
+    title: &str,
+) -> Point<Pixels> {
+    let lines = window.input.painted_elements().into_iter();
+    let line = lines.filter(|(_, name, _)| name == title).map(|(.., bounds)| bounds).next_back();
+    line.unwrap_or_else(|| panic!("the menu has no line {title}")).center()
+}
+
+/// Where the first medium's stepper counts one up.
+pub(super) fn stepper_up<View: Render>(window: &mut ComponentWindow<View>) -> Point<Pixels> {
+    let stepper = window.input.visual.debug_bounds("medium-count-0").expect("the CD's stepper");
+    stepper.center() - point(px(0.), stepper.size.height / 4.)
+}
+
 /// Picks the line that says `title` in the open menu.
 fn pick(fields: &mut Fields, interaction: &'static str, title: &str) {
-    let lines = fields.input.painted_elements().into_iter();
-    let line = lines.filter(|(_, name, _)| name == title).map(|(.., bounds)| bounds).next_back();
-    let center = line.unwrap_or_else(|| panic!("the menu has no line {title}")).center();
+    let center = menu_line(fields, title);
     let budget = release_field_change(interaction)
         .allow_draws(4, "GPUI draws the press, the release, the closed menu and the form's answer");
     fields.counted(budget, |window| window.visual.simulate_click(center, Modifiers::none()));
@@ -190,8 +204,7 @@ async fn increases_medium_count(_cx: &mut TestAppContext) {
     let mut pressing = opening().values.pressing;
     pressing.facts.media[0].count = 2;
     let mut fields = open_on(opening(), Some(pressing)).await;
-    let stepper = fields.input.visual.debug_bounds("medium-count-0").expect("the CD's stepper");
-    let up = stepper.center() - point(px(0.), stepper.size.height / 4.);
+    let up = stepper_up(&mut fields);
     fields.counted(release_field_change("Step the medium count"), |window| {
         window.visual.simulate_click(up, Modifiers::none())
     });
@@ -406,6 +419,7 @@ async fn adds_release_barcode(_cx: &mut TestAppContext) {
     assert_eq!(changes(&fields), [added]);
     assert!(names(&mut fields).iter().any(|name| name == "Remove 000000000000"));
     assert!(fields.input.visual.debug_bounds("barcode-1").is_some());
+    assert!(fields.input.visual.debug_bounds("barcode-2").is_none());
     fields.finish();
 }
 

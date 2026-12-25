@@ -4,22 +4,23 @@ use std::time::Duration;
 
 use bae_gpui_bae_kit::{
     theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
-    BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
-    BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
-    BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer, BridgeShownIdentifyState,
-    BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
+    BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
+    BridgeIdentifyState, BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead,
+    BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer,
+    BridgeShownIdentifyState, BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
     FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
 };
 use bae_gpui_fixtures::pressings;
-use gpui::{px, size, TestAppContext};
+use gpui::{px, size, Modifiers, Pixels, Point, TestAppContext};
 
 use super::{
     album_fixtures::untitled,
     host::change_album_people,
     people_fixtures::{catalogs_find, field_of, library_finds, picked, typed},
+    release_editor_interaction_tests_pressing::{menu_line, stepper_up},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
         changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE,
@@ -213,7 +214,13 @@ async fn refuses_to_save_changed_release(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
-        editing.answer_saves(|_, _| Err(BridgeError::config("The disk is full".to_owned())))
+        editing.answer_saves(|_, _| {
+            let reason = BridgeValidationReason::EmptyAlbumTitle;
+            Err(BridgeError::Diagnostic {
+                category: BridgeErrorCategory::InvalidEdit { reason },
+                detail: "The album has no title.".into(),
+            })
+        })
     })
     .await;
     editor.retitle("Saved title");
@@ -227,7 +234,7 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
 
     // The failure that arrives after the sheet closed opens the window's alert.
     let shown = editor.alert_message().expect("the alert states the failure");
-    assert!(shown.starts_with("Save failed"), "{shown}");
+    assert_eq!(shown, "Save failed: Album title is required");
     editor.finish();
 }
 
@@ -272,6 +279,7 @@ async fn leaves_the_search(_cx: &mut TestAppContext) {
     editor.press_answering("Back", "find-online-back", 1);
     assert!(!editor.window.shows("find-online-back") && editor.window.shows("album-title"));
     assert_eq!(editor.calls("end_release_identification"), [format!("\"{RELEASE}\"")]);
+    assert!(editor.calls("release_edit.change").is_empty());
     editor.finish();
 }
 
@@ -302,6 +310,7 @@ async fn picks_a_pressing(_cx: &mut TestAppContext) {
     assert_eq!(editor.calls("apply_release_edit_catalog").len(), 1);
     assert_eq!(editor.calls("end_release_identification"), [format!("\"{RELEASE}\"")]);
     assert!(!editor.window.shows("find-online-back") && editor.field_reads("From the catalog"));
+    assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
 
@@ -446,6 +455,72 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
 
     editor.press_answering("Save", SAVE, 2);
     assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
+    editor.finish();
+}
+
+impl SavedEditor {
+    /// Click at `position` and let the app settle.
+    fn click_at(&mut self, position: Point<Pixels>) {
+        self.window.input.visual.simulate_click(position, Modifiers::none());
+        self.window.app.settle().unwrap();
+    }
+
+    /// Open the menu of the control `menu` and pick its line `title`.
+    fn pick_from(&mut self, menu: &'static str, title: &str) {
+        self.click(menu);
+        let line = menu_line(&mut self.window, title);
+        self.click_at(line);
+    }
+}
+
+/// The pressing's part tests edit its fields in a window with no save.
+#[gpui::test]
+async fn pressing_edits_save_nothing(_cx: &mut TestAppContext) {
+    let mut detailed = form();
+    let pressing = &mut detailed.values.pressing;
+    pressing.facts.discogs_details = vec![BridgeDiscogsDetail::Remastered];
+    pressing.discogs_details_are_empty = false;
+    // The fake keeps the pressing's values, so that each edit finds the same card.
+    let mut editor = SavedEditor::open(detailed, changed).await;
+
+    let up = stepper_up(&mut editor.window);
+    editor.click_at(up);
+    editor.assert_unsaved(1);
+    editor.click("remove-medium-0");
+    editor.assert_unsaved(2);
+    editor.click("remove-detail-0");
+    editor.assert_unsaved(3);
+    editor.click("add-label");
+    editor.assert_unsaved(4);
+    editor.click("remove-label-1");
+    editor.assert_unsaved(5);
+    editor.click("add-barcode");
+    editor.assert_unsaved(6);
+    editor.click("remove-barcode-0");
+    editor.assert_unsaved(7);
+
+    editor.click("country");
+    // Japan is below the menu's first screenful: typing its name brings its line into view.
+    for character in "japan".chars() {
+        editor.window.input.shortcut(&character.to_string());
+    }
+    editor.window.app.settle().unwrap();
+    let japan = menu_line(&mut editor.window, "Japan");
+    editor.click_at(japan);
+    editor.assert_unsaved(8);
+    editor.pick_from("packaging", "Digipak");
+    editor.assert_unsaved(9);
+    editor.pick_from("status", "Official");
+    editor.assert_unsaved(10);
+    editor.pick_from("add-medium", "Cassette");
+    editor.assert_unsaved(11);
+    editor.pick_from("add-detail", "Remastered");
+    editor.assert_unsaved(12);
+
+    editor.commit("label-name-0", "New Imprint");
+    editor.assert_unsaved(13);
+    editor.commit("barcode-0", "001234567890");
+    editor.assert_unsaved(14);
     editor.finish();
 }
 
