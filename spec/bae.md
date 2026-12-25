@@ -4401,8 +4401,10 @@ core matches that credit to the picked credit at the same place.
 a change or a removal names its row by that id. A change to a label's name sets
 the name alone, and one to its catalog number sets the number alone. A list can
 lose a row because the person removed it, or because a pick, a reset or another
-write replaced the list. A removal of a row that the list no longer has changes
-nothing, and core refuses a change of such a row.
+write replaced the list. When one replaces the list, a new row with the same
+values as an old row keeps the old row's id, and each other new row gets a new
+id. A removal of a row that the list no longer has changes nothing, and core
+refuses a change of such a row.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,

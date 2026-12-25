@@ -246,6 +246,7 @@ impl ImportServiceHandle {
                     &seed.snapshot,
                     &seed.draft,
                     seed.cover.as_ref(),
+                    self.services.ids.as_ref(),
                 )
                 .await;
         }
@@ -354,6 +355,7 @@ impl ImportServiceHandle {
                 &metadata,
                 settled_by_choice,
                 releases,
+                self.services.ids.as_ref(),
             )
             .await
     }
@@ -402,6 +404,9 @@ pub(crate) fn external_metadata_with_cover(
     }
 }
 
+#[cfg(test)]
+#[path = "picks_row_ids_tests.rs"]
+mod row_ids_tests;
 #[cfg(test)]
 #[path = "picks_tests.rs"]
 mod tests;

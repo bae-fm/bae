@@ -89,7 +89,7 @@ async fn a_verdict_that_picks_names_identification_as_the_author() {
     );
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
 
-    crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();
 
     let loaded = tables.load_import_candidate_states().await.unwrap();
     assert_eq!(
@@ -111,7 +111,7 @@ async fn a_verdict_that_picks_nothing_leaves_the_draft_unclaimed() {
     assert!(row.pick.is_none(), "it settled on no release to write");
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
 
-    crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();
 
     let loaded = tables.load_import_candidate_states().await.unwrap();
     assert_eq!(
@@ -146,22 +146,25 @@ async fn a_verdict_replaces_a_person_s_pick_and_their_edits() {
         .unwrap();
 
     assert!(crate::ImportTables::new(db.clone())
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: hash.to_string(),
-            file_edit_revision: 0,
-            candidate_key: pane_candidate_key(),
-            verdict: sample_verdict(),
-            signals: settled_signals(),
-            pick: Some(crate::VerdictPick {
-                link: release_link("rel-1"),
-                metadata: bae_import_base::CandidateMetadataDraft {
-                    draft: candidate_draft("Different album", "Different Artist"),
-                    provenance: Some(release_pick("rel-1")),
-                    cover: None,
-                },
-            }),
-            releases: Vec::new(),
-        })
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: hash.to_string(),
+                file_edit_revision: 0,
+                candidate_key: pane_candidate_key(),
+                verdict: sample_verdict(),
+                signals: settled_signals(),
+                pick: Some(crate::VerdictPick {
+                    link: release_link("rel-1"),
+                    metadata: bae_import_base::CandidateMetadataDraft {
+                        draft: candidate_draft("Different album", "Different Artist"),
+                        provenance: Some(release_pick("rel-1")),
+                        cover: None,
+                    },
+                }),
+                releases: Vec::new(),
+            },
+            &coven::UuidIds
+        )
         .await
         .unwrap());
 
@@ -184,22 +187,25 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
     let (_, hash) = stored_pane_candidate(&db).await;
     let first_pick = release_pick("rel-first");
     assert!(crate::ImportTables::new(db.clone())
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: hash.to_string(),
-            file_edit_revision: 0,
-            candidate_key: pane_candidate_key(),
-            verdict: sample_verdict(),
-            signals: settled_signals(),
-            pick: Some(crate::VerdictPick {
-                link: release_link("rel-first"),
-                metadata: bae_import_base::CandidateMetadataDraft {
-                    draft: candidate_draft("First album", "Artist"),
-                    provenance: Some(first_pick.clone()),
-                    cover: None,
-                },
-            }),
-            releases: Vec::new(),
-        })
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: hash.to_string(),
+                file_edit_revision: 0,
+                candidate_key: pane_candidate_key(),
+                verdict: sample_verdict(),
+                signals: settled_signals(),
+                pick: Some(crate::VerdictPick {
+                    link: release_link("rel-first"),
+                    metadata: bae_import_base::CandidateMetadataDraft {
+                        draft: candidate_draft("First album", "Artist"),
+                        provenance: Some(first_pick.clone()),
+                        cover: None,
+                    },
+                }),
+                releases: Vec::new(),
+            },
+            &coven::UuidIds
+        )
         .await
         .unwrap());
     PaneControls::of_pane_candidate(&db)
@@ -208,22 +214,25 @@ async fn a_verdict_after_a_metadata_edit_replaces_it() {
         .unwrap();
 
     assert!(crate::ImportTables::new(db.clone())
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: hash.to_string(),
-            file_edit_revision: 0,
-            candidate_key: pane_candidate_key(),
-            verdict: sample_verdict(),
-            signals: settled_signals(),
-            pick: Some(crate::VerdictPick {
-                link: release_link("rel-second"),
-                metadata: bae_import_base::CandidateMetadataDraft {
-                    draft: candidate_draft("Second album", "Different Artist"),
-                    provenance: Some(release_pick("rel-second")),
-                    cover: None,
-                },
-            }),
-            releases: Vec::new(),
-        })
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: hash.to_string(),
+                file_edit_revision: 0,
+                candidate_key: pane_candidate_key(),
+                verdict: sample_verdict(),
+                signals: settled_signals(),
+                pick: Some(crate::VerdictPick {
+                    link: release_link("rel-second"),
+                    metadata: bae_import_base::CandidateMetadataDraft {
+                        draft: candidate_draft("Second album", "Different Artist"),
+                        provenance: Some(release_pick("rel-second")),
+                        cover: None,
+                    },
+                }),
+                releases: Vec::new(),
+            },
+            &coven::UuidIds
+        )
         .await
         .unwrap());
 
@@ -253,11 +262,11 @@ async fn a_re_run_that_finds_nothing_leaves_the_draft_an_earlier_run_wrote() {
         new_candidate_row(&hash, &host_root("/music/Album"), &sample_verdict()),
         "mb-rel-1",
     );
-    crate::ImportTables::new(db.clone()).store_verdict(&settled).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&settled, &coven::UuidIds).await.unwrap();
 
     let re_run = new_candidate_row(&hash, &host_root("/music/Album"), &found_nothing());
     assert!(re_run.pick.is_none(), "nothing was found to pick");
-    crate::ImportTables::new(db.clone()).store_verdict(&re_run).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&re_run, &coven::UuidIds).await.unwrap();
 
     let loaded = tables.load_import_candidate_states().await.unwrap();
     assert_eq!(
@@ -277,7 +286,7 @@ async fn a_re_run_that_finds_nothing_leaves_a_person_s_pick_alone() {
     let hash = store_candidate_state(&db, &candidate, &host_root("/music/Album")).await;
 
     let initial = new_candidate_row(&hash, &host_root("/music/Album"), &found_nothing());
-    crate::ImportTables::new(db.clone()).store_verdict(&initial).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&initial, &coven::UuidIds).await.unwrap();
     crate::ImportTables::new(db.clone())
         .replace_metadata(
             &hash,
@@ -290,7 +299,7 @@ async fn a_re_run_that_finds_nothing_leaves_a_person_s_pick_alone() {
         .unwrap();
 
     let re_run = new_candidate_row(&hash, &host_root("/music/Album"), &found_nothing());
-    crate::ImportTables::new(db.clone()).store_verdict(&re_run).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&re_run, &coven::UuidIds).await.unwrap();
 
     let loaded = tables.load_import_candidate_states().await.unwrap();
     assert_eq!(
@@ -315,13 +324,13 @@ async fn a_re_run_that_settles_elsewhere_replaces_the_pick_it_made() {
         new_candidate_row(&hash, &host_root("/music/Album"), &sample_verdict()),
         "mb-rel-first",
     );
-    crate::ImportTables::new(db.clone()).store_verdict(&first).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&first, &coven::UuidIds).await.unwrap();
 
     let second = concluding(
         new_candidate_row(&hash, &host_root("/music/Album"), &sample_verdict()),
         "mb-rel-second",
     );
-    crate::ImportTables::new(db.clone()).store_verdict(&second).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&second, &coven::UuidIds).await.unwrap();
 
     let loaded = tables.load_import_candidate_states().await.unwrap();
     assert_eq!(
@@ -329,6 +338,73 @@ async fn a_re_run_that_settles_elsewhere_replaces_the_pick_it_made() {
         Some(release_pick("mb-rel-second")),
         "the live verdict's own conclusion is the one that stands"
     );
+}
+
+/// A label row the person renamed keeps its id, so the release's label that a
+/// later verdict restores takes a new one.
+#[tokio::test]
+async fn a_verdict_gives_the_label_it_restores_over_a_rename_a_new_id() {
+    let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
+    let tables = crate::ImportTables::new(db.clone());
+    fetched(&db, "rel-1").await;
+    let (_, hash) = stored_pane_candidate(&db).await;
+    let mut draft = candidate_draft("Album", "Artist");
+    draft.pressing.labels = vec![bae_import_base::RawLabelEdit::stated(
+        0,
+        "Label Name".to_string(),
+        "CAT-1".to_string(),
+    )];
+    let row = concluding_with(&hash, draft, "rel-1");
+    let label = || async {
+        let stored = tables.load_stored(&hash).await.unwrap().expect("the candidate is prepared");
+        stored.metadata.draft.pressing.labels[0].clone()
+    };
+    tables.store_verdict(&row, &coven::UuidIds).await.unwrap();
+    let picked = label().await;
+
+    let rename = bae_import_base::LabelChange::Name {
+        id: picked.id.clone(),
+        name: "Other Label".to_string(),
+    };
+    tables
+        .set_field_prepared(
+            &pane_candidate_key(),
+            &hash,
+            0,
+            bae_import_base::DraftFieldEdit::LabelChanges(vec![rename]),
+            std::sync::Arc::new(coven::UuidIds),
+        )
+        .await
+        .unwrap();
+    tables.store_verdict(&row, &coven::UuidIds).await.unwrap();
+
+    let restored = label().await;
+    assert_eq!(restored.name, "Label Name");
+    assert_ne!(restored.id, picked.id);
+}
+
+/// A verdict on the pane's candidate that picks `release_id`, read as `draft`.
+fn concluding_with(
+    hash: &str,
+    draft: bae_import_base::CandidateDraft,
+    release_id: &str,
+) -> NewImportCandidateVerdict {
+    NewImportCandidateVerdict {
+        content_hash: hash.to_string(),
+        file_edit_revision: 0,
+        candidate_key: pane_candidate_key(),
+        verdict: sample_verdict(),
+        signals: settled_signals(),
+        pick: Some(crate::VerdictPick {
+            link: release_link(release_id),
+            metadata: bae_import_base::CandidateMetadataDraft {
+                draft,
+                provenance: Some(release_pick(release_id)),
+                cover: None,
+            },
+        }),
+        releases: Vec::new(),
+    }
 }
 
 #[tokio::test]
@@ -370,6 +446,7 @@ async fn stale_file_revision_cannot_replace_prepared_metadata() {
                 provenance: stale.metadata.provenance,
                 cover: stale.metadata.cover,
             },
+            &coven::UuidIds,
         )
         .await
         .expect_err("metadata prepared for the prior files is stale");
@@ -423,6 +500,7 @@ async fn metadata_replacement_refuses_a_candidate_key_that_now_names_other_files
                 provenance: stale.metadata.provenance,
                 cover: stale.metadata.cover,
             },
+            &coven::UuidIds,
         )
         .await
         .expect_err("the candidate key no longer names the prepared files");
@@ -695,7 +773,7 @@ async fn a_file_decision_preserves_applied_metadata_from_either_author() {
         new_candidate_row(&hash, &host_root("/music/Album"), &sample_verdict()),
         "mb-rel-derived",
     );
-    crate::ImportTables::new(db.clone()).store_verdict(&settled).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&settled, &coven::UuidIds).await.unwrap();
     let (metadata_revision, draft) = current_draft(&db, &hash).await;
     crate::ImportTables::new(db.clone())
         .store_file_decisions(
@@ -784,7 +862,7 @@ async fn changing_a_binding_keeps_the_hash_and_clears_the_verdict() {
     store_candidate_state(&db, &proposed, folder.path()).await;
 
     crate::ImportTables::new(db.clone())
-        .store_verdict(&new_candidate_row(&hash, folder.path(), &sample_verdict()))
+        .store_verdict(&new_candidate_row(&hash, folder.path(), &sample_verdict()), &coven::UuidIds)
         .await
         .unwrap();
     assert!(

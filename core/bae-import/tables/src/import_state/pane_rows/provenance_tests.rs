@@ -44,7 +44,7 @@ async fn every_metadata_provenance_variant_survives_a_database_reopen() {
         store_candidate_state(&db, &candidate, folder_path).await;
         let row = new_candidate_row(content_hash, folder_path, &sample_verdict());
         let key = bae_import_base::CandidateKey::folder(folder_path);
-        crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap();
+        crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();
         crate::ImportTables::new(db.clone())
             .replace_metadata(
                 content_hash,

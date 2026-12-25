@@ -215,6 +215,7 @@ pub(crate) async fn prepare_named_candidate(
                 provenance: preparation.metadata.provenance,
                 cover: preparation.metadata.cover,
             },
+            &coven::UuidIds,
         )
         .await
         .unwrap()

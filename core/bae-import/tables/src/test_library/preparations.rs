@@ -45,6 +45,7 @@ pub async fn read_embedded_cover(
             &snapshot,
             &draft,
             Some(&bae_import_base::cover_art::PreparedCover::Embedded(picture.hash.clone())),
+            &coven::UuidIds,
         )
         .await
         .unwrap();
@@ -269,7 +270,10 @@ impl Library {
             releases,
         };
         Write::step(async move {
-            assert!(preparations.store_verdict(&row).await.unwrap(), "the verdict lands");
+            assert!(
+                preparations.store_verdict(&row, &coven::UuidIds).await.unwrap(),
+                "the verdict lands"
+            );
         })
     }
 

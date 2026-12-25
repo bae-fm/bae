@@ -228,28 +228,31 @@ impl LibraryManager {
         verdict: TerminalVerdict,
     ) -> Result<(), LibraryFixtureError> {
         let stored = bae_import::tables::ImportTables::new(self.store.clone())
-            .store_verdict(&bae_import::tables::NewImportCandidateVerdict {
-                content_hash: candidate.files.content_hash(),
-                file_edit_revision: candidate.file_edit_revision,
-                candidate_key: candidate.key(),
-                verdict,
-                signals: bae_identify::signals::Signals {
-                    pane: bae_identify::signals::PaneSignals {
-                        origin: bae_catalogs::AudioOrigin::default(),
-                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                        barcode: bae_identify::signals::BarcodeSignal::Absent,
-                        text: bae_identify::signals::TextSignal::Settled {
-                            catalogs: Vec::new(),
-                            free_text: Vec::new(),
+            .store_verdict(
+                &bae_import::tables::NewImportCandidateVerdict {
+                    content_hash: candidate.files.content_hash(),
+                    file_edit_revision: candidate.file_edit_revision,
+                    candidate_key: candidate.key(),
+                    verdict,
+                    signals: bae_identify::signals::Signals {
+                        pane: bae_identify::signals::PaneSignals {
+                            origin: bae_catalogs::AudioOrigin::default(),
+                            disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                            barcode: bae_identify::signals::BarcodeSignal::Absent,
+                            text: bae_identify::signals::TextSignal::Settled {
+                                catalogs: Vec::new(),
+                                free_text: Vec::new(),
+                            },
+                            isrcs: Vec::new(),
+                            track_titles: Vec::new(),
                         },
-                        isrcs: Vec::new(),
-                        track_titles: Vec::new(),
+                        text_pool: Vec::new(),
                     },
-                    text_pool: Vec::new(),
+                    pick: None,
+                    releases: Vec::new(),
                 },
-                pick: None,
-                releases: Vec::new(),
-            })
+                self.ids.as_ref(),
+            )
             .await?;
         if !stored {
             return Err(LibraryFixtureError::Invalid(format!(

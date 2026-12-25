@@ -235,15 +235,18 @@ pub(crate) fn settled_signals() -> Signals {
 /// Store a verdict for `hash` carrying `signals`, and say whether it landed.
 pub async fn store_verdict_with_signals(db: &Store, hash: &str, signals: Signals) -> bool {
     crate::ImportTables::new(db.clone())
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: hash.to_string(),
-            file_edit_revision: 0,
-            candidate_key: pane_candidate_key(),
-            verdict: sample_verdict(),
-            signals,
-            pick: None,
-            releases: Vec::new(),
-        })
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: hash.to_string(),
+                file_edit_revision: 0,
+                candidate_key: pane_candidate_key(),
+                verdict: sample_verdict(),
+                signals,
+                pick: None,
+                releases: Vec::new(),
+            },
+            &coven::UuidIds,
+        )
         .await
         .unwrap()
 }
@@ -428,7 +431,7 @@ pub async fn stored_verdict(
     let hash = candidate.content_hash();
     let row = new_candidate_row(&hash, &host_root("/music/Some Album"), verdict);
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
-    crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();
     (db, hash, tmp)
 }
 

@@ -112,7 +112,10 @@ async fn store_in(db: &Store, n: u64, verdict: &TerminalVerdict, pool: Vec<TextL
     store_candidate_state(db, &candidate, &folder).await;
     let mut row = new_candidate_row(&hash, &folder, verdict);
     row.signals.text_pool = pool;
-    assert!(crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap());
+    assert!(crate::ImportTables::new(db.clone())
+        .store_verdict(&row, &coven::UuidIds)
+        .await
+        .unwrap());
     hash
 }
 
@@ -168,7 +171,10 @@ async fn new_signals_judge_the_verdict_rows_again() {
         text: "Artist - Album [CAT-B]".to_string(),
         origin: TextOrigin::FolderName,
     }];
-    assert!(crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap());
+    assert!(crate::ImportTables::new(db.clone())
+        .store_verdict(&row, &coven::UuidIds)
+        .await
+        .unwrap());
 
     assert_eq!(catalog_agreements(&db, &hash).await, vec!["a 0", "b 1"]);
 }

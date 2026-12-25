@@ -176,28 +176,34 @@ async fn scanned_with_a_ruled_out_verdict(
     findings.medium_conflict = Some(conflict);
     let stored = TerminalVerdict::Found { findings, track_count, ledger };
     assert!(tables
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: candidate.files.content_hash(),
-            file_edit_revision: 0,
-            candidate_key: candidate.key(),
-            verdict: stored.clone(),
-            signals: bae_identify::signals::Signals {
-                pane: bae_identify::signals::PaneSignals {
-                    origin: bae_catalogs::AudioOrigin { source: None, not_cd_rate: Some(96_000) },
-                    disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                    barcode: bae_identify::signals::BarcodeSignal::Absent,
-                    text: bae_identify::signals::TextSignal::Settled {
-                        catalogs: Vec::new(),
-                        free_text: Vec::new(),
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: candidate.files.content_hash(),
+                file_edit_revision: 0,
+                candidate_key: candidate.key(),
+                verdict: stored.clone(),
+                signals: bae_identify::signals::Signals {
+                    pane: bae_identify::signals::PaneSignals {
+                        origin: bae_catalogs::AudioOrigin {
+                            source: None,
+                            not_cd_rate: Some(96_000)
+                        },
+                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                        barcode: bae_identify::signals::BarcodeSignal::Absent,
+                        text: bae_identify::signals::TextSignal::Settled {
+                            catalogs: Vec::new(),
+                            free_text: Vec::new(),
+                        },
+                        isrcs: Vec::new(),
+                        track_titles: Vec::new()
                     },
-                    isrcs: Vec::new(),
-                    track_titles: Vec::new()
+                    text_pool: Vec::new()
                 },
-                text_pool: Vec::new()
+                pick: None,
+                releases: Vec::new(),
             },
-            pick: None,
-            releases: Vec::new(),
-        })
+            &coven::UuidIds
+        )
         .await
         .unwrap());
     (candidate, stored)
@@ -259,48 +265,54 @@ async fn the_detail_reads_only_the_evidence_that_names_a_file() {
     let tables = bae_import_tables::ImportTables::new(db.clone());
     let candidate = scanned(&db, &root, "Album").await;
     assert!(tables
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: candidate.files.content_hash(),
-            file_edit_revision: 0,
-            candidate_key: candidate.key(),
-            verdict: verdict("mb-verdict", None),
-            signals: bae_identify::signals::Signals {
-                pane: bae_identify::signals::PaneSignals {
-                    origin: bae_catalogs::AudioOrigin::default(),
-                    disc_id: DiscIdSignal::Computed {
-                        discs: vec![
-                            ComputedDiscId { disc_id: "no-file".to_string(), source_file: None },
-                            ComputedDiscId {
-                                disc_id: "from-log".to_string(),
-                                source_file: Some("Disc 1/Album.log".to_string()),
-                            },
-                        ],
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: candidate.files.content_hash(),
+                file_edit_revision: 0,
+                candidate_key: candidate.key(),
+                verdict: verdict("mb-verdict", None),
+                signals: bae_identify::signals::Signals {
+                    pane: bae_identify::signals::PaneSignals {
+                        origin: bae_catalogs::AudioOrigin::default(),
+                        disc_id: DiscIdSignal::Computed {
+                            discs: vec![
+                                ComputedDiscId {
+                                    disc_id: "no-file".to_string(),
+                                    source_file: None
+                                },
+                                ComputedDiscId {
+                                    disc_id: "from-log".to_string(),
+                                    source_file: Some("Disc 1/Album.log".to_string()),
+                                },
+                            ],
+                        },
+                        barcode: BarcodeSignal::Settled {
+                            codes: vec![
+                                SourcedValue::in_file(
+                                    "5099969394522".to_string(),
+                                    "Back.jpg".to_string()
+                                ),
+                                SourcedValue::new("0602527336459".to_string()),
+                                SourcedValue::in_file(
+                                    "5099969394539".to_string(),
+                                    "Inlay.jpg".to_string()
+                                ),
+                            ],
+                        },
+                        text: bae_identify::signals::TextSignal::Settled {
+                            catalogs: Vec::new(),
+                            free_text: Vec::new(),
+                        },
+                        isrcs: Vec::new(),
+                        track_titles: Vec::new()
                     },
-                    barcode: BarcodeSignal::Settled {
-                        codes: vec![
-                            SourcedValue::in_file(
-                                "5099969394522".to_string(),
-                                "Back.jpg".to_string()
-                            ),
-                            SourcedValue::new("0602527336459".to_string()),
-                            SourcedValue::in_file(
-                                "5099969394539".to_string(),
-                                "Inlay.jpg".to_string()
-                            ),
-                        ],
-                    },
-                    text: bae_identify::signals::TextSignal::Settled {
-                        catalogs: Vec::new(),
-                        free_text: Vec::new(),
-                    },
-                    isrcs: Vec::new(),
-                    track_titles: Vec::new()
+                    text_pool: Vec::new()
                 },
-                text_pool: Vec::new()
+                pick: None,
+                releases: Vec::new(),
             },
-            pick: None,
-            releases: Vec::new(),
-        })
+            &coven::UuidIds
+        )
         .await
         .unwrap());
 
@@ -783,7 +795,7 @@ async fn the_pane_s_read_holds_no_text_of_its_candidate_s_signals() {
         text: "Label One Records".to_string(),
         origin: bae_identify::signals::TextOrigin::Artwork,
     }];
-    assert!(tables.store_verdict(&row).await.unwrap());
+    assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let mut live = import_list.follow_pane_head(Some(key));
     let detail =
         live.next_inline().await.expect("the query stays open").result.unwrap().expect("listed");

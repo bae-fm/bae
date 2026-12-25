@@ -43,7 +43,8 @@ impl OfferedReading {
 /// folder names the pressing by, when it names one. The mediums and track
 /// places are taken only as a whole: when every row lays the folder's audio,
 /// `units`, on the same mediums at the same places, and the draft leaves none
-/// of that audio out. `new_id` names a label row the draft did not have.
+/// of that audio out. `new_id` names a label or barcode row the draft did not
+/// have.
 pub(crate) fn shared_draft(
     current: &CandidateDraft,
     units: &[crate::AudioFile],
@@ -92,6 +93,11 @@ pub(crate) fn shared_draft(
             .filter(|row| !row.code.trim().is_empty())
             .map(|row| RawBarcodeEdit { code: row.code.trim().to_string(), ..row.clone() })
             .collect();
+        crate::pane::keep_barcode_identities(
+            &mut draft.pressing.barcodes,
+            &current.pressing.barcodes,
+            new_id,
+        );
     }
     let facts = &mut draft.pressing.facts;
     if let Some(area) = agreed(offered, |row| row.pressing.facts.area, |a, b| a == b) {

@@ -258,7 +258,10 @@ async fn seed_spent_rows(
         &candidate_key.test_folder(),
         &verdict,
     );
-    assert!(test.preparations.store_verdict(&row).await.unwrap(), "the verdict lands");
+    assert!(
+        test.preparations.store_verdict(&row, &coven::UuidIds).await.unwrap(),
+        "the verdict lands"
+    );
     tables
         .save_import_candidate_lookup_choices(
             content_hash,
@@ -781,7 +784,12 @@ async fn an_import_leaves_out_the_audio_its_draft_has_no_track_for() {
         .expect("the scanned candidate is prepared");
     preparation.metadata.draft.tracks.remove(1);
     expectation.candidate.metadata_revision = tables
-        .apply_source(&expectation.candidate, &candidate_key, &preparation.metadata)
+        .apply_source(
+            &expectation.candidate,
+            &candidate_key,
+            &preparation.metadata,
+            &coven::UuidIds,
+        )
         .await
         .unwrap();
 

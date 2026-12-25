@@ -23,15 +23,18 @@ async fn a_candidate_reads_the_cards_of_its_verdict_and_of_its_run_apart() {
     let tables = ImportTables::new(db.clone());
     let import_list = ImportList::new(db);
     assert!(tables
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: files.content_hash.clone(),
-            file_edit_revision: files.file_edit_revision,
-            candidate_key: key.clone(),
-            verdict: bae_import_tables::test_library::verdict("stored-release", None),
-            signals: extracted_signals(),
-            pick: None,
-            releases: Vec::new(),
-        })
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: files.content_hash.clone(),
+                file_edit_revision: files.file_edit_revision,
+                candidate_key: key.clone(),
+                verdict: bae_import_tables::test_library::verdict("stored-release", None),
+                signals: extracted_signals(),
+                pick: None,
+                releases: Vec::new(),
+            },
+            &coven::UuidIds
+        )
         .await
         .unwrap());
     admit(&tables, key, &files, Admission::Requested).await;

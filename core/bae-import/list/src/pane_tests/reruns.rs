@@ -138,7 +138,7 @@ async fn a_verdict_stored_for_another_folder_leaves_the_pane_s_read_unmarked() {
         text: "Label One Records".to_string(),
         origin: bae_identify::signals::TextOrigin::Artwork,
     }];
-    assert!(tables.store_verdict(&row).await.unwrap());
+    assert!(tables.store_verdict(&row, &coven::UuidIds).await.unwrap());
     assert!(
         !live.is_marked_for_rerun(),
         "the verdict's ledger, failures and text lines are another folder's rows"

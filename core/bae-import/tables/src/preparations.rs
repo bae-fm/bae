@@ -51,8 +51,9 @@ impl ImportTables {
         verdict: &NewImportCandidateVerdict,
         candidate_key: &bae_import_base::CandidateKey,
         run: bae_import_base::IdentifyRunId,
+        ids: &dyn coven::IdSource,
     ) -> Result<Option<bae_import_base::candidate_standing::IdentificationMove>, ImportError> {
-        let Some((prep, expected, extras)) = self.verdict_save(verdict).await? else {
+        let Some((prep, expected, extras)) = self.verdict_save(verdict, ids).await? else {
             return Ok(None);
         };
         Ok(
@@ -69,8 +70,9 @@ impl ImportTables {
     pub async fn store_verdict(
         &self,
         verdict: &NewImportCandidateVerdict,
+        ids: &dyn coven::IdSource,
     ) -> Result<bool, ImportError> {
-        let Some((prep, expected, extras)) = self.verdict_save(verdict).await? else {
+        let Some((prep, expected, extras)) = self.verdict_save(verdict, ids).await? else {
             return Ok(false);
         };
         Ok(matches!(
@@ -86,6 +88,7 @@ impl ImportTables {
     async fn verdict_save(
         &self,
         verdict: &NewImportCandidateVerdict,
+        ids: &dyn coven::IdSource,
     ) -> Result<
         Option<(CandidatePreparation, CandidateSaveExpectation, CandidateSaveExtras)>,
         ImportError,
@@ -114,6 +117,7 @@ impl ImportTables {
             prep.author = MetadataAuthor::Identification;
             prep.link = Some(bae_import_base::ReleaseLink::Pressing(pick.link.clone()));
             let mut metadata = pick.metadata.clone();
+            name_pressing_rows(&mut metadata, &prep.metadata, ids);
             settle_cover(&mut metadata, &mut prep.metadata);
             prep.metadata = metadata;
             prep.metadata_revision += 1;
@@ -252,10 +256,13 @@ impl ImportTables {
         read: &CandidateAsRead,
         candidate_key: &bae_import_base::CandidateKey,
         metadata: &bae_import_base::CandidateMetadataDraft,
+        ids: &dyn coven::IdSource,
     ) -> Result<u64, ImportError> {
         let prep = self.loaded_at(read).await?;
         let editing = Some(candidate_key.clone());
-        self.apply_metadata(prep, editing, candidate_key, metadata.clone(), None, Vec::new()).await
+        let mut metadata = metadata.clone();
+        name_pressing_rows(&mut metadata, &prep.metadata, ids);
+        self.apply_metadata(prep, editing, candidate_key, metadata, None, Vec::new()).await
     }
 
     /// A person's pick: the candidate is linked to `link`, the draft read
@@ -275,6 +282,7 @@ impl ImportTables {
         metadata: &bae_import_base::CandidateMetadataDraft,
         settled_by_choice: bae_identify::TerminalVerdict,
         releases: Vec<bae_catalogs::source_release::SourceRelease>,
+        ids: &dyn coven::IdSource,
     ) -> Result<u64, ImportError> {
         let mut prep = self.loaded_at(read).await?;
         prep.link = Some(bae_import_base::ReleaseLink::Pressing(link.clone()));
@@ -290,7 +298,9 @@ impl ImportTables {
             }
         }
         let editing = Some(candidate_key.clone());
-        self.apply_metadata(prep, editing, candidate_key, metadata.clone(), None, releases).await
+        let mut metadata = metadata.clone();
+        name_pressing_rows(&mut metadata, &prep.metadata, ids);
+        self.apply_metadata(prep, editing, candidate_key, metadata, None, releases).await
     }
 
     /// The person could not tell which of the pressings the stored verdict
@@ -410,13 +420,15 @@ impl ImportTables {
         snapshot: &bae_import_base::file_tag_snapshot::FileTagSnapshot,
         draft: &bae_import_base::CandidateDraft,
         cover: Option<&bae_import_base::cover_art::PreparedCover>,
+        ids: &dyn coven::IdSource,
     ) -> Result<u64, ImportError> {
         let prep = self.loaded_at(read).await?;
-        let metadata = bae_import_base::CandidateMetadataDraft {
+        let mut metadata = bae_import_base::CandidateMetadataDraft {
             draft: draft.clone(),
             provenance: Some(bae_import_base::MetadataProvenance::FileMetadata),
             cover: cover.cloned(),
         };
+        name_pressing_rows(&mut metadata, &prep.metadata, ids);
         self.apply_metadata(
             prep,
             Some(candidate_path.clone()),
@@ -481,6 +493,20 @@ impl ImportTables {
             CandidateSaved::CoverRefused(refusal) => Err(refusal.into()),
         }
     }
+}
+
+/// Name the label and barcode rows of `metadata`, what a source's reading
+/// wrote, against `replaced`, the metadata it replaces.
+fn name_pressing_rows(
+    metadata: &mut bae_import_base::CandidateMetadataDraft,
+    replaced: &bae_import_base::CandidateMetadataDraft,
+    ids: &dyn coven::IdSource,
+) {
+    bae_import_base::pane::keep_pressing_row_identities(
+        &mut metadata.draft.pressing,
+        &replaced.draft.pressing,
+        &mut || ids.new_id().to_string(),
+    );
 }
 
 /// Settle the cover a metadata application leaves the candidate with.

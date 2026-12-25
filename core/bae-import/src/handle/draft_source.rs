@@ -95,6 +95,7 @@ impl ImportServiceHandle {
                 },
                 &candidate_key,
                 &crate::CandidateMetadataDraft { draft, provenance: None, cover: None },
+                self.services.ids.as_ref(),
             )
             .await
     }

@@ -60,57 +60,60 @@ async fn pure_reads_use_the_read_connection() {
         .unwrap()
         .is_none());
     assert!(!bae_import::tables::ImportTables::new(db.clone())
-        .store_verdict(&bae_import::tables::NewImportCandidateVerdict {
-            content_hash: "hash-with-no-row".to_string(),
-            file_edit_revision: 7,
-            candidate_key: bae_import::CandidateKey::folder(
-                &std::path::Path::new(root).join("Album")
-            ),
-            verdict: bae_identify::TerminalVerdict::NotFoundAnywhere { ledger: None },
-            signals: bae_identify::signals::Signals {
-                pane: bae_identify::signals::PaneSignals {
-                    origin: bae_catalogs::AudioOrigin::default(),
-                    disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                    barcode: bae_identify::signals::BarcodeSignal::Absent,
-                    text: bae_identify::signals::TextSignal::Settled {
-                        catalogs: Vec::new(),
-                        free_text: Vec::new(),
-                    },
-                    isrcs: Vec::new(),
-                    track_titles: Vec::new()
-                },
-                text_pool: Vec::new()
-            },
-            pick: Some(bae_import::tables::VerdictPick {
-                link: bae_identify::PressingLink {
-                    record: bae_catalogs::records::LookupRef::new(
-                        bae_catalogs::catalog::LookupCatalog::MusicBrainz,
-                        "unwritten-release",
-                    ),
-                    partners: Vec::new(),
-                },
-                metadata: bae_import::CandidateMetadataDraft {
-                    draft: bae_import::CandidateDraft {
-                        album_title: "Unwritten candidate".to_string(),
-                        album_person_assignments: Vec::new(),
-                        album_year: String::new(),
-                        pressing: bae_import::RawPressingEdit {
-                            year: String::new(),
-                            labels: Vec::new(),
-                            facts: Default::default(),
-                            barcodes: Vec::new(),
+        .store_verdict(
+            &bae_import::tables::NewImportCandidateVerdict {
+                content_hash: "hash-with-no-row".to_string(),
+                file_edit_revision: 7,
+                candidate_key: bae_import::CandidateKey::folder(
+                    &std::path::Path::new(root).join("Album")
+                ),
+                verdict: bae_identify::TerminalVerdict::NotFoundAnywhere { ledger: None },
+                signals: bae_identify::signals::Signals {
+                    pane: bae_identify::signals::PaneSignals {
+                        origin: bae_catalogs::AudioOrigin::default(),
+                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                        barcode: bae_identify::signals::BarcodeSignal::Absent,
+                        text: bae_identify::signals::TextSignal::Settled {
+                            catalogs: Vec::new(),
+                            free_text: Vec::new(),
                         },
-                        mediums: Vec::new(),
-                        tracks: Vec::new(),
-                        release_roles: Vec::new(),
-                        works: Default::default(),
+                        isrcs: Vec::new(),
+                        track_titles: Vec::new()
                     },
-                    provenance: None,
-                    cover: None,
+                    text_pool: Vec::new()
                 },
-            }),
-            releases: Vec::new(),
-        })
+                pick: Some(bae_import::tables::VerdictPick {
+                    link: bae_identify::PressingLink {
+                        record: bae_catalogs::records::LookupRef::new(
+                            bae_catalogs::catalog::LookupCatalog::MusicBrainz,
+                            "unwritten-release",
+                        ),
+                        partners: Vec::new(),
+                    },
+                    metadata: bae_import::CandidateMetadataDraft {
+                        draft: bae_import::CandidateDraft {
+                            album_title: "Unwritten candidate".to_string(),
+                            album_person_assignments: Vec::new(),
+                            album_year: String::new(),
+                            pressing: bae_import::RawPressingEdit {
+                                year: String::new(),
+                                labels: Vec::new(),
+                                facts: Default::default(),
+                                barcodes: Vec::new(),
+                            },
+                            mediums: Vec::new(),
+                            tracks: Vec::new(),
+                            release_roles: Vec::new(),
+                            works: Default::default(),
+                        },
+                        provenance: None,
+                        cover: None,
+                    },
+                }),
+                releases: Vec::new(),
+            },
+            &coven::UuidIds
+        )
         .await
         .unwrap());
     assert!(tables

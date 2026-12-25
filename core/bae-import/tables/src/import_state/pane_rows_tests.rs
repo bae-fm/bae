@@ -120,6 +120,7 @@ async fn a_stated_length_past_sqlites_range_fails_the_save() {
                 provenance: Some(release_pick("release-1")),
                 cover: None,
             },
+            &coven::UuidIds,
         )
         .await;
 

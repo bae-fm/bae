@@ -260,7 +260,10 @@ async fn a_settled_ledger_with_a_lookup_under_way_is_a_bug() {
     let row = new_candidate_row(&hash, &host_root("/music/Some Album"), &verdict);
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
 
-    let failed = crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap_err();
+    let failed = crate::ImportTables::new(db.clone())
+        .store_verdict(&row, &coven::UuidIds)
+        .await
+        .unwrap_err();
 
     let bug = the_reported_bug(&heard, &failed);
     assert!(bug.contains("a lookup under way"), "{bug}");

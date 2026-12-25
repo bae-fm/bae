@@ -175,6 +175,24 @@ fn what_the_pressings_disagree_on_or_leave_unstated_stays_as_the_draft_has_it() 
 }
 
 #[test]
+fn a_shared_barcode_keeps_the_drafts_id_and_one_the_draft_lacked_takes_a_new_one() {
+    let current = draft();
+    let mut rows = vec![row("Album Title", "ABC-100", &["First Song", "Second Song"])];
+    rows[0].pressing.barcodes = vec![
+        RawBarcodeEdit::stated(0, "4006381333931".to_string()),
+        RawBarcodeEdit::stated(1, "0123456789012".to_string()),
+    ];
+    let shared = shared_draft(&current, &units(), &offered(rows), None, &mut || "new".to_string());
+    assert_eq!(
+        shared.pressing.barcodes,
+        [
+            RawBarcodeEdit { id: "new".to_string(), code: "4006381333931".to_string() },
+            current.pressing.barcodes[0].clone(),
+        ]
+    );
+}
+
+#[test]
 fn catalog_numbers_agree_only_as_one_number() {
     let shared = shared_draft(
         &draft(),

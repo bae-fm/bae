@@ -58,6 +58,7 @@ pub async fn scanned_tagged_candidate_choosing_its_back_picture(
             &tag_snapshot(generation, 0),
             &draft,
             Some(&bae_import_base::cover_art::PreparedCover::Embedded(back.hash.clone())),
+            &coven::UuidIds,
         )
         .await
         .unwrap();

@@ -4,9 +4,11 @@
 //! Each row has an id that no other row of its list has. A change and a removal
 //! name their row by it, so they reach the row the caller named whatever
 //! other writes did to the list. Once the list no longer has that row, a
-//! removal changes nothing and a change of its text is refused. A row read from
-//! a source takes its id from its place and text, and a row added later takes a
-//! new one from whoever keeps the list.
+//! removal changes nothing and a change of its text is refused. A reading of a
+//! source states each row under an id made of its place and text. When a write
+//! replaces a draft's list, a new row with the values of an old one keeps that
+//! row's id and each other takes a new one, as a row added later does
+//! ([`crate::pane::keep_pressing_row_identities`]).
 
 use super::RawLabelEdit;
 

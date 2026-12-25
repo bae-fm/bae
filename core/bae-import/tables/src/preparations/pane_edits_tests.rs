@@ -253,7 +253,7 @@ async fn an_edit_to_identification_s_draft_makes_the_person_its_author() {
         "rel-1",
     );
     store_candidate_state(&db, &candidate, &row.candidate_key.test_folder()).await;
-    crate::ImportTables::new(db.clone()).store_verdict(&row).await.unwrap();
+    crate::ImportTables::new(db.clone()).store_verdict(&row, &coven::UuidIds).await.unwrap();
 
     PaneControls::new(&db, &row.candidate_key)
         .type_field(&hash, bae_import_base::CandidateEditField::AlbumTitle, "Album")

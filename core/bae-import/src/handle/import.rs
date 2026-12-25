@@ -443,6 +443,7 @@ impl ImportServiceHandle {
                             .filter(|_| command.pick.is_some() || command.read_file_tags),
                         cover: preparation.metadata.cover,
                     },
+                    self.services.ids.as_ref(),
                 )
                 .await?;
         }

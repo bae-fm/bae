@@ -214,6 +214,7 @@ async fn file_tags_cannot_restore_mappings_read_before_a_file_decision() {
             &snapshot,
             &stale.metadata.draft,
             stale.metadata.cover.as_ref(),
+            &coven::UuidIds,
         )
         .await
         .expect_err("the new file snapshot cannot carry mappings from the old file revision");

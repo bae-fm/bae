@@ -85,7 +85,12 @@ impl ImportServiceHandle {
         row: &crate::tables::NewImportCandidateVerdict,
         run: crate::IdentifyRunId,
     ) -> Result<Option<bool>, crate::ImportError> {
-        match self.services.tables.store_run_verdict(row, candidate_key, run).await? {
+        match self
+            .services
+            .tables
+            .store_run_verdict(row, candidate_key, run, self.services.ids.as_ref())
+            .await?
+        {
             // The verdict's write ended the answer, and what its run
             // published, inside it.
             Some(ended) => {

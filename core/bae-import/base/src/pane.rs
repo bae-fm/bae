@@ -8,7 +8,7 @@
 //! provider tracklist.
 
 use crate::folder_scanner::CategorizedFiles;
-use crate::types::{CandidateDraft, CandidateTrack};
+use crate::types::{CandidateDraft, CandidateTrack, RawBarcodeEdit, RawPressingEdit};
 use crate::ImportError;
 use bae_catalogs::release_values::ReleaseValues;
 
@@ -193,6 +193,51 @@ pub fn keep_row_identities(fresh: &mut [CandidateTrack], current: &[CandidateTra
                 taken.insert(track.edit.id.clone());
             }
         }
+    }
+}
+
+/// Name the label and barcode rows of `fresh`, which replaces `current`: a row
+/// with the values of a row of `current` keeps that row's id, and any other
+/// takes one from `new_id`. A change or removal that names a replaced row then
+/// reaches no row that reads otherwise.
+pub fn keep_pressing_row_identities(
+    fresh: &mut RawPressingEdit,
+    current: &RawPressingEdit,
+    new_id: &mut dyn FnMut() -> String,
+) {
+    keep_equal_row_ids(&mut fresh.labels, &current.labels, |row| &mut row.id, new_id);
+    keep_barcode_identities(&mut fresh.barcodes, &current.barcodes, new_id);
+}
+
+/// [`keep_pressing_row_identities`] for the barcode rows alone.
+pub fn keep_barcode_identities(
+    fresh: &mut [RawBarcodeEdit],
+    current: &[RawBarcodeEdit],
+    new_id: &mut dyn FnMut() -> String,
+) {
+    keep_equal_row_ids(fresh, current, |row| &mut row.id, new_id);
+}
+
+/// Give each row of `fresh` the id of the first row of `current` that differs
+/// from it in the id alone and gave its id to no row before it, else one from
+/// `new_id`.
+fn keep_equal_row_ids<Row: Clone + PartialEq>(
+    fresh: &mut [Row],
+    current: &[Row],
+    id: fn(&mut Row) -> &mut String,
+    new_id: &mut dyn FnMut() -> String,
+) {
+    let mut unused = current.to_vec();
+    for row in fresh {
+        let equal = unused.iter().position(|old| {
+            let mut old = old.clone();
+            id(&mut old).clone_from(id(row));
+            old == *row
+        });
+        *id(row) = match equal {
+            Some(at) => std::mem::take(id(&mut unused.remove(at))),
+            None => new_id(),
+        };
     }
 }
 

@@ -899,7 +899,7 @@ async fn a_verdict_stores_only_the_releases_its_rows_name() {
     let preparations = crate::ImportTables::new(db.clone());
 
     row.releases = vec![release("rel-1"), release("rel-unnamed")];
-    assert!(preparations.store_verdict(&row).await.unwrap());
+    assert!(preparations.store_verdict(&row, &coven::UuidIds).await.unwrap());
     let named = LookupRef::new(LookupCatalog::MusicBrainz, "rel-1");
     let unnamed = LookupRef::new(LookupCatalog::MusicBrainz, "rel-unnamed");
     assert_eq!(
@@ -911,7 +911,7 @@ async fn a_verdict_stores_only_the_releases_its_rows_name() {
 
     row.verdict = TerminalVerdict::NotFoundAnywhere { ledger: None };
     row.releases = Vec::new();
-    assert!(preparations.store_verdict(&row).await.unwrap());
+    assert!(preparations.store_verdict(&row, &coven::UuidIds).await.unwrap());
     assert_eq!(tables.source_release(&named).await.unwrap(), None);
 }
 

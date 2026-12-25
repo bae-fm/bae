@@ -296,28 +296,31 @@ pub async fn save_verdict_with_ledger(
 /// Store `verdict` with settled signals and no pick.
 pub async fn store_verdict(db: &Store, candidate: &FolderCandidate, verdict: TerminalVerdict) {
     assert!(crate::ImportTables::new(db.clone())
-        .store_verdict(&NewImportCandidateVerdict {
-            content_hash: candidate.files.content_hash(),
-            file_edit_revision: 0,
-            candidate_key: candidate.key(),
-            verdict,
-            signals: bae_identify::signals::Signals {
-                pane: bae_identify::signals::PaneSignals {
-                    origin: bae_catalogs::AudioOrigin::default(),
-                    disc_id: bae_identify::signals::DiscIdSignal::Absent,
-                    barcode: bae_identify::signals::BarcodeSignal::Absent,
-                    text: bae_identify::signals::TextSignal::Settled {
-                        catalogs: Vec::new(),
-                        free_text: Vec::new(),
+        .store_verdict(
+            &NewImportCandidateVerdict {
+                content_hash: candidate.files.content_hash(),
+                file_edit_revision: 0,
+                candidate_key: candidate.key(),
+                verdict,
+                signals: bae_identify::signals::Signals {
+                    pane: bae_identify::signals::PaneSignals {
+                        origin: bae_catalogs::AudioOrigin::default(),
+                        disc_id: bae_identify::signals::DiscIdSignal::Absent,
+                        barcode: bae_identify::signals::BarcodeSignal::Absent,
+                        text: bae_identify::signals::TextSignal::Settled {
+                            catalogs: Vec::new(),
+                            free_text: Vec::new(),
+                        },
+                        isrcs: Vec::new(),
+                        track_titles: Vec::new()
                     },
-                    isrcs: Vec::new(),
-                    track_titles: Vec::new()
+                    text_pool: Vec::new()
                 },
-                text_pool: Vec::new()
+                pick: None,
+                releases: Vec::new(),
             },
-            pick: None,
-            releases: Vec::new(),
-        })
+            &coven::UuidIds
+        )
         .await
         .unwrap());
 }
