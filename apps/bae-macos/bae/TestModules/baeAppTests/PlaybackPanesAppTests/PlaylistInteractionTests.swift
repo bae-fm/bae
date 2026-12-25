@@ -22,6 +22,8 @@ struct PlaylistInteractionTests {
     private static let name = "Night Drive"
     private static let entries = ["Harbor Lights", "Second Floor", "Last Exit"]
     private static let id = FakePlaylistState.nightDriveId
+    /// The view of one entry's row, as the view work counter names it.
+    private static let entryRow = "PlaylistEntryRow"
 
     @Test("A click on a playlist opens its page")
     func clickingAPlaylistOpensItsPage() async throws {
@@ -103,9 +105,7 @@ struct PlaylistInteractionTests {
     func createOpensTheNewPlaylist() async throws {
         try await openList { run, line in
             try await run.withKeyFocus {
-                try run.click(at: try run.middle(of: "New playlist…"))
-                let sheet = try await run.openSheet()
-                try await run.type("Morning", intoFieldOf: sheet, named: "Name")
+                _ = try await Self.nameNewPlaylist("Morning", in: run)
                 let create = try await run.layerControl(
                     named: "Create",
                     "Create"
@@ -221,14 +221,11 @@ extension PlaylistInteractionTests {
                     .deletePlaylist,
                     on: line,
                     perform: {
-                        line.hold(call: "deletePlaylist")
-                        try run.click(at: options)
-                        try await run.chooseInMenu("Delete playlist…")
-                        try await run.pressInQuestion("Delete")
-                        try await run.settled("core to receive the delete") {
-                            run.questionPanel == nil
-                                && run.calls("deletePlaylist") == [Self.id]
-                        }
+                        try await Self.holdDelete(
+                            from: options,
+                            on: line,
+                            in: run
+                        )
                         try #require(line.handOnHeld(call: "deletePlaylist"))
                         try await Wait.untilTaken(
                             window: run.window,
@@ -358,12 +355,7 @@ extension PlaylistInteractionTests {
             run.window.identifier = ErrorAlertWindow.main.identifier
             try await run.withKeyFocus {
                 _ = try await Self.openEditor(in: run)
-                let save = try await run.layerControl(named: "Save", "Save")
-                line.hold(call: "editPlaylist")
-                try run.press(save)
-                try await run.settled("core to receive the edit") {
-                    !run.calls("editPlaylist").isEmpty
-                }
+                try await Self.holdSave(on: line, in: run)
                 playlists.remove(Self.id)
                 try await run.settled("the editor to close") {
                     run.window.attachedSheet == nil
@@ -513,6 +505,64 @@ extension PlaylistInteractionTests {
         }
     }
 
+    /// Opens New playlist… over the list, types `name` in its field, and
+    /// returns the sheet.
+    private static func nameNewPlaylist(
+        _ name: String,
+        in run: GridWindow
+    ) async throws -> NSWindow {
+        try run.click(at: try run.middle(of: "New playlist…"))
+        let sheet = try await run.openSheet()
+        try await run.type(name, intoFieldOf: sheet, named: "Name")
+        return sheet
+    }
+
+    /// Presses Create on a new playlist named `name` and returns its sheet,
+    /// with core's answer held.
+    private static func holdCreate(
+        _ name: String,
+        on line: OwedAnswers,
+        in run: GridWindow
+    ) async throws -> NSWindow {
+        let sheet = try await nameNewPlaylist(name, in: run)
+        let create = try await run.layerControl(named: "Create", "Create")
+        line.hold(call: "createPlaylistOfPicked")
+        try run.press(create)
+        try await run.settled("core to receive the create") {
+            !run.calls("createPlaylistOfPicked").isEmpty
+        }
+        return sheet
+    }
+
+    /// Presses Save in the open Edit playlist sheet, with core's answer held.
+    private static func holdSave(on line: OwedAnswers, in run: GridWindow)
+        async throws
+    {
+        let save = try await run.layerControl(named: "Save", "Save")
+        line.hold(call: "editPlaylist")
+        try run.press(save)
+        try await run.settled("core to receive the edit") {
+            !run.calls("editPlaylist").isEmpty
+        }
+    }
+
+    /// Deletes the open playlist from the options menu at `options`, with
+    /// core's answer held.
+    private static func holdDelete(
+        from options: CGPoint,
+        on line: OwedAnswers,
+        in run: GridWindow
+    ) async throws {
+        line.hold(call: "deletePlaylist")
+        try run.click(at: options)
+        try await run.chooseInMenu("Delete playlist…")
+        try await run.pressInQuestion("Delete")
+        try await run.settled("core to receive the delete") {
+            run.questionPanel == nil
+                && run.calls("deletePlaylist") == [Self.id]
+        }
+    }
+
     /// Opens Edit playlist… on the open playlist's page, and returns its
     /// sheet.
     private static func openEditor(in run: GridWindow) async throws -> NSWindow
@@ -549,6 +599,297 @@ extension PlaylistInteractionTests {
                 try run.lists(Self.entries[0])
             }
             try await body(run, line)
+        }
+    }
+}
+
+/// The sheets while their writes run, and after a write that fails.
+extension PlaylistInteractionTests {
+    @Test("Return with a blank name makes no playlist")
+    func aBlankNameCreatesNothing() async throws {
+        try await openList { run, _ in
+            try await run.withKeyFocus {
+                let sheet = try await Self.nameNewPlaylist("  ", in: run)
+                try HostedInput.queuedPress(.return, in: sheet)
+                try await run.settled()
+                #expect(run.calls("createPlaylistOfPicked") == [])
+                #expect(run.window.attachedSheet === sheet)
+            }
+        }
+    }
+
+    @Test("A playlist that core makes after Cancel does not open")
+    func aCancelledCreateDoesNotOpenThePlaylist() async throws {
+        let playlists = FakePlaylistState.household()
+        try await openList(playlists: playlists) { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.holdCreate(
+                    "Evening",
+                    on: line,
+                    in: run
+                )
+                let cancel = try run.listedControl(named: "Cancel", in: sheet)
+                // Core takes the create, and the person presses Cancel before
+                // the app has its answer: core makes the playlist all the
+                // same.
+                try #require(
+                    line.handOnHeld(call: "createPlaylistOfPicked")
+                )
+                try run.press(cancel)
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(run.target.uiStore.openPlaylistId == nil)
+                #expect(playlists.playlists.map(\.name).contains("Evening"))
+                _ = try run.playlistRow("Evening")
+            }
+        }
+    }
+
+    @Test("Escape closes the New playlist sheet while its create runs")
+    func escapeClosesTheSheetWhileCreateRuns() async throws {
+        try await openList { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.holdCreate(
+                    "Evening",
+                    on: line,
+                    in: run
+                )
+                try HostedInput.queuedPress(.escape, in: sheet)
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(run.calls("createPlaylistOfPicked").count == 1)
+            }
+        }
+    }
+
+    @Test("A create that fails leaves the sheet open with the reason")
+    func aFailedCreateStaysInTheSheet() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        playlists.refuse(.create, with: refusal)
+        try await openList(playlists: playlists) { run, _ in
+            try await run.withKeyFocus {
+                let sheet = try await Self.nameNewPlaylist("Evening", in: run)
+                let create = try await run.layerControl(
+                    named: "Create",
+                    "Create"
+                )
+                try run.press(create)
+                let reason = try #require(DisplayError(refusal)).line
+                try await run.settled("the sheet to say why") {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.contains(reason) }
+                }
+                #expect(run.window.attachedSheet === sheet)
+                #expect(run.target.uiStore.openPlaylistId == nil)
+            }
+        }
+    }
+
+    @Test("Escape closes the Edit playlist sheet while its save runs")
+    func escapeClosesTheSheetAMenuOpenedWhileSaveRuns() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let sheet = try await Self.openEditor(in: run)
+                try await Self.holdSave(on: line, in: run)
+                try HostedInput.queuedPress(.escape, in: sheet)
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(run.calls("editPlaylist").count == 1)
+                #expect(try run.lists(Self.entries[0]))
+                #expect(line.handOnHeld(call: "editPlaylist"))
+                try await run.settled()
+            }
+        }
+    }
+}
+
+/// The page while its playlist's delete runs.
+extension PlaylistInteractionTests {
+    @Test("A failed delete shows what the reads answered meanwhile")
+    func aFailedDeleteShowsWhatTheReadsAnsweredMeanwhile() async throws {
+        let playlists = FakePlaylistState.household()
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        playlists.refuse(.delete, with: refusal)
+        try await openPage(playlists: playlists) { run, line in
+            // The harness's window takes the app's alert as the main window.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                let options = try run.middle(
+                    of: "Playlist options",
+                    as: .popUpButton
+                )
+                try await Self.holdDelete(from: options, on: line, in: run)
+                // Another device takes an entry off while the delete runs.
+                try playlists.removeEntry(
+                    "\(Self.id)-second-floor",
+                    from: Self.id
+                )
+                try await run.handOn(read: "PlaylistEntriesSubscription")
+                #expect(try run.lists(Self.entries[1]), "\(run.shownWords())")
+                try #require(line.handOnHeld(call: "deletePlaylist"))
+                try await run.settled("the alert to show") {
+                    run.window.attachedSheet != nil
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let reason = try #require(DisplayError(refusal)).line
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains { $0.contains(reason) }, "\(words)")
+                try run.press(
+                    try await run.layerControl(named: "OK", "the alert's OK")
+                )
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(try !run.lists(Self.entries[1]))
+                #expect(try run.lists(Self.entries[0]))
+                #expect(try run.lists(Self.entries[2]))
+            }
+        }
+    }
+
+    @Test("A playlist opened again while its delete runs shows its page")
+    func aPlaylistOpenedAgainWhileItsDeleteRunsShowsItsPage() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let options = try run.middle(
+                    of: "Playlist options",
+                    as: .popUpButton
+                )
+                try await Self.holdDelete(from: options, on: line, in: run)
+                try run.click(at: try run.middle(of: "Back to Playlists"))
+                try await run.settled("the list to show") {
+                    try !run.lists(Self.entries[0])
+                }
+                try run.click(centerOf: try run.playlistRow(Self.name))
+                try await run.settled("the page to show again") {
+                    try run.lists(Self.entries[0])
+                }
+                for words in [Self.name] + Self.entries {
+                    #expect(try run.lists(words), "\(run.shownWords())")
+                }
+                try #require(line.handOnHeld(call: "deletePlaylist"))
+                try await run.settled("the list to show") {
+                    try run.element(startingWith: "Shared Mix,", as: .button)
+                        != nil
+                }
+                #expect(run.target.uiStore.openPlaylistId == nil)
+                #expect(
+                    try run.element(
+                        startingWith: "\(Self.name),",
+                        as: .button
+                    ) == nil
+                )
+            }
+        }
+    }
+}
+
+/// What the list and a page show of a person and of another's playlist, and
+/// what a change made elsewhere redraws.
+extension PlaylistInteractionTests {
+    @Test("With no profile, New playlist… opens nothing")
+    func aPersonWithoutAProfileMakesNoPlaylist() async throws {
+        try await openList(
+            playlists: FakePlaylistState(canCreate: false)
+        ) { run, _ in
+            #expect(
+                try run.lists("Playlists appear once you have a profile."),
+                "\(run.shownWords())"
+            )
+            // The + is off, so it is no control to press: the click lands on
+            // it as the person's would.
+            let new = try #require(
+                try run.element(named: "New playlist…", as: .button)
+            )
+            try run.click(centerOf: new)
+            try await run.settled()
+            #expect(run.target.uiStore.newPlaylistSheet == nil)
+            #expect(run.window.attachedSheet == nil)
+        }
+    }
+
+    @Test("A screen reader reads each playlist in the list as one button")
+    func aScreenReaderHearsEachPlaylistAsOneButton() async throws {
+        try await openList { run, _ in
+            let names = ["Night Drive", "Playlist To Edit", "Shared Mix"]
+            let buttons = try run.elements(of: .button)
+                .compactMap { button in
+                    run.names(button)
+                        .first { name in names.contains { name.hasPrefix($0) } }
+                }
+            #expect(
+                buttons == [
+                    "Night Drive, 3 tracks · Only me",
+                    "Playlist To Edit, 0 tracks · Only me",
+                    "Shared Mix, 1 track · Everyone",
+                ]
+            )
+            // No name is read a second time, apart from its button.
+            for name in names {
+                #expect(try !run.lists(name), "\(run.shownWords())")
+            }
+        }
+    }
+
+    @Test("Another person's playlist offers neither Edit nor Delete")
+    func anotherPersonsPlaylistIsNotEditedOrDeleted() async throws {
+        try await openList { run, _ in
+            try await run.openPlaylistPage("Shared Mix")
+            try await run.withKeyFocus {
+                try run.click(
+                    at: try run.middle(
+                        of: "Playlist options",
+                        as: .popUpButton
+                    )
+                )
+                try await run.settled("the menu to open") {
+                    OpenMenu.line("Shuffle") != nil
+                }
+                #expect(OpenMenu.titles() == ["Shuffle"])
+                try run.key(.escape)
+                try await run.settled("the menu to close") {
+                    OpenMenu.lines() == nil
+                }
+            }
+        }
+    }
+
+    @Test("A new name of the playlist runs no body of its rows")
+    func aRenameMadeElsewhereRedrawsNoEntry() async throws {
+        let playlists = FakePlaylistState.household()
+        try await openPage(playlists: playlists) { run, _ in
+            let before = try run.viewWork.bodies(of: Self.entryRow)
+            try playlists.rename(Self.id, to: "Late Drive")
+            try await run.settled("the new name to show") {
+                try run.lists("Late Drive")
+            }
+            #expect(try run.viewWork.bodies(of: Self.entryRow) == before)
+        }
+    }
+
+    @Test("A rating made elsewhere runs the body of its row alone")
+    func aRatingMadeElsewhereRedrawsItsRowAlone() async throws {
+        let playlists = FakePlaylistState.household()
+        try await openPage(playlists: playlists) { run, _ in
+            let before = try run.viewWork.bodies(of: Self.entryRow)
+            playlists.rated(
+                trackId: "second-floor",
+                .heart(hearted: true)
+            )
+            try await run.settled()
+            #expect(
+                try run.viewWork.bodies(of: Self.entryRow) - before == 1
+            )
         }
     }
 }

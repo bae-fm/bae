@@ -702,3 +702,32 @@ extension HostedInput {
         )
     }
 }
+
+extension HostedInput {
+    /// A press of `key` in `window`, which the application takes from its
+    /// queue as it takes the person's, so that the press is the app's current
+    /// event: a sheet's default button takes a text field's Return only then.
+    static func queuedPress(_ key: Key, in window: NSWindow) throws {
+        let timestamp = ProcessInfo.processInfo.systemUptime
+        try autoreleasepool {
+            NSApp.postEvent(
+                try keyEvent(
+                    key.characters,
+                    code: key.code,
+                    in: window,
+                    at: timestamp
+                ),
+                atStart: true
+            )
+            let taken = try #require(
+                NSApp.nextEvent(
+                    matching: .keyDown,
+                    until: nil,
+                    inMode: .default,
+                    dequeue: true
+                )
+            )
+            NSApp.sendEvent(taken)
+        }
+    }
+}

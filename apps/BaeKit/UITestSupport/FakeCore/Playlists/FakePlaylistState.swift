@@ -42,6 +42,7 @@
 
         /// A write of the fake core that a test can have refused.
         public enum Write: Sendable {
+            case create
             case delete
             case edit
             case moveEntry
@@ -60,11 +61,16 @@
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
         private let tracks: [String: BridgeListedTrack]
+        /// Whether the person has a profile, which core asks of a person who
+        /// makes a playlist.
+        let canCreate: Bool
 
         public init(
             playlists: [Playlist] = [],
-            tracks: [BridgeListedTrack] = []
+            tracks: [BridgeListedTrack] = [],
+            canCreate: Bool = true
         ) {
+            self.canCreate = canCreate
             held = playlists
             trackOrder = tracks.map(\.trackId)
             self.tracks = Dictionary(
@@ -95,7 +101,7 @@
 
         /// Give each entry of the track `trackId` the rating, as core's
         /// entries read does after a rating write.
-        func rated(trackId: String, _ rating: BridgeTrackRating) {
+        public func rated(trackId: String, _ rating: BridgeTrackRating) {
             let listed = playlists.contains {
                 $0.entries.contains { $0.track.trackId == trackId }
             }
@@ -116,6 +122,14 @@
         /// device.
         public func remove(_ id: String) {
             change { $0.removeAll { $0.id == id } }
+        }
+
+        /// Names the playlist `id` anew, as an edit does on any device.
+        public func rename(_ id: String, to name: String) throws {
+            try change { playlists in
+                let at = try Self.index(of: id, in: playlists)
+                playlists[at].name = name
+            }
         }
 
         /// Takes the entry `entry` out of the playlist `playlist`, as a

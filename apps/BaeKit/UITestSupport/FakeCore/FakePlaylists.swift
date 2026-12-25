@@ -60,9 +60,10 @@
         public override func subscribeCanCreatePlaylist()
             -> CanCreatePlaylistSubscription
         {
-            state == nil
-                ? SilentCanCreatePlaylist(line: line)
-                : FakeCanCreatePlaylistRead(line: line)
+            state.map {
+                FakeCanCreatePlaylistRead(line: line, canCreate: $0.canCreate)
+            }
+                ?? SilentCanCreatePlaylist(line: line)
         }
 
         public override func subscribePlaylistHead() -> PlaylistHeadSubscription
@@ -89,6 +90,7 @@
                 "createPlaylistOfPicked",
                 "\(name), \(sharing), \(trackIds)"
             ) {
+                if let error = state.refusal(of: .create) { throw error }
                 let id = state.nextId()
                 let entries = try state.entries(of: trackIds, in: id)
                 state.change {
