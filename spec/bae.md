@@ -134,9 +134,9 @@ cannot sign in to Dropbox or OneDrive, when it cannot. A library that failed to
 open says why under its row, with **Retry** when the same open can get past the
 failure. A failed read of the libraries and a removal that left files on this
 computer each say why, with **Retry**. On a Mac, Windows and Linux, the welcome
-states a failed read of the libraries once, and its **Retry** shows *Finding
-your libraries…* while bae reads them again. An alert reports a close that
-failed (§9.1).
+states a failed read of the libraries once. After a launch that could not read
+the libraries, **Retry** shows *Finding your libraries…* while bae reads them
+again. An alert reports a close that failed (§9.1).
 
 On Windows and Linux, bae draws the caption when the desktop uses client
 decorations. Its buttons minimize, maximize or restore, and close the window.
