@@ -43,6 +43,7 @@ bae_swift_library(
         "ImportListPlace.swift",
         "ImportListSelectionRequest.swift",
         "ImportListSlot.swift",
+        "ImportOperations.swift",
         "ImportSelection.swift",
         "ImportStore.swift",
         "Importer.swift",
