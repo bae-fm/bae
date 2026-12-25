@@ -433,20 +433,34 @@ extension AlbumGridResizeTests {
     }
 
     @Test(
-        "A card that a column change resizes draws its cover over its new size, and asks for no picture of that size"
+        "A card that a column change resizes draws its cover over its new size until the picture of that size arrives"
     )
-    func columnChangeDrawsKeptCoversAtTheirNewSize() async throws {
+    func columnChangeKeepsCoversUntilTheirNewSizeArrives() async throws {
+        // Covers with more pixels than either size of a card's cover, so
+        // that each size decodes its own picture.
         try await GridWindow.openFake(
             .landscape,
             hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                coverPixels: 1_024
+            ),
             pictures: true
         ) { run in
             try await run.waitForCovers()
-            let width = {
-                try #require(run.recording.cardRows().first?.first).frame.width
+            let document = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: AlbumGridDocumentView.self)
+            )
+            let inView = {
+                document.cards.filter {
+                    document.visibleRect.contains($0.value.modelFrame)
+                }
             }
-            let narrowest = try width()
-            let asked = run.calls("fetchLibraryImageBytes")
+            let narrowest = try #require(inView().first?.value).frame.width
+            let shown = document.cards.mapValues(\.face)
+            let line = run.app.line
+            line.hold(call: "fetchLibraryImageBytes")
 
             let over = try await run.overBudget(
                 .resizeGridColumns,
@@ -455,13 +469,31 @@ extension AlbumGridResizeTests {
                         run.window,
                         toWidth: 1_100
                     )
+                    try await run.settled("the narrower grid to come to rest")
+                    #expect(line.imagesOwed > 0)
+                    for (id, card) in inView() {
+                        #expect(card.frame.width != narrowest)
+                        #expect(card.face == shown[id])
+                    }
+                    try await run.recording.picturesCatchUp()
+                    try Self.expectCovers(in: run)
+                    line.release(call: "fetchLibraryImageBytes")
                 }
             )
 
-            #expect(try width() != narrowest)
-            #expect(run.calls("fetchLibraryImageBytes") == asked)
-            try await run.recording.picturesCatchUp()
-            try Self.expectCovers(in: run)
+            #expect(!inView().isEmpty)
+            let scale = run.window.backingScaleFactor
+            for (id, card) in inView() {
+                #expect(card.face != shown[id])
+                guard case .image(let picture) = card.face else {
+                    Issue.record("\(id) shows no picture")
+                    continue
+                }
+                #expect(
+                    picture.width
+                        == Int((card.cover.bounds.width * scale).rounded())
+                )
+            }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

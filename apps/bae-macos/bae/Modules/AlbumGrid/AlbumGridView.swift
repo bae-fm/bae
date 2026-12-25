@@ -153,6 +153,13 @@ final class AlbumGridNSView: NSView {
         }
     }
 
+    /// A drag of the window's edge has ended: the pass gives the tiles the
+    /// side their covers decode at.
+    override func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
+        requestPass()
+    }
+
     /// The window, or its screen, changed: the heading's height rounds to
     /// the new pixels.
     override func viewDidChangeBackingProperties() {

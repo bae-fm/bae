@@ -73,9 +73,10 @@ final class MacAlbumTile: NSView {
     /// Where the rows put the tile in the grid's document, which its
     /// accessibility frames give while the tile moves there.
     var modelFrame: CGRect = .zero
-    /// The side the cover decodes at: the side of the grid's covers when the
-    /// tile took its props. A later change of the width scales the decoded
-    /// image and decodes nothing.
+    /// The side the cover decodes at: the side of the grid's covers, which
+    /// the grid gives at each pass outside a drag of the window's edge.
+    /// Until the picture of a new side is decoded, the tile shows the one it
+    /// has, scaled to the cover.
     var decodeSide: CGFloat {
         didSet {
             if decodeSide != oldValue { loadCover() }

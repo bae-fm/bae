@@ -31,6 +31,11 @@ extension AlbumGridDocumentView {
         }
         tile.colors = cardColors
         tile.layoutDirection = direction
+        // A drag of the window's edge changes the covers' side at each step,
+        // so the tiles take it when the drag ends.
+        if !inLiveResize {
+            tile.decodeSide = metrics.coverSide
+        }
         guard redraw else { return tile }
         var shown = props
         shown.selected = tile.props.selected
@@ -40,7 +45,6 @@ extension AlbumGridDocumentView {
             tile.props = shown
         }
         select(tile, props.selected)
-        tile.decodeSide = metrics.coverSide
         tile.actions = given.actions
         return tile
     }

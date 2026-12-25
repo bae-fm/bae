@@ -50,7 +50,10 @@ enum GridLibraryFixture {
         return artists.contains(artist)
     }
 
-    private static let covers = Result {
+    private static let covers = Result { try covers(pixels: 64) }
+
+    /// Each album's cover, a square of `pixels` a side in the album's colour.
+    private static func covers(pixels: Int) throws -> [String: Data] {
         try Dictionary(
             uniqueKeysWithValues: albums.map { page in
                 guard let cover = page.album.cover,
@@ -70,7 +73,11 @@ enum GridLibraryFixture {
                 )
                 return (
                     cover.id,
-                    try PngFixture.bytes(width: 64, height: 64, color: picture)
+                    try PngFixture.bytes(
+                        width: pixels,
+                        height: pixels,
+                        color: picture
+                    )
                 )
             }
         )
@@ -83,7 +90,8 @@ enum GridLibraryFixture {
         orderedReleaseIds: [String]? = nil,
         albumTrackIds: [String]? = nil,
         playAnswer: BridgePlaybackValues? = nil,
-        browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? = nil
+        browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? = nil,
+        coverPixels: Int? = nil
     ) throws -> FakeAppHandle {
         let rows = albums.map(\.appearance)
         let (grouped, sections) = artistGroups(rows)
@@ -124,7 +132,7 @@ enum GridLibraryFixture {
             browseFailure: browseFailure,
             people: people,
             playAnswer: playAnswer,
-            coversById: try covers.get(),
+            coversById: try coverPixels.map(covers(pixels:)) ?? covers.get(),
             albumTrackIds: albumTrackIds,
             albumRange: albumRange,
             orderedReleaseIds: orderedReleaseIds,

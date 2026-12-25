@@ -2415,15 +2415,6 @@ reason = "The GPUI app also counts the draws and the shaped words of a column ch
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumGridResizeTests.swift::columnChangeDrawsKeptCoversAtTheirNewSize",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_covers_until_their_new_size_arrives",
-]
-reason = "At a column change the Mac's grid scales the covers it has and asks for no picture of their new size, and GPUI's asks for one."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumGridResizeTests.swift::columnChangeKeepsTopSlot",
     "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridAnchorTests.swift::scrollSetsAnchor",
 ]
