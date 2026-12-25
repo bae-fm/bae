@@ -70,6 +70,15 @@ extension WorkBudgets {
     ]
 
     private static let libraryExceptions: [[Exception]] = [
+        exceptions(
+            of: .scrollAlbumGridToUnreadRows,
+            [
+                (
+                    "the grid draws as each of two windows of rows arrives: the one the wheel asked for on its way to the end, and the one at the end",
+                    ["MacAlbumGrid": [.body: 2]]
+                )
+            ]
+        ),
         addAlbumSortCriterionExceptions,
         albumsArriveAtTheTopExceptions,
         changeAlbumSortFieldExceptions,

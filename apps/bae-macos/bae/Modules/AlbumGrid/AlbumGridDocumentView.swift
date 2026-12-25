@@ -181,8 +181,13 @@ final class AlbumGridDocumentView: NSView {
     var cardColors: AlbumCardColors? {
         didSet {
             guard cardColors != oldValue else { return }
-            for card in cards.values {
-                card.colors = cardColors
+            for slot in slots.values {
+                switch slot {
+                case .card(let card, _): card.colors = cardColors
+                case .placeholder(let placeholder):
+                    placeholder.colors = cardColors
+                case .hosted: break
+                }
             }
         }
     }
@@ -552,6 +557,7 @@ extension AlbumGridDocumentView {
             case .card(let card, _):
                 card.finalWidth = to.width
                 card.modelFrame = to
+            case .placeholder: break
             case .hosted(let hosted):
                 hosted.contentWidth = slot.cell.spansRow ? to.width : nil
                 hosted.setDetailHeight(to.height)
@@ -620,9 +626,10 @@ extension AlbumGridDocumentView {
 
 extension AlbumGridDocumentView {
     /// The view of `slot`, made when the grid had none, and drawn again
-    /// when the input is new (`redraw`): a card for an album, a hosted view
-    /// for a heading or the detail, and none for a placeholder, or
-    /// for an album whose row the list does not hold.
+    /// when the input is new (`redraw`): a card for an album, a placeholder
+    /// for a place whose row the list does not hold, a hosted view for a
+    /// heading or the detail, and none for an album whose row the list does
+    /// not hold.
     private func build(
         _ slot: AlbumGridPlacedCell,
         metrics: BridgeAlbumGridMetrics,
@@ -631,7 +638,10 @@ extension AlbumGridDocumentView {
     ) -> AlbumGridBuiltSlot? {
         switch slot.cell {
         case .placeholder:
-            return nil
+            if let existing = slots[slot.id] { return existing }
+            let placeholder = AlbumGridPlaceholderView()
+            placeholder.colors = cardColors
+            return adding(.placeholder(placeholder), as: slot.id)
         case .album(_, let albumId, _):
             guard
                 let card = cardView(

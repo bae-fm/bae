@@ -25,6 +25,7 @@ bae_swift_library(
         "AlbumGridNSScrollView.swift",
         "AlbumGridPageHolds.swift",
         "AlbumGridPendingMotion.swift",
+        "AlbumGridPlaceholderView.swift",
         "AlbumGridPlaces.swift",
         "AlbumGridRowProbes.swift",
         "AlbumGridScreen.swift",

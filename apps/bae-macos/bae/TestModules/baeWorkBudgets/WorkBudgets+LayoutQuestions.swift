@@ -751,6 +751,7 @@ extension WorkBudgets {
         .ungroupAlbums: 80,
         // The albums view, a child view whose layout counts on its own, asks 4.
         .scrollAlbumGrid: 28,
+        .scrollAlbumGridToUnreadRows: 12,
         .scrollAlbumGridFarAsSidePaneOpens: 12,
         .retryFailedAlbums: 234,
         // 8 of the questions are the albums view's.

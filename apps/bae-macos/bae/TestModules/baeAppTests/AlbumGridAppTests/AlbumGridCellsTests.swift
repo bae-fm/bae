@@ -12,9 +12,57 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 @Suite("AlbumGridCells")
 struct AlbumGridCellsTests {
+    @MainActor
+    @Test("a place whose album has not been read shows a placeholder")
+    func unreadPlacesShowPlaceholders() async throws {
+        let albums = (0..<100)
+            .map { number in
+                FakeAlbumPage.album(number: number, tracks: 1, hasCover: false)
+            }
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: FakeAppHandle(
+                albumRows: albums.map(\.appearance),
+                pagesAlbumGrid: true
+            )
+        ) { run in
+            let document = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: AlbumGridDocumentView.self)
+            )
+            let last: AlbumGridCell.Identity = .placeholder(99)
+            #expect(document.slots[last] == nil)
+            var unread: CGRect?
+
+            let over = try await run.overBudget(
+                .scrollAlbumGridToUnreadRows,
+                performing: {
+                    try await run.scroll(to: .end)
+                    let placeholder = try #require(
+                        document.slots[last]?.view,
+                        "the last place shows nothing before its row is read"
+                    )
+                    let square = try #require(
+                        placeholder.layer?.sublayers?.first
+                    )
+                    unread = placeholder.convert(square.frame, to: document)
+                }
+            )
+
+            #expect(document.slots[last] == nil)
+            let card = try #require(
+                document.cards[.album(albums[99].album.id)]
+            )
+            #expect(card.convert(card.cover.frame, to: document) == unread)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @MainActor
     @Test("each grouped card reads its title, other artists and year together")
     func groupedCardCredits() async throws {

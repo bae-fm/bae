@@ -58,6 +58,8 @@ extension AlbumGridDocumentView {
         switch slot {
         case .card(let card, _):
             [card.layer].compactMap(\.self) + card.motionLayers
+        case .placeholder(let placeholder):
+            [placeholder.layer, placeholder.cover].compactMap(\.self)
         case .hosted(let hosted): hosted.motionLayers
         }
     }
