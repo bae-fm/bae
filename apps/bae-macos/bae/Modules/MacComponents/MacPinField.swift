@@ -130,6 +130,13 @@ private struct PinEditor: NSViewRepresentable {
                 coordinator.parent.focused = editing
             }
         }
+        // For its setter of a screen reader's value.
+        field.useEditedCell(
+            EditedTextFieldCell(
+                accent: context.environment.accentChoice,
+                bugReporter: bugReporter
+            )
+        )
         field.alphaValue = 0
         field.isBordered = false
         field.isBezeled = false

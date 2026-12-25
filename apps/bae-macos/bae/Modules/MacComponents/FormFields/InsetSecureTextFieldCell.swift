@@ -29,6 +29,10 @@ final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell,
         colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
     }
 
+    override func setAccessibilityValue(_ accessibilityValue: Any?) {
+        typeAccessibilityValue(accessibilityValue)
+    }
+
     override func drawInterior(
         withFrame cellFrame: NSRect,
         in controlView: NSView
@@ -100,6 +104,8 @@ extension NSTextField {
     public func setTakesInput(_ takesInput: Bool) {
         refusesFirstResponder = !takesInput
         setAccessibilityEnabled(takesInput)
+        // The cell is what a screen reader sees of the field.
+        cell?.setAccessibilityEnabled(takesInput)
     }
 
     /// Puts the field's text and placeholder at the edge where the window's

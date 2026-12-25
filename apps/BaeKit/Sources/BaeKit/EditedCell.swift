@@ -29,6 +29,39 @@
             return textView
         }
 
+        /// Types `value` into the cell's field, which takes the focus, as the
+        /// person would type it. AppKit's own setter changes the cell's text
+        /// and tells the field's delegate nothing, so the app would show a
+        /// value that it never stores. A field that is off takes none.
+        public func typeAccessibilityValue(_ value: Any?) {
+            guard isEnabled, isAccessibilityEnabled() else {
+                editedCellLogger.debug(
+                    "a field that is off takes no value from a screen reader"
+                )
+                return
+            }
+            guard let field = controlView as? NSTextField,
+                let text = value as? String,
+                // A field with an editor already has the focus.
+                field.currentEditor() != nil
+                    || field.window?.makeFirstResponder(field) == true,
+                let editor = field.currentEditor() as? NSTextView
+            else {
+                editedCellLogger.reportBug(
+                    operation: "Set a field's value for a screen reader",
+                    detail:
+                        "the field takes no editor, or the value is no text: \(Swift.type(of: value))",
+                    to: bugReporter
+                )
+                return
+            }
+            let whole = NSRange(
+                location: 0,
+                length: (editor.string as NSString).length
+            )
+            editor.insertText(text, replacementRange: whole)
+        }
+
         /// `copy`, which `NSCell` made of this cell, with its own reference
         /// to the reporter. `NSCell` copies a cell's stored properties bit for
         /// bit, so without one the copy's end releases the cell's reporter.
@@ -76,6 +109,10 @@
             _ textObj: NSText
         ) -> NSText {
             colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
+        }
+
+        public override func setAccessibilityValue(_ accessibilityValue: Any?) {
+            typeAccessibilityValue(accessibilityValue)
         }
     }
 #endif

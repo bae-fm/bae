@@ -5031,8 +5031,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::dismiss_removes_the_undone_setup_notice",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::reset_from_cloud_closes_the_library_before_it_resets",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::the_page_follows_a_running_setup_to_its_storage",
-    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_disabled_field_ignores_requests",
-    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_new_value_follows_the_fields_kind",
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_modal_header_in_a_centered_parent_starts_its_title_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_sheet_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_edit_form_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",

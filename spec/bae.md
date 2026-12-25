@@ -263,8 +263,8 @@ screens with the same layout, colours and controls, with these differences:
   grouping that the typing brought. A deletion, a paste, a cut, a drop, an
   added chip, a value that a screen reader or voice control sets and a move of
   the caret each start a new step, and consecutive deletions are one step of
-  their own. A pause that sends the draft does not end a run. A password field
-  keeps no earlier text, so Undo does nothing there.
+  their own. A pause that sends the draft does not end a run. On Windows and
+  Linux a password field keeps no earlier text, so Undo does nothing there.
 - A field for a stored setting keeps its accepted draft while focused.
   Outside focus, the field follows stored updates once it has sent what the
   person typed and bae has stored it. A field keeps a text that bae could not
@@ -440,8 +440,12 @@ whole chip. A new value leaves the chips whose names it keeps at its start and
 end, and the rest becomes typed text. The screen reader reads a password field
 as its dots, a value that the field
 cuts with an ellipsis in full, and a text that an input method is still
-composing with the rest. What a control shows beyond its name, such as the value
-under a menu item's title or why a file is damaged, is its description. On
+composing with the rest. On the Mac, a value that a screen reader or voice
+control sets in a field goes in as typed text does, so the field keeps what its
+kind takes and sends it, and the field takes the focus. A field that is off
+reads as off there and takes no value. What a control shows beyond its name,
+such as the value under a menu item's title or why a file is damaged, is its
+description. On
 Windows and Linux, a menu item's keys are its keyboard shortcut, and the count
 on the *Identifying* button is its value.
 When a list changes, bae keeps the focused row visible by its identity.

@@ -121,5 +121,9 @@
         ) -> NSText {
             colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
         }
+
+        public override func setAccessibilityValue(_ accessibilityValue: Any?) {
+            typeAccessibilityValue(accessibilityValue)
+        }
     }
 #endif

@@ -15,6 +15,7 @@ bae_swift_test_library(
         "CommittedTextFieldOffTests+Undo.swift",
         "FieldActionsTests.swift",
         "FieldDirectionTests.swift",
+        "FieldRequestTests.swift",
         "ImageTileLoadingTests.swift",
         "LayerFaultTests.swift",
         "MacLightboxKeyTests.swift",
