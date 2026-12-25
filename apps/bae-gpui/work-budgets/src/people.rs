@@ -118,10 +118,13 @@ pub fn person_merge_commit() -> WorkBudget {
         .allow_draws(4, "GPUI draws the press, the release, the closed sheet and the merged person")
 }
 
-/// One turn of the wheel over a person's page, which brings no new section into view.
-pub fn person_scroll() -> WorkBudget {
-    WorkBudget::discrete("person-scroll")
-        .allow_draws(2, "GPUI draws the scroll, and the window of rows it asks for")
+/// One turn of the wheel over a person's page, which brings no new section into view, and after
+/// which each of `sections` sections asks for a window of its rows.
+pub fn person_scroll(sections: usize) -> WorkBudget {
+    WorkBudget::discrete("person-scroll").allow_draws(
+        1 + sections,
+        "GPUI draws the scroll, and the window of rows that each section asks for",
+    )
 }
 
 /// A drag of the window's edge over a person's page by `steps` points: each step draws the

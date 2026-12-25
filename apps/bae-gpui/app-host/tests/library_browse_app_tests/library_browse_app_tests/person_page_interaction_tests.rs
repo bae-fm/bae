@@ -251,7 +251,7 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     stage.work.take();
     stage.window.wheel(point(px(400.), px(400.)), point(0., -20.));
     stage.settle(cx);
-    person_scroll().check(&stage.work.take()).unwrap();
+    person_scroll(1).check(&stage.work.take()).unwrap();
     let held = stage.control(Role::Text, "Works");
     let see_all = stage.control(Role::Link, "See all");
     assert!(held.y < natural.y, "{held:?} {natural:?}");
@@ -286,12 +286,15 @@ fn a_heading_that_the_next_one_pushes_stays_inside_the_cards_corner(cx: &mut Tes
     // below the card's top.
     let pushed = ThemeRadius::PANEL * 1.5;
     let by = next.y - held.y + GpuiLibraryPage::INSET - pushed;
+    stage.work.take();
     stage.window.visual.simulate_event(ScrollEvent {
         position: point(px(400.), px(400.)),
         delta: ScrollDelta::Pixels(point(px(0.), -by)),
         ..Default::default()
     });
     stage.settle(cx);
+    // The last row of Works and the first rows of Albums show.
+    person_scroll(2).check(&stage.work.take()).unwrap();
     let pushed_surface = held_surface_rounds_the_card_corner(&mut stage);
     assert_eq!(pushed_surface.origin, surface.origin);
     assert!(pushed_surface.size.height < ThemeRadius::PANEL * 2., "{pushed_surface:?}");
