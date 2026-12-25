@@ -31,6 +31,26 @@ enum ImportPaneFixture {
         )
     )
 
+    /// `candidate` read from the folders Disc 1 and Disc 2, which core offers
+    /// to separate.
+    static func combined(
+        _ candidate: FakeImportCandidates.Candidate
+    ) -> FakeImportCandidates.Candidate {
+        var combined = candidate
+        combined.head.partCount = 2
+        combined.head.candidate.parts = ["Disc 1", "Disc 2"]
+            .map {
+                BridgeReleasePart(
+                    folderPath: ImportListFixture.key(for: $0),
+                    name: $0
+                )
+            }
+        combined.head.live.offers = [
+            .fixture(.separate, count: 1, enabled: true)
+        ]
+        return combined
+    }
+
     /// Opens the window with `candidate` as the folder's reads, `prepare`'s
     /// answers on the fake, `people` as its artist searches' answers,
     /// `pictureBytes` as its pictures and `debounceClock` for its waits on

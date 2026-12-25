@@ -726,19 +726,7 @@ extension ImportPaneLookupTests {
     /// A release combined from two folders, which offers *Keep as separate
     /// releases*.
     private static var combinedCandidate: FakeImportCandidates.Candidate {
-        var candidate = candidateWithAnUnboundSheet
-        candidate.head.partCount = 2
-        candidate.head.candidate.parts = ["Disc 1", "Disc 2"]
-            .map {
-                BridgeReleasePart(
-                    folderPath: ImportListFixture.key(for: $0),
-                    name: $0
-                )
-            }
-        candidate.head.live.offers = [
-            .fixture(.separate, count: 1, enabled: true)
-        ]
-        return candidate
+        ImportPaneFixture.combined(candidateWithAnUnboundSheet)
     }
 
     /// Selects both rows of the list with Select All, and returns its table.

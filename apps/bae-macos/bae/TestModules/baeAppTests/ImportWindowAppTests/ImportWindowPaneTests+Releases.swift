@@ -107,7 +107,9 @@ extension ImportWindowPaneTests {
     @Test("A combined release's source folders menu reveals the one picked")
     func showsAFolderOfACombinedRelease() async throws {
         try await ImportPaneFixture.open(
-            candidate: Self.combinedCandidate
+            candidate: ImportPaneFixture.combined(
+                ImportPaneFixture.candidate
+            )
         ) { run in
             #expect(try run.lists("Combined folders"))
             // The menu takes the Mac's key focus for its life.
@@ -140,7 +142,9 @@ extension ImportWindowPaneTests {
     func keepsTheFoldersAsSeparateReleases() async throws {
         let separate = "importList.separateSelection"
         try await ImportPaneFixture.open(
-            candidate: Self.combinedCandidate
+            candidate: ImportPaneFixture.combined(
+                ImportPaneFixture.candidate
+            )
         ) { fake in
             ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.separation.change {
@@ -163,24 +167,6 @@ extension ImportWindowPaneTests {
             #expect(table.selectedRowIndexes == [0, 1])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    /// The fixture's folder read from the folders Disc 1 and Disc 2, which
-    /// core offers to separate.
-    private static var combinedCandidate: FakeImportCandidates.Candidate {
-        var candidate = ImportPaneFixture.candidate
-        candidate.head.partCount = 2
-        candidate.head.candidate.parts = ["Disc 1", "Disc 2"]
-            .map {
-                BridgeReleasePart(
-                    folderPath: ImportListFixture.key(for: $0),
-                    name: $0
-                )
-            }
-        candidate.head.live.offers = [
-            .fixture(.separate, count: 1, enabled: true)
-        ]
-        return candidate
     }
 
     /// Selects the imported folder's row and returns once its release's
