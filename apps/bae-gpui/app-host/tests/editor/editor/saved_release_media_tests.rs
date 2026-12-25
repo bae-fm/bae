@@ -2,19 +2,26 @@
 
 use bae_gpui_app_host::release_gallery::{file, gallery, request, Sample};
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeCoverKey, BridgeGallerySource, BridgePictureTiles,
-    BridgeReleaseImage, BridgeTileLevel,
+    BridgeCoverImageSource, BridgeCoverKey, BridgeCoverSelection, BridgeGallerySource,
+    BridgeImageRef, BridgeLibraryImageType, BridgePictureTiles, BridgeReleaseImage,
+    BridgeTileLevel,
 };
 use bae_gpui_bae_kit_services::PictureTileKey;
+use bae_gpui_fake_core::FakeReleaseEditSnapshot;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext};
+use gpui::{
+    Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, PinchEvent, TestAppContext, TouchPhase,
+};
 
 use super::{
     release_table_fixtures::{one_side, track_row},
     saved_release_interaction_tests::{answer_search_reads, ROW, SEARCH},
     saved_release_stage::{changed, saved, Fixtures, SavedEditor, RELEASE},
 };
-use crate::{component_window::takes_clicks, pictures::png};
+use crate::{
+    component_window::takes_clicks,
+    pictures::{blank_png, png},
+};
 
 /// The front picture, which is the cover, and the back one.
 fn pictures() -> Vec<Sample> {
@@ -32,8 +39,8 @@ fn source(id: &str) -> BridgeCoverImageSource {
     }
 }
 
-/// The saved editor with the release's two pictures under Images.
-async fn open() -> SavedEditor {
+/// A saved release's form with its two pictures under Images.
+fn form_with_pictures() -> FakeReleaseEditSnapshot {
     let mut form = saved(one_side(vec![track_row(1)]));
     let image = |id: &str| BridgeReleaseImage {
         file_id: id.into(),
@@ -42,9 +49,40 @@ async fn open() -> SavedEditor {
         key: key(id),
     };
     form.images = Some(vec![image("front"), image("back")]);
+    form
+}
+
+/// What the release's two pictures read.
+fn fixtures() -> Fixtures {
     let pictures = ["front", "back"].map(source).into();
-    let fixtures = Fixtures { pictures, ..Default::default() };
-    SavedEditor::open_with(form, fixtures, changed, |_| {}).await
+    Fixtures { pictures, ..Default::default() }
+}
+
+/// The saved editor with the release's two pictures under Images.
+async fn open() -> SavedEditor {
+    SavedEditor::open_with(form_with_pictures(), fixtures(), changed, |_| {}).await
+}
+
+/// The release's own cover at `version`, as its head names it.
+fn head_cover(version: &str) -> BridgeImageRef {
+    let (id, version) = (RELEASE.into(), version.into());
+    BridgeImageRef { id, version, image_type: BridgeLibraryImageType::Cover }
+}
+
+const LEVEL_ZERO: PictureTileKey = PictureTileKey { level: 0, x: 0, y: 0 };
+
+/// The back picture open in the lightbox, with the levels and tiles that a zoom reads.
+async fn open_zoomable() -> SavedEditor {
+    let mut editor = open().await;
+    let level = |side| BridgeTileLevel { width: side, height: side, columns: 1, rows: 1 };
+    let levels = [3000, 1500, 750, 375].map(level).to_vec();
+    let back = source("back");
+    editor.images.answer_levels(&back, Ok(BridgePictureTiles { tile_edge: 4096, levels }));
+    for level in 0..4 {
+        editor.images.answer_tile(&back, PictureTileKey { level, ..LEVEL_ZERO }, Ok(png()));
+    }
+    editor.open_back_picture();
+    editor
 }
 
 impl SavedEditor {
@@ -76,12 +114,43 @@ impl SavedEditor {
         assert!(self.window.shows("cover-done"));
     }
 
-    /// Whether the sheet's *Find release…* takes a click.
-    fn takes_find_release(&mut self) -> bool {
+    /// Whether the sheet's control `label` takes a click.
+    fn takes(&mut self, label: &str) -> bool {
         self.window.input.activate_accessibility();
         let nodes = self.window.input.read_in_order();
-        let find = nodes.iter().find(|node| node["aria"]["label"] == "Find release…");
-        takes_clicks(find.expect("the sheet offers Find release…"))
+        let control = nodes.iter().find(|node| node["aria"]["label"] == label);
+        takes_clicks(control.unwrap_or_else(|| panic!("the sheet offers {label}")))
+    }
+
+    /// The width in pixels of each picture drawn in the cover's well.
+    fn drawn_cover(&mut self) -> Vec<i32> {
+        let well = self.window.input.visual.debug_bounds("release-editor-cover");
+        let well = well.expect("the editor shows its cover");
+        self.window.input.visual.update(|window, _| {
+            let well = well.scale(window.scale_factor());
+            let pictures = window.painted_pictures().into_iter();
+            let inside = pictures.filter(|picture| well.contains(&picture.bounds.center()));
+            inside.map(|picture| picture.tile.bounds.size.width.0).collect()
+        })
+    }
+
+    /// The versions of the release's own cover that core was asked to read.
+    fn read_covers(&self) -> Vec<&'static str> {
+        let reads = self.calls("fetch_library_image_bytes");
+        let read = |version: &&str| {
+            let cover = format!("{:?}", head_cover(version));
+            reads.iter().any(|arguments| arguments.starts_with(&cover))
+        };
+        ["1", "2"].into_iter().filter(read).collect()
+    }
+
+    /// The reads of the back picture's levels and tiles, in the order core got them.
+    fn tile_reads(&self) -> Vec<String> {
+        let calls = self.window.app.host.line.calls().into_iter();
+        calls
+            .filter(|call| call.name.starts_with("picture_tile"))
+            .map(|call| format!("{} {}", call.name, call.arguments))
+            .collect()
     }
 
     /// Search the catalogs, then pick the pressing while core holds its apply.
@@ -106,6 +175,20 @@ impl SavedEditor {
 }
 
 #[gpui::test]
+async fn opens_change_cover(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Change the cover", "release-editor-cover", 1);
+    editor.answer_gallery(None);
+    assert_eq!(editor.calls("subscribe_release_gallery").len(), 1);
+    assert_eq!(editor.calls("refresh_release_covers"), [format!("\"{RELEASE}\"")]);
+    assert!(editor.paints("Change cover") && editor.paints("front.png"));
+    // The picker opens on the cover, so it offers no change.
+    assert!(!editor.takes("Use as cover"));
+    assert!(editor.calls("change_cover").is_empty());
+    editor.finish();
+}
+
+#[gpui::test]
 async fn closes_change_cover(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.press_answering("Change the cover", "release-editor-cover", 1);
@@ -119,18 +202,37 @@ async fn closes_change_cover(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn uses_image_as_cover(_cx: &mut TestAppContext) {
-    let mut editor = open().await;
+    let mut form = form_with_pictures();
+    form.head.as_mut().expect("a saved release has a head").cover = Some(head_cover("1"));
+    let mut fixtures = fixtures();
+    // The two versions of the cover differ in width, which tells which one is drawn.
+    fixtures.covers = [("1", 2), ("2", 3)]
+        .map(|(version, width)| {
+            let cover = BridgeCoverImageSource::Library { image: head_cover(version) };
+            (cover, blank_png(width, width))
+        })
+        .into();
+    let mut editor = SavedEditor::open_with(form, fixtures, changed, |_| {}).await;
+    assert_eq!(editor.read_covers(), ["1"]);
+    assert_eq!(editor.drawn_cover(), [2]);
     editor.press_answering("Change the cover", "release-editor-cover", 1);
     editor.answer_gallery(None);
     let tile: &'static str = format!("cover-tile:{:?}", key("back")).leak();
     editor.press("Choose the back picture", tile);
     editor.answer_gallery(Some("back"));
     editor.press_answering("Use as cover", "cover-use", 1);
-    assert_eq!(editor.calls("change_cover").len(), 1);
-    assert!(editor.calls("change_cover")[0].starts_with(RELEASE));
-    assert!(editor.calls("change_cover")[0].contains("back"));
+    let picked = BridgeCoverSelection::ReleaseImage { file_id: "back".into() };
+    assert_eq!(editor.calls("change_cover"), [format!("{RELEASE}, {picked:?}")]);
+    assert!(editor.calls("save_release_edit").is_empty());
     // The sheet of the cover closes over the editor.
     assert!(!editor.window.shows("cover-done") && editor.is_open());
+
+    let mut head = form_with_pictures().head.expect("a saved release has a head");
+    head.cover = Some(head_cover("2"));
+    editor.editing.publish_head(head);
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.read_covers(), ["1", "2"]);
+    assert_eq!(editor.drawn_cover(), [3]);
     editor.finish();
 }
 
@@ -158,15 +260,33 @@ async fn advances_editor_lightbox(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn zooms_editor_lightbox(_cx: &mut TestAppContext) {
-    let mut editor = open().await;
-    let level = |side| BridgeTileLevel { width: side, height: side, columns: 1, rows: 1 };
-    let levels = [3000, 1500, 750, 375].map(level).to_vec();
-    let back = source("back");
-    editor.images.answer_levels(&back, Ok(BridgePictureTiles { tile_edge: 4096, levels }));
-    for level in 0..4 {
-        editor.images.answer_tile(&back, PictureTileKey { level, x: 0, y: 0 }, Ok(png()));
-    }
-    editor.open_back_picture();
+    let mut editor = open_zoomable().await;
+    let drawn = editor.window.input.visual.debug_bounds("lightbox-drawn");
+    let fitted = drawn.expect("the lightbox draws the picture");
+    let budget = WorkBudget::discrete("Pinch the picture")
+        .allow_draws(4, "the pinch, the zoom, the levels and the tile");
+    editor.window.counted(budget, |input| {
+        input.visual.simulate_event(PinchEvent {
+            position: fitted.center(),
+            delta: 1.,
+            modifiers: Modifiers::none(),
+            phase: TouchPhase::Moved,
+        });
+    });
+
+    let zoomed = editor.window.input.visual.debug_bounds("lightbox-drawn");
+    assert!(zoomed.expect("the lightbox draws the picture").size.width > fitted.size.width);
+    let reads = editor.tile_reads();
+    let levels = format!("picture_tiles {:?}", source("back"));
+    assert_eq!(reads.iter().filter(|read| **read == levels).count(), 1, "{reads:?}");
+    assert!(reads.iter().any(|read| read.starts_with("picture_tile ")), "{reads:?}");
+    assert!(editor.lightbox_shows("back.png"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn double_click_zooms_editor_lightbox(_cx: &mut TestAppContext) {
+    let mut editor = open_zoomable().await;
 
     let drawn = editor.window.input.visual.debug_bounds("lightbox-drawn");
     let at = drawn.expect("the lightbox draws the picture").center();
@@ -190,15 +310,10 @@ async fn zooms_editor_lightbox(_cx: &mut TestAppContext) {
         }
     });
 
-    let calls = editor.window.app.host.line.calls().into_iter();
-    let reads: Vec<String> = calls
-        .filter(|call| call.name.starts_with("picture_tile"))
-        .map(|call| format!("{} {}", call.name, call.arguments))
-        .collect();
-    let tile = PictureTileKey { level: 0, x: 0, y: 0 };
+    let back = source("back");
     assert_eq!(
-        reads,
-        [format!("picture_tiles {back:?}"), format!("picture_tile {back:?}, {tile:?}")]
+        editor.tile_reads(),
+        [format!("picture_tiles {back:?}"), format!("picture_tile {back:?}, {LEVEL_ZERO:?}")]
     );
     editor.finish();
 }
@@ -208,10 +323,10 @@ async fn a_running_apply_turns_find_release_off(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_a_pressing_that_keeps_applying();
     editor.change_the_cover_of_an_unlinked_release();
-    assert!(!editor.takes_find_release());
+    assert!(!editor.takes("Find release…"));
     editor.window.app.host.line.release("apply_release_edit_catalog");
     editor.window.app.settle().unwrap();
-    assert!(editor.takes_find_release());
+    assert!(editor.takes("Find release…"));
     editor.finish();
 }
 

@@ -24,10 +24,12 @@ async fn opens_release_document(_cx: &mut TestAppContext) {
     fixture.input.visual.simulate_resize(size(px(900.), px(700.)));
     fixture.app.settle().unwrap();
     assert!(!fixture.shows("sheet"));
+    assert!(fixture.paints("Files"));
 
     open_log(&mut fixture);
 
     assert_eq!(document(&fixture), Some(("rip.log".into(), DOCUMENT.into())));
+    assert!(fixture.paints(DOCUMENT));
     assert!(fixture.shows("sheet"));
     assert_eq!(fixture.calls("read_release_document"), ["release, rip.log"]);
     fixture.input.activate_accessibility();
@@ -95,6 +97,7 @@ async fn closes_release_document(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn opens_image_from_editor(_cx: &mut TestAppContext) {
     let mut fixture = open(true).await;
+    assert!(fixture.paints("Images"));
 
     fixture.input("Open a picture", |window| window.click("import-image-button-back"));
 

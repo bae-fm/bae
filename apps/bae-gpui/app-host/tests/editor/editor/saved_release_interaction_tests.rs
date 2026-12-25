@@ -361,15 +361,6 @@ async fn cancel_stays_visible(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn opens_change_cover(_cx: &mut TestAppContext) {
-    let mut editor = open().await;
-    editor.press_answering("Change the cover", "release-editor-cover", 1);
-    assert_eq!(editor.calls("subscribe_release_gallery").len(), 1);
-    assert_eq!(editor.calls("refresh_release_covers"), [format!("\"{RELEASE}\"")]);
-    editor.finish();
-}
-
-#[gpui::test]
 async fn unlink_describes_what_it_does(_cx: &mut TestAppContext) {
     let mut editor =
         SavedEditor::open(linked_form(), |_, edit| panic!("nothing changes, not {edit:?}")).await;
@@ -433,7 +424,7 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     credited.album_artists = field_of(&[typed("Guest One")]);
     let mut editor = SavedEditor::open_with(
         credited,
-        Fixtures { people, pictures: Vec::new() },
+        Fixtures { people, ..Default::default() },
         |before, edit| {
             let FakeReleaseEdit::Change(change) = edit else {
                 panic!("the field sends a change of the form, not {edit:?}");
@@ -581,7 +572,7 @@ async fn edits_of_the_card_and_the_tracks_save_nothing(_cx: &mut TestAppContext)
         library_finds(&mut people, name, &[]);
         catalogs_find(&mut people, name, &[], None);
     }
-    let fixtures = Fixtures { people, pictures: Vec::new() };
+    let fixtures = Fixtures { people, ..Default::default() };
     let mut editor = SavedEditor::open_with(card_and_tracks(), fixtures, changed, |_| {}).await;
     // Tall enough that the table below the card draws.
     editor.window.input.resize(size(px(1200.), px(1600.)));

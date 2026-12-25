@@ -95,6 +95,8 @@ pub(super) struct Fixtures {
     pub(super) people: FakePeopleFixtures,
     /// The pictures that have bytes to read.
     pub(super) pictures: Vec<BridgeCoverImageSource>,
+    /// Pictures that each read their own bytes at every size.
+    pub(super) covers: Vec<(BridgeCoverImageSource, Vec<u8>)>,
 }
 
 /// Where the editor shows.
@@ -189,7 +191,10 @@ impl SavedEditor {
         let search = Rc::new(FakeCandidateSearch::new(line.clone()));
         let galleries = Galleries::default();
         let fake_images = Arc::new(FakeImages::new(line.clone()));
-        let Fixtures { people: people_fixtures, pictures } = fixtures;
+        let Fixtures { people: people_fixtures, pictures, covers } = fixtures;
+        for (cover, bytes) in covers {
+            fake_images.answer_picture_at_every_size(&cover, Ok(Some(bytes)));
+        }
         for picture in pictures {
             let content = ImageContent::from(picture);
             // The sides the sheet, its lightbox and the Images section ask for in a window at
