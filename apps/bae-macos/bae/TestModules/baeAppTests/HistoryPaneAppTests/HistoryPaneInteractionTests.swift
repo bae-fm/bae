@@ -352,20 +352,26 @@ extension HistoryPaneInteractionTests {
             app.line.hold(read: Self.playsRead)
             app.line.hold(read: Self.countRead)
 
+            var over: [String] = []
             try await run.withKeyFocus {
                 for person in [guest, other] {
-                    try await run.choose(person.name, fromMenuAt: choice)
-                    try await run.settled()
+                    over += try await run.overBudget(
+                        .chooseHistoryPersonWhileReading
+                    ) {
+                        try await run.choose(person.name, fromMenuAt: choice)
+                    }
                     // The plays on screen stay until new ones arrive.
                     #expect(try run.playTitles() == titles)
                 }
             }
-            // The first reads of each name are the second choice's: the app
-            // ended the first choice's reads.
-            #expect(app.line.handOn(read: Self.playsRead))
-            #expect(app.line.handOn(read: Self.countRead))
-            try await run.settled()
+            over += try await run.overBudget(.showSecondChosenHistory) {
+                // The first reads of each name are the second choice's: the
+                // app ended the first choice's reads.
+                #expect(app.line.handOn(read: Self.playsRead))
+                #expect(app.line.handOn(read: Self.countRead))
+            }
 
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             #expect(try run.playTitles() == [titles[3]])
             #expect(
                 try run.element(named: other.name, as: .popUpButton) != nil

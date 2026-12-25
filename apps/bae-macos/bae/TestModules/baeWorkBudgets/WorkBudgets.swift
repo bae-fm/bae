@@ -498,6 +498,10 @@ enum Interaction: Hashable, Sendable {
     case playPickedFromHistoryMenu
     /// Press Retry where History says its first read failed.
     case retryFailedHistory
+    /// Choose whose plays History shows while its reads wait.
+    case chooseHistoryPersonWhileReading
+    /// The reads of the second choice of whose plays History shows answer.
+    case showSecondChosenHistory
     /// Press Play in the now playing bar.
     case resumeNowPlaying
     /// Press Pause in the now playing bar.

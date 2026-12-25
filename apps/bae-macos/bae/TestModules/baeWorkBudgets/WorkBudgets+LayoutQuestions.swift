@@ -787,6 +787,8 @@ extension WorkBudgets {
         .playFromHistoryMenu: 256,
         .playPickedFromHistoryMenu: 39,
         .retryFailedHistory: 248,
+        .chooseHistoryPersonWhileReading: 29,
+        .showSecondChosenHistory: 74,
         // The add badge's count shows on the queue button: the window lays
         // out its title bar once, and the button and its hover style each
         // answer one alignment question, and the menu's panel asks 65 more.
