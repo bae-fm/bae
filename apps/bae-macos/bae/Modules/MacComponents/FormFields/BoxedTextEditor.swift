@@ -113,6 +113,8 @@ public struct BoxedTextEditor: NSViewRepresentable {
             preconditionFailure("makeNSView installs an inset cell")
         }
         cell.insets = insets
+        cell.selectionColor =
+            context.environment.accentChoice.textSelectionColor
         field.font = role.nsFont
         field.textColor = textColor
         if role.macOSTracking != 0 { track(field) }

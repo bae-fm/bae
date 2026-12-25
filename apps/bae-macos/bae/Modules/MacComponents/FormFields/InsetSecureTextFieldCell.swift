@@ -4,6 +4,11 @@ import BaeKit
 /// `InsetTextFieldCell` for a secure field.
 final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell {
     var insets = NSSize.zero
+    var selectionColor: NSColor?
+
+    override func setUpFieldEditorAttributes(_ textObj: NSText) -> NSText {
+        colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
+    }
 
     override func drawInterior(
         withFrame cellFrame: NSRect,

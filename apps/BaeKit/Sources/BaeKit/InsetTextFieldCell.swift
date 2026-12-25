@@ -6,9 +6,24 @@
     /// click area and its I-beam cover the padding too.
     public protocol InsetCell: NSTextFieldCell {
         var insets: NSSize { get set }
+        /// The fill behind the text selected while the cell's text is edited;
+        /// `nil` for a cell that is never edited.
+        var selectionColor: NSColor? { get set }
     }
 
     extension InsetCell {
+        /// Puts `selectionColor` behind the selection of the field editor
+        /// `editor`, which AppKit sets to the Mac's accent each time it sets
+        /// the editor up.
+        public func colouringSelection(of editor: NSText) -> NSText {
+            if let selectionColor, let textView = editor as? NSTextView {
+                textView.selectedTextAttributes = [
+                    .backgroundColor: selectionColor
+                ]
+            }
+            return editor
+        }
+
         /// The frame to draw in so the text sits `insets` inside the field. The
         /// cell adds no inset of its own to it.
         ///
@@ -40,6 +55,13 @@
 
     public final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
         public var insets = NSSize.zero
+        public var selectionColor: NSColor?
+
+        public override func setUpFieldEditorAttributes(
+            _ textObj: NSText
+        ) -> NSText {
+            colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
+        }
 
         public override func drawInterior(
             withFrame cellFrame: NSRect,

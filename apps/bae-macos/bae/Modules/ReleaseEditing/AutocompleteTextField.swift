@@ -148,6 +148,8 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             preconditionFailure("makeNSView installs an inset cell")
         }
         cell.insets = FieldChrome.padding(of: .boxed)
+        cell.selectionColor =
+            context.environment.accentChoice.textSelectionColor
         field.setBoxedPlaceholder(placeholder, font: ThemeText.body.nsFont)
         field.setAccessibilityLabel(placeholder)
         field.setTakesInput(context.environment.isEnabled)

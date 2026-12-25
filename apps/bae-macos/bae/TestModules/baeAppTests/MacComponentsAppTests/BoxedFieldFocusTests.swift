@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import BaeKitViews
 import Observation
 import SwiftUI
 import Testing
@@ -70,6 +72,39 @@ struct BoxedFieldFocusTests {
             try await Wait.untilLaidOut(host) { !hasKeyboard() }
             power.on = true
             try await Wait.untilLaidOut(host) { hasKeyboard() }
+        }
+    }
+
+    /// AppKit colours a field editor in the Mac's accent each time it sets
+    /// it up, which bae never shows.
+    @Test("a field selects its text and points in the chosen accent")
+    func aFieldSelectsInTheChosenAccent() async throws {
+        let size = NSSize(width: 480, height: 60)
+        let accent = AccentChoice.mint
+        try await SnapshotTestSupport.withHostedWindow(
+            SwitchedField(power: Power())
+                .frame(width: size.width, height: size.height)
+                .appearance(mode: .dark, accent: accent, tone: .midnight),
+            size: size
+        ) { window, host in
+            window.appearance = NSAppearance(named: .darkAqua)
+            try await Wait.untilLaidOut(host) {
+                window.firstResponder is NSTextView
+            }
+            let editor = try #require(window.firstResponder as? NSTextView)
+            let selection = try #require(
+                editor.selectedTextAttributes[.backgroundColor] as? NSColor
+            )
+            var colours: [NSColor?] = []
+            window.effectiveAppearance.performAsCurrentDrawingAppearance {
+                colours = [
+                    selection, accent.textSelectionColor,
+                    editor.insertionPointColor, accent.appKitColor,
+                ]
+                .map { $0.usingColorSpace(.sRGB) }
+            }
+            #expect(colours[0] == colours[1])
+            #expect(colours[2] == colours[3])
         }
     }
 
