@@ -12,7 +12,7 @@ enum AlbumGalleryFixture {
         name: .file(name: "Sleeve scan"),
         choice: .cover
     )
-    private static let insert = BridgeReleasePicture(
+    static let insert = BridgeReleasePicture(
         key: .file(fileId: "insert"),
         image: .releaseImage(releaseId: releaseId, source: .releaseFile(fileId: "insert")),
         name: .file(name: "Insert scan"),
@@ -45,8 +45,15 @@ enum AlbumGalleryFixture {
     )
 
     @MainActor
-    static let bytes: Data = {
-        let bounds = CGRect(x: 0, y: 0, width: 512, height: 512)
+    static let bytes = png(width: 512, height: 512)
+
+    /// A picture twice as wide as it is tall, which widens its thumbnail.
+    @MainActor
+    static let wideBytes = png(width: 1024, height: 512)
+
+    @MainActor
+    private static func png(width: Int, height: Int) -> Data {
+        let bounds = CGRect(x: 0, y: 0, width: width, height: height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(bounds: bounds, format: format)
@@ -54,5 +61,5 @@ enum AlbumGalleryFixture {
                 renderer.cgContext.setFillColor(UIColor.blue.cgColor)
                 renderer.cgContext.fill(bounds)
             }
-    }()
+    }
 }

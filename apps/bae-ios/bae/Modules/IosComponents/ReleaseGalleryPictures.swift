@@ -3,7 +3,7 @@ import BaeKitServices
 
 /// One picture of a release's gallery, worded and ready for the pager and
 /// the strip to draw.
-public struct GalleryPicture: Identifiable {
+public struct GalleryPicture: Identifiable, Equatable {
     public let key: BridgeCoverKey
     /// The picture's name, as the caption and VoiceOver say it.
     public let name: String

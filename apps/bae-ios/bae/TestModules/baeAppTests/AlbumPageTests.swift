@@ -357,6 +357,51 @@ extension AlbumPageTests {
     }
 
     @objc
+    func testTheStripKeepsTheShownThumbnailCenteredAsAnEarlierOneWidens() async throws {
+        // The gallery opens on its second picture.
+        let (library, screen) = try await galleryAlbum(
+            gallery: {
+                AlbumGalleryFixture.answer($0)
+                    .shown(focus: $0.focus ?? AlbumGalleryFixture.insert.key)
+            },
+            pictureBytes: AlbumGalleryFixture.wideBytes
+        )
+        let read = "fetchReleaseImageBytes"
+        library.line.hold(call: read)
+        try await screen.tap(.button(Self.album.title))
+        try await screen.untilSettled()
+        try assertCentredInStrip("Insert scan", on: screen)
+        let narrow = try XCTUnwrap(screen.find(.button("Sleeve scan"))).frame.width
+        try await screen.checkWork(.galleryStrip(.widenedThumbnail)) {
+            while library.line.handOnHeld(call: read) {
+                try await screen.untilSettled()
+            }
+        }
+        let wide = try XCTUnwrap(screen.find(.button("Sleeve scan"))).frame.width
+        XCTAssertGreaterThan(wide, narrow)
+        try assertCentredInStrip("Insert scan", on: screen)
+    }
+
+    @objc
+    func testANewStripWidthPutsTheShownThumbnailBack() async throws {
+        let (_, screen) = try await galleryAlbum()
+        try await openGallery(on: screen)
+        let thumbnail = try await screen.element(.button("Sleeve scan"))
+        let strip = try XCTUnwrap(screen.view(of: UIScrollView.self, at: thumbnail.frame))
+        // The person drags the strip.
+        strip.setContentOffset(
+            CGPoint(x: strip.contentOffset.x + 50, y: strip.contentOffset.y),
+            animated: false
+        )
+        try await screen.untilSettled()
+        try await screen.checkWork(.galleryStrip(.newWidth)) {
+            screen.window.frame.size.width -= 60
+            screen.window.layoutIfNeeded()
+        }
+        try assertCentredInStrip("Sleeve scan", on: screen)
+    }
+
+    @objc
     func testZoomingAGalleryPictureRequestsItsTiles() async throws {
         let (library, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
@@ -391,13 +436,33 @@ extension AlbumPageTests {
         XCTAssertNotNil(screen.find(Self.options))
     }
 
-    private func galleryAlbum() async throws -> (FakeLibrary, HostedScreen) {
+    private func galleryAlbum(
+        gallery: @escaping @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery =
+            AlbumGalleryFixture.answer,
+        pictureBytes: Data = AlbumGalleryFixture.bytes
+    ) async throws -> (FakeLibrary, HostedScreen) {
         try await albumScreen(
             pages: [AlbumPageFixture.page(cover: AlbumGalleryFixture.cover)],
-            gallery: AlbumGalleryFixture.answer,
-            pictureBytes: AlbumGalleryFixture.bytes,
+            gallery: gallery,
+            pictureBytes: pictureBytes,
             tileLevels: AlbumGalleryFixture.levels
         )
+    }
+
+    private func assertCentredInStrip(
+        _ name: String,
+        on screen: HostedScreen,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let thumbnail = try XCTUnwrap(screen.find(.button(name)), file: file, line: line).frame
+        let strip = try XCTUnwrap(
+            screen.view(of: UIScrollView.self, at: thumbnail),
+            file: file,
+            line: line
+        )
+        let middle = strip.convert(strip.bounds, to: nil).midX
+        XCTAssertEqual(thumbnail.midX, middle, accuracy: 1, file: file, line: line)
     }
 
     private func openGallery(on screen: HostedScreen) async throws {

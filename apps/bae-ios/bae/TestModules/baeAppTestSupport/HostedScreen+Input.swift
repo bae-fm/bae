@@ -343,7 +343,7 @@ extension HostedScreen {
 
     /// The innermost view of type `type` whose frame on the screen holds the
     /// middle of `frame`.
-    private func view<Found: UIView>(of type: Found.Type, at frame: CGRect) -> Found? {
+    func view<Found: UIView>(of type: Found.Type, at frame: CGRect) -> Found? {
         let middle = CGPoint(x: frame.midX, y: frame.midY)
         return views(of: type).last { $0.convert($0.bounds, to: nil).contains(middle) }
     }

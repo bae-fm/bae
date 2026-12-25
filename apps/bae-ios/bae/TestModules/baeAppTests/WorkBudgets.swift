@@ -388,6 +388,8 @@ enum Interaction: Hashable {
     case openAlbumGallery
     /// Tapping a thumbnail shows that picture.
     case pickAlbumPicture
+    /// A change that moves the shown thumbnail along the gallery’s strip.
+    case galleryStrip(GalleryStripInteraction)
     /// Zooming a picture requests the tiles for its visible area.
     case zoomAlbumPicture
     /// Tapping Close returns to the album.

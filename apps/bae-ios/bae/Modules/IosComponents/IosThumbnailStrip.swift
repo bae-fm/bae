@@ -4,7 +4,7 @@ import BaeKitViews
 import SwiftUI
 
 /// One group core gives, worded: the pictures it lists under its name.
-public struct IosGalleryGroup: Identifiable {
+public struct IosGalleryGroup: Identifiable, Equatable {
     public let id: String
     let name: String
     let pictures: [GalleryPicture]
@@ -23,8 +23,10 @@ public struct IosGalleryGroup: Identifiable {
 /// The thumbnails of every picture of a release under the gallery's
 /// caption: each source's name in secondary text over its thumbnails. A
 /// thumbnail is a button, `height` tall in its picture's own shape, and the
-/// shown one has the accent ring. The strip scrolls to put the shown
-/// thumbnail at its centre.
+/// shown one has the accent ring. The strip keeps the shown thumbnail at its
+/// centre: it scrolls there with an animation when the shown picture changes,
+/// and puts it back at once when the sources, a thumbnail's width or the
+/// strip's width change.
 public struct IosThumbnailStrip: View {
     @CountsBody(IosThumbnailStrip.self)
     private var countsBody
@@ -34,8 +36,6 @@ public struct IosThumbnailStrip: View {
     private let groups: [IosGalleryGroup]
     private let shown: BridgeCoverKey
     private let onSelect: (BridgeCoverKey) -> Void
-    @State
-    private var width: CGFloat = 0
 
     public init(
         groups: [IosGalleryGroup],
@@ -65,6 +65,9 @@ public struct IosThumbnailStrip: View {
                                         isShown: picture.key == shown
                                     ) { onSelect(picture.key) }
                                     .id(picture.key)
+                                    // A thumbnail takes its picture's width
+                                    // when the picture arrives.
+                                    .onWidthChange { putBack(reader) }
                                 }
                             }
                             .frame(height: Self.height)
@@ -75,21 +78,23 @@ public struct IosThumbnailStrip: View {
                         .accessibilityElement(children: .contain)
                     }
                 }
+                .onWidthChange { putBack(reader) }
+                .paddedByHalfScrollWidth()
                 .padding(.vertical, ThemeSpace.compact)
             }
-            // Half the strip's width on each side lets the first and last
-            // thumbnails reach its centre.
-            .contentMargins(.horizontal, width / 2, for: .scrollContent)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
-            } action: {
-                width = $0
-            }
-            .onChange(of: shown, initial: true) { _, shown in
+            .onChange(of: groups) { putBack(reader) }
+            // The strip's first width, as it appears, and each new one.
+            .onWidthChange { putBack(reader) }
+            .onChange(of: shown) { _, shown in
                 withCountedAnimation(.default) { reader.scrollTo(shown, anchor: .center) }
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// Puts the shown thumbnail back at the centre at once.
+    private func putBack(_ reader: ScrollViewProxy) {
+        reader.scrollTo(shown, anchor: .center)
     }
 }
 

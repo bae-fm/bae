@@ -158,6 +158,8 @@ extension WorkBudgets {
         // The cover's root view asks 8 of the questions, as many as the
         // gallery it wraps.
         .pickAlbumPicture: 54,
+        .galleryStrip(.widenedThumbnail): 30,
+        .galleryStrip(.newWidth): 159,
         .zoomAlbumPicture: 0,
         .closeAlbumGallery: 49,
         .openListedArtist: 509,
