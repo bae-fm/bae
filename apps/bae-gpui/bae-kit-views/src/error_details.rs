@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -25,24 +26,21 @@ const CAUSES_GROUP: &str = "alert-causes";
 /// The causes as shown in the alert and the complete text for Copy details.
 #[derive(Clone)]
 pub struct GpuiErrorDetailsText {
+    /// What Copy copies: the category's line and all of the causes.
     original: SharedString,
-    excerpt: Option<SharedString>,
+    /// What the alert shows: the category's line and the causes' excerpt.
+    displayed: SharedString,
 }
 
 impl GpuiErrorDetailsText {
     pub fn from_failure(error: &DisplayError, notice_title: &str) -> Option<Self> {
         let category = (notice_title != error.line).then_some(error.line.as_str());
-        let original = match (category, &error.detail) {
-            (Some(category), Some(detail)) => format!("{category}\n{detail}").into(),
-            (Some(category), None) => category.to_owned().into(),
-            (None, Some(detail)) => detail.clone().into(),
-            (None, None) => return None,
-        };
-        let excerpt = error.detail_excerpt().map(|excerpt| match category {
-            Some(category) => format!("{category}\n{excerpt}").into(),
-            None => excerpt.into(),
-        });
-        Some(Self { original, excerpt })
+        // A person copies the category's line without the marks that set its direction, and the
+        // causes as core gave them.
+        let copied_category = category.map(TextDirection::without_isolates);
+        let original = lines(copied_category.as_deref(), error.detail.as_deref())?.into();
+        let displayed = lines(category, error.detail_excerpt().as_deref())?.into();
+        Some(Self { original, displayed })
     }
 
     pub fn original(&self) -> &str {
@@ -50,7 +48,15 @@ impl GpuiErrorDetailsText {
     }
 
     pub fn displayed(&self) -> &str {
-        self.excerpt.as_ref().unwrap_or(&self.original)
+        &self.displayed
+    }
+}
+
+/// The category's line above the causes, or the one of them there is.
+fn lines(category: Option<&str>, causes: Option<&str>) -> Option<String> {
+    match (category, causes) {
+        (Some(category), Some(causes)) => Some(format!("{category}\n{causes}")),
+        (category, causes) => category.or(causes).map(str::to_owned),
     }
 }
 
@@ -67,7 +73,9 @@ impl GpuiErrorDetails {
         copy_label: SharedString,
         copy_focus: FocusHandle,
     ) -> Self {
-        Self { text: GpuiErrorDetailsText { original: causes, excerpt }, copy_label, copy_focus }
+        let displayed = excerpt.unwrap_or_else(|| causes.clone());
+        let text = GpuiErrorDetailsText { original: causes, displayed };
+        Self { text, copy_label, copy_focus }
     }
 
     /// The height of the box of causes and the margin above it, with one line of causes.

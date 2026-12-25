@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
     shot_elements::{observed, Role as ShotRole, Semantics},
     Pasteboard,
@@ -134,7 +134,7 @@ impl RenderOnce for SelectableText {
                         let selection = state.read(cx);
                         let range = selection.range();
                         if !range.is_empty() {
-                            let text = selection.text[range].to_owned();
+                            let text = TextDirection::without_isolates(&selection.text[range]);
                             Pasteboard::copy(&text, cx);
                         }
                     }
