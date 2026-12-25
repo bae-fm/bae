@@ -64,15 +64,15 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             }
             // A source before the shown thumbnail that grows, or a change of
             // the strip's width, moves the thumbnail along the strip, so it is
-            // put back at once, with no motion.
+            // put back at once, with no motion. SwiftUI drops a scroll that an
+            // AppKit layout asks for after the person scrolled, so the width
+            // comes from SwiftUI's own geometry.
             .onChange(of: groups) {
                 putBack(scrollProxy)
             }
-            .background(
-                BoundsReader {
-                    putBack(scrollProxy)
-                }
-            )
+            .onWidthChange {
+                putBack(scrollProxy)
+            }
             // The shown thumbnail comes to the middle on a glide that the
             // render server plays.
             .onChange(of: current) { _, newId in

@@ -4581,7 +4581,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::a_new_search_shows_from_its_first_row",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_seek_past_a_previews_end_goes_to_its_end",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::preview_skip_stops_the_preview_before_a_later_library_skip",

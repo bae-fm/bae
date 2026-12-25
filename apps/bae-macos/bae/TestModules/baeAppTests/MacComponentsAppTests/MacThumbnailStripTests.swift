@@ -434,6 +434,53 @@ extension MacThumbnailStripTests {
         }
     }
 
+    /// Spec §3.7: the person scrolls the strip without changing the shown
+    /// picture, and a resize puts its thumbnail back at the centre.
+    @Test(
+        "A wheel scrolls the strip and a resize puts the shown thumbnail back"
+    )
+    func aWheelScrollsTheStripAndAResizePutsTheShownThumbnailBack()
+        async throws
+    {
+        let size = NSSize(width: 800, height: 90)
+        let pick = StripPick(current: "Shown")
+        let view = PickingStrip(
+            pick: pick,
+            groups: [
+                LightboxGroup(
+                    title: "Pictures",
+                    items: ["One", "Two", "Shown", "Four"].map(item)
+                )
+            ]
+        ) { _ in Color.gray.frame(width: 56) }
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            try HostedInput.sendScroll(
+                CGSize(width: -50, height: 0),
+                at: try point(of: "Shown", in: window),
+                in: window
+            )
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != size.width / 2
+            }
+            try await SnapshotTestSupport.settle(host)
+            let scrolled = try #require(try centre(of: "Shown", in: window))
+            #expect(abs(scrolled - (size.width / 2 - 50)) < 1)
+            #expect(pick.current == "Shown")
+
+            try await HostedResize.narrow(window, steps: 1, stride: 300)
+            try await SnapshotTestSupport.settle(host)
+            let centred = try #require(try centre(of: "Shown", in: window))
+            #expect(abs(centred - window.frame.width / 2) < 1)
+        }
+    }
+
     @Test("The first thumbnail is at the right in Hebrew")
     func theFirstThumbnailIsAtTheRightInHebrew() async throws {
         let size = NSSize(width: 800, height: 90)

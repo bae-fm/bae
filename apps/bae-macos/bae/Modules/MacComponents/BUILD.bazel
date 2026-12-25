@@ -9,7 +9,6 @@ bae_swift_library(
         "Artwork.swift",
         "ArtworkPicture.swift",
         "Avatar.swift",
-        "BoundsReader.swift",
         "BoxedIconButtonStyle.swift",
         "BridgeSaveCodec+Preset.swift",
         "BrowsedTableRowView.swift",
