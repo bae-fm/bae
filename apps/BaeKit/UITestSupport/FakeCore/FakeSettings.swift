@@ -238,9 +238,11 @@
         public override func setCacheLimit(choice: BridgeCacheLimitChoice)
             async throws
         {
-            try await line.write("setCacheLimit", "\(choice)") {
-                if let error = cacheLimitError.value { throw error }
-            }
+            try await write(
+                "setCacheLimit",
+                "\(choice)",
+                failing: cacheLimitError
+            ) {}
         }
 
         public override func deleteDataFromBeforeReset() async throws {

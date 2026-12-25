@@ -70,7 +70,11 @@ struct DeviceStorageTests {
         over handle: FakeAppHandle
     ) async throws {
         let choosing = Task { await store.setCacheLimit(choice) }
-        try await Wait.until { handle.line.owed == 1 }
+        // Once the reader has pulled again, the fake's save answers in one
+        // turn.
+        try await Wait.until {
+            handle.line.owed == 1 && handle.line.onTheirWay == 0
+        }
         #expect(handle.line.handOnNext())
         await choosing.value
     }
