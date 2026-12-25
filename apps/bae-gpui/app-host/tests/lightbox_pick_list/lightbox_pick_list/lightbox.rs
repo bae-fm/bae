@@ -442,18 +442,22 @@ async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContex
     stage.finish();
 }
 
-#[gpui::test]
-async fn an_arrow_key_shows_the_picture_beside(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(PAIR).await;
-    stage.input("Press Left", 3, "the new name, its picture and the strip", |window| {
-        window.shortcut("left");
-    });
-    assert_eq!(stage.told().0, "back");
-    stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
-        window.shortcut("right");
-    });
-    assert_eq!(stage.told().0, "front");
-    stage.finish();
+mod left_goes_to_the_previous_picture_from_left_to_right {
+    use super::*;
+
+    #[gpui::test]
+    async fn an_arrow_key_shows_the_picture_beside(_cx: &mut TestAppContext) {
+        let mut stage = Stage::open(PAIR).await;
+        stage.input("Press Left", 3, "the new name, its picture and the strip", |window| {
+            window.shortcut("left");
+        });
+        assert_eq!(stage.told().0, "back");
+        stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
+            window.shortcut("right");
+        });
+        assert_eq!(stage.told().0, "front");
+        stage.finish();
+    }
 }
 
 /// The pictures that the Left key and then the Right key show, from the first of three.
@@ -745,7 +749,7 @@ async fn an_arrow_from_retry_keeps_the_keys(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn folder_lightbox(_cx: &mut TestAppContext) {
+async fn tab_stays_in_the_lightbox(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
     stage.assert_tab_stays_inside();
     stage.finish();

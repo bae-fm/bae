@@ -20,6 +20,164 @@
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_that_arrives_shows_in_an_open_menu",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::the_highlight_stays_on_its_line_as_a_folder_arrives",
+]
+reason = "On Windows and Linux an open menu shows folders as they change, and the Mac's open menu takes up only the filter's lines and shows the rest when it next opens."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/done_row_tests.rs::a_group_header_is_tall_enough_for_its_chevron",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/done_row_tests.rs::a_three_line_row_is_tall_enough_for_the_record_arrow",
+]
+reason = "The Windows and Linux icons are taller than the line of words beside them, and the Mac's fit in the line."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_tabs_tests.rs::the_tabs_are_a_list_the_arrows_move_along",
+]
+reason = "The arrow keys move between the tabs on Windows and Linux, and the Mac's tab strip is a group of buttons with no key of its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::one_step_of_a_scroll_takes_one_draw",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_pan_draws_the_pictures_pixels_and_leaves_the_stage_and_the_strip",
+]
+reason = "AppKit moves what a Mac scroll view has drawn, and GPUI draws a view again for each step of a scroll."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_screen_reader_opens_and_closes_a_work_popover",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_screen_reader_opens_and_closes_the_list_menu",
+]
+reason = "Windows and Linux screen readers expand and collapse a button that opens a menu or a popover, and VoiceOver presses it."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_scan_popover_keeps_one_width_up_to_six_digits",
+]
+reason = "The Mac's scan popover has one fixed width, and the GPUI popover takes its width from its words."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::folding_a_group_drops_the_shift_arrow_on_its_way",
+]
+reason = "On Windows and Linux a fold drops the Shift with an arrow key that waits, and on the Mac only a click, Select All or a scroll drops it."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::tab_reaches_the_list_and_the_picked_release",
+]
+reason = "On Windows and Linux Tab reaches the list's releases as one stop, and the Mac's list is an AppKit table that AppKit gives its place in the Tab order."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_blocks_of_a_power_of_two_then_blends",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_each_block_of_a_picture_halved",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::blends_the_nearest_pixels_of_a_picture_shrunk_by_less_than_half",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::halves_then_blends_a_picture_shrunk_threefold",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::scales_a_picture_down_in_place",
+]
+reason = "ImageIO scales the Mac's pictures, and the GPUI app shrinks them in its own code."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::an_address_elsewhere_is_reported",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::open_arguments_name_local_paths",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::each_address_of_a_launch_is_reported",
+]
+reason = "Windows and Linux hand bae folders and addresses as arguments of a launch, and macOS hands the app URLs."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::a_repeated_command_click_keeps_its_state",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::a_shift_gesture_moves_to_its_release_before_its_range_is_read",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::a_shift_gesture_without_an_anchor_adds_its_release",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::clickOnNothingClears",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::clickReplaces",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::headersAndPlaceholdersChangeNothing",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftClickFromAnUnloadedRowUsesTheAnchor",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftClickSendsTheRunsEnds",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftWithNoPress",
+]
+reason = "The Mac's import list is an AppKit table that proposes a selection, and the GPUI list hands each click and key to core's gesture itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::a_shift_range_replaces_the_one_before",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowKeepsASelectedReleaseThatLeftTheList",
+]
+reason = "On Windows and Linux a Shift range replaces the range before it, the releases that left the list included."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_frame_of_the_strips_glide_leaves_the_stage_as_it_is",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_screen_reader_keeps_the_stage_through_a_glide",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_frame_of_a_glide_builds_the_thumbnails_in_view",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::pictures_move_at_120_hz",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::pictures_move_at_60_hz",
+]
+reason = "Core Animation plays the Mac's moving pictures and its strip's glide, and GPUI computes and draws each frame of them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::the_backdrop_rounds_the_corners_of_a_window_the_app_frames",
+]
+reason = "bae draws the backdrop's rounded corners on Windows and Linux, where it frames the window itself, and macOS rounds the Mac window's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/picture_text.rs::a_drag_on_recognized_text_selects_it_and_copy_copies_it",
+]
+reason = "VisionKit's view selects and copies the text of the Mac's pictures, and the GPUI app does both in its own code."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_ctrl_wheel_zooms_about_the_pointer",
+]
+reason = "On Windows and Linux turning the wheel with Ctrl held zooms the picture, and the Mac zooms by a pinch or a double-click."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/s3_key_fields.rs::secret_is_never_read_out",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/s3_key_fields.rs::tab_moves_between_the_two_fields",
+]
+reason = "AppKit moves the focus between the Mac's fields with Tab and reads a secure field out as bullets, and GPUI's fields do both in the app's own code."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_newly_shown_thumbnail_jumps_there_with_reduced_motion",
+]
+reason = "On Windows and Linux the strip jumps to a newly shown thumbnail while the system reduces motion, and the Mac's strip glides there."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_moves_the_strip_toward_its_later_pictures_in_hebrew",
+]
+reason = "The GPUI app turns a wheel's movement into the strip's own, mirrored in Hebrew, and AppKit scrolls the Mac's strip."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_moves_while_motion_is_full",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_while_motion_is_reduced",
+]
+reason = "A Windows or Linux cover pulses while it downloads, and on the Mac only a thumbnail of the lightbox's strip pulses."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::desktop_motion_changes_the_running_logo_in_one_draw",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::desktop_motion_starts_animated_without_a_setting",
+]
+reason = "bae reads the desktop's motion setting itself on Windows and Linux, and macOS gives it to SwiftUI."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks/atlas.rs::recycled_and_moving_pictures_reuse_atlas_entries",
+]
+reason = "GPUI keeps the pictures it paints in a texture atlas of its own, and AppKit and Core Animation keep the Mac's."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/bae-kit-services/src/bridge_lifecycle.rs::bridge_lifecycle",
 ]
 reason = "The GPUI app calls the bridge's Rust types through traits of its own, and the Mac app calls the Swift that uniffi generates."
@@ -510,12 +668,6 @@ reason = "GPUI's store has no lookup of a row's cover: a row paints the cover th
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowKeepsASelectedReleaseThatLeftTheList",
-]
-reason = "On Windows and Linux a Shift range replaces the range before it, the releases that left the list included."
-
-[[one_app]]
-tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/BoxedFieldFocusTests.swift::theFocusStateFollowsTheKeyboard",
 ]
 reason = "A SwiftUI field keeps a FocusState beside AppKit's focus, and a GPUI field has one focus handle."
@@ -781,18 +933,6 @@ reason = "SwiftUI reports the end of each spring, which the Mac counts, and GPUI
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::clickOnNothingClears",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::clickReplaces",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::headersAndPlaceholdersChangeNothing",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::modifiersNameTheGesture",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftClickFromAnUnloadedRowUsesTheAnchor",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftClickSendsTheRunsEnds",
-    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::shiftWithNoPress",
-]
-reason = "The Mac's import list is an AppKit table that proposes a selection, and the GPUI list hands each click and key to core's gesture itself."
-
-[[one_app]]
-tests = [
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/TrackDragPayloadTests.swift::aBrokenDragThrows",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/TrackDragPayloadTests.swift::aLineNoListMadeNamesNoList",
 ]
@@ -1042,13 +1182,97 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListGroupTests.swift::collapsesGroup",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWindowLeavingTests.swift::combiningGoesOnAfterSwitching",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::combining_goes_on_after_switching",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::collapses_group",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_header_folds_its_group_and_combines_it",
+]
+reason = "One GPUI test checks part of what each of two Mac tests checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListGroupTests.swift::expandsAllGroups",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::expand_all_opens_every_group",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::expands_all_groups",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::changesOrder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_order_is_chosen",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::a_press_on_the_menu_button_opens_the_menu",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::changes_order",
+]
+reason = "Three GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::filtersByText",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_row_shows_the_narrowed_count",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::filters_by_text",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::showsImported",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::an_empty_tab_says_so",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::shows_imported",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowBackTakesOutTheReleaseItLeaves",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_shift_arrow_back_takes_out_the_release_it_leaves",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests_single.rs::shift_arrow_twice_extends_by_two",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::readsAFoldersScanState",
     "apps/bae-macos/bae/TestModules/baeTests/ImportWindowTests/CandidateListMenuTests.swift::aScanStateReachesTheFoldersLine",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scan_state_reaches_the_folders_line",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_folders_line_says_so",
 ]
-reason = "One GPUI test reads the line's description, which checks what the Mac's model test and VoiceOver test check."
+reason = "The Mac checks the line's words and what VoiceOver reads of it, and two GPUI tests check both in the menu."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::refreshesFolder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::refresh_reads_the_folder_again",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_watched_folder_tests.rs::refreshes_folder",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::removesFolder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::remove_folder_stops_watching_it",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_watched_folder_tests.rs::removes_folder",
+]
+reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1059,6 +1283,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::closing_the_window_withdraws_its_entries",
 ]
 reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests.swift::folderLightbox",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/modal_focus_tests.rs::folder_lightbox",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::tab_stays_in_the_lightbox",
+]
+reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1273,6 +1507,16 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests+Media.swift::closesEditorLightbox",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::closes_editor_lightbox",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::escape_closes_the_lightbox",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests+Media.swift::doubleClickFitsZoomedEditorLightbox",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/PictureTilesTests.swift::doubleTapGoesToThePicturesPixels",
 ]
@@ -1280,6 +1524,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_double_click_zooms_to_the_pictures_own_pixels_and_back",
 ]
 reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests+Media.swift::zoomsEditorLightbox",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::zooms_editor_lightbox",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_pinch_zooms_about_the_pointer",
+]
+reason = "AppKit zooms the Mac's picture about the pointer, which the GPUI app does in its own code and checks in a test of its own."
 
 [[pair]]
 mac = [
@@ -1309,9 +1563,10 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsImportTests.swift::changingImportDestinationShowsThisMac",
 ]
 gpui = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_destination_tests.rs::choosing_a_destination_sends_it_once",
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::changing_import_destination_shows_this_computer",
 ]
-reason = "The Mac's name says this Mac, and the GPUI app says this computer."
+reason = "The Mac's name says this Mac, and the GPUI app says this computer and checks the picker in a test of its own."
 
 [[pair]]
 mac = [
@@ -1342,6 +1597,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::arrows_move_the_selection",
 ]
 reason = "One GPUI test moves the selection down and then up."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/OpenedFolderTests.swift::folderOnTheWelcomeIsReported",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/opened_folder_tests.rs::folder_on_the_welcome_is_reported",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_need_an_open_library",
+]
+reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1515,6 +1780,16 @@ reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/AddDiscogsKeyButtonTests.swift::pressingItOpensImportSettings",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::add_discogs_key_opens_the_key_settings",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::pressing_it_opens_import_settings",
+]
+reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::commandClickToggles",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportSelectionTests.swift::adjustKeepsTheOtherKeys",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportSelectionTests.swift::replacingGesturesLetGoOfHiddenKeys",
@@ -1524,6 +1799,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::replacing_gestures_let_go_of_hidden_keys",
 ]
 reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSlotTests.swift::viewChangesAndFoldsTakeOutWhatTheyHide",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_filter_drops_the_folders_it_hides",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_list_slot_tests.rs::view_changes_and_folds_take_out_what_they_hide",
+]
+reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1584,6 +1869,120 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_filter_that_hides_rows_marks_the_button",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_being_refreshed_cannot_be_refreshed_again",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_network_folders_line_says_both",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::add_a_folder_asks_for_one",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_open_folder_stays_open_as_the_counts_move",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::expand_all_and_collapse_all_need_groups",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::show_in_file_manager_reveals_the_folder",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::a_usable_discogs_takes_the_key_button_away",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::import_folder_asks_for_the_folder_picker",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::a_press_on_the_row_puts_the_caret_in_the_field",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::clearing_empties_the_field",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_filters_dot_is_at_the_left_corner_in_hebrew",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_scan_problems_badge_is_at_the_left_corner_in_hebrew",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::a_narrowed_list_with_no_rows_says_so",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::an_unanswered_read_shows_nothing",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::details_shows_a_failed_reads_causes",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::retry_reads_a_failed_list_again",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_action_offer_tests.rs::a_menu_parts_the_groups",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_accessibility_tests.rs::a_press_on_the_header_pinned_over_its_row_folds_its_group",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_accessibility_tests.rs::a_screen_reader_hears_each_header_once",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_delivery_past_the_window_keeps_the_row_on_top",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_delivery_to_100_000_folders_renders_the_rows_on_screen_alone",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_page_read_that_fails_is_reported",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_position_answered_before_its_rows_keeps_the_row_on_top",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_reveal_puts_its_row_in_the_middle",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_row_that_has_not_arrived_shows_its_place",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_scroll_by_the_person_cancels_a_reveal_that_waits",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_scroll_while_another_order_is_read_stays",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::another_order_keeps_the_row_on_top",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::the_first_rows_of_an_empty_list_show_from_its_top",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_button_shows_only_while_its_work_runs",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_popover_closes_as_its_work_ends",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::cancel_on_running_imports_sends_one_call",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_buttons_are_named_and_reached_in_order",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_identifying_popover_goes_to_a_row_and_cancels",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::the_scan_popover_lists_each_folder_with_its_count",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_cover_tests.rs::a_cached_cover_is_not_asked_for_again",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_cover_tests.rs::a_row_below_the_view_asks_for_its_cover_ahead",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_cover_tests.rs::a_table_drawn_again_asks_for_the_covers_of_its_rows_ahead",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_entry_cell_tests.rs::a_step_of_one_import_renders_its_line_once_and_no_other_row",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_broken_folder_shows_and_separates",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_rows_menu_opens_the_release_and_runs_cores_offers",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_held_shift_arrow_extends_one_release_for_each_answered_read",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_lookup_for_another_folder_renders_no_pane",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_press_of_a_row_drops_the_arrow_that_waits",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_shift_arrow_selects_the_range_its_own_read_answered",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::an_arrow_after_select_all_moves_from_the_end_of_the_selection",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::an_arrow_with_the_picked_release_gone_picks_the_first_in_view",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::an_up_arrow_after_select_all_moves_from_the_start_of_the_selection",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::select_all_drops_the_arrow_on_its_way",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::selected_folder_stays_selected_through_its_import",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_double_press_opens_an_imported_rows_album",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_folder_picker_that_fails_says_so",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_reveal_selects_its_folder",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::import_folder_asks_for_a_folder",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::a_cropped_picture_is_asked_for_once_with_its_fit",
+    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::decodes_upright_bgra",
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::a_question_sends_no_call_until_its_answer",
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::a_row_reveals_its_folders",
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::a_selection_action_whose_field_is_not_stored_sends_nothing",
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::leaving_the_view_ends_a_reveal_and_no_write",
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::two_rows_asked_for_at_once_keep_one_run",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/cover_gallery_tests.rs::a_focused_picture_is_read_and_a_failed_lookup_is_stated",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs::each_feed_fills_its_store",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs::start_runs_each_read_once_and_stop_ends_each_one",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_destination_tests.rs::a_disabled_destination_opens_no_menu",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::an_action_asked_for_while_one_runs_answers_each_selected_row",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::an_action_before_a_list_answers_each_selected_row",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::an_action_with_no_failed_row_shows_no_error",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::hiding_the_release_picked_last_keeps_it_for_the_arrows",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::separating_a_release_no_longer_selected_calls_nothing",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::the_arrows_move_from_the_release_picked_last",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_store_counts_tests.rs::the_counts_and_percents_follow_core",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_are_answered_after_a_cancelled_listing",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_use_current_library",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_picture_closes_the_lightbox",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_thumbnails_closes_the_lightbox_once",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_failed_tile_shows_why_and_retry_fits_the_picture",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_lone_picture_has_no_arrows_or_strip",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_shows_the_picture_beside",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::close_closes_the_lightbox",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::retry_loads_the_picture_again",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::space_on_the_lightbox_leaves_it_open",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/picture_text.rs::a_picture_whose_text_cannot_be_read_has_none_to_select",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/picture_text.rs::a_zoomed_picture_is_read_once_it_rests_and_its_tiles_are_here",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/picture_text.rs::a_zoomed_screen_that_cannot_be_read_has_no_text_to_select",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_drag_from_beside_the_picture_leaves_a_zoomed_picture_where_it_is",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_pan_before_the_levels_leaves_the_double_clicks_zoom_to_grow",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_press_on_an_arrow_over_a_zoomed_picture_leaves_it_where_it_is",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_zoomed_picture_pans_by_a_drag_and_a_wheel",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::another_picture_is_fitted",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::the_levels_leave_a_zoom_past_their_limit",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::a_new_search_shows_from_its_first_row",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::a_row_added_above_keeps_the_rows_in_view_still",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::found_rows_take_their_height_up_to_280_points",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::long_result_list_builds_only_the_rows_near_view",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::return_adds",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::the_add_row_adds",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/s3_key_fields.rs::refusal_stands_over_the_typed_key_and_keeps_the_focus_chosen",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_click_selects_a_thumbnail_and_one_beside_it_does_not",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_newly_shown_thumbnail_glides_to_the_middle",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::holds_still_while_a_thumbnail_widens_under_a_longer_title",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::the_first_thumbnail_is_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::thumbnails_stay_until_their_new_scale_arrives",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_cover_stays_until_its_new_scale_arrives",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_under_a_fixed_clock",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_logo_that_does_not_float_is_at_rest",
+    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::recycled_cover_drops_the_old_answer",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_list_takes_its_own_rows_without_a_report",
     "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs::reordered_join_moves_each_name_with_its_page",
     "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
@@ -1988,178 +2387,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs"
-tests = [
-    "a_filter_that_hides_rows_marks_the_button",
-    "a_folder_being_refreshed_cannot_be_refreshed_again",
-    "a_folder_that_arrives_shows_in_an_open_menu",
-    "a_scanning_folders_line_says_so",
-    "a_scanning_network_folders_line_says_both",
-    "add_a_folder_asks_for_one",
-    "an_open_folder_stays_open_as_the_counts_move",
-    "an_order_is_chosen",
-    "expand_all_and_collapse_all_need_groups",
-    "expand_all_opens_every_group",
-    "refresh_reads_the_folder_again",
-    "remove_folder_stops_watching_it",
-    "show_in_file_manager_reveals_the_folder",
-    "the_highlight_stays_on_its_line_as_a_folder_arrives",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/done_row_tests.rs"
-tests = [
-    "a_group_header_is_tall_enough_for_its_chevron",
-    "a_three_line_row_is_tall_enough_for_the_record_arrow",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs"
-tests = [
-    "a_usable_discogs_takes_the_key_button_away",
-    "add_discogs_key_opens_the_key_settings",
-    "import_folder_asks_for_the_folder_picker",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs"
-tests = [
-    "a_press_on_the_menu_button_opens_the_menu",
-    "a_press_on_the_row_puts_the_caret_in_the_field",
-    "clearing_empties_the_field",
-    "the_filters_dot_is_at_the_left_corner_in_hebrew",
-    "the_row_shows_the_narrowed_count",
-    "the_scan_problems_badge_is_at_the_left_corner_in_hebrew",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs"
-tests = [
-    "a_narrowed_list_with_no_rows_says_so",
-    "an_empty_tab_says_so",
-    "an_unanswered_read_shows_nothing",
-    "details_shows_a_failed_reads_causes",
-    "retry_reads_a_failed_list_again",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_tabs_tests.rs"
-tests = [
-    "the_tabs_are_a_list_the_arrows_move_along",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_action_offer_tests.rs"
-tests = [
-    "a_menu_parts_the_groups",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_accessibility_tests.rs"
-tests = [
-    "a_press_on_the_header_pinned_over_its_row_folds_its_group",
-    "a_screen_reader_hears_each_header_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs"
-tests = [
-    "a_delivery_past_the_window_keeps_the_row_on_top",
-    "a_delivery_to_100_000_folders_renders_the_rows_on_screen_alone",
-    "a_page_read_that_fails_is_reported",
-    "a_position_answered_before_its_rows_keeps_the_row_on_top",
-    "a_reveal_puts_its_row_in_the_middle",
-    "a_row_that_has_not_arrived_shows_its_place",
-    "a_scroll_by_the_person_cancels_a_reveal_that_waits",
-    "a_scroll_while_another_order_is_read_stays",
-    "another_order_keeps_the_row_on_top",
-    "one_step_of_a_scroll_takes_one_draw",
-    "the_first_rows_of_an_empty_list_show_from_its_top",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs"
-tests = [
-    "a_button_shows_only_while_its_work_runs",
-    "a_popover_closes_as_its_work_ends",
-    "a_screen_reader_opens_and_closes_a_work_popover",
-    "a_screen_reader_opens_and_closes_the_list_menu",
-    "cancel_on_running_imports_sends_one_call",
-    "the_buttons_are_named_and_reached_in_order",
-    "the_identifying_popover_goes_to_a_row_and_cancels",
-    "the_scan_popover_keeps_one_width_up_to_six_digits",
-    "the_scan_popover_lists_each_folder_with_its_count",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_cover_tests.rs"
-tests = [
-    "a_cached_cover_is_not_asked_for_again",
-    "a_row_below_the_view_asks_for_its_cover_ahead",
-    "a_table_drawn_again_asks_for_the_covers_of_its_rows_ahead",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_entry_cell_tests.rs"
-tests = [
-    "a_step_of_one_import_renders_its_line_once_and_no_other_row",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs"
-tests = [
-    "folding_a_group_drops_the_shift_arrow_on_its_way",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs"
-tests = [
-    "the_list_opens_on_found",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs"
-tests = [
-    "a_broken_folder_shows_and_separates",
-    "a_header_folds_its_group_and_combines_it",
-    "a_rows_menu_opens_the_release_and_runs_cores_offers",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs"
-tests = [
-    "a_filter_drops_the_folders_it_hides",
-    "a_held_shift_arrow_extends_one_release_for_each_answered_read",
-    "a_lookup_for_another_folder_renders_no_pane",
-    "a_press_of_a_row_drops_the_arrow_that_waits",
-    "a_shift_arrow_selects_the_range_its_own_read_answered",
-    "an_arrow_after_select_all_moves_from_the_end_of_the_selection",
-    "an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it",
-    "an_arrow_with_the_picked_release_gone_picks_the_first_in_view",
-    "an_up_arrow_after_select_all_moves_from_the_start_of_the_selection",
-    "select_all_drops_the_arrow_on_its_way",
-    "selected_folder_stays_selected_through_its_import",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests_single.rs"
-tests = [
-    "shift_arrow_twice_extends_by_two",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs"
-tests = [
-    "a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw",
-    "a_double_press_opens_an_imported_rows_album",
-    "a_folder_picker_that_fails_says_so",
-    "a_reveal_selects_its_folder",
-    "import_folder_asks_for_a_folder",
-    "tab_reaches_the_list_and_the_picked_release",
-    "the_sidebar_is_read_in_order_and_reached_by_tab",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/catalog/catalog/autocomplete_text_field_tests.rs"
 tests = [
     "a_value_a_screen_reader_sets_is_not_completed",
@@ -2466,90 +2693,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/editor/editor/ui_store_document_tests.rs"
 tests = [
     "a_document_read_ending_after_the_store_closed_shows_nothing",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs"
-tests = [
-    "a_cropped_picture_is_asked_for_once_with_its_fit",
-    "averages_blocks_of_a_power_of_two_then_blends",
-    "averages_each_block_of_a_picture_halved",
-    "blends_the_nearest_pixels_of_a_picture_shrunk_by_less_than_half",
-    "decodes_upright_bgra",
-    "halves_then_blends_a_picture_shrunk_threefold",
-    "scales_a_picture_down_in_place",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs"
-tests = [
-    "a_question_sends_no_call_until_its_answer",
-    "a_row_reveals_its_folders",
-    "a_selection_action_whose_field_is_not_stored_sends_nothing",
-    "leaving_the_view_ends_a_reveal_and_no_write",
-    "two_rows_asked_for_at_once_keep_one_run",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/cover_gallery_tests.rs"
-tests = [
-    "a_focused_picture_is_read_and_a_failed_lookup_is_stated",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs"
-tests = [
-    "each_feed_fills_its_store",
-    "start_runs_each_read_once_and_stop_ends_each_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_destination_tests.rs"
-tests = [
-    "a_disabled_destination_opens_no_menu",
-    "choosing_a_destination_sends_it_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs"
-tests = [
-    "an_address_elsewhere_is_reported",
-    "open_arguments_name_local_paths",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs"
-tests = [
-    "a_control_press_on_a_selected_row_unselects_it",
-    "a_control_press_on_an_unselected_row_selects_it",
-    "a_plain_press_selects_the_row_alone",
-    "a_repeated_command_click_keeps_its_state",
-    "a_shift_gesture_moves_to_its_release_before_its_range_is_read",
-    "a_shift_gesture_without_an_anchor_adds_its_release",
-    "a_shift_press_extends_the_selection",
-    "a_shift_range_replaces_the_one_before",
-    "an_action_asked_for_while_one_runs_answers_each_selected_row",
-    "an_action_before_a_list_answers_each_selected_row",
-    "an_action_with_no_failed_row_shows_no_error",
-    "control_outranks_shift",
-    "hiding_the_release_picked_last_keeps_it_for_the_arrows",
-    "separating_a_release_no_longer_selected_calls_nothing",
-    "the_arrows_move_from_the_release_picked_last",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_store_counts_tests.rs"
-tests = [
-    "the_counts_and_percents_follow_core",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs"
-tests = [
-    "each_address_of_a_launch_is_reported",
-    "incoming_folders_are_answered_after_a_cancelled_listing",
-    "incoming_folders_need_an_open_library",
-    "incoming_folders_use_current_library",
 ]
 
 [[uncompared]]
@@ -2891,83 +3034,6 @@ file = "apps/bae-gpui/app-host/tests/library_stores/library_stores/track_drag_pa
 tests = [
     "rejects_a_payload_from_a_closed_session",
     "rejects_empty_picks",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs"
-tests = [
-    "a_click_beside_the_picture_closes_the_lightbox",
-    "a_click_beside_the_thumbnails_closes_the_lightbox_once",
-    "a_failed_tile_shows_why_and_retry_fits_the_picture",
-    "a_frame_of_the_strips_glide_leaves_the_stage_as_it_is",
-    "a_lone_picture_has_no_arrows_or_strip",
-    "a_pan_draws_the_pictures_pixels_and_leaves_the_stage_and_the_strip",
-    "a_screen_reader_keeps_the_stage_through_a_glide",
-    "an_arrow_from_retry_keeps_the_keys",
-    "an_arrow_key_shows_the_picture_beside",
-    "an_arrow_shows_the_picture_beside",
-    "close_closes_the_lightbox",
-    "escape_closes_the_lightbox",
-    "folder_lightbox",
-    "retry_loads_the_picture_again",
-    "space_on_the_lightbox_leaves_it_open",
-    "the_backdrop_rounds_the_corners_of_a_window_the_app_frames",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/picture_text.rs"
-tests = [
-    "a_drag_on_recognized_text_selects_it_and_copy_copies_it",
-    "a_picture_whose_text_cannot_be_read_has_none_to_select",
-    "a_zoomed_picture_is_read_once_it_rests_and_its_tiles_are_here",
-    "a_zoomed_screen_that_cannot_be_read_has_no_text_to_select",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs"
-tests = [
-    "a_ctrl_wheel_zooms_about_the_pointer",
-    "a_drag_from_beside_the_picture_leaves_a_zoomed_picture_where_it_is",
-    "a_pan_before_the_levels_leaves_the_double_clicks_zoom_to_grow",
-    "a_pinch_zooms_about_the_pointer",
-    "a_press_on_an_arrow_over_a_zoomed_picture_leaves_it_where_it_is",
-    "a_zoomed_picture_pans_by_a_drag_and_a_wheel",
-    "another_picture_is_fitted",
-    "the_levels_leave_a_zoom_past_their_limit",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs"
-tests = [
-    "a_new_search_shows_from_its_first_row",
-    "a_row_added_above_keeps_the_rows_in_view_still",
-    "found_rows_take_their_height_up_to_280_points",
-    "long_result_list_builds_only_the_rows_near_view",
-    "return_adds",
-    "the_add_row_adds",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/s3_key_fields.rs"
-tests = [
-    "refusal_stands_over_the_typed_key_and_keeps_the_focus_chosen",
-    "secret_is_never_read_out",
-    "tab_moves_between_the_two_fields",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs"
-tests = [
-    "a_click_selects_a_thumbnail_and_one_beside_it_does_not",
-    "a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
-    "a_frame_of_a_glide_builds_the_thumbnails_in_view",
-    "a_newly_shown_thumbnail_glides_to_the_middle",
-    "a_newly_shown_thumbnail_jumps_there_with_reduced_motion",
-    "a_wheel_moves_the_strip_toward_its_later_pictures_in_hebrew",
-    "a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
-    "holds_still_while_a_thumbnail_widens_under_a_longer_title",
-    "the_first_thumbnail_is_at_the_right_in_hebrew",
-    "thumbnails_stay_until_their_new_scale_arrives",
 ]
 
 [[uncompared]]
@@ -3321,27 +3387,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs"
 tests = [
     "reopening_forgets_the_failure",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs"
-tests = [
-    "a_cover_stays_until_its_new_scale_arrives",
-    "a_downloading_picture_moves_while_motion_is_full",
-    "a_downloading_picture_rests_under_a_fixed_clock",
-    "a_downloading_picture_rests_while_motion_is_reduced",
-    "a_logo_that_does_not_float_is_at_rest",
-    "desktop_motion_changes_the_running_logo_in_one_draw",
-    "desktop_motion_starts_animated_without_a_setting",
-    "pictures_move_at_120_hz",
-    "pictures_move_at_60_hz",
-    "recycled_cover_drops_the_old_answer",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks/atlas.rs"
-tests = [
-    "recycled_and_moving_pictures_reuse_atlas_entries",
 ]
 
 [[uncompared]]

@@ -599,32 +599,36 @@ fn a_view_change_keeps_the_release_picked_last(cx: &mut TestAppContext) {
     test.check();
 }
 
-#[test]
-fn a_plain_press_selects_the_row_alone() {
-    let gesture = SelectionGesture::from_press(Modifiers::default(), false);
-    assert_eq!(gesture, SelectionGesture::Replace);
-}
+mod modifiers_name_the_gesture {
+    use super::*;
 
-#[test]
-fn a_control_press_on_an_unselected_row_selects_it() {
-    let gesture = SelectionGesture::from_press(Modifiers::control(), false);
-    assert_eq!(gesture, SelectionGesture::Set { selected: true });
-}
+    #[test]
+    fn a_plain_press_selects_the_row_alone() {
+        let gesture = SelectionGesture::from_press(Modifiers::default(), false);
+        assert_eq!(gesture, SelectionGesture::Replace);
+    }
 
-#[test]
-fn a_control_press_on_a_selected_row_unselects_it() {
-    let gesture = SelectionGesture::from_press(Modifiers::control(), true);
-    assert_eq!(gesture, SelectionGesture::Set { selected: false });
-}
+    #[test]
+    fn a_control_press_on_an_unselected_row_selects_it() {
+        let gesture = SelectionGesture::from_press(Modifiers::control(), false);
+        assert_eq!(gesture, SelectionGesture::Set { selected: true });
+    }
 
-#[test]
-fn a_shift_press_extends_the_selection() {
-    let gesture = SelectionGesture::from_press(Modifiers::shift(), true);
-    assert_eq!(gesture, SelectionGesture::Extend);
-}
+    #[test]
+    fn a_control_press_on_a_selected_row_unselects_it() {
+        let gesture = SelectionGesture::from_press(Modifiers::control(), true);
+        assert_eq!(gesture, SelectionGesture::Set { selected: false });
+    }
 
-#[test]
-fn control_outranks_shift() {
-    let gesture = SelectionGesture::from_press(Modifiers::control_shift(), false);
-    assert_eq!(gesture, SelectionGesture::Set { selected: true });
+    #[test]
+    fn a_shift_press_extends_the_selection() {
+        let gesture = SelectionGesture::from_press(Modifiers::shift(), true);
+        assert_eq!(gesture, SelectionGesture::Extend);
+    }
+
+    #[test]
+    fn control_outranks_shift() {
+        let gesture = SelectionGesture::from_press(Modifiers::control_shift(), false);
+        assert_eq!(gesture, SelectionGesture::Set { selected: true });
+    }
 }

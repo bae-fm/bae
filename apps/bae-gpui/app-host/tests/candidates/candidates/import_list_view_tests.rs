@@ -21,13 +21,17 @@ fn found(window: &mut HarnessWindow) -> [bool; 3] {
         .map(|release| painted.iter().any(|(words, _)| words == release))
 }
 
-#[gpui::test]
-async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
-    let mut stage = SidebarStage::open(found_releases()).await;
-    assert_eq!(found(&mut stage.window), [true; 3]);
-    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
-    assert_eq!(stage.calls("view_change"), Vec::<String>::new());
-    stage.finish();
+mod opens_import {
+    use super::*;
+
+    #[gpui::test]
+    async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
+        let mut stage = SidebarStage::open(found_releases()).await;
+        assert_eq!(found(&mut stage.window), [true; 3]);
+        assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+        assert_eq!(stage.calls("view_change"), Vec::<String>::new());
+        stage.finish();
+    }
 }
 
 #[gpui::test]
