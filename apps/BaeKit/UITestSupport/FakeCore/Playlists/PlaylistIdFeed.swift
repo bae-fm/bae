@@ -40,6 +40,13 @@
             values.owe(snapshot(id))
         }
 
+        /// Owe a failed read with `error` when the feed reads the playlist
+        /// `playlist`.
+        func fail(_ playlist: String, with error: any Error) {
+            guard lock.withLock({ id }) == playlist else { return }
+            values.owe(failure: error)
+        }
+
         func setId(_ id: String) {
             lock.withLock { self.id = id }
             values.reads(id)

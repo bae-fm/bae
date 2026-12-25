@@ -12,6 +12,9 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     )
     let location: NSPoint
     let operations: NSDragOperation
+    /// What the view under the drag answered it would do with it.
+    @MainActor
+    private var held: NSDragOperation = []
 
     /// A drag of `payload` as `type`, whose source allows `operations`, at
     /// `location` in the window.
@@ -55,8 +58,44 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     /// drop.
     @MainActor
     func drop(in window: NSWindow) throws {
+        try #require(try hold(in: window) != [])
+        #expect(try letGo(in: window))
+    }
+
+    /// Holds the drag over the frontmost view of `window` under it that takes
+    /// a drop, and returns what that view would do with it.
+    @MainActor
+    @discardableResult
+    func hold(in window: NSWindow) throws -> NSDragOperation {
+        let destination = try destination(in: window)
+        _ = destination.draggingEntered(self)
+        held = destination.draggingUpdated(self)
+        return held
+    }
+
+    /// Lets go of the drag that `hold` holds, and returns whether the view
+    /// under it took the drop. A view that would do nothing with the drag
+    /// sees it leave, as AppKit has it.
+    @MainActor
+    func letGo(in window: NSWindow) throws -> Bool {
+        let destination = try destination(in: window)
+        guard held != [] else {
+            destination.draggingExited(self)
+            return false
+        }
+        guard destination.prepareForDragOperation(self),
+            destination.performDragOperation(self)
+        else {
+            return false
+        }
+        destination.concludeDragOperation(self)
+        return true
+    }
+
+    @MainActor
+    private func destination(in window: NSWindow) throws -> NSView {
         let content = try #require(window.contentView)
-        let destination = try #require(
+        return try #require(
             SnapshotTestSupport.descendants(of: content)
                 .last { view in
                     !view.registeredDraggedTypes.isEmpty
@@ -66,10 +105,6 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
                 },
             "no view under the drag takes a drop"
         )
-        try #require(destination.draggingEntered(self) != [])
-        #expect(destination.prepareForDragOperation(self))
-        #expect(destination.performDragOperation(self))
-        destination.concludeDragOperation(self)
     }
 
     var draggingDestinationWindow: NSWindow? { nil }

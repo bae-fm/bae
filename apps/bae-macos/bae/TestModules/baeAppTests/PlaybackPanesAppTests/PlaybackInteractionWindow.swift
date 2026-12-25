@@ -79,6 +79,37 @@ enum PlaybackInteractionWindow {
         }
     }
 
+    /// Opens the main window with the side pane on the list of `playlists`,
+    /// whose fake core names `albumTrackIds` as the tracks of a drop, and
+    /// runs `body` as `open` does.
+    static func openPlaylists(
+        _ playlists: FakePlaylistState = .household(),
+        albumTrackIds: [String]? = nil,
+        _ body: (GridWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await openWithGrid(
+            pane: .playlists,
+            playlists: playlists,
+            albumTrackIds: albumTrackIds,
+            body
+        )
+    }
+
+    /// The same window with the page of the playlist `name` open.
+    static func openPlaylistPage(
+        _ name: String = "Night Drive",
+        of playlists: FakePlaylistState = .household(),
+        albumTrackIds: [String]? = nil,
+        _ body: (GridWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await openPlaylists(playlists, albumTrackIds: albumTrackIds) {
+            run,
+            line in
+            try await run.openPlaylistPage(name)
+            try await body(run, line)
+        }
+    }
+
     /// Runs `body` with a fake core paused or playing on `current`, whose
     /// queue holds `upNext` and `upcoming`.
     private static func withPlayback(

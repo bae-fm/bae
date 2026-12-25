@@ -15,6 +15,7 @@ bae_swift_test_library(
         "PlaybackDirectionTests.swift",
         "PlaybackInteractionWindow.swift",
         "PlaybackProgressViewTests.swift",
+        "PlaylistDragTests.swift",
         "PlaylistEntryListResizeTests.swift",
         "PlaylistInteractionTests.swift",
         "ProgressTrackTests.swift",

@@ -609,6 +609,12 @@ enum Interaction: Hashable, Sendable {
     case removePlaylistEntry
     /// A drag of an entry of the open playlist to another place moves it.
     case movePlaylistEntry
+    /// Tracks dragged from the window onto a playlist in the side pane's list
+    /// are added to its end.
+    case dropTracksOnPlaylist
+    /// Tracks dragged from the window onto the open playlist's entries are
+    /// added where they are dropped.
+    case dropTracksIntoPlaylist
     /// Press Play in the queue’s now playing card.
     case resumeFromQueueCard
     /// Press Pause in the queue’s now playing card.
@@ -923,6 +929,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             artistsFromViewMenuTurns,
             createPlaylistTurns,
             deletePlaylistTurns,
+            dropTracksIntoPlaylistTurns,
             reverseAlbumSortTurns,
             showArtistsTurns,
             showComposersTurns,

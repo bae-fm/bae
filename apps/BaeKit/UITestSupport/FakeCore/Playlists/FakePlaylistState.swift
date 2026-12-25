@@ -57,6 +57,8 @@
         private var made = 0
         private var positions = 0
         private var refusals: [Write: BridgeError] = [:]
+        private var entriesFailureObservers:
+            [@Sendable (String, BridgeError) -> Void] = []
         private var addTargetsFailure: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
@@ -132,6 +134,15 @@
             }
         }
 
+        /// Makes the playlist `id` another person's, as core's reads then
+        /// say.
+        public func disown(_ id: String) throws {
+            try change { playlists in
+                let at = try Self.index(of: id, in: playlists)
+                playlists[at].yours = false
+            }
+        }
+
         /// Takes the entry `entry` out of the playlist `playlist`, as a
         /// removal does on any device.
         public func removeEntry(_ entry: String, from playlist: String) throws {
@@ -185,6 +196,19 @@
             lock.withLock { addTargetsFailure }
         }
 
+        func observeEntriesFailures(
+            _ observer: @escaping @Sendable (String, BridgeError) -> Void
+        ) {
+            lock.withLock { entriesFailureObservers.append(observer) }
+        }
+
+        /// Fails the open read of the entries of the playlist `id` with
+        /// `error` as its next answer, as core's live read fails.
+        public func failEntriesRead(of id: String, with error: BridgeError) {
+            let observers = lock.withLock { entriesFailureObservers }
+            for observer in observers { observer(id, error) }
+        }
+
         /// The error a test gave to refuse `write` with, if it gave one.
         func refusal(of write: Write) -> BridgeError? {
             lock.withLock { refusals[write] }
@@ -234,6 +258,29 @@
             try change { playlists in
                 let index = try Self.index(of: playlist, in: playlists)
                 playlists[index].entries += entries
+            }
+        }
+
+        /// Puts new entries of the tracks `ids` name into `playlist` at
+        /// `place`.
+        func insert(
+            _ ids: [String],
+            into playlist: String,
+            at place: BridgeInsertPlace
+        ) throws {
+            let entries = try entries(of: ids, in: playlist)
+            try change { playlists in
+                let index = try Self.index(of: playlist, in: playlists)
+                let existing = playlists[index].entries
+                let at: Int
+                switch place {
+                case .start: at = 0
+                case .beside(.before(let id)):
+                    at = try Self.index(of: id, in: existing)
+                case .beside(.after(let id)):
+                    at = try Self.index(of: id, in: existing) + 1
+                }
+                playlists[index].entries.insert(contentsOf: entries, at: at)
             }
         }
 

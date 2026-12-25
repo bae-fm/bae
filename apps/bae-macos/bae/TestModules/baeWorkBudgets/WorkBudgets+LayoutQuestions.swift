@@ -476,6 +476,10 @@ extension WorkBudgets {
         // The insert line and the dragged copy are in two overlays of the
         // list, which answer them as the line shows and goes.
         .movePlaylistEntry: 24,
+        .dropTracksOnPlaylist: 0,
+        // The insert line answers most of them as it shows, moves and goes,
+        // and the added rows the rest.
+        .dropTracksIntoPlaylist: 57,
         .selectQueueTab: 55,
         .resumeFromQueueCard: 0,
         .pauseFromQueueCard: 0,

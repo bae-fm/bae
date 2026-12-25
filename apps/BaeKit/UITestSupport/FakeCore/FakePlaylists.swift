@@ -120,6 +120,20 @@
             }
         }
 
+        public override func insertTracksIntoPlaylist(
+            playlist: String,
+            trackIds: [String],
+            place: BridgeInsertPlace
+        ) async throws {
+            let state = held("insertTracksIntoPlaylist")
+            try await line.write(
+                "insertTracksIntoPlaylist",
+                "\(playlist), \(trackIds), \(place)"
+            ) {
+                try state.insert(trackIds, into: playlist, at: place)
+            }
+        }
+
         public override func appendPickedToPlaylist(
             playlist: String,
             list: BridgeTrackList,

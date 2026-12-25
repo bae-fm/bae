@@ -124,6 +124,8 @@ extension WorkBudgets {
         deletePlaylistExceptions,
         removePlaylistEntryExceptions,
         movePlaylistEntryExceptions,
+        dropTracksOnPlaylistExceptions,
+        dropTracksIntoPlaylistExceptions,
         reverseAlbumSortExceptions,
         retryFailedAlbumsExceptions,
         showArtistsExceptions,

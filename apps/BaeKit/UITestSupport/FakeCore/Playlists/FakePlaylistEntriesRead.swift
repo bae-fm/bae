@@ -22,6 +22,9 @@
             ) {
                 BridgePlaylistEntriesSnapshot(id: $0, value: state.entries($0))
             }
+            state.observeEntriesFailures { [feed] id, error in
+                feed.fail(id, with: error)
+            }
             state.observeCurrentTrack { [feed] old, new in
                 feed.changed { id in
                     let ids = state.playlists.first { $0.id == id }?.entries

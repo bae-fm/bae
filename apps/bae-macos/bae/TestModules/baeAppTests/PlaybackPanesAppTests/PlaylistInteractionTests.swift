@@ -28,7 +28,7 @@ struct PlaylistInteractionTests {
     @Test("A click on a playlist opens its page")
     func clickingAPlaylistOpensItsPage() async throws {
         let playlists = FakePlaylistState.household()
-        try await openList(playlists: playlists) { run, line in
+        try await Fixture.openPlaylists(playlists) { run, line in
             let row = try run.playlistRow(Self.name)
             try await run.checkPlaybackInteraction(
                 .openPlaylist,
@@ -62,7 +62,7 @@ struct PlaylistInteractionTests {
 
     @Test("Back to Playlists returns to the list")
     func backReturnsToTheList() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             let back = try run.middle(of: "Back to Playlists")
             try await run.checkPlaybackInteraction(
                 .backToPlaylists,
@@ -78,7 +78,7 @@ struct PlaylistInteractionTests {
 
     @Test("New playlist… opens the sheet for a new one")
     func newPlaylistOpensTheSheet() async throws {
-        try await openList { run, line in
+        try await Fixture.openPlaylists { run, line in
             try await run.withKeyFocus {
                 let new = try run.middle(of: "New playlist…")
                 try await run.checkPlaybackInteraction(
@@ -103,7 +103,7 @@ struct PlaylistInteractionTests {
 
     @Test("Create makes the playlist and opens its page")
     func createOpensTheNewPlaylist() async throws {
-        try await openList { run, line in
+        try await Fixture.openPlaylists { run, line in
             try await run.withKeyFocus {
                 _ = try await Self.nameNewPlaylist("Morning", in: run)
                 let create = try await run.layerControl(
@@ -133,7 +133,7 @@ struct PlaylistInteractionTests {
 
     @Test("Play on a playlist's page plays it from its first entry")
     func playPlaysThePlaylist() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             let play = try run.middle(of: "Play")
             try await run.checkPlaybackInteraction(
                 .playPlaylist,
@@ -147,7 +147,7 @@ struct PlaylistInteractionTests {
 
     @Test("Shuffle in a playlist's options plays it shuffled")
     func shufflePlaysThePlaylistShuffled() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let options = try run.middle(
                     of: "Playlist options",
@@ -175,7 +175,7 @@ struct PlaylistInteractionTests {
 extension PlaylistInteractionTests {
     @Test("Save in Edit playlist renames the playlist on its page")
     func savingRenamesThePlaylist() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let sheet = try await Self.openEditor(in: run)
                 try await run.focusField(of: sheet, named: "Name")
@@ -211,7 +211,7 @@ extension PlaylistInteractionTests {
 
     @Test("Delete playlist… asks, then deletes it and returns to the list")
     func deletingReturnsToTheList() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let options = try run.middle(
                     of: "Playlist options",
@@ -269,7 +269,7 @@ extension PlaylistInteractionTests {
     @Test("A playlist that leaves the library returns the pane to the list")
     func aPlaylistThatLeavesReturnsToTheList() async throws {
         let playlists = FakePlaylistState.household()
-        try await openPage(playlists: playlists) { run, _ in
+        try await Fixture.openPlaylistPage(of: playlists) { run, _ in
             playlists.remove(Self.id)
             try await run.settled("the list to show") {
                 run.target.uiStore.openPlaylistId == nil
@@ -286,7 +286,7 @@ extension PlaylistInteractionTests {
     @Test("A playlist that leaves returns to the list on its entries' answer")
     func aPlaylistThatLeavesReturnsToTheListOnItsEntriesAnswer() async throws {
         let playlists = FakePlaylistState.household()
-        try await openPage(playlists: playlists) { run, _ in
+        try await Fixture.openPlaylistPage(of: playlists) { run, _ in
             playlists.remove(Self.id)
             // The head's answer is still owed.
             try await run.handOn(read: "PlaylistEntriesSubscription")
@@ -299,7 +299,7 @@ extension PlaylistInteractionTests {
 
     @Test("A playlist that leaves the library closes its editor")
     func aPlaylistThatLeavesClosesItsEditor() async throws {
-        try await openPage { run, _ in
+        try await Fixture.openPlaylistPage { run, _ in
             try await run.withKeyFocus {
                 _ = try await Self.openEditor(in: run)
                 try run.window.closeSheet {
@@ -318,7 +318,7 @@ extension PlaylistInteractionTests {
 
     @Test("A playlist that leaves the library closes its Delete question")
     func aPlaylistThatLeavesClosesItsDeleteQuestion() async throws {
-        try await openPage { run, _ in
+        try await Fixture.openPlaylistPage { run, _ in
             try await run.withKeyFocus {
                 try run.click(
                     at: try run.middle(
@@ -350,7 +350,7 @@ extension PlaylistInteractionTests {
             category: .config,
             detail: "Test refusal"
         )
-        try await openPage(playlists: playlists) { run, line in
+        try await Fixture.openPlaylistPage(of: playlists) { run, line in
             // The harness's window takes the app's alert as the main window.
             run.window.identifier = ErrorAlertWindow.main.identifier
             try await run.withKeyFocus {
@@ -374,7 +374,7 @@ extension PlaylistInteractionTests {
 
     @Test("A double-click on an entry plays the playlist from it")
     func doubleClickPlaysFromTheEntry() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let row = try run.textFrame(Self.entries[1])
                 try await run.checkPlaybackInteraction(
@@ -393,7 +393,7 @@ extension PlaylistInteractionTests {
 
     @Test("Dragging the first entry below the last draws the new order once")
     func draggingAnEntryDrawsItsNewPlaceOnce() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let first = try run.textFrame(Self.entries[0])
                 let last = try run.textFrame(Self.entries[2])
@@ -436,7 +436,7 @@ extension PlaylistInteractionTests {
     func droppingAnEntryBesideItsOwnPlaceWritesNothing(rows: CGFloat)
         async throws
     {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let second = try run.textFrame(Self.entries[1]).center
                 let height = try run.textFrame(Self.entries[2]).midY - second.y
@@ -479,7 +479,7 @@ extension PlaylistInteractionTests {
 
     @Test("Remove from playlist takes the entry off the page")
     func removingTakesTheEntryOff() async throws {
-        try await openPage { run, line in
+        try await Fixture.openPlaylistPage { run, line in
             try await run.withKeyFocus {
                 let row = try run.textFrame(Self.entries[1])
                 try await run.checkPlaybackInteraction(
@@ -572,34 +572,6 @@ extension PlaylistInteractionTests {
         )
         try await run.chooseInMenu("Edit playlist…")
         return try await run.openSheet()
-    }
-
-    /// The main window with the side pane on the list of the household's
-    /// playlists.
-    private func openList(
-        playlists: FakePlaylistState = .household(),
-        _ body: (GridWindow, OwedAnswers) async throws -> Void
-    ) async throws {
-        try await Fixture.openWithGrid(
-            pane: .playlists,
-            playlists: playlists
-        ) { run, line in
-            try await body(run, line)
-        }
-    }
-
-    /// The same window with Night Drive's page open.
-    private func openPage(
-        playlists: FakePlaylistState = .household(),
-        _ body: (GridWindow, OwedAnswers) async throws -> Void
-    ) async throws {
-        try await openList(playlists: playlists) { run, line in
-            try await run.openPlaylistPage(Self.name)
-            try await run.settled("the entries of \(Self.name)") {
-                try run.lists(Self.entries[0])
-            }
-            try await body(run, line)
-        }
     }
 }
 
