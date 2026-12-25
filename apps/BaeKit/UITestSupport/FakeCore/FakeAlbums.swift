@@ -29,6 +29,9 @@
             private let releaseMedia = Recorded<ReleaseMedia?>(nil)
             /// What a change of cover fails with, when a test sets it.
             public let changeCoverError = Recorded<BridgeError?>(nil)
+            /// What a read of a release's document fails with, when a test
+            /// sets it.
+            public let readReleaseDocumentError = Recorded<BridgeError?>(nil)
 
             private struct ReleaseMedia: Sendable {
                 let releaseId: String
@@ -261,6 +264,9 @@
                     "readReleaseDocument",
                     "\(releaseId), \(fileId)"
                 ) {
+                    if let error = readReleaseDocumentError.value {
+                        throw error
+                    }
                     guard let media = releaseMedia.value,
                         media.releaseId == releaseId,
                         let document = media.documents[fileId]

@@ -115,6 +115,19 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case leaveReleaseSearch
     /// A pressing in the search's results applies its release to the form.
     case pickReleasePressing
+    /// A document that can't be read leaves the editor as it was, under an
+    /// alert that says why.
+    case refuseEditorDocument
+    /// Core refuses a label's removal; text then typed in another label's row
+    /// goes to that label after the last row leaves the list.
+    case typeInALabelAfterARefusedRemoval
+    /// The accepted save that deletes track data fails, and the editor keeps
+    /// the edited form.
+    case refuseSaveDroppingTrackData
+    /// Search opens on the releases an earlier search found.
+    case openSearchOnEarlierResults
+    /// Find release… closes the cover picker and shows the search.
+    case findReleaseFromCover
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker
@@ -147,6 +160,8 @@ extension WorkBudgets {
         rebindReleaseCueFileTurns,
         ignoreReleaseCueSheetTurns,
         searchCatalogTurns,
+        openSearchOnEarlierResultsTurns,
+        typeInALabelAfterARefusedRemovalTurns,
         identifyReleaseAutomaticallyTurns,
         pickReleasePressingTurns,
         refuseSaveOverRefusedTrackTitleTurns,
@@ -164,6 +179,9 @@ extension WorkBudgets {
         pickReleasesAlbumAgainExceptions,
         addReleaseTrackArtistExceptions,
         searchCatalogExceptions,
+        openSearchOnEarlierResultsExceptions,
+        typeInALabelAfterARefusedRemovalExceptions,
+        refuseSaveDroppingTrackDataExceptions,
         identifyReleaseAutomaticallyExceptions,
         leaveReleaseSearchExceptions,
         pickReleasePressingExceptions,
@@ -367,6 +385,27 @@ extension WorkBudgets {
                 "The summary's fields lay out again as the search leaves, and the fields run for the focus and the returned form.",
                 [
                     "CommittedTextField": [.body: 18]
+                ]
+            )
+        ]
+    )
+
+    static let openSearchOnEarlierResultsTurns = TurnException(
+        interaction: .releaseEditor(.openSearchOnEarlierResults),
+        turns: 4,
+        reason:
+            "The search pane lays out as it opens, and as the earlier search's rows reach it."
+    )
+
+    static let openSearchOnEarlierResultsExceptions = exceptions(
+        of: .releaseEditor(.openSearchOnEarlierResults),
+        [
+            (
+                "The search pane runs as it opens, and again as the earlier search's rows reach it.",
+                [
+                    "CandidateRuntimeReader": [.body: 2],
+                    "MacFindOnline": [.body: 2],
+                    "MacFindOnlineContainer": [.body: 2],
                 ]
             )
         ]

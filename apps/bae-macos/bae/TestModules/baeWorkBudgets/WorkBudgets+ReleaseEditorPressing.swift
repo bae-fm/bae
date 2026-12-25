@@ -221,4 +221,34 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let typeInALabelAfterARefusedRemovalTurns = TurnException(
+        interaction: .releaseEditor(.typeInALabelAfterARefusedRemoval),
+        turns: 8,
+        reason:
+            "The refusal's line, the typed name, the last label's removal and Return each reach the window in turns of their own."
+    )
+
+    static let typeInALabelAfterARefusedRemovalExceptions = exceptions(
+        of: .releaseEditor(.typeInALabelAfterARefusedRemoval),
+        [
+            (
+                "Core refuses the first removal, which shows why under the action row. The typed name and the last label's removal then each change the form, which draws its rows and controls again.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 13],
+                    "IconHoverButtonStyle.Hovering": [.body: 4],
+                    "MacButton": [.body: 23],
+                    "MacIconButton": [.body: 6],
+                    "MacInlineField": [.body: 12],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditControls": [.body: 6],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SaveRowControls": [.body: 6],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            )
+        ]
+    )
 }

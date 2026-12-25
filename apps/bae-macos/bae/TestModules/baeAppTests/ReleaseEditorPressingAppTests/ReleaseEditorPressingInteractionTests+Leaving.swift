@@ -175,7 +175,7 @@ extension ReleaseEditorPressingInteractionTests {
     }
 
     /// The app's alert is over the window and says `words`.
-    private static func expectAlert(
+    static func expectAlert(
         saying words: String,
         in run: HarnessWindow
     ) throws {

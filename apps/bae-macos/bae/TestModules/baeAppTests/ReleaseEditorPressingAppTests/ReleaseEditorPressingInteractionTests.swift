@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import FakeCore
 import Testing
@@ -164,6 +165,148 @@ struct ReleaseEditorPressingInteractionTests {
             hides: "Remove 000000000000",
             fields: ("Barcode", 0)
         )
+    }
+}
+
+extension ReleaseEditorPressingInteractionTests {
+    @Test(
+        "After a refused removal, the text typed in a label's row goes to that label"
+    )
+    func aFailedRemovalKeepsTypedTextWithItsEntry() async throws {
+        let (handle, third) = try Self.refusingTheFirstOfThreeLabelChanges()
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            let removeFirst = try await run.layerElement("Remove Label A")
+            let over = try await run.overBudget(
+                .releaseEditor(.typeInALabelAfterARefusedRemoval),
+                settling: "the typed name to reach the form",
+                until: {
+                    run.calls("releaseEdit.withLabelChanges").count == 3
+                }
+            ) {
+                try run.press(removeFirst)
+                try await run.settled("the removal to be refused") {
+                    run.calls("releaseEdit.withLabelChanges").count == 1
+                }
+                try EditorFixture.type(
+                    "Label X",
+                    into: try run.textField(showing: "Label B", in: sheet),
+                    in: run
+                )
+                // The refusal's notice moved the rows.
+                try run.press(try await run.layerElement("Remove Label C"))
+                try await run.settled("the last label to leave") {
+                    run.calls("releaseEdit.withLabelChanges").count == 2
+                }
+                try HostedInput.keyDown(.return, in: sheet)
+            }
+            let first: [BridgeLabelChange] = [.remove(id: Self.labelA.id)]
+            let last: [BridgeLabelChange] = [.remove(id: third)]
+            let typed: [BridgeLabelChange] = [
+                .name(id: Self.labelB.id, name: "Label X")
+            ]
+            #expect(
+                run.calls("releaseEdit.withLabelChanges")
+                    == ["\(first)", "\(last)", "\(typed)"]
+            )
+            #expect(
+                try run.layerWords(in: sheet).contains("Remove Label A"),
+                "the refused removal dropped its row"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test(
+        "A screen reader reads the pressing's controls as one group, in the board's order"
+    )
+    func theControlsAreOneGroupInTheBoardsOrder() async throws {
+        try await EditorFixture.open(handle: EditorFixture.handle()) { run in
+            try await EditorFixture.openEditor(in: run)
+            let control = try await run.layerElement("Remove CD")
+            // The whole tree: a sheet's part of it keeps the parent indexes
+            // of the whole.
+            let nodes =
+                try AccessibilityTree.read(
+                    of: control.window.sheetRoot,
+                    subject: "the pressing's controls"
+                )
+                .nodes
+            // Each element comes after the one that holds it, so the last
+            // group that holds both ends of the list is the innermost.
+            let group = try #require(
+                nodes.indices.last { index in
+                    let held =
+                        AccessibilityTree.nodes(
+                            under: index,
+                            in: nodes
+                        )
+                        .flatMap(run.names)
+                    return nodes[index].role == kAXGroupRole
+                        && held.contains("Year")
+                        && held.contains("Add detail")
+                },
+                "no group holds the pressing's controls"
+            )
+            let unnamed: Set = [kAXStaticTextRole, kAXGroupRole, kAXImageRole]
+            let named = AccessibilityTree.nodes(under: group, in: nodes)
+                .filter { !unnamed.contains($0.role) }
+                .compactMap { run.names($0).first }
+            #expect(
+                named == [
+                    "Year",
+                    "Number of CD",
+                    "Remove CD",
+                    "Add medium",
+                    "Label",
+                    "Catalog number",
+                    "Remove Label A",
+                    "Label",
+                    "Catalog number",
+                    "Remove Label B",
+                    "Add label",
+                    "Country",
+                    "Barcode",
+                    "Remove 000000000000",
+                    "Add barcode",
+                    "Status",
+                    "Packaging",
+                    "Add detail",
+                ]
+            )
+        }
+    }
+
+    /// An editor over three labels whose first change of them is refused,
+    /// and the id of the third.
+    private static func refusingTheFirstOfThreeLabelChanges() throws -> (
+        handle: FakeAppHandle, third: String
+    ) {
+        var opening = EditorFixture.opening
+        try opening.values.pressing.apply([BridgeLabelChange.add])
+        let third = try #require(opening.values.pressing.labels.last).label.id
+        try opening.values.pressing.apply([
+            BridgeLabelChange.name(id: third, name: "Label C")
+        ])
+        let refused = Recorded(false)
+        let handle = EditorFixture.handle(
+            opening: opening,
+            change: { before, edit in
+                if case .labels = edit, !refused.value {
+                    refused.change { $0 = true }
+                    throw BridgeError.Diagnostic(
+                        category: .databaseBusy,
+                        detail: "The label cannot be removed."
+                    )
+                }
+                return try EditorFixture.change(before, edit)
+            }
+        )
+        return (handle, third)
     }
 }
 

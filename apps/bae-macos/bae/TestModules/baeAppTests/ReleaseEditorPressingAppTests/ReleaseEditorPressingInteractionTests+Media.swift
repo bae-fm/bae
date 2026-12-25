@@ -73,6 +73,27 @@ extension ReleaseEditorPressingInteractionTests {
 
     @Test("Done closes the document and returns to Files")
     func closesReleaseDocument() async throws {
+        try await Self.closesTheDocument { run, viewer in
+            let done = try run.listedControl(named: "Done", in: viewer)
+            return { try run.press(done) }
+        }
+    }
+
+    @Test("Escape closes the open document")
+    func escapeClosesReleaseDocument() async throws {
+        try await Self.closesTheDocument { _, viewer in
+            { try HostedInput.keyDown(.escape, in: viewer) }
+        }
+    }
+
+    /// Opens the release's log in the document viewer over the editor,
+    /// performs what `closing` returns for the viewer's window, and expects
+    /// the editor's Files back.
+    private static func closesTheDocument(
+        closing:
+            @MainActor (HarnessWindow, NSWindow) throws ->
+            @MainActor () throws -> Void
+    ) async throws {
         try await GridWindow.openFake(
             .portrait,
             handle: EditorMedia.handle(withImages: false)
@@ -89,18 +110,88 @@ extension ReleaseEditorPressingInteractionTests {
                     !run.calls("readReleaseDocument").isEmpty
                 }
                 let text = try await run.layerElement(EditorMedia.document)
-                let done = try run.listedControl(named: "Done", in: text.window)
+                let close = try closing(run, text.window)
                 let over = try await run.overBudget(
                     .releaseEditor(.closeEditorDocument)
                 ) {
-                    try run.press(done)
+                    try close()
                 }
                 #expect(!text.window.isVisible)
+                #expect(run.target.uiStore.document == nil)
                 #expect(run.window.attachedSheet === log.window)
                 #expect(try run.layerWords(in: log.window).contains("Files"))
                 #expect(run.calls("readReleaseDocument").count == 1)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+
+    @Test("A document that cannot be read says why")
+    func aFailedDocumentReadSaysWhy() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "busy"
+        )
+        let handle = try EditorMedia.handle(withImages: false)
+        try #require(handle.albumArea).readReleaseDocumentError
+            .change { $0 = refusal }
+        try await GridWindow.openFake(.portrait, handle: handle) { run in
+            try await EditorFixture.withEditorOnPage(in: run) {
+                let log = try await run.layerControl(
+                    named: "rip.log",
+                    "the release log in Files"
+                )
+                let over = try await run.overBudget(
+                    .releaseEditor(.refuseEditorDocument),
+                    settling: "the failed read to show",
+                    until: { log.window.attachedSheet != nil }
+                ) {
+                    try run.press(log)
+                }
+                let alert = try #require(log.window.attachedSheet)
+                let line = try #require(DisplayError(refusal)).line
+                let words = try run.alertWords(in: alert)
+                #expect(
+                    words.contains {
+                        $0.contains("Could not read rip.log: \(line)")
+                    },
+                    "the alert says \(words)"
+                )
+                #expect(run.target.uiStore.document == nil)
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    log.window.attachedSheet == nil
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Find release in Change cover keeps the search that is open")
+    func findingAReleaseFromTheCoverKeepsAnOpenSearch() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.searchingHandle()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let editor = try await Self.searchedPressing(in: run).window
+            let picker = try await EditorMedia.pickerFromImage(in: run)
+            let find = try run.listedControl(
+                named: "Find release…",
+                in: picker
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.findReleaseFromCover),
+                settling: "the cover picker to close",
+                until: { editor.attachedSheet == nil }
+            ) {
+                try run.press(find)
+            }
+            let words = try run.layerWords(in: editor)
+            #expect(words.contains("Back"))
+            #expect(words.contains { $0.contains("6006-2") })
+            #expect(run.calls("import.startCandidateSearch").count == 1)
+            #expect(run.calls("import.endReleaseIdentification").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

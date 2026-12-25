@@ -199,6 +199,23 @@ extension WorkBudgets {
         ]
     )
 
+    static let refuseSaveDroppingTrackDataExceptions = exceptions(
+        of: .releaseEditor(.refuseSaveDroppingTrackData),
+        [
+            (
+                "The editor turns its controls off as the accepted save starts, and on again as core refuses it and the failure's line shows.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 10],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 5],
+                    "SaveRowControls": [.body: 5],
+                    "SaveRowNotices": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let closeReleaseEditorWhileSavingExceptions = exceptions(
         of: .releaseEditor(.closeReleaseEditorWhileSaving),
         [

@@ -96,6 +96,14 @@ extension WorkBudgets {
         // The Details button's error box answers as it opens the alert.
         .releaseEditor(.openArtistCatalogsFailureDetails): 8,
         .releaseEditor(.openAlbumSearchFailureDetails): 8,
+        .releaseEditor(.refuseEditorDocument): 0,
+        // Each change of the form lays out the label rows and the buttons.
+        .releaseEditor(.typeInALabelAfterARefusedRemoval): 775,
+        // The buttons turn off and on again, and the failure's line shows.
+        .releaseEditor(.refuseSaveDroppingTrackData): 258,
+        // The search pane lays out its groups and pressing rows.
+        .releaseEditor(.openSearchOnEarlierResults): 1384,
+        .releaseEditor(.findReleaseFromCover): 0,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,

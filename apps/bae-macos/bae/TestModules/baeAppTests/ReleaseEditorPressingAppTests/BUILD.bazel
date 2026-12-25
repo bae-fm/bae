@@ -9,6 +9,7 @@ bae_swift_test_library(
         "ReleaseEditorPressingInteractionTests+ListSaves.swift",
         "ReleaseEditorPressingInteractionTests+Media.swift",
         "ReleaseEditorPressingInteractionTests+Search.swift",
+        "ReleaseEditorPressingInteractionTests+Sheet.swift",
     ],
     module_name = "ReleaseEditorPressingAppTests",
     deps = [

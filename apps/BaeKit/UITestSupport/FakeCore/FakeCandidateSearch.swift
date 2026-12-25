@@ -31,6 +31,10 @@
             (@Sendable (BridgeSearchQuery) -> Answer)?
         >(nil)
 
+        /// What an earlier search found, which each read of a search owes as
+        /// it opens, as core keeps a release's search.
+        public let earlier = Recorded<Answer?>(nil)
+
         private let line: OwedAnswers
         private let runtimes = CallLog<(Data, FakeCandidateRuntimeRead)>()
         private let matches = CallLog<(Data, FakeCandidateCardsRead)>()
@@ -69,7 +73,9 @@
             line.record("import.subscribeCandidateSearchHead")
             let read = FakeCandidateSearchHeadRead(line: line, key: key)
             heads.record((key, read))
-            read.values.owe(BridgeSearchHead(typed: nil, signals: nil))
+            read.values.owe(
+                BridgeSearchHead(typed: earlier.value?.head, signals: nil)
+            )
             return read
         }
 
@@ -77,7 +83,9 @@
             line.record("import.subscribeCandidateSearchSources")
             let read = FakeCandidateSearchSourcesRead(line: line, key: key)
             sources.record((key, read))
-            read.values.owe(BridgeSearchSources(sources: []))
+            read.values.owe(
+                BridgeSearchSources(sources: earlier.value?.sources ?? [])
+            )
             return read
         }
 
@@ -85,7 +93,9 @@
             line.record("import.subscribeCandidateSearchCards")
             let read = FakeCandidateSearchCardsRead(line: line, key: key)
             cards.record((key, read))
-            read.values.owe(BridgeSearchCards(groups: []))
+            read.values.owe(
+                BridgeSearchCards(groups: earlier.value?.groups ?? [])
+            )
             return read
         }
 

@@ -133,7 +133,8 @@
             guard let form = form as? FakeReleaseEditForm else {
                 throw line.fail("The test gave no fake form for \(name).")
             }
-            return try await line.call(
+            // The app cancels these calls when the editor closes.
+            return try await line.cancellableCall(
                 name,
                 "\(form.releaseId()), \(form.edit())"
             ) {

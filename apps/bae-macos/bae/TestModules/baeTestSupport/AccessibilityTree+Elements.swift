@@ -60,11 +60,14 @@ extension AccessibilityTree {
         saying words: String,
         subject: String
     ) throws -> AXUIElement {
-        let found = try elements(of: window, roles: [role], subject: subject)
-            .first { element in
-                try [kAXDescriptionAttribute, kAXValueAttribute]
-                    .contains { try Reader.string(element, $0) == words }
-            }
+        let found = try elements(
+            of: window,
+            roles: [role],
+            saying: words,
+            in: [kAXDescriptionAttribute, kAXValueAttribute],
+            subject: subject
+        )
+        .first
         return try #require(found, "\(subject) has no \(role) \(words)")
     }
 
@@ -80,6 +83,42 @@ extension AccessibilityTree {
             element(of: window, role: role, saying: words, subject: subject),
             kAXHelpAttribute
         )
+    }
+
+    /// The help of each element of `window`'s tree whose role is one of
+    /// `roles` and whose title or description is `name`, in the tree's order:
+    /// what VoiceOver reads after the element's name and value.
+    @MainActor
+    static func help(
+        of window: NSWindow,
+        roles: Set<String>,
+        named name: String
+    ) throws -> [String?] {
+        try elements(
+            of: window,
+            roles: roles,
+            saying: name,
+            in: [kAXTitleAttribute, kAXDescriptionAttribute],
+            subject: name
+        )
+        .map { try Reader.string($0, kAXHelpAttribute) }
+    }
+
+    /// The elements of `window`'s tree whose role is one of `roles` and that
+    /// have `words` in one of `attributes`, in the tree's order.
+    @MainActor
+    private static func elements(
+        of window: NSWindow,
+        roles: Set<String>,
+        saying words: String,
+        in attributes: [String],
+        subject: String
+    ) throws -> [AXUIElement] {
+        try elements(of: window, roles: roles, subject: subject)
+            .filter { element in
+                try attributes
+                    .contains { try Reader.string(element, $0) == words }
+            }
     }
 
     /// The elements of a tree's `nodes` that the one at `index` holds at any

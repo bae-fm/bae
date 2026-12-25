@@ -204,6 +204,31 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
+    @Test("A sheet's menus describe what their values leave out")
+    func aSheetsMenusDescribeWhatTheirValuesLeaveOut() async throws {
+        try await EditorFixture.open(handle: EditorCue.handle()) { run in
+            try await EditorFixture.openEditor(in: run)
+            let side = try await run.layerElement("Side or disc")
+            let window = side.window.sheetRoot
+            #expect(
+                try AccessibilityTree.help(
+                    of: window,
+                    roles: HostedMenus.roles,
+                    named: "Side or disc"
+                ) == [localizedCoreString("ui.import.sheet.place_help")]
+            )
+            // The file menu's value names the file, so it has no help to read
+            // the name again.
+            #expect(
+                try AccessibilityTree.help(
+                    of: window,
+                    roles: HostedMenus.roles,
+                    named: "Audio file"
+                ) == [nil]
+            )
+        }
+    }
+
     func openWithIgnoredCue(in run: HarnessWindow) async throws -> NSWindow {
         try await EditorFixture.openEditor(in: run)
         let (sheet, option) = try await cueIgnoreOption(in: run)
