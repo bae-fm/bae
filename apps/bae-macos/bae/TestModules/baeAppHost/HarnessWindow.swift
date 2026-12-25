@@ -216,14 +216,20 @@ class HarnessWindow {
     func close() async {
         await closeSheetsAndViewer()
         let editors = textFieldEditors()
-        window.close()
-        // The views leave with the content, so that no view of a closed
-        // window lays out or reports again.
-        window.contentViewController = nil
+        closeAsTheApp()
         Self.empty(editors)
         for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
+    }
+
+    /// Closes the window and lets its views go, as the app does, which lets a
+    /// closed window's controller go (`HostingWindowController`).
+    func closeAsTheApp() {
+        window.close()
+        // The views leave with the content, so that no view of a closed
+        // window lays out or reports again.
+        window.contentViewController = nil
     }
 
     /// Runs `restore` once the window has closed, to put back what the test

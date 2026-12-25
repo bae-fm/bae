@@ -6810,8 +6810,10 @@ this device connects with, and the form says that to remove him later Ana makes 
 key for herself and enters it on each of her devices; **Use their own key
 instead** goes back. A library on iCloud or OneDrive asks for his Apple Account
 or Microsoft account email in the same way. On the Mac, Windows, Linux and iOS,
-Cancel is off while the invite is created. Closing the sheet another way leaves
-the creation running: the invite then waits in People with no sheet opened for it, and a
+Cancel is off while the invite is created. On a Mac, Windows and Linux, Return
+in the email field makes the invite, and a creation that fails while the sheet
+is open says why in the form, which keeps what Ana typed. Closing the sheet
+another way leaves the creation running: the invite then waits in People with no sheet opened for it, and a
 creation that fails shows why in an alert. When sync can't share it, or
 the library refuses the invite (Ana is no longer an admin, say), the invite
 says why in its row and where its code would be, and **Cancel invite** ends
@@ -6898,7 +6900,8 @@ The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
 invite** comes under the code). On a Mac, Windows and Linux, when bae can't
 read the invite, the sheet says why in place of the code, with **Done** and no
-**Cancel invite**, and also says why a cancel failed.
+**Cancel invite**, and also says why a cancel failed. On a Mac, Windows and
+Linux, the sheet closes when its invite ends, an expired one included.
 On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed
 shows why in an alert. On a Mac, Escape closes the sheet as **Done** does, and

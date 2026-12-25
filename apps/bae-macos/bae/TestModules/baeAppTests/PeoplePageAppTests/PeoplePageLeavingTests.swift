@@ -106,7 +106,12 @@ struct PeoplePageLeavingTests {
                 settings.app.line.hold(call: "inviteMember")
                 try await settings.interact(
                     .leaving(.leavePeoplePaneWhileInviting),
-                    calls: [RecordedCall("inviteMember", "member, sevenDays")]
+                    calls: [
+                        RecordedCall(
+                            "inviteMember",
+                            "member, held key, sevenDays"
+                        )
+                    ]
                         + Self.libraryReadEnds
                 ) {
                     try settings.click(create, in: sheet)

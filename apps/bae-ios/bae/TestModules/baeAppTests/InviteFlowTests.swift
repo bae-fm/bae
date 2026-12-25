@@ -30,7 +30,7 @@ final class InviteFlowTests: PeopleScreenTestCase {
         try await screen.checkWork(.people(.createInvite), activating: .button("Create invite"))
         _ = try await screen.element(.button("Cancel invite"))
         XCTAssertTrue(
-            people.calls.contains(RecordedCall("inviteMember", "member, sevenDays"))
+            people.calls.contains(RecordedCall("inviteMember", "member, held key, sevenDays"))
         )
     }
 

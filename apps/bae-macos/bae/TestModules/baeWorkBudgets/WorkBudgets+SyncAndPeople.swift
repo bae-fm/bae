@@ -107,6 +107,29 @@ enum PeoplePageInteraction: Hashable, Sendable {
     /// Cancel invite on the question, then the invite's read and the cancel
     /// both fail.
     case failCancelAndReadOfInvite
+    /// Close on a join request leaves it out of the read of the waiting
+    /// request.
+    case closeJoinRequest
+    /// Decline on a join request declines it.
+    case declineJoinRequest
+    /// Approve on a join request approves it.
+    case approveJoinRequest
+    /// Return in the invite form's email field makes the invite.
+    case createInviteWithReturn
+    /// Create invite, which core refuses.
+    case refuseInvite
+    /// Create invite makes the invite and opens its code.
+    case createInvite
+    /// Use my key instead hides the key fields.
+    case useMyKey
+    /// Copy code copies the invite's code.
+    case copyInviteCode
+    /// Cancel invite asks before it cancels.
+    case askToCancelInvite
+    /// Keep on the question keeps the invite.
+    case keepInvite
+    /// Cancel invite on the question cancels the invite.
+    case cancelInvite
 }
 
 extension WorkBudgets {
@@ -144,7 +167,57 @@ extension WorkBudgets {
             reason:
                 "the question closes as the cancel starts, the read's failure takes the code's place, and the cancel's failure joins it, each answer in its own turn"
         ),
+        TurnException(
+            interaction: .peoplePage(.createInviteWithReturn),
+            turns: 3,
+            reason: createInviteTurns
+        ),
+        TurnException(
+            interaction: .peoplePage(.createInvite),
+            turns: 3,
+            reason: createInviteTurns
+        ),
     ]
+
+    private static let createInviteTurns =
+        "the form turns its controls off as the creation starts, the code's sheet takes its place as the invite is made, and draws the invite as its read answers"
+
+    /// Why the form and the code's sheet run their body again as Create
+    /// invite makes an invite.
+    private static let createInviteReruns:
+        [(reason: String, views: [String: [ViewWork: Int]])] = [
+            (
+                createInviteTurns,
+                [
+                    "MacButton": [.body: 4],
+                    "MacSettingsInvite": [.body: 2],
+                    "MacSettingsInviteCode": [.body: 2],
+                    "MacSettingsInviteContent": [.body: 2],
+                    "MacSheet": [.body: 3],
+                    "MacSheetFooter": [.body: 3],
+                ]
+            )
+        ]
+
+    /// Why the page runs again as Approve or Decline answers a join request.
+    private static let answerRequestReruns:
+        [(reason: String, views: [String: [ViewWork: Int]])] = [
+            (
+                "\(pageReruns); the request's sheet turns its controls off until the answer comes, and the page draws again as the waiting request leaves its read",
+                [
+                    "MacBoxRows": [.body: 6],
+                    "MacButton": [.body: 12],
+                    "MacPopUpButton": [.body: 3],
+                    "MacRow": [.body: 15],
+                    "MacSection": [.body: 6],
+                    "MacSettingsPeople": [.body: 3],
+                    "MacSheetFooter": [.body: 4],
+                    "PageLinkRow": [.body: 6],
+                    "PictureRow": [.body: 3],
+                    "SettingsFormSection": [.body: 6],
+                ]
+            )
+        ]
 
     /// Why the People page's sections, rows and buttons run their body again
     /// in the page's changes.
@@ -173,6 +246,83 @@ extension WorkBudgets {
     static let peoplePageExceptions: [[Exception]] = [
         exceptions(of: .peoplePage(.openInviteSheet), inviteSheetReruns),
         exceptions(of: .openInviteFromPersonMenu, inviteSheetReruns),
+        exceptions(
+            of: .peoplePage(.createInviteWithReturn),
+            createInviteReruns
+        ),
+        exceptions(of: .peoplePage(.createInvite), createInviteReruns),
+        exceptions(
+            of: .peoplePage(.refuseInvite),
+            [
+                (
+                    "the form turns Cancel and Create invite off as the creation starts, and turns them on again as the refusal arrives and shows why",
+                    [
+                        "MacButton": [.body: 3],
+                        "MacSettingsInvite": [.body: 2],
+                        "MacSettingsInviteContent": [.body: 2],
+                        "MacSheet": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.useMyKey),
+            [
+                (
+                    "the note takes the key fields' place, and the sheet's rows draw again as the keyboard focus leaves with the removed access key ID field",
+                    [
+                        "FieldBox": [.body: 2],
+                        "FieldBoxRow": [.body: 4],
+                        "MacInviteFields": [.body: 2],
+                        "MacSegmentedControl": [.body: 4],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.cancelInvite),
+            [
+                (
+                    "the question closes, the sheet turns Cancel invite off as the cancel starts, and draws again as the invite's read answers none and the cancel returns, before the sheet closes",
+                    [
+                        "MacButton": [.body: 6],
+                        "MacInvite": [.body: 2],
+                        "MacSettingsInviteCode": [.body: 4],
+                        "MacSheet": [.body: 2],
+                        "MacSheetFooter": [.body: 3],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.closeJoinRequest),
+            [
+                (
+                    "\(pageReruns); the page notes the closed request, and draws again as the read of the waiting request answers without it",
+                    [
+                        "MacBoxRows": [.body: 4],
+                        "MacButton": [.body: 9],
+                        "MacPopUpButton": [.body: 2],
+                        "MacRow": [.body: 10],
+                        "MacSection": [.body: 4],
+                        "MacSettingsPeople": [.body: 2],
+                        "MacSheetFooter": [.body: 3],
+                        "PageLinkRow": [.body: 4],
+                        "PictureRow": [.body: 2],
+                        "SettingsFormSection": [.body: 4],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.declineJoinRequest),
+            answerRequestReruns
+        ),
+        exceptions(
+            of: .peoplePage(.approveJoinRequest),
+            answerRequestReruns
+        ),
         exceptions(
             of: .peoplePage(.openPerson),
             [

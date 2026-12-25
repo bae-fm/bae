@@ -113,4 +113,163 @@ extension PeoplePageInteractionTests {
             }
         }
     }
+
+    @Test("Copy code copies the invite's code")
+    func copyCodeCopiesTheInvitationsCode() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await PeoplePageWindow.openInviteCode(settings)
+                let copy = try settings.control(
+                    "Copy code",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                NSPasteboard.general.clearContents()
+                try await settings.interact(.peoplePage(.copyInviteCode)) {
+                    try settings.click(copy, in: sheet)
+                } check: {
+                    #expect(
+                        NSPasteboard.general.string(forType: .string)
+                            == "INVI-TE0001"
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("Keep on the question closes it and cancels nothing")
+    func keepingAnInvitationCancelsNothing() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await PeoplePageWindow.openInviteCode(settings)
+                _ = try await PeoplePageWindow.askToCancel(settings, on: sheet)
+                let keep = try settings.screen.button(
+                    "Keep",
+                    of: #require(sheet.attachedSheet)
+                )
+                try await settings.interact(.peoplePage(.keepInvite)) {
+                    HostedInput.press(keep)
+                    try await settings.settled("the question to close") {
+                        sheet.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet === sheet)
+                }
+            }
+        }
+    }
+
+    @Test("Cancel invite asks first, then cancels once and closes the sheet")
+    func aCancelledInvitationCloses() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await PeoplePageWindow.openInviteCode(settings)
+                let cancel = try settings.control(
+                    "Cancel invite",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(.peoplePage(.askToCancelInvite)) {
+                    try settings.click(cancel, in: sheet)
+                    try await settings.settled("the question to show") {
+                        sheet.attachedSheet != nil
+                    }
+                } check: {
+                    let question = try #require(sheet.attachedSheet)
+                    try settings.expectLabel(
+                        containing: "Cancel this invite?",
+                        in: question
+                    )
+                    try settings.expectLabel(
+                        containing: "sam@example.com will not be able to use "
+                            + "this invite.",
+                        in: question
+                    )
+                }
+                let confirm = try settings.screen.button(
+                    "Cancel invite",
+                    of: #require(sheet.attachedSheet)
+                )
+                try await settings.interact(
+                    .peoplePage(.cancelInvite),
+                    calls: [
+                        RecordedCall("cancelInvite", "invite-1"),
+                        Self.inviteSyncEnd,
+                    ]
+                ) {
+                    HostedInput.press(confirm)
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    #expect(!Self.readsTheInvite(settings))
+                }
+            }
+        }
+    }
+
+    @Test("The sheet closes when its invite expires")
+    func anExpiredInvitationCloses() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                _ = try await PeoplePageWindow.openInviteCode(settings)
+                let members = settings.app.handle.fakeSettings
+                try #require(members.inviteReads.last).read.values.deliver(nil)
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(!Self.readsTheInvite(settings))
+                #expect(
+                    settings.screen.calls(Self.inviteSyncEnd.name).count == 1
+                )
+            }
+        }
+    }
+
+    @Test("The sheet says the code waits for storage once the Mac is offline")
+    func anOfflineComputerSaysTheCodeWaits() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                try await PeoplePageWindow.storeOnDropbox(settings)
+                var invite = PeoplePageWindow.invite
+                invite.shown = .granting
+                let sheet = try await PeoplePageWindow.openInviteCode(
+                    settings,
+                    of: invite
+                )
+                let sharing = "Sharing the library with sam@example.com…"
+                try settings.expectText(sharing, in: sheet)
+                invite.shown = .waitingForStorage
+                let members = settings.app.handle.fakeSettings
+                try #require(members.inviteReads.last).read.values
+                    .deliver(invite)
+                let waits =
+                    "The code shows here once this Mac is online and Dropbox "
+                    + "has shared the library with sam@example.com."
+                try await settings.settled("the sheet to say it waits") {
+                    try settings.nodes(in: sheet)
+                        .contains { $0.textWords == waits }
+                }
+                #expect(
+                    try !settings.nodes(in: sheet)
+                        .contains { $0.textWords == sharing }
+                )
+            }
+        }
+    }
+
+    @Test("Closing the window with an invite's sheet open ends its reads")
+    func aClosedWindowReleasesTheHold() async throws {
+        try await PeoplePageWindow.open { settings in
+            try await settings.withKeyFocus {
+                _ = try await PeoplePageWindow.openInviteCode(settings)
+            }
+            settings.screen.closeAsTheApp()
+            try await Wait.until {
+                settings.screen.calls(Self.inviteSyncEnd.name).count == 1
+                    && !Self.readsTheInvite(settings)
+            }
+        }
+    }
 }

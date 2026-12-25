@@ -274,6 +274,23 @@ extension WorkBudgets {
         .peoplePage(.showHeldInviteDetails): 8,
         .peoplePage(.openUnreadableInvite): 330,
         .peoplePage(.failCancelAndReadOfInvite): 436,
+        .peoplePage(.closeJoinRequest): 0,
+        .peoplePage(.declineJoinRequest): 0,
+        .peoplePage(.approveJoinRequest): 0,
+        // The code's sheet takes the form's place and is measured, and again
+        // as its read answers with the invite.
+        .peoplePage(.createInviteWithReturn): 128,
+        // The refusal's notice grows the sheet, whose fields answer again.
+        .peoplePage(.refuseInvite): 177,
+        .peoplePage(.createInvite): 128,
+        // The note takes the key fields' place, and the sheet is measured
+        // again.
+        .peoplePage(.useMyKey): 155,
+        .peoplePage(.copyInviteCode): 0,
+        .peoplePage(.askToCancelInvite): 0,
+        .peoplePage(.keepInvite): 0,
+        // The code's sheet answers once more as it closes.
+        .peoplePage(.cancelInvite): 3,
         .storageAction(.pinRelease): 371,
         .storageAction(.cancelPinning): 147,
         .storageAction(.askToUnpinRelease): 32,

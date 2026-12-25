@@ -664,13 +664,13 @@ extension PeoplePageInteractionTests {
         }
     }
 
-    private static let inviteSyncEnd = RecordedCall(
+    static let inviteSyncEnd = RecordedCall(
         "BridgeInviteScreenHold.release"
     )
 
     /// Whether the fake's read of the open invite's code is open. The read
     /// of the request that waits for a decision has the same name.
-    private static func readsTheInvite(
+    static func readsTheInvite(
         _ settings: SettingsInteractionWindow
     ) -> Bool {
         let read = RecordedCall(

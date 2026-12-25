@@ -509,6 +509,15 @@ extension InvitesSubscriptionTests {
         #expect(syncEnds == 2)
     }
 
+    /// Whether the fake's read `read` is open. Reading the line's counts has
+    /// a wait check again as a read opens or ends.
+    private func reads(_ read: RecordedCall, of handle: FakeAppHandle)
+        -> Bool
+    {
+        _ = handle.line.isSettled
+        return handle.line.openReads.contains { $0.subscription == read }
+    }
+
     private func invite(id: String) -> BridgeInvite {
         BridgeInvite(
             id: id,
@@ -519,6 +528,105 @@ extension InvitesSubscriptionTests {
             shown: .code(code: "invite-code", progress: .waiting),
             held: nil
         )
+    }
+}
+
+extension InvitesSubscriptionTests {
+    @Test(
+        "a covered page stops its reads of invites and admin changes, and keeps what they read"
+    )
+    func aCoveredPageStopsItsReadsAndKeepsWhatTheyRead() async throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        let adminChanges = RecordedCall("AdminChangesSubscription", "members")
+        store.show()
+        store.showAdminChanges(at: .members)
+        handle.fakeSettings.deliverInvites([invite(id: "11")])
+        handle.fakeSettings.deliverAdminChanges(
+            BridgeAdminChanges(changes: [], any: false)
+        )
+        try await Wait.until {
+            store.inviteEntries.map(\.rowId) == ["11"]
+                && store.adminChanges(at: .members) != nil
+        }
+        #expect(reads(adminChanges, of: handle))
+
+        store.cover()
+
+        try await Wait.until {
+            handle.fakeSettings.invitesCancels == 1
+                && !reads(adminChanges, of: handle)
+        }
+        #expect(store.inviteEntries.map(\.rowId) == ["11"])
+        #expect(store.adminChanges(at: .members) != nil)
+    }
+
+    @Test("a pairing that cannot be ended is reported as a bug")
+    func aPairingThatCannotBeEndedIsReported() async throws {
+        let handle = FakeAppHandle()
+        let reporter = RecordingBugReporter()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: reporter
+        )
+        let read = RecordedCall("AddDeviceStatusSubscription", "1")
+        let following = Task {
+            await store.followAddDevice(
+                "1",
+                endingWith: { _ in
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail: "The pairing stays"
+                    )
+                },
+                counting: nil,
+                onStatus: { _ in },
+                onReadFailure: { _ in }
+            )
+        }
+        try await Wait.until { reads(read, of: handle) }
+
+        following.cancel()
+
+        try await Wait.until {
+            reporter.operations == ["MembershipStore.endAddDevice"]
+        }
+        await following.value
+        try await Wait.until { !reads(read, of: handle) }
+    }
+
+    @Test("a person's page reads its person, and drops the value as it closes")
+    func aPersonPageReadsItsPerson() async throws {
+        let handle = FakeAppHandle()
+        let store = MembershipStore(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        handle.fakeSettings.owePeople(
+            .fakeAlone(
+                BridgeMemberRef(
+                    member: "member-1",
+                    name: "Dan",
+                    initials: "D",
+                    avatarVersion: nil
+                )
+            )
+        )
+
+        store.showPerson("member-1")
+        try await Wait.until {
+            handOnAnswers(of: handle)
+            return store.person.shown?.value?.membership.id == "member-1"
+        }
+
+        store.hidePerson()
+        #expect(store.person.shown == nil)
     }
 }
 
@@ -836,6 +944,8 @@ func playbackValues(
 @MainActor
 func handOnAnswers(of handle: FakeAppHandle) {
     _ = handle.line.calls.all
+    // The counts change as a reader comes to wait for an answer.
+    _ = handle.line.owed
     handle.line.handOnEverythingOwed()
 }
 

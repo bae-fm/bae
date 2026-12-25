@@ -62,7 +62,7 @@ final class PeopleLeavingTests: PeopleScreenTestCase {
         ) {
             try await screen.activate(create)
             try await screen.untilSettled("the invite to be asked for") {
-                people.calls.contains(RecordedCall("inviteMember", "member, sevenDays"))
+                people.calls.contains(RecordedCall("inviteMember", "member, held key, sevenDays"))
             }
             let cancel = try await screen.element(.button("Cancel"))
             XCTAssertFalse(cancel.isEnabled)

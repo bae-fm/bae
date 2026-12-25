@@ -189,6 +189,34 @@ enum PeoplePageWindow {
         return try settings.screen.button("Cancel invite", of: question)
     }
 
+    /// Gives the open page a library that a Dropbox folder stores, whose
+    /// invites are for an account's email.
+    static func storeOnDropbox(
+        _ settings: SettingsInteractionWindow
+    ) async throws {
+        settings.app.handle.fakeSettings.deliverRecordedStorage(
+            BridgeRecordedStorage(
+                location: PreviewData.previewDropboxStorage,
+                access: nil
+            )
+        )
+        try await settings.settled()
+    }
+
+    /// Opens the form of a new invite and returns its sheet.
+    static func openInviteForm(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSWindow {
+        try await settings.reveal("Invite…", role: kAXButtonRole)
+        try settings.click(
+            settings.control("Invite…", role: kAXButtonRole)
+        )
+        try await settings.settled("the form to open") {
+            settings.window.attachedSheet != nil
+        }
+        return try #require(settings.window.attachedSheet)
+    }
+
     /// Ben's page, which an admin opens from the people.
     static func openBen(
         withMainWindow: Bool = false,

@@ -198,7 +198,7 @@
             access: BridgeInviteAccess,
             lifetime: BridgeInviteLifetime
         ) async throws -> String {
-            let asked = "\(role), \(lifetime)"
+            let asked = "\(role), \(named(access)), \(lifetime)"
             try await write("inviteMember", asked, failing: inviteError) {}
             return "invite-1"
         }
@@ -207,6 +207,7 @@
             try await write("cancelInvite", invite, failing: cancelInviteError)
             {
                 invites.removeOpen(invite)
+                endInvite(invite)
             }
         }
 
@@ -396,6 +397,24 @@
         ) {
             if let invite = waitingInvite.value {
                 read.values.owe(closed.contains(invite.id) ? nil : invite)
+            }
+        }
+
+        /// Who an invite is for, as its recorded creation names them. A key's
+        /// secret stays out of the record.
+        private func named(_ access: BridgeInviteAccess) -> String {
+            switch access {
+            case .providerAccount(let email): "account \(email)"
+            case .s3AccessKey(let accessKeyId, _): "new key \(accessKeyId)"
+            case .heldS3AccessKey: "held key"
+            }
+        }
+
+        /// The invite `invite` ended, which each read of it answers with none.
+        private func endInvite(_ invite: String) {
+            for (inviteId, read) in inviteReadList.all where inviteId == invite
+            {
+                read.values.owe(nil)
             }
         }
 
