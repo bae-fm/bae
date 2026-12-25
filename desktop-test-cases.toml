@@ -675,6 +675,12 @@ reason = "GPUI keeps the pictures it paints in a texture atlas of its own, and A
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::closing_the_window_stops_the_camera",
+]
+reason = "The Mac's scanner is a sheet, and AppKit turns off a window's close button and ignores its Close command while the window shows a sheet, so the person cannot close the window while the camera runs."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_a_heading_moves_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_an_edge_resizes_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_table_names_its_headings_and_selected_row",
@@ -4200,13 +4206,8 @@ tests = [
     "a_burst_of_pictures_draws_the_newest_once",
     "a_cancelled_scan_ignores_its_camera",
     "a_refused_code_says_why_and_the_camera_reads_on",
-    "a_turned_code_reads",
-    "access_off_offers_the_code_field",
     "camera_stops_after_accepted_code",
-    "closing_the_window_stops_the_camera",
-    "no_camera_offers_the_code_field",
     "no_media_foundation_names_the_pack_to_add",
-    "the_sheet_names_its_parts_and_keeps_the_keys",
 ]
 
 [[uncompared]]

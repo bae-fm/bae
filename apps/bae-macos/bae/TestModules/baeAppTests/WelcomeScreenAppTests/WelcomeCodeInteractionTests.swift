@@ -1,11 +1,12 @@
+import AVFoundation
 import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
-import SettingsWindow
 import Testing
 
+@testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -403,6 +404,51 @@ extension WelcomeCodeInteractionTests {
         }
     }
 
+    @Test("With camera access off, the scanner says so and offers the code")
+    func accessOffOffersTheCodeField() async throws {
+        try await Self.offersTheCodeField(
+            showing: .denied,
+            saying:
+                "Camera access is off. Enable it in System Settings, or paste the code below."
+        )
+    }
+
+    @Test("With no camera, the scanner says so and offers the code")
+    func noCameraOffersTheCodeField() async throws {
+        try await Self.offersTheCodeField(
+            showing: .unavailable,
+            saying: "No camera available. Paste the code below instead."
+        )
+    }
+
+    @Test("The scanner names its parts and keeps the keys")
+    func theSheetNamesItsPartsAndKeepsTheKeys() async throws {
+        // With no code callback the preview starts no session, so the test
+        // uses no camera.
+        let capture = CameraCapture(
+            session: AVCaptureSession(),
+            output: AVCaptureVideoDataOutput()
+        )
+        let camera = FakeScannerCamera(showing: .ready(capture))
+        try await Self.open(scannerCamera: camera.source) { welcome in
+            try await welcome.withKeyFocus {
+                _ = try await Self.openScanner(camera, in: welcome)
+                try await welcome.settle {
+                    try welcome.control("Camera", role: "AXImage") != nil
+                }
+                #expect(try welcome.shows("Scan a code"))
+                #expect(try welcome.control("Cancel")?.enabled == true)
+                let sheet = try #require(welcome.window.attachedSheet)
+                try HostedInput.dispatch(.tab, in: sheet)
+                try await welcome.settle()
+                #expect(sheet.isKeyWindow)
+                try HostedInput.dispatch(.escape, in: sheet)
+                try await welcome.settle { welcome.window.attachedSheet == nil }
+                Self.expectNoCodeAction(welcome)
+            }
+        }
+    }
+
     @Test("A scanned code restores the library without Continue")
     func scannedCodeStartsRestore() async throws {
         let camera = FakeScannerCamera(showing: .requesting)
@@ -434,6 +480,32 @@ extension WelcomeCodeInteractionTests {
             #expect(!welcome.app.libraryIsOpen)
             #expect(welcome.host.line.handOnHeld(call: "restoreFromCode"))
             try await welcome.settle { welcome.app.libraryIsOpen }
+        }
+    }
+
+    /// Opens the scanner over a camera that shows `state`, reads `message`
+    /// on it, and reaches the code field from the first screen.
+    private static func offersTheCodeField(
+        showing state: MacQRScanner.CameraState,
+        saying message: String
+    ) async throws {
+        let camera = FakeScannerCamera(showing: state)
+        try await Self.open(scannerCamera: camera.source) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.countPress(
+                    .welcomeCode(.openScanner),
+                    "Scan code"
+                ) {
+                    try welcome.window.attachedSheet?.isKeyWindow == true
+                        && welcome.words().contains(message)
+                }
+                try welcome.press("Cancel")
+                try await welcome.settle { welcome.window.attachedSheet == nil }
+                try await welcome.openCodeSheet()
+                #expect(welcome.codeEditor() != nil)
+                #expect(camera.requests == 1)
+                Self.expectNoCodeAction(welcome)
+            }
         }
     }
 
