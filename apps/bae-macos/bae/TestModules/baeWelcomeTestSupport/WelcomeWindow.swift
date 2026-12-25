@@ -14,6 +14,9 @@ import Testing
 
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
+    /// Holds an open by id until the test signals it, so the test can act
+    /// while the library opens.
+    let openGate = Recorded<DispatchSemaphore?>(nil)
     /// How listing the libraries fails, when a test says it does.
     let listError = Recorded<BridgeError?>(nil)
     /// How creating a library fails, when a test says it does.
@@ -161,6 +164,7 @@ final class WelcomeWindow {
                 "openLibrary",
                 "\(id), \(restore), \(host.progressArgument(opening))"
             )
+            host.openGate.value?.wait()
             if let error = host.openError.value { throw error }
             return try openHandle(id, restore, opening)
         }

@@ -184,6 +184,33 @@ struct LibrarySessionTests {
         }
     }
 
+    @Test("picking the open library gives up an open still under way")
+    func librarySessionGivesUpAnOpenForTheOpenLibrary() async throws {
+        try await Welcome.with(libraries: [Self.home, Self.other]) { welcome in
+            let delegate = welcome.app.delegate
+            try await welcome.launch { welcome.app.libraryIsOpen }
+            let open = try #require(delegate.appService)
+            let gate = DispatchSemaphore(value: 0)
+            welcome.host.openGate.change { $0 = gate }
+            welcome.host.openError.change { $0 = Self.locked }
+            try welcome.app.chooseInOpenLibrary(Self.other.title)
+            try await welcome.held("openLibrary")
+
+            try await welcome.count(
+                .libraryOpening(.pickOpenLibrary),
+                whileLoading: true
+            ) {
+                try welcome.app.chooseInOpenLibrary(Self.home.title)
+                gate.signal()
+            } until: {
+                delegate.openProgress == nil
+            }
+            #expect(try welcome.shows("No albums"))
+            #expect(try !welcome.shows("Library locked"))
+            #expect(delegate.appService === open)
+        }
+    }
+
     @Test("a created library opens before the open one closes")
     func librarySessionOpensACreatedLibraryBeforeClosingTheOpenOne()
         async throws
