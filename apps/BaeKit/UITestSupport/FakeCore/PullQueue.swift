@@ -37,8 +37,11 @@
             /// How many answers the reader has taken.
             var taken = 0
             /// Whether the read has handed its reader an answer since the app
-            /// made it.
+            /// made it or last moved it.
             var hasAnswered = false
+            /// How many of `pending` are answers for what the read moved away
+            /// from, which the reader drops.
+            var stale = 0
         }
 
         var state = State.open(Open())
@@ -146,7 +149,12 @@
             let result = open.pending.removeFirst()
             if open.authorized > 0 { open.authorized -= 1 }
             open.isOnItsWay = true
-            open.hasAnswered = true
+            if open.stale > 0 {
+                open.stale -= 1
+            }
+            else {
+                open.hasAnswered = true
+            }
             return { puller?.resume(with: result) }
         }
     }
@@ -211,8 +219,9 @@
             slot.line.locked {
                 guard slot.arguments != arguments else { return }
                 slot.arguments = arguments
-                if awaitsFirstAnswer {
-                    slot.open?.hasAnswered = false
+                if awaitsFirstAnswer, let open = slot.open {
+                    open.hasAnswered = false
+                    open.stale = open.pending.count
                 }
                 slot.line.recount()
             }
