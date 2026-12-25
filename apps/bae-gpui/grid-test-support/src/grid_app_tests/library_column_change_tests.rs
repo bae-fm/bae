@@ -48,9 +48,9 @@ fn crossing(size: (f32, f32)) -> f32 {
 async fn scrolled_to(size: (f32, f32), place: Place) -> GridFixture {
     let mut fixture = GridFixture::open(Albums::flat(40)).await;
     fixture.resize(size.0, size.1);
-    fixture.scroll(FAR);
-    if place == Place::Middle {
-        fixture.scroll(-f32::from(fixture.offset()) / 2.);
+    match place {
+        Place::Middle => fixture.scroll_to_the_middle(),
+        Place::End => fixture.scroll(FAR),
     }
     fixture.allow_motion();
     fixture

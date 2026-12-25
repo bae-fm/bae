@@ -6,7 +6,7 @@ use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows, FAR},
+    grid_motion_frame::{holds, in_both_windows},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -17,8 +17,7 @@ in_both_windows! {
 async fn opens_and_closes(size: (f32, f32)) {
     let mut fixture = GridFixture::open(Albums::flat(40)).await;
     fixture.resize(size.0, size.1);
-    fixture.scroll(FAR);
-    fixture.scroll(-f32::from(fixture.offset()) / 2.);
+    fixture.scroll_to_the_middle();
     fixture.allow_motion();
     let rest = fixture.shown();
     let card = fixture.rows_of(&rest)[0][0];
