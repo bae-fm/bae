@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitStore
     import Foundation
 
     extension BridgeSearchResults {
@@ -32,20 +33,32 @@
     final class FakeSearch: BridgeSearch, @unchecked Sendable {
         private let line: OwedAnswers
         private let results: [String: BridgeSearchResults]
+        private let failure: Recorded<BridgeError?>
 
-        init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
+        init(
+            line: OwedAnswers,
+            results: [String: BridgeSearchResults],
+            failure: Recorded<BridgeError?>
+        ) {
             self.line = line
             self.results = results
+            self.failure = failure
             super.init(noHandle: BridgeSearch.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake search is made by init(line:results:)")
+            preconditionFailure(
+                "a fake search is made by init(line:results:failure:)"
+            )
         }
 
         override func subscribeLibrarySearch() -> LibrarySearchSubscription {
             line.record("subscribeLibrarySearch")
-            return FakeLibrarySearchRead(line: line, results: results)
+            return FakeLibrarySearchRead(
+                line: line,
+                results: results,
+                failure: failure
+            )
         }
     }
 
@@ -54,14 +67,20 @@
     {
         private let line: OwedAnswers
         private let results: [String: BridgeSearchResults]
+        private let failure: Recorded<BridgeError?>
         private let values: PullQueue<BridgeLibrarySearchSnapshot>
         private let lock = NSLock()
         private var revision: UInt64?
         private var standingQuery: String?
 
-        init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
+        init(
+            line: OwedAnswers,
+            results: [String: BridgeSearchResults],
+            failure: Recorded<BridgeError?>
+        ) {
             self.line = line
             self.results = results
+            self.failure = failure
             values = PullQueue(
                 line: line,
                 name: "LibrarySearchSubscription",
@@ -73,7 +92,7 @@
 
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure(
-                "a fake search read is made by init(line:results:)"
+                "a fake search read is made by init(line:results:failure:)"
             )
         }
 
@@ -85,6 +104,12 @@
                 guard query != standingQuery else { return revision ?? 0 }
                 standingQuery = query
                 values.reads(query ?? "", awaitsFirstAnswer: false)
+                let nextRevision = (revision ?? 0) + 1
+                revision = nextRevision
+                if query != nil, let error = failure.value {
+                    values.owe(failure: error)
+                    return nextRevision
+                }
                 let result =
                     query.map { query in
                         guard let result = results[query] else {
@@ -94,8 +119,6 @@
                         }
                         return result
                     } ?? .fake()
-                let nextRevision = (revision ?? 0) + 1
-                revision = nextRevision
                 values.owe(
                     .init(
                         query: query,

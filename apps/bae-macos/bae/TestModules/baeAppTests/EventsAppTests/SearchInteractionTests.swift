@@ -603,7 +603,7 @@ extension SearchInteractionTests {
 }
 
 extension SearchInteractionTests {
-    fileprivate func type(
+    func type(
         _ query: String,
         as interaction: Interaction,
         in run: GridWindow,
@@ -623,7 +623,7 @@ extension SearchInteractionTests {
 
     /// Types `text` and ends the pause the search waits for: the `sleeps`th
     /// the test's typing has begun.
-    fileprivate func enter(
+    func enter(
         _ text: String,
         in run: GridWindow,
         clock: ManualClock,
@@ -674,13 +674,12 @@ extension SearchInteractionTests {
         return over
     }
 
-    fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool
-    {
+    func showsResults(for query: String, in run: GridWindow) -> Bool {
         run.target.uiStore.showSearchPopover
             && run.searchResults?.query == query
     }
 
-    fileprivate func result(
+    func result(
         _ title: String,
         in buttons: [AccessibilityTree.Node],
         on run: GridWindow
@@ -690,20 +689,23 @@ extension SearchInteractionTests {
 
     /// Whether the window lists `SearchFixture.farAlbum`, which only the card
     /// shows here: the album's place in the grid is below the window.
-    fileprivate func listsFarAlbumResult(_ run: GridWindow) throws -> Bool {
-        let buttons = try run.elements(of: .button)
-        return result(SearchFixture.farAlbum, in: buttons, on: run) != nil
+    func listsFarAlbumResult(_ run: GridWindow) throws -> Bool {
+        try listsResult(SearchFixture.farAlbum, in: run)
+    }
+
+    func listsResult(_ title: String, in run: GridWindow) throws -> Bool {
+        try result(title, in: run.elements(of: .button), on: run) != nil
     }
 
     /// Checks that the card shows the answer for "Album 00", which has its
     /// album and, unlike the answer for "Album 0", no track.
-    fileprivate func expectFarAlbumResults(_ run: GridWindow) throws {
+    func expectFarAlbumResults(_ run: GridWindow) throws {
         #expect(try listsFarAlbumResult(run))
         #expect(try run.lists("Albums"))
         #expect(try !run.lists("Tracks"))
     }
 
-    fileprivate func showResults(
+    func showResults(
         for query: String,
         in run: GridWindow,
         line: OwedAnswers,
@@ -724,6 +726,10 @@ extension SearchInteractionTests {
         clock: ManualClock
     ) async throws -> CGPoint {
         try await showResults(for: title, in: run, line: line, clock: clock)
+        return try middle(ofResult: title, in: run)
+    }
+
+    func middle(ofResult title: String, in run: GridWindow) throws -> CGPoint {
         let buttons = try run.elements(of: .button)
         let button = try #require(result(title, in: buttons, on: run))
         let frame = run.frame(of: button)
@@ -781,7 +787,7 @@ extension SearchInteractionTests {
         )
     }
 
-    fileprivate func callsForQuery(_ query: String) -> [RecordedCall] {
+    func callsForQuery(_ query: String) -> [RecordedCall] {
         [
             .init("search"),
             .init("subscribeLibrarySearch"),
@@ -802,7 +808,7 @@ extension SearchInteractionTests {
         )
     }
 
-    fileprivate func searchCalls(_ line: OwedAnswers) -> [RecordedCall] {
+    func searchCalls(_ line: OwedAnswers) -> [RecordedCall] {
         line.calls.all.filter {
             $0.name == "search" || $0.name == "subscribeLibrarySearch"
                 || $0.name == "librarySearch.setQuery"

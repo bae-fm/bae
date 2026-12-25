@@ -355,6 +355,14 @@ enum Interaction: Hashable, Sendable {
     case clickSearchFieldWithResults
     /// A click beside the card and the field hides the results.
     case clickBesideSearchResults
+    /// Typing in the search field, whose search fails, says why in an alert.
+    case typeFailingSearch
+    /// OK in an alert over the search closes it.
+    case closeSearchAlert
+    /// Escape in the search field hides the results and gives up the keys.
+    case hideSearchByEscape
+    /// A click on the search field whose results are hidden shows them.
+    case showSearchByClick
     /// A click on an album the search found opens it in the grid.
     case openSearchAlbum
     /// A click on an album the search found while Import shows opens it in

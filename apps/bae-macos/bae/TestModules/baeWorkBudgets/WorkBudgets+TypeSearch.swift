@@ -21,6 +21,17 @@ extension WorkBudgets {
             ),
         ]
     )
+    static let typeFailingSearchExceptions = exceptions(
+        of: .typeFailingSearch,
+        [
+            (
+                "the search field and title bar draw for the text and the failure",
+                [
+                    "MacTitleBar": [.body: 2]
+                ]
+            )
+        ]
+    )
     static let replaceSearchWithSpaceExceptions = exceptions(
         of: .replaceSearchWithSpace,
         [

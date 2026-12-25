@@ -1,0 +1,285 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import FakeCore
+import SwiftUI
+import Testing
+
+@testable import MacServices
+@testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+// MARK: - The card and its tracks
+
+/// Spec, §2.1: an outside click dismisses the results, and a press in a menu
+/// or an alert over the window leaves them. §2.3: VoiceOver reads the card
+/// after the window, and each track in it as one button.
+extension SearchInteractionTests {
+    /// The query whose answer has the first tracks of the far album.
+    private static let tracksQuery = "Album 0"
+
+    /// The first three tracks of the far album, as the search finds them.
+    private static var foundTracks: [BridgeListedTrack] {
+        let page = SearchFixture.album(SearchFixture.farAlbum)
+        return page.page.trackList.trackGroups.flatMap(\.tracks).prefix(3)
+            .map { page.listedTrack($0) }
+    }
+
+    private static let busy = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The library file is busy."
+    )
+
+    @Test("A failed search says why once and shows no card")
+    func aFailedSearchSaysWhyOnceAndShowsNoCard() async throws {
+        let query = "Album 0"
+        try await SearchFixture.open { run, line, clock in
+            run.handle.searchFailure.change { $0 = Self.busy }
+            // The app's alert shows in the window that is the main one.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                try await run.focusSearchField()
+                let over = try await run.overBudget(
+                    .typeFailingSearch,
+                    settling: "the alert to show",
+                    until: { run.questionPanel != nil },
+                    { try await enter(query, in: run, clock: clock) }
+                )
+
+                let line = try #require(DisplayError(Self.busy)).line
+                let alert = try #require(run.questionPanel)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .count { $0 == "Search failed: \(line)" } == 1
+                )
+                #expect(!run.target.uiStore.showSearchPopover)
+                #expect(try !run.lists("No matches"))
+
+                let overOK = try await run.overBudget(
+                    .closeSearchAlert,
+                    settling: "the alert to close",
+                    until: { run.questionPanel == nil },
+                    { try run.queuedClick(try run.button("OK", of: alert)) }
+                )
+
+                #expect(run.target.uiStore.error(in: .main) == nil)
+                #expect(searchCalls(run.handle.line) == callsForQuery(query))
+                #expect(
+                    over.isEmpty && overOK.isEmpty,
+                    "\((over + overOK).joined(separator: "\n"))"
+                )
+            }
+        }
+    }
+
+    @Test("A rated track is one button whose name ends with its rating")
+    func aRatedTrackIsOneButtonThatSaysItsRating() async throws {
+        let query = SearchFixture.farTrack
+        var track = SearchFixture.farTrackRow
+        track.rating = .stars(mine: .five)
+        try await SearchFixture.open(
+            results: [query: .fake(tracks: [track])]
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                try await type(
+                    query,
+                    as: .typeSearch,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+
+                let rating = "5 of 5 stars"
+                let saying = try run.nodes()
+                    .filter { node in
+                        run.words(node).contains { $0.hasSuffix(rating) }
+                    }
+                #expect(
+                    saying.map(\.role) == [HarnessWindow.Role.button.rawValue]
+                )
+                #expect(
+                    saying.flatMap(run.names) == [
+                        "Album 00 Track 50, Artist Name, Album 00, 3:00, 5 of 5 stars"
+                    ]
+                )
+            }
+        }
+    }
+
+    @Test("VoiceOver reads the card after the window, its heading first")
+    func aScreenReaderReadsTheCardAfterTheWindow() async throws {
+        let query = SearchFixture.farTrack
+        try await SearchFixture.open(query: query) { run, line, clock in
+            try await run.withKeyFocus {
+                try await type(
+                    query,
+                    as: .typeSearch,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+
+                let nodes = try run.nodes()
+                let tab = try #require(
+                    nodes.firstIndex {
+                        $0.role == HarnessWindow.Role.tab.rawValue
+                            && run.names($0).contains("Library")
+                    }
+                )
+                let heading = try #require(
+                    nodes.firstIndex { $0.textWords == "Tracks" }
+                )
+                let track = try #require(
+                    nodes.firstIndex { run.isRow($0, titled: query) }
+                )
+                #expect(tab < heading && heading < track)
+            }
+        }
+    }
+
+    @Test("Escape hides the card, and a click in the field shows it again")
+    func escapeHidesTheCardAndFocusShowsItAgain() async throws {
+        let query = "Album 0"
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let field = try #require(
+                    try run.elements(of: .textField).first
+                )
+
+                let overEscape = try await run.overBudget(
+                    .hideSearchByEscape,
+                    settling: "the card to hide and the field to give up keys",
+                    until: {
+                        !run.target.uiStore.showSearchPopover
+                            && !run.isEditingText
+                    }
+                ) {
+                    try run.key(.escape)
+                }
+
+                #expect(try !listsFarAlbumResult(run))
+                #expect(
+                    try run.elements(of: .textField).first?.valueWords == query
+                )
+
+                let overClick = try await run.overBudget(
+                    .showSearchByClick,
+                    settling: "the results of \(query) to show",
+                    until: {
+                        run.isEditingText && showsResults(for: query, in: run)
+                    }
+                ) {
+                    try run.click(centerOf: field)
+                }
+
+                #expect(try listsFarAlbumResult(run))
+                #expect(searchCalls(line) == callsForQuery(query))
+                let over = overEscape + overClick
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("OK in the alert of a failed Add to queue leaves the card open")
+    func pressInAnAlertLeavesTheCard() async throws {
+        let query = Self.tracksQuery
+        let tracks = Self.foundTracks
+        try await SearchFixture.open(
+            results: [query: .fake(tracks: tracks)]
+        ) { run, line, clock in
+            run.handle.fakePlayback.pickedFailure.change { $0 = Self.busy }
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let row = try middle(
+                    ofResult: tracks[0].display.title,
+                    in: run
+                )
+                try run.rightClick(at: row)
+                try await run.chooseInMenu("Add to queue")
+                try await run.settled("the alert to show") {
+                    run.questionPanel != nil
+                }
+                let alert = try #require(run.questionPanel)
+
+                let over = try await run.overBudget(
+                    .closeSearchAlert,
+                    settling: "the alert to close",
+                    until: { run.questionPanel == nil },
+                    { try run.queuedClick(try run.button("OK", of: alert)) }
+                )
+
+                #expect(showsResults(for: query, in: run))
+                #expect(try listsResult(tracks[0].display.title, in: run))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "The card ends where the search field does",
+        arguments: [LayoutDirection.leftToRight, .rightToLeft]
+    )
+    func theSearchCardOpensUnderItsField(direction: LayoutDirection)
+        async throws
+    {
+        let title = SearchFixture.farAlbum
+        try await SearchFixture.open(
+            query: title,
+            layoutDirection: direction
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                try await type(
+                    title,
+                    as: .typeSearch,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+
+                let buttons = try run.elements(of: .button)
+                let row = run.frame(
+                    of: try #require(result(title, in: buttons, on: run))
+                )
+                let menu = run.frame(
+                    of: try #require(
+                        try run.element(named: "Your menu", as: .popUpButton)
+                    )
+                )
+                // A row is inset from the card's edge, and the field ends a
+                // gap before the person's menu.
+                if direction == .leftToRight {
+                    #expect(
+                        row.maxX + ThemeSpace.related
+                            == menu.minX - ThemeSpace.group
+                    )
+                }
+                else {
+                    #expect(
+                        row.minX - ThemeSpace.related
+                            == menu.maxX + ThemeSpace.group
+                    )
+                }
+            }
+        }
+    }
+}

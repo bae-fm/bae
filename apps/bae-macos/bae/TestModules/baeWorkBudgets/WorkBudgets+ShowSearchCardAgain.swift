@@ -45,4 +45,15 @@ extension WorkBudgets {
         of: .focusSearchWithResults,
         searchCardShownAgain
     )
+    static let showSearchByClickExceptions = exceptions(
+        of: .showSearchByClick,
+        searchCardShownAgain + [
+            (
+                "the card draws the track's row while it measures and shows the results",
+                [
+                    "SearchTrackRow": [.body: 2]
+                ]
+            )
+        ]
+    )
 }

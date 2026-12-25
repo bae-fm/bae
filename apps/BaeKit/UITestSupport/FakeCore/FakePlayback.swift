@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitStore
 
     // One override for each call of the bridge's playback object that the
     // tests use.
@@ -23,6 +24,8 @@
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
         private let playAnswer: BridgePlaybackValues?
+        /// What a command on picked tracks throws, when a test sets it.
+        public let pickedFailure = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -147,9 +150,7 @@
         }
 
         /// The window stops any preview when it appears.
-        public override func previewStop() {
-            line.record(.previewStop)
-        }
+        public override func previewStop() { line.record(.previewStop) }
 
         public override func previewSetPaused(paused: Bool) {
             line.record(.previewSetPaused, "\(paused)")
@@ -491,7 +492,9 @@
             returning value: Value
         ) async throws -> Value {
             try await line.write(command, "\(list), \(trackIds.sorted())") {
-                value
+                [pickedFailure] in
+                if let error = pickedFailure.value { throw error }
+                return value
             }
         }
 

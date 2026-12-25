@@ -30,6 +30,8 @@
             public let fakeImport: FakeImport
         #endif
         private let searchResults: [String: BridgeSearchResults]
+        /// What the live search of a query fails with, when a test sets it.
+        public let searchFailure = Recorded<BridgeError?>(nil)
         public let fakePeople: FakePeople
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
@@ -168,7 +170,11 @@
 
         public override func search() -> BridgeSearch {
             line.record("search")
-            return FakeSearch(line: line, results: searchResults)
+            return FakeSearch(
+                line: line,
+                results: searchResults,
+                failure: searchFailure
+            )
         }
 
         public override func playback() -> BridgePlayback { fakePlayback }

@@ -14,6 +14,7 @@ bae_swift_test_library(
         "PreviewFocusTests.swift",
         "SearchFixture.swift",
         "SearchInteractionTests.swift",
+        "SearchInteractionTests+Card.swift",
         "SheetCancelInteractionTests.swift",
         "TitleBarInteractionTests.swift",
     ],

@@ -306,30 +306,73 @@ extension HarnessWindow {
         count: Int = 1
     ) throws {
         try autoreleasepool {
-            let event = try #require(
-                NSEvent.mouseEvent(
-                    with: type,
-                    location: inWindow(point),
-                    modifierFlags: modifiers,
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: count,
-                    pressure: 1
-                )
+            NSApp.postEvent(
+                try mouseEvent(
+                    type,
+                    at: inWindow(point),
+                    in: window,
+                    modifiers: modifiers,
+                    count: count
+                ),
+                atStart: true
             )
-            NSApp.postEvent(event, atStart: true)
-            let taken = try #require(
-                NSApp.nextEvent(
-                    matching: NSEvent.EventTypeMask(type: type),
-                    until: nil,
-                    inMode: .default,
-                    dequeue: true
-                )
-            )
-            NSApp.sendEvent(taken)
+            NSApp.sendEvent(try queued(type))
         }
+    }
+
+    /// A click on `button` of a sheet over the window, which the application
+    /// takes from its queue as `queuedClick(at:modifiers:)` does, so that
+    /// local event monitors see it. The release waits in the queue for the
+    /// tracking that the press starts.
+    func queuedClick(_ button: NSButton) throws {
+        let panel = try #require(button.window)
+        let location = button.convert(
+            NSPoint(x: button.bounds.midX, y: button.bounds.midY),
+            to: nil
+        )
+        try autoreleasepool {
+            for type in [NSEvent.EventType.leftMouseUp, .leftMouseDown] {
+                NSApp.postEvent(
+                    try mouseEvent(type, at: location, in: panel),
+                    atStart: true
+                )
+            }
+            NSApp.sendEvent(try queued(.leftMouseDown))
+        }
+    }
+
+    private func mouseEvent(
+        _ type: NSEvent.EventType,
+        at location: NSPoint,
+        in window: NSWindow,
+        modifiers: NSEvent.ModifierFlags = [],
+        count: Int = 1
+    ) throws -> NSEvent {
+        try #require(
+            NSEvent.mouseEvent(
+                with: type,
+                location: location,
+                modifierFlags: modifiers,
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: count,
+                pressure: 1
+            )
+        )
+    }
+
+    /// The event of `type` that the application's queue gives next.
+    private func queued(_ type: NSEvent.EventType) throws -> NSEvent {
+        try #require(
+            NSApp.nextEvent(
+                matching: NSEvent.EventTypeMask(type: type),
+                until: nil,
+                inMode: .default,
+                dequeue: true
+            )
+        )
     }
 
     /// Chooses the line titled `title` of the menu open now, or of its open
