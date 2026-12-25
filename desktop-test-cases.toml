@@ -1837,9 +1837,9 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::recordsAPressInsideACellAsTheTables",
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::recordsPressesOfAControl",
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::reportNamesWhatTheClickHit",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/WindowsOnTheLeasedDisplayTests.swift::aLayerAndItsAlert",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/WindowsOnTheLeasedDisplayTests.swift::aSheetAndItsAlert",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/WindowsOnTheLeasedDisplayTests.swift::aWindowTooLarge",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aLayerAndItsAlert",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aSheetAndItsAlert",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aWindowTooLarge",
     "apps/bae-macos/bae/TestModules/baeAppTests/SheetSlideTests.swift::sheetTakesOneStep",
     "apps/bae-macos/bae/TestModules/baeAppTests/WaitUntilSettledTests.swift::movedWindowSettles",
     "apps/bae-macos/bae/TestModules/baeAppTests/WindowListingTests.swift::lateWindowIsListed",
@@ -1946,20 +1946,20 @@ reason = "GPUI's store has no lookup of a row's cover: a row paints the cover th
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/BoxedFieldFocusTests.swift::theFocusStateFollowsTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::theFocusStateFollowsTheKeyboard",
 ]
 reason = "A SwiftUI field keeps a FocusState beside AppKit's focus, and a GPUI field has one focus handle."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/BoxedFieldHeightTests.swift::eachFieldIsAsTallAsItsType",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldHeightTests.swift::eachFieldIsAsTallAsItsType",
 ]
 reason = "SwiftUI can give a field the height of an earlier one, and a GPUI field takes its height from its own text style."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandCountsExceptWhileItsOwnWriteWaits",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandCountsFromTheAnswerToAnEarlierWrite",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandCountsExceptWhileItsOwnWriteWaits",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandCountsFromTheAnswerToAnEarlierWrite",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SerialCommandsTests.swift::aCancelledWaitDoesNotWaitForALaterCommand",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SerialCommandsTests.swift::aCancelledWaitEnds",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SerialCommandsTests.swift::aWaitLastsForAPressedCommand",
@@ -1969,27 +1969,27 @@ reason = "These check turns of Swift's main actor: a dropped GPUI task ends its 
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/FieldActionsTests.swift::escapeRunsTheLatestEscapeAction",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/FieldActionsTests.swift::returnRunsTheLatestSubmitAction",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldActionsTests.swift::escapeRunsTheLatestEscapeAction",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldActionsTests.swift::returnRunsTheLatestSubmitAction",
 ]
 reason = "A SwiftUI redraw can leave an AppKit field an older Return or Escape action, and GPUI's editor stores no action."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/FieldActionsTests.swift::withNoActionTheFieldKeepsItsKeys",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldActionsTests.swift::withNoActionTheFieldKeepsItsKeys",
 ]
 reason = "An AppKit field with no action keeps Return for itself, and on Windows and Linux Return goes to the default button."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/FieldRequestTests.swift::aValueThatIsNoTextTellsThePerson",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/FieldRequestTests.swift::aValueThatIsNoTextTellsThePerson",
 ]
 reason = "UI Automation and AT-SPI give a text field's new value as a string, and the Mac's setter takes an object of any kind."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/RefusedRewriteTests.swift::aCommittedFieldShowsARefusedRewrite",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/RefusedRewriteTests.swift::aPinFieldShowsARefusedRewrite",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/RefusedRewriteTests.swift::aCommittedFieldShowsARefusedRewrite",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/RefusedRewriteTests.swift::aPinFieldShowsARefusedRewrite",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests/AutocompleteTextFieldTests.swift::aRefusedCompletionIsShown",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/RefusedCodeGroupingTests.swift::theFormShowsARefusedGrouping",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeInteractionTests.swift::codeEditWithNoFieldSaysSomethingWentWrong",
@@ -1998,25 +1998,25 @@ reason = "AppKit's text editor can refuse a rewritten string, and a GPUI field's
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetOfAMinimizedWindow",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertStaysOverALayerShownAgain",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests.swift::aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests.swift::anAlertWhoseStateClearsClosesAfterLayout",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests.swift::anAlertWhoseViewLeavesClosesAfterLayout",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetOfAMinimizedWindow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertStaysOverALayerShownAgain",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::anAlertWhoseStateClearsClosesAfterLayout",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::anAlertWhoseViewLeavesClosesAfterLayout",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::aClosedSheetsWindowIsFreed",
 ]
 reason = "A Mac alert or sheet is a window that AppKit orders, minimizes and closes, and a GPUI alert or sheet is an element of its window."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aPopUpsFailureAlertOutlivesItsSheet",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aPopUpsFailureAlertOutlivesItsSheet",
 ]
 reason = "A Mac pop-up in no window cannot open its menu, and a GPUI pop-up opens its menu from the bounds it drew at the press."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+LongMessage.swift::aShortMessageStaysTheAlertsOwn",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+LongMessage.swift::anAlwaysShownScrollBarLeavesTheMessageWhole",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+LongMessage.swift::aShortMessageStaysTheAlertsOwn",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+LongMessage.swift::anAlwaysShownScrollBarLeavesTheMessageWhole",
 ]
 reason = "The Mac draws a short message with NSAlert and a long one in a view with a scroll bar, and GPUI draws each alert in one panel with no scroll bar."
 
@@ -2604,7 +2604,7 @@ reason = "The Mac checks this in the whole window, and GPUI also checks it on th
 [[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SheetCancelInteractionTests.swift::renameLibraryClosesWithAReplacedLibrary",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesItsSheet",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesItsSheet",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_library_closes_with_a_replaced_library",
@@ -3027,7 +3027,7 @@ reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation 
 [[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests+Stack.swift::closingTheWindowWithdrawsItsEntries",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertEndsWithTheWindowUnderItsLayer",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertEndsWithTheWindowUnderItsLayer",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::closing_the_window_withdraws_its_entries",
@@ -3088,17 +3088,16 @@ reason = "The GPUI session test renames and switches on a real core. On a fake c
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/AlertOverSheetTests.swift::theCallerDoesNotReadTheBinding",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOnASheetOutlastsItsView",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacDisclosureTests.swift::disclosureRemovesChildren",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::the_caller_does_not_read_the_binding",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "Closing a section returns the focus to its header on Windows and Linux alone, which the GPUI test checks too."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/BoxedFieldFocusTests.swift::aFieldSelectsInTheChosenAccent",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::theNameFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/DiscogsKeyFocusTests.swift::theKeyFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldSelectionTests.swift::theCodeFieldSelectsInTheChosenAccent",
@@ -3110,8 +3109,8 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/BoxedFieldFocusTests.swift::aFieldThatTakesTheKeyboardHasItWheneverItIsOn",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldThatTakesTheKeyboardHasItWheneverItIsOn",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/DiscogsKeyFocusTests.swift::theKeyFieldFollowsTheSearchSwitch",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
 ]
@@ -3122,8 +3121,8 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandWaitsForTheWriteThatReplacedItsWrite",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests.swift::aReplacedWriteAnswersAsTheOneThatReplacedIt",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Counts.swift::aCommandWaitsForTheWriteThatReplacedItsWrite",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests.swift::aReplacedWriteAnswersAsTheOneThatReplacedIt",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_replaced_write_answers_as_the_one_that_replaced_it",
@@ -3133,62 +3132,12 @@ reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Undo.swift::aSecretFieldSendsTheUndoneTextOnReturn",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Undo.swift::aSecretFieldSendsTheUndoneTextOnReturn",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_password_field_keeps_no_undo",
 ]
 reason = "A Windows and Linux password field keeps no Undo, so the GPUI test checks that Return sends the text that Ctrl+Z left."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacDisclosureTests.swift::disclosureRemovesChildren",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
-]
-reason = "Closing a section returns the focus to its header on Windows and Linux alone, which the GPUI test checks too."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacLightboxKeyTests.swift::leftGoesToTheNextPictureFromRightToLeft",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacLightboxKeyTests.swift::rightGoesToThePreviousPictureFromRightToLeft",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::the_left_key_shows_the_next_picture_in_hebrew",
-]
-reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacThumbnailStripTests.swift::aFailedThumbnailRetries",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
-]
-reason = "Both check that a failed thumbnail's retry leaves the shown picture. The Mac's retry tile is the whole thumbnail, as the design system's Artwork draws a failed picture, and GPUI's strip draws a smaller retry control, so only GPUI has a rest of the thumbnail to click."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+ErrorOrder.swift::anErrorOfAClosedWindowMoves",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/error_order.rs::an_alert_moves_when_its_window_closes",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/error_order.rs::an_error_of_a_closed_window_moves",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheLayerUnderItsSheet",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertRaisedInsideALayerOutlivesIt",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertRaisedInsideASheetOutlivesIt",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::stackedFailureAlertsOutliveTheirSheet",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::stacked_failure_alerts_stay_when_their_sheet_closes",
-]
-reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
@@ -3209,6 +3158,57 @@ gpui = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::scroll_range_is_what_the_face_hides",
 ]
 reason = "The Mac's name names the screen, and a GPUI menu follows its window."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/AlertOverSheetTests.swift::theCallerDoesNotReadTheBinding",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOnASheetOutlastsItsView",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::the_caller_does_not_read_the_binding",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+ErrorOrder.swift::anErrorOfAClosedWindowMoves",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/error_order.rs::an_alert_moves_when_its_window_closes",
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/error_order.rs::an_error_of_a_closed_window_moves",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheLayerUnderItsSheet",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertRaisedInsideALayerOutlivesIt",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertRaisedInsideASheetOutlivesIt",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::stackedFailureAlertsOutliveTheirSheet",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::stacked_failure_alerts_stay_when_their_sheet_closes",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxKeyTests.swift::leftGoesToTheNextPictureFromRightToLeft",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxKeyTests.swift::rightGoesToThePreviousPictureFromRightToLeft",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::the_left_key_shows_the_next_picture_in_hebrew",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacThumbnailStripTests.swift::aFailedThumbnailRetries",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
+]
+reason = "Both check that a failed thumbnail's retry leaves the shown picture. The Mac's retry tile is the whole thumbnail, as the design system's Artwork draws a failed picture, and GPUI's strip draws a smaller retry control, so only GPUI has a rest of the thumbnail to click."
 
 [[pair]]
 mac = [
@@ -5031,7 +5031,7 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::open_storage_manager_in_activity_opens_its_window",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",

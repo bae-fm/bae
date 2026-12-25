@@ -11511,7 +11511,11 @@ of the library window: `GridAppTests`, of its motion,
 `GridPicturesAppTests`, of its pictures through a change,
 `GridSidePaneAppTests`, of its side pane, `GridInputAppTests`, of the clicks,
 switches, scrolls and resizes it takes, and `EventsAppTests`, of the menus,
-keys and clicks that reach several screens.
+keys and clicks that reach several screens. Four folders of `baeAppTests`
+contain the tests of `Modules/MacComponents`: `MacControlsAppTests`, of its
+buttons, choices, lists and steps, `MacFieldsAppTests`, of its text fields,
+`MacOverlaysAppTests`, of its alerts, sheets and layers, and
+`MacPicturesAppTests`, of its pictures and codes.
 A test of the library window opens the window with the fewest parts that show
 what the test checks. A test that reads only the Library opens the Library
 alone over the fake core, in a window that shows the Library's heading, the
