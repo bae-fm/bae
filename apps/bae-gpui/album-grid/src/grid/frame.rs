@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
     BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
     BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridSlot,
-    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
+    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Window};
@@ -440,10 +440,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let target = at.and_then(|at| at.off_detail(rows)?.offset(rows)).unwrap_or(self.offset);
         let stand = area.settle(target, rows.content_height());
         let height = area.visible_height(stand.collapse);
-        let detail_card = at.and_then(|at| match at.slot {
-            BridgeAlbumGridSlot::Card(_) => None,
-            BridgeAlbumGridSlot::Detail(position) => Some(position as usize),
-        });
+        let detail_card = at.and_then(|at| at.slot.detail_card_position());
         let shown = shown_positions(rows, stand.offset, height, detail_card)?;
         shown.clone().any(|position| list.row(position).is_none()).then_some(shown)
     }
@@ -590,7 +587,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         frame.open_section = open_section;
         frame.side_pane_open = self.stores.side_pane.is_open();
         let visible = wanted_rows.or_else(|| {
-            let detail_card = self.anchor.as_ref().and_then(KeptSlot::detail_card_position);
+            let detail_card =
+                self.anchor.as_ref().and_then(|kept| kept.at.slot.detail_card_position());
             shown_positions(&frame.rows, self.offset, height, detail_card)
         });
         // While a detail waits for its place, the list keeps the rows it reads.

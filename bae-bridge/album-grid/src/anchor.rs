@@ -27,6 +27,15 @@ impl BridgeAlbumGridSlot {
             Self::Card(position) | Self::Detail(position) => position as usize,
         }
     }
+
+    /// The list position of the card under the detail this slot is, none for
+    /// a card's slot.
+    pub fn detail_card_position(self) -> Option<usize> {
+        match self {
+            Self::Detail(position) => Some(position as usize),
+            Self::Card(_) => None,
+        }
+    }
 }
 
 /// The slot kept where it is on screen, `delta` points past its row's top.

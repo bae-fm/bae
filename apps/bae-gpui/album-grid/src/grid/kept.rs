@@ -28,12 +28,4 @@ impl KeptSlot {
         };
         Self { at, card }
     }
-
-    /// The list position of the card under the detail this slot is.
-    pub(super) fn detail_card_position(&self) -> Option<usize> {
-        match self.at.slot {
-            BridgeAlbumGridSlot::Detail(position) => Some(position as usize),
-            BridgeAlbumGridSlot::Card(_) => None,
-        }
-    }
 }
