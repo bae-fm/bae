@@ -138,10 +138,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 div()
                     .absolute()
                     .top(ThemeSpace::GROUP)
-                    .map(|button| match direction {
-                        TextDirection::LeftToRight => button.right(ThemeSpace::GROUP),
-                        TextDirection::RightToLeft => button.left(ThemeSpace::GROUP),
-                    })
+                    .map(|button| direction.inset_trailing(button, ThemeSpace::GROUP))
                     .occlude()
                     .child(AnyView::from(self.play.clone()).cached(play_style)),
             )

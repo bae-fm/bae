@@ -125,7 +125,6 @@ impl Element for TrackColumnsLine {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let rtl = self.direction.is_rtl();
         let widths = TrackColumns::resolved(bounds.size.width).all();
         let cells = std::mem::take(&mut self.cells);
         let mut before = Pixels::ZERO;
@@ -134,7 +133,7 @@ impl Element for TrackColumnsLine {
             let mut cell = div().w(width).flex().flex_col().child(cell).into_any_element();
             let room = size(AvailableSpace::Definite(width), AvailableSpace::MinContent);
             let height = cell.layout_as_root(room, window, cx).height;
-            let left = if rtl { bounds.size.width - before - width } else { before };
+            let left = self.direction.left_edge(before, width, bounds.size.width);
             let top = (self.height - height) / 2.;
             cell.prepaint_at(bounds.origin + point(left, top), window, cx);
             self.cells.push(cell);

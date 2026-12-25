@@ -50,8 +50,7 @@ impl GpuiFieldRow {
         let field = div()
             .flex_1()
             .min_w_0()
-            .when(aligned && !direction.is_rtl(), |field| field.ml(-ThemeSpace::FIELD_INSET))
-            .when(aligned && direction.is_rtl(), |field| field.mr(-ThemeSpace::FIELD_INSET))
+            .when(aligned, |field| direction.margin(field, -ThemeSpace::FIELD_INSET, Pixels::ZERO))
             .child(field);
         let content = div()
             .flex()
