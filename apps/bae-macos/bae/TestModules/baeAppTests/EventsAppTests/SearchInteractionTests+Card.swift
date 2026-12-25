@@ -16,8 +16,8 @@ import Testing
 
 // MARK: - The card and its tracks
 
-/// Spec, §2.1: an outside click dismisses the results, and a press in a menu
-/// or an alert over the window leaves them. §2.3: VoiceOver reads the card
+/// Spec, §1.1: an outside click dismisses the results, and a press in a menu
+/// or an alert over the window leaves them. §2.1: VoiceOver reads the card
 /// after the window, and each track in it as one button.
 extension SearchInteractionTests {
     /// The query whose answer has the first tracks of the far album.
@@ -210,29 +210,30 @@ extension SearchInteractionTests {
                     line: line,
                     clock: clock
                 )
-            }
 
-            // The picks are outside the key focus scope: in the active app,
-            // `NSEvent.modifierFlags` reports the Mac's own keyboard instead
-            // of the click's keys.
-            let first = try middle(ofResult: tracks[0].display.title, in: run)
-            let overPick = try await run.overBudget(.pickSearchTrack) {
-                try run.queuedClick(at: first, modifiers: .command)
-            }
-            let last = try middle(ofResult: tracks[2].display.title, in: run)
-            let overExtend = try await run.overBudget(.extendSearchPicks) {
-                try run.queuedClick(at: last, modifiers: .shift)
-            }
-            let titles = tracks.map(\.display.title)
-            let picked = try run.elements(of: .button)
-                .filter { $0.selected == true }
-                .compactMap { node in
-                    titles.first { run.isRow(node, titled: $0) }
+                let first = try middle(
+                    ofResult: tracks[0].display.title,
+                    in: run
+                )
+                let overPick = try await run.overBudget(.pickSearchTrack) {
+                    try run.queuedClick(at: first, modifiers: .command)
                 }
-            #expect(picked == titles)
-            #expect(showsResults(for: query, in: run))
+                let last = try middle(
+                    ofResult: tracks[2].display.title,
+                    in: run
+                )
+                let overExtend = try await run.overBudget(.extendSearchPicks) {
+                    try run.queuedClick(at: last, modifiers: .shift)
+                }
+                let titles = tracks.map(\.display.title)
+                let picked = try run.elements(of: .button)
+                    .filter { $0.selected == true }
+                    .compactMap { node in
+                        titles.first { run.isRow(node, titled: $0) }
+                    }
+                #expect(picked == titles)
+                #expect(showsResults(for: query, in: run))
 
-            try await run.withKeyFocus {
                 let overAdd = try await run.overBudget(
                     .addSearchPicksToQueue
                 ) {
@@ -330,6 +331,14 @@ extension SearchInteractionTests {
                     run.questionPanel != nil
                 }
                 let alert = try #require(run.questionPanel)
+                let calls = line.calls.all
+                #expect(
+                    calls.last
+                        == .init(
+                            "addPickedToQueue",
+                            "\(BridgeTrackList.release), \([tracks[0].trackId])"
+                        )
+                )
 
                 let over = try await run.overBudget(
                     .closeSearchAlert,
@@ -338,6 +347,7 @@ extension SearchInteractionTests {
                     { try run.queuedClick(try run.button("OK", of: alert)) }
                 )
 
+                #expect(line.calls.all == calls)
                 #expect(showsResults(for: query, in: run))
                 #expect(try listsResult(tracks[0].display.title, in: run))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
