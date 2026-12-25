@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::BridgePlaybackPauseReason::Manual;
 use bae_gpui_bae_kit::BridgePlaybackValueState;
-use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, RecordedCall};
+use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary, RecordedCall};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -158,45 +158,72 @@ mod menu_actions {
     }
 }
 
-#[gpui::test]
-async fn key_equivalents(_cx: &mut TestAppContext) {
-    let handled = Handled::default();
-    let mut library = library();
-    library.playback =
-        BridgePlaybackValueState::Paused { track: fake_current_track("track-1"), reason: Manual };
+/// The app over `library` after the menu at `title` showed a line with `keys` and closed.
+async fn keys_shown(
+    library: FakeLibrary,
+    handled: &Handled,
+    title: &'static str,
+    keys: &str,
+) -> (FakeApp, MenuWindow) {
     let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
     app.settle().unwrap();
-    let mut menu = open_menu_bar(&mut app, handlers(&handled)).await;
+    let mut menu = open_menu_bar(&mut app, handlers(handled)).await;
+    open(&mut app, &mut menu, title);
+    assert!(menu.input.painted_words().iter().any(|words| words == keys), "{keys}");
+    menu.input.shortcut("escape");
+    app.settle().unwrap();
+    (app, menu)
+}
 
-    // Each command's line shows its keys.
-    for (title, keys) in [
-        ("menu-title-1", "Ctrl+Shift+W"),
-        ("menu-title-2", "Ctrl+A"),
-        ("menu-title-3", "/"),
-        ("menu-title-4", "Space"),
-    ] {
-        open(&mut app, &mut menu, title);
-        assert!(menu.input.painted_words().iter().any(|words| words == keys), "{keys}");
-        menu.input.shortcut("escape");
-        app.settle().unwrap();
+mod key_equivalents {
+    use super::*;
+
+    #[gpui::test]
+    async fn play_pause(_cx: &mut TestAppContext) {
+        let mut library = library();
+        let track = fake_current_track("track-1");
+        library.playback = BridgePlaybackValueState::Paused { track, reason: Manual };
+        let handled = Handled::default();
+        let (mut app, mut menu) = keys_shown(library, &handled, "menu-title-4", "Space").await;
+        let before = app.host.line.calls().len();
+        app.counted(WorkBudget::discrete("Press Space"), |_| menu.input.shortcut("space"));
+        assert_eq!(app.host.line.calls().split_off(before), [RecordedCall::new("resume", "")]);
+        app.finish();
     }
 
-    let before = app.host.line.calls().len();
-    app.counted(WorkBudget::discrete("Press Space"), |_| menu.input.shortcut("space"));
-    assert_eq!(app.host.line.calls().split_off(before), [RecordedCall::new("resume", "")]);
-    app.counted(WorkBudget::discrete("Press slash"), |_| menu.input.shortcut("/"));
-    app.counted(WorkBudget::discrete("Press Ctrl+Shift+W"), |_| {
-        menu.input.shortcut("ctrl-shift-w")
-    });
-    assert_eq!(*handled.borrow(), ["Search", "CloseLibrary"]);
+    #[gpui::test]
+    async fn search(_cx: &mut TestAppContext) {
+        let handled = Handled::default();
+        let (mut app, mut menu) = keys_shown(library(), &handled, "menu-title-3", "/").await;
+        app.counted(WorkBudget::discrete("Press slash"), |_| menu.input.shortcut("/"));
+        assert_eq!(*handled.borrow(), ["Search"]);
+        app.finish();
+    }
 
-    // Select All goes to the field that has the keys.
-    menu.focus_field(&mut app);
-    menu.input.type_text("Low Tide");
-    app.settle().unwrap();
-    app.counted(WorkBudget::discrete("Press Ctrl+A"), |_| menu.input.shortcut("ctrl-a"));
-    menu.input.type_text("Slack Water");
-    app.settle().unwrap();
-    assert_eq!(menu.field_text(&mut app), "Slack Water");
-    app.finish();
+    #[gpui::test]
+    async fn close_library(_cx: &mut TestAppContext) {
+        let handled = Handled::default();
+        let shown = keys_shown(library(), &handled, "menu-title-1", "Ctrl+Shift+W");
+        let (mut app, mut menu) = shown.await;
+        app.counted(WorkBudget::discrete("Press Ctrl+Shift+W"), |_| {
+            menu.input.shortcut("ctrl-shift-w")
+        });
+        assert_eq!(*handled.borrow(), ["CloseLibrary"]);
+        app.finish();
+    }
+
+    /// Select All goes to the field that has the keys.
+    #[gpui::test]
+    async fn select_all(_cx: &mut TestAppContext) {
+        let handled = Handled::default();
+        let (mut app, mut menu) = keys_shown(library(), &handled, "menu-title-2", "Ctrl+A").await;
+        menu.focus_field(&mut app);
+        menu.input.type_text("Low Tide");
+        app.settle().unwrap();
+        app.counted(WorkBudget::discrete("Press Ctrl+A"), |_| menu.input.shortcut("ctrl-a"));
+        menu.input.type_text("Slack Water");
+        app.settle().unwrap();
+        assert_eq!(menu.field_text(&mut app), "Slack Water");
+        app.finish();
+    }
 }
