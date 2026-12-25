@@ -170,9 +170,7 @@ struct ChoiceArrowKeysTests {
     {
         try AccessibilityTree.read(of: window, subject: "the choices").nodes
             .filter { $0.role == role }
-            .map {
-                CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
-            }
+            .map(\.frame)
     }
 
     /// The names of the radio buttons that the window shows as selected.
