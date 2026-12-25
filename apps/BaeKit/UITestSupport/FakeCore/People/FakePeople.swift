@@ -365,6 +365,7 @@
         private func rows(of list: BridgePeopleList) throws
             -> BridgePeopleListRows
         {
+            if let changed = lists.changedRows(of: list) { return changed }
             switch list {
             case .personSection(let personId, let section):
                 let person = try person(personId, read: "personSection")
@@ -380,10 +381,7 @@
                 return .personMerge(rows: try mergeCandidates(personId, text))
             case .artistSearch(let text):
                 let state = try fixture(for: "artistSearch(\(text))")
-                guard
-                    let matches = lists.changedArtistMatches(for: text)
-                        ?? state.artistMatches[text]
-                else {
+                guard let matches = state.artistMatches[text] else {
                     throw line.fail(
                         "The test gave no artist results for \(text)"
                     )
@@ -605,7 +603,25 @@
             _ matches: [BridgeArtistSearchResult],
             for text: String
         ) {
-            lists.publish(matches, forArtistSearch: text)
+            lists.publish(
+                .artistSearch(rows: matches),
+                count: matches.count,
+                of: .artistSearch(text: text)
+            )
+        }
+
+        /// Makes the merge sheet's search for `text` on the page of
+        /// `personId` find `candidates`, which its open reads then owe.
+        public func publishMergeCandidates(
+            _ candidates: [BridgeMergeCandidate],
+            personId: String,
+            for text: String
+        ) {
+            lists.publish(
+                .personMerge(rows: candidates),
+                count: candidates.count,
+                of: .personMerge(personId: personId, text: text)
+            )
         }
     }
 #endif

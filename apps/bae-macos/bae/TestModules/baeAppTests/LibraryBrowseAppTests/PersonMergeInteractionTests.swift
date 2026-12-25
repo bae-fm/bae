@@ -267,6 +267,80 @@ struct PersonMergeInteractionTests {
 }
 
 extension PersonMergeInteractionTests {
+    @Test("A person found above the rows on screen leaves them in place")
+    func peopleFoundAboveLeaveTheTopPersonInPlace() async throws {
+        let found = (10..<22).map { Self.candidate($0) }
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            let publish = { (candidates: [BridgeMergeCandidate]) in
+                run.handle.fakePeople.publishMergeCandidates(
+                    candidates,
+                    personId: FakePeopleState.personId("Artist"),
+                    for: ""
+                )
+            }
+            publish(found)
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                // The sheet lists everyone until the person types.
+                let sheet = try await run.openMergeSheet()
+                _ = try await run.layerControl(
+                    containing: "Composer 10",
+                    "the found Composer 10"
+                )
+                let list = try #require(
+                    sheet.contentView?
+                        .firstDescendant(ofType: NSScrollView.self)
+                )
+                // Halfway down Composer 12, so Composer 14 is in view.
+                let scrolled = 2.5 * MacLibraryRow.coveredHeight
+                try await list.wheel(to: scrolled)
+                NSLog("DBG settled %f", list.contentView.bounds.origin.y)
+                let held =
+                    try await run.layerControl(
+                        containing: "Composer 14",
+                        "the found Composer 14"
+                    )
+                    .node.center(in: sheet)
+
+                // A sync adds someone who sorts before everyone found.
+                publish([Self.candidate(9)] + found)
+                try await run.settled("the person added to arrive")
+
+                let after =
+                    try await run.layerControl(
+                        containing: "Composer 14",
+                        "the found Composer 14"
+                    )
+                    .node.center(in: sheet)
+                #expect(after == held)
+                try await list.wheel(to: 0)
+                _ = try await run.layerControl(
+                    containing: "Composer 09",
+                    "the added Composer 09"
+                )
+            }
+        }
+    }
+
+    private static func candidate(_ number: Int) -> BridgeMergeCandidate {
+        let name = String(format: "Composer %02d", number)
+        return BridgeMergeCandidate(
+            found: BridgeArtistSearchResult(
+                artist: BridgeExistingPerson(
+                    personId: "found-\(number)",
+                    name: name,
+                    sortName: nil,
+                    musicbrainzArtistId: nil,
+                    discogsArtistId: nil
+                ),
+                image: nil,
+                matchedOtherName: nil,
+                says: nil
+            ),
+            sections: []
+        )
+    }
+
     @Test(
         "A failed search says why in the list's place, and Retry runs it again"
     )

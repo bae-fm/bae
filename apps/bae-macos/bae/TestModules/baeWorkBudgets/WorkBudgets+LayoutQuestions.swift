@@ -594,7 +594,9 @@ extension WorkBudgets {
         .addAlbumSortCriterion: 313,
         .changeAlbumSortField: 294,
         .removeAlbumSortCriterion: 208,
-        .reverseArtistSort: 94,
+        // The rows are identified by their artists, so a new order builds the
+        // rows of the artists it brings, and each asks for its own layout.
+        .reverseArtistSort: 130,
         .changeArtistSortField: 351,
         .reverseComposerSort: 60,
         .readComposerSortOverArtists: 0,

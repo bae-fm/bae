@@ -3,13 +3,13 @@
     import BaeKitStore
     import Foundation
 
-    /// The people lists' reads that the app opened, and the artist search
-    /// matches that a test changed.
+    /// The people lists' reads that the app opened, and the lists' rows that a
+    /// test changed.
     final class FakePeopleListReads: Sendable {
         private let line: OwedAnswers
-        private let changed = Recorded<[String: [BridgeArtistSearchResult]]>(
-            [:]
-        )
+        private let changed = Recorded<
+            [BridgePeopleList: BridgePeopleListRows]
+        >([:])
         private let views = CallLog<FakePeopleListView>()
         private let counts = CallLog<FakePeopleListCount>()
 
@@ -44,32 +44,25 @@
             return read
         }
 
-        /// What a test changed the matches of the search for `text` to.
-        func changedArtistMatches(for text: String)
-            -> [BridgeArtistSearchResult]?
-        {
-            changed.value[text]
+        /// What a test changed the rows of `list` to.
+        func changedRows(of list: BridgePeopleList) -> BridgePeopleListRows? {
+            changed.value[list]
         }
 
-        /// Changes the matches of the search for `text`, which its open reads
-        /// then owe.
+        /// Changes the rows of `list` to `rows`, `count` of them, which its
+        /// open reads then owe.
         func publish(
-            _ matches: [BridgeArtistSearchResult],
-            forArtistSearch text: String
+            _ rows: BridgePeopleListRows,
+            count: Int,
+            of list: BridgePeopleList
         ) {
-            changed.change { $0[text] = matches }
-            let list = BridgePeopleList.artistSearch(text: text)
+            changed.change { $0[list] = rows }
             for read in views.all where read.list == list {
-                read.owe(
-                    BridgePeopleListView(
-                        start: 0,
-                        rows: .artistSearch(rows: matches)
-                    )
-                )
+                read.owe(BridgePeopleListView(start: 0, rows: rows))
             }
-            let rows = UInt64(matches.count)
+            let count = UInt64(count)
             for read in counts.all where read.list == list {
-                read.owe(BridgePeopleListCount(rows: rows, items: rows))
+                read.owe(BridgePeopleListCount(rows: count, items: count))
             }
         }
     }

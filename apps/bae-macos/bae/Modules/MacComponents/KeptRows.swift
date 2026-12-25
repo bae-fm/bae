@@ -32,12 +32,12 @@ final class KeptRows {
     }
 
     /// Scroll so that the rows on screen stay where they are, or nowhere at
-    /// the top of the list, which stays there, so that rows that come above
-    /// the first one show. The first row that starts on screen is the one put
+    /// the top of a list that `staysAtTop`, so that rows that come above the
+    /// first one show. The first row that starts on screen is the one put
     /// back, so the row above it ends where it did even as its height changes,
     /// as when a row that arrives takes its day's heading.
-    func keepTopRow(_ position: inout ScrollPosition) {
-        guard !atTop,
+    func keepTopRow(_ position: inout ScrollPosition, staysAtTop: Bool) {
+        guard !(staysAtTop && atTop),
             let top = rows.values
                 .filter({ $0.frame.minY >= 0 && $0.frame.minY < viewport })
                 .min(by: { $0.frame.minY < $1.frame.minY })
@@ -60,14 +60,26 @@ extension EnvironmentValues {
 
 extension View {
     /// Keep the scroll view's top row in place as rows come or go above it:
-    /// each time `revision` changes, the `keptRow`s of its
-    /// `scrollTargetLayout` on screen stay where they are. When `list`, the
-    /// list the rows are of, changes, the rows show from the first one.
+    /// each time `revision` changes, the `keptRow`s on screen stay where they
+    /// are. When `list`, the list the rows are of, changes, the rows show from
+    /// the first one. A scroll view that `staysAtTop` stays there while it is
+    /// at its top. A scroll view that starts at `offset` has no
+    /// `scrollTargetLayout`, with which SwiftUI leaves the top inset out of
+    /// the offset.
     public func keepsTopRow(
+        from offset: Double? = nil,
+        staysAtTop: Bool = true,
         list: @escaping @MainActor () -> LoadEpoch? = { nil },
         revision: @escaping @MainActor () -> UInt64
     ) -> some View {
-        modifier(KeepsTopRow(list: list, revision: revision))
+        modifier(
+            KeepsTopRow(
+                offset: offset,
+                staysAtTop: staysAtTop,
+                list: list,
+                revision: revision
+            )
+        )
     }
 
     /// Mark a row that a scroll view can keep in place. `id` is the identity
@@ -105,6 +117,7 @@ private struct RowsRevision: Equatable {
 /// modifier reads the list, the revision and the scroll position, so none of
 /// them redraws the view around the scroll view.
 private struct KeepsTopRow: ViewModifier {
+    let staysAtTop: Bool
     let list: @MainActor () -> LoadEpoch?
     let revision: @MainActor () -> UInt64
 
@@ -112,7 +125,22 @@ private struct KeepsTopRow: ViewModifier {
     private var rows = KeptRows()
 
     @State
-    private var position = ScrollPosition()
+    private var position: ScrollPosition
+
+    init(
+        offset: Double?,
+        staysAtTop: Bool,
+        list: @escaping @MainActor () -> LoadEpoch?,
+        revision: @escaping @MainActor () -> UInt64
+    ) {
+        self.staysAtTop = staysAtTop
+        self.list = list
+        self.revision = revision
+        _position = State(
+            initialValue: offset.map { ScrollPosition(y: $0) }
+                ?? ScrollPosition()
+        )
+    }
 
     func body(content: Content) -> some View {
         content
@@ -132,7 +160,7 @@ private struct KeepsTopRow: ViewModifier {
                 old,
                 new in
                 if old.list == new.list {
-                    rows.keepTopRow(&position)
+                    rows.keepTopRow(&position, staysAtTop: staysAtTop)
                 }
                 else {
                     position.scrollTo(edge: .top)

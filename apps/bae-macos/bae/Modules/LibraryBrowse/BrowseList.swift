@@ -1,13 +1,15 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import MacComponents
 import MacServices
 import PageHeading
 import SwiftUI
 
 /// The composer/artist browser's master list: virtualized rows over a
 /// `PaginatedList`; each row on screen keeps the list loading that row until
-/// the row leaves the screen.
+/// the row leaves the screen. When rows come or go above the rows on screen,
+/// the top row stays where it is.
 ///
 /// Two lists are equal when they list the same `PaginatedList` and keep the
 /// same scroll. The row closure stays out of the comparison, as a closure has
@@ -29,9 +31,6 @@ where Row.ID: Sendable {
     /// The scroll the list keeps while it is out of view, or nil for a list
     /// that starts at its top each time.
     let kept: KeptScroll?
-    /// Where the list scrolls: at the kept offset when it first draws.
-    @State
-    private var position: ScrollPosition
     /// The list's height and its shortest row's, which size its window.
     @State
     private var fit = ListScreenFit()
@@ -44,7 +43,6 @@ where Row.ID: Sendable {
         self.list = list
         self.kept = kept
         self.row = row
-        _position = State(initialValue: ScrollPosition(y: kept?.offset ?? 0))
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -57,21 +55,52 @@ where Row.ID: Sendable {
         // draws dividers, none of which the boards draw.
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<list.positionCount, id: \.self) { index in
-                    row(index)
-                        .readTaskOnAppearance(
-                            id: RowLoadID(epoch: list.loadEpoch, index: index)
-                        ) {
-                            await list.holdPage(containing: index)
-                        }
-                        .measuresRow(into: fit, of: list)
-                }
+                BrowseRows(list: list, fit: fit, row: row)
             }
             .collapsesLibraryHeading(keeping: kept)
         }
-        .scrollPosition(Binding(get: { position }, set: { position = $0 }))
+        .keepsTopRow(from: kept?.offset, staysAtTop: false) {
+            list.contentRevision
+        }
         // The list sizes its window from the rows the screen fits.
         .measuresScreen(into: fit, of: list)
         .countsLayout(countsBody)
+    }
+}
+
+/// The list's rows, each identified by the item at its position, so that the
+/// list can keep an item in place as others come and go above it. Only this
+/// view reads the list's delivery for those ids.
+private struct BrowseRows<
+    Row: Identifiable & Sendable & Equatable,
+    RowContent: View
+>: View
+where Row.ID: Sendable {
+    @CountsBody(BrowseRows.self)
+    private var countsBody
+
+    let list: PaginatedList<Row>
+    let fit: ListScreenFit
+    let row: (Int) -> RowContent
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        // Read here, so that each delivery gives the rows their ids again.
+        let delivered = list.delivered
+        let places = ListPlace.places(
+            in: list.loadEpoch,
+            count: list.stackPositionCount
+        ) {
+            delivered?.row(at: $0)?.id
+        }
+        ForEach(places) { place in
+            row(place.load.index)
+                .keptRow(id: place.id)
+                .readTaskOnAppearance(id: place.load) {
+                    await list.holdPage(containing: place.load.index)
+                }
+                .measuresRow(into: fit, of: list)
+        }
     }
 }

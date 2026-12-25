@@ -33,6 +33,7 @@ where Row.ID: Sendable {
         didSet {
             let empty = count?.rows == 0
             if empty != isEmpty { isEmpty = empty }
+            updateStackPositionCount()
         }
     }
 
@@ -41,6 +42,13 @@ where Row.ID: Sendable {
     /// this, so a count that changes and stays above zero, or a reopen that
     /// reads the count again, runs none of its body.
     public private(set) var isEmpty = false
+
+    /// How many positions a stack that keeps its top row lays out: the
+    /// count's, or through the last row delivered while that is past them.
+    /// The count and the rows answer apart, in either order, so at its end
+    /// such a stack would otherwise be too short for the row it keeps. A
+    /// delivery that leaves it alone runs no body of the view that reads it.
+    public private(set) var stackPositionCount = 0
 
     /// Whether this list can pass its running count and window to another
     /// view. A cancelled list can still display the last count it received.
@@ -90,7 +98,9 @@ where Row.ID: Sendable {
     /// The rows the view last delivered. Views read it while they draw, so
     /// Observation tracks it: a view that keeps the delivery as a value,
     /// such as a lazy grid's slots, draws again when the next one arrives.
-    public private(set) var delivered: ListViewDelivery<Row>?
+    public private(set) var delivered: ListViewDelivery<Row>? {
+        didSet { updateStackPositionCount() }
+    }
 
     @ObservationIgnored
     private let queries: BridgeListQueries<Row>
@@ -473,6 +483,11 @@ extension PaginatedList {
     /// answers, and none before.
     public var positionCount: Int {
         count.map { Int($0.rows) } ?? 0
+    }
+
+    private func updateStackPositionCount() {
+        let positions = max(positionCount, delivered?.end ?? 0)
+        if positions != stackPositionCount { stackPositionCount = positions }
     }
 
     /// How many distinct items the list's rows show, as its count says;

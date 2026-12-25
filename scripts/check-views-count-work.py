@@ -135,6 +135,7 @@ BODY_ONLY = {
         "its body is the block footer of the sheet's form"
     ),
     f"{APP}MacComponents/MacTextField.swift:MacTextField": GRID_ROW,
+    f"{APP}LibraryBrowse/BrowseList.swift:BrowseRows": MOVING_ROWS,
     f"{APP}LibraryBrowse/MacPersonSection.swift:MacPersonSection": SECTION,
     f"{APP}SettingsWindow/PresetBitDepthRow.swift:PresetBitDepthRow": OWN_ROW,
     f"{APP}SettingsWindow/PresetBitrateRow.swift:PresetBitrateRow": OWN_ROW,
