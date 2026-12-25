@@ -280,10 +280,7 @@ impl Artwork {
         window: &Window,
         cx: &App,
     ) -> AnyElement {
-        if !self.pulses_while_loading
-            || cx.reduce_motion()
-            || MotionSettings::for_window(window, cx).is_fixed()
-        {
+        if !self.pulses_while_loading || MotionSettings::holds_still(window, cx) {
             return self.face(None, label, cx);
         }
         let side = f32::from(self.side);

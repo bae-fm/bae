@@ -123,7 +123,7 @@ impl GpuiSectionTabs {
 impl Render for GpuiSectionTabs {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let still = MotionSettings::for_window(window, cx).is_fixed() || cx.reduce_motion();
+        let still = MotionSettings::holds_still(window, cx);
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);

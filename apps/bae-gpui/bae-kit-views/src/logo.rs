@@ -149,8 +149,7 @@ impl Logo {
     /// the next frame, which draws the current view again.
     pub fn paint(self, id: ElementId, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let Logo { side, bob, glow, theme } = self;
-        let animate =
-            bob && !cx.reduce_motion() && !MotionSettings::for_window(window, cx).is_fixed();
+        let animate = bob && !MotionSettings::holds_still(window, cx);
         let epoch = animate.then(|| {
             if !cx.has_global::<LogoEpoch>() {
                 cx.set_global(LogoEpoch(cx.background_executor().now()));

@@ -64,7 +64,7 @@ impl Render for GpuiProgressRing {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let fixed = cx.reduce_motion() || MotionSettings::for_window(window, cx).is_fixed();
+        let fixed = MotionSettings::holds_still(window, cx);
         let now = cx.background_executor().now();
         let share = self.motion.sample(now, fixed);
         let moving = self.motion.is_moving(now, fixed);

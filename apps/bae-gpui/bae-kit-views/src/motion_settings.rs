@@ -23,6 +23,11 @@ impl MotionSettings {
         }
     }
 
+    /// Whether motion in `window` stays still: motion is reduced or the clock is fixed.
+    pub fn holds_still(window: &Window, cx: &App) -> bool {
+        cx.reduce_motion() || Self::for_window(window, cx).is_fixed()
+    }
+
     /// A sheet or child window can use its parent's setting or choose its own.
     pub fn child(&self, fixed: Option<bool>) -> Self {
         Self(Rc::new(Scope { parent: Some(self.clone()), fixed: Cell::new(fixed) }))

@@ -394,7 +394,7 @@ where
         if let Step::Folder { picker, .. } = &old.step {
             picker.update(cx, |picker, _| picker.leave());
         }
-        let still = cx.reduce_motion() || MotionSettings::for_window(window, cx).is_fixed();
+        let still = MotionSettings::holds_still(window, cx);
         self.leaving =
             (!still).then(|| Leaving { page: old, began: cx.background_executor().now() });
         window.focus(&self.initial_focus(cx), cx);
