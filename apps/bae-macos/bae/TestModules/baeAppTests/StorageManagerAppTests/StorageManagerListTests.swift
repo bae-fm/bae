@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import ShotsHarness
 @testable import StorageCells
 @testable import StorageManager
 @testable import baeAppHost
@@ -24,7 +25,7 @@ struct StorageManagerListTests {
     func filtersByText() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-                let field = try StorageManagerFixture.filterField(in: run)
+                let field = try run.editableTextField()
                 try #require(HostedInput.focus(field, in: run.window))
                 try await run.settled("the filter field to take the keys") {
                     run.isEditingText
@@ -41,6 +42,7 @@ struct StorageManagerListTests {
                         "Album 04"
                     ]
                 )
+                #expect(field.stringValue == "04")
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -60,6 +62,10 @@ struct StorageManagerListTests {
                 try StorageManagerFixture.shownTitles(in: run) == [
                     "Album 02", "Album 03",
                 ]
+            )
+            #expect(
+                AccessibilityTree.selectedRadioNames(in: try run.nodes())
+                    == ["Cloud"]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

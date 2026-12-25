@@ -287,17 +287,6 @@ extension StorageManagerFixture {
         return try #require(content.firstDescendant(ofType: StorageTable.self))
     }
 
-    /// The toolbar's Filter field, the window's one editable text field.
-    static func filterField(in run: HarnessWindow) throws -> NSTextField {
-        let frame = try #require(run.window.contentView?.superview)
-        return try #require(
-            SnapshotTestSupport.descendants(of: frame)
-                .compactMap { $0 as? NSTextField }
-                .first { $0.isEditable },
-            "the Storage manager's toolbar has no Filter field"
-        )
-    }
-
     /// The album titles the table's rows show, from top to bottom.
     static func shownTitles(in run: HarnessWindow) throws -> [String] {
         let titles = Set(rows.map(\.album.title))

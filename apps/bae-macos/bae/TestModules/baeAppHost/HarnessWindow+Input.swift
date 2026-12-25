@@ -386,6 +386,17 @@ extension HarnessWindow {
         try AccessibilityTree.read(of: window, subject: subject).nodes
     }
 
+    /// The one editable text field of the window, its toolbar's included.
+    func editableTextField() throws -> NSTextField {
+        let frame = try #require(window.contentView?.superview)
+        return try #require(
+            SnapshotTestSupport.descendants(of: frame)
+                .compactMap { $0 as? NSTextField }
+                .first { $0.isEditable },
+            "\(subject) has no editable text field"
+        )
+    }
+
     /// The words the window shows: its texts and the names of its elements.
     func windowWords() throws -> [String] {
         try nodes().flatMap(words)

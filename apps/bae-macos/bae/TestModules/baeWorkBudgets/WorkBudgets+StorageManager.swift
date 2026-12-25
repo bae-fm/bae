@@ -43,6 +43,19 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case commandClickRelease
     /// A letter typed in the list, which selects nothing.
     case typeInList
+    /// Command-click takes a release out of the selection.
+    case takeOutRelease
+    /// A click below the last release selects none.
+    case deselectReleases
+    /// Command-A selects every release the list shows.
+    case selectAll
+    /// The toolbar's Inspector button shows the inspector.
+    case showInspector
+    /// The toolbar's Inspector button hides the inspector.
+    case hideInspector
+    /// With no library open, presses on the toolbar's off controls and
+    /// typing at its off field do nothing.
+    case pressOffToolbar
     /// Move to cloud in a row's menu asks before it moves the release.
     case askToMoveToCloud
     /// Move to cloud on the question moves the release.
@@ -138,6 +151,12 @@ extension WorkBudgets {
                 "the window lays out as the selection changes and again as core answers for it and the inspector asks for one release"
         ),
         TurnException(
+            interaction: .storageManager(.takeOutRelease),
+            turns: 4,
+            reason:
+                "the window lays out as the selection changes, as core answers for it, and as the inspector opens the release that is left and its files"
+        ),
+        TurnException(
             interaction: .storageManager(.filterByText),
             turns: 4,
             reason:
@@ -218,6 +237,33 @@ extension WorkBudgets {
                     (
                         "the inspector builds its contents once the selection is the release and again as the release's read answers",
                         ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.takeOutRelease),
+                [
+                    (
+                        "the inspector builds its contents once the selection is the one release left and again as the release's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.showInspector),
+                [
+                    (
+                        "the Inspector button redraws as it is pressed, as it is released and as it turns on",
+                        ["IconHoverButtonStyle.Hovering": [.body: 3]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.hideInspector),
+                [
+                    (
+                        "the Inspector button redraws as it is pressed, as it is released and as it turns off",
+                        ["IconHoverButtonStyle.Hovering": [.body: 3]]
                     )
                 ]
             ),

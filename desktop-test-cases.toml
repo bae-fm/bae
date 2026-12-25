@@ -3985,6 +3985,36 @@ reason = "The Mac app says this Mac, and the Windows and Linux app says this com
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::filtersByText",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::filters_by_text",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
+]
+reason = "One Mac test types in the filter in the window, and the GPUI app also checks its toolbar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerListTests.swift::showsCloudReleases",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::shows_cloud_releases",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::choosing_a_segment_asks_for_its_filter_and_shows_it",
+]
+reason = "One Mac test presses Cloud in the window, and the GPUI app also checks its toolbar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::aShiftClickAfterAnotherFilterStartsAtItsOwnRelease",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_shift_click_after_another_filter_starts_at_its_own_release",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_shift_gesture_with_none_picked_starts_at_its_own_release",
+]
+reason = "One Mac test Shift-clicks with nothing selected in the window, and the GPUI app also checks its store alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::movesSelectionDown",
 ]
 gpui = [
@@ -4759,16 +4789,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::control_a_selects_the_whole_list",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::select_all_drops_the_arrow_on_its_way",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::selection_answer_for_rows_no_longer_selected_offers_no_action",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::choosing_a_segment_asks_for_its_filter_and_shows_it",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::no_library_turns_the_controls_off",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_hide_the_inspector_and_turns_off",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_show_the_inspector_and_turns_on",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_release_added_or_taken_out_is_the_release_picked_last",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_selection_of_several_or_none_leaves_none_picked",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_shift_gesture_with_none_picked_starts_at_its_own_release",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_or_search_keeps_the_picked_release",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::select_all_leaves_none_picked_once_core_answers",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_fix_that_closes_the_library_takes_the_page_with_it",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_second_of_the_countdown_renders_one_leaf",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_sign_in_that_fails_after_its_fix_leaves_says_why",

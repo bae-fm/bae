@@ -16,6 +16,8 @@ bae_swift_test_library(
         "StorageManagerRestoreTests.swift",
         "StorageManagerSelectionTests.swift",
         "StorageManagerSelectionTests+Arrows.swift",
+        "StorageManagerSelectionTests+Picked.swift",
+        "StorageManagerToolbarTests.swift",
     ],
     module_name = "StorageManagerAppTests",
     deps = [
