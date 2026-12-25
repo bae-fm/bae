@@ -20,8 +20,10 @@ import BaeKit
             blur: shadowBlur,
             offset: shadowOffset
         )
-        /// The gap between the anchor and the arrow's tip.
-        static let gap: CGFloat = 2
+        /// The gap between the anchor and the arrow's tip, which puts the
+        /// face's body `space-related` from the anchor, as the boards hang a
+        /// popover from a control.
+        static let gap: CGFloat = ThemeSpace.related - arrowLength
     }
 
     /// Where a popover sits and where its arrow points, which change as the

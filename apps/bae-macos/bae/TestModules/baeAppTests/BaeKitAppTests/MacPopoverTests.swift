@@ -58,6 +58,22 @@ struct MacPopoverTests {
         }
     }
 
+    /// As the boards hang a popover from a control: its body under the arrow
+    /// `space-related` from the control.
+    @Test("a popover's body is space-related under its anchor")
+    func bodyHangsUnderItsAnchor() async throws {
+        try await withPopover(mode: .dark, x: \.midX) { window, panel, _ in
+            let root = try #require(window.contentView)
+            let anchor = window.convertToScreen(
+                root.convert(root.bounds, to: nil)
+            )
+            let bodyTop =
+                panel.frame.maxY - MacPopoverMetrics.shadowRoom
+                - MacPopoverMetrics.arrowLength
+            #expect(anchor.minY - bodyTop == ThemeSpace.related)
+        }
+    }
+
     @Test("a popover that a screen edge moves aside runs its face once")
     func faceRunsOnceBesideAScreenEdge() async throws {
         try await withPopover(mode: .dark, x: \.maxX) { window, panel, work in
