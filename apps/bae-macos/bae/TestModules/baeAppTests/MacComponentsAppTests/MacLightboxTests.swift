@@ -1,0 +1,159 @@
+import AppKit
+import BaeKit
+import BaeKitServices
+import FakeCore
+import Testing
+
+@testable import MacComponents
+@testable import MacServices
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The lightbox answers the person, and shows why a picture did not load.
+@MainActor
+@Suite("Lightbox")
+struct MacLightboxTests {
+    private static let pair = ["front.jpg", "back.jpg"]
+    private static let busy = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "busy"
+    )
+
+    @Test("A click beside the picture closes the lightbox")
+    func aClickBesideThePictureClosesTheLightbox() async throws {
+        try await LightboxStage.open(Self.pair) { stage in
+            let middle = try stage.middle
+            let beside = try stage.besidePicture
+
+            try await stage.component.interact(.lightbox(.clickPicture)) {
+                try stage.click(at: middle)
+            }
+            #expect(stage.shown.dismissals == 0)
+
+            try await stage.component.interact(.lightbox(.clickBesidePicture)) {
+                try stage.click(at: beside)
+            }
+            #expect(stage.shown.dismissals == 1)
+            #expect(stage.zoomIfShown == nil)
+        }
+    }
+
+    @Test("A click beside the thumbnails closes the lightbox once")
+    func aClickBesideTheThumbnailsClosesTheLightboxOnce() async throws {
+        try await LightboxStage.open(Self.pair) { stage in
+            // The caption names the shown picture, so the other one is its
+            // thumbnail's alone.
+            let thumbnail = try stage.component.element("back.jpg")
+            let beside = CGPoint(
+                x: 20,
+                y: thumbnail.center(in: stage.window).y
+            )
+
+            try await stage.component.interact(
+                .lightbox(.clickBesideThumbnails)
+            ) {
+                try stage.click(at: beside)
+            }
+            #expect(stage.shown.dismissals == 1)
+        }
+    }
+
+    @Test("A failed tile shows why, and Retry shows the picture fitted")
+    func aFailedTileShowsWhyAndRetryFitsThePicture() async throws {
+        try await LightboxStage.open(tileFailure: Self.busy) { stage in
+            let fitted = try stage.picture
+            try stage.doubleClick(at: try stage.middle)
+            try await stage.component.settle()
+            try #expect(stage.says("Retry"))
+            #expect(stage.zoomIfShown == nil)
+
+            stage.handle.seedPictureTileFailure(nil)
+            try await stage.component.interact(.lightbox(.retryZoom)) {
+                try stage.component.click("Retry")
+            }
+            try #expect(stage.picture == fitted)
+            try #expect(stage.zoom.magnification == 1)
+        }
+    }
+
+    @Test("A lightbox of one picture has no arrows and no strip")
+    func aLonePictureHasNoArrowsOrStrip() async throws {
+        try await LightboxStage.open { stage in
+            #expect(stage.zoomIfShown != nil)
+            try #expect(stage.arrows().isEmpty)
+            try #expect(stage.buttons() == ["Close"])
+            try #expect(!stage.says("Images"), "no strip names its source")
+        }
+    }
+
+    @Test("The forward arrow shows the next picture and its name")
+    func anArrowShowsThePictureBeside() async throws {
+        try await LightboxStage.open(Self.pair) { stage in
+            try #expect(stage.says("front.jpg"))
+            let forward = try #require(stage.arrows().last)
+
+            try await stage.component.interact(
+                .lightbox(.clickForwardArrow),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                try stage.click(at: forward)
+            }
+            #expect(stage.shown.current == "back.jpg")
+            // The caption now names it, and its thumbnail beside it.
+            try #expect(
+                stage.component.elements()
+                    .count {
+                        $0.textWords == "back.jpg"
+                    } == 1
+            )
+            #expect(stage.shown.dismissals == 0)
+        }
+    }
+
+    @Test("Close closes the lightbox")
+    func closeClosesTheLightbox() async throws {
+        try await LightboxStage.open(Self.pair) { stage in
+            try await stage.component.interact(.lightbox(.clickClose)) {
+                try stage.component.click("Close")
+            }
+            #expect(stage.shown.dismissals == 1)
+            #expect(stage.zoomIfShown == nil)
+        }
+    }
+
+    @Test("Retry loads a picture that failed, and Escape then closes")
+    func retryLoadsThePictureAgain() async throws {
+        try await LightboxStage.open(pictureFailure: Self.busy) { stage in
+            #expect(stage.zoomIfShown == nil)
+            stage.handle.seedReleaseImageFailure(nil)
+
+            try await stage.component.interact(
+                .lightbox(.retryLoad),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                try stage.component.click("Retry")
+            }
+            #expect(stage.zoomIfShown != nil)
+            #expect(stage.shown.dismissals == 0)
+
+            try await stage.component.interact(.lightbox(.pressEscape)) {
+                try stage.press(.escape)
+            }
+            #expect(stage.shown.dismissals == 1)
+        }
+    }
+
+    @Test("Space leaves the lightbox open")
+    func spaceOnTheLightboxLeavesItOpen() async throws {
+        try await LightboxStage.open(Self.pair) { stage in
+            try await stage.component.interact(.lightbox(.pressSpace)) {
+                try stage.press(.space)
+            }
+            #expect(stage.shown.dismissals == 0)
+            #expect(stage.zoomIfShown != nil)
+        }
+    }
+}

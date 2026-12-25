@@ -76,6 +76,28 @@ struct HostedComponent {
         calls expected: [RecordedCall] = [],
         _ input: () async throws -> Void
     ) async throws {
+        let taken = try await counted(interaction, input)
+        #expect(taken == expected)
+    }
+
+    /// As `interact(_:calls:_:)`, for calls whose arguments come from the
+    /// window's layout, such as a picture's size: core took exactly the calls
+    /// named `callNames`.
+    func interact(
+        _ interaction: baeWorkBudgets.Interaction,
+        callNames: [String],
+        _ input: () async throws -> Void
+    ) async throws {
+        let taken = try await counted(interaction, input)
+        #expect(taken.map(\.name) == callNames)
+    }
+
+    /// Performs `interaction` with `input`, checks the views' work budgets,
+    /// and returns the calls core took.
+    private func counted(
+        _ interaction: baeWorkBudgets.Interaction,
+        _ input: () async throws -> Void
+    ) async throws -> [RecordedCall] {
         try await settle()
         let before = answers.calls.all.count
         try await CountedInteraction.run(
@@ -88,7 +110,7 @@ struct HostedComponent {
             }
         )
         WorkBudgets.expectWithin(interaction, counter: viewWork)
-        #expect(Array(answers.calls.all.dropFirst(before)) == expected)
+        return Array(answers.calls.all.dropFirst(before))
     }
 
     /// The elements of the window's tree, which lists those of a sheet on it.

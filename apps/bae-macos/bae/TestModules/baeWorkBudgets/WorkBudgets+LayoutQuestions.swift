@@ -38,6 +38,22 @@ extension WorkBudgets {
         .scrollZoomedPicture: 0,
         .dragBesideZoomedPicture: 0,
         .dragArrowOverZoomedPicture: 0,
+        // The stage's spinner shows while the picture that was asked for
+        // again, or the next one, is on its way.
+        .lightbox(.retryZoom): 4,
+        .lightbox(.clickForwardArrow): 4,
+        .lightbox(.retryLoad): 4,
+        .lightbox(.showNextAfterZoom): 4,
+        .lightbox(.clickPicture): 0,
+        .lightbox(.clickBesidePicture): 0,
+        .lightbox(.clickBesideThumbnails): 0,
+        .lightbox(.pressEscape): 0,
+        .lightbox(.clickClose): 0,
+        .lightbox(.pressSpace): 0,
+        .lightbox(.zoomAndDragUnreadPicture): 0,
+        .lightbox(.zoomBeforeTiles): 0,
+        .lightbox(.zoomToUnreadableScreen): 0,
+        .lightbox(.zoomAndDragBeforeSize): 0,
         .releaseEditor(.openLibraryReleaseEditor): 1913,
         // The dropdown's face, its backdrop and its shadow answer again as the
         // panel shrinks to the artists left.

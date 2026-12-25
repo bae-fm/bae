@@ -1,8 +1,8 @@
 import BaeKit
 import SwiftUI
 
-/// The clock typing pauses are measured on. Two values are equal when they
-/// hold the same clock, so a change to another value of the environment, such
+/// The clock that pauses in input, such as typing or panning, are measured
+/// on. Two values are equal when they hold the same clock, so a change to another value of the environment, such
 /// as whether a form is enabled, runs no body that reads this one.
 public struct DebounceClock: Equatable, Sendable {
     public let clock: any Clock<Duration>
@@ -29,8 +29,8 @@ public struct DebounceClock: Equatable, Sendable {
 }
 
 extension EnvironmentValues {
-    /// The clock typing pauses are measured on; a test sets one it moves by
-    /// hand.
+    /// The clock that pauses in input are measured on; a test sets one it
+    /// moves by hand.
     @Entry
     public var debounceClock = DebounceClock(ContinuousClock())
 }

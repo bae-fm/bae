@@ -397,6 +397,18 @@
                 pictures.seededCovers.change { $0[image] = bytes }
             }
 
+            /// Each read of a release's picture from now on throws `error`,
+            /// or answers again for nil.
+            public func seedReleaseImageFailure(_ error: BridgeError?) {
+                pictures.releaseImageFailure.change { $0 = error }
+            }
+
+            /// Each read of a picture's tile from now on throws `error`, or
+            /// answers again for nil.
+            public func seedPictureTileFailure(_ error: BridgeError?) {
+                pictures.tileFailure.change { $0 = error }
+            }
+
             public func seedReleaseCoverRefresh(releaseId: String) {
                 fakeImport.seedReleaseCoverRefresh(releaseId: releaseId)
             }
@@ -482,6 +494,10 @@
         let coversById: [String: Data]
         /// The covers a test seeds for one version of a picture.
         let seededCovers = Recorded<[BridgeImageRef: Data]>([:])
+        /// What a test has a read of a release's picture, or of a tile,
+        /// throw; nil while the read answers.
+        let releaseImageFailure = Recorded<BridgeError?>(nil)
+        let tileFailure = Recorded<BridgeError?>(nil)
 
         /// A cover or portrait the app draws: the fake answers with the one
         /// picture its test gave, or with none.
@@ -512,6 +528,7 @@
                 OwedAnswers.ImageFetch.fetchReleaseImageBytes.rawValue,
                 "\(releaseId), \(source), \(slot)"
             ) {
+                if let error = releaseImageFailure.value { throw error }
                 guard let picture else {
                     preconditionFailure(
                         "the test gave no image bytes for \(source)"
@@ -546,6 +563,7 @@
                 "pictureTile",
                 "\(source), \(level), \(x), \(y)"
             ) {
+                if let error = tileFailure.value { throw error }
                 guard let picture else {
                     preconditionFailure(
                         "the test gave no tile bytes for \(source)"

@@ -4,6 +4,7 @@ import BaeKitServices
 import FakeCore
 import SwiftUI
 import Testing
+import VisionKit
 
 @testable import BaeKitViews
 @testable import MacComponents
@@ -25,10 +26,9 @@ struct MacZoomablePictureTests {
 
     @Test("A drag moves a zoomed picture, and a scroll moves it back")
     func aZoomedPicturePansByADragAndAWheel() async throws {
-        try await withZoomedPicture(pixels: CGSize(width: 64, height: 64)) {
-            stage in
-            let zoomed = stage.shown
-            let middle = stage.middle
+        try await withZoomedPicture { stage in
+            let zoomed = try stage.picture
+            let middle = try stage.middle
 
             // Two moves, each settled, so that work done again on each
             // move passes a view's budget.
@@ -50,7 +50,7 @@ struct MacZoomablePictureTests {
                 try await stage.component.settle()
                 try stage.send(.leftMouseUp, at: middle.moved(by: Self.move))
             }
-            expect(stage.shown, at: zoomed.origin.moved(by: Self.move))
+            try expect(stage.picture, at: zoomed.origin.moved(by: Self.move))
 
             try await stage.component.interact(.scrollZoomedPicture) {
                 try HostedInput.sendScroll(
@@ -62,7 +62,7 @@ struct MacZoomablePictureTests {
                     in: stage.window
                 )
             }
-            expect(stage.shown, at: zoomed.origin)
+            try expect(stage.picture, at: zoomed.origin)
         }
     }
 
@@ -71,21 +71,21 @@ struct MacZoomablePictureTests {
         async throws
     {
         // A tall picture leaves room beside it at twice its fitted size.
-        try await withZoomedPicture(pixels: CGSize(width: 32, height: 64)) {
-            stage in
-            let zoomed = stage.shown
-            let middle = stage.middle
-            let box = stage.zoom.convert(stage.zoom.bounds, to: nil)
-            let beside = CGPoint(x: (box.minX + zoomed.minX) / 2, y: middle.y)
-            try #require(beside.x > box.minX && beside.x < zoomed.minX)
+        try await withZoomedPicture(
+            pixels: CGSize(width: 32, height: 64),
+            levels: LightboxStage.oneTile(width: 128, height: 256)
+        ) { stage in
+            let zoomed = try stage.picture
+            let middle = try stage.middle
+            let beside = try stage.besidePicture
 
             // A drag that ends beside the picture is no click there.
             try stage.send(.leftMouseDown, at: middle)
             try stage.send(.leftMouseDragged, at: beside)
             try stage.send(.leftMouseUp, at: beside)
             try await stage.component.settle()
-            #expect(stage.shown == zoomed)
-            #expect(stage.dismissals() == 0)
+            try #expect(stage.picture == zoomed)
+            #expect(stage.shown.dismissals == 0)
 
             try await stage.component.interact(.dragBesideZoomedPicture) {
                 try stage.send(.leftMouseDown, at: beside)
@@ -95,24 +95,22 @@ struct MacZoomablePictureTests {
                     at: middle.moved(by: Self.move)
                 )
             }
-            #expect(stage.shown == zoomed)
+            try #expect(stage.picture == zoomed)
 
             // A press and release beside the picture is a click there.
             try stage.send(.leftMouseUp, at: beside)
-            #expect(stage.dismissals() == 1)
+            #expect(stage.shown.dismissals == 1)
         }
     }
 
     @Test("A drag from an arrow over a zoomed picture leaves it where it is")
     func aPressOnAnArrowOverAZoomedPictureLeavesItWhereItIs() async throws {
-        try await withZoomedPicture(
-            pixels: CGSize(width: 64, height: 64),
-            count: 2
-        ) { stage in
-            let zoomed = stage.shown
-            let arrow = try stage.forwardArrow()
+        try await withZoomedPicture(["front.jpg", "back.jpg"]) { stage in
+            let zoomed = try stage.picture
+            let arrow = try #require(stage.arrows().last)
+            let zoom = try stage.zoom
             try #require(
-                stage.zoom.convert(stage.zoom.bounds, to: nil).contains(arrow),
+                zoom.convert(zoom.bounds, to: nil).contains(arrow),
                 "the arrow lies over the picture"
             )
 
@@ -124,7 +122,7 @@ struct MacZoomablePictureTests {
                     at: arrow.moved(by: Self.move)
                 )
             }
-            #expect(stage.shown == zoomed)
+            try #expect(stage.picture == zoomed)
             try stage.send(.leftMouseUp, at: arrow.moved(by: Self.move))
         }
     }
@@ -136,98 +134,27 @@ struct MacZoomablePictureTests {
         )
     }
 
-    /// Opens the lightbox on the first of `count` pictures of `pixels`'
-    /// shape and double-clicks its middle, which zooms it to twice its
-    /// fitted size.
+    /// Opens the lightbox on the first of the pictures `names` names and
+    /// double-clicks its middle, which zooms it to twice its fitted size.
     private func withZoomedPicture(
-        pixels: CGSize,
-        count: Int = 1,
-        _ body: (ZoomStage) async throws -> Void
+        _ names: [String] = ["front.jpg"],
+        pixels: CGSize = CGSize(width: 64, height: 64),
+        levels: BridgePictureTiles = LightboxStage.oneTile(
+            width: 256,
+            height: 256
+        ),
+        _ body: (LightboxStage) async throws -> Void
     ) async throws {
-        let answers = OwedAnswers()
-        let images = try imageStore(pixels: pixels, answers: answers)
-        let items = pictures(count)
-        var dismissals = 0
-        let size = NSSize(width: 800, height: 600)
-        try await HostedComponent.hosting(
-            MacLightbox(
-                place: LightboxPlace(
-                    items: items,
-                    current: items[0],
-                    neighbors: count > 1
-                        ? LightboxNeighbors(
-                            previous: items[count - 1].id,
-                            next: items[1].id
-                        )
-                        : nil
-                ),
-                load: LightboxImageLoad.withoutLiveText(),
-                onSelect: { _ in },
-                onDismiss: { dismissals += 1 }
-            )
-            .frame(width: size.width, height: size.height)
-            .environment(images),
-            size: size,
-            answers: answers
-        ) { component in
-            let zoom = try #require(
-                component.host.firstDescendant(ofType: ZoomScrollView.self)
-            )
-            let stage = ZoomStage(
-                component: component,
-                zoom: zoom,
-                dismissals: { dismissals }
-            )
-            for click in 1...2 {
-                try HostedInput.click(
-                    at: stage.middle,
-                    in: component.window,
-                    count: click
-                )
-            }
-            try await component.settle()
-            try #require(zoom.magnification == 2)
+        try await LightboxStage.open(
+            names,
+            pixels: pixels,
+            levels: levels
+        ) { stage in
+            try stage.doubleClick(at: try stage.middle)
+            try await stage.component.settle()
+            try #require(stage.zoom.magnification == 2)
             try await body(stage)
         }
-    }
-
-    /// Pictures of `pixels`' shape, with tiles four times as fine.
-    private func imageStore(pixels: CGSize, answers: OwedAnswers) throws
-        -> ImageStore
-    {
-        // Few pixels past the stage's, so that a double-click zooms to twice
-        // the fitted size.
-        let level = BridgeTileLevel(
-            width: UInt32(pixels.width * 4),
-            height: UInt32(pixels.height * 4),
-            columns: 1,
-            rows: 1
-        )
-        let handle = FakeAppHandle(
-            line: answers,
-            pictureBytes: try PngFixture.bytes(
-                width: Int(pixels.width),
-                height: Int(pixels.height)
-            ),
-            tileLevels: BridgePictureTiles(tileEdge: 512, levels: [level])
-        )
-        return ImageStore(handle: handle, unanswered: answers.unanswered)
-    }
-
-    private func pictures(_ count: Int) -> [LightboxItem] {
-        (1...count)
-            .map { number in
-                LightboxItem(
-                    id: "\(number)",
-                    label: "Picture \(number)",
-                    image: .remote(
-                        BridgeRemoteImageSet(
-                            url: "https://images.example/\(number).png",
-                            downscaled: []
-                        )
-                    )
-                )
-            }
     }
 }
 
@@ -323,48 +250,205 @@ extension MacZoomablePictureTests {
     }
 }
 
-/// The hosted lightbox and the view that zooms its picture.
-@MainActor
-private struct ZoomStage {
-    let component: HostedComponent
-    let zoom: ZoomScrollView
-    let dismissals: () -> Int
-
-    var window: NSWindow { component.window }
-
-    /// The picture's place in the window.
-    var shown: CGRect {
-        zoom.picture.convert(zoom.picture.bounds, to: nil)
-    }
-
-    /// The middle of the view that zooms the picture, in the window.
-    var middle: CGPoint {
-        let box = zoom.convert(zoom.bounds, to: nil)
-        return CGPoint(x: box.midX, y: box.midY)
-    }
-
-    func send(_ type: NSEvent.EventType, at point: CGPoint) throws {
-        try HostedInput.sendPointer(type, at: point, in: window)
-    }
-
-    /// The middle of the forward arrow, the arrow further to the right, in
-    /// the window.
-    func forwardArrow() throws -> CGPoint {
-        let tree = try AccessibilityTree.read(of: window, subject: "lightbox")
-        let arrows = tree.nodes.filter {
-            $0.role == NSAccessibility.Role.button.rawValue
-                && $0.frame.width == 48 && $0.frame.height == 48
-        }
-        let forward = try #require(
-            arrows.map { $0.center(in: window) }.max { $0.x < $1.x },
-            "the lightbox lists no arrows"
+/// Zooming the picture, and reading the text of what of it is on screen.
+extension MacZoomablePictureTests {
+    @Test("A picture whose text cannot be read has none to select")
+    func aPictureWhoseTextCannotBeReadHasNoneToSelect() async throws {
+        var reads = 0
+        let load = LightboxImageLoad(
+            textReader: LiveTextReader { _ in
+                reads += 1
+                throw UnreadableText()
+            }
         )
-        return forward
+        try await LightboxStage.open(load: load) { stage in
+            #expect(reads == 1)
+            try #expect(overlay(in: stage).analysis == nil)
+            try #expect(!stage.says("Could not load the image"))
+            let middle = try stage.middle
+
+            var zoomed = CGRect.zero
+            try await stage.component.interact(
+                .lightbox(.zoomAndDragUnreadPicture),
+                callNames: ["pictureTiles", "pictureTile"]
+            ) {
+                try stage.doubleClick(at: middle)
+                try await stage.component.settle()
+                zoomed = try stage.picture
+                try stage.drag(from: middle, by: Self.move)
+            }
+            try expect(stage.picture, at: zoomed.origin.moved(by: Self.move))
+        }
+    }
+
+    @Test(
+        "A zoomed picture is read once it rests and its tiles are here, and each pan starts the rest again"
+    )
+    func aZoomedPictureIsReadOnceItRestsAndItsTilesAreHere() async throws {
+        let clock = ManualClock()
+        var rasters: [[Int]] = []
+        let load = LightboxImageLoad(
+            textReader: LiveTextReader { image in
+                rasters.append([image.width, image.height])
+                return nil
+            }
+        )
+        try await LightboxStage.open(load: load, clock: clock) { stage in
+            #expect(rasters == [[64, 64]], "the fitted copy is read")
+            let middle = try stage.middle
+
+            try await stage.component.interact(
+                .lightbox(.zoomBeforeTiles),
+                callNames: ["pictureTiles", "pictureTile"]
+            ) {
+                try stage.doubleClick(at: middle)
+                try await stage.taken()
+                // The levels arrive, and their tile stays in the fake.
+                #expect(stage.line.handOnNext())
+                try await stage.taken()
+                clock.advance(by: .milliseconds(300))
+                try await stage.taken()
+                #expect(
+                    rasters == [[64, 64]],
+                    "a rested picture waits for its tiles"
+                )
+            }
+            try #require(rasters.count == 2, "what is on screen is read")
+            let screen = rasters[1]
+            #expect(screen != [64, 64])
+
+            let pan = CGSize(width: -30, height: -20)
+            for _ in 1...2 {
+                try HostedInput.sendScroll(pan, at: middle, in: stage.window)
+                try await stage.component.settle()
+                clock.advance(by: .milliseconds(200))
+                try await stage.component.settle()
+            }
+            #expect(rasters.count == 2, "the rest counts from the last pan")
+            clock.advance(by: .milliseconds(100))
+            try await stage.component.settle()
+            #expect(rasters == [[64, 64], screen, screen])
+        }
+    }
+
+    @Test(
+        "The fitted copy's text stays until the zoomed screen is read, and goes when that reading fails"
+    )
+    func aZoomedScreenThatCannotBeReadHasNoTextToSelect() async throws {
+        let analysis = try await analysisOfABlankPicture()
+        let clock = ManualClock()
+        var reads = 0
+        let load = LightboxImageLoad(
+            textReader: LiveTextReader { _ in
+                reads += 1
+                guard reads == 1 else { throw UnreadableText() }
+                return analysis
+            }
+        )
+        try await LightboxStage.open(load: load, clock: clock) { stage in
+            try #expect(overlay(in: stage).analysis === analysis)
+            let middle = try stage.middle
+
+            try await stage.component.interact(
+                .lightbox(.zoomToUnreadableScreen),
+                callNames: ["pictureTiles", "pictureTile"]
+            ) {
+                try stage.doubleClick(at: middle)
+                try await stage.component.settle()
+                try #expect(overlay(in: stage).analysis === analysis)
+                #expect(reads == 1)
+                clock.advance(by: .milliseconds(300))
+            }
+            #expect(reads == 2, "what is on screen is read")
+            try #expect(overlay(in: stage).analysis == nil)
+            try #expect(!stage.says("Could not load the image"))
+
+            let zoomed = try stage.picture
+            try stage.drag(from: middle, by: Self.move)
+            try await stage.component.settle()
+            try expect(stage.picture, at: zoomed.origin.moved(by: Self.move))
+        }
+    }
+
+    @Test(
+        "A pan before the picture's size arrives leaves the double-click's zoom to grow"
+    )
+    func aPanBeforeTheLevelsLeavesTheDoubleClicksZoomToGrow() async throws {
+        // Its own pixels reach past twice its fitted size.
+        try await LightboxStage.open(
+            levels: LightboxStage.oneTile(width: 4096, height: 4096)
+        ) { stage in
+            let fitted = try stage.picture
+            let middle = try stage.middle
+
+            try await stage.component.interact(
+                .lightbox(.zoomAndDragBeforeSize),
+                callNames: ["pictureTiles", "pictureTile"]
+            ) {
+                try stage.doubleClick(at: middle)
+                // The levels stay in the fake.
+                try await stage.taken()
+                try #expect(stage.zoom.magnification == 2)
+                let zoomed = try stage.picture
+                try stage.drag(from: middle, by: Self.move)
+                try await stage.taken()
+                try expect(
+                    stage.picture,
+                    at: zoomed.origin.moved(by: Self.move)
+                )
+            }
+            let ownPixels =
+                4096 / (fitted.width * stage.window.backingScaleFactor)
+            try #expect(abs(stage.zoom.magnification - ownPixels) < 0.01)
+        }
+    }
+
+    @Test("The next picture is fitted after a zoom of the one before")
+    func anotherPictureIsFitted() async throws {
+        try await LightboxStage.open(["front.jpg", "back.jpg"]) { stage in
+            let fitted = try stage.picture
+            try stage.doubleClick(at: try stage.middle)
+            try await stage.component.settle()
+            try #require(stage.zoom.magnification == 2)
+
+            try await stage.component.interact(
+                .lightbox(.showNextAfterZoom),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                try stage.press(.rightArrow)
+            }
+            #expect(stage.shown.current == "back.jpg")
+            try #expect(stage.zoom.magnification == 1)
+            try #expect(stage.picture == fitted)
+        }
+    }
+
+    /// Live Text's overlay over the shown picture.
+    private func overlay(in stage: LightboxStage) throws
+        -> ImageAnalysisOverlayView
+    {
+        try #require(
+            stage.component.host.firstDescendant(
+                ofType: ImageAnalysisOverlayView.self
+            )
+        )
+    }
+
+    /// An analysis for the overlay to hold, of a blank picture, made with no
+    /// recognition of text.
+    private func analysisOfABlankPicture() async throws -> ImageAnalysis {
+        let png = try PngFixture.bytes(width: 64, height: 64)
+        let blank = try #require(NSBitmapImageRep(data: png)?.cgImage)
+        return try await ImageAnalyzer()
+            .analyze(
+                blank,
+                orientation: .up,
+                configuration: ImageAnalyzer.Configuration([
+                    .machineReadableCode
+                ])
+            )
     }
 }
 
-extension CGPoint {
-    fileprivate func moved(by distance: CGSize) -> CGPoint {
-        CGPoint(x: x + distance.width, y: y + distance.height)
-    }
-}
+/// A reading of a picture's text that fails.
+private struct UnreadableText: Error {}

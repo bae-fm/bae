@@ -28,13 +28,15 @@ struct MacZoomablePicture: NSViewRepresentable {
     let images: ImageStore
     let bugReporter: any BridgeBugReporter
     let textReader: LiveTextReader
+    /// Measures how long the zoom and the pan have rested.
+    let clock: DebounceClock
     /// Core could not give the picture's tiles, which the lightbox shows.
     let onFailure: (_ failure: LightboxFailure) -> Void
     /// A click beside the picture, which closes the lightbox.
     let onClickBeside: () -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(textReader: textReader)
+        Coordinator(textReader: textReader, clock: clock)
     }
 
     func makeNSView(context: Context) -> ZoomScrollView {
@@ -69,6 +71,7 @@ struct MacZoomablePicture: NSViewRepresentable {
         var fitAnalysis: ImageAnalysis?
 
         private let textReader: LiveTextReader
+        private let clock: DebounceClock
         private weak var view: ZoomScrollView?
         private var source: PictureTileSource?
         private var onFailure: (_ failure: LightboxFailure) -> Void = { _ in }
@@ -80,8 +83,9 @@ struct MacZoomablePicture: NSViewRepresentable {
         /// the tiles that arrive complete.
         private var settled = true
 
-        init(textReader: LiveTextReader) {
+        init(textReader: LiveTextReader, clock: DebounceClock) {
             self.textReader = textReader
+            self.clock = clock
         }
 
         func attach(
@@ -168,8 +172,8 @@ struct MacZoomablePicture: NSViewRepresentable {
             // A pan or zoom is input that moves again within moments: its
             // end is the first pause, and the tiles that complete the
             // screen are waited on, not guessed at.
-            settling.replace { [weak self] in
-                try? await Task.sleep(for: .milliseconds(300))
+            settling.replace { [weak self, clock] in
+                try? await clock.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 self?.settled = true
                 self?.readScreenWhenComplete()

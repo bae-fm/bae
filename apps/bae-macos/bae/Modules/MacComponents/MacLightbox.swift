@@ -44,6 +44,8 @@ public struct MacLightbox<Item: LightboxImage>: View {
     private var bugReports
     @Environment(\.displayScale)
     private var displayScale
+    @Environment(\.debounceClock)
+    private var debounceClock
     /// The picture and time of asking whose tiles core could not give, which
     /// the stage shows as it shows a picture that did not load, until the
     /// person retries or moves to another picture.
@@ -199,6 +201,7 @@ public struct MacLightbox<Item: LightboxImage>: View {
             images: imageStore,
             bugReporter: bugReports,
             textReader: load.textReader,
+            clock: debounceClock,
             onFailure: { [request = currentRequest] failure in
                 failedZoom = FailedZoom(request: request, failure: failure)
             },
