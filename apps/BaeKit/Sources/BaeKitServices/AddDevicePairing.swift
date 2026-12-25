@@ -34,16 +34,24 @@ public final class StartedPairing {
         }
     }
 
+    /// What the reads of the pairing's status have given.
+    private struct Reading {
+        /// Where the pairing is, nil until it reports.
+        var status: BridgeAddDeviceStatus?
+        /// Why the last read of that status failed, nil when it answered.
+        var failure: DisplayError?
+
+        var face: AddDeviceFace {
+            AddDeviceFace(status: status, readFailure: failure)
+        }
+    }
+
     /// The pairing's id and its code, as core made them.
     public let adding: BridgeAddDevice
-    /// Where the pairing is, nil until it reports. A view reads `face`,
-    /// so it runs again only when what it shows changes.
-    public private(set) var status: BridgeAddDeviceStatus?
-    /// Why the last read of that status failed, nil when it answered.
+    /// `face` is what views observe, and `read(_:)` tells them only when
+    /// it changes.
     @ObservationIgnored
-    private var readFailure: DisplayError?
-    /// What Add device shows of that status and that failure.
-    private(set) var face = AddDeviceFace.code
+    private var reading = Reading()
     /// `isDeciding` and `decisionError` are what views observe, and
     /// `move(to:)` tells each only when it changes.
     @ObservationIgnored
@@ -51,6 +59,17 @@ public final class StartedPairing {
 
     public init(_ adding: BridgeAddDevice) {
         self.adding = adding
+    }
+
+    /// Where the pairing is, nil until it reports. Reading it observes
+    /// nothing: a view reads `face`, so it runs again only when what it
+    /// shows changes.
+    public var status: BridgeAddDeviceStatus? { reading.status }
+
+    /// What Add device shows of the status and of a failed read of it.
+    var face: AddDeviceFace {
+        access(keyPath: \.face)
+        return reading.face
     }
 
     /// Whether a decision on the request runs.
@@ -84,19 +103,25 @@ public final class StartedPairing {
     }
 
     fileprivate func report(_ status: BridgeAddDeviceStatus) {
-        self.status = status
-        readFailure = nil
-        updateFace()
+        read {
+            $0.status = status
+            $0.failure = nil
+        }
     }
 
     fileprivate func reportReadFailure(_ failure: DisplayError) {
-        readFailure = failure
-        updateFace()
+        read { $0.failure = failure }
     }
 
-    private func updateFace() {
-        let next = AddDeviceFace(status: status, readFailure: readFailure)
-        if next != face { face = next }
+    private func read(_ change: (inout Reading) -> Void) {
+        var next = reading
+        change(&next)
+        if next.face == reading.face {
+            reading = next
+        }
+        else {
+            withMutation(keyPath: \.face) { reading = next }
+        }
     }
 
     /// Cancel the decision that runs, if one does.

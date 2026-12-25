@@ -74,7 +74,6 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
         let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.started?.status?.face == .code }
 
         statuses.deliver(.ended(end: .added(name: "New Phone")))
         try await Wait.until {
@@ -104,7 +103,6 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
         let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.started?.status?.face == .code }
 
         pairing.close()
         try await Wait.until { !ended.all.isEmpty }
@@ -266,7 +264,6 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: adding.id) != nil }
         let statuses = try #require(handle.statuses(of: adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.started?.status != nil }
         return Following(
             handle: handle,
             pairing: pairing,
@@ -461,12 +458,13 @@ private final class PairingHandle: AppHandle, @unchecked Sendable {
     override func settings() -> BridgeSettings { pairingSettings }
 
     /// Hand the reader the fake read's first answer, that no device has asked
-    /// yet, once it waits for it.
+    /// yet, once it waits for it, and return once it has taken it.
     @MainActor
     func handOnFirstStatus() async throws {
         let line = pairingSettings.line
         try await Wait.until { line.owed == 1 }
         line.handOnNext()
+        try await readerTookEachAnswer()
     }
 
     /// Return once the reader has taken each answer handed to it and pulls
