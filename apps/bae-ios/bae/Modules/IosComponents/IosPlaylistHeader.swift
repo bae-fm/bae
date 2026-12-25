@@ -13,6 +13,9 @@ public struct IosPlaylistHeader<Facts: View>: View {
     private let play: () -> Void
     private let facts: Facts
 
+    @Environment(\.dynamicTypeSize)
+    private var textSize
+
     public init(
         name: String,
         cover: BridgePlaylistCover,
@@ -28,7 +31,7 @@ public struct IosPlaylistHeader<Facts: View>: View {
     }
 
     public var body: some View {
-        iosPageHead(title: name) {
+        iosPageHead(title: name, textSize: textSize) {
             PlaylistPicture(cover, cornerRadius: ThemeRadius.cover)
         } byline: {
             VStack(spacing: ThemeSpace.inline) {

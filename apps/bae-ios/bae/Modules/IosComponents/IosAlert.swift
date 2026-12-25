@@ -142,12 +142,18 @@ public struct IosAlert<Content: View>: View {
     }
 
     private var titleWords: IosAlertWords {
-        IosAlertWords(text: title, role: .heading, lineWidth: width - 2 * ThemeSpace.edge)
+        IosAlertWords(
+            words: RoleWords(text: title, role: .heading),
+            lineWidth: width - 2 * ThemeSpace.edge
+        )
     }
 
     private var messageWords: IosAlertWords? {
         message.map { message in
-            IosAlertWords(text: message, role: .detail, lineWidth: width - 2 * ThemeSpace.edge)
+            IosAlertWords(
+                words: RoleWords(text: message, role: .detail),
+                lineWidth: width - 2 * ThemeSpace.edge
+            )
         }
     }
 
@@ -159,8 +165,7 @@ public struct IosAlert<Content: View>: View {
         }
         words += buttons.map { button in
             IosAlertWords(
-                text: button.label,
-                role: role(of: button),
+                words: RoleWords(text: button.label, role: role(of: button)),
                 lineWidth: width - 2 * ThemeSpace.related
             )
         }
@@ -170,15 +175,14 @@ public struct IosAlert<Content: View>: View {
     /// The title, the message and the content, drawn at the text size `size`.
     private func words(at size: DynamicTypeSize) -> some View {
         VStack(spacing: ThemeSpace.line) {
-            BalancedLines(longestWordWidth: titleWords.longestWordWidth(at: size)) {
-                Text(verbatim: title)
-                    .themeText(titleWords.role)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            balancedText(title, role: titleWords.words.role, at: size, isHeader: true)
             if let messageWords {
-                BalancedLines(longestWordWidth: messageWords.longestWordWidth(at: size)) {
-                    Text(verbatim: messageWords.text).themeText(messageWords.role)
-                }
+                balancedText(
+                    messageWords.words.text,
+                    role: messageWords.words.role,
+                    at: size,
+                    isHeader: false
+                )
             }
             content
         }

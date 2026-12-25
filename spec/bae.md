@@ -515,10 +515,13 @@ The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and
 the library screens. Each phone screen that bae-ios adds matches its iOS
 board, not the Android app's screen. No iOS list draws a line between its rows: headings
-and spacing group them. iOS text follows the text size that the person sets for
-the iPhone, and changes when the person changes the setting. That includes text
-that changes by itself, such as the times under the full player's position line
-and a pin's progress. At launch the iOS app opens the first
+and spacing group them. On iOS, a page's title and the title and text of a step
+that fills the screen wrap in balanced lines, on as few lines as the words need.
+A word breaks only when it is wider than the line the screen offers. iOS text
+follows the text size that the person sets for the iPhone, and changes when the
+person changes the setting. That includes text that changes by itself, such as
+the times under the full player's position line and a pin's progress. At launch
+the iOS app opens the first
 library on the iPhone and shows the library screen, as the Android app
 does: the Albums, Artists and Composers views, the artist, composer, work
 and album pages, the Libraries screen, the mini player and Activity, with

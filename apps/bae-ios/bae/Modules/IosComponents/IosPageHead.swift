@@ -14,6 +14,9 @@ struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
     private let byline: Byline
     private let actions: Actions
 
+    @Environment(\.dynamicTypeSize)
+    private var textSize
+
     init(
         title: String,
         @ViewBuilder picture: () -> Picture,
@@ -27,14 +30,21 @@ struct IosPageHead<Picture: View, Byline: View, Actions: View>: View {
     }
 
     var body: some View {
-        iosPageHead(title: title, picture: { picture }, byline: { byline }, actions: { actions })
-            .countsLayout(countsBody)
+        iosPageHead(
+            title: title,
+            textSize: textSize,
+            picture: { picture },
+            byline: { byline },
+            actions: { actions }
+        )
+        .countsLayout(countsBody)
     }
 }
 
 @MainActor
 func iosPageHead<Picture: View, Byline: View, Actions: View>(
     title: String,
+    textSize: DynamicTypeSize,
     @ViewBuilder picture: () -> Picture,
     @ViewBuilder byline: () -> Byline,
     @ViewBuilder actions: () -> Actions
@@ -45,15 +55,11 @@ func iosPageHead<Picture: View, Byline: View, Actions: View>(
             .frame(width: pictureSide, height: pictureSide)
             .padding(.bottom, ThemeSpace.group)
         // A long title wraps balanced, with no word alone on its last line.
-        BalancedLines {
-            Text(verbatim: title)
-                .themeText(.title)
-                .foregroundStyle(Theme.textPrimary)
-                .multilineTextAlignment(.center)
-                // The title wraps whole where the height runs short.
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-        }
+        balancedText(title, role: .title, at: textSize, isHeader: true)
+            .foregroundStyle(Theme.textPrimary)
+            .multilineTextAlignment(.center)
+            // The title wraps whole where the height runs short.
+            .fixedSize(horizontal: false, vertical: true)
         byline()
         VStack(spacing: 0) {
             actions()

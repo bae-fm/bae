@@ -133,14 +133,9 @@ final class IosAlertTests: HostedTestCase {
             at: .accessibility1
         )
 
-        let word = UIHostingController(
-            rootView: Text(verbatim: "възпроизвеждането")
-                .themeText(.heading)
-                .dynamicTypeSize(.accessibility1)
-        )
-        .sizeThatFits(in: CGSize(width: 1000, height: 1000))
+        let word = wordWidth("възпроизвеждането", role: .heading, at: .accessibility1)
         let heading = try await screen.element(.text(title)).frame
-        XCTAssertGreaterThanOrEqual(heading.width, word.width)
+        XCTAssertGreaterThanOrEqual(heading.width, word)
     }
 
     @MainActor
@@ -271,7 +266,9 @@ final class IosAlertTests: HostedTestCase {
         upTo size: DynamicTypeSize = .accessibility5
     ) -> DynamicTypeSize {
         IosAlertWords.textSize(
-            keepingWhole: [IosAlertWords(text: words, role: .body, lineWidth: lineWidth)],
+            keepingWhole: [
+                IosAlertWords(words: RoleWords(text: words, role: .body), lineWidth: lineWidth)
+            ],
             upTo: size
         )
     }

@@ -15,6 +15,9 @@ public struct IosStep<Content: View>: View {
     private let isTop: Bool
     private let content: Content
 
+    @Environment(\.dynamicTypeSize)
+    private var textSize
+
     public init(
         _ title: String,
         text: String? = nil,
@@ -36,18 +39,11 @@ public struct IosStep<Content: View>: View {
                 alignment: isTop ? .leading : .center,
                 spacing: ThemeSpace.related
             ) {
-                BalancedLines {
-                    Text(verbatim: title)
-                        .themeText(.title)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                }
+                balancedText(title, role: .title, at: textSize, isHeader: true)
+                    .foregroundStyle(Theme.textPrimary)
                 if let text {
-                    BalancedLines {
-                        Text(verbatim: text)
-                            .themeText(.body)
-                            .foregroundStyle(Theme.textSecondary)
-                    }
+                    balancedText(text, role: .body, at: textSize, isHeader: false)
+                        .foregroundStyle(Theme.textSecondary)
                 }
             }
             .multilineTextAlignment(isTop ? .leading : .center)

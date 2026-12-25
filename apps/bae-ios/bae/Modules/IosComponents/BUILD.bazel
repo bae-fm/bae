@@ -106,6 +106,7 @@ bae_ios_swift_library(
         "PictureTile.swift",
         "PlaylistPicture.swift",
         "ReleaseGalleryPictures.swift",
+        "RoleWords.swift",
         "SettingsReadFailure.swift",
         "SheetDismissal.swift",
         "SheetEnvironment.swift",
