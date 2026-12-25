@@ -6521,9 +6521,12 @@ Once the app lists libraries, **Add library…** follows the list and offers
 the three actions. On a Mac and an iPhone, the list of libraries and the saved
 codes below it stay in place when the person comes back to the first screen from
 a code step, or after an open or a reset that failed or that they cancelled. bae
-reads both again each time and then shows what changed. The Mac centers the
-welcome content when it fits and lets the person scroll when it exceeds the
-window's height.
+reads both again each time and then shows what changed. On Windows and Linux
+the list stays in place as well. bae reads it again when the first screen opens,
+when the window comes to the front and after each removal. A code step that the
+person cancels adds no library to the list, so bae does not read the list again
+as that step closes. The Mac centers the welcome content when it fits and lets
+the person scroll when it exceeds the window's height.
 On a Mac, **Enter Code…** opens a sheet over the first screen, titled
 **Enter code**, with one field for a restore code or an invite, **Cancel**, and
 **Continue**, off until the field holds something; **Scan Code…** opens the
@@ -6692,7 +6695,8 @@ The sheet offers **Cancel invite** beside
 invite** comes under the code). On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed
 shows why in an alert. On a Mac, Escape closes the sheet as **Done** does, and
-the sheet keeps its code until it is gone. On a Mac, Windows and Linux, the
+the sheet keeps its code until it is gone. On Windows and Linux, bae removes
+the sheet and its code from the window at once. On a Mac, Windows and Linux, the
 sheet in each window follows its invite on its own, so closing one leaves a
 sheet in another window following it. On Windows and Linux, an approval or
 a decline runs on the same way, its failure in an alert titled *Approval failed*
@@ -10698,7 +10702,11 @@ render method to start with the call that counts the render.
 GPUI redraws the whole window on each move of the pointer during a drag, so a
 drag's budget is a draw for the press and one for each move, and each view may
 render once in each. A drop's budget is a draw for the release, one for the
-drag's end and one for each of core's answers.
+drag's end and one for each of core's answers. GPUI also redraws the whole
+window at each new size of a resize, so a resize's budget is one draw for each
+size, and each view may render once in each. GPUI renders a cached view again
+when a draw moves it, changes its size or renders a view around it, so a budget
+counts those renders too.
 
 The GPUI album grid's tests open the grid over a fake library and act on it as
 a person does: they open, switch and close details, pick cards, reveal tracks,
