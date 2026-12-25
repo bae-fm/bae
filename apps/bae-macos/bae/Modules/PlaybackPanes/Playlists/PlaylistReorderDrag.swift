@@ -53,6 +53,11 @@ final class PlaylistReorderDrag {
         refreshTarget()
     }
 
+    /// Ends the drag with the dragged entry where it was.
+    func cancel() {
+        lifted = nil
+    }
+
     /// The person let go: the entry that was dragged and where it goes, or
     /// nil when it stays where it is.
     func end() -> (entry: BridgePlaylistEntryRow, target: PlaylistEntryTarget)?

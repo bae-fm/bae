@@ -110,6 +110,11 @@ struct PlaylistEntryList: View {
         .onPreferenceChange(PlaylistEntrySpansKey.self) {
             reorder.rowSpans = $0
         }
+        // SwiftUI takes the gesture off the rows of a playlist that stops
+        // being the person's own and calls no `onEnded`, so the drag ends here.
+        .onChange(of: yours) {
+            if !yours { reorder.cancel() }
+        }
         .onDrop(
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(
