@@ -148,6 +148,10 @@ struct Slots {
     slotted: bool,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test puts each slot at a place measured from the window's left"
+)]
 impl Render for Slots {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let slots = self.slotted.then(|| {
