@@ -141,6 +141,30 @@ extension Font.Weight {
                 .systemFont(ofSize: macOSSize, weight: platformWeight)
             }
         }
+
+        /// `nsFont` with its digits each as wide as the others.
+        public var tabularNSFont: NSFont {
+            let font = nsFont
+            let descriptor = font.fontDescriptor.addingAttributes([
+                .featureSettings: [
+                    [
+                        NSFontDescriptor.FeatureKey.typeIdentifier:
+                            kNumberSpacingType,
+                        NSFontDescriptor.FeatureKey.selectorIdentifier:
+                            kMonospacedNumbersSelector,
+                    ]
+                ]
+            ])
+            guard
+                let tabular = NSFont(
+                    descriptor: descriptor,
+                    size: font.pointSize
+                )
+            else {
+                preconditionFailure("A font makes its own tabular digits")
+            }
+            return tabular
+        }
     }
 
     extension ThemeText {

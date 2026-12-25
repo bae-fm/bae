@@ -12,6 +12,7 @@ bae_swift_test_library(
         "CommittedTextFieldOffTests+Undo.swift",
         "ImageTileLoadingTests.swift",
         "LayerFaultTests.swift",
+        "MacPortFieldTests.swift",
         "MacTextFieldErrorTests.swift",
         "MacThumbnailStripTests.swift",
         "OpensWithoutFieldFocusTests.swift",

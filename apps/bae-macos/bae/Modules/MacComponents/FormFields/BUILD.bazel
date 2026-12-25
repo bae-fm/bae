@@ -14,6 +14,7 @@ bae_swift_library(
         "OnTurnedOff.swift",
         "TextEdits.swift",
         "View+FieldActions.swift",
+        "View+FieldDigits.swift",
         "View+FillingLine.swift",
     ],
     module_name = "FormFields",

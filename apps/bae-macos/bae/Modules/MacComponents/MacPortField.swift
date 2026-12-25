@@ -60,7 +60,7 @@ public struct MacPortField: View {
 
     public var body: some View {
         field
-            .monospacedDigit()
+            .tabularFieldDigits()
             .frame(width: Self.width)
             .accessibilityLabel(Text("Port"))
             .countsLayout(countsBody)

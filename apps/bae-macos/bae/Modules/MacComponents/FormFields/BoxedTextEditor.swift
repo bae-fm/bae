@@ -125,9 +125,12 @@ public struct BoxedTextEditor: NSViewRepresentable {
         }
         cell.insets = insets
         cell.accent = context.environment.accentChoice
-        field.font = role.nsFont
+        let font =
+            context.environment.tabularFieldDigits
+            ? role.tabularNSFont : role.nsFont
+        field.font = font
         field.textColor = textColor
-        if role.macOSTracking != 0 { track(field) }
+        if role.macOSTracking != 0 { track(field, in: font) }
         // A disabled field refuses focus but is not AppKit-disabled, because
         // AppKit would dim its text to 50 percent; the view that disables the
         // field dims it to `ThemeOpacity.off`, as the boards draw every
@@ -140,7 +143,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         if let placeholder {
             field.setBoxedPlaceholder(
                 placeholder,
-                font: role.nsFont,
+                font: font,
                 tracking: role.macOSTracking
             )
         }
@@ -157,7 +160,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
     /// Space the field's letters by the role's tracking, which `NSTextField`
     /// has no property for: in the field editor while it is in the field, and in
     /// the field's own string at rest.
-    private func track(_ field: NSTextField) {
+    private func track(_ field: NSTextField, in font: NSFont) {
         if let editor = field.currentEditor() as? NSTextView,
             let storage = editor.textStorage
         {
@@ -174,7 +177,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         field.attributedStringValue = NSAttributedString(
             string: text,
             attributes: [
-                .font: role.nsFont,
+                .font: font,
                 .foregroundColor: textColor,
                 .kern: role.macOSTracking,
                 .paragraphStyle: style,
