@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 import Testing
 
@@ -44,5 +45,15 @@ struct FactListTests {
     func describedName() {
         let name = BridgeReleaseName.described(year: 1997, media: [])
         #expect(name.text == "1997")
+    }
+
+    @Test("a country code with no name is a bug, and reads as a failure")
+    func invalidCountryReportsABug() {
+        let bugs = RecordingBugReporter()
+        #expect(
+            PressingText.countryName("invalid", bugReporter: bugs)
+                == "Something went wrong."
+        )
+        #expect(bugs.details == ["no name for the country code invalid"])
     }
 }

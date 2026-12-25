@@ -4504,7 +4504,6 @@ tests = [
     "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
     "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_omits_missing_subtitle",
     "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_uses_the_readers_comma",
-    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::invalid_country_reports_a_bug",
     "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_progress_rate_and_percent",
     "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_reuses_rounded_text",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_sign_in_fix_alone_gives_no_cause",

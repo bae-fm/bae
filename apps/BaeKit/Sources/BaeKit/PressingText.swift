@@ -1,4 +1,7 @@
 import Foundation
+import OSLog
+
+private let logger = Logger.bae("PressingText")
 
 /// What a pressing is, worded for the current locale. Core decides which
 /// parts a line has and in what order, and a record carries them as terms;
@@ -20,8 +23,21 @@ public enum PressingText {
     }
 
     /// A country's name in the current locale, from its ISO 3166-1 code.
-    public static func countryName(_ code: String) -> String {
-        Locale.current.localizedString(forRegionCode: code) ?? code
+    /// Core sends only codes of the standard, so a code with no name is a bug:
+    /// it goes to `bugReporter` and reads "Something went wrong."
+    public static func countryName(
+        _ code: String,
+        bugReporter: any BridgeBugReporter = CoreBugReporter()
+    ) -> String {
+        if let name = Locale.current.localizedString(forRegionCode: code) {
+            return name
+        }
+        logger.reportBug(
+            operation: "Name a country",
+            detail: "no name for the country code \(code)",
+            to: bugReporter
+        )
+        return BridgeErrorCategory.internal.localizedLine
     }
 
     /// The copy line: what the person has. The media and details, then the
