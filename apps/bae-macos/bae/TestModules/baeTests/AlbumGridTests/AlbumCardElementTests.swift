@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import BaeKitServices
 import Testing
 
 @testable import AlbumGrid
@@ -12,32 +11,11 @@ import Testing
 @MainActor
 struct AlbumCardElementTests {
     private func tile() -> MacAlbumTile {
-        MacAlbumTile(
-            MacAlbumTile.Props(
-                title: "Low Tide Hours",
-                artist: "Mara Quill",
-                year: 1992,
-                cover: nil,
-                open: false,
-                selected: false,
-                unplayable: false,
-                hover: false
-            ),
-            actions: MacAlbumTile.Actions(
-                tap: { _ in },
-                menu: {
-                    AlbumCardMenu(
-                        targetCount: 1,
-                        onPlay: {},
-                        onAddToQueue: {},
-                        onAddNext: {},
-                        onDelete: {}
-                    )
-                },
-                payload: { "" }
-            ),
-            decodeSide: 160,
-            images: .stub()
+        .stub(
+            title: "Low Tide Hours",
+            artist: "Mara Quill",
+            year: 1992,
+            decodeSide: 160
         )
     }
 

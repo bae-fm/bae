@@ -445,3 +445,44 @@ extension MacAlbumTile: NSViewToolTipOwner {
         ImagePlaceholderView.retryHelp
     }
 }
+
+#if DEBUG
+    extension MacAlbumTile {
+        // periphery:ignore
+        /// A resting tile with no cover, which does nothing with its input.
+        static func stub(
+            title: String,
+            artist: String? = nil,
+            year: Int32? = nil,
+            decodeSide: CGFloat
+        ) -> MacAlbumTile {
+            MacAlbumTile(
+                Props(
+                    title: title,
+                    artist: artist,
+                    year: year,
+                    cover: nil,
+                    open: false,
+                    selected: false,
+                    unplayable: false,
+                    hover: false
+                ),
+                actions: Actions(
+                    tap: { _ in },
+                    menu: {
+                        AlbumCardMenu(
+                            targetCount: 1,
+                            onPlay: {},
+                            onAddToQueue: {},
+                            onAddNext: {},
+                            onDelete: {}
+                        )
+                    },
+                    payload: { "" }
+                ),
+                decodeSide: decodeSide,
+                images: .stub()
+            )
+        }
+    }
+#endif

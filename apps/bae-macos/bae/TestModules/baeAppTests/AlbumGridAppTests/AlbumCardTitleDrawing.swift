@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import BaeKitServices
 import SwiftUI
 import Testing
 
@@ -37,7 +36,10 @@ enum AlbumCardTitleDrawing {
         direction: LayoutDirection
     ) throws -> Data {
         let layout = AlbumCardLayout(width: width, showsArtistLine: false)
-        let tile = tile(titled: title, width: width)
+        let tile = MacAlbumTile.stub(
+            title: title,
+            decodeSide: albumCoverSide(cardWidth: width)
+        )
         // A tile draws once it is in a window, which need not show.
         let window = NSWindow(
             contentRect: CGRect(
@@ -77,39 +79,5 @@ enum AlbumCardTitleDrawing {
         )
         try #require(pixels.contains { $0 != 0 }, "\(title) drew nothing")
         return pixels
-    }
-
-    /// A tile with no cover and no line but its title.
-    private static func tile(
-        titled title: String,
-        width: CGFloat
-    ) -> MacAlbumTile {
-        MacAlbumTile(
-            MacAlbumTile.Props(
-                title: title,
-                artist: nil,
-                year: nil,
-                cover: nil,
-                open: false,
-                selected: false,
-                unplayable: false,
-                hover: false
-            ),
-            actions: MacAlbumTile.Actions(
-                tap: { _ in },
-                menu: {
-                    AlbumCardMenu(
-                        targetCount: 1,
-                        onPlay: {},
-                        onAddToQueue: {},
-                        onAddNext: {},
-                        onDelete: {}
-                    )
-                },
-                payload: { "" }
-            ),
-            decodeSide: albumCoverSide(cardWidth: width),
-            images: .stub()
-        )
     }
 }
