@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::TestAppContext;
 
-use super::stage::{artists_sorted, Fixture, LibraryStage};
+use super::stage::{albums_sorted, artists_sorted, Fixture, LibraryStage};
 
 /// Three artists, whose album counts run against their names' order.
 fn counted_artists() -> Vec<BridgeArtistSummary> {
@@ -58,6 +58,11 @@ async fn field_menu_sorts_by_artist(cx: &mut TestAppContext) {
     });
 
     stage.named("Artist");
+    assert!(!stage.paints("Date added"), "{:?}", stage.words());
+    stage.expect_browse(&albums_sorted([(
+        BridgeSortField::Artist,
+        BridgeSortDirection::Descending,
+    )]));
     // The direction stays descending, so Singer's four albums come first.
     let first: Vec<String> = stage.painted("Album 0").into_iter().take(4).collect();
     assert_eq!(first, ["Album 01", "Album 02", "Album 03", "Album 04"]);
@@ -83,9 +88,16 @@ async fn remove_drops_the_criterion(cx: &mut TestAppContext) {
         stage.settle();
     });
 
-    // By date added alone, newest first.
+    // By date added alone, newest first, and the one pill left offers no removal.
     assert_eq!(top_left(&mut stage), "Album 40");
     assert!(!stage.paints("Artist"), "{:?}", stage.words());
+    stage.named("Date added");
+    let painted = stage.window.painted_elements();
+    assert!(painted.iter().all(|(_, name, _)| name != "Remove sort criterion"), "{painted:?}");
+    stage.expect_browse(&albums_sorted([(
+        BridgeSortField::DateAdded,
+        BridgeSortDirection::Descending,
+    )]));
     stage.close();
 }
 

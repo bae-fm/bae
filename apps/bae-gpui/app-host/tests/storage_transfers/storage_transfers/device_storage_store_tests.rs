@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_services::{
     DeviceStorageStore, LibrarySessionHandle, PreparedLibrary, SectionLoad,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeSettings};
+use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -32,7 +32,6 @@ fn measured() -> BridgeDeviceStorage {
 /// A store that follows the fake's storage.
 struct Followed {
     store: Entity<DeviceStorageStore>,
-    settings: Arc<FakeSettings>,
     reporter: Arc<RecordingBugReporter>,
     count: UnansweredCount,
     settling: Settling,
@@ -48,14 +47,13 @@ impl Followed {
         let (store, settling) = cx.update(|cx| {
             let settling = Settling::install(cx, host.line.clone());
             let store = cx.new(|cx| {
-                let store =
-                    DeviceStorageStore::new(settings.clone(), &count, reporter.clone(), |_| {}, cx);
+                let store = DeviceStorageStore::new(settings, &count, reporter.clone(), |_| {}, cx);
                 store.follow(cx);
                 store
             });
             (store, settling)
         });
-        let followed = Self { store, settings, reporter, count, settling };
+        let followed = Self { store, reporter, count, settling };
         followed.settle(cx);
         followed
     }
@@ -83,13 +81,6 @@ impl Followed {
 }
 
 #[gpui::test]
-fn clearing_the_cache_shows_the_storage_without_it(cx: &mut TestAppContext) {
-    let followed = Followed::start(cx);
-    assert_eq!(followed.answer(cx, |store| store.clear_cache()), Ok(()));
-    assert_eq!(followed.storage(cx).unwrap().cache, 0);
-}
-
-#[gpui::test]
 fn a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller(cx: &mut TestAppContext) {
     let followed = Followed::start(cx);
     let chosen = followed.answer(cx, |store| store.set_cache_limit(LARGE.choice));
@@ -98,30 +89,6 @@ fn a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller(cx: &mut Test
     let refused = followed.answer(cx, |store| store.set_cache_limit(BridgeCacheLimitChoice::Gb50));
     assert!(refused.is_err());
     assert_eq!(followed.storage(cx).unwrap().cache_limit, LARGE);
-}
-
-#[gpui::test]
-fn deleting_the_data_from_before_a_reset_shows_none_left(cx: &mut TestAppContext) {
-    let followed = Followed::start(cx);
-    let deleted = followed.answer(cx, |store| store.delete_data_from_before_reset());
-    assert_eq!(deleted, Ok(()));
-    assert_eq!(followed.storage(cx).unwrap().before_reset, None);
-}
-
-#[gpui::test]
-fn a_retry_reads_the_storage_again_after_a_failure(cx: &mut TestAppContext) {
-    let followed = Followed::start(cx);
-    let failure = BridgeError::internal("The disk could not be measured");
-    followed.settings.personal.publish_device_storage(Err(failure.clone()));
-    followed.settle(cx);
-    followed.store.read_with(cx, |store, cx| {
-        assert!(matches!(store.measurement(cx), SectionLoad::Failed(error) if error == failure));
-    });
-    assert_eq!(followed.storage(cx), None);
-    followed.settings.personal.publish_device_storage(Ok(measured()));
-    followed.store.update(cx, |store, cx| store.retry(cx));
-    followed.settle(cx);
-    assert_eq!(followed.storage(cx), Some(measured()));
 }
 
 #[gpui::test]

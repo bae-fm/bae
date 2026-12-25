@@ -1,7 +1,7 @@
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
-    BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
-    BridgeErrorCategory, BridgeStorageKind, BridgeStoragePart,
+    bridge_words::LocalizedFailure, BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage,
+    BridgeError, BridgeErrorCategory, BridgeStorageKind, BridgeStoragePart,
 };
 use bae_gpui_fake_core::{FakeLibrary, RecordedCall};
 use bae_gpui_services::settings_navigation::SettingsPage;
@@ -9,6 +9,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::Settings;
+use crate::test_strings::english;
 
 /// What this computer keeps, with the data a reset left when `before_reset`.
 fn kept(before_reset: bool) -> BridgeDeviceStorage {
@@ -52,12 +53,16 @@ fn ask_to_delete(settings: &mut Settings) {
 #[gpui::test]
 async fn clear_cache_clears_the_cache(_cx: &mut TestAppContext) {
     let mut settings = storage(false).await;
+    assert!(settings.texts().contains(&"1.8 GB".to_string()));
 
     let budget = WorkBudget::discrete("clear_cache_clears_the_cache")
         .allow_draws(3, "The click's press and release, then the measurement without the cache");
     let calls = settings.calls_of(budget, |window| window.click("settings-clear-cache"));
     assert_eq!(calls, [RecordedCall::new("clear_cache", "")]);
     assert!(!enabled(&mut settings.window, "Clear cache"));
+    assert!(!settings.texts().contains(&"1.8 GB".to_string()));
+    settings.read_aloud();
+    assert_eq!(settings.window.alert_message(), None);
     settings.finish();
 }
 
@@ -156,12 +161,15 @@ async fn confirming_deletes_after_another_window_selects_a_pane(_cx: &mut TestAp
 #[gpui::test]
 async fn retry_reads_the_storage_again(_cx: &mut TestAppContext) {
     let mut settings = storage(false).await;
-    settings.app.host.libraries[0].fail_device_storage(BridgeError::Diagnostic {
+    let failure = BridgeError::Diagnostic {
         category: BridgeErrorCategory::DatabaseBusy,
         detail: "The storage cannot be read.".into(),
-    });
+    };
+    let line = failure.localized_line(&english()).expect("a busy read says why");
+    settings.app.host.libraries[0].fail_device_storage(failure);
     settings.app.settle().expect("the failed measurement shows");
     assert!(!settings.texts().contains(&"Clear cache".to_string()));
+    assert!(settings.texts().contains(&line));
 
     let budget = WorkBudget::discrete("retry_reads_the_storage_again").allow_draws(
         4,
@@ -171,6 +179,10 @@ async fn retry_reads_the_storage_again(_cx: &mut TestAppContext) {
     // The failed read ends as the new one starts.
     let retried = ["subscribe_device_storage", "subscribe_device_storage.cancel"];
     assert_eq!(calls, retried.map(|name| RecordedCall::new(name, "")));
-    assert!(settings.texts().contains(&"Clear cache".to_string()));
+    let texts = settings.texts();
+    for shown in ["Clear cache", "6.1 GB", "1.8 GB", "20 GB"] {
+        assert!(texts.contains(&shown.to_string()), "{shown} is missing: {texts:?}");
+    }
+    assert!(!texts.contains(&line), "{texts:?}");
     settings.finish();
 }

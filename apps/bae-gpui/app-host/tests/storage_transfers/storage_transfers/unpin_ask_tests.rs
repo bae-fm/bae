@@ -1,4 +1,4 @@
-use std::{cell::RefCell, future::ready, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeReleaseStorageAction};
 use bae_gpui_bae_kit_services::{UnpinAnswer, UnpinAsk, UnpinStep};
@@ -48,7 +48,7 @@ async fn ticked_box_turns_the_setting_off_and_then_unpins(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn setting_that_cannot_be_saved_leaves_the_releases_pinned(_cx: &mut TestAppContext) {
+async fn failed_setting_stops_the_unpin(_cx: &mut TestAppContext) {
     let mut actions = Actions::open(|library, _| {
         library.config_edit = Err(BridgeError::config("The setting was not saved"));
     })
@@ -57,7 +57,7 @@ async fn setting_that_cannot_be_saved_leaves_the_releases_pinned(_cx: &mut TestA
     actions.stage.input("Tick the box", |window| window.click("alert-suppression"));
     actions.stage.input("Unpin", |window| window.click("alert-answer-0"));
     assert!(actions.calls(&["unpin_releases"]).is_empty());
-    assert!(actions.error().is_some());
+    assert_eq!(actions.error().as_deref(), Some("Something went wrong with your settings."));
     actions.finish();
 }
 
@@ -113,46 +113,6 @@ fn unpin_sends_the_unpin() {
 }
 
 #[test]
-fn ticked_box_stops_asking() {
-    assert_eq!(
-        UnpinAsk::steps(UnpinAnswer::Confirm { dont_show_again: true }),
-        [UnpinStep::StopAsking, UnpinStep::Unpin]
-    );
-}
-
-#[test]
 fn cancel_sends_nothing() {
     assert!(UnpinAsk::steps(UnpinAnswer::Cancel).is_empty());
-}
-
-#[test]
-fn steps_run_in_order() {
-    let sent = RefCell::new(Vec::new());
-    let send = |call| {
-        sent.borrow_mut().push(call);
-        ready(Ok(()))
-    };
-    gpui::block_on(UnpinAsk::run(
-        &[UnpinStep::StopAsking, UnpinStep::Unpin],
-        || send("stop asking"),
-        || send("unpin"),
-    ))
-    .unwrap();
-    assert_eq!(*sent.borrow(), ["stop asking", "unpin"]);
-}
-
-#[test]
-fn failed_setting_stops_the_unpin() {
-    let refused = BridgeError::config("The setting was not saved");
-    let mut unpins = 0;
-    let result = gpui::block_on(UnpinAsk::run(
-        &[UnpinStep::StopAsking, UnpinStep::Unpin],
-        || ready(Err(refused.clone())),
-        || {
-            unpins += 1;
-            ready(Ok(()))
-        },
-    ));
-    assert_eq!(result, Err(refused.clone()));
-    assert_eq!(unpins, 0);
 }

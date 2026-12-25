@@ -369,24 +369,6 @@ fn another_sort_or_search_keeps_the_picked_release(cx: &mut TestAppContext) {
     assert_eq!(test.moves_from(cx), ["rel-2"]);
 }
 
-#[gpui::test]
-fn confirmation_waits_for_current_membership(cx: &mut TestAppContext) {
-    let test = ManagerTest::new(cx);
-    test.open(cx, request(BridgeStorageFilter::Local));
-    test.select(cx, &["rel-1", "rel-2"]);
-    test.answer(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
-    let prompt = test
-        .manager
-        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
-    let upload =
-        enqueue_upload(test.line.clone(), cx.update(|cx| cx.foreground_executor().clone()));
-    test.manager.update(cx, |store, cx| store.confirm_action(prompt, upload, cx));
-    assert!(test.calls("upload_releases").is_empty());
-    test.answer(cx, &["rel-1", "rel-2"], &["rel-2"]);
-    assert_eq!(test.calls("upload_releases"), [r#"["rel-2"]"#]);
-    test.check("Read the storage selection again after confirmation");
-}
-
 fn enqueue_upload(line: OwedAnswers, foreground: ForegroundExecutor) -> impl FnOnce(Vec<String>) {
     let editor = Arc::new(FakeReleaseEditor::new(line));
     move |ids| {

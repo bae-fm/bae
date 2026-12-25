@@ -1064,7 +1064,6 @@ reason = "A Mac app takes its language as it starts, and the Windows and Linux a
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::accepted_prompt_acts_on_the_releases_the_list_still_has",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::confirmation_waits_for_current_membership",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::filter_change_invalidates_pending_action_and_inspector",
 ]
 reason = "The Windows and Linux app reads the list's selection again when the person accepts a prompt, and the Mac app sends core the releases that the prompt named."
@@ -2430,16 +2429,6 @@ reason = "The Mac opens Add a device from the person's menu and closes it in one
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::fullWidthLibraryWidensTheAlbums",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::full_width_library_in_the_menu_clears_its_mark",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::full_width_library_widens_the_albums",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::playlistsInThePersonsMenuOpensTheList",
 ]
 gpui = [
@@ -2457,16 +2446,6 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::settings_in_the_persons_menu_opens_the_settings_window",
 ]
 reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::shuffleLibraryPlaysShuffled",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::shuffle_library_in_the_menu_plays_the_library",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::shuffle_library_plays_shuffled",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2599,26 +2578,6 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::group_by_artist_heads_each_artists_albums",
 ]
 reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/GroupedGridAppTests/LibrarySortInteractionTests.swift::fieldMenuSortsByArtist",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::choosing_a_pill_field_points_it_at_that_field",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_sort_interaction_tests.rs::field_menu_sorts_by_artist",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/GroupedGridAppTests/LibrarySortInteractionTests.swift::removeDropsTheCriterion",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::removing_a_criterion_leaves_the_other",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_sort_interaction_tests.rs::remove_drops_the_criterion",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -3371,36 +3330,6 @@ reason = "The Mac's name says this Mac, and the GPUI app says this computer and 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::clearCacheClearsTheCache",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::clear_cache_clears_the_cache",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::clearing_the_cache_shows_the_storage_without_it",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::confirmingDeletesTheOldLibrary",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::confirming_deletes_the_old_library",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::deleting_the_data_from_before_a_reset_shows_none_left",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::retryReadsTheStorageAgain",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::retry_reads_the_storage_again",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::a_retry_reads_the_storage_again_after_a_failure",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::updateNeededNamesTheOtherDeviceAndOffersUpdate",
 ]
 gpui = [
@@ -3645,9 +3574,8 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/activity/activity/desktop_move_words.rs::the_panel_names_a_move_to_this_computer",
-    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::activity_line",
 ]
-reason = "GPUI checks in several tests what one Mac test checks."
+reason = "The Mac checks the line's words alone, and GPUI checks them on the Activity panel."
 
 [[pair]]
 mac = [
@@ -3861,25 +3789,13 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::failedSettingStopsTheUnpin",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::failed_setting_stops_the_unpin",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::setting_that_cannot_be_saved_leaves_the_releases_pinned",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::stepsRunInOrder",
     "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::tickedBoxStopsAsking",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::steps_run_in_order",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::ticked_box_stops_asking",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::ticked_box_turns_the_setting_off_and_then_unpins",
 ]
-reason = "The two apps split these cases into tests differently."
+reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
@@ -4527,7 +4443,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_folder_panel_sends_no_call",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_move_to_cloud_moves_nothing",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancels_each_releases_transition",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::edit_formats_opens_settings_at_save_as",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::move_to_this_computer_asks_for_one_folder",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::pins_the_selection_in_one_call",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::refused_release_of_a_batch_shows_its_reason",

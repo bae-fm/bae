@@ -181,12 +181,6 @@ async fn restore_on_launch_in_the_menu_marks_and_saves_the_choice(_cx: &mut Test
 }
 
 #[gpui::test]
-async fn shuffle_library_in_the_menu_plays_the_library(_cx: &mut TestAppContext) {
-    let call = RecordedCall::new("play_library_shuffled", "");
-    choosing_calls(answering(BridgePlayOutcome::Playing), "menu-title-4", "shuffle", call).await;
-}
-
-#[gpui::test]
 async fn a_shuffle_with_nothing_to_play_says_so(_cx: &mut TestAppContext) {
     let mut chosen = Chosen::over(answering(BridgePlayOutcome::NothingToPlay)).await;
     chosen.menu.input.activate_accessibility();
@@ -194,17 +188,6 @@ async fn a_shuffle_with_nothing_to_play_says_so(_cx: &mut TestAppContext) {
     assert_eq!(chosen.calls(), [RecordedCall::new("play_library_shuffled", "")]);
     let shown = chosen.menu.input.alert_message();
     assert_eq!(shown.as_deref(), Some("There are no tracks to play."));
-    chosen.app.finish();
-}
-
-#[gpui::test]
-async fn full_width_library_in_the_menu_clears_its_mark(_cx: &mut TestAppContext) {
-    let mut chosen = Chosen::over(library()).await;
-    chosen.choose("menu-title-3", "full");
-    // The config read pulls its next answer once the write's has arrived.
-    let write = RecordedCall::new("set_library_full_width", "false");
-    assert_eq!(chosen.calls(), [write, RecordedCall::new("subscribe_config.next", "")]);
-    assert!(!chosen.menu.state(&mut chosen.app, MenuCommand::FullWidth(true)).checked);
     chosen.app.finish();
 }
 

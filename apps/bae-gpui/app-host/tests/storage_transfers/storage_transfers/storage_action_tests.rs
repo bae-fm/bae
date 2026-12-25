@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeUploadReleasesOutcome,
 };
 use bae_gpui_fake_core::RecordedCall;
-use bae_gpui_services::{file_panels::FilePanel, settings_navigation::SettingsPage};
+use bae_gpui_services::file_panels::FilePanel;
 use gpui::TestAppContext;
 
 use crate::storage_action_stage::{ids, named, Actions};
@@ -191,27 +191,6 @@ async fn release_save_chooses_a_format_then_a_folder(_cx: &mut TestAppContext) {
     assert_eq!(actions.panel(), panel_from(Some("/saves")));
     actions.answer_panel(None);
     drop(selected);
-    actions.finish();
-}
-
-#[gpui::test]
-async fn edit_formats_opens_settings_at_save_as(_cx: &mut TestAppContext) {
-    let mut actions = Actions::open(|_, _| {}).await;
-    let runner = actions.runner.clone();
-    actions.stage.update("Save as", move |_, window, cx| {
-        runner.save_as(named("a", "Low Tide Hours"), window, cx)
-    });
-    let budget = |label| {
-        bae_gpui_work_budgets::WorkBudget::discrete(label)
-            .allow_draws(3, "GPUI draws the press, the release and each answer")
-    };
-    actions.stage.counted(budget("Open the formats"), |window| window.click("save-format"));
-    actions.stage.counted(budget("Choose Edit formats"), |window| window.click("menu-line-3"));
-    let selected = actions.stage.app.cx.update(|cx| actions.settings.read(cx).selected_page());
-    assert_eq!(selected, SettingsPage::SaveAs);
-    assert_eq!(actions.opened_settings.get(), 1);
-    actions.stage.input("Cancel", |window| window.click("release-save-cancel"));
-    assert!(actions.calls(OUTPUTS).is_empty());
     actions.finish();
 }
 

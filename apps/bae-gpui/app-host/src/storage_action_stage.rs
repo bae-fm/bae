@@ -1,7 +1,6 @@
 //! A test host's window over the fake core, from which the storage actions open.
 
 use std::{
-    cell::Cell,
     cell::RefCell,
     path::{Path, PathBuf},
     rc::Rc,
@@ -129,8 +128,6 @@ pub struct Actions {
     pub stage: ComponentWindow<Stage>,
     pub runner: Runner,
     pub config: Entity<BridgeConfig>,
-    pub settings: Entity<SettingsNavigation>,
-    pub opened_settings: Rc<Cell<usize>>,
     panels: OpenPanels,
     alert: Entity<AppErrorAlert>,
     pub count: UnansweredCount,
@@ -169,14 +166,12 @@ impl Actions {
         let preferences = tempfile::tempdir().unwrap();
         let panels = Rc::new(RefCell::new(Vec::new()));
         let choose_folder = panels_into(&panels);
-        let opened_settings = Rc::new(Cell::new(0));
-        let opened = opened_settings.clone();
         let count = UnansweredCount::default();
         let awaited = count.clone();
         let unanswered = count.clone();
         stage.app.also_await(move |_| awaited.value());
         let window = stage.window;
-        let (runner, config, settings, alert) = stage
+        let (runner, config, alert) = stage
             .app
             .cx
             .update(|cx| {
@@ -192,30 +187,20 @@ impl Actions {
                         config: config.clone(),
                         preferences: preferences.path(),
                         choose_folder,
-                        settings: settings.clone(),
-                        open_settings: Rc::new(move |_, _| opened.set(opened.get() + 1)),
+                        settings,
+                        open_settings: Rc::new(|_, _| {}),
                         stack: stage.stack.clone(),
                         ui: cx.new(|cx| UiStore::new(alert.clone(), cx)),
                         unanswered: count,
                         theme: stage.theme.clone(),
                         strings: stage.strings.clone(),
                     };
-                    (runner(parts, cx), config, settings, alert)
+                    (runner(parts, cx), config, alert)
                 })
             })
             .unwrap();
         stage.app.settle().unwrap();
-        Self {
-            stage,
-            runner,
-            config,
-            settings,
-            opened_settings,
-            panels,
-            alert,
-            count: unanswered,
-            preferences,
-        }
+        Self { stage, runner, config, panels, alert, count: unanswered, preferences }
     }
 
     /// The Storage Manager's store over the stage's fake core, and the fake that answers it.

@@ -212,11 +212,14 @@ async fn edit_formats_opens_settings_on_save_as_and_keeps_its_sheet(_cx: &mut Te
     let mut storage = storage_manager(&mut app);
     step(&mut app, &mut storage, WindowStep::MenuPress(RELEASE_TITLE));
     step(&mut app, &mut storage, WindowStep::Press("Save as…"));
-    storage.click("save-format");
-    app.settle().unwrap();
+    let formats = budgets::WorkBudget::discrete("Open the formats")
+        .allow_draws(3, "GPUI draws the press, the release and each answer");
+    app.counted(formats, |_| storage.click("save-format"));
     let windows = app.cx.windows();
 
-    step(&mut app, &mut storage, WindowStep::Press("Edit formats…"));
+    app.counted(budgets::companion_opens("Choose Edit formats"), |app| {
+        step(app, &mut storage, WindowStep::Press("Edit formats…"));
+    });
 
     let mut opened = app.cx.windows();
     opened.retain(|window| !windows.contains(window));
@@ -224,6 +227,11 @@ async fn edit_formats_opens_settings_on_save_as_and_keeps_its_sheet(_cx: &mut Te
     let mut settings = HarnessWindow::new(opened[0], &app.cx);
     assert!(says(&mut settings, "Formats"));
     assert!(storage.visual.debug_bounds("release-save-continue").is_some());
+    // Cancelling the sheet saves nothing.
+    let cancel = budgets::WorkBudget::discrete("Cancel the sheet");
+    app.counted(cancel, |_| storage.click("release-save-cancel"));
+    assert!(app.host.line.arguments("enqueue_release_save").is_empty());
+    assert!(app.host.line.arguments("enqueue_export").is_empty());
     app.finish();
 }
 

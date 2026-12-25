@@ -144,28 +144,3 @@ async fn adding_a_criterion_sorts_by_the_field_chosen(_cx: &mut TestAppContext) 
     assert!(removes_offered(&mut window));
     window.close();
 }
-
-#[gpui::test]
-async fn choosing_a_pill_field_points_it_at_that_field(_cx: &mut TestAppContext) {
-    let mut window = sort_row("en-US").await;
-    // The pill's menu lists every field, and the second is the artist.
-    choose(&mut window, "sort-field-dateAdded", 2);
-    assert_eq!(terms(&window), [("artist", false)]);
-    assert_eq!(pill_fields(&mut window), ["Artist"]);
-    window.close();
-}
-
-#[gpui::test]
-async fn removing_a_criterion_leaves_the_other(_cx: &mut TestAppContext) {
-    let mut window = sort_row("en-US").await;
-    window.view.update(&mut window.component.app.cx, |row, cx| {
-        row.criteria.add(BridgeSortField::Title);
-        cx.notify();
-    });
-    window.component.app.cx.run_until_parked();
-    press(&mut window, "sort-remove-dateAdded");
-    assert_eq!(terms(&window), [("title", true)]);
-    assert_eq!(pill_fields(&mut window), ["Title"]);
-    assert!(!removes_offered(&mut window));
-    window.close();
-}

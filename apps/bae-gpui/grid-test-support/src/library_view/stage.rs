@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
     BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
     BridgeComposerSortCriterion, BridgeComposerSortField, BridgeComposerSummary,
     BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
-    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -89,6 +89,14 @@ pub(super) fn numbered_album(number: usize) -> BridgeAlbumAppearance {
     let artist = if number <= 4 { "Singer".into() } else { format!("Artist {number:02}") };
     row.album.artist_line.names = vec![BridgeCreditedName { name: artist, join: None, link: None }];
     row
+}
+
+/// The album grid, not grouped, with its albums sorted by `sort`.
+pub(super) fn albums_sorted<const N: usize>(
+    sort: [(BridgeSortField, BridgeSortDirection); N],
+) -> BridgeAlbumsList {
+    let sort = sort.map(|(field, direction)| BridgeSortCriterion { field, direction }).into();
+    BridgeAlbumsList::AlbumGrid { sort, group_by_artist: false }
 }
 
 /// The artists list sorted by `field` in `direction`.

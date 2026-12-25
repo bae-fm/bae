@@ -1,8 +1,8 @@
 //! The view name's menu, the sort of the albums and composers, and a scroll of the albums.
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumsList, BridgeComposerSortCriterion, BridgeComposerSortField, BridgeSortCriterion,
-    BridgeSortDirection, BridgeSortField,
+    BridgeAlbumsList, BridgeComposerSortCriterion, BridgeComposerSortField, BridgeSortDirection,
+    BridgeSortField,
 };
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
 use bae_gpui_work_budgets::{library_albums_picked, library_press};
@@ -10,16 +10,8 @@ use gpui::{point, px, Modifiers, TestAppContext};
 
 use super::{
     person_page_interaction_tests::people_with_albums,
-    stage::{artists_by_name, composers_by_name, Fixture, LibraryStage},
+    stage::{albums_sorted, artists_by_name, composers_by_name, Fixture, LibraryStage},
 };
-
-/// The album grid, not grouped, with its albums sorted by `sort`.
-fn albums_sorted<const N: usize>(
-    sort: [(BridgeSortField, BridgeSortDirection); N],
-) -> BridgeAlbumsList {
-    let sort = sort.map(|(field, direction)| BridgeSortCriterion { field, direction }).into();
-    BridgeAlbumsList::AlbumGrid { sort, group_by_artist: false }
-}
 
 /// Choose line `line` of the view name's menu.
 async fn choose_view(stage: &mut LibraryStage, line: &'static str) {
