@@ -261,6 +261,8 @@
 /* MacSheet's `dimmed`: the sheet that another sheet hangs from, with macOS's grey over its face. */
 .bae-m-sheet-dimmed { position: relative; }
 .bae-m-sheet-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--sheet-dimming); pointer-events: none; }
+/* AppKit lights a dimmed sheet's edge at 78 percent of the hairline. */
+.bae-m-scrim-sheet > .bae-m-sheet-dimmed::after { box-shadow: inset 0 0 0 var(--space-hairline) color-mix(in srgb, var(--hairline) 78%, transparent); }
 .bae-m-step { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-section); padding: calc(var(--space-page) + var(--space-section)) var(--space-page) var(--space-page); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-step-head { display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); max-width: 440px; text-align: center; }
 .bae-m-step-title { margin: 0; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); color: var(--text-primary); letter-spacing: -0.3px; text-wrap: balance; }
