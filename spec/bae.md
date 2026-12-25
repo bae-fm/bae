@@ -8199,9 +8199,10 @@ the playlists or History (§5.3), with the tabs *Queue*, *Playlists* and
 *History* and *Close*. Each tab comes back as the person left it, with its open
 playlist or whose plays History shows, also after the pane was closed. The
 Queue tab starts with the now-playing card, which shows the playing track, its
-position and *Play* or *Pause*. A click elsewhere on the card opens the playing
-album at the track and leaves the pane open. For a track the library no longer
-has, a click on the card does nothing. When the library loses the track after
+position and *Play* or *Pause*. The card has no artist line for a track that
+credits no artist. A click elsewhere on the card opens the playing album at the
+track and leaves the pane open. For a track the library no longer has, a click
+on the card does nothing. When the library loses the track after
 the card offered the click and before the person clicked, bae says that
 something went wrong.
 

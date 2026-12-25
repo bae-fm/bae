@@ -4691,7 +4691,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::menu_keeps_current_row_visible",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::type_to_select_forgets_its_prefix_after_a_pause",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_card_tests.rs::a_card_without_an_artist_line_is_as_tall_as_its_cover",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_drop_beside_its_own_place_sends_nothing",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_drop_past_the_end_of_a_shrunk_lane_shows_the_dragged_row",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_drop_shows_its_move_after_playback_passes_the_row_off_screen",

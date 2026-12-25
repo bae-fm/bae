@@ -56,7 +56,10 @@ struct MacPlaybackQueueContainer: View {
             nowPlaying: np.isActive
                 ? QueueNowPlaying(
                     title: np.display?.title,
-                    artist: library?.artistLine.text,
+                    // A track with no credited artist has no artist line.
+                    artist: library.flatMap {
+                        $0.artistLine.names.isEmpty ? nil : $0.artistLine.text
+                    },
                     cover: cover,
                     playbackStore: playbackStore,
                     track: np.display?.listed

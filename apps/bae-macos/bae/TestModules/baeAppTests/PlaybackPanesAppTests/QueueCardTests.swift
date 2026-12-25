@@ -43,6 +43,30 @@ struct QueueCardTests {
         }
     }
 
+    @Test("A card with no artist line is as tall as its cover and margins")
+    func aCardWithoutAnArtistLineIsAsTallAsItsCover() async throws {
+        var uncredited = Fixture.current
+        uncredited.display.artistLine = BridgeCreditLine(names: [])
+        try await Fixture.open(pane: .queue) { playback, run, _ in
+            playback.oweNowPlaying(
+                uncredited,
+                playing: false,
+                volume: 0.25,
+                muted: false
+            )
+            try await run.settled()
+            #expect(try !run.lists(Fixture.current.display.artistLine.text))
+            let card = try Self.card(in: run)
+            #expect(
+                abs(
+                    card.height
+                        - (ThemeSize.barArtwork + 2 * ThemeSpace.group)
+                ) < 1,
+                "card \(card)"
+            )
+        }
+    }
+
     @Test("A new playing position runs no body of the card but its strip")
     func aNewPositionRendersOnlyTheCardsStrip() async throws {
         try await Fixture.open(upNext: Self.entries, pane: .queue) {
