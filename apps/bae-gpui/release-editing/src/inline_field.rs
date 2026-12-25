@@ -71,6 +71,11 @@ impl GpuiInlineField {
         &self.field
     }
 
+    /// Sends what was typed, unless a write has sent it.
+    pub(crate) fn commit(&self, window: &mut Window, cx: &mut App) {
+        self.field.update(cx, |field, cx| field.commit(window, cx));
+    }
+
     /// Takes the stored value, which the field shows once it is left and its writes have
     /// answered.
     pub fn set_value(&self, value: String, window: &Window, cx: &mut App) {

@@ -41,11 +41,6 @@ pub fn debug_answered_field_gone(error: &dyn Display) {
     tracing::debug!(%error, "A write was answered after its field had gone");
 }
 
-/// A track row that left the table with text that its title field had not sent.
-pub fn warn_gone_track_row(row: usize) {
-    tracing::warn!(row, "A track row left with text that was not sent");
-}
-
 pub fn warn_restore_code_print(detail: &str) {
     tracing::warn!(detail, "Print the restore code");
 }

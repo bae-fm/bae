@@ -4,15 +4,14 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::warn_gone_track_row,
     strings::Strings,
     text,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
         ThemeOpacity, ThemeSpace,
     },
-    BridgeCreditsEdit, BridgeDurationClock, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackChange, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeCreditsEdit, BridgeDurationClock, BridgeRawTrackEdit, BridgeTrackArtistDisplay,
+    BridgeTrackAudition, BridgeTrackChange, BridgeTrackSource, BridgeTrackTableRow,
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{
@@ -171,11 +170,15 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
         cx.notify();
     }
 
-    /// Says in the log that the row leaves with text its title field has not sent.
-    pub(crate) fn leave(&self, position: usize, cx: &App) {
-        if self.title.read(cx).field().read(cx).has_unsent_text(cx) {
-            warn_gone_track_row(position);
-        }
+    /// Whether the row's audio is the audio `track` plays.
+    pub(crate) fn plays(&self, track: &BridgeRawTrackEdit, cx: &App) -> bool {
+        self.shown.read(cx).track.file == track.file
+    }
+
+    /// Sends what was typed in the title of a row that leaves the table, which core refuses,
+    /// so that the person hears that the text is not saved.
+    pub(crate) fn leave(&self, window: &mut Window, cx: &mut App) {
+        self.title.update(cx, |title, cx| title.commit(window, cx));
     }
 
     /// The file or the CUE slice that supplies the track's audio, after the button that plays

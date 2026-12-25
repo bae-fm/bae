@@ -303,7 +303,6 @@ impl GpuiReleaseFields {
             // A field that leaves with its row sends what was typed in it, which core
             // refuses, so that the person hears that the text is not saved.
             for field in row.fields.all() {
-                let field = field.read(cx).field().clone();
                 field.update(cx, |field, cx| field.commit(window, cx));
             }
         }

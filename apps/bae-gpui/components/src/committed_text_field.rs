@@ -249,7 +249,7 @@ impl CommittedTextField {
     }
 
     /// Whether the person typed text that no write has sent.
-    pub fn has_unsent_text(&self, cx: &App) -> bool {
+    fn has_unsent_text(&self, cx: &App) -> bool {
         self.edited && self.editor.read(cx).text() != self.sent
     }
 

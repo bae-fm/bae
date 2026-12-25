@@ -1,18 +1,21 @@
 //! What a person does in a found folder's pane, over a fake core.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeCandidateCards, BridgeCandidateDraftSummary,
-    BridgeCandidateImportStatus, BridgeCandidateRuntimeSnapshot, BridgeCandidateStage,
-    BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch, BridgeCreditPlace,
-    BridgeCredited, BridgeCreditsEdit, BridgeDurationClock, BridgeError, BridgeErrorCategory,
-    BridgeIdentifyState, BridgeImportCandidateHead, BridgeLookupCatalog, BridgeLookupRef,
-    BridgeMappingFileRow, BridgeMappingImage, BridgeMetadataPresentation, BridgeMetadataProvenance,
-    BridgePaneCommand, BridgePaneFailure, BridgePressingLink, BridgeReleaseLink,
-    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeShownIdentifyState,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackChange, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_words::LocalizedFailure, BridgeAudioFile, BridgeCandidateCards,
+    BridgeCandidateDraftSummary, BridgeCandidateImportStatus, BridgeCandidateRuntimeSnapshot,
+    BridgeCandidateStage, BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch,
+    BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit, BridgeDurationClock, BridgeError,
+    BridgeErrorCategory, BridgeIdentifyState, BridgeImportCandidateHead, BridgeLookupCatalog,
+    BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage, BridgeMetadataPresentation,
+    BridgeMetadataProvenance, BridgePaneCommand, BridgePaneFailure, BridgePressingLink,
+    BridgeReleaseLink, BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace,
+    BridgeShownIdentifyState, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackChange,
+    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
+    BridgeTrackTableSide,
 };
-use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
+use bae_gpui_work_budgets::{
+    failure_details_open, import_pane_remove_typed_track, pressing_answer, read_failure, WorkBudget,
+};
 use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::{
@@ -26,6 +29,8 @@ use bae_gpui_app_host::credit_fixtures::{field_of, picked, typed};
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
+const ROW_GONE: &str =
+    "Could not change that track: That row no longer exists, so bae did not save your text.";
 
 pub(super) fn unreadable() -> BridgeError {
     BridgeError::Diagnostic {
@@ -336,6 +341,56 @@ async fn a_second_removal_keeps_the_first(_cx: &mut TestAppContext) {
     assert!(stage.window.paints("Tomas Brell"));
     assert!(!stage.window.paints("Mara Quill"));
     assert!(!stage.window.paints("Juno Vale"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn text_being_typed_in_a_removed_track_is_refused(_cx: &mut TestAppContext) {
+    let mut unnamed = track_row(2);
+    unnamed.track.title = String::new();
+    title_typed_in_a_row_that_goes_is_refused(unnamed, vec![track_row(1)]).await;
+}
+
+#[gpui::test]
+async fn text_being_typed_in_a_row_that_takes_other_audio_is_refused(_cx: &mut TestAppContext) {
+    let playing = |file_id: &str| {
+        let mut row = track_row(2);
+        row.track.title = String::new();
+        row.track.file = Some(BridgeAudioFile::Standalone { file_id: file_id.into() });
+        row
+    };
+    let after = vec![track_row(1), playing("track-3.flac")];
+    title_typed_in_a_row_that_goes_is_refused(playing("track-2.flac"), after).await;
+}
+
+/// Types in the empty title of `typed_in`, the second track, and hands on `after`, the tracks
+/// of another write that lack that row. Core gets the text for that row and refuses it.
+async fn title_typed_in_a_row_that_goes_is_refused(
+    typed_in: BridgeTrackTableRow,
+    after: Vec<BridgeTrackTableRow>,
+) {
+    let mut stage = over(one_side(vec![track_row(1), typed_in.clone()])).await;
+    stage.window.input("Focus the unnamed row", |input| input.click("track-title-track-2"));
+    stage.type_text("Hidden Track");
+    assert!(stage.calls("change_candidate_track").is_empty());
+    let gone = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::TypedRowGone,
+        detail: "the draft has no such row".into(),
+    };
+    stage.window.app.host.line.refuse_next("change_candidate_track", gone);
+
+    stage.window.app.counted(import_pane_remove_typed_track(), |_| {
+        let sides = one_side(after);
+        stage.candidates.tracks.answer(FIRST.to_vec(), Some(BridgeCandidateTracks { sides }));
+    });
+
+    let calls = stage.calls("change_candidate_track");
+    assert_eq!(calls.len(), 1);
+    let (id, file) = (&typed_in.track.id, &typed_in.track.file);
+    let change = BridgeTrackChange::Title { title: "Hidden Track".into() };
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, {id:?}, {file:?}, {change:?}"));
+    assert_eq!(*stage.errors.borrow(), [ROW_GONE]);
+    assert!(!stage.fills("Hidden Track"));
     stage.finish();
 }
 

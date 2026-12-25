@@ -213,6 +213,12 @@ pub fn import_pane_remove_typed_label() -> WorkBudget {
         .allow_draws(2, "GPUI draws the other write's draft and core's refusal")
 }
 
+/// Another write takes the track whose title the person is typing, and core refuses the text.
+pub fn import_pane_remove_typed_track() -> WorkBudget {
+    WorkBudget::discrete("remove the track being typed in")
+        .allow_draws(2, "GPUI draws the other write's tracks and core's refusal")
+}
+
 /// *Import* in a folder's pane, which then shows the import's progress.
 pub fn import_pane_start_import() -> WorkBudget {
     WorkBudget::discrete("start an import").allow_draws(

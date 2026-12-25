@@ -63,7 +63,8 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
     }
 
     /// Takes the sides of a new answer. A track keeps its row, which renders again only where
-    /// the answer changes it.
+    /// the answer changes it. A row is its id and its audio together, as core finds it: the
+    /// row of an id that now plays other audio leaves, and a new row takes its place.
     pub fn set_sides(
         &mut self,
         sides: Vec<BridgeTrackTableSide>,
@@ -73,7 +74,8 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
         let mut left = std::mem::take(&mut self.rows);
         for row in tracks(&sides) {
             let id = row.track.id.clone();
-            let kept = match left.remove(&id) {
+            let same = left.get(&id).is_some_and(|kept| kept.read(cx).plays(&row.track, cx));
+            let kept = match same.then(|| left.remove(&id)).flatten() {
                 Some(kept) => {
                     kept.update(cx, |kept, cx| kept.set_row(row.clone(), window, cx));
                     kept
@@ -90,11 +92,8 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTable<S, H> {
             };
             self.rows.insert(id, kept);
         }
-        // The rows the answer lacks, each by its place in the table it leaves.
-        for (position, row) in tracks(&self.sides).enumerate() {
-            if let Some(gone) = left.get(&row.track.id) {
-                gone.read(cx).leave(position, cx);
-            }
+        for gone in left.into_values() {
+            gone.update(cx, |gone, cx| gone.leave(window, cx));
         }
         self.sides = sides;
         cx.notify();
