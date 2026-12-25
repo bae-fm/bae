@@ -357,6 +357,7 @@ fn gallery_of(
     release_id: &str,
     row: ReleaseGalleryReadRow,
     focus: Option<&BridgeCoverKey>,
+    #[cfg(not(desktop))] bugs: &dyn coven::task::BugSink,
 ) -> Result<BridgeReleaseGallery, DbError> {
     let mut groups = Vec::<BridgeReleasePictureGroup>::new();
     if let Some(json) = row.cover {
@@ -404,7 +405,11 @@ fn gallery_of(
     // catalog group.
     #[cfg(not(desktop))]
     if row.catalogs != "[]" {
-        return Err(DbError::unreadable("a phone gallery's catalogs", row.catalogs));
+        return Err(DbError::reported_invariant(
+            bugs,
+            "read a release's gallery",
+            "a phone's gallery has a catalog group",
+        ));
     }
     #[cfg(desktop)]
     let pending = parsed::<Vec<String>>("a gallery's pending catalogs", &row.pending)?
@@ -445,6 +450,8 @@ pub(crate) fn subscribe_release_gallery(
     Option<BridgeReleaseGallerySnapshot>,
     DbError,
 > {
+    #[cfg(not(desktop))]
+    let bugs = store.bug_sink();
     store
         .subscribe_reconfigurable(None::<BridgeReleaseGalleryRequest>, move |request| {
             Ok(coven::Maybe::new(request.clone(), move |request: &BridgeReleaseGalleryRequest| {
@@ -454,12 +461,20 @@ pub(crate) fn subscribe_release_gallery(
                 }
             }))
         })
-        .process(|_, rows| {
+        .process(move |_, rows| {
             let Some((request, rows)) = rows else {
                 return Ok(None);
             };
             let gallery = bae_store::at_most_one::<ReleaseGalleryReadParams, _>(rows)?
-                .map(|row| gallery_of(&request.release_id, row, request.focus.as_ref()))
+                .map(|row| {
+                    gallery_of(
+                        &request.release_id,
+                        row,
+                        request.focus.as_ref(),
+                        #[cfg(not(desktop))]
+                        bugs.as_ref(),
+                    )
+                })
                 .transpose()?;
             Ok(Some(BridgeReleaseGallerySnapshot { request: request.clone(), gallery }))
         })
