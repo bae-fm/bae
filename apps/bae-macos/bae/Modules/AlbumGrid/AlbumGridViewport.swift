@@ -306,7 +306,7 @@ final class AlbumGridViewport {
             position != from
                 || names.model.sections != drawn?.names.model.sections
         {
-            state.keep(nil)
+            state.anchorMoved(to: nil)
             onAnchor()
             return
         }
@@ -403,12 +403,6 @@ final class AlbumGridViewport {
         applyPending = true
     }
 
-    /// Keeps the slot on top where it is on screen from now on.
-    func anchorTopSlot() {
-        guard let top = topSlot() else { return }
-        anchor(top.shows, delta: top.delta)
-    }
-
     /// Ends the anchor: a new list holds no slot the anchor names.
     func release() {
         awaitsInput = true
@@ -419,7 +413,7 @@ final class AlbumGridViewport {
     /// The album on top has left the list: the grid keeps no slot on top, and
     /// its scroll stays at its offset.
     func albumOnTopLeft() {
-        state.keep(nil)
+        state.anchorMoved(to: nil)
     }
 
     /// The grid goes on to another list with the slot on top: a place that the
@@ -520,7 +514,9 @@ extension AlbumGridViewport {
 
     /// Keeps the slot on top from now on, when the grid keeps none.
     func keepTopSlot() {
-        if state.anchor == nil, let top = topSlot() { state.keep(top) }
+        if state.anchor == nil, let top = topSlot() {
+            state.anchorMoved(to: top)
+        }
     }
 
     private func applyDuringLayout(_ change: () -> Void) {
@@ -557,7 +553,7 @@ extension AlbumGridViewport {
             state.widthStopped(at: topSlot())
         }
         else {
-            state.keep(topSlot())
+            state.anchorMoved(to: topSlot())
         }
     }
 
@@ -925,7 +921,7 @@ extension AlbumGridViewport {
     /// top now.
     func paneMoves() {
         if anchor == nil {
-            anchorTopSlot()
+            keepTopSlot()
             onAnchor()
         }
         widthMoves(sidePane: true)

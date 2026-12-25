@@ -101,6 +101,36 @@ struct AlbumGridStoppedShortTests {
     }
 
     @Test(
+        "the album on top leaving the list keeps the place for a wider grid",
+        arguments: [false, true]
+    )
+    func theAlbumOnTopLeavingKeepsThePlace(sidePane: Bool) throws {
+        let grid = try stoppedShort()
+        // Core places the album on top nowhere.
+        grid.viewport.albumOnTopLeft()
+
+        if sidePane {
+            grid.viewport.paneMoves()
+        }
+        else {
+            grid.viewport.widthMoves(sidePane: false)
+        }
+        grid.pass(at: grid.home)
+        #expect(grid.viewport.state == grid.left)
+    }
+
+    @Test("albums leaving the end of the list keep the place")
+    func albumsLeavingTheEndKeepThePlace() throws {
+        var grid = try stoppedShort()
+        let offset = grid.viewport.state.offset
+
+        grid.count -= Int(grid.other.columns)
+        grid.pass(at: grid.other)
+        try #require(grid.viewport.state.offset < offset)
+        #expect(grid.viewport.state.stoppedShortOf == grid.left.anchor)
+    }
+
+    @Test(
         "a grid that a width stopped at its top forgets the place in a new list"
     )
     func aNewListForgetsThePlace() throws {
@@ -181,7 +211,7 @@ private struct PassedGrid {
     let viewport: AlbumGridViewport
     let scrollView: NSScrollView
     let document: NSView
-    let count: Int
+    var count: Int
     /// The columns of the width the person left the grid at.
     let home: BridgeAlbumGridMetrics
     /// The columns of the width the grid then went to.

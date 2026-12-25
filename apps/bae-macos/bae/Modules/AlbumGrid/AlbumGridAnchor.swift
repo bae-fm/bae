@@ -78,23 +78,26 @@ struct AlbumGridScrollState: Equatable {
     /// a change names one.
     private(set) var anchor: AlbumGridAnchor?
     /// The anchor that the content's end kept a change of the columns' width
-    /// from reaching, while `anchor` is the slot on top where the scroll
-    /// stopped. The next change of the width starts from it, so that a width
-    /// that comes back shows the place the person left. The grid follows
-    /// where core places its card, and keeping another slot ends it.
+    /// from reaching. The next change of the width starts from it, so that a
+    /// width that comes back shows the place the person left. The grid follows
+    /// where core places its card. The person keeping another slot, or another
+    /// list, ends it (`keep`); the grid's own moves of the anchor do not
+    /// (`anchorMoved`).
     private(set) var stoppedShortOf: AlbumGridAnchor?
     /// The scroll's offset, as the grid last set it or the person left it.
     var offset: CGFloat = 0
 
-    /// Keeps `anchor` where it is on screen from now on, none for nil.
+    /// Keeps `anchor` where it is on screen from now on, none for nil: the
+    /// person chose it, or the grid goes to another list.
     mutating func keep(_ anchor: AlbumGridAnchor?) {
         self.anchor = anchor
         stoppedShortOf = nil
     }
 
-    /// The slot the grid keeps is `anchor` now: its card has another place in
-    /// the rows, or its row has loaded.
-    mutating func anchorMoved(to anchor: AlbumGridAnchor) {
+    /// The grid moves the anchor to `anchor` by itself, none for nil: its card
+    /// has another place in the rows or has left the list, its row has loaded,
+    /// the content's end stopped a change, or a change needs a slot to keep.
+    mutating func anchorMoved(to anchor: AlbumGridAnchor?) {
         self.anchor = anchor
     }
 
