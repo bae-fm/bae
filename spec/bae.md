@@ -7037,9 +7037,11 @@ opens on a Windows without Media Foundation, such as an N edition without the
 Media Feature Pack. There the sheet says in place of the picture that the camera
 needs Windows' Media Feature Pack, which the person adds in Windows Settings
 under Optional features. In each of these cases the sheet adds **Enter code**,
-which opens the sheet for a typed or pasted code and opens no camera. An
-accepted code, **Cancel**, Escape, **Enter code** and closing the window stop the
-camera. bae writes no picture to disk or to a log.
+which opens no camera. On the welcome screen **Enter code** opens the sheet for
+a typed or pasted code. Over a screen that has a code field, it closes the
+scanner and puts the keyboard in that field. An accepted code, **Cancel**,
+Escape, **Enter code** and closing the window stop the camera. bae writes no
+picture to disk or to a log.
 
 On a Mac the scanner is a sheet titled **Scan a code** too, with the camera's
 picture and **Cancel**. When camera access is off, the sheet says in place of

@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use bae_gpui::RootView;
 use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, BridgeErrorCategory, BridgeMessage,
@@ -8,6 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_components::GpuiProgressTrack;
 use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeLibrary};
+use bae_gpui_fixtures::settings::sync_page::new_restore_code;
 use bae_gpui_fixtures::welcome_screen::{
     downloading, invite, new_computer, INVITE_CODE, PAIRING_CODE, RESTORE_CODE,
     RESTORE_CODE_WITHOUT_KEY,
@@ -485,6 +487,37 @@ async fn cancel_closes_scanner(_cx: &mut TestAppContext) {
     assert_eq!(app.camera.running(), 0);
     assert!(!has(&mut app, "welcome-code-continue"));
     assert!(has(&mut app, "welcome-scan-code"));
+    app.finish();
+}
+
+/// Restore this library over the main window, which the Sync page's restore code fix opens.
+async fn restore_over() -> FakeApp {
+    let mut app = FakeApp::open(new_restore_code()).await;
+    app.settle().unwrap();
+    let mut settings = app.open_companion(RootView::show_settings);
+    for id in ["settings-pane-1", "library-sync", "sync-fix"] {
+        settings.click(id);
+        app.settle().unwrap();
+    }
+    app
+}
+
+#[gpui::test]
+async fn enter_code_over_a_restore_goes_back_to_the_code_field(_cx: &mut TestAppContext) {
+    let mut app = restore_over().await;
+    app.window.activate_accessibility();
+    press(&mut app, "welcome-code-scan");
+    assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
+    app.settle().unwrap();
+
+    press(&mut app, "qr-scanner-enter-code");
+
+    assert!(shows(&mut app, "Restore this library"));
+    assert!(!has(&mut app, "qr-scanner-enter-code"));
+    type_code(&mut app, "NEW");
+    assert_eq!(code_value(&mut app), "NEW");
+    assert_eq!(app.camera.openings(), 1);
+    assert!(calls(&app, "restore_from_code").is_empty());
     app.finish();
 }
 
