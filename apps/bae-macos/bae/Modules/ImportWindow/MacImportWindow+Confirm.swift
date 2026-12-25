@@ -21,7 +21,6 @@ extension MacImportWindow {
         else {
             return
         }
-        let pick = importStore.pickInFlight(forKey: candidate.key)
         importWaitingForWrites = UnansweredCommand.task(
             counting: importer.unanswered
         ) {
@@ -31,23 +30,10 @@ extension MacImportWindow {
             let cover = importer.coverWritesEnded(candidate.key)
             let fields = await stored.value
             let coverStored = await cover.value
-            // The pick's task states its failure in the store as it ends.
-            if fields == .notStored { await pick?.value }
             // Whoever cancelled the wait cleared it.
             guard !Task.isCancelled else { return }
             importWaitingForWrites = nil
-            guard fields == .stored, coverStored else {
-                // A pick that failed says why on its Find online row alone,
-                // which the person has left.
-                if pick != nil,
-                    let failure = importStore.releaseSelectionFailure(
-                        forKey: candidate.key
-                    )
-                {
-                    uiStore.showError(failure.error)
-                }
-                return
-            }
+            guard fields == .stored, coverStored else { return }
             runCandidateMutation(candidate: candidate) {
                 try await importer.startImport(candidate.key)
             }

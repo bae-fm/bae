@@ -149,6 +149,10 @@ public class ImportStore {
     /// until the app wires in its error surface.
     @ObservationIgnored
     public var onFailure: @MainActor @Sendable (Error) -> Void = { _ in }
+    /// Tells the person why a pick failed once the pane no longer shows the
+    /// list it was made on, whose row says why otherwise.
+    public var onPickFailureOffItsList:
+        @MainActor @Sendable (DisplayError) -> Void = { _ in }
 
     /// Library releases' catalog searches — one per release editor that
     /// opened its search.
@@ -352,15 +356,6 @@ public class ImportStore {
         return LoadingPick(pressing: link.record, apply: session.apply)
     }
 
-    /// The task of the pick from Find online this candidate is waiting on,
-    /// which ends once this store holds how the pick ended.
-    public func pickInFlight(forKey key: Data) -> Task<Void, Never>? {
-        guard let session = metadataApplicationSession(forKey: key),
-            case .pick = session.application
-        else { return nil }
-        return session.task
-    }
-
     /// How this candidate's last pick failed, on the pressing it was about.
     public func releaseSelectionFailure(
         forKey key: Data
@@ -405,8 +400,11 @@ public class ImportStore {
 
     /// End only the session that raised this failure. A replacement choice may
     /// already own the candidate by the time an older command returns. A
-    /// catalog release that failed to load says so on its own row; any other
-    /// failure is the pane's to state, or was told already, and the pick ends.
+    /// catalog release that failed to load says so on its own row, and in
+    /// `onPickFailureOffItsList` too once the person has left Find online,
+    /// where the changes that wait on the pick do nothing; any other failure
+    /// is the pane's to state, or was told already, and the pick ends.
+    @MainActor
     public func metadataApplicationFailed(
         key: Data,
         session: CandidateMetadataApplicationSession,
@@ -424,6 +422,10 @@ public class ImportStore {
                     error: error
                 )
             )
+            if candidate(forKey: key)?.panePosition.presentation != .findOnline
+            {
+                onPickFailureOffItsList(error)
+            }
             return
         }
         picks.removeValue(forKey: key)

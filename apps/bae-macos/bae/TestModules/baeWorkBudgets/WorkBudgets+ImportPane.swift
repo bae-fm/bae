@@ -87,6 +87,9 @@ enum ImportPaneInteraction: Hashable {
     case refuseImportOverPendingCommand
     /// The same, where core refuses *Reset to file metadata*.
     case refuseImportOverPendingReset
+    /// *Unlink* before core answers a pick from Find online, which core
+    /// refuses, so that an alert says why.
+    case refuseUnlinkOverPendingPick
 }
 
 extension WorkBudgets {

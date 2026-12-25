@@ -273,6 +273,38 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A pick that fails after the person left its list says why")
+    func aPickFailingOffItsListSaysWhy() async throws {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        try await Self.withPendingWrite(.pickedPressing, refusing: true) {
+            run in
+            let unlink = try run.control("Unlink")
+            let over = try await run.overBudget(
+                .importPane(.refuseUnlinkOverPendingPick),
+                settling: "the refusal to show",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try HostedInput.press(unlink, in: run.window)
+                try await run.settled()
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: PendingWrite.pickedPressing.call
+                    )
+                )
+            }
+            let alert = try #require(run.window.attachedSheet)
+            #expect(
+                try run.alertWords(in: alert)
+                    .contains { $0.contains(refusal.line) }
+            )
+            #expect(run.calls(PendingWrite.unlink.call).isEmpty)
+            try await Self.dismissAlert(in: run)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Import waits for the pick that replaced a refused one")
     func anImportWaitsForThePickThatReplacedARefusedOne() async throws {
         let call = PendingWrite.pickedPressing.call

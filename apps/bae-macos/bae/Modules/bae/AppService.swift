@@ -128,6 +128,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             bugReports: bugReports
         )
         importStore.onFailure = { uiStore.showError($0) }
+        importStore.onPickFailureOffItsList = { uiStore.showError($0) }
         self.uiStore = uiStore
         self.importStore = importStore
         libraryNameStore = LibraryNameStore(

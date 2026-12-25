@@ -564,6 +564,7 @@ extension WorkBudgets {
         .importPane(.refuseImportOverPendingWrite): 0,
         .importPane(.refuseImportOverPendingCommand): 111,
         .importPane(.refuseImportOverPendingReset): 111,
+        .importPane(.refuseUnlinkOverPendingPick): 0,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,
