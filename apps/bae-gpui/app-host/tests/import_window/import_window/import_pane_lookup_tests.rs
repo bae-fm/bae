@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus,
     BridgeTypedSearchHead,
 };
+use bae_gpui_components::CommittedTextField;
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
     import_command_answer, import_pane_commit_field, import_pane_identify,
@@ -445,5 +446,238 @@ async fn an_added_label_joins_the_labels_another_write_left(_cx: &mut TestAppCon
     assert!(calls[0].ends_with("[Add]"), "{calls:?}");
     assert!(stage.fills("Label Picked"));
     assert!(!stage.fills("Label A"));
+    stage.finish();
+}
+
+/// Has core store `labels` as it makes the next change of the labels.
+fn core_stores_next(stage: &SectionStage, labels: &[BridgeRawLabelEdit]) {
+    let candidates = stage.candidates.clone();
+    let summary = labelled_draft(label_rows(labels));
+    stage.app.host.line.change_on_next_write("change_candidate_labels", move || {
+        candidates.summary.answer(FIRST.to_vec(), Some(summary));
+    });
+}
+
+/// Has core refuse the next change of the labels.
+fn refuse_next_label_change(stage: &SectionStage) {
+    let refusal = BridgeError::config("The label cannot be stored.");
+    stage.app.host.line.refuse_next("change_candidate_labels", refusal);
+}
+
+/// The section showing a draft with `labels`, where core refused `Label New` typed over the
+/// first label's name, and the person has dismissed the alert that said so.
+async fn showing_a_refused_label_name(labels: &[BridgeRawLabelEdit]) -> SectionStage {
+    let mut stage = showing_labels(labels).await;
+    type_over_label(&mut stage, "label-name-0");
+    refuse_next_label_change(&stage);
+    stage.window.click("album-title");
+    stage.settle();
+    assert!(stage.error().is_some());
+    stage.dismiss_error();
+    stage
+}
+
+#[gpui::test]
+async fn an_import_stores_each_text_of_a_label_row(_cx: &mut TestAppContext) {
+    let mut stage = showing_a_refused_label_name(&[label(1, "Label A")]).await;
+    stage.window.click("label-catalog-number-0");
+    stage.settle();
+    stage.window.shortcut("ctrl-a");
+    stage.window.type_text("CAT-NEW");
+    stage.settle();
+
+    stage.click("Import", "release-editor-identify-import", 2);
+
+    // Import sends the focused number, and the refused name again, in either order.
+    let calls = stage.calls("change_candidate_labels");
+    let sent = &calls[calls.len() - 2..];
+    for change in [
+        r#"CatalogNumber { id: "label-1", catalog_number: "CAT-NEW" }"#,
+        r#"Name { id: "label-1", name: "Label New" }"#,
+    ] {
+        assert!(sent.iter().any(|call| call.contains(change)), "{calls:?}");
+    }
+    assert_eq!(stage.calls("start_import"), [key()]);
+    assert!(stage.fills("Label New"));
+    assert!(stage.fills("CAT-NEW"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn removing_a_label_takes_its_refused_text(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_a_refused_label_name(&[first, second.clone()]).await;
+    core_stores_next(&stage, &[second]);
+
+    stage.click("Remove a label", "remove-label-0", 2);
+
+    assert!(stage.fills("Label B"));
+    assert!(stage.fills("AB 200"));
+    assert!(!stage.fills("Label New"));
+    // Nothing of the removed row is left for Import to send.
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls("start_import"), [key()]);
+    assert_eq!(stage.calls("change_candidate_labels").len(), 2);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn removing_a_label_during_a_pause_keeps_it_removed(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_labels(&[first, second.clone()]).await;
+    type_over_label(&mut stage, "label-name-1");
+    core_stores_next(&stage, &[second]);
+
+    stage.click("Remove a label", "remove-label-0", 2);
+    stage.counted(import_command_answer("the pause in typing ends"), |stage| {
+        stage.app.cx.executor().advance_clock(CommittedTextField::DELAY);
+        stage.settle();
+    });
+
+    // The press moves the focus off the other row's field, which sends its name then, so the
+    // end of the pause sends nothing more.
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    for change in [r#"Remove { id: "label-1" }"#, r#"Name { id: "label-2", name: "Label New" }"#] {
+        assert!(calls.iter().any(|call| call.contains(change)), "{calls:?}");
+    }
+    assert!(stage.fills("Label New"));
+    assert!(!stage.fills("Label A"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_removal_leaves_each_row_its_text(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_a_refused_label_name(&[first.clone(), second]).await;
+    refuse_next_label_change(&stage);
+    stage.click("Remove a label", "remove-label-0", 2);
+    assert!(stage.error().is_some());
+    stage.dismiss_error();
+
+    // Another write to the draft removes the second label.
+    stage.counted(import_command_answer("another write removes a label"), |stage| {
+        another_write_leaves(stage, &[first]);
+    });
+
+    assert!(stage.fills("Label New"));
+    assert!(stage.fills("AB 100"));
+    assert!(!stage.fills("AB 200"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_name_sent_after_a_refused_removal_keeps_both_rows(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_a_refused_label_name(&[first, second]).await;
+    stage.app.host.line.hold("change_candidate_labels");
+    stage.click("Remove a label", "remove-label-0", 0);
+    stage.window.click("label-name-1");
+    stage.settle();
+    stage.window.shortcut("ctrl-a");
+    stage.window.type_text("Label Newer");
+    stage.window.click("album-title");
+    stage.settle();
+    assert_eq!(stage.calls("change_candidate_labels").len(), 2);
+
+    refuse_next_label_change(&stage);
+    stage.counted(import_command_answer("core refuses the removal"), |stage| {
+        stage.app.host.line.release("change_candidate_labels");
+        stage.settle();
+    });
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert!(calls[2].contains(r#"Name { id: "label-2", name: "Label Newer" }"#), "{calls:?}");
+    assert!(stage.error().is_some());
+    assert!(stage.fills("Label New"));
+    assert!(stage.fills("Label Newer"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_removal_keeps_a_refused_one(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_labels(&[first.clone(), second]).await;
+    stage.app.host.line.hold("change_candidate_labels");
+    stage.click("Remove a label", "remove-label-0", 0);
+    stage.click("Remove another label", "remove-label-1", 0);
+    assert_eq!(stage.calls("change_candidate_labels").len(), 1);
+
+    refuse_next_label_change(&stage);
+    stage.counted(import_command_answer("core refuses the first removal"), |stage| {
+        stage.app.host.line.release("change_candidate_labels");
+        stage.settle();
+    });
+    assert!(stage.error().is_some());
+    stage.counted(import_command_answer("core stores the second removal"), |stage| {
+        another_write_leaves(stage, &[first]);
+    });
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1].contains(r#"Remove { id: "label-2" }"#), "{calls:?}");
+    assert!(stage.fills("Label A"));
+    assert!(stage.fills("AB 100"));
+    assert!(!stage.fills("AB 200"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_waiting_removal(_cx: &mut TestAppContext) {
+    let [first, second] = [label(1, "Label A"), label(2, "Label B")];
+    let mut stage = showing_labels(&[first, second.clone()]).await;
+    stage.app.host.line.hold("change_candidate_labels");
+    stage.click("Remove a label", "remove-label-0", 0);
+    stage.click("Remove another label", "remove-label-1", 0);
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+
+    core_stores_next(&stage, &[second]);
+    let line = stage.app.host.line.clone();
+    let budget = import_command_answer("core answers the removals")
+        .allow_draws(4, "GPUI draws each removal's answer and each draft core stored");
+    let mut steps = Vec::new();
+    stage.counted(budget, |stage| {
+        line.release("change_candidate_labels");
+        steps = line.drawn_at_each_answer(|| {
+            stage.app.cx.run_until_parked();
+            (stage.calls("change_candidate_labels").len(), stage.calls("start_import").len())
+        });
+        another_write_leaves(stage, &[]);
+    });
+    // The second removal left after core answered the first, and the import waited for it too.
+    assert!(steps.contains(&(2, 0)), "{steps:?}");
+
+    let calls = stage.calls("change_candidate_labels");
+    assert!(calls[1].contains(r#"Remove { id: "label-2" }"#), "{calls:?}");
+    assert_eq!(stage.calls("start_import"), [key()]);
+    assert!(!stage.fills("AB 100"));
+    assert!(!stage.fills("AB 200"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_second_add_keeps_the_first_added_row(_cx: &mut TestAppContext) {
+    let first = label(1, "Label A");
+    let mut stage = showing_labels(std::slice::from_ref(&first)).await;
+    add_labels(&mut stage, 2);
+    assert_eq!(stage.calls("change_candidate_labels").len(), 1);
+    core_stores_next(&stage, &[first.clone(), label(2, "Label B")]);
+
+    let budget = import_command_answer("core answers the adds")
+        .allow_draws(4, "GPUI draws each add's answer and each draft core stored");
+    stage.counted(budget, |stage| {
+        stage.app.host.line.release("change_candidate_labels");
+        stage.settle();
+        another_write_leaves(stage, &[first, label(2, "Label B"), label(3, "Label C")]);
+    });
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 2);
+    assert!(calls.iter().all(|call| call.ends_with("[Add]")), "{calls:?}");
+    for number in ["AB 100", "AB 200", "AB 300"] {
+        assert!(stage.fills(number), "{number}");
+    }
     stage.finish();
 }
