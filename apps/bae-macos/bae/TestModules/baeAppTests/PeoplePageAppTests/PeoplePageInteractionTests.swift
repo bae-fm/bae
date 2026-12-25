@@ -40,6 +40,25 @@ struct PeoplePageInteractionTests {
         }
     }
 
+    @Test("A failed read's Retry leaves once the people are read")
+    func aFailedReadLeavesOnceThePeopleAreRead() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            let fake = settings.app.handle.fakeSettings
+            fake.failPeople(PeoplePageWindow.readFailure)
+            try await settings.settled("Retry to show") {
+                try settings.nodes().contains { $0.controlName == "Retry" }
+            }
+
+            fake.owePeople(
+                PreviewData.members(reaching: PreviewData.previewStorage)
+            )
+            try await settings.settled("Retry to leave") {
+                try !settings.nodes().contains { $0.controlName == "Retry" }
+            }
+            try settings.expectText("Phone")
+        }
+    }
+
     @Test("Invite… opens the invite sheet")
     func inviteOpensTheSheet() async throws {
         try await PeoplePageWindow.open { settings in

@@ -27,6 +27,10 @@
         /// What a change of a person's role fails with, when a test sets it.
         public let memberRoleError = Recorded<BridgeError?>(nil)
 
+        /// What a read of the people made from now on fails with, when a
+        /// test sets it.
+        public let peopleReadError = Recorded<BridgeError?>(nil)
+
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
         /// Who is in the library, which a read of them owes as its first value.
@@ -55,7 +59,11 @@
 
         public override func subscribeMembersView() -> MembersViewSubscription {
             record("membersView")
-            let read = SilentPeople(line: line, people: peopleState.value)
+            let read = SilentPeople(
+                line: line,
+                people: peopleState.value,
+                failure: peopleReadError.value
+            )
             peopleReads.record(read)
             return read
         }
@@ -335,11 +343,19 @@
         /// its way to the app here, so a value handed on at once would race
         /// the call's answer.
         public func owePeople(_ view: BridgeMembersView) {
+            peopleReadError.change { $0 = nil }
             peopleState.change { $0 = view }
             for read in peopleReads.all { read.values.owe(view) }
             for (id, read) in memberReadList.all {
                 read.values.owe(member(id, in: view))
             }
+        }
+
+        /// Each read of the people, open or yet to be made, fails with
+        /// `error` until the people are next owed to them.
+        public func failPeople(_ error: BridgeError) {
+            peopleReadError.change { $0 = error }
+            for read in peopleReads.all { read.values.owe(failure: error) }
         }
 
         /// The admin changes of the place whose reads are open changed.

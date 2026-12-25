@@ -104,8 +104,10 @@ struct MacSettingsPeople: View {
                 switch shown {
                 case .people:
                     AdminChangesSection(place: .members)
-                    youSection
-                    peopleSection
+                    if store.people != nil {
+                        youSection
+                        peopleSection
+                    }
                 case .person(let memberId):
                     if let person = person(memberId) {
                         personSections(person)
@@ -660,9 +662,10 @@ extension MacSettingsPeople {
     }
 }
 
-/// Why one of the store's reads failed, while one has. The section reads the
-/// failure itself, so opening or closing an invite's code, which changes the
-/// reads the store looks through for one, does not run the page's body.
+/// Why one of the store's reads failed, while one has, with Retry, which
+/// reads them again. The section reads the failure itself, so opening or
+/// closing an invite's code, which changes the reads the store looks through
+/// for one, does not run the page's body.
 private struct MembershipFailureSection: View {
     @CountsBody(MembershipFailureSection.self)
     private var countsBody
@@ -674,7 +677,12 @@ private struct MembershipFailureSection: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         if let error = store.error {
-            MacSection { MacNotice(error: error) }
+            MacSection {
+                MacNotice(
+                    error: error,
+                    action: error.retryAction(perform: store.retry)
+                )
+            }
         }
     }
 }

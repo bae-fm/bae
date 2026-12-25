@@ -15,11 +15,19 @@ import Testing
 /// People and devices page and its subpages open from it.
 @MainActor
 enum PeoplePageWindow {
+    /// A failed read of the people, which another read can get past.
+    static let readFailure = BridgeError.Diagnostic(
+        category: .network,
+        detail: "Fixture failure"
+    )
+
     /// The Library pane, before the People and devices page opens. With
     /// `withMainWindow`, the library's window opens beside it and its Activity
-    /// button lists the Subsonic server as not running.
+    /// button lists the Subsonic server as not running. With
+    /// `peopleFailure`, reading the people fails with it.
     static func openLibrary(
         withMainWindow: Bool = false,
+        peopleFailure: BridgeError? = nil,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
@@ -43,6 +51,9 @@ enum PeoplePageWindow {
                 app.handle.fakeSettings.owePeople(
                     PreviewData.members(reaching: PreviewData.previewStorage)
                 )
+                if let peopleFailure {
+                    app.handle.fakeSettings.failPeople(peopleFailure)
+                }
                 app.handle.fakeSettings.deliverMembership(
                     BridgeMembership(members: [], selfIsAdmin: true)
                 )

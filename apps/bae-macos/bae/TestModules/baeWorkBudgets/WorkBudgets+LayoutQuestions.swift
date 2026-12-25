@@ -242,6 +242,7 @@ extension WorkBudgets {
         // The failure's notice takes its place over the page's sections, which
         // move down and answer again.
         .peoplePage(.openInviteWithNoStorage): 170,
+        .peoplePage(.retryPeopleRead): 150,
         .peoplePage(.openPerson): 115,
         .peoplePage(.openDevices): 81,
         .peoplePage(.openRemovedDevices): 16,

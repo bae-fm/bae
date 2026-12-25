@@ -89,6 +89,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case dismissRefusedInvite
     /// Details on a held invite's sheet opens the error behind its reason.
     case showHeldInviteDetails
+    /// Retry under a failed read of the people reads them again.
+    case retryPeopleRead
 }
 
 extension WorkBudgets {
