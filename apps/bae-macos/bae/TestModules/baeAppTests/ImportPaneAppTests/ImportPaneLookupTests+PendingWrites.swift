@@ -658,10 +658,18 @@ extension ImportPaneLookupTests {
                     run.calls(call).count == 2
                 }
                 #expect(run.calls("import.startImport").isEmpty)
-                #expect(run.app.line.handOnHeld(call: call))
-                try await run.settled("the import to be asked for") {
-                    run.calls("import.startImport").count == 1
+                let over = try await run.overBudget(
+                    .importPane(.importOverPendingPick),
+                    settling: "the import to be asked for",
+                    until: { run.calls("import.startImport").count == 1 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: call))
                 }
+                try await run.settled()
+                #expect(
+                    try run.lists(ImportPaneFixture.importStep.localizedText)
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
