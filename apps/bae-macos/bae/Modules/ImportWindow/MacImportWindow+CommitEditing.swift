@@ -41,9 +41,11 @@ extension MacImportWindow {
     /// Store the field with the focus and end its editing, then run `change`,
     /// one call that writes the drafts of `candidateKeys` and answers with
     /// those core failed on. `change` takes its place among each folder's draft
-    /// writes: it runs after those asked for before this call, and not at all
-    /// when core refused one of them or the field's text, and those asked for
-    /// while it runs come after it.
+    /// writes: it runs after those asked for before this call, and those asked
+    /// for while it runs come after it. When core refused one of the earlier
+    /// writes or the field's text, `change` does not run, and each folder
+    /// counts that as a refused change. A cancelled call does not run `change`
+    /// either, and counts nothing.
     func changeDrafts(
         of candidateKeys: Set<Data>,
         with change: @escaping @MainActor () async -> Set<Data>
@@ -65,8 +67,9 @@ extension MacImportWindow {
             counting: importer.unanswered
         ) {
             let text = await EditingCommitCommands.answer(of: field)
+            guard !Task.isCancelled else { return [] }
             let folderRefused = showRefusedFolder(since: before, by: refused)
-            guard text == .stored, !folderRefused else { return [] }
+            guard text == .stored, !folderRefused else { return candidateKeys }
             return await change()
         }
     }

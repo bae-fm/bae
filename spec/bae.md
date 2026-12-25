@@ -4328,7 +4328,9 @@ made before them, and do nothing when core refuses one of those. The import
 list's *Clear metadata* and *Reset to file metadata*, from a row or a selection,
 are such a change to each folder they run on: the folder's later changes reach
 core after them, and core failing one on a folder counts for that folder as a
-refused change does. The pane's
+refused change does. One that does not run, because core refused a change before
+it or the text of the focused field, counts the same way for each of its
+folders. The pane's
 *Import* and a selection's wait until core has answered each change to what
 they commit, a change to the cover included and those the person makes while
 *Import* waits, and start nothing when core refuses one, saying why. A command

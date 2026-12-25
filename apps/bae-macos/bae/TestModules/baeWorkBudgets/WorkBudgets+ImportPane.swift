@@ -144,6 +144,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's answer to a title, then to the list's command, after which the
     /// title typed again is sent.
     case writeTitleRetypedDuringListAction
+    /// Core's refusal of the focused field's text, which stopped a list's
+    /// command that an *Import* waited behind.
+    case refuseImportOverStoppedListCommand
     /// *Combine as one release* over a selection, from core's answer to a
     /// write it waited for until core is asked to combine.
     case combineAfterPendingUnlink

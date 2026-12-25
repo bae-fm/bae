@@ -202,6 +202,68 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "A selection's Import sends nothing behind a list's command that another folder's refused field stopped"
+    )
+    func anImportAfterAStoppedListCommandSendsNothing() async throws {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        let command = BridgeCandidateAction.clearMetadata
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .typedTitle
+            )
+            Self.addSecondFolder(to: fake, offering: command)
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                let title = LaterChange.typedTitle.call
+                run.app.line.hold(call: title)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    LaterChange.title,
+                    in: run
+                )
+                try run.rightClick(row: 1, in: ImportListFixture.table(in: run))
+                try await OpenMenu.choose(command.rowLabel)
+                let question = try await run.openSheet()
+                HostedInput.press(
+                    try run.button(command.label(count: 1), of: question)
+                )
+                try await run.settled("the title to be sent") {
+                    run.window.attachedSheet == nil
+                        && run.calls(title).count == 1
+                }
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importPane(.refuseImportOverStoppedListCommand),
+                    settling: "the refusal to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: title))
+                }
+                try await run.settled()
+                #expect(run.calls(Self.selectionCall).isEmpty)
+                #expect(run.calls("import.startImport").isEmpty)
+                let alert = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains { $0.contains(refusal.line) }
+                )
+                try await Self.dismissAlert(in: run)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Combine takes the rows selected when it was pressed")
     func combineTakesTheRowsSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
