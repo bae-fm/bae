@@ -22,10 +22,12 @@ name: Release Windows
 # pair of its own, keeps it as the run's artifact and stamps its public half.
 #
 # With `publish` off, as it is unless the person sets it, a run builds the app,
-# starts its portable copy on a runner of each CPU, checks that Setup installs a
-# copy which updates itself to the next version at quit
-# (scripts/upgrade-windows-app.ps1) and keeps it as the run's artifacts. It sends
-# nothing to Sentry and makes no release and no tag.
+# starts its portable copy on a runner of each CPU, checks that the portable copy
+# opens the release page for *Check for updates…*
+# (scripts/open-windows-release-page.ps1) and that Setup installs a copy which
+# updates itself to the next version at quit (scripts/upgrade-windows-app.ps1),
+# and keeps it as the run's artifacts. It sends nothing to Sentry and makes no
+# release and no tag.
 #
 # With `publish` on, a run also runs the Windows tests first, sends the symbols
 # to Sentry, signs the feeds and makes the GitHub release with Setup, the
@@ -423,11 +425,15 @@ jobs:
         Expand-Archive "$env:PRODUCT-portable.zip" -DestinationPath portable
         ./scripts/start-windows-app.ps1 "portable/${{ matrix.edition }}.exe" "$env:PRODUCT.png"
 
+    - name: Open the release page from the portable copy
+      shell: pwsh
+      run: ./scripts/open-windows-release-page.ps1 "$env:PRODUCT-portable.zip" "$env:PRODUCT-release-page.png"
+
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:
         name: ${{ env.PRODUCT }}-started
-        path: ${{ env.PRODUCT }}.png
+        path: ${{ env.PRODUCT }}*.png
         if-no-files-found: ignore
         retention-days: 7
 

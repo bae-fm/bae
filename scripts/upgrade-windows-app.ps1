@@ -115,22 +115,14 @@ try {
         # The keys of the welcome screen: Return on it starts a new library, and
         # Return on the name makes it. A key sent before the screen takes keys
         # is lost, so the keys are sent again until the library's database exists.
-        # The window takes them as messages: another window may be in front of it.
-        $send = {
-            param([uint32]$Message, [int]$Value)
-            if (![Bae.Window]::PostMessage($app.MainWindowHandle, $Message, $Value, 1)) {
-                throw 'The window took no key.'
-            }
-        }
-        $sendReturn = { & $send 0x100 0x0D; & $send 0x101 0x0D }
         $stores = @{}
         Wait-For 60 'the new library' {
             $stores.found = Get-Item "$env:USERPROFILE/.bae/stores/*/store.db" -ErrorAction SilentlyContinue
             if (!$stores.found) {
-                & $sendReturn
+                Send-AppKey $app 0x0D
                 Start-Sleep -Seconds 2
-                foreach ($character in 'Upgrade test'.ToCharArray()) { & $send 0x102 ([int]$character) }
-                & $sendReturn
+                foreach ($character in 'Upgrade test'.ToCharArray()) { Send-AppMessage $app 0x102 ([int]$character) }
+                Send-AppKey $app 0x0D
             }
             $stores.found
         }

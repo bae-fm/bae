@@ -6,12 +6,7 @@ param([Parameter(Mandatory)][string]$Launcher, [Parameter(Mandatory)][string]$Pi
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/windows-app.ps1"
 
-$userHome = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\bae-home"
-foreach ($name in 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA') {
-    Set-Item "env:$name" $userHome.FullName
-}
-# The app finds no library of the runner's own tools.
-$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+Enter-AppHome 'bae-home'
 
 # The launcher starts the program of the same name under current\, through
 # Update.exe, and exits.
