@@ -208,6 +208,10 @@ import BaeKit
                     if let alert { self?.answer(response, to: alert) }
                 }
             }
+            // As the alert opens, AppKit gives the keyboard to the accessory
+            // view's selectable text, which then takes Return and Escape from
+            // the buttons. The alert's window takes it back.
+            if accessory != nil { alert.window.makeFirstResponder(nil) }
             showAlertAbove()
         }
 
