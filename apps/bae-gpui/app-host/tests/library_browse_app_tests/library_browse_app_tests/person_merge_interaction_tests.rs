@@ -9,7 +9,7 @@ use gpui::{point, TestAppContext};
 use super::{
     merge_stage::{
         find, found_more, found_row, merge_fixtures, merge_key, open_merge, open_picked,
-        open_question, rows, semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
+        open_question, preview, rows, semantics, shows, type_name, OTHER, QUESTION, WHICH_NAME,
     },
     person_stage::{head, PersonStage, PERSON},
 };
@@ -255,6 +255,34 @@ fn a_failed_preview_keeps_the_finder_and_merge_reads_again(cx: &mut TestAppConte
     assert!(shows(&mut stage, "Merge Person Name with"), "{:?}", stage.words());
     stage.press(Role::Button, "Merge…", cx);
     assert_eq!(stage.calls("subscribe_merge_preview").len(), 2);
+    stage.close();
+}
+
+/// A person picked while the preview of the one picked before is still being read takes its
+/// place: the question asks about the one picked last, and reads that preview alone.
+#[gpui::test]
+fn replacing_a_merge_preview_uses_the_selected_pair(cx: &mut TestAppContext) {
+    let mut fixtures = merge_fixtures();
+    let mut second = preview();
+    second.second.head = head("person-3", "Composer 02");
+    fixtures.editor.preview.set((PERSON.into(), "person-3".into()), vec![Ok(Some(second))]);
+    let mut stage = open_picked(fixtures, cx);
+    let line = stage.browse.line.clone();
+    line.hold("subscribe_merge_preview");
+    let row = found_row("Composer 02");
+    for name in ["Merge…", row.as_str(), "Merge…"] {
+        let at = stage.control(Role::Button, name);
+        stage.window.visual.simulate_click(at, Default::default());
+        stage.window.visual.run_until_parked();
+    }
+    line.release("subscribe_merge_preview");
+    stage.settle(cx);
+
+    assert_eq!(semantics(&mut stage, Role::Radio, "Composer 02").selected, Some(false));
+    assert!(!shows(&mut stage, "Composer 01"), "{:?}", stage.words());
+    let open = line.snapshot().open_reads;
+    let previews = open.iter().filter(|read| read.subscription.name == "subscribe_merge_preview");
+    assert_eq!(previews.count(), 1, "{open:?}");
     stage.close();
 }
 

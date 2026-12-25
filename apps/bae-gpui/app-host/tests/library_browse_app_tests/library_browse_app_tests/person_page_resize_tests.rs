@@ -18,12 +18,13 @@ fn stage(cx: &mut TestAppContext) -> PersonStage {
 }
 
 /// Narrow the window from `width` a point at a time, and check that the page reads its sections
-/// again `retargets` times and no picture again, within the drag's budget.
+/// again `retargets` times and neither its text nor a picture again, within the drag's budget.
 fn drag(mut stage: PersonStage, width: f32, retargets: usize, cx: &mut TestAppContext) {
     stage.window.resize(size(px(width), px(700.)));
     stage.settle(cx);
     let sections = stage.calls("subscribe_person_sections").len();
     let images = stage.calls("fetch_library_image_bytes").len();
+    let texts = stage.calls("subscribe_person_shown_text").len();
     stage.work.take();
     for step in 1..=STEPS {
         stage.window.resize(size(px(width - step as f32), px(700.)));
@@ -31,6 +32,7 @@ fn drag(mut stage: PersonStage, width: f32, retargets: usize, cx: &mut TestAppCo
     }
     assert_eq!(stage.calls("subscribe_person_sections").len() - sections, retargets);
     assert_eq!(stage.calls("fetch_library_image_bytes").len(), images);
+    assert_eq!(stage.calls("subscribe_person_shown_text").len(), texts);
     person_drag(STEPS, retargets).check(&stage.work.take()).unwrap();
     stage.close();
 }

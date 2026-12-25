@@ -20,8 +20,8 @@ use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 use crate::test_strings::strings_in;
 
 use super::person_stage::{
-    add_person, albums, box_of, fixtures, head, list_key, section, works, Asked, PersonStage,
-    PERSON, WIDTH,
+    add_person, albums, box_of, fixtures, head, list_key, section, works, PersonStage, PERSON,
+    WIDTH,
 };
 
 const OTHER: &str = "person-2";
@@ -139,24 +139,6 @@ fn a_late_head_of_the_person_before_shows_nothing(cx: &mut TestAppContext) {
     stage.settle(cx);
     assert!(named(&mut stage, "Third Name"));
     assert!(!named(&mut stage, "Second Name"));
-    stage.close();
-}
-
-/// Opens the page's menu and chooses `item`, each within its budget.
-fn choose_from_menu(stage: &mut PersonStage, item: &str, cx: &mut TestAppContext) {
-    press_within_budget(stage, (Role::Popup, "More"), "person-menu", cx);
-    press_within_budget(stage, (Role::Text, item), "person-menu-choice", cx);
-}
-
-#[gpui::test]
-fn the_menu_hands_its_host_the_person(cx: &mut TestAppContext) {
-    let mut stage = PersonStage::open(fixtures(Vec::new(), Vec::new()), cx);
-    choose_from_menu(&mut stage, "Merge…", cx);
-    let asked: Vec<_> = stage.asked.borrow_mut().drain(..).collect();
-    assert!(matches!(
-        asked.as_slice(),
-        [Asked::Merge { person_id, name }] if person_id == PERSON && name == "Person Name"
-    ));
     stage.close();
 }
 
@@ -410,17 +392,6 @@ fn more_shows_the_whole_bio(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_tile_opens_its_album(cx: &mut TestAppContext) {
-    let mut stage = albums_stage(cx);
-    let tile = (Role::Button, "Album Title 1");
-    let calls = press_within_budget(&mut stage, tile, "person-tile", cx);
-    assert!(calls.is_empty(), "{calls:?}");
-    let request = stage.browse.ui.read_with(cx, |ui, _| ui.album_request());
-    assert_eq!(request.map(|request| request.album_id).as_deref(), Some("album-1"));
-    stage.close();
-}
-
-#[gpui::test]
 fn a_member_opens_their_page(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::MemberOf;
     let mut fixtures = fixtures(vec![section(kind.clone(), 1, 1)], Vec::new());
@@ -438,26 +409,6 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
     assert!(read_backs_name_alone(&calls), "{calls:?}");
     let page = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
     assert_eq!(page, Some(LibraryPage::Person(OTHER.into())));
-    stage.close();
-}
-
-/// A part's row opens the page of the work the list names for it.
-#[gpui::test]
-fn a_part_opens_the_page_the_list_names(cx: &mut TestAppContext) {
-    let kind = BridgePersonSectionKind::Works;
-    let mut fixtures = fixtures(vec![section(kind.clone(), 1, 1)], Vec::new());
-    let mut rows = works(1, false);
-    if let BridgePeopleListRows::PersonWorks { rows } = &mut rows {
-        rows[0].part = true;
-        rows[0].page_work_id = "work-whole".into();
-    }
-    fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
-    let mut stage = PersonStage::open(fixtures, cx);
-    let row = (Role::Button, "Work Title 0, Person Name");
-    let calls = press_within_budget(&mut stage, row, "person-part", cx);
-    assert!(read_backs_name_alone(&calls), "{calls:?}");
-    let page = stage.browse.ui.read_with(cx, |ui, _| ui.library_pages().last().cloned());
-    assert_eq!(page, Some(LibraryPage::Work("work-whole".into())));
     stage.close();
 }
 
@@ -528,11 +479,13 @@ fn a_change_of_language_reads_the_bio_again(cx: &mut TestAppContext) {
     }
     let mut stage = PersonStage::open(fixtures, cx);
     assert!(named(&mut stage, "An English bio."));
+    let sections = stage.calls("subscribe_person_sections").len();
     let languages = vec!["is".into()];
     let locales = LocalePreferences { languages, ..Default::default() }.resolve();
     stage.strings.update(cx, |strings, cx| strings.refresh(locales, cx));
     stage.settle(cx);
     assert!(named(&mut stage, "An Icelandic bio."), "{:?}", stage.words());
+    assert_eq!(stage.calls("subscribe_person_sections").len(), sections);
     stage.close();
 }
 

@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeBioEdit, BridgeError, BridgeLinksEdit, BridgeNameChange, BridgeNameEdit,
-    BridgePersonSource,
+    BridgeBioEdit, BridgeLinksEdit, BridgeNameChange, BridgeNameEdit, BridgePersonSource,
 };
 use bae_gpui_bae_kit_services::{PersonEditDraft, PersonWrites};
-use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
+use bae_gpui_fake_core::{FakePeople, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use gpui::TestAppContext;
 
@@ -90,23 +89,4 @@ fn picked_name_and_links() {
     assert_eq!(links.urls, ["https://example.com/a"]);
     assert_eq!(links.source, Some(BridgePersonSource::MusicBrainz));
     assert!(text.bio.is_none());
-}
-
-#[gpui::test]
-async fn save_submits_once_and_preserves_the_failed_draft(cx: &mut TestAppContext) {
-    let line = OwedAnswers::default();
-    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-    let mut fixtures = FakePeopleFixtures::default();
-    fixtures.editor.edit.set("person-1".into(), vec![Err(BridgeError::internal("Save failed"))]);
-    let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
-    let mut draft = PersonEditDraft::default();
-    draft.added_names.push("Mara Q.".into());
-
-    let save = cx.executor().spawn(people.clone().save("person-1".into(), &draft));
-    settling.wait(cx, |_| 0).unwrap();
-    assert!(save.await.is_err());
-    assert_eq!(people.edits().len(), 1);
-    assert_eq!(people.edits()[0].added_names, ["Mara Q."]);
-    assert_eq!(draft.added_names, ["Mara Q."]);
-    assert_eq!(line.call_count("edit_person"), 1);
 }

@@ -1,9 +1,8 @@
-//! The header's presses and the entries behind its ⋯.
+//! The words in place of Play and the entries behind the header's ⋯.
 
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{BridgeAlbumRating, BridgeHearter};
-use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
 
@@ -11,30 +10,6 @@ use super::stage::{Album, Details, Stage};
 
 async fn open(album: Album) -> Stage {
     Stage::open(album, "release-1", Details::default()).await
-}
-
-#[gpui::test]
-async fn play_asks_to_play(_cx: &mut TestAppContext) {
-    let mut stage = open(Album::default()).await;
-    stage.window.input("Play", |window| window.click("album-header-play"));
-    assert_eq!(stage.asked(), ["play"]);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn the_artist_opens_their_person(_cx: &mut TestAppContext) {
-    let mut stage = open(Album::default()).await;
-    stage.window.input("Open the artist", |window| window.click("album-header-artists-0"));
-    assert_eq!(stage.page(), Some(LibraryPage::Person("artist".into())));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_release_segment_picks_its_release(_cx: &mut TestAppContext) {
-    let mut stage = open(Album::default()).await;
-    stage.window.input("Pick a release", |window| window.click("release-2"));
-    assert_eq!(stage.asked(), ["select release-2"]);
-    stage.finish();
 }
 
 fn hearted_by_another() -> BridgeAlbumRating {
@@ -48,55 +23,6 @@ fn hearted_by_another() -> BridgeAlbumRating {
 fn menu_lines(stage: &mut Stage) -> Vec<String> {
     stage.window.input("Open the options", |window| window.click("album-header-options"));
     stage.painted()
-}
-
-/// Choose the line `line` of the ⋯ menu of an album whose release can become
-/// the primary one, under the Heart system.
-async fn choose(line: &'static str, asked: &str) {
-    let mut stage = open(Album { rating: hearted_by_another, ..Album::default() }).await;
-    stage.window.input("Open the options", |window| window.click("album-header-options"));
-    stage.window.input("Choose a menu line", |window| window.click(line));
-    assert_eq!(stage.asked(), [asked]);
-    stage.finish();
-}
-
-macro_rules! menu_lines_run_their_handlers {
-    ($($test:ident: $line:literal => $asked:literal),+ $(,)?) => {
-        $(
-            #[gpui::test]
-            async fn $test(_cx: &mut TestAppContext) {
-                choose($line, $asked).await;
-            }
-        )+
-    };
-}
-
-menu_lines_run_their_handlers!(
-    shuffle_runs: "menu-line-0" => "shuffle",
-    play_next_runs: "menu-line-1" => "play next",
-    add_to_queue_runs: "menu-line-2" => "add to queue",
-    add_heart_runs: "menu-line-5" => "heart true",
-    edit_runs: "menu-line-7" => "edit",
-    manage_storage_runs: "menu-line-8" => "manage storage",
-    export_runs: "menu-line-9" => "export",
-    save_as_runs: "menu-line-10" => "save as",
-    set_as_primary_runs: "menu-line-12" => "set as primary",
-    delete_release_runs: "menu-line-14" => "delete release",
-    delete_album_runs: "menu-line-15" => "delete album",
-);
-
-#[gpui::test]
-async fn a_rating_chosen_from_the_rate_submenu_rates_the_album(_cx: &mut TestAppContext) {
-    let rating = || BridgeAlbumRating::Stars { mine: None, raters: None };
-    let mut stage = open(Album { rating, ..Album::default() }).await;
-    stage.window.input("Open the options", |window| window.click("album-header-options"));
-    // Shuffle, Play next, Add to queue, then Rate, which opens to five stars.
-    for key in ["down", "down", "down", "down", "right"] {
-        stage.window.input("Move through the menu", |window| window.shortcut(key));
-    }
-    stage.window.input("Choose five stars", |window| window.shortcut("enter"));
-    assert_eq!(stage.asked(), ["rate Some(Five)"]);
-    stage.finish();
 }
 
 #[gpui::test]

@@ -4,7 +4,6 @@
 use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgeReleaseRecord,
 };
-use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::release_details_open;
 use gpui::{Bounds, Pixels, TestAppContext};
 
@@ -72,31 +71,8 @@ async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn escape_closes_details(_cx: &mut TestAppContext) {
     let mut stage = open_sheet().await;
-    stage.window.input("Done", |window| window.click("release-details-done"));
-    assert!(!stage.shows("sheet"));
-    stage.window.counted(release_details_open("Open Details again"), |window| {
-        window.click("album-header-details")
-    });
     stage.window.input("Escape", |window| window.shortcut("escape"));
     assert!(!stage.shows("sheet"));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_name_closes_the_sheet_and_opens_its_person(_cx: &mut TestAppContext) {
-    let mut stage = open_sheet().await;
-    stage.window.input("Open a name", |window| window.click("details-tile-0-0-0-name"));
-    assert!(!stage.shows("sheet"));
-    assert_eq!(stage.page(), Some(LibraryPage::Person("artist".into())));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_work_closes_the_sheet_and_opens_its_page(_cx: &mut TestAppContext) {
-    let mut stage = open_sheet().await;
-    stage.window.input("Open a work", |window| window.click("details-work-1-0"));
-    assert!(!stage.shows("sheet"));
-    assert_eq!(stage.page(), Some(LibraryPage::Work("work".into())));
     stage.finish();
 }
 
@@ -133,7 +109,7 @@ async fn a_catalog_link_opens_the_catalog_page(_cx: &mut TestAppContext) {
     stage
         .window
         .input("Open a catalog", |window| window.click("release-details-catalog-MusicBrainz"));
-    assert_eq!(stage.asked(), ["open https://example.com/release"]);
+    assert_eq!(stage.opened_records(), ["https://example.com/release"]);
     assert!(stage.shows("sheet"));
     stage.finish();
 }

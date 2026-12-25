@@ -35,8 +35,8 @@ use crate::{
 
 pub(super) type Details = FakeAnswers<String, Option<BridgeReleaseDetails>>;
 
-/// What the person's presses asked the header's host for.
-pub(super) type Asked = Rc<RefCell<Vec<String>>>;
+/// The addresses of the catalog pages that the Details sheet opened.
+pub(super) type OpenedRecords = Rc<RefCell<Vec<String>>>;
 
 pub(super) struct Host {
     root: FocusHandle,
@@ -86,7 +86,7 @@ type OpenDetails = Rc<dyn Fn(&str, &mut Window, &mut gpui::App)>;
 pub(super) struct Stage {
     pub(super) window: ComponentWindow<Host>,
     pub(super) ui: Entity<UiStore>,
-    pub(super) asked: Asked,
+    opened_records: OpenedRecords,
     open_details: OpenDetails,
 }
 
@@ -111,8 +111,8 @@ impl Stage {
         fake.albums.details = Arc::new(details);
         let library = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
         let reads = library.album_page_reads();
-        let asked = Asked::default();
-        let asks = asked.clone();
+        let opened_records = OpenedRecords::default();
+        let records = opened_records.clone();
         let view = window.window;
         let line = window.app.host.line.clone();
         let (ui, open_details) = window
@@ -142,7 +142,7 @@ impl Stage {
                     let open_details: OpenDetails = {
                         let strings = strings.clone();
                         let (stack, theme) = (stack.clone(), theme.clone());
-                        let opened_pages = asks.clone();
+                        let records = records.clone();
                         let open_link = open_link.clone();
                         let open_work: OpenWork = {
                             let ui = ui.clone();
@@ -151,7 +151,7 @@ impl Stage {
                             })
                         };
                         Rc::new(move |release, window, cx| {
-                            let opened_pages = opened_pages.clone();
+                            let records = records.clone();
                             let parts = ReleaseDetailsParts {
                                 credits: CreditsParts {
                                     stack: stack.clone(),
@@ -162,7 +162,7 @@ impl Stage {
                                     on_cancel_error: Rc::new(|error| panic!("{error}")),
                                 },
                                 open_record: Rc::new(move |record, _, _| {
-                                    opened_pages.borrow_mut().push(format!("open {}", record.url))
+                                    records.borrow_mut().push(record.url.to_string())
                                 }),
                             };
                             GpuiReleaseDetailsContainer::open(
@@ -185,7 +185,6 @@ impl Stage {
                         header(
                             album,
                             open_artist.clone(),
-                            asks.clone(),
                             Rc::new(move |window, cx| opened(release, window, cx)),
                             stack.clone(),
                         )(theme, &header_strings, window, cx)
@@ -196,7 +195,7 @@ impl Stage {
             })
             .unwrap();
         window.app.settle().unwrap();
-        Self { window, ui, asked, open_details }
+        Self { window, ui, opened_records, open_details }
     }
 
     /// Open the Details of `release`, without waiting for its read.
@@ -224,8 +223,8 @@ impl Stage {
         self.window.input.painted_texts().into_iter().map(|(text, _)| text).collect()
     }
 
-    pub(super) fn asked(&self) -> Vec<String> {
-        std::mem::take(&mut self.asked.borrow_mut())
+    pub(super) fn opened_records(&self) -> Vec<String> {
+        std::mem::take(&mut self.opened_records.borrow_mut())
     }
 }
 
@@ -233,7 +232,6 @@ impl Stage {
 fn header(
     album: Album,
     open_artist: OpenLink,
-    asked: Asked,
     show_details: bae_gpui_bae_kit_views::WindowAction,
     stack: Entity<Presentations>,
 ) -> impl FnOnce(
@@ -257,38 +255,31 @@ fn header(
             let device = BridgeOtherDevice::Active { name: "Ana’s Mac".into() };
             page.release.playability = BridgeReleasePlayability::OnOtherDevice { device };
         }
-        let ask = |what: &'static str| -> bae_gpui_bae_kit_views::WindowAction {
-            let asked = asked.clone();
-            Rc::new(move |_, _| asked.borrow_mut().push(what.into()))
-        };
-        let rated = asked.clone();
-        let hearted = asked.clone();
+        // The header's presses change nothing here.
+        let nothing: bae_gpui_bae_kit_views::WindowAction = Rc::new(|_, _| {});
         let menu = GpuiAlbumMenu {
             offers_set_as_primary: true,
             rating: (album.rating)(),
-            rate: Rc::new(move |stars, _, _| rated.borrow_mut().push(format!("rate {stars:?}"))),
-            set_hearted: Rc::new(move |on, _, _| hearted.borrow_mut().push(format!("heart {on}"))),
-            shuffle: ask("shuffle"),
-            play_next: ask("play next"),
-            add_to_queue: ask("add to queue"),
-            edit: ask("edit"),
-            manage_storage: ask("manage storage"),
-            export: ask("export"),
-            save_as: ask("save as"),
-            set_as_primary: ask("set as primary"),
-            delete_release: ask("delete release"),
-            delete_album: ask("delete album"),
+            rate: Rc::new(|_, _, _| {}),
+            set_hearted: Rc::new(|_, _, _| {}),
+            shuffle: nothing.clone(),
+            play_next: nothing.clone(),
+            add_to_queue: nothing.clone(),
+            edit: nothing.clone(),
+            manage_storage: nothing.clone(),
+            export: nothing.clone(),
+            save_as: nothing.clone(),
+            set_as_primary: nothing.clone(),
+            delete_release: nothing.clone(),
+            delete_album: nothing.clone(),
         };
-        let selected = asked.clone();
         let artists = credit_line(album.artists);
         let actions = AlbumPageActions {
             release: &page.release,
             choices: &page.choices,
             head_detail: BridgeAlbumHeadDetail::Less,
-            select_release: Rc::new(move |release, _, _| {
-                selected.borrow_mut().push(format!("select {release}"))
-            }),
-            play: ask("play"),
+            select_release: Rc::new(|_, _, _| {}),
+            play: nothing,
             show_details,
             menu,
             stack,

@@ -58,11 +58,6 @@ type WorkPage = GpuiWorkPage<FakePeople, FakeImages, FakeAppHandle, FakeOutputs,
 /// The width of the stage's window.
 pub(super) const WIDTH: Pixels = px(1000.);
 
-/// What the page's menu asked its host to open.
-pub(super) enum Asked {
-    Merge { person_id: String, name: String },
-}
-
 /// The Credits of each track that has some.
 pub(super) type Credits = FakeAnswers<String, Option<BridgeTrackCredits>>;
 
@@ -129,7 +124,6 @@ pub(super) struct PersonStage {
     pub(super) strings: Entity<Strings>,
     store: ImageStore<FakeImages>,
     pub(super) work: ViewWorkCounter,
-    pub(super) asked: Rc<RefCell<Vec<Asked>>>,
     /// The answers of the picture dialogs still open.
     pub(super) chosen: Rc<RefCell<Vec<PictureChosen>>>,
     /// The addresses the browser was asked to open, each once its start is over.
@@ -219,7 +213,6 @@ impl PersonStage {
         pictures(&images);
         let store = ImageStore::new(images.clone(), cx.executor());
         let people = Arc::new(FakePeople::new(browse.line.clone(), fixtures.clone()));
-        let asked = Rc::<RefCell<Vec<Asked>>>::default();
         let chosen = Rc::<RefCell<Vec<PictureChosen>>>::default();
         let dialogs = chosen.clone();
         let opened = Rc::<RefCell<Vec<String>>>::default();
@@ -229,7 +222,7 @@ impl PersonStage {
         let (ui, count, reports) =
             (browse.ui.clone(), browse.count.clone(), browse.reports.clone());
         let read = people.clone();
-        let (shown, merges) = (store.clone(), asked.clone());
+        let shown = store.clone();
         let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
         let strings = cx.update(|cx| strings_in(language).into_entity(cx));
         let words = strings.clone();
@@ -291,9 +284,6 @@ impl PersonStage {
             );
             let actions = PersonPageActions {
                 merge: Box::new(move |person_id, head, window, cx| {
-                    let value = head.read(cx).value().expect("the menu is over a person");
-                    let name = value.name.clone();
-                    merges.borrow_mut().push(Asked::Merge { person_id: person_id.clone(), name });
                     if let Some(pictures) = &merge_pictures {
                         let (pictures, stack) = (pictures.clone(), merge_stack.clone());
                         GpuiLibraryPersonMerge::open(person_id, head, pictures, stack, window, cx);
@@ -367,7 +357,6 @@ impl PersonStage {
             strings,
             store,
             work,
-            asked,
             chosen,
             opened,
             refuses,

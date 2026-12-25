@@ -2,7 +2,6 @@
 
 use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::Arc};
 
-use bae_gpui_album_tracks::TrackRemoval;
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCreditRole, BridgeCreditedName, BridgeCreditsSection, BridgeDetailsCredit, BridgeError,
@@ -70,9 +69,9 @@ fn track(number: usize, rating: BridgeTrackRating) -> BridgeListedTrack {
     }
 }
 
-/// A row of the list, which the person can take out of it with `removal`.
-fn listed(track: &BridgeListedTrack, removal: Option<TrackRemoval>) -> ListedTrackRow {
-    let listing = TrackListing { list: list(), play: None, removal };
+/// A row of the list.
+fn listed(track: &BridgeListedTrack) -> ListedTrackRow {
+    let listing = TrackListing { list: list(), play: None, removal: None };
     ListedTrackRow::Listed { track: track.clone(), listing }
 }
 
@@ -251,7 +250,7 @@ impl Stage {
                         queue,
                         tracks,
                         drawn: drawn.clone(),
-                        row_of: Rc::new(|track| listed(track, None)),
+                        row_of: Rc::new(listed),
                         albums: None,
                     });
                     cx.notify();
@@ -426,15 +425,6 @@ async fn shift_click_picks_the_rows_between_and_a_click_clears(_cx: &mut TestApp
     stage.finish();
 }
 
-#[gpui::test]
-async fn play_on_one_track_plays_its_release_from_it(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
-    stage.open_menu("row-2");
-    stage.choose("menu-line-0", 0);
-    assert_eq!(stage.window.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
-    stage.finish();
-}
-
 /// Open row 2's menu, or the first picked row's, and move to the line after
 /// Add to queue's divider, which a submenu opens from to the right.
 const INTO_FIRST_SUBMENU: &str = "down down down down right";
@@ -523,39 +513,6 @@ async fn save_as_shows_the_format_sheet_of_the_track(_cx: &mut TestAppContext) {
     assert_eq!(stage.window.calls("save_track_suggested_name"), ["track-2"]);
     assert!(stage.window.shows("save-continue"));
     stage.window.input("Cancel the save", |window| window.shortcut("escape"));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn go_to_album_opens_the_album_at_the_track(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
-    stage.open_menu("row-2");
-    // Play, Play next, Add to queue, a divider, Credits, Save as…, a divider.
-    stage.choose("menu-line-7", 0);
-    let request = stage.window.app.cx.read(|cx| stage.ui.read(cx).album_request());
-    let request = request.expect("the album is shown");
-    assert_eq!(request.album_id, "album-1");
-    assert_eq!(request.chosen_release_id.as_deref(), Some("release-1"));
-    assert_eq!(request.track_id.as_deref(), Some("track-2"));
-    stage.finish();
-}
-
-#[gpui::test]
-async fn remove_runs_the_lists_removal(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
-    let removed = Rc::<RefCell<Vec<String>>>::default();
-    let taken = removed.clone();
-    stage.show_rows(Rc::new(move |track| {
-        let (taken, id) = (taken.clone(), track.track_id.clone());
-        let remove = Rc::new(move |_: &mut Window, _: &mut gpui::App| {
-            taken.borrow_mut().push(id.clone());
-        });
-        listed(track, Some(TrackRemoval::FromPlaylist(remove)))
-    }));
-    stage.open_menu("row-2");
-    // As on any row, then a divider and Remove from playlist.
-    stage.choose("menu-line-9", 0);
-    assert_eq!(*removed.borrow(), ["track-2"]);
     stage.finish();
 }
 

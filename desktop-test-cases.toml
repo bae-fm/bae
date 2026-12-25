@@ -1914,68 +1914,6 @@ reason = "The GPUI app has a test of the row in its column and one of it in the 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::deletingARelease",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_release_runs",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs::delete_release_runs_the_delete_once",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_a_release",
-]
-reason = "The GPUI app has a test of the press in the header alone, one of the question alone and one of both in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::deletingTheAlbum",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_album_runs",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs::delete_album_runs_the_delete_once",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_the_album",
-]
-reason = "The GPUI app has a test of the press in the header alone, one of the question alone and one of both in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::settingThePrimaryRelease",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::set_as_primary_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::setting_the_primary_release",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::exportOpensTheFolderPanel",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::export_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::export_opens_the_folder_panel",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::manageStorageOpensTheSheet",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::manage_storage_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::manage_storage_opens_the_sheet",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::saveAsOpensTheFolderPanel",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::save_as_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::save_as_opens_the_folder_panel",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePickingTests.swift::commandClickPicksTheTrack",
 ]
 gpui = [
@@ -1983,96 +1921,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_reading_tests.rs::a_screen_reader_hears_the_picks_and_the_focused_row",
 ]
 reason = "The Mac's test reads the picked rows as a screen reader hears them, which the GPUI app checks in a test of its own."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::addToQueuePutsTheAlbumLast",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::add_to_queue_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::add_to_queue_puts_the_album_last",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::playNextPutsTheAlbumFirst",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::play_next_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::play_next_puts_the_album_first",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::playPlaysTheAlbum",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::play_asks_to_play",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::play_plays_the_album",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::shufflePlaysTheAlbumShuffled",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::shuffle_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::shuffle_plays_the_album_shuffled",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageRatingTests.swift::heartingTheAlbumDrawsAHeartOnce",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::add_heart_runs",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_rating_tests.rs::hearting_the_album_draws_a_heart_once",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageRatingTests.swift::ratingTheAlbumShowsItsStars",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::a_rating_chosen_from_the_rate_submenu_rates_the_album",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_rating_tests.rs::rating_the_album_shows_its_stars",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::artistInDetailsOpensTheirPage",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_name_closes_the_sheet_and_opens_its_person",
-    "apps/bae-gpui/grid-test-support/src/main_window/album_page_release_tests.rs::artist_in_details_opens_their_page",
-]
-reason = "The GPUI app has a test of the link in the sheet alone and one of it in the main window, and the Mac's test opens the main window."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::artistOnThePageOpensTheirPage",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::the_artist_opens_their_person",
-    "apps/bae-gpui/grid-test-support/src/main_window/album_page_release_tests.rs::artist_on_the_page_opens_their_page",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::pickingAReleaseShowsIt",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::a_release_segment_picks_its_release",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_release_tests.rs::picking_a_release_shows_it",
-]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
 
 [[pair]]
 mac = [
@@ -2193,16 +2041,6 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::goToAlbumInTheMenuOpensTheTracksAlbum",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::go_to_album_opens_the_album_at_the_track",
-    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::go_to_album_in_the_menu_opens_the_tracks_album",
-]
-reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::historyInThePersonsMenuListsThePlays",
 ]
 gpui = [
@@ -2220,16 +2058,6 @@ gpui = [
     "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_next_day_starts_at_local_midnight",
 ]
 reason = "macOS tells the Mac app when the calendar day changes, and the GPUI app works out the next local midnight to wake at, which a second GPUI test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::playInTheMenuPlaysTheTrack",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_on_one_track_plays_its_release_from_it",
-    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::play_in_the_menu_plays_the_track",
-]
-reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
 
 [[pair]]
 mac = [
@@ -2441,24 +2269,13 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonMergeInteractionTests.swift::mergeOpensTheFinder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_opens_the_finder",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::the_menu_hands_its_host_the_person",
-]
-reason = "The GPUI app has a test of Merge in the page's menu and one of the finder that opens, and the Mac's test opens the finder from the menu."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests.swift::albumOfTheSectionOpens",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_press_on_a_tile_runs_its_action_once",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_tile_opens_its_album",
     "apps/bae-gpui/grid-test-support/src/library_view/person_page_interaction_tests.rs::album_of_the_section_opens",
 ]
-reason = "The GPUI app has a test of the press on a tile alone, one of it on the person's page and one of it in the Library's view, and the Mac's test opens the main window."
+reason = "The GPUI app has a test of the press on a tile alone and one of it in the Library's view, and the Mac's test opens the main window."
 
 [[pair]]
 mac = [
@@ -2623,16 +2440,6 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/PlaylistInteractionTests.swift::removingTakesTheEntryOff",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::remove_runs_the_lists_removal",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::removing_takes_the_entry_off",
-]
-reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::dropReorders",
@@ -2711,16 +2518,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::save_asks_before_deleting_track_data",
 ]
 reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::opensEditRelease",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::edit_runs",
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::opens_edit_release",
-]
-reason = "The GPUI app has a test of Edit in the album's menu and one of the editor that opens, and the Mac's test opens the editor from the menu."
 
 [[pair]]
 mac = [
@@ -3287,26 +3084,6 @@ gpui = [
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
 
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeWorkPageAppTests/WorkPageInteractionTests.swift::partOnTheComposerPageOpensItsWorksPage",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_opens_the_page_the_list_names",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_interaction_tests.rs::part_on_the_composer_page_opens_its_works_page",
-]
-reason = "The GPUI app has a test of the press on the part's row and one of the work's page that opens, and the Mac's test checks both."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeWorkPageAppTests/WorkPageInteractionTests.swift::workInDetailsOpensItsPage",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_work_closes_the_sheet_and_opens_its_page",
-    "apps/bae-gpui/grid-test-support/src/library_view/work_page_interaction_tests.rs::work_in_details_opens_its_page",
-]
-reason = "The GPUI app has a test of the link in the sheet alone and one of it in the Library's view, and the Mac's test opens the main window."
-
 [[owed]]
 tests = [
     "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_dismissed_problem_stays_away_until_it_returns",
@@ -3627,6 +3404,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::choosing_the_other_name_renames_the_merged_page",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::enter_goes_on_and_merges",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::people_found_above_leave_the_top_person_in_place",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::replacing_a_merge_preview_uses_the_selected_pair",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::the_question_reads_both_people_then_the_names",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::two_presses_on_merge_send_one_call",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_late_head_of_the_person_before_shows_nothing",
@@ -3746,10 +3524,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::details_line_up_with_a_notices_words_in_hebrew",
     "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::the_copy_button_is_at_the_left_of_an_errors_details_in_hebrew",
     "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::the_copy_button_is_at_the_right_of_an_errors_details_in_english",
-    "apps/bae-gpui/app-host/tests/people_works/people_works/person_edit_draft_tests.rs::save_submits_once_and_preserves_the_failed_draft",
-    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::changing_source_picture_cancels_the_previous_request",
-    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::language_and_width_replace_independent_reads",
-    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::replacing_a_merge_preview_uses_the_selected_pair",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_cover_stays_until_its_new_scale_arrives",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_under_a_fixed_clock",
