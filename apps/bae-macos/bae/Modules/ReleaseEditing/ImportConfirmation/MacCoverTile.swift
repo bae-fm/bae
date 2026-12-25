@@ -97,8 +97,10 @@ struct MacCoverTile: View {
         )
         // Near is in view, or within the tile's own height above or below it.
         .onGeometryChange(for: Bool.self) { geometry in
+            // With no scroll view around it, nothing scrolls the tile out of
+            // view.
             guard let visible = geometry.bounds(of: .scrollView) else {
-                return false
+                return true
             }
             return visible.insetBy(dx: 0, dy: -geometry.size.height)
                 .intersects(CGRect(origin: .zero, size: geometry.size))

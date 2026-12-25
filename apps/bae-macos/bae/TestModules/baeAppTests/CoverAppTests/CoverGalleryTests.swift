@@ -248,14 +248,7 @@ struct CoverGalleryTests {
                     count: 3
                 )
             ) {
-                try HostedInput.sendScroll(
-                    CGSize(width: 0, height: 150),
-                    at: list.convert(
-                        NSPoint(x: list.bounds.midX, y: list.bounds.midY),
-                        to: nil
-                    ),
-                    in: sheet.window
-                )
+                try await list.wheel(to: 150)
             }
             #expect(sheet.asksFor("scan-15.png"))
             #expect(!sheet.asksFor("scan-18.png"))
