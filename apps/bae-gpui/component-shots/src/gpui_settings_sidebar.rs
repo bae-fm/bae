@@ -26,6 +26,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
 
 /// The sidebar on the Settings window's background, which shows around its
 /// panel, with Library flagged Offline in `status`'s tone.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn draw(
     selected: SettingsPage,
     status: Option<StatusTone>,

@@ -50,7 +50,7 @@ struct ActivityHost {
 impl Render for ActivityHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let bar = div().flex().justify_end().pr(px(40.)).child(self.button.clone());
+        let bar = div().flex().justify_end().px(px(40.)).child(self.button.clone());
         let content = div().size_full().relative().child(bar).child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }

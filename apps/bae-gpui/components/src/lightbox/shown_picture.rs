@@ -469,9 +469,12 @@ impl<H: ImageCore> PictureView<H> {
         )
         .size_full();
         // The whole picture's place, which reaches past its box once zoomed.
-        div()
-            .absolute()
-            .left(drawn.origin.x - visible.origin.x)
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a picture's zoom and pan are measured from the left in each language"
+        )]
+        let place = div().absolute().left(drawn.origin.x - visible.origin.x);
+        place
             .top(drawn.origin.y - visible.origin.y)
             .w(drawn.size.width)
             .h(drawn.size.height)

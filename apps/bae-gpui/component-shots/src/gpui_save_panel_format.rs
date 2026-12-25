@@ -42,6 +42,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
 
 /// The format line, with the choices open over it and the room they take above
 /// and below.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn format_row(
     stack: Entity<Presentations>,
     open: Option<(Vec<MenuEntry>, usize, Pixels, Pixels)>,

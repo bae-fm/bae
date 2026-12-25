@@ -142,6 +142,10 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
 }
 
 /// The Country menu drawn open under its value, with the countries the board lists.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn country_menu_open(window: &mut Window, cx: &mut App) -> AnyElement {
     let line = |title: &'static str| GpuiMenuItem::new(title, |_, _| {});
     let mut entries =

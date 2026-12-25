@@ -9,6 +9,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
     component("gpui.component.help-tag.hidden", |_, cx| help(None, cx)),
 ];
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn help(text: Option<&'static str>, cx: &App) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let button = GpuiButton::default().element(

@@ -36,6 +36,10 @@ fn closed(native: bool, enabled: bool, window: &mut Window, cx: &mut App) -> Any
 }
 
 /// The open choices, the chosen line on the button's line.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn open(inside: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let stack = stack(window, cx);
     let button = button(false, true, stack, cx);

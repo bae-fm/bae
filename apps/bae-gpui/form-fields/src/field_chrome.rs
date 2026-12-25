@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::ring::focus_color;
 use gpui::{prelude::FluentBuilder, px, Div, InteractiveElement, Rgba, Styled};
 
@@ -21,15 +24,22 @@ impl FieldChrome {
 
     /// The box around a field's words. A control drawn as a field, which opens what edits it,
     /// takes this box too.
-    pub fn element(self, theme: GpuiTheme, enabled: bool, focused: bool, invalid: bool) -> Div {
+    pub fn element(
+        self,
+        theme: GpuiTheme,
+        direction: TextDirection,
+        enabled: bool,
+        focused: bool,
+        invalid: bool,
+    ) -> Div {
         let field = gpui::div().flex().items_center();
         match self {
             Self::Bare => field,
             // The trailing padding gives the caret a point of its own.
-            Self::Inset => field
-                .pl(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
-                .pr(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE - px(1.))
-                .py(ThemeSpace::HAIRLINE),
+            Self::Inset => {
+                let inset = ThemeSpace::COMPACT - ThemeSpace::HAIRLINE;
+                direction.pad(field, inset, inset - px(1.)).py(ThemeSpace::HAIRLINE)
+            }
             Self::Inline => {
                 let fill = theme.surfaces().field;
                 let edge = theme.color(GpuiThemeColor::FIELD_EDGE);

@@ -30,6 +30,10 @@ struct TwoWindows {
 impl Render for TwoWindows {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the second window's place is measured from the left in each language"
+        )]
         let second = self.second.as_ref().map(|(content, place)| {
             div()
                 .absolute()

@@ -93,6 +93,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 12] = [
 
 /// `element` with the popover that lists `values` hanging under it, its arrow pointing at
 /// `middle` points from the element's left edge.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 pub(super) fn popover_under(
     element: AnyElement,
     values: Vec<String>,

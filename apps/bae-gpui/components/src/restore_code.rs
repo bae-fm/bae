@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
@@ -290,7 +291,7 @@ fn masked_code(groups: &[String], theme: GpuiTheme, strings: &Strings, cx: &App)
         .flex()
         // A code reads from left to right in each language, and its dots fill from the left.
         .layout_direction(LayoutDirection::LeftToRight)
-        .text_left()
+        .text_align(TextDirection::LeftToRight.text_start())
         .min_w_0()
         .gap(ThemeSpace::INLINE)
         .whitespace_nowrap()

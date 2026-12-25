@@ -93,7 +93,7 @@ impl Render for TextEditor {
             gpui::div()
                 .relative()
                 .min_w_0()
-                .child(self.width_from_value(empty_width, window))
+                .child(self.width_from_value(empty_width, self.direction(cx), window))
                 .child(text.absolute().inset_0())
                 .into_any_element()
         } else if self.chip_values().is_some() {
@@ -105,7 +105,13 @@ impl Render for TextEditor {
         let ring = self.chrome.ring(theme, self.is_focused(window), self.invalid);
         let element =
             self.chrome
-                .element(theme, self.enabled, self.is_focused(window), self.invalid)
+                .element(
+                    theme,
+                    self.direction(cx),
+                    self.enabled,
+                    self.is_focused(window),
+                    self.invalid,
+                )
                 .when(fills && self.fits_value.is_none(), |view| view.w_full())
                 .min_w_0()
                 .id(self.options.id.clone())

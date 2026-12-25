@@ -87,6 +87,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
         other(SidePaneTab::Playlists, true, "The open playlist’s page", window, cx)
     }),
     component("gpui.component.side-pane.history", |window, cx| {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the preview places its parts from the left, as its board does"
+        )]
         let slot = div()
             .pl(ThemeSpace::RELATED + px(HANG) + ThemeSpace::GROUP)
             .pr(ThemeSpace::RELATED)

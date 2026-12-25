@@ -348,6 +348,10 @@ fn drag_region(client: bool) -> Div {
         })
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the resize handles name the window's physical edges"
+)]
 fn resize_handles(tiling: Tiling) -> impl Iterator<Item = Div> {
     let side = ThemeSpace::LINE;
     let top = div().top_0().left(side).right(side).h(side);

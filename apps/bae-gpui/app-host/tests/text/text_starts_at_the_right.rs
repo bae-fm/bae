@@ -150,6 +150,10 @@ fn a_latin_name_in_a_hebrew_column_is_at_the_right() {
     let hebrew = painted("he", || column(LATIN));
     assert_at_the_right(room(&hebrew));
     // Its letters stand as English paints them, from left to right, moved to the right.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the English column that the Hebrew one is compared with aligns right"
+    )]
     let english = painted("en-US", || column(LATIN).text_right());
     assert_eq!(places(&hebrew), places(&english));
 }

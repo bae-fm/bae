@@ -42,6 +42,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     }),
 ];
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = look.theme();

@@ -72,7 +72,7 @@ impl Render for FittedField {
         ViewWorkCounter::render(window, cx);
         let window_root = div()
             .size_full()
-            .pl(px(20.))
+            .px(px(20.))
             .pt(px(15.))
             .track_focus(&self.root)
             .child(div().w(px(260.)).flex().flex_col().child(self.field.clone()));

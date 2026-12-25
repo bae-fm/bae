@@ -361,16 +361,21 @@ impl TextEditor {
     }
 
     /// The words that give a field that fits its value its width, the caret's room after them.
-    fn width_from_value(&self, empty_width: Pixels, window: &Window) -> gpui::Div {
+    fn width_from_value(
+        &self,
+        empty_width: Pixels,
+        direction: TextDirection,
+        window: &Window,
+    ) -> gpui::Div {
         let text = self.display_text();
         let words = if text.is_empty() { self.placeholder(window) } else { text };
         let inset = ThemeSpace::COMPACT * 2.;
-        gpui::div()
+        direction
+            .pad(gpui::div(), px(0.), CARET_WIDTH)
             .invisible()
             .min_w(if text.is_empty() { empty_width - inset } else { px(0.) })
             .overflow_hidden()
             .whitespace_nowrap()
-            .pr(CARET_WIDTH)
             .font(self.font())
             .text_size(self.style.size)
             .line_height(self.text_height())

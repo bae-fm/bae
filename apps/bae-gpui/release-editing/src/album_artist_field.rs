@@ -214,6 +214,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.theme().read(cx).theme();
         let strings = self.services.strings().read(cx);
+        let direction = TextDirection::translated(strings);
         let summary = ArtistAssignmentsSummary::new(own(&self.shown), strings);
         let is_open = self.open.as_ref().is_some_and(|(id, _)| self.stack.read(cx).is_open(*id));
         let tertiary = theme.color(GpuiThemeColor::TEXT_TERTIARY);
@@ -221,7 +222,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
             div().min_w_0().truncate().child(shown_text(SharedString::from(words), cx))
         };
         let chrome = FieldChrome::Inline
-            .element(theme, self.enabled, is_open, false)
+            .element(theme, direction, self.enabled, is_open, false)
             .when(!self.enabled, |field| field.opacity(ThemeOpacity::OFF))
             .gap(ThemeSpace::INLINE)
             .min_w_0()
@@ -278,7 +279,6 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         semantics.enabled = self.enabled;
         // The box reaches out by the room beside its words, which keeps them on the column's
         // edge.
-        let direction = TextDirection::translated(self.services.strings().read(cx));
         let reaching = GpuiThemeTextStyle::BODY.styled_div(true).flex().min_w_0();
         direction.margin(reaching, -FieldChrome::INLINE_PULL, Pixels::ZERO).child(
             div()

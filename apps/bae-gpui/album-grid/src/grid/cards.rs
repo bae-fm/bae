@@ -735,6 +735,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let theme = draw.theme;
         let height = GpuiAlbumTile::height(width, artist.is_some());
         let layout = GpuiAlbumTile::frames(width, artist.is_some());
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the frame is computed within the card, whose two sides have the same inset"
+        )]
         let word = |id: &'static str, words: SharedString, frame: Bounds<Pixels>| {
             div()
                 .id(id)
@@ -790,11 +794,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             };
             let control = Control::new(key.element_id("album-card-retry"), retry, &retry_focus);
             view = view.child(
-                div().absolute().top(ThemeSpace::COMPACT).left(ThemeSpace::COMPACT).child(
-                    art.retry_tile(control, retry_help, cx, move |_, cx| {
+                direction
+                    .inset_leading(div().absolute().top(ThemeSpace::COMPACT), ThemeSpace::COMPACT)
+                    .child(art.retry_tile(control, retry_help, cx, move |_, cx| {
                         grid.update_unless_released(cx, |grid, cx| grid.retry_cover(&key, cx));
-                    }),
-                ),
+                    })),
             );
         }
         let button = Control::new(key.element_id("album-card-options"), options, &options_focus);

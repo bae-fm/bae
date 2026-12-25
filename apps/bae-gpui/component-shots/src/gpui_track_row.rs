@@ -155,6 +155,10 @@ fn album(change: impl FnOnce(&mut GpuiTrackRow), window: &mut Window, cx: &mut A
 
 /// A listed row on a list whose margin is `margin` wide, which a hanging lead and
 /// a page's fill reach into.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn listed(
     place: TrackRowListed,
     change: impl FnOnce(&mut GpuiTrackRow),

@@ -64,6 +64,10 @@ impl TextDirection {
 
     /// Pads the side the text starts at by `leading` and the side it ends at by
     /// `trailing`.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn pad<E: Styled>(self, view: E, leading: Pixels, trailing: Pixels) -> E {
         match self {
             Self::LeftToRight => view.pl(leading).pr(trailing),
@@ -73,6 +77,10 @@ impl TextDirection {
 
     /// Gives `view` a margin of `leading` on the side the text starts at and one of `trailing`
     /// on the side it ends at.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn margin<E: Styled>(self, view: E, leading: Pixels, trailing: Pixels) -> E {
         match self {
             Self::LeftToRight => view.ml(leading).mr(trailing),
@@ -81,6 +89,10 @@ impl TextDirection {
     }
 
     /// Gives the side the text starts at a margin that takes the free room of the row.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn margin_leading_auto<E: Styled>(self, view: E) -> E {
         match self {
             Self::LeftToRight => view.ml_auto(),
@@ -89,6 +101,10 @@ impl TextDirection {
     }
 
     /// Gives the side the text starts at a border 1 px wide.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn border_leading<E: Styled>(self, view: E) -> E {
         match self {
             Self::LeftToRight => view.border_l_1(),
@@ -97,6 +113,10 @@ impl TextDirection {
     }
 
     /// Places `view`, which has an absolute position, `inset` in from the side the text starts at.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn inset_leading<E: Styled>(self, view: E, inset: Pixels) -> E {
         match self {
             Self::LeftToRight => view.left(inset),
@@ -105,6 +125,10 @@ impl TextDirection {
     }
 
     /// Places `view`, which has an absolute position, `inset` in from the side the text ends at.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "this method turns the reading direction into a side of the screen"
+    )]
     pub fn inset_trailing<E: Styled>(self, view: E, inset: Pixels) -> E {
         match self {
             Self::LeftToRight => view.right(inset),

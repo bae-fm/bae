@@ -213,6 +213,10 @@ fn header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
 }
 
 /// The header with the board's sample menu open under its ⋯.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the preview places its parts from the left, as its board does"
+)]
 fn options_open(window: &mut Window, cx: &mut App) -> AnyElement {
     let header = page_header(Row::RESTING, window, cx);
     let entries = vec![
