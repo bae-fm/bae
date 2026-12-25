@@ -267,20 +267,20 @@ fn replacing_a_merge_preview_uses_the_selected_pair(cx: &mut TestAppContext) {
     second.second.head = head("person-3", "Composer 02");
     fixtures.editor.preview.set((PERSON.into(), "person-3".into()), vec![Ok(Some(second))]);
     let mut stage = open_picked(fixtures, cx);
-    let line = stage.browse.line.clone();
-    line.hold("subscribe_merge_preview");
     let row = found_row("Composer 02");
+    // The fake answers a read only as the stage settles, so the first preview is still being read
+    // when the second person is picked.
     for name in ["Merge…", row.as_str(), "Merge…"] {
         let at = stage.control(Role::Button, name);
         stage.window.visual.simulate_click(at, Default::default());
         stage.window.visual.run_until_parked();
     }
-    line.release("subscribe_merge_preview");
+    assert_eq!(stage.calls("subscribe_merge_preview").len(), 2);
     stage.settle(cx);
 
     assert_eq!(semantics(&mut stage, Role::Radio, "Composer 02").selected, Some(false));
     assert!(!shows(&mut stage, "Composer 01"), "{:?}", stage.words());
-    let open = line.snapshot().open_reads;
+    let open = stage.browse.line.snapshot().open_reads;
     let previews = open.iter().filter(|read| read.subscription.name == "subscribe_merge_preview");
     assert_eq!(previews.count(), 1, "{open:?}");
     stage.close();
