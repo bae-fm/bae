@@ -1,4 +1,5 @@
 #include <sentry.h>
+#include <stdint.h>
 
 #ifdef _WIN32
 #define BAE_EXPORT __declspec(dllexport)
@@ -49,16 +50,20 @@ BAE_EXPORT int bae_crash_init(const char *dsn, const char *release,
 }
 
 BAE_EXPORT int bae_crash_event(const char *operation, const char *detail,
-    const char *stack) {
+    const uintptr_t *addresses, size_t count) {
     sentry_value_t event = sentry_value_new_message_event(
         SENTRY_LEVEL_ERROR, "bae", operation);
     sentry_value_t context = sentry_value_new_object();
     sentry_value_set_by_key(context, "operation", sentry_value_new_string(operation));
     sentry_value_set_by_key(context, "detail", sentry_value_new_string(detail));
-    sentry_value_set_by_key(context, "original_stack", sentry_value_new_string(stack));
     sentry_value_t contexts = sentry_value_new_object();
     sentry_value_set_by_key(contexts, "bug", context);
     sentry_value_set_by_key(event, "contexts", contexts);
+    // Sentry resolves the addresses with the release's symbols, by the modules
+    // that the SDK lists in the event.
+    sentry_value_t thread = sentry_value_new_object();
+    sentry_value_set_stacktrace(thread, (void **)addresses, count);
+    sentry_event_add_thread(event, thread);
     sentry_uuid_t id = sentry_capture_event(event);
     return sentry_uuid_is_nil(&id);
 }

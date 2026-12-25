@@ -669,6 +669,7 @@ rust_test(
         "@crates//:flate2-1.1.10",
         "@crates//:libloading-0.8.9",
         "@crates//:object-0.40.0",
+        "@crates//:serde_json-1.0.157",
         "@crates//:tempfile-3.27.0",
     ],
     tags = ["manual"],

@@ -252,6 +252,7 @@ bae-views = { path = "core/bae-views" }
 aes = "0.8"
 aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
 async-trait = "0.1.92"
+backtrace = "0.3.77"
 axum = { version = "0.8", default-features = false }
 base64 = "0.22"
 bytes = "1"

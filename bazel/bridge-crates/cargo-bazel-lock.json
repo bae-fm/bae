@@ -1,5 +1,5 @@
 {
-  "checksum": "54794f0e7545f867367095e82d7aa7d44142fb68a28087678aa64bb53d2748fa",
+  "checksum": "9205d881a4efd5493e6573ca3d0d479c7b6a50bdc1019900e158bcbdfa85305d",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -10306,6 +10306,11 @@
           "selects": {
             "aarch64-apple-darwin": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -10409,6 +10414,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -11131,6 +11141,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "glob_0_3_3",
                 "id": "glob 0.3.3",
                 "target": "glob"
@@ -11756,6 +11771,11 @@
                 "target": "objc2_foundation"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -12019,6 +12039,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustc_hash_1_1_0",
@@ -12783,6 +12808,11 @@
             ],
             "aarch64-apple-ios": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -12861,6 +12891,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -13378,6 +13413,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -13858,6 +13898,11 @@
                 "target": "objc2_foundation"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -14046,6 +14091,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustix_1_1_5",
@@ -14515,6 +14565,11 @@
             ],
             "aarch64-apple-ios-sim": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -14593,6 +14648,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -15110,6 +15170,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -15590,6 +15655,11 @@
                 "target": "objc2_foundation"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -15778,6 +15848,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustix_1_1_5",
@@ -16247,6 +16322,11 @@
             ],
             "aarch64-linux-android": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -16335,6 +16415,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -16832,6 +16917,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -17317,6 +17407,11 @@
                 "target": "oauth2"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -17510,6 +17605,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustix_1_1_5",
@@ -23958,6 +24058,11 @@
             ],
             "x86_64-apple-darwin": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -24036,6 +24141,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -24613,6 +24723,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -25118,6 +25233,11 @@
                 "target": "objc2_foundation"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -25326,6 +25446,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustix_1_1_5",
@@ -25840,6 +25965,11 @@
             ],
             "x86_64-linux-android": [
               {
+                "alias": "addr2line_0_27_1",
+                "id": "addr2line 0.27.1",
+                "target": "addr2line"
+              },
+              {
                 "alias": "adler2_2_0_1",
                 "id": "adler2 2.0.1",
                 "target": "adler2"
@@ -25928,6 +26058,11 @@
                 "alias": "axum_core_0_5_6",
                 "id": "axum-core 0.5.6",
                 "target": "axum_core"
+              },
+              {
+                "alias": "backtrace_0_3_77",
+                "id": "backtrace 0.3.77",
+                "target": "backtrace"
               },
               {
                 "alias": "base64_0_22_1",
@@ -26425,6 +26560,11 @@
                 "target": "gif"
               },
               {
+                "alias": "gimli_0_34_1",
+                "id": "gimli 0.34.1",
+                "target": "gimli"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -26910,6 +27050,11 @@
                 "target": "oauth2"
               },
               {
+                "alias": "object_0_40_0",
+                "id": "object 0.40.0",
+                "target": "object"
+              },
+              {
                 "alias": "ogg_pager_0_7_2",
                 "id": "ogg_pager 0.7.2",
                 "target": "ogg_pager"
@@ -27103,6 +27248,11 @@
                 "alias": "rusqlite_0_42_0",
                 "id": "rusqlite 0.42.0",
                 "target": "rusqlite"
+              },
+              {
+                "alias": "rustc_demangle_0_1_28",
+                "id": "rustc-demangle 0.1.28",
+                "target": "rustc_demangle"
               },
               {
                 "alias": "rustix_1_1_5",

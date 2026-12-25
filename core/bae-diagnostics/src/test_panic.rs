@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 
 use bae_util::task_failure::{Bug, BugKind};
 
-use crate::HeardBugReports;
+use crate::{HeardBugReports, HeardReport};
 
 /// The line of the `panic!` in [`panics`].
 pub const PANIC_LINE: u32 = line!() + 11;
@@ -37,9 +37,11 @@ pub fn bug(operation: &'static str, message: &str) -> Bug {
 }
 
 /// Check the summary and the stack in the hook's report of a panic from
-/// [`panics`]. The stack includes frame addresses and omits source locations.
+/// [`panics`]. The stack's text includes frame addresses and omits source
+/// locations, and the report's addresses include the frame of [`panics`].
 pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: &str) {
-    let (reported_operation, detail) = report_about(reports, message).await;
+    let HeardReport { operation: reported_operation, detail, addresses } =
+        heard_about(reports, message).await;
     assert_eq!(reported_operation, operation);
     let at = format!("{}:{PANIC_LINE}:5", file!());
     let summary = format!("{operation} panicked: {message} (at {at})");
@@ -48,6 +50,7 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
             || panic!("expected the panic summary followed by the stack, got: {detail}"),
         );
     let mut saw_frame = false;
+    let mut panicked_at = None;
     for line in stack.lines().map(str::trim_start) {
         assert!(!line.starts_with("at "), "the stack exposes a frame source location: {line}");
 
@@ -59,16 +62,19 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
         }
         saw_frame = true;
         let address = frame.split_whitespace().next().and_then(|word| word.strip_prefix("0x"));
-        assert!(
-            address
-                .is_some_and(|hex| !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit())),
-            "expected a frame address in: {line}"
-        );
+        let address = address
+            .and_then(|hex| usize::from_str_radix(hex, 16).ok())
+            .unwrap_or_else(|| panic!("expected a frame address in: {line}"));
+        if frame.contains("bae_diagnostics_test_panics") {
+            panicked_at = Some(address);
+        }
     }
     assert!(saw_frame, "expected numbered frames in the stack: {stack}");
+    let panicked_at = panicked_at
+        .unwrap_or_else(|| panic!("the stack includes the original panic frame: {stack}"));
     assert!(
-        stack.contains("bae_diagnostics_test_panics"),
-        "the stack includes the original panic frame: {stack}"
+        addresses.contains(&panicked_at),
+        "the addresses include the original panic frame at {panicked_at:#x}: {addresses:#x?}"
     );
 }
 
@@ -90,7 +96,12 @@ pub fn reported_panics() -> &'static HeardBugReports {
 /// reports from [`reported_panics`], and take it: the test asks for
 /// `reports` before its panic, which the hook reports only once added.
 pub async fn report_about(reports: &HeardBugReports, message: &str) -> (String, String) {
-    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, reports.next_about(message))
+    let HeardReport { operation, detail, .. } = heard_about(reports, message).await;
+    (operation, detail)
+}
+
+async fn heard_about(reports: &HeardBugReports, message: &str) -> HeardReport {
+    tokio::time::timeout(bae_util::test_channels::HANG_GUARD, reports.next_report_about(message))
         .await
         .expect("the panic hook reports the panic")
 }

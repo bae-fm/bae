@@ -8,6 +8,7 @@ use std::{
 };
 
 use object::Object;
+use serde_json::Value;
 
 mod native_capture;
 
@@ -44,23 +45,49 @@ fn native_crash_matches_the_module() {
 
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Crashpad needs its own temporary database")]
-fn native_report_flushes_once() {
+fn native_report_flushes_once_with_its_stack() {
     const DETAIL: &str = "The synthetic index entry was invalid";
     if let Some(mut session) = child_session() {
-        session.capture("Read an index", DETAIL, "fixture stack").unwrap();
+        let stack = [crash as *const () as usize, child_session as *const () as usize];
+        session.capture("Read an index", DETAIL, &stack).unwrap();
         session.close().unwrap();
         return;
     }
 
     let database = tempfile::tempdir().unwrap();
     let receiver = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut child = test_child("native_report_flushes_once", database.path(), &receiver);
+    let mut child =
+        test_child("native_report_flushes_once_with_its_stack", database.path(), &receiver);
     let (body, _) = receive_post(&receiver, "POST /api/1/envelope/");
     assert!(child.wait().unwrap().success());
     let envelope = String::from_utf8(body).unwrap();
     assert_eq!(envelope.matches(DETAIL).count(), 1, "{envelope}");
-    assert!(envelope.contains("fixture stack"), "{envelope}");
     assert!(envelope.contains("Read an index"), "{envelope}");
+
+    // An envelope has one JSON value on each line.
+    let event = envelope
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .find(|value| value.get("threads").is_some())
+        .unwrap_or_else(|| panic!("no event with a stack: {envelope}"));
+    let frames = event["threads"]["values"][0]["stacktrace"]["frames"].as_array().unwrap();
+    assert_eq!(frames.len(), 2, "{event}");
+    let images = event["debug_meta"]["images"].as_array().unwrap();
+    let executable = env::current_exe().unwrap();
+    let name = executable.file_name().unwrap().to_str().unwrap();
+    let image = images
+        .iter()
+        .find(|image| image["code_file"].as_str().is_some_and(|file| file.ends_with(name)))
+        .unwrap_or_else(|| panic!("the test program is not among the modules: {event}"));
+    let start = address(&image["image_addr"]);
+    let end = start + image["image_size"].as_u64().unwrap();
+    for frame in frames {
+        assert!((start..end).contains(&address(&frame["instruction_addr"])), "{event}");
+    }
+}
+
+fn address(value: &Value) -> u64 {
+    u64::from_str_radix(value.as_str().unwrap().strip_prefix("0x").unwrap(), 16).unwrap()
 }
 
 fn child_session() -> Option<native_capture::Session> {

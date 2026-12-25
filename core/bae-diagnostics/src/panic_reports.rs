@@ -43,6 +43,7 @@ struct PanicReport {
     detail: String,
     location: Option<(String, u32, u32)>,
     backtrace: Backtrace,
+    addresses: Vec<usize>,
 }
 
 enum PendingReport {
@@ -97,14 +98,15 @@ fn install(bugs: Arc<dyn BugReporter>) -> std::io::Result<PanicReports> {
         move || {
             REPORTING.set(true);
             for pending in heard {
-                let PanicReport { operation, detail, location, backtrace } = match pending {
-                    PendingReport::Panic(report) => report,
-                    PendingReport::Flush(finished) => {
-                        // A caller that timed out has stopped waiting for this acknowledgement.
-                        let _acknowledged = finished.send(());
-                        continue;
-                    }
-                };
+                let PanicReport { operation, detail, location, backtrace, addresses } =
+                    match pending {
+                        PendingReport::Panic(report) => report,
+                        PendingReport::Flush(finished) => {
+                            // A caller that timed out has stopped waiting for this acknowledgement.
+                            let _acknowledged = finished.send(());
+                            continue;
+                        }
+                    };
                 if let Err(failed) = caught_sync("report a panic", || {
                     let stack = format_report_stack(&backtrace);
                     let location = location
@@ -112,7 +114,12 @@ fn install(bugs: Arc<dyn BugReporter>) -> std::io::Result<PanicReports> {
                         .map(|(file, line, column)| (file.as_str(), *line, *column));
                     bugs.report_panic(
                         operation,
-                        PanicDetails { local_detail: &detail, location, stack: &stack },
+                        PanicDetails {
+                            local_detail: &detail,
+                            location,
+                            stack: &stack,
+                            addresses: &addresses,
+                        },
                     );
                 }) {
                     tracing::error!(
@@ -150,6 +157,7 @@ fn report(panic: &PanicHookInfo<'_>, reports: &mpsc::Sender<PendingReport>) {
         None => format!("{operation} panicked: {message}"),
     };
     let backtrace = Backtrace::force_capture();
+    let addresses = stack_addresses();
     // Location's file comes from the compiler. Keep its basename for the report.
     let location = panic.location().map(|at| {
         (
@@ -166,7 +174,13 @@ fn report(panic: &PanicHookInfo<'_>, reports: &mpsc::Sender<PendingReport>) {
         return;
     }
     if reports
-        .send(PendingReport::Panic(PanicReport { operation, detail, location, backtrace }))
+        .send(PendingReport::Panic(PanicReport {
+            operation,
+            detail,
+            location,
+            backtrace,
+            addresses,
+        }))
         .is_err()
     {
         tracing::error!(
@@ -176,8 +190,26 @@ fn report(panic: &PanicHookInfo<'_>, reports: &mpsc::Sender<PendingReport>) {
     }
 }
 
+/// The instruction addresses of the calling thread's stack, innermost first.
+/// A crash reporter resolves them with the release's symbols.
+pub fn stack_addresses() -> Vec<usize> {
+    let mut addresses = Vec::new();
+    // The panic hook calls this on threads whose locals may be gone, and
+    // `backtrace::trace` takes a lock that reads one.
+    // SAFETY: The unwinders of the platforms bae builds for share no state
+    // between threads. Only 32-bit Windows walks a stack with dbghelp, which
+    // needs the lock.
+    unsafe {
+        backtrace::trace_unsynchronized(|frame| {
+            addresses.push(frame.ip() as usize);
+            true
+        });
+    }
+    addresses
+}
+
 /// Format a captured stack without source paths from the build machine.
-pub fn format_report_stack(stack: &Backtrace) -> String {
+fn format_report_stack(stack: &Backtrace) -> String {
     report_stack(&format!("{stack:#}"))
 }
 

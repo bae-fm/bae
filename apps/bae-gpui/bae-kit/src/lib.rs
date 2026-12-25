@@ -59,7 +59,7 @@ pub use bae_bridge::{
 #[cfg(feature = "test-utils")]
 pub use bae_bridge::{capture_warn_logs, RecordingBugReporter};
 pub use bae_bridge::{
-    configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
+    configure_local_logging, configure_rust_diagnostics, stack_addresses, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDiagnosticMetadata, BridgeAppDir, BridgeArtworkAnalysis,
     BridgeArtworkUnreadable, BridgeAskedLibrary, BridgeAskedLibraryListing, BridgeClosingProgress,
     BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics, BridgeDiagnosticsConfig,

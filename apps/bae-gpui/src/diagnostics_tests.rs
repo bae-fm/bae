@@ -291,10 +291,12 @@ fn bug_reports_preserve_operation_and_privacy() {
     const APP: &str = "Resolve a desktop message";
     const DETAIL: &str = "The index entry was invalid";
 
-    struct Recording(mpsc::Sender<(String, String, String)>);
+    struct Recording(mpsc::Sender<(String, String, Vec<usize>)>);
     impl CrashCapture for Recording {
         fn capture(&mut self, event: BugEvent<'_>) {
-            self.0.send((event.operation.into(), event.detail.into(), event.stack.into())).unwrap();
+            self.0
+                .send((event.operation.into(), event.detail.into(), event.addresses.into()))
+                .unwrap();
         }
 
         fn close(self: Box<Self>) -> io::Result<()> {
@@ -337,15 +339,10 @@ fn bug_reports_preserve_operation_and_privacy() {
     assert_eq!(reports[2].0, APP);
     assert_eq!(reports[3].0, "work outside every catch");
     assert!(reports[3].1.contains("diagnostics_tests.rs:"), "{reports:?}");
-    assert!(reports[3].2.contains("bug_reports_preserve_operation_and_privacy"), "{reports:?}");
-    assert!(
-        !reports[3].2.contains("Reporter as bae_diagnostics::BugReporter>::report_panic"),
-        "{reports:?}"
-    );
-    for (operation, detail, stack) in reports {
+    for (operation, detail, addresses) in reports {
+        assert!(!addresses.is_empty(), "{operation}");
         assert!(!operation.contains(PRIVATE));
         assert!(!detail.contains(PRIVATE));
-        assert!(!stack.contains(PRIVATE));
     }
 }
 
@@ -387,7 +384,7 @@ fn crash_close_waits_for_the_active_callback() {
     })))));
     thread::scope(|threads| {
         threads.spawn(|| {
-            reporter.capture(BugEvent { operation: "Read", detail: "Fixture", stack: "" })
+            reporter.capture(BugEvent { operation: "Read", detail: "Fixture", addresses: &[] })
         });
         callback_running.recv().unwrap();
         assert!(reporter.0.try_lock().is_err());
@@ -400,7 +397,7 @@ fn crash_close_waits_for_the_active_callback() {
         close_started.recv().unwrap();
         finish.send(()).unwrap();
     });
-    reporter.capture(BugEvent { operation: "Read", detail: "After shutdown", stack: "" });
+    reporter.capture(BugEvent { operation: "Read", detail: "After shutdown", addresses: &[] });
     assert_eq!(*actions.lock().unwrap(), ["capture", "close"]);
 }
 

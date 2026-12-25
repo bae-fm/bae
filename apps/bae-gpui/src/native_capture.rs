@@ -17,7 +17,7 @@ type Init = unsafe extern "C" fn(
     *const PathChar,
     *const PathChar,
 ) -> c_int;
-type Capture = unsafe extern "C" fn(*const c_char, *const c_char, *const c_char) -> c_int;
+type Capture = unsafe extern "C" fn(*const c_char, *const c_char, *const usize, usize) -> c_int;
 type Close = unsafe extern "C" fn() -> c_int;
 
 const LIBRARY: &str =
@@ -87,12 +87,20 @@ impl Session {
         Ok(Self { capture, close })
     }
 
-    pub(crate) fn capture(&mut self, operation: &str, detail: &str, stack: &str) -> io::Result<()> {
+    /// Send a bug report. `addresses` are the frames of its stack, innermost first.
+    pub(crate) fn capture(
+        &mut self,
+        operation: &str,
+        detail: &str,
+        addresses: &[usize],
+    ) -> io::Result<()> {
         let operation = CString::new(operation)?;
         let detail = CString::new(detail)?;
-        let stack = CString::new(stack)?;
-        // SAFETY: These strings live through the call and the SDK takes copies.
-        let result = unsafe { (self.capture)(operation.as_ptr(), detail.as_ptr(), stack.as_ptr()) };
+        // SAFETY: The strings and the addresses live through the call, and the SDK
+        // takes copies.
+        let result = unsafe {
+            (self.capture)(operation.as_ptr(), detail.as_ptr(), addresses.as_ptr(), addresses.len())
+        };
         if result == 0 {
             Ok(())
         } else {

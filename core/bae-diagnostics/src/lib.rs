@@ -41,7 +41,7 @@ pub use error_category::{
     store_list_category, sync_category, use_access_key_category,
 };
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
-pub use panic_reports::{format_report_stack, report_panics, PanicReports};
+pub use panic_reports::{report_panics, stack_addresses, PanicReports};
 pub use resized_image::ResizeError;
 pub use telemetry::*;
 pub use ui_error::{
@@ -210,7 +210,7 @@ pub trait BugReporter: Send + Sync {
 
     /// The hook captures the location and stack on the panicking thread.
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &format!("{}\n\n{}", panic.local_detail, panic.stack));
+        self.report(operation, &panic.text());
     }
 }
 
@@ -218,7 +218,18 @@ pub trait BugReporter: Send + Sync {
 pub struct PanicDetails<'a> {
     pub local_detail: &'a str,
     pub location: Option<(&'a str, u32, u32)>,
+    /// The panicking thread's stack as text, with the names this process can
+    /// give its frames.
     pub stack: &'a str,
+    /// The instruction addresses of the same stack ([`stack_addresses`]).
+    pub addresses: &'a [usize],
+}
+
+impl PanicDetails<'_> {
+    /// The local message and the stack in one text.
+    fn text(&self) -> String {
+        format!("{}\n\n{}", self.local_detail, self.stack)
+    }
 }
 
 #[derive(Clone)]
@@ -796,12 +807,21 @@ impl BugReporter for RecordingBugReporter {
     }
 }
 
+/// A report that [`HeardBugReports`] heard.
+#[cfg(any(test, feature = "test-utils"))]
+struct HeardReport {
+    operation: String,
+    detail: String,
+    /// The addresses of a panic's stack, and none for another bug.
+    addresses: Vec<usize>,
+}
+
 /// A bug reporter a test waits on for its next report: for a test whose bug
 /// is reported after the call it made returned, by work its caller stopped
 /// waiting for.
 #[cfg(any(test, feature = "test-utils"))]
 pub struct HeardBugReports {
-    heard: std::sync::Mutex<VecDeque<(String, String)>>,
+    heard: std::sync::Mutex<VecDeque<HeardReport>>,
     /// Told of each report as it is heard.
     notice: tokio::sync::Notify,
 }
@@ -822,16 +842,31 @@ impl HeardBugReports {
     /// and take it, leaving the rest: for a test that shares the reporter
     /// with the tests running beside it, as the panic hook's is.
     pub async fn next_about(&self, text: &str) -> (String, String) {
+        let HeardReport { operation, detail, .. } = self.next_report_about(text).await;
+        (operation, detail)
+    }
+
+    /// [`Self::next_about`], with the addresses of the panic's stack.
+    async fn next_report_about(&self, text: &str) -> HeardReport {
         loop {
             let notified = self.notice.notified();
             {
                 let mut heard = self.heard.lock().expect("bug reports mutex poisoned");
-                if let Some(at) = heard.iter().position(|(_, detail)| detail.contains(text)) {
+                if let Some(at) = heard.iter().position(|report| report.detail.contains(text)) {
                     return heard.remove(at).expect("the position is in the queue");
                 }
             }
             notified.await;
         }
+    }
+
+    fn hear(&self, operation: &str, detail: String, addresses: Vec<usize>) {
+        self.heard.lock().expect("bug reports mutex poisoned").push_back(HeardReport {
+            operation: operation.to_string(),
+            detail,
+            addresses,
+        });
+        self.notice.notify_waiters();
     }
 
     /// Whether a report not yet taken holds `text` in its detail.
@@ -840,18 +875,18 @@ impl HeardBugReports {
             .lock()
             .expect("bug reports mutex poisoned")
             .iter()
-            .any(|(_, detail)| detail.contains(text))
+            .any(|report| report.detail.contains(text))
     }
 }
 
 #[cfg(any(test, feature = "test-utils"))]
 impl BugReporter for HeardBugReports {
     fn report(&self, operation: &str, detail: &str) {
-        self.heard
-            .lock()
-            .expect("bug reports mutex poisoned")
-            .push_back((operation.to_string(), detail.to_string()));
-        self.notice.notify_waiters();
+        self.hear(operation, detail.to_string(), Vec::new());
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.hear(operation, panic.text(), panic.addresses.to_vec());
     }
 }
 

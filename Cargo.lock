@@ -1409,6 +1409,7 @@ name = "bae-diagnostics"
 version = "0.0.0-dev"
 dependencies = [
  "async-trait",
+ "backtrace",
  "bae-store",
  "bae-types",
  "bae-util",

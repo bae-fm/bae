@@ -11,7 +11,7 @@ use std::{
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics,
     diagnostics::report_bug,
-    format_report_stack,
+    stack_addresses,
     strings::{LocaleReadError, MessageBugs},
     BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
     BridgeDiagnosticsConfig, BridgeError, BugReporter, CauseChain, PanicDetails,
@@ -23,7 +23,8 @@ use crate::{instance::Edition, release_stamps};
 pub struct BugEvent<'a> {
     pub operation: &'a str,
     pub detail: &'a str,
-    pub stack: &'a str,
+    /// The instruction addresses of the original stack, innermost first.
+    pub addresses: &'a [usize],
 }
 
 /// What a release stamps into the program for crash reporting.
@@ -120,8 +121,7 @@ impl Reporter {
 
 impl BugReporter for Reporter {
     fn report(&self, operation: &str, detail: &str) {
-        let stack = Backtrace::force_capture();
-        self.capture(BugEvent { operation, detail, stack: &format_report_stack(&stack) });
+        self.capture(BugEvent { operation, detail, addresses: &stack_addresses() });
     }
 
     fn report_private(&self, operation: &'static str, _: &str) {
@@ -135,7 +135,7 @@ impl BugReporter for Reporter {
             }
             None => "The operation panicked".to_owned(),
         };
-        self.capture(BugEvent { operation, detail: &detail, stack: panic.stack });
+        self.capture(BugEvent { operation, detail: &detail, addresses: panic.addresses });
     }
 }
 
