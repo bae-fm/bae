@@ -127,15 +127,19 @@ struct FakeAppHandleTests {
     }
 
     @Test("work and merge reads fail when the test omits the people fixture")
-    func peopleReadsRequireAFixture() {
+    func peopleReadsRequireAFixture() async throws {
         let handle = FakeAppHandle()
         defer { handle.line.close() }
         let people = handle.people()
         let work = people.subscribeWorkHead()
 
+        try work.setId(id: "work-1")
+        let pulled = Task { try await work.next() }
+        try await Wait.until { handle.line.owed == 1 }
+        #expect(handle.line.handOnNext())
         do {
-            try work.setId(id: "work-1")
-            Issue.record("The work selection accepted a missing people fixture")
+            _ = try await pulled.value
+            Issue.record("The work read answered with no people fixture")
         }
         catch {
             #expect(String(describing: error).contains("workHead(work-1)"))
