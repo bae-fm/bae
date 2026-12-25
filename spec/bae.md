@@ -6196,10 +6196,10 @@ A delete that succeeds closes the playlist's page, and on iOS also the screens
 that the person opened over it meanwhile. On desktops the page keeps showing
 the playlist until the delete ends. On desktops, a playlist deleted on another
 device returns the pane to the list. It does so without first showing the page
-empty. On desktops its editor closes too, and an edit that fails after that
-shows in an alert. On iOS, a delete that fails leaves the page open with the
-error and Retry under the bar, where they stay in view however far the list has
-scrolled.
+empty. On desktops its editor and its *Delete playlist…* question close too,
+and an edit that fails after that shows in an alert. On iOS, a delete that fails
+leaves the page open with the error and Retry under the bar, where they stay in
+view however far the list has scrolled.
 On Android and iOS the page keeps showing what it showed while the delete runs,
 and a delete that fails leaves the page showing what the library has then.
 Saving an edit writes the name and who sees it in one write, so a failure changes

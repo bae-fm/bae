@@ -53,7 +53,11 @@ where
     E: TrackSave,
     I: ImageCore,
 {
-    pub fn new(parts: PlaylistParts<H, C, E, I>, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        parts: PlaylistParts<H, C, E, I>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let reads = parts.library.playlist_reads();
         parts.projections.update(cx, |store, cx| store.activate_playlists(&*reads, cx));
         cx.observe(&parts.projections, |this, _, cx| {
@@ -61,7 +65,10 @@ where
             cx.notify();
         })
         .detach();
-        cx.observe(&parts.ui, |this, _, cx| this.follow_open_playlist(cx)).detach();
+        cx.observe_in(&parts.ui, window, |this, _, window, cx| {
+            this.follow_open_playlist(window, cx);
+        })
+        .detach();
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
         cx.on_release(|this, cx| {
@@ -77,7 +84,7 @@ where
             page: None,
         };
         this.follow_rows(cx);
-        this.follow_open_playlist(cx);
+        this.follow_open_playlist(window, cx);
         this
     }
 
@@ -99,7 +106,7 @@ where
 
     /// Read and show the page of the playlist the window has open, or the list
     /// with none.
-    fn follow_open_playlist(&mut self, cx: &mut Context<Self>) {
+    fn follow_open_playlist(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let open = self.parts.ui.read(cx).open_playlist_id().map(str::to_owned);
         if open.as_ref() == self.page.as_ref().map(|(id, _)| id) {
             return;
@@ -110,7 +117,7 @@ where
                 .projections
                 .update(cx, |store, cx| store.show_playlist(id.clone(), &*reads, cx));
             let (parts, shown) = (self.parts.clone(), id.clone());
-            (id, cx.new(|cx| GpuiPlaylistsPlaylist::new(parts, shown, cx)))
+            (id, cx.new(|cx| GpuiPlaylistsPlaylist::new(parts, shown, window, cx)))
         });
         if self.page.is_none() {
             self.parts.projections.update(cx, |store, cx| drop(store.dismiss_playlist(cx)));

@@ -283,7 +283,7 @@ impl Stage {
                         pane.theme.clone(),
                         pane.stack.clone(),
                     );
-                    let list = cx.new(|cx| GpuiPlaylistsList::new(parts, cx));
+                    let list = cx.new(|cx| GpuiPlaylistsList::new(parts, window, cx));
                     let lead = cx.new(|cx| {
                         GpuiPlaylistsPaneLeadContainer::new(
                             services.ui.clone(),

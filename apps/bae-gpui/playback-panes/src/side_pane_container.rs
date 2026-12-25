@@ -177,7 +177,7 @@ where
                         cx,
                     )
                 });
-                let list = cx.new(|cx| GpuiPlaylistsList::new(parts.playlists.clone(), cx));
+                let list = cx.new(|cx| GpuiPlaylistsList::new(parts.playlists.clone(), window, cx));
                 Shown::Playlists { lead, list }
             }
             SidePaneTab::History => {

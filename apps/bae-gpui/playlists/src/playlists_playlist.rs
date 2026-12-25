@@ -15,7 +15,8 @@ use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, splice_changed, view_work_counter::ViewWorkCounter, WindowAction,
+    control::Control, splice_changed, view_work_counter::ViewWorkCounter, PresentationId,
+    WindowAction,
 };
 use bae_gpui_components::{
     GpuiMoreMenu, GpuiPersonTag, GpuiQueueInsertLine, MoreMenuLook, PlaylistPicture,
@@ -67,6 +68,8 @@ pub(crate) struct GpuiPlaylistsPlaylist<
     pending: Option<PendingDrop>,
     /// The views of the entries that have been drawn, by position id.
     rows: HashMap<String, Entity<PlaylistEntryView<H, C, E, I>>>,
+    /// The alert that asked last before the delete.
+    confirmation: Option<PresentationId>,
     play_focus: FocusHandle,
     options_focus: FocusHandle,
 }
@@ -81,6 +84,7 @@ where
     pub(crate) fn new(
         parts: PlaylistParts<H, C, E, I>,
         playlist_id: String,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         clear_picks_while_shown(&parts.ui, cx);
@@ -91,6 +95,7 @@ where
         .detach();
         cx.observe(&parts.strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&parts.theme, |_, _, cx| cx.notify()).detach();
+        cx.on_release_in(window, |page, window, cx| page.close_overlays(window, cx)).detach();
         let mut this = Self {
             parts,
             playlist_id,
@@ -100,6 +105,7 @@ where
             over: None,
             pending: None,
             rows: HashMap::new(),
+            confirmation: None,
             play_focus: cx.focus_handle(),
             options_focus: cx.focus_handle(),
         };
@@ -198,29 +204,33 @@ where
 
     /// Ask before the playlist is deleted. The page shows the playlist until the delete ends,
     /// and one that succeeds goes back to the list.
-    fn confirm_delete(&self, name: SharedString) -> WindowAction {
-        let parts = self.parts.clone();
+    fn ask_to_delete(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let parts = &self.parts;
+        let (library, commands, ui) =
+            (parts.library.clone(), parts.commands.clone(), parts.ui.clone());
+        let projections = parts.projections.clone();
         let playlist = self.playlist_id.clone();
-        Rc::new(move |window, cx| {
-            let (library, commands, ui) =
-                (parts.library.clone(), parts.commands.clone(), parts.ui.clone());
-            let projections = parts.projections.clone();
-            let playlist = playlist.clone();
-            let delete = move |window: &mut Window, cx: &mut App| {
-                let write = library.playlist_writes().delete(playlist.clone());
-                let report = commands.report(window);
-                let (ui, deleted) = (ui.clone(), playlist.clone());
-                let answered = move |result: Result<(), BridgeError>, cx: &mut App| match result {
-                    Ok(()) => ui.update(cx, |ui, cx| ui.playlist_deleted(&deleted, cx)),
-                    Err(error) => report(&error, cx),
-                };
-                projections.update(cx, |store, cx| {
-                    store.delete_playlist(playlist.clone(), write, answered, cx);
-                });
+        let delete = move |window: &mut Window, cx: &mut App| {
+            let write = library.playlist_writes().delete(playlist.clone());
+            let report = commands.report(window);
+            let (ui, deleted) = (ui.clone(), playlist.clone());
+            let answered = move |result: Result<(), BridgeError>, cx: &mut App| match result {
+                Ok(()) => ui.update(cx, |ui, cx| ui.playlist_deleted(&deleted, cx)),
+                Err(error) => report(&error, cx),
             };
-            let alert = delete_playlist_confirmation(parts.strings.read(cx), &name, delete);
-            parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
-        })
+            projections.update(cx, |store, cx| {
+                store.delete_playlist(playlist.clone(), write, answered, cx);
+            });
+        };
+        let alert = delete_playlist_confirmation(parts.strings.read(cx), name, delete);
+        self.confirmation = parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
+    }
+
+    /// Close what the page opened and is still open.
+    fn close_overlays(&mut self, window: &mut Window, cx: &mut App) {
+        if let Some(confirmation) = self.confirmation.take() {
+            self.parts.stack.update(cx, |stack, cx| stack.withdraw(confirmation, window, cx));
+        }
     }
 
     fn head(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -255,7 +265,13 @@ where
                     ui.update(cx, |ui, cx| ui.present_sheet(request, cx));
                 })
             },
-            delete: self.confirm_delete(name.clone()),
+            delete: {
+                let (page, name) = (cx.weak_entity(), name.clone());
+                Rc::new(move |window, cx| {
+                    // A released page has closed, with its menu.
+                    drop(page.update(cx, |page, cx| page.ask_to_delete(&name, window, cx)));
+                })
+            },
         });
         let header = GpuiPlaylistHeader {
             name,
