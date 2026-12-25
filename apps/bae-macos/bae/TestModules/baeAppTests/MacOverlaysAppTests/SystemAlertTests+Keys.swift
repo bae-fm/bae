@@ -117,7 +117,7 @@ extension SystemAlertTests {
             onTheAlertOf: Telling(
                 answers: answers,
                 buttons: [
-                    ("Remove from this computer", .destructive),
+                    ("Remove from this Mac", .destructive),
                     ("Cancel", .cancel),
                 ]
             )
