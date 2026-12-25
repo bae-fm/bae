@@ -183,7 +183,7 @@ struct MacImportSidebarContainer: View {
                 listSlot: listSlot,
                 actions: entryActions,
                 reveals: reveals.eraseToAnyPublisher(),
-                revealInProgress: isRevealing,
+                revealInProgress: $isRevealing,
                 onPersonActed: cancelReveal
             )
             .background(Theme.surface)

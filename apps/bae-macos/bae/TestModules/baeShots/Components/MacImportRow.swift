@@ -250,7 +250,7 @@ extension ShotScene {
                 menuOffers: { _ in .empty }
             ),
             reveals: Empty().eraseToAnyPublisher(),
-            revealInProgress: false,
+            revealInProgress: .constant(false),
             onPersonActed: {}
         )
         .frame(height: ImportCandidateTableLayout.height(for: row))

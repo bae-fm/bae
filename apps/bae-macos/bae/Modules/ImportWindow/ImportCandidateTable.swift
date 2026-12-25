@@ -26,8 +26,10 @@ struct ImportCandidateTable: NSViewRepresentable {
     /// Positions a reveal asks to see, scrolled to the middle of the table.
     let reveals: AnyPublisher<Int, Never>
     /// Whether a reveal is on its way, which does the scrolling until it
-    /// lands.
-    let revealInProgress: Bool
+    /// lands. The table alone reads it, so a reveal that starts or ends
+    /// redraws nothing else.
+    @Binding
+    var revealInProgress: Bool
     /// The person changed the selection or scrolled the list.
     let onPersonActed: () -> Void
 
