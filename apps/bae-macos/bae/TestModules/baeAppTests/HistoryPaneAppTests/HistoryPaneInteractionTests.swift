@@ -16,10 +16,11 @@ import Testing
 /// The person opens History from their menu and works with its plays in the
 /// side pane, in a window of the test's own over a fake core that gives the
 /// run library's three plays (`FakeHistory.runLibrary`). Each test checks what
-/// the pane then shows or which album it asks the library to show, which call
-/// the action makes, and each view's work against its budget. The test of the
-/// person's menu opens the main window, whose title bar has the menu; the
-/// others open the playback panes alone (`PlaybackPanesScreen`).
+/// the pane then shows, which album it asks the library to show or which calls
+/// it makes, and the tests of the person's actions count each view's work
+/// against a budget. The test of the person's menu opens the main window, whose
+/// title bar has the menu; the others open the playback panes alone
+/// (`PlaybackPanesScreen`).
 ///
 /// Spec, §5.3, *History*: the person's menu opens History as a tab of the side
 /// pane, which lists the plays newest first under the day they were played,
@@ -32,6 +33,17 @@ struct HistoryPaneInteractionTests {
     private static let titles = FakeHistory.runTitles
     private static let albums = FakeAlbumPage.runLibrary()
     private static let historyFixture = FakeHistory.runLibrary()
+    /// The names of the fake's reads of History's plays and of their count.
+    private static let playsRead = "ListViewSubscription"
+    private static let countRead = "ListCountSubscription"
+    private static let locked = BridgeError.Diagnostic(
+        category: .database,
+        detail: "locked"
+    )
+    private static let busy = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "busy"
+    )
 
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
@@ -258,6 +270,158 @@ struct HistoryPaneInteractionTests {
         }
     }
 
+}
+
+/// History's reads as they fail, arrive late and follow the view, and the menu
+/// of picked plays.
+extension HistoryPaneInteractionTests {
+    @Test("A failed first read says why, and Retry reads again")
+    func aFailedFirstReadOffersRetry() async throws {
+        try await Self.open { app, run in
+            app.handle.failHistory(plays: Self.busy, count: Self.busy)
+            run.target.uiStore.openSidePane(.history)
+            try await run.settled("History to say its read failed") {
+                try run.lists("Could not read your library")
+            }
+            #expect(run.target.uiStore.alert.errors.isEmpty)
+            app.handle.failHistory(plays: nil, count: nil)
+
+            let over = try await run.overBudget(.retryFailedHistory) {
+                try run.pressElement(named: { $0 == "Retry" })
+            }
+
+            #expect(try run.playTitles() == Self.titles)
+            #expect(try !run.lists("Could not read your library"))
+            #expect(
+                app.handle.line.calls.all.filter { $0 == Self.history(nil) }
+                    .count == 2
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A failed read is reported once, also after a later failure ends")
+    func aFailureThatOutlastsALaterOneIsReportedOnce() async throws {
+        try await Self.open { app, run in
+            try await run.showHistory()
+            let uiStore = run.target.uiStore
+            let plays = Self.historyFixture.plays
+            app.handle.failHistory(plays: Self.locked, count: Self.busy)
+            app.handle.publishHistory(plays)
+            try await run.settled("History's failures to be reported") {
+                uiStore.alert.errors.count == 2
+            }
+            // The app made the count's read first, so it answers first.
+            #expect(
+                uiStore.alert.errors.map(\.error)
+                    == [Self.busy, Self.locked].compactMap { DisplayError($0) }
+            )
+            // The alert says a failure once by itself, so the test dismisses
+            // both to see whether the app reports one again.
+            for error in uiStore.alert.errors {
+                uiStore.dismissError(error.id)
+            }
+
+            app.line.hold(read: Self.playsRead)
+            app.handle.failHistory(plays: nil, count: nil)
+            app.handle.publishHistory(plays)
+            try await run.settled()
+
+            #expect(uiStore.alert.errors.isEmpty)
+            #expect(try run.playTitles() == Self.titles)
+        }
+    }
+
+    @Test("A quick second choice drops the first one's answer")
+    func aQuickSecondChoiceDropsTheFirstOnesAnswer() async throws {
+        let guest = FakeHistory.runGuest
+        let other = FakeHistory.person("Other")
+        var otherPlay = Self.numberedPlay(4)
+        otherPlay.member = other
+        let history = FakeHistory(
+            plays: Self.historyFixture.plays + [otherPlay],
+            people: Self.historyFixture.people + [other]
+        )
+        try await Self.open(history: history) { app, run in
+            let titles = Self.titles + [otherPlay.track.display.title]
+            try await run.showHistory(listing: titles[3])
+            let choice = try run.middle(
+                of: HistoryWords.everyone,
+                as: .popUpButton
+            )
+            app.line.hold(read: Self.playsRead)
+            app.line.hold(read: Self.countRead)
+
+            try await run.withKeyFocus {
+                for person in [guest, other] {
+                    try await run.choose(person.name, fromMenuAt: choice)
+                    try await run.settled()
+                    // The plays on screen stay until new ones arrive.
+                    #expect(try run.playTitles() == titles)
+                }
+            }
+            // The first reads of each name are the second choice's: the app
+            // ended the first choice's reads.
+            #expect(app.line.handOn(read: Self.playsRead))
+            #expect(app.line.handOn(read: Self.countRead))
+            try await run.settled()
+
+            #expect(try run.playTitles() == [titles[3]])
+            #expect(
+                try run.element(named: other.name, as: .popUpButton) != nil
+            )
+            #expect(
+                app.line.calls.all.filter { $0.name == "listView.history" }
+                    == [nil, guest.member, other.member].map(Self.history)
+            )
+        }
+    }
+
+    @Test("A menu command on picked plays names the shown history")
+    func pickedPlaysActInTheHistoryOfTheShownPerson() async throws {
+        let tracks = Self.historyFixture.plays.map(\.track.trackId)
+        try await Self.open { app, run in
+            try await run.showHistory()
+            for title in [Self.titles[0], Self.titles[2]] {
+                let row = try run.playRow(title)
+                try run.queuedClick(at: row.center, modifiers: .command)
+                try await run.settled("the row of \(title) to be picked")
+            }
+            let row = try run.playRow(Self.titles[2])
+            let call = RecordedCall(
+                "playPickedTracks",
+                "\(BridgeTrackList.history(member: nil)), \([tracks[0], tracks[2]])"
+            )
+
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .playPickedFromHistoryMenu
+                ) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Play 2 tracks")
+                }
+
+                #expect(app.line.calls.all.contains(call))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("History tells core which rows are near the view")
+    func thePageReadsTheRowsNearTheView() async throws {
+        let plays = (1...200).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays)) { _, run in
+            try await run.showHistory(listing: plays[0].track.display.title)
+            try run.expectRowsNearTheView(of: plays)
+
+            try await run.scrollHistory(to: 3000)
+
+            try run.expectRowsNearTheView(of: plays)
+        }
+    }
+}
+
+extension HistoryPaneInteractionTests {
     private static func queueCall(
         _ line: String,
         as interaction: Interaction,
@@ -295,9 +459,7 @@ struct HistoryPaneInteractionTests {
             }
         }
     }
-}
 
-extension HistoryPaneInteractionTests {
     /// Opens the playback panes alone over the fake core and calls `body`
     /// with them.
     private static func open(
@@ -407,6 +569,37 @@ extension HarnessWindow {
             answer()
         }
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    /// Expects the rows that History last told core are on screen to take in
+    /// each play of `plays` on screen, and to end within two screens of them.
+    fileprivate func expectRowsNearTheView(of plays: [BridgeHistoryPlay])
+        throws
+    {
+        let app = try #require(fake)
+        let report = try #require(
+            app.line.calls.all.last { $0.name == "history.setVisible" },
+            "History told core no rows"
+        )
+        let ends = report.arguments.split(separator: ", ")
+            .compactMap {
+                Int($0)
+            }
+        try #require(ends.count == 2, "\(report.arguments)")
+        let shown = try placedPlays()
+            .map { placed in
+                try #require(
+                    plays.firstIndex { $0.track.display.title == placed.title }
+                )
+            }
+        let first = try #require(shown.first)
+        let last = try #require(shown.last)
+        #expect(ends[0] <= first && last <= ends[1], "\(ends), \(shown)")
+        #expect(
+            first - 2 * shown.count <= ends[0]
+                && ends[1] <= last + 2 * shown.count,
+            "\(ends), \(shown)"
+        )
     }
 
     /// Opens the side pane on History, as the test's setup, and returns once

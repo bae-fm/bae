@@ -6059,15 +6059,16 @@ GPUI reads the device's time zone before opening its playback reads and
 refreshes the zone when the app becomes active or the device wakes. Playback
 continues if the device's time zone lookup fails, and History then shows no
 times and words each day heading as its date.
-When a person changes the History filter, GPUI keeps showing the previous
-plays and filter menu until the new rows and count arrive. GPUI reads the plays
-near the ones on screen. A play that arrives while the person has scrolled past
-the newest day's heading leaves the plays on screen in their place; with that
-heading on screen, the new play shows under it. History opens at the newest play
-each time. When the read fails before any plays show, or the read for a newly
-chosen filter fails, GPUI says *Could not read your library* in their place, with
-*Details* for the causes and *Retry* when the same read can get past the
-failure.
+When a person changes the History filter, the Mac app and GPUI keep showing the
+previous plays and filter menu until the new rows and count arrive, and a second
+choice made before then replaces the first, whose plays never show. Both read
+the plays near the ones on screen. A play that arrives while the person has
+scrolled past the newest day's heading leaves the plays on screen in their place;
+with that heading on screen, the new play shows under it. History opens at the
+newest play each time. When the read fails before any plays show, or the read for a newly
+chosen filter fails, the Mac app and GPUI say *Could not read your library* in
+their place, with *Details* for the causes and *Retry* when the same read can
+get past the failure.
 
 bae records plays and syncs them by their audience. Plays show in *History* and
 nowhere else: no page in Settings lists them. *History*, from the person's
@@ -11649,10 +11650,10 @@ error or end. When a read of the library's playback, casting, configuration,
 saving settings, recorded storage, uploads, downloads, watched folders, imports,
 exports or Subsonic server status fails, the window that opened the library also
 shows the error in its alert. The window does the same when the album list, the
-artists list or the composers list fails to read after its first answer, and
-GPUI's window does so when History's plays fail to read after they show. A
-failed read of another order, while the list shows an order, is a later
-failure, which the window's alert shows. The
+artists list or the composers list fails to read after its first answer, and on
+macOS, Windows and Linux the window does so when History's plays fail to read
+after they show. A failed read of another order, while the list shows an order,
+is a later failure, which the window's alert shows. The
 album grid and those two lists show a failed first read in their own place, with
 no alert: *Could not read your library*, with *Details* for the causes and
 *Retry* when the same read can get past the failure. On macOS, Windows and Linux the window also shows in

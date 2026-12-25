@@ -194,6 +194,13 @@
             historyReads.publish(plays)
         }
 
+        /// Fails History's reads of the plays with `plays` and of their count
+        /// with `count`, or has them answer again where one is nil. An open
+        /// read answers so only from the next `publishHistory`.
+        public func failHistory(plays: BridgeError?, count: BridgeError?) {
+            historyReads.fail(plays: plays, count: count)
+        }
+
         public override func albums() -> BridgeAlbums { requiredAlbumArea }
 
         #if os(macOS)

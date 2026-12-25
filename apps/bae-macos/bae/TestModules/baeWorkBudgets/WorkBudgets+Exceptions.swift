@@ -184,6 +184,7 @@ extension WorkBudgets {
         showRecordingCreditsExceptions,
         backFromWorkPageExceptions,
         openHistoryExceptions,
+        retryFailedHistoryExceptions,
         nextTrackExceptions,
         previousTrackExceptions,
         restartTrackExceptions,

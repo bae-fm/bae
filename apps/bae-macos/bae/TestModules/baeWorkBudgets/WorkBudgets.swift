@@ -494,6 +494,10 @@ enum Interaction: Hashable, Sendable {
     case playNextFromHistoryMenu
     /// Add to queue in a History play's menu puts the track at the end of Up next.
     case addToQueueFromHistoryMenu
+    /// Play in the menu of History's picked plays plays their tracks.
+    case playPickedFromHistoryMenu
+    /// Press Retry where History says its first read failed.
+    case retryFailedHistory
     /// Press Play in the now playing bar.
     case resumeNowPlaying
     /// Press Pause in the now playing bar.
@@ -921,6 +925,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             showHistoryOfPersonTurns,
             playNextFromHistoryMenuTurns,
             addToQueueFromHistoryMenuTurns,
+            retryFailedHistoryTurns,
             playQueuedEntryTurns,
             browsePersonSourcesTurns,
             pickKeptPictureTurns,

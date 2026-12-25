@@ -122,6 +122,11 @@
     final class FakeHistoryReads: Sendable {
         private let line: OwedAnswers
         private let history: Recorded<FakeHistory?>
+        /// Why the reads of the plays and of their count answer no value, nil
+        /// where they answer one.
+        private let failures = Recorded<
+            (plays: BridgeError?, count: BridgeError?)
+        >((nil, nil))
         private let views = CallLog<(member: String?, read: FakeHistoryView)>()
         private let counts = CallLog<
             (member: String?, read: FakeHistoryCount)
@@ -138,9 +143,9 @@
             let (history, member) = read(of: list, "listView")
             let read = FakeHistoryView(
                 line: line,
-                arguments: .of("\(list)"),
-                rows: history.plays(of: member)
+                arguments: .of("\(list)")
             )
+            answer(read, of: member, from: history)
             views.record((member, read))
             return read
         }
@@ -150,9 +155,9 @@
             let (history, member) = read(of: list, "listCount")
             let read = FakeHistoryCount(
                 line: line,
-                arguments: .of("\(list)"),
-                count: history.count(of: member)
+                arguments: .of("\(list)")
             )
+            answer(read, of: member, from: history)
             counts.record((member, read))
             return read
         }
@@ -166,10 +171,43 @@
             let next = FakeHistory(plays: plays, people: old.people)
             history.change { $0 = next }
             for (member, read) in views.all {
-                read.owe(rows: next.plays(of: member))
+                answer(read, of: member, from: next)
             }
             for (member, read) in counts.all {
-                read.owe(next.count(of: member))
+                answer(read, of: member, from: next)
+            }
+        }
+
+        /// Fails the reads of the plays with `plays` and those of their count
+        /// with `count`, or has them answer again where one is nil. An open
+        /// read answers so only from the next `publish`.
+        func fail(plays: BridgeError?, count: BridgeError?) {
+            failures.change { $0 = (plays, count) }
+        }
+
+        private func answer(
+            _ read: FakeHistoryView,
+            of member: String?,
+            from history: FakeHistory
+        ) {
+            if let failure = failures.value.plays {
+                read.owe(failure: failure)
+            }
+            else {
+                read.owe(rows: history.plays(of: member))
+            }
+        }
+
+        private func answer(
+            _ read: FakeHistoryCount,
+            of member: String?,
+            from history: FakeHistory
+        ) {
+            if let failure = failures.value.count {
+                read.owe(failure: failure)
+            }
+            else {
+                read.owe(history.count(of: member))
             }
         }
 
@@ -189,17 +227,13 @@
         }
     }
 
-    /// History's window: every row the filter shows, owed once and then again
-    /// each time a test changes the plays.
+    /// History's window: every row the filter shows, or the read's failure,
+    /// owed once and then again each time a test changes the plays.
     final class FakeHistoryView: ListViewSubscription, @unchecked Sendable {
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeListView>
 
-        init(
-            line: OwedAnswers,
-            arguments: ReadArguments,
-            rows: [BridgeHistoryPlay]
-        ) {
+        init(line: OwedAnswers, arguments: ReadArguments) {
             self.line = line
             deliveries = PullQueue(
                 line: line,
@@ -208,7 +242,6 @@
                 owesFirstAnswer: true
             )
             super.init(noHandle: ListViewSubscription.NoHandle())
-            owe(rows: rows)
         }
 
         /// The next pull answers `rows`, once the test hands them on.
@@ -218,8 +251,13 @@
             )
         }
 
+        /// The next pull fails with `failure`, once the test hands it on.
+        func owe(failure: BridgeError) {
+            deliveries.owe(failure: failure)
+        }
+
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:rows:)")
+            preconditionFailure("a fake read is made by init(line:arguments:)")
         }
 
         override func next() async throws -> BridgeListView {
@@ -235,23 +273,18 @@
         override func cancel() async throws { deliveries.cancel() }
     }
 
-    /// History's count with its menu, owed once and then again each time a
-    /// test changes the plays.
+    /// History's count with its menu, or the read's failure, owed once and
+    /// then again each time a test changes the plays.
     final class FakeHistoryCount: ListCountSubscription, @unchecked Sendable {
         private let values: PullQueue<BridgeListCount>
 
-        init(
-            line: OwedAnswers,
-            arguments: ReadArguments,
-            count: BridgeListCount
-        ) {
+        init(line: OwedAnswers, arguments: ReadArguments) {
             values = PullQueue(
                 line: line,
                 name: "ListCountSubscription",
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            values.owe(count)
             super.init(noHandle: ListCountSubscription.NoHandle())
         }
 
@@ -260,8 +293,13 @@
             values.owe(count)
         }
 
+        /// The next pull fails with `failure`, once the test hands it on.
+        func owe(failure: BridgeError) {
+            values.owe(failure: failure)
+        }
+
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:count:)")
+            preconditionFailure("a fake read is made by init(line:arguments:)")
         }
 
         override func next() async throws -> BridgeListCount {
