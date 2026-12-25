@@ -319,6 +319,33 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test("A playlist that leaves the library closes its Delete question")
+    func aPlaylistThatLeavesClosesItsDeleteQuestion() async throws {
+        try await openPage { run, _ in
+            try await run.withKeyFocus {
+                try run.click(
+                    at: try run.middle(
+                        of: "Playlist options",
+                        as: .popUpButton
+                    )
+                )
+                try await run.chooseInMenu("Delete playlist…")
+                _ = try await run.openSheet()
+                try run.window.closeSheet {
+                    run.target.uiStore.closePlaylist()
+                }
+                try await run.settled("the list to show, with no question") {
+                    try run.window.attachedSheet == nil
+                        && run.element(
+                            startingWith: "\(Self.name),",
+                            as: .button
+                        ) != nil
+                }
+                #expect(run.calls("deletePlaylist").isEmpty)
+            }
+        }
+    }
+
     @Test("A failed edit after its playlist leaves shows in an alert")
     func aFailedEditAfterThePlaylistLeavesShowsAnAlert() async throws {
         let playlists = FakePlaylistState.household()

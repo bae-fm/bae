@@ -28,6 +28,10 @@ struct SystemAlertTests {
         var pressed: [String] = []
         var isPresented = true
         var suppressed = false
+        /// Whether the view that raises the alert is in the window.
+        var holdsRaiser = true
+        /// How many alerts were built.
+        var built = 0
     }
 
     /// The buttons the alert window holds, by title.
@@ -49,7 +53,8 @@ struct SystemAlertTests {
 
         var body: some View {
             Color.clear.macAlert(isPresented: $answers.isPresented) {
-                (
+                answers.built += 1
+                return (
                     MacAlertWords(
                         "Delete this album?",
                         message: "Its files will be deleted.",
@@ -228,6 +233,89 @@ struct SystemAlertTests {
                     modals.panels.first?.attachedSheet == nil
                 },
                 "the alert closes"
+            )
+        }
+    }
+}
+
+extension SystemAlertTests {
+    /// `Confirming`, while `answers.holdsRaiser`.
+    private struct ConfirmingWhileHeld: View {
+        let answers: Answers
+
+        var body: some View {
+            if answers.holdsRaiser {
+                Confirming(answers: answers)
+            }
+            else {
+                Color.clear
+            }
+        }
+    }
+
+    @Test(
+        "an alert whose state clears closes after its window's layout",
+        AppHost.foreground
+    )
+    func anAlertWhoseStateClearsClosesAfterLayout() async throws {
+        let answers = Answers()
+        try await SnapshotTestSupport.withHostedWindow(
+            Confirming(answers: answers).modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            try window.closeSheet { answers.isPresented = false }
+            try await SnapshotTestSupport.untilSheet(
+                on: window,
+                attached: false
+            )
+            #expect(answers.pressed.isEmpty)
+        }
+    }
+
+    @Test(
+        "an alert whose view leaves closes after its window's layout",
+        AppHost.foreground
+    )
+    func anAlertWhoseViewLeavesClosesAfterLayout() async throws {
+        let answers = Answers()
+        try await SnapshotTestSupport.withHostedWindow(
+            ConfirmingWhileHeld(answers: answers).modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            try window.closeSheet { answers.holdsRaiser = false }
+            try await SnapshotTestSupport.untilSheet(
+                on: window,
+                attached: false
+            )
+            #expect(answers.pressed.isEmpty)
+        }
+    }
+
+    @Test(
+        "a state set and cleared before the run loop turns leaves no alert up",
+        AppHost.foreground
+    )
+    func aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert() async throws {
+        let answers = Answers()
+        answers.isPresented = false
+        try await SnapshotTestSupport.withHostedWindow(
+            Confirming(answers: answers).modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            answers.isPresented = true
+            window.layoutIfNeeded()
+            answers.isPresented = false
+            window.layoutIfNeeded()
+            // Runs after the blocks that the two changes asked for.
+            await withCheckedContinuation { ran in
+                RunLoop.main.perform(inModes: [.common]) { ran.resume() }
+            }
+            #expect(answers.built == 1, "the first change raised no alert")
+            try await SnapshotTestSupport.untilSheet(
+                on: window,
+                attached: false
             )
         }
     }

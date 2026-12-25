@@ -423,6 +423,13 @@ import BaeKit
         }
     }
 
+    /// The alert that one `Presenting` shows now. A block of the run loop that
+    /// runs after the view has left still finds the alert here.
+    @MainActor
+    private final class ShownAlert {
+        var alert: SystemAlert?
+    }
+
     /// What presents an alert as a sheet on its window while something is set.
     private struct Presenting: ViewModifier {
         enum Presentation: Equatable {
@@ -445,9 +452,8 @@ import BaeKit
 
         @State
         private var anchor = WindowAnchor()
-        /// The alert showing now.
         @State
-        private var shown: SystemAlert?
+        private var shown = ShownAlert()
         @Environment(\.modalWindows)
         private var modals
         @Environment(\.surfaceTone)
@@ -462,13 +468,27 @@ import BaeKit
                     WindowAnchorView(anchor: anchor).frame(width: 0, height: 0)
                 )
                 .onChange(of: presentation, initial: true) { _, presentation in
-                    close()
-                    if presentation != .hidden { raise() }
+                    onRunLoop {
+                        close()
+                        if presentation != .hidden { raise() }
+                    }
                 }
                 .onDisappear {
-                    if shown?.outlastsItsView == true { return }
-                    close()
+                    onRunLoop {
+                        if shown.alert?.outlastsItsView == true { return }
+                        close()
+                    }
                 }
+        }
+
+        /// Runs `change` in a block of the main run loop, after those asked
+        /// for before it. SwiftUI calls `onChange` and `onDisappear` inside a
+        /// window's layout pass, where AppKit can crash as it ends an alert's
+        /// sheet.
+        private func onRunLoop(_ change: @escaping @MainActor () -> Void) {
+            RunLoop.main.perform(inModes: [.common]) {
+                MainActor.assumeIsolated(change)
+            }
         }
 
         /// Shows the alert on the anchor's window, or when there is none yet
@@ -522,15 +542,15 @@ import BaeKit
                 replacing: presentation.replacementGroup,
                 then: finish
             )
-            shown = alert
+            shown.alert = alert
             alert.show(over: parent)
         }
 
         /// Ends the alert showing now, with no answer.
         private func close() {
             anchor.arrived = nil
-            shown?.close()
-            shown = nil
+            shown.alert?.close()
+            shown.alert = nil
         }
     }
 

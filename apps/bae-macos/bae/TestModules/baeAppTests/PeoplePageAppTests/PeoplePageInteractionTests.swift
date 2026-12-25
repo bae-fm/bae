@@ -324,6 +324,25 @@ extension PeoplePageInteractionTests {
         }
     }
 
+    @Test("Another Settings page closes Remove's question after the layout")
+    func anotherPageClosesTheRemoveQuestion() async throws {
+        try await PeoplePageWindow.openBen { settings in
+            try await settings.withKeyFocus {
+                try settings.click(PeoplePageWindow.removeFromLibrary(settings))
+                try await settings.settled("the question to show") {
+                    settings.window.attachedSheet != nil
+                }
+                try settings.window.closeSheet {
+                    settings.navigation.selectedPage = .about
+                }
+                try await settings.settled("the question to close") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(settings.screen.calls("removeMember").isEmpty)
+            }
+        }
+    }
+
     @Test("Escape on Add a device ends the pairing, as Done does")
     func escapeEndsThePairing() async throws {
         try await PeoplePageWindow.openDevices { settings in

@@ -165,4 +165,16 @@ enum PeoplePageWindow {
             try await body(settings)
         }
     }
+
+    /// Ben's page's Remove from library… row.
+    static func removeFromLibrary(
+        _ settings: SettingsInteractionWindow
+    ) throws -> AccessibilityTree.Node {
+        try #require(
+            try settings.screen.element(
+                startingWith: "Remove from library",
+                as: .button
+            )
+        )
+    }
 }

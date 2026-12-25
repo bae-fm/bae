@@ -142,7 +142,7 @@ struct PeoplePageChangeTests {
     func removePersonAsksFirst() async throws {
         try await PeoplePageWindow.openBen { settings in
             try await settings.withKeyFocus {
-                let remove = try Self.removeFromLibrary(settings)
+                let remove = try PeoplePageWindow.removeFromLibrary(settings)
                 try await settings.interact(.peoplePage(.askToRemovePerson)) {
                     try settings.click(remove)
                     try await settings.settled("the question to show") {
@@ -160,7 +160,7 @@ struct PeoplePageChangeTests {
     func removeOnTheQuestionRemovesThePerson() async throws {
         try await PeoplePageWindow.openBen { settings in
             try await settings.withKeyFocus {
-                try settings.click(Self.removeFromLibrary(settings))
+                try settings.click(PeoplePageWindow.removeFromLibrary(settings))
                 try await settings.settled("the question to show") {
                     settings.window.attachedSheet != nil
                 }
@@ -259,17 +259,5 @@ struct PeoplePageChangeTests {
         -> AccessibilityTree.Node
     {
         try settings.control("More", role: kAXPopUpButtonRole)
-    }
-
-    /// The row that asks to remove the person whose page shows.
-    private static func removeFromLibrary(
-        _ settings: SettingsInteractionWindow
-    ) throws -> AccessibilityTree.Node {
-        try #require(
-            try settings.screen.element(
-                startingWith: "Remove from library",
-                as: .button
-            )
-        )
     }
 }
