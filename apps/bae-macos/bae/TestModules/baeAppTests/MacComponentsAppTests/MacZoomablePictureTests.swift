@@ -5,11 +5,14 @@ import FakeCore
 import SwiftUI
 import Testing
 
+@testable import BaeKitViews
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The lightbox's zoomed picture moves by a drag or a scroll.
 @MainActor
@@ -26,21 +29,38 @@ struct MacZoomablePictureTests {
             let zoomed = stage.shown
             let middle = stage.middle
 
-            try stage.send(.leftMouseDown, at: middle)
-            try stage.send(.leftMouseDragged, at: middle.moved(by: Self.move))
-            try stage.send(.leftMouseUp, at: middle.moved(by: Self.move))
-            try await stage.settle()
+            // Two moves, each settled, so that work done again on each
+            // move passes a view's budget.
+            try await stage.interact(.dragZoomedPicture) {
+                try stage.send(.leftMouseDown, at: middle)
+                let halfway = CGSize(
+                    width: Self.move.width / 2,
+                    height: Self.move.height / 2
+                )
+                try stage.send(
+                    .leftMouseDragged,
+                    at: middle.moved(by: halfway)
+                )
+                try await stage.settle()
+                try stage.send(
+                    .leftMouseDragged,
+                    at: middle.moved(by: Self.move)
+                )
+                try await stage.settle()
+                try stage.send(.leftMouseUp, at: middle.moved(by: Self.move))
+            }
             expect(stage.shown, at: zoomed.origin.moved(by: Self.move))
 
-            try HostedInput.sendScroll(
-                CGSize(
-                    width: -Self.move.width,
-                    height: -Self.move.height
-                ),
-                at: middle,
-                in: stage.window
-            )
-            try await stage.settle()
+            try await stage.interact(.scrollZoomedPicture) {
+                try HostedInput.sendScroll(
+                    CGSize(
+                        width: -Self.move.width,
+                        height: -Self.move.height
+                    ),
+                    at: middle,
+                    in: stage.window
+                )
+            }
             expect(stage.shown, at: zoomed.origin)
         }
     }
@@ -66,10 +86,14 @@ struct MacZoomablePictureTests {
             #expect(stage.shown == zoomed)
             #expect(stage.dismissals() == 0)
 
-            try stage.send(.leftMouseDown, at: beside)
-            try stage.send(.leftMouseDragged, at: middle)
-            try stage.send(.leftMouseDragged, at: middle.moved(by: Self.move))
-            try await stage.settle()
+            try await stage.interact(.dragBesideZoomedPicture) {
+                try stage.send(.leftMouseDown, at: beside)
+                try stage.send(.leftMouseDragged, at: middle)
+                try stage.send(
+                    .leftMouseDragged,
+                    at: middle.moved(by: Self.move)
+                )
+            }
             #expect(stage.shown == zoomed)
 
             // A press and release beside the picture is a click there.
@@ -92,9 +116,13 @@ struct MacZoomablePictureTests {
             )
 
             // The button stays down, so that the arrow is not yet clicked.
-            try stage.send(.leftMouseDown, at: arrow)
-            try stage.send(.leftMouseDragged, at: arrow.moved(by: Self.move))
-            try await stage.settle()
+            try await stage.interact(.dragArrowOverZoomedPicture) {
+                try stage.send(.leftMouseDown, at: arrow)
+                try stage.send(
+                    .leftMouseDragged,
+                    at: arrow.moved(by: Self.move)
+                )
+            }
             #expect(stage.shown == zoomed)
             try stage.send(.leftMouseUp, at: arrow.moved(by: Self.move))
         }
@@ -120,6 +148,7 @@ struct MacZoomablePictureTests {
         let images = try imageStore(pixels: pixels, answers: answers)
         let items = pictures(count)
         var dismissals = 0
+        let viewWork = ViewWorkCounter()
         let size = NSSize(width: 800, height: 600)
         try await SnapshotTestSupport.withHostedWindow(
             MacLightbox(
@@ -139,7 +168,8 @@ struct MacZoomablePictureTests {
             )
             .frame(width: size.width, height: size.height)
             .environment(images)
-            .environment(BugReports.recording()),
+            .environment(BugReports.recording())
+            .environment(\.viewWorkCounter, viewWork),
             size: size,
             fake: answers
         ) { window, host in
@@ -150,6 +180,7 @@ struct MacZoomablePictureTests {
                 window: window,
                 zoom: zoom,
                 answers: answers,
+                viewWork: viewWork,
                 dismissals: { dismissals }
             )
             for click in 1...2 {
@@ -211,6 +242,7 @@ private struct ZoomStage {
     let window: NSWindow
     let zoom: ZoomScrollView
     let answers: OwedAnswers
+    let viewWork: ViewWorkCounter
     let dismissals: () -> Int
 
     /// The picture's place in the window.
@@ -230,6 +262,28 @@ private struct ZoomStage {
 
     func send(_ type: NSEvent.EventType, at point: CGPoint) throws {
         try HostedInput.sendPointer(type, at: point, in: window)
+    }
+
+    /// Performs `interaction` with `input`, waits until the screen has
+    /// settled, and checks that the views stayed within their work budgets
+    /// and that core took no call.
+    func interact(
+        _ interaction: baeWorkBudgets.Interaction,
+        _ input: () async throws -> Void
+    ) async throws {
+        try await settle()
+        let calls = answers.calls.all.count
+        try await CountedInteraction.run(
+            "\(interaction)",
+            counter: viewWork,
+            settle: { try await settle() },
+            body: {
+                try await input()
+                try await settle()
+            }
+        )
+        WorkBudgets.expectWithin(interaction, counter: viewWork)
+        #expect(Array(answers.calls.all.dropFirst(calls)) == [])
     }
 
     /// The middle of the forward arrow, the arrow further to the right, in

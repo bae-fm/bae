@@ -678,6 +678,14 @@ enum Interaction: Hashable, Sendable {
     case cancelDeleteBeforeReset
     /// Delete in the question deletes the old library.
     case confirmDeleteBeforeReset
+    /// A drag moves the lightbox's zoomed picture with the pointer.
+    case dragZoomedPicture
+    /// A scroll moves the lightbox's zoomed picture.
+    case scrollZoomedPicture
+    /// A drag from beside the lightbox's zoomed picture moves nothing.
+    case dragBesideZoomedPicture
+    /// A drag from an arrow over the lightbox's zoomed picture moves nothing.
+    case dragArrowOverZoomedPicture
     /// Retry under a failed storage measurement reads it again.
     case retryStorageRead
     /// Retry under a failed read of the MCP server's status reads it again.

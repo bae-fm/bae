@@ -6,6 +6,12 @@
 /// at the panel's size.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
+        // The zoomed picture is an AppKit view, so moving it asks SwiftUI
+        // nothing.
+        .dragZoomedPicture: 0,
+        .scrollZoomedPicture: 0,
+        .dragBesideZoomedPicture: 0,
+        .dragArrowOverZoomedPicture: 0,
         .releaseEditor(.openLibraryReleaseEditor): 1913,
         // The dropdown's face, its backdrop and its shadow answer again as the
         // panel shrinks to the artists left.
