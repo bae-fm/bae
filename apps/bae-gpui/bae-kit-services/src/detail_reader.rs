@@ -174,6 +174,11 @@ impl<V> LibraryProjectionState<V> {
         self.error.as_ref()
     }
 
+    /// The read answered that the library holds no such item, and has not failed since.
+    pub fn answered_missing(&self) -> bool {
+        self.error.is_none() && matches!(self.answer, Some(None))
+    }
+
     pub(crate) fn set_error(&mut self, error: Option<DisplayError>) {
         self.error = error;
     }

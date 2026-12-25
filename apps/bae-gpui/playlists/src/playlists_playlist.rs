@@ -115,9 +115,7 @@ where
     fn follow_page(&mut self, cx: &mut Context<Self>) {
         let projections = self.parts.projections.read(cx);
         let (head, entries) = (projections.playlist_head(), projections.playlist_entries());
-        if (head.error().is_none() && head.answer() == Some(None))
-            || (entries.error().is_none() && entries.answer() == Some(None))
-        {
+        if head.answered_missing() || entries.answered_missing() {
             let playlist = &self.playlist_id;
             self.parts.ui.update(cx, |ui, cx| ui.playlist_deleted(playlist, cx));
             return;
