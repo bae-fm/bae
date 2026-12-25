@@ -44,7 +44,9 @@ enum GridHost {
     private static var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// Runs `body` once no other test runs: the tests share the app's stores
-    /// and the one recorder the views report to.
+    /// and the one recorder the views report to. The main run loop drains an
+    /// autorelease pool for each event and turn meanwhile (`PooledRunLoop`),
+    /// so a window that closes during `body` is freed, as in bae.
     static func alone<Result>(
         _ body: () async throws -> Result
     ) async rethrows -> Result {
@@ -60,6 +62,8 @@ enum GridHost {
                 waiting.removeFirst().resume()
             }
         }
+        await PooledRunLoop.begin()
+        defer { PooledRunLoop.end() }
         return try await body()
     }
 }

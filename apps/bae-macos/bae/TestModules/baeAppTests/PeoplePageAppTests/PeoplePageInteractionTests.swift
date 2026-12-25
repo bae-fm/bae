@@ -260,6 +260,35 @@ extension PeoplePageInteractionTests {
         }
     }
 
+    @Test("Closing Add a device frees its sheet's window")
+    func aClosedSheetsWindowIsFreed() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                _ = try await Self.openAddDevice(settings)
+                weak var released = autoreleasepool {
+                    settings.window.attachedSheet
+                }
+                try autoreleasepool {
+                    let sheet = try #require(released)
+                    let done = try settings.control(
+                        "Done",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try settings.click(done, in: sheet)
+                }
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+                try await Wait.untilIdle(
+                    before: ContinuousClock.now.advanced(by: .seconds(5)),
+                    file: #filePath,
+                    line: #line
+                ) { released == nil }
+            }
+        }
+    }
+
     @Test("Escape on Add a device ends the pairing, as Done does")
     func escapeEndsThePairing() async throws {
         try await PeoplePageWindow.openDevices { settings in

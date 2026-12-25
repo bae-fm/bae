@@ -1,8 +1,8 @@
 import AppKit
 
-/// Runs the main run loop while a hosted window is open, with an autorelease
-/// pool for each event and each turn, as `NSApplication` has when it runs the
-/// app.
+/// Runs the main run loop while a test hosts a window or takes its turn in the
+/// host app (`GridHost.alone`), with an autorelease pool for each event and
+/// each turn, as `NSApplication` has when it runs the app.
 ///
 /// Without it, XCTest's waiter runs the loop while a Swift Testing test
 /// waits, inside a pool that drains only when the whole run ends. A window
@@ -18,14 +18,14 @@ import AppKit
 ///   depends on the windows' numbers, so it differs from run to run.
 @MainActor
 enum PooledRunLoop {
-    /// How many hosted windows are open.
-    private static var windows = 0
+    /// How many calls of `begin` have had no `end`.
+    private static var begun = 0
     private static var running = false
 
     /// Returns once this loop runs in place of XCTest's, which it does until
     /// each `begin` has had its `end`.
     static func begin() async {
-        windows += 1
+        begun += 1
         guard !running else { return }
         running = true
         // The loop starts from a block of the run loop: started from a task,
@@ -38,7 +38,7 @@ enum PooledRunLoop {
             ) {
                 MainActor.assumeIsolated {
                     started.resume()
-                    while windows > 0 { turn() }
+                    while begun > 0 { turn() }
                     running = false
                 }
             }
@@ -47,7 +47,7 @@ enum PooledRunLoop {
     }
 
     static func end() {
-        windows -= 1
+        begun -= 1
     }
 
     /// Sends the app each event that waits, then runs the loop until it has

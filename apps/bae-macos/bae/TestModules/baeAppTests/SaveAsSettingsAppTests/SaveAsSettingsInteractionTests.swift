@@ -462,38 +462,54 @@ extension SaveAsSettingsInteractionTests {
             outputs: answer.outputs(over:)
         ) { settings in
             try await settings.withKeyFocus {
-                let sheet = try await openFormat("FLAC", in: settings)
-                let field = try #require(
-                    settings.nodes(in: sheet)
-                        .first { $0.role == kAXTextFieldRole }
-                )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-                answer.beforeTheEditorTakesIt = {
-                    try close(settings, sheet)
-                    #expect(sheet.isVisible)
-                }
-                try await settings.interact(
-                    .leaving(interaction),
-                    calls: [
-                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
-                    ]
-                ) {
-                    try settings.type("MP3", into: field, in: sheet)
-                    try HostedInput.keyDown(.return, in: sheet)
-                    try await settings.settled("an alert after the editor") {
-                        settings.window.attachedSheet.map { $0 !== sheet }
-                            == true
+                weak var editor: NSWindow?
+                do {
+                    let sheet = try await openFormat("FLAC", in: settings)
+                    editor = sheet
+                    let field = try #require(
+                        settings.nodes(in: sheet)
+                            .first { $0.role == kAXTextFieldRole }
+                    )
+                    let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                    // The sheet's environment has `answer`, so a strong
+                    // capture would keep the sheet's window.
+                    answer.beforeTheEditorTakesIt = { [weak sheet] in
+                        let sheet = try #require(sheet)
+                        try close(settings, sheet)
+                        #expect(sheet.isVisible)
                     }
-                } check: {
-                    let alert = try #require(
-                        settings.window.attachedSheet,
-                        "The refused name showed no alert"
-                    )
-                    try settings.expectText(
-                        "Another format has this\u{00a0}name.",
-                        in: alert
-                    )
+                    try await settings.interact(
+                        .leaving(interaction),
+                        calls: [
+                            RecordedCall(
+                                "replaceSavePreset",
+                                "flac, MP3, \(codec)"
+                            )
+                        ]
+                    ) {
+                        try settings.type("MP3", into: field, in: sheet)
+                        try HostedInput.keyDown(.return, in: sheet)
+                        try await settings.settled("an alert after the editor")
+                        {
+                            settings.window.attachedSheet.map { $0 !== sheet }
+                                == true
+                        }
+                    } check: {
+                        let alert = try #require(
+                            settings.window.attachedSheet,
+                            "The refused name showed no alert"
+                        )
+                        try settings.expectText(
+                            "Another format has this\u{00a0}name.",
+                            in: alert
+                        )
+                    }
                 }
+                try await Wait.untilIdle(
+                    before: ContinuousClock.now.advanced(by: .seconds(5)),
+                    file: #filePath,
+                    line: #line
+                ) { editor == nil }
             }
         }
     }
