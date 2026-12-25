@@ -94,7 +94,8 @@ public struct MacSegmentedControl: View {
         let ids = segments.enumerated()
             .map { $1.id ?? AnyHashable($0) }
         HStack(spacing: 0) {
-            ForEach(Array(zip(ids, segments)), id: \.0) { id, segment in
+            ForEach(Array(ids.enumerated()), id: \.element) { place, id in
+                let segment = segments[place]
                 let isSelected = segment.isSelected
                 Button {
                     segment.choose()
@@ -121,15 +122,14 @@ public struct MacSegmentedControl: View {
                 .buttonStyle(PlainButtonLook())
                 .focusable(false)
                 .choiceKeys(
-                    id,
+                    at: place,
                     of: ids,
                     selected: zip(ids, segments).first { $1.isSelected }?.0,
                     keyboard: keyboard,
                     cornerRadius: .infinity,
-                    off: off
-                ) { next in
-                    zip(ids, segments).first { $0.0 == next }?.1.choose()
-                }
+                    off: off,
+                    choose: { segments[$0].choose() }
+                )
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.space))
                 } action: {

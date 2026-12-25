@@ -102,22 +102,40 @@ struct ButtonsChoicesTests {
         kind: ChoiceKind
     ) async throws {
         let choices = Choices(kind.values)
-        try await withChoices(kind, choices) { window, host in
+        let counter = ViewWorkCounter()
+        try await withChoices(kind, choices, counter: counter) {
+            window,
+            host in
             try await tab(in: window, host)
-            // The keyboard moves on before the choice's answer is in, as
-            // with a choice that a live query answers.
+            // An arrow moves on before the last choice's answer is in, as
+            // with a choice that a live query answers, and an arrow back to
+            // the choice still selected chooses it.
+            try await press(.rightArrow, in: window, host)
+            try await press(.leftArrow, in: window, host)
+            #expect(choices.asked == ["two", "one"])
             try await press(.rightArrow, in: window, host)
             try await press(.rightArrow, in: window, host)
-            #expect(choices.asked == ["two", "three"])
+            #expect(choices.asked == ["two", "one", "two", "three"])
+            try choices.answer()
+            try await SnapshotTestSupport.settle(host)
+            #expect(try shownChoices(window) == ["three"])
+
+            choices.reorder()
+            try await SnapshotTestSupport.settle(host)
+            #expect(try shownChoices(window) == ["three"])
+            // Space chooses the choice that has the keyboard.
+            try await press(.space, in: window, host)
+            #expect(choices.asked.last == "three")
             try choices.answer()
             try await SnapshotTestSupport.settle(host)
 
-            choices.values.reverse()
-            try await SnapshotTestSupport.settle(host)
+            counter.startInteraction()
             try await press(.rightArrow, in: window, host)
-            #expect(choices.asked == ["two", "three", "two"])
+            #expect(choices.asked.last == "two")
             try choices.answer()
             try await SnapshotTestSupport.settle(host)
+            #expect(try shownChoices(window) == ["two"])
+            #expect(counter.allWork.mapValues(\.bodies) == kind.bodiesPerArrow)
 
             // The group is one stop: Tab enters it again, and the next Tab
             // leaves it.
@@ -135,19 +153,42 @@ struct ButtonsChoicesTests {
     ) async throws {
         let values = kind.values
         let choices = Choices(values)
-        try await withChoices(kind, choices, .rightToLeft) { window, host in
+        let counter = ViewWorkCounter()
+        try await withChoices(
+            kind,
+            choices,
+            direction: .rightToLeft,
+            counter: counter
+        ) { window, host in
             try await tab(in: window, host)
             for (key, expected) in [
                 (HostedInput.Key.rightArrow, values.count - 1),
                 (.leftArrow, 0),
                 (.leftArrow, 1),
             ] {
+                counter.startInteraction()
                 try await press(key, in: window, host)
                 #expect(choices.asked.last == values[expected])
                 try choices.answer()
                 try await SnapshotTestSupport.settle(host)
+                #expect(try shownChoices(window) == [values[expected]])
+                #expect(
+                    counter.allWork.mapValues(\.bodies) == kind.bodiesPerArrow
+                )
             }
         }
+    }
+
+    /// The names of the radio buttons that the window shows as selected.
+    private func shownChoices(_ window: NSWindow) throws -> [String] {
+        try AccessibilityTree.read(of: window, subject: "the choices").nodes
+            .filter { node in
+                guard node.role == kAXRadioButtonRole,
+                    case .number(let value) = node.value
+                else { return false }
+                return value == 1
+            }
+            .compactMap(\.controlName)
     }
 
     /// Gives the hosted view the keyboard, from which Tab moves to a choice:
@@ -177,7 +218,8 @@ struct ButtonsChoicesTests {
     private func withChoices(
         _ kind: ChoiceKind,
         _ choices: Choices,
-        _ direction: LayoutDirection = .leftToRight,
+        direction: LayoutDirection = .leftToRight,
+        counter: ViewWorkCounter,
         _ body: (NSWindow, NSView) async throws -> Void
     ) async throws {
         let size = NSSize(width: 480, height: 320)
@@ -186,6 +228,7 @@ struct ButtonsChoicesTests {
                 .frame(width: size.width, height: size.height)
                 .environment(\.layoutDirection, direction)
                 .environment(\.choiceFocus, .edit)
+                .environment(\.viewWorkCounter, counter)
                 .environment(BugReports.recording()),
             size: size
         ) { window, host in
@@ -234,18 +277,33 @@ private enum ChoiceKind: CaseIterable {
         case .accents: AccentChoice.allCases.map(\.title)
         }
     }
+
+    /// The bodies that one arrow press and its answer run: the group's for
+    /// each of the two, and each radio row's with them.
+    var bodiesPerArrow: [String: Int] {
+        switch self {
+        case .segments: ["MacSegmentedControl": 2]
+        case .radioRows:
+            [
+                "MacRadioRows": 2, "MacRadioRow": 6, "MacRadio": 2,
+                "MacRadioMark": 2,
+            ]
+        case .pictures: ["MacPictureChoice": 2, "MacRadioMark": 2]
+        case .accents: ["MacAccentPicker": 3]
+        }
+    }
 }
 
 @MainActor
 @Observable
 private final class Choices {
-    var values: [String]
+    private(set) var values: [String]
     private(set) var selected: String
     /// The choices asked for, in order. `selected` changes as the test
     /// answers one.
     private(set) var asked: [String] = []
     /// The presses of Space after the group.
-    var pressedAfter = 0
+    private(set) var pressedAfter = 0
 
     init(_ values: [String]) {
         self.values = values
@@ -258,6 +316,14 @@ private final class Choices {
 
     func answer() throws {
         selected = try #require(asked.last)
+    }
+
+    func reorder() {
+        values.reverse()
+    }
+
+    func pressAfter() {
+        pressedAfter += 1
     }
 }
 
@@ -272,7 +338,7 @@ private struct ChoicesProbe: View {
             Text(verbatim: "After")
                 .focusable(true, interactions: .edit)
                 .onKeyPress(.space) {
-                    choices.pressedAfter += 1
+                    choices.pressAfter()
                     return .handled
                 }
         }
@@ -291,15 +357,17 @@ private struct ChoicesProbe: View {
             )
         case .radioRows:
             MacRadioRows(
-                choices.values,
-                selected: choices.selected,
-                choose: { choices.choose($0) },
-                words: { value in
+                choices.values.map { value in
                     .init(
-                        title: Text(verbatim: value),
-                        accessibilityLabel: value
+                        value,
+                        .init(
+                            title: Text(verbatim: value),
+                            accessibilityLabel: value
+                        )
                     )
-                }
+                },
+                selected: choices.selected,
+                choose: { choices.choose($0) }
             )
         case .pictures:
             MacPictureChoice(

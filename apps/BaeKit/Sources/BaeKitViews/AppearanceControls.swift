@@ -113,8 +113,11 @@ public struct MacAccentPicker: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
             HStack(spacing: ThemeSpace.related) {
-                ForEach(AccentChoice.allCases, id: \.self) { accent in
-                    swatch(accent)
+                ForEach(
+                    Array(AccentChoice.allCases.enumerated()),
+                    id: \.element
+                ) { place, accent in
+                    swatch(place, accent)
                 }
             }
         }
@@ -142,7 +145,7 @@ public struct MacAccentPicker: View {
     }
 
     /// One accent's disc, ringed while it is the chosen one.
-    private func swatch(_ accent: AccentChoice) -> some View {
+    private func swatch(_ place: Int, _ accent: AccentChoice) -> some View {
         let chosen = selected == accent
         return Button {
             onSelect(accent)
@@ -176,11 +179,11 @@ public struct MacAccentPicker: View {
             .buttonStyle(PlainButtonLook())
             .focusable(false)
             .choiceKeys(
-                accent,
+                at: place,
                 of: AccentChoice.allCases,
                 selected: selected,
                 keyboard: keyboard,
-                choose: onSelect
+                choose: { onSelect(AccentChoice.allCases[$0]) }
             )
         #else
             .buttonStyle(.accentPlain)

@@ -181,17 +181,19 @@ public struct MacSettingsSyncSetup: View {
             Form {
                 MacSection {
                     MacRadioRows(
-                        providerOptions,
-                        selected: choice,
-                        choose: { choice = $0 },
-                        words: { provider in
+                        providerOptions.map { provider in
                             .init(
-                                title: Text(provider.displayName),
-                                note: Text(provider.setupSummary),
-                                accessibilityLabel:
-                                    "\(provider.displayName) \(provider.setupSummary)"
+                                provider,
+                                .init(
+                                    title: Text(provider.displayName),
+                                    note: Text(provider.setupSummary),
+                                    accessibilityLabel:
+                                        "\(provider.displayName) \(provider.setupSummary)"
+                                )
                             )
-                        }
+                        },
+                        selected: choice,
+                        choose: { choice = $0 }
                     )
                 }
             }

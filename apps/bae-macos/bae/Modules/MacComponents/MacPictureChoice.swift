@@ -56,8 +56,10 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.section) {
-            ForEach(values, id: \.self) { value in
-                option(value)
+            ForEach(Array(values.enumerated()), id: \.element) {
+                place,
+                value in
+                option(place, value)
             }
         }
         .coordinateSpace(.named(Self.space))
@@ -82,7 +84,7 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
         return index
     }
 
-    private func option(_ value: Value) -> some View {
+    private func option(_ place: Int, _ value: Value) -> some View {
         let chosen = value == selected
         let space = Self.space
         return Button {
@@ -119,11 +121,11 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
         .buttonStyle(PlainButtonLook())
         .focusable(false)
         .choiceKeys(
-            value,
+            at: place,
             of: values,
             selected: selected,
             keyboard: keyboard,
-            choose: onSelect
+            choose: { onSelect(values[$0]) }
         )
     }
 }

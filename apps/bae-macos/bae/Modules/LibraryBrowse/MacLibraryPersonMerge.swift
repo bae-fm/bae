@@ -183,16 +183,19 @@ struct MacLibraryPersonMerge: View {
     /// Whose name the person keeps: this person's `name` or `otherName`.
     private func nameChoices(_ name: String, _ otherName: String) -> some View {
         MacRadioRows(
-            [false, true],
+            [false, true]
+                .map { other in
+                    let kept = other ? otherName : name
+                    return .init(
+                        other,
+                        .init(
+                            title: Text(verbatim: kept),
+                            accessibilityLabel: kept
+                        )
+                    )
+                },
             selected: keepsOtherName,
-            choose: { keepsOtherName = $0 },
-            words: { other in
-                let kept = other ? otherName : name
-                return .init(
-                    title: Text(verbatim: kept),
-                    accessibilityLabel: kept
-                )
-            }
+            choose: { keepsOtherName = $0 }
         )
     }
 

@@ -30,17 +30,9 @@ struct LoudnessSection: View {
         let _ = countsBody
         MacSection("Loudness") {
             MacRadioRows(
-                Self.choices.map(\.loudness),
+                Self.choices,
                 selected: configStore.config.loudness,
-                choose: choose,
-                words: { loudness in
-                    let choice = Self.choice(loudness)
-                    return .init(
-                        title: choice.title,
-                        note: choice.note,
-                        accessibilityLabel: choice.accessibilityLabel
-                    )
-                }
+                choose: choose
             )
         }
     }
@@ -59,56 +51,46 @@ struct LoudnessSection: View {
         }
     }
 
-    /// One radio of the section: the choice, its name and the line under it.
-    struct Choice {
-        let loudness: BridgeLoudness
-        let title: Text
-        let note: Text
-        let accessibilityLabel: String
-    }
-
-    private static func choice(_ loudness: BridgeLoudness) -> Choice {
-        guard let choice = choices.first(where: { $0.loudness == loudness })
-        else {
-            preconditionFailure("every loudness has a radio")
-        }
-        return choice
-    }
-
     /// Every choice, in the order the board draws them.
-    static let choices: [Choice] = [
-        Choice(
-            loudness: .off,
-            title: Text("Off"),
-            note: Text("Plays every file as it is."),
-            accessibilityLabel: String(localized: "Off")
-                + " " + String(localized: "Plays every file as it is.")
+    static let choices: [MacRadioRows<BridgeLoudness>.Choice] = [
+        .init(
+            .off,
+            .init(
+                title: Text("Off"),
+                note: Text("Plays every file as it is."),
+                accessibilityLabel: String(localized: "Off")
+                    + " " + String(localized: "Plays every file as it is.")
+            )
         ),
-        Choice(
-            loudness: .track,
-            title: Text("Per track"),
-            note: Text(
-                "Evens out every track; use it for shuffle and playlists."
-            ),
-            accessibilityLabel: String(localized: "Per track")
-                + " "
-                + String(
-                    localized:
-                        "Evens out every track; use it for shuffle and playlists."
-                )
+        .init(
+            .track,
+            .init(
+                title: Text("Per track"),
+                note: Text(
+                    "Evens out every track; use it for shuffle and playlists."
+                ),
+                accessibilityLabel: String(localized: "Per track")
+                    + " "
+                    + String(
+                        localized:
+                            "Evens out every track; use it for shuffle and playlists."
+                    )
+            )
         ),
-        Choice(
-            loudness: .album,
-            title: Text("Per album"),
-            note: Text(
-                "Keeps an album’s quiet and loud songs as the artist set them and evens out one album against another."
-            ),
-            accessibilityLabel: String(localized: "Per album")
-                + " "
-                + String(
-                    localized:
-                        "Keeps an album’s quiet and loud songs as the artist set them and evens out one album against another."
-                )
+        .init(
+            .album,
+            .init(
+                title: Text("Per album"),
+                note: Text(
+                    "Keeps an album’s quiet and loud songs as the artist set them and evens out one album against another."
+                ),
+                accessibilityLabel: String(localized: "Per album")
+                    + " "
+                    + String(
+                        localized:
+                            "Keeps an album’s quiet and loud songs as the artist set them and evens out one album against another."
+                    )
+            )
         ),
     ]
 }

@@ -29,7 +29,7 @@
     }
 
     extension View {
-        /// The keyboard of `value`'s choice, one of a group's `values` of
+        /// The keyboard of the choice at `place` among a group's `values`, of
         /// which one is `selected`, with its focus ring, which follows a
         /// rounded shape of `cornerRadius`. The group's choices share
         /// `keyboard`, and the button of a choice is not focusable itself.
@@ -38,20 +38,21 @@
         /// first with none. From there Up and Down move to the choice before
         /// and after it in `values`, and Left and Right to the choice on
         /// their side, wrapping at the ends. An arrow chooses the choice it
-        /// moves to, and Space the choice the keyboard is at, with `choose`.
-        /// A group that is `off` takes no keyboard.
+        /// moves to, and Space the choice the keyboard is at, with `choose`,
+        /// which takes the choice's place in `values`. A group that is `off`
+        /// takes no keyboard.
         public func choiceKeys<Value: Hashable>(
-            _ value: Value,
+            at place: Int,
             of values: [Value],
             selected: Value?,
             keyboard: ChoiceKeyboard<Value>,
             cornerRadius: CGFloat = ThemeRadius.control,
             off: Bool = false,
-            choose: @escaping (Value) -> Void
+            choose: @escaping (Int) -> Void
         ) -> some View {
             modifier(
                 ChoiceKeys(
-                    value: value,
+                    place: place,
                     values: values,
                     selected: selected,
                     focus: keyboard.focus,
@@ -65,7 +66,7 @@
     }
 
     private struct ChoiceKeys<Value: Hashable>: ViewModifier {
-        let value: Value
+        let place: Int
         let values: [Value]
         let selected: Value?
         let focus: FocusState<Value?>.Binding
@@ -73,12 +74,14 @@
         var reached: Value?
         let cornerRadius: CGFloat
         let off: Bool
-        let choose: (Value) -> Void
+        let choose: (Int) -> Void
 
         @Environment(\.choiceFocus)
         private var interactions
         @Environment(\.layoutDirection)
         private var layoutDirection
+
+        private var value: Value { values[place] }
 
         /// The choice Tab reaches, or the one the keyboard moves to. A
         /// selection can arrive after an arrow chose it, so the arrows lead.
@@ -125,23 +128,21 @@
                     with: [.command, .control, .option, .shift]
                 )
             else { return .ignored }
-            let next = press.key == .space ? value : beside(press.key)
-            reached = next
-            if next != selected {
-                choose(next)
-            }
+            let next = press.key == .space ? place : beside(press.key)
+            reached = values[next]
+            // Each press chooses, as each click does: the choice asked for
+            // last can differ from `selected` until its write lands.
+            choose(next)
             return .handled
         }
 
-        /// The choice that the arrow key `arrow` moves to from this one.
-        private func beside(_ arrow: KeyEquivalent) -> Value {
+        /// The place of the choice that the arrow key `arrow` moves to from
+        /// this one.
+        private func beside(_ arrow: KeyEquivalent) -> Int {
             let towardsEnd: KeyEquivalent =
                 layoutDirection == .rightToLeft ? .leftArrow : .rightArrow
             let step = arrow == .downArrow || arrow == towardsEnd ? 1 : -1
-            guard let index = values.firstIndex(of: value) else {
-                preconditionFailure("every choice is one of its group's")
-            }
-            return values[(index + step + values.count) % values.count]
+            return (place + step + values.count) % values.count
         }
     }
 #endif

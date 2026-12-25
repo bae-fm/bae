@@ -26,9 +26,12 @@ extension ShotScene {
             ShotBox {
                 // The choice as a settings sheet draws it.
                 MacRadioRow(
-                    title: Text("iCloud"),
-                    note: note.map { Text($0) },
-                    accessibilityLabel: note.map { "iCloud \($0)" } ?? "iCloud",
+                    words: .init(
+                        title: Text("iCloud"),
+                        note: note.map { Text($0) },
+                        accessibilityLabel: note.map { "iCloud \($0)" }
+                            ?? "iCloud"
+                    ),
                     checked: checked
                 ) {}
             }

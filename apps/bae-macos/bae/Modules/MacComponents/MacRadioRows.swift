@@ -1,65 +1,55 @@
 import BaeKitViews
 import SwiftUI
 
-/// A group of radio rows, one for each of `values`, with `selected` checked.
-/// A row's click, its VoiceOver press and the arrow keys choose its value.
+/// A group of radio rows, one for each of `choices`, with the one whose value
+/// is `selected` checked. A row's click, its VoiceOver press and the arrow keys
+/// choose its value.
 public struct MacRadioRows<Value: Hashable>: View {
     @CountsBody(MacRadioRows.self)
     private var countsBody
 
-    /// What a row says.
-    public struct Words {
-        let title: Text
-        let note: Text?
-        let accessibilityLabel: String
+    /// One row: the value it chooses and what it says.
+    public struct Choice {
+        let value: Value
+        let words: MacRadioRow.Words
 
-        public init(
-            title: Text,
-            note: Text? = nil,
-            accessibilityLabel: String
-        ) {
-            self.title = title
-            self.note = note
-            self.accessibilityLabel = accessibilityLabel
+        public init(_ value: Value, _ words: MacRadioRow.Words) {
+            self.value = value
+            self.words = words
         }
     }
 
-    let values: [Value]
+    let choices: [Choice]
     let selected: Value
     let choose: (Value) -> Void
-    let words: (Value) -> Words
 
     private var keyboard = ChoiceKeyboard<Value>()
 
     public init(
-        _ values: [Value],
+        _ choices: [Choice],
         selected: Value,
-        choose: @escaping (Value) -> Void,
-        words: @escaping (Value) -> Words
+        choose: @escaping (Value) -> Void
     ) {
-        self.values = values
+        self.choices = choices
         self.selected = selected
         self.choose = choose
-        self.words = words
     }
 
     public var body: some View {
-        ForEach(values, id: \.self) { value in
-            let row = words(value)
+        let values = choices.map(\.value)
+        ForEach(Array(values.enumerated()), id: \.element) { place, value in
             MacRadioRow(
-                title: row.title,
-                note: row.note,
-                accessibilityLabel: row.accessibilityLabel,
+                words: choices[place].words,
                 checked: value == selected
             ) {
                 choose(value)
             }
             .choiceKeys(
-                value,
+                at: place,
                 of: values,
                 selected: selected,
                 keyboard: keyboard,
-                choose: choose
+                choose: { choose(values[$0]) }
             )
         }
         .countsLayout(countsBody)
