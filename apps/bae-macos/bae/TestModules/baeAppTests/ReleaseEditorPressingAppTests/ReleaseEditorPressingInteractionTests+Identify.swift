@@ -74,9 +74,6 @@ extension ReleaseEditorPressingInteractionTests {
 
     @Test("Picking a pressing applies its release to the form")
     func picksAPressing() async throws {
-        let found = try #require(
-            PreviewData.manualSearchRun.groups.first?.titles.first
-        )
         try await EditorFixture.open(
             handle: EditorFixture.handle(prepare: { handle, _, _ in
                 handle.fakeImport.candidateSearch.answer.change {
@@ -85,33 +82,7 @@ extension ReleaseEditorPressingInteractionTests {
             })
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let search = try await run.layerControl(
-                named: "Search",
-                "the editor's Search"
-            )
-            try run.press(search)
-            let field = try await run.layerElement("Artist")
-            try await run.focus(field.window)
-            try EditorFixture.type("Harbor Kettle", into: field, in: run)
-            try await run.settled("the search form to take the artist") {
-                try AccessibilityTree.layerNodes(in: field.window)
-                    .filter {
-                        $0.role == "AXButton"
-                            && run.names($0).contains("Search")
-                    }
-                    .allSatisfy { $0.enabled }
-            }
-            try HostedInput.keyDown(.return, in: field.window)
-            try await run.settled("the search to list \(found)") {
-                try run.layerWords(in: field.window)
-                    .contains { $0.contains(found) }
-            }
-            let words = try run.layerWords(in: field.window)
-            let cell = try #require(
-                words.first { $0.contains("6006-2") },
-                "the results list no catalog number: \(words)"
-            )
-            let pressing = try await run.layerElement(cell)
+            let pressing = try await Self.searchedPressing(in: run)
             let over = try await run.overBudget(
                 .releaseEditor(.pickReleasePressing),
                 settling: "the form to show the picked release",
@@ -119,7 +90,7 @@ extension ReleaseEditorPressingInteractionTests {
                     try hasField(
                         named: "Album title",
                         value: EditorFixture.pickedTitle,
-                        in: field.window,
+                        in: pressing.window,
                         run: run
                     )
                 }

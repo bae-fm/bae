@@ -4567,7 +4567,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::search_opens_on_the_searches_already_done",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::the_record_row_stands_close_under_its_divider",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::unlink_describes_what_it_does",
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::a_running_apply_turns_find_release_off",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::closing_the_editor_stops_an_apply",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::finding_a_release_from_the_cover_keeps_an_open_search",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_sheet_tests.rs::a_sheets_menus_describe_what_their_values_leave_out",

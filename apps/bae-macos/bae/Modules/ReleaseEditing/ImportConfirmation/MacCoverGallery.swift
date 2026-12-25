@@ -33,6 +33,8 @@ struct MacCoverGallery: View {
     var readFailures: AnyPublisher<Void, Never> = Empty().eraseToAnyPublisher()
     var onRetry: (() -> Void)?
     var onFindRelease: (() -> Void)?
+    /// Whether **Find release…** takes a click.
+    var findReleaseEnabled: Reading<Bool> = .value(true)
     let onSelect: (BridgeCoverSelection) -> Void
     let onDone: () -> Void
 
@@ -272,6 +274,7 @@ extension MacCoverGallery {
                 if let onFindRelease {
                     MacButton("Find release…", action: onFindRelease)
                         .disabled(isSaving)
+                        .enabled(while: findReleaseEnabled)
                 }
             }
         }

@@ -16,6 +16,7 @@ public struct MacAlbumChangeCover: View {
     /// The lightbox's image as it loads, owned by whoever shows the sheet.
     let lightboxLoad: LightboxImageLoad
     let onFindRelease: (() -> Void)?
+    private let findReleaseEnabled: Reading<Bool>
     let onSelect: (BridgeCoverSelection) async throws -> Void
     let onDone: () -> Void
     /// Whether the sheet opens on the lightbox at its focused picture.
@@ -37,12 +38,14 @@ public struct MacAlbumChangeCover: View {
         counting unanswered: UnansweredCount?,
         changeTasks: ChangeTasks,
         onFindRelease: (() -> Void)? = nil,
+        findReleaseEnabled: Reading<Bool> = .value(true),
         refreshCovers: @escaping () async throws -> Void,
         onSelect: @escaping (BridgeCoverSelection) async throws -> Void,
         onDone: @escaping () -> Void
     ) {
         self.lightboxLoad = lightboxLoad
         self.onFindRelease = onFindRelease
+        self.findReleaseEnabled = findReleaseEnabled
         self.onSelect = onSelect
         self.onDone = onDone
         opensOnLightbox = focus != nil
@@ -74,6 +77,7 @@ public struct MacAlbumChangeCover: View {
             readFailures: covers.readFailures,
             onRetry: { covers.retry() },
             onFindRelease: onFindRelease,
+            findReleaseEnabled: findReleaseEnabled,
             onSelect: { selection in
                 let (presence, uiStore) = (presence, uiStore)
                 state.save(

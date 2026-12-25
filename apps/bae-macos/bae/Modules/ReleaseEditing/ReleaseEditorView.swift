@@ -221,6 +221,7 @@ public struct ReleaseEditorView: View {
                     close()
                     openSearch(.search)
                 },
+                findReleaseEnabled: .live { !session.isBusy },
                 refreshCovers: {
                     try await releaseEditor.refreshReleaseCovers(
                         session.releaseId

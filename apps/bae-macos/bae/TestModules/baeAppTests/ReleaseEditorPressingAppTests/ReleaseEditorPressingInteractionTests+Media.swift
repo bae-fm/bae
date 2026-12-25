@@ -380,6 +380,46 @@ extension ReleaseEditorPressingInteractionTests {
         }
     }
 
+    @Test("Find release is off while the editor applies a pressing")
+    func aRunningApplyTurnsFindReleaseOff() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.searchingHandle()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            try await Self.pickAPressingThatKeepsApplying(in: run)
+            let picker = try await EditorMedia.pickerFromImage(in: run)
+            let find = try #require(
+                try AccessibilityTree.layerNodes(in: picker)
+                    .first { run.names($0).contains("Find release…") },
+                "Change cover offers no Find release…"
+            )
+            #expect(!find.enabled)
+
+            #expect(
+                run.app.line.handOnHeld(call: "applyReleaseEditCatalog")
+            )
+            try await run.settled("Find release… to turn on") {
+                try run.enabledLayerControl(
+                    named: "Find release…",
+                    in: picker
+                ) != nil
+            }
+        }
+    }
+
+    /// Searches the catalog and picks a pressing, whose apply waits until the
+    /// test hands on `applyReleaseEditCatalog`.
+    static func pickAPressingThatKeepsApplying(in run: HarnessWindow)
+        async throws
+    {
+        let pressing = try await searchedPressing(in: run)
+        run.app.line.hold(call: "applyReleaseEditCatalog")
+        try run.press(pressing)
+        try await run.settled("the pressing to be applied") {
+            !run.calls("applyReleaseEditCatalog").isEmpty
+        }
+    }
+
     @Test("Files opens a release document")
     func opensReleaseDocument() async throws {
         try await GridWindow.openFake(
@@ -544,6 +584,35 @@ enum EditorMedia {
             picker.childWindows?.first { $0 is NSPanel && $0.isVisible },
             "The selected picture should appear in a visible lightbox."
         )
+    }
+
+    /// `handle`, whose catalog search answers with
+    /// `ReleaseEditorPressingInteractionTests.settledSearch`.
+    @MainActor
+    static func searchingHandle() throws -> FakeAppHandle {
+        let handle = try handle()
+        handle.fakeImport.candidateSearch.answer.change {
+            $0 = ReleaseEditorPressingInteractionTests.settledSearch
+        }
+        return handle
+    }
+
+    /// Opens Change cover from the back image of the release editor, closes
+    /// the lightbox it opens on, and returns the sheet's window.
+    @MainActor
+    static func pickerFromImage(in run: HarnessWindow) async throws
+        -> NSWindow
+    {
+        let image = try await run.layerControl(
+            named: back.name,
+            "the image in the release editor"
+        )
+        try run.press(image)
+        try await run.settled()
+        let picker = try #require(image.window.attachedSheet)
+        try HostedInput.keyDown(.escape, in: try lightbox(in: picker))
+        try await run.settled()
+        return picker
     }
 
     /// Opens the back image of the release editor in the lightbox, and returns
