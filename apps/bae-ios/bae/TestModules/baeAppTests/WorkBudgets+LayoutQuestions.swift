@@ -312,7 +312,9 @@ extension WorkBudgets {
         .restoreOver(.back): 0,
         .restoreOver(.backBySwipe): 0,
         .restoreOver(.failFinish): 84,
-        .restoreSavedCode: 187,
+        // Under the flow, the welcome draws its libraries and saved codes for
+        // the frame before the restore's running step takes the screen.
+        .restoreSavedCode: 329,
         // Each saved code's More menu is a view of its own that carries its
         // delete question, so that the popover points at the button the
         // person tapped; about 80 of the questions are from its layer.

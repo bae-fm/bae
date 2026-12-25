@@ -33,20 +33,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let acknowledgeEndedInviteExceptions: [Exception] = exceptions(
-        of: .acknowledgeEndedInvite,
-        [
-            (
-                "the first screen is made again and runs once more as its two lists answer",
-                [
-                    "IosScreen": [.body: 2],
-                    "SavedCodesSection": [.body: 2],
-                    "IosWelcomeLibraries": [.body: 2],
-                ]
-            )
-        ]
-    )
-
     static let readPairingCodeExceptions: [Exception] = exceptions(
         of: .readPairingCode,
         [

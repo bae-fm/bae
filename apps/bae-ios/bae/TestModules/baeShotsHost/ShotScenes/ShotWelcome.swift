@@ -71,7 +71,8 @@ final class ShotWelcome {
                 .background(Theme.background)
                 .environment(setup)
                 .environment(removals)
-                .environment(bugReports),
+                .environment(bugReports)
+                .environment(WelcomeListings()),
             isReady: { [answered] in answered.count >= reads && isReady() },
             isDrawn: isDrawn
         )

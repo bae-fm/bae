@@ -188,13 +188,15 @@ final class HostedScreen {
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await viewOnFakeHost(
-            WelcomeScreen(
-                takeRemovalRequest: { nil },
-                onLibraryReady: onLibraryReady,
-                onOpen: { _ in },
-                onFilesRemain: { _ in },
-                findCamera: { nil }
-            ),
+            WelcomeListingsScope {
+                WelcomeScreen(
+                    takeRemovalRequest: { nil },
+                    onLibraryReady: onLibraryReady,
+                    onOpen: { _ in },
+                    onFilesRemain: { _ in },
+                    findCamera: { nil }
+                )
+            },
             over: host,
             for: test
         )

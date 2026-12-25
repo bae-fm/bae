@@ -6515,9 +6515,9 @@ code. Creating a library first asks for the person's name on its own step,
 the name is blank). The File menu offers **Scan Code…** and **Enter Code…**
 too. The code decides what happens in either case.
 Once the app lists libraries, **Add library…** follows the list and offers
-the three actions. On a Mac, the list of libraries and the saved codes below it
-stay in place when the person comes back to the first screen from a code step,
-from an open or a reset that failed, or from a reset that they cancelled. bae
+the three actions. On a Mac and an iPhone, the list of libraries and the saved
+codes below it stay in place when the person comes back to the first screen from
+a code step, or after an open or a reset that failed or that they cancelled. bae
 reads both again each time and then shows what changed. The Mac centers the
 welcome content when it fits and lets the person scroll when it exceeds the
 window's height.

@@ -75,6 +75,23 @@ final class WelcomeScreenTests: HostedTestCase {
     }
 
     @MainActor
+    func testClosingTheScannerKeepsTheLibraries() async throws {
+        let (screen, line) = try await welcome()
+        try await screen.settledTap(.button("Add library"))
+        try await screen.settledTap(.button("Scan code"))
+        line.hold(call: "listLibraries")
+        try await screen.tap(.button("Cancel"))
+        try await screen.untilSettled(
+            "the welcome before its listing answers",
+            handingOnAnswers: false
+        )
+        XCTAssertNotNil(screen.find(.button(containing: "Practice")))
+        XCTAssertTrue(line.handOnHeld(call: "listLibraries"))
+        try await screen.untilSettled()
+        XCTAssertNotNil(screen.find(.button(containing: "Practice")))
+    }
+
+    @MainActor
     func testACodeThatDoesNotReadSaysSoOnTheSheet() async throws {
         let (screen, line) = try await openEnterCode()
         try await check(.typeWelcomeCode, on: screen, line: line) {

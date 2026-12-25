@@ -578,7 +578,6 @@ enum WorkBudgets: WorkBudgetTable {
             pairAirPlayCodeExceptions,
             readInviteExceptions,
             joinLibraryExceptions,
-            acknowledgeEndedInviteExceptions,
             readPairingCodeExceptions,
             readRestoreCodeWithoutKeyExceptions,
             addS3KeyExceptions,
@@ -672,37 +671,7 @@ enum WorkBudgets: WorkBudgetTable {
         .flatMap { $0 } + transferExceptions + welcomeExceptions
 
     private static let welcomeExceptions: [Exception] =
-        exceptions(
-            of: .openWelcomeCode,
-            [
-                (
-                    "The code sheet takes focus and the background lists the libraries again.",
-                    [
-                        "IosWelcomeAddCode": [.body: 2], "IosWelcomeAddCodeEntering": [.body: 2],
-                        "IosList": [.body: 5], "IosScreen": [.body: 2], "IosSection": [.body: 4],
-                        "IosSheet": [.body: 3], "IosTextField": [.body: 8],
-                        "SavedCodesSection": [.body: 2], "IosWelcomeLibraries": [.body: 2],
-                    ]
-                )
-            ]
-        )
-        + exceptions(
-            of: .openWelcomeCodeOnEmptyDevice,
-            [
-                (
-                    "The code sheet takes focus and the background lists the empty library again.",
-                    [
-                        "IosWelcomeAddCode": [.body: 2], "IosWelcomeAddCodeEntering": [.body: 2],
-                        "IosButton": [.body: 4], "IosList": [.body: 4], "IosScreen": [.body: 3],
-                        "IosSection": [.body: 3], "IosSheet": [.body: 3],
-                        "IosTextField": [.body: 8],
-                        "IosWelcomeActions": [.body: 2], "IosWelcomeHome": [.body: 2],
-                        "IosWelcomeLibraries": [.body: 3],
-                    ]
-                )
-            ]
-        )
-        + [.typeWelcomeCode, .submitInvalidWelcomeCode]
+        [Interaction.typeWelcomeCode, .submitInvalidWelcomeCode]
         .flatMap { interaction in
             exceptions(
                 of: interaction,
@@ -716,16 +685,4 @@ enum WorkBudgets: WorkBudgetTable {
                 ]
             )
         }
-        + exceptions(
-            of: .closeWelcomeScanner,
-            [
-                (
-                    "The welcome reads the library list and the saved codes in separate turns.",
-                    [
-                        "IosScreen": [.body: 2], "SavedCodesSection": [.body: 2],
-                        "IosWelcomeLibraries": [.body: 2],
-                    ]
-                )
-            ]
-        )
 }

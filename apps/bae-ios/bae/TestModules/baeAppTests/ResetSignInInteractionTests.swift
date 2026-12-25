@@ -178,8 +178,10 @@ final class ResetSignInInteractionTests: HostedTestCase {
         _ = try await screen.element(.button("Sign in again…"))
     }
 
+    /// The app launched with Household's reset unfinished, whose sign-in the
+    /// provider refused.
     @MainActor
-    func testSignInAgainOnTheUnfinishedResetFinishesIt() async throws {
+    private func openedOnAnUnfinishedReset() async throws -> (HostedScreen, FakeSession) {
         let stopped = BridgeLibrary.fake(
             id: Self.libraryId,
             name: "Household",
@@ -201,6 +203,37 @@ final class ResetSignInInteractionTests: HostedTestCase {
         try await screen.untilSettled("the unfinished reset to offer Sign in again") {
             screen.find(.button("Sign in again…")) != nil
         }
+        return (screen, session)
+    }
+
+    @MainActor
+    func testBackAfterACancelledSignInKeepsTheLibraries() async throws {
+        let (screen, session) = try await openedOnAnUnfinishedReset()
+        let row = HostedQuery.button(containing: "Household")
+        try await screen.swipeBack(screen.window.bounds.width * 0.9)
+        try await screen.untilSettled("the welcome to list Household") {
+            screen.find(row) != nil
+        }
+        try await screen.settledTap(row)
+        session.host.bootstrapError.change { $0 = .Cancelled }
+        try await screen.settledTap(.button("Sign in again…"))
+        _ = try await screen.element(.button("Sign in again…"))
+        session.line.hold(call: "listLibraries")
+        try await screen.swipeBack(screen.window.bounds.width * 0.9)
+        try await screen.untilSettled(
+            "the welcome before its listing answers",
+            handingOnAnswers: false
+        )
+        XCTAssertNotNil(screen.find(.text("Your libraries")))
+        XCTAssertNotNil(screen.find(row))
+        XCTAssertTrue(session.line.handOnHeld(call: "listLibraries"))
+        try await screen.untilSettled()
+        XCTAssertNotNil(screen.find(row))
+    }
+
+    @MainActor
+    func testSignInAgainOnTheUnfinishedResetFinishesIt() async throws {
+        let (screen, session) = try await openedOnAnUnfinishedReset()
         _ = try await screen.element(.text("Signed out of Dropbox"))
         XCTAssertNil(screen.find(.button("Finish reset from cloud")))
         succeedResets(session)

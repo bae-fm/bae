@@ -12,6 +12,7 @@ extension WorkBudgets {
                     "IosScreen": [.body: 4],
                     "SavedCodesSection": [.body: 2],
                     "IosWelcomeLibraries": [.body: 2],
+                    "WelcomeListingsScope": [.body: 2],
                 ]
             ),
             (

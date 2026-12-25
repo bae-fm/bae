@@ -44,8 +44,11 @@ struct IosWelcomeLibraries: View {
     @Environment(BugReports.self)
     private var bugReports
 
-    @State
-    private var listings = WelcomeListings()
+    /// This iPhone's libraries and the restore codes saved for others. A
+    /// `WelcomeListingsScope` around the welcome keeps them while another
+    /// screen takes its place, and each appearance reads them again.
+    @Environment(WelcomeListings.self)
+    private var listings
     /// The read of this device's libraries that the failed listing's Retry
     /// started, which a second tap and leaving the screen cancel.
     @State

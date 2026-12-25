@@ -69,8 +69,22 @@ public struct ContentView: View {
         }
     }
 
+    /// The holder's screen. While no library is open, one
+    /// `WelcomeListingsScope` is around the screens, so a welcome that comes
+    /// back starts with the lists that the one before it read. A library that
+    /// opens ends them.
     @ViewBuilder
     private var screen: some View {
+        if holder.displayedLibrary == nil {
+            WelcomeListingsScope { currentScreen }
+        }
+        else {
+            currentScreen
+        }
+    }
+
+    @ViewBuilder
+    private var currentScreen: some View {
         switch holder.screen {
         case .loading(let work):
             LoadingScreen(work: work)
