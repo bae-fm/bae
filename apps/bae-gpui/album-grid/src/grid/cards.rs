@@ -27,7 +27,9 @@ use gpui::{
 };
 
 use super::{
-    detail::{measure_shown, MeasuredDetail, ShownDetail, SHADOW_REACH as DETAIL_SHADOW_REACH},
+    detail::{
+        detail_in, measure_shown, MeasuredDetail, ShownDetail, SHADOW_REACH as DETAIL_SHADOW_REACH,
+    },
     frame::loaded_card,
     menu::card_menu,
     moving::DrawnBefore,
@@ -410,9 +412,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// The detail the rows have. A chosen detail has no row while the list
     /// ends before its card's position.
     pub(super) fn drawn_detail(&self) -> Option<&ShownDetail> {
-        self.shown
-            .as_ref()
-            .filter(|_| self.frame.as_ref().is_some_and(|frame| frame.rows.detail().is_some()))
+        detail_in(&self.frame.as_ref()?.rows, self.shown.as_ref())
     }
 
     /// A control of `detail`, which the rows no longer have, gives the focus it

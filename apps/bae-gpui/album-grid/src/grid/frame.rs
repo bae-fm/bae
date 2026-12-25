@@ -15,7 +15,7 @@ use gpui::{Context, Window};
 
 use super::{
     cards,
-    detail::{detailed_album, MeasuredDetail, ShownDetail},
+    detail::{detail_in, MeasuredDetail, ShownDetail},
     kept::KeptSlot,
     AlbumGridList, GpuiAlbumGrid,
 };
@@ -660,7 +660,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.area = area;
         // An anchor on a detail these rows don't have moves to its card.
-        let stays = detailed_album(&frame.rows, self.shown.as_ref());
+        let stays = detail_in(&frame.rows, self.shown.as_ref()).map(ShownDetail::album_id);
         self.anchor = self.anchor.take().and_then(|kept| {
             if kept.card.as_ref().map(|card| card.album_id.as_str()) == stays {
                 return Some(kept);

@@ -9,7 +9,7 @@ use gpui::App;
 use tracing::{debug, warn};
 
 use super::{
-    detail::detailed_album,
+    detail::ShownDetail,
     frame::{loaded_card, placed},
     GpuiAlbumGrid,
 };
@@ -107,7 +107,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let Some(frame) = &self.frame else { return };
         // A reveal scrolls to the open album's card before its detail gives the
         // content the room that brings the card to the top.
-        let detailed = detailed_album(&frame.rows, self.shown.as_ref());
+        let detailed = self.drawn_detail().map(ShownDetail::album_id);
         let detail_to_come = self.anchor.as_ref().is_some_and(|kept| {
             matches!(kept.at.slot, BridgeAlbumGridSlot::Card(_))
                 && kept.card.as_ref().is_some_and(|card| {
