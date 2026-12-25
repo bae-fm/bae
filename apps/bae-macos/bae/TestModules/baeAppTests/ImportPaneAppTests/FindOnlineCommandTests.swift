@@ -209,7 +209,7 @@ struct FindOnlineCommandTests {
                 #expect(
                     run.panels.revealed == [
                         ImportPaneFixture.key,
-                        ImportPaneLookupTests.secondKey,
+                        ImportPaneFixture.secondKey,
                     ]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

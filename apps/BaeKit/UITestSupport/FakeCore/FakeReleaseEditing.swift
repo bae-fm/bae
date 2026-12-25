@@ -1,5 +1,6 @@
 #if DEBUG && os(macOS)
     import BaeKit
+    import BaeKitStore
 
     /// The release editor's initial form and the snapshots a test supplies after edits.
     public final class FakeReleaseEditing: BridgeEditing, @unchecked Sendable {
@@ -9,6 +10,8 @@
         private let change: FakeReleaseEditForm.Change
         private let save: Save?
         private let fileTagsFailure: BridgeError?
+        /// What the first opening of the editor fails with, until it has.
+        private let openFailure: Recorded<BridgeError?>
         private let headReads = CallLog<FakeReleaseEditHeadRead>()
         private let trackReads = CallLog<FakeReleaseEditTracksRead>()
 
@@ -23,7 +26,8 @@
             opening: FakeReleaseEditSnapshot,
             change: @escaping FakeReleaseEditForm.Change,
             save: Save? = nil,
-            fileTagsFailure: BridgeError? = nil
+            fileTagsFailure: BridgeError? = nil,
+            openFailure: BridgeError? = nil
         ) {
             self.line = line
             self.releaseId = releaseId
@@ -31,6 +35,7 @@
             self.change = change
             self.save = save
             self.fileTagsFailure = fileTagsFailure
+            self.openFailure = Recorded(openFailure)
             super.init(noHandle: BridgeEditing.NoHandle())
         }
 
@@ -47,6 +52,11 @@
                         "The test gave no editor for release \(releaseId)."
                     )
                 }
+                let failure = openFailure.change { stored in
+                    defer { stored = nil }
+                    return stored
+                }
+                if let failure { throw failure }
                 return FakeReleaseEditForm(
                     line: line,
                     releaseId: releaseId,

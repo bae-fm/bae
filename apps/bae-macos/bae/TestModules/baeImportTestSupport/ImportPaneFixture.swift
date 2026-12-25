@@ -124,6 +124,43 @@ enum ImportPaneFixture {
         }
     }
 
+    /// The fixture's folder once imported into the album `album-1`, whose
+    /// release's editor opens, after failing once with `openFailure` when
+    /// given, and saves with `save`.
+    static func imported(
+        openFailure: BridgeError? = nil,
+        save: FakeReleaseEditing.Save? = nil
+    ) -> FakeAppHandle {
+        let releaseId = "release-1"
+        var candidate = ImportPaneFixture.candidate
+        candidate.head.importStatus = .complete(
+            release: BridgeImportedRelease(
+                releaseId: releaseId,
+                albumId: "album-1"
+            )
+        )
+        let handle = ImportPaneFixture.handle(candidate: candidate)
+        let preview = PreviewData.releaseEdit(trackCount: 2)
+        var opening = FakeReleaseEditSnapshot(
+            values: preview.values,
+            pressingOffers: PreviewData.pressingOffers
+        )
+        // Save is on from the start, with nothing to type first.
+        opening.changed = true
+        opening.head = preview.draft.head
+        handle.seedReleaseEditing(
+            FakeReleaseEditing(
+                line: handle.line,
+                releaseId: releaseId,
+                opening: opening,
+                change: { form, _ in form },
+                save: save,
+                openFailure: openFailure
+            )
+        )
+        return handle
+    }
+
     /// Selects the folder's row and returns once its pane shows the draft.
     static func selectFolder(in run: HarnessWindow) async throws {
         let table = try ImportListFixture.table(in: run)

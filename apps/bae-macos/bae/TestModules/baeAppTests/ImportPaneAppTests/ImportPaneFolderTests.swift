@@ -69,7 +69,7 @@ struct ImportPaneFolderTests {
             candidate: Self.withPicture,
             pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
         ) { fake in
-            ImportPaneLookupTests.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
             fake.candidates.write.change {
                 $0 = { _, _ in
                     throw BridgeError.Diagnostic(
@@ -124,7 +124,7 @@ struct ImportPaneFolderTests {
         try await ImportPaneFixture.open(
             candidate: ImportPaneFixture.candidate(runs: Self.twoTracks)
         ) { fake in
-            ImportPaneLookupTests.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
             try await run.withKeyFocus {
                 try await ImportPaneLookupTests.showSecondFolder(in: run)
@@ -160,7 +160,7 @@ struct ImportPaneFolderTests {
         try await ImportPaneFixture.open(
             candidate: ImportPaneFixture.candidate(runs: Self.twoTracks)
         ) { fake in
-            ImportPaneLookupTests.addSecondFolder(
+            ImportPaneFixture.addSecondFolder(
                 to: fake,
                 candidate: Self.secondFolder
             )
@@ -173,7 +173,7 @@ struct ImportPaneFolderTests {
                 )
                 try await run.settled("the second folder's reads to start") {
                     run.calls("importCandidateLeftOut.setId").last
-                        == ImportPaneLookupTests.secondKey.base64EncodedString()
+                        == ImportPaneFixture.secondKey.base64EncodedString()
                 }
                 #expect(
                     try ImportPaneLookupTests.field(
@@ -308,8 +308,8 @@ extension ImportPaneFolderTests {
                     untitledTrackCount: 0
                 ),
                 edit: edit,
-                candidateKey: ImportPaneLookupTests.secondKey,
-                folderName: ImportPaneLookupTests.secondTitle
+                candidateKey: ImportPaneFixture.secondKey,
+                folderName: ImportPaneFixture.secondTitle
             )
         )
     }

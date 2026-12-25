@@ -152,7 +152,7 @@ struct ImportWindowLeavingTests {
         )
         try await GridWindow.openFake(
             .landscape,
-            handle: Self.imported { _, _ in throw refusal },
+            handle: ImportPaneFixture.imported { _, _ in throw refusal },
             minimumCardRows: 0
         ) { run in
             run.target.uiStore.navigateToImport()
@@ -198,40 +198,6 @@ struct ImportWindowLeavingTests {
                 }
             }
         }
-    }
-
-    /// The pane fixture's folder once imported, whose editor saves with
-    /// `save`.
-    private static func imported(save: @escaping FakeReleaseEditing.Save)
-        -> FakeAppHandle
-    {
-        let releaseId = "release-1"
-        var candidate = ImportPaneFixture.candidate
-        candidate.head.importStatus = .complete(
-            release: BridgeImportedRelease(
-                releaseId: releaseId,
-                albumId: "album-1"
-            )
-        )
-        let handle = ImportPaneFixture.handle(candidate: candidate)
-        let preview = PreviewData.releaseEdit(trackCount: 2)
-        var opening = FakeReleaseEditSnapshot(
-            values: preview.values,
-            pressingOffers: PreviewData.pressingOffers
-        )
-        // Save is on from the start, with nothing to type first.
-        opening.changed = true
-        opening.head = preview.draft.head
-        handle.seedReleaseEditing(
-            FakeReleaseEditing(
-                line: handle.line,
-                releaseId: releaseId,
-                opening: opening,
-                change: { form, _ in form },
-                save: save
-            )
-        )
-        return handle
     }
 
     private static func showLibrary(in run: HarnessWindow) async throws {

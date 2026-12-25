@@ -117,6 +117,8 @@ extension ImportSelectionInteractionTests {
                 run.calls("invalidCandidateImages.setId").last == encodedKey
             )
             #expect(run.calls("invalidCandidateFiles.setId").last == encodedKey)
+            // The pane's own words about the folder, which its row lacks.
+            #expect(try run.lists("Folder skipped"))
             #expect(try run.lists(folder.sourceFolderName))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

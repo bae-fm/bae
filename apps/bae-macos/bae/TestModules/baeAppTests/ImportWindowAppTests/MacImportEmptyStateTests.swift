@@ -23,6 +23,7 @@ struct MacImportEmptyStateTests {
             prepare: ImportListFixture.unwatch
         ) { run in
             #expect(try run.lists(Self.line))
+            #expect(try !run.lists("Select a folder"))
             #expect(
                 try run.element(named: Self.keyButton, as: .button) != nil
             )

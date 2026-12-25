@@ -18,12 +18,8 @@ import Testing
 extension ImportPaneLookupTests {
     private static let selectionCall = "importList.runSelectionAction"
 
-    nonisolated static let secondTitle = "Release 02"
-    nonisolated static let secondKey = ImportListFixture.key(
-        for: secondTitle
-    )
     private nonisolated static let bothKeys = [
-        ImportPaneFixture.key, secondKey,
+        ImportPaneFixture.key, ImportPaneFixture.secondKey,
     ]
 
     /// `keys` as a call records them.
@@ -41,7 +37,7 @@ extension ImportPaneLookupTests {
         try await ImportPaneFixture.openInMainWindow(candidate: first.candidate)
         { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
-            Self.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
             let list = fake.list
             let importing = Self.bothImporting
@@ -117,7 +113,7 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .unlink
             )
-            Self.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
         } _: { run in
             try await run.withKeyFocus {
@@ -168,7 +164,7 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .typedTitle
             )
-            Self.addSecondFolder(to: fake, offering: action)
+            ImportPaneFixture.addSecondFolder(to: fake, offering: action)
             fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
         } _: { run in
             try await run.withKeyFocus {
@@ -192,7 +188,7 @@ extension ImportPaneLookupTests {
                 }
                 try await run.settled()
                 #expect(run.calls(Self.selectionCall).isEmpty)
-                #expect(try run.lists(Self.secondTitle))
+                #expect(try run.lists(ImportPaneFixture.secondTitle))
                 let alert = try #require(run.window.attachedSheet)
                 #expect(
                     try run.alertWords(in: alert)
@@ -220,7 +216,7 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .typedTitle
             )
-            Self.addSecondFolder(to: fake, offering: command)
+            ImportPaneFixture.addSecondFolder(to: fake, offering: command)
             fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
         } _: { run in
             try await run.withKeyFocus {
@@ -280,10 +276,10 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .unlink
             )
-            Self.addSecondFolder(
+            ImportPaneFixture.addSecondFolder(
                 to: fake,
                 offeringBoth: command,
-                candidate: Self.secondFolder(
+                candidate: ImportPaneFixture.secondFolder(
                     mapping: MappingFixtures.unboundSheetTable
                 )
             )
@@ -338,9 +334,9 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .unlink
             )
-            Self.addSecondFolder(
+            ImportPaneFixture.addSecondFolder(
                 to: fake,
-                candidate: Self.secondFolder(
+                candidate: ImportPaneFixture.secondFolder(
                     mapping: MappingFixtures.unboundSheetTable
                 )
             )
@@ -392,7 +388,7 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .unlink
             )
-            Self.addSecondFolder(to: fake, offeringBoth: .skip)
+            ImportPaneFixture.addSecondFolder(to: fake, offeringBoth: .skip)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
         } _: { run in
             try await run.withKeyFocus {
@@ -432,7 +428,7 @@ extension ImportPaneLookupTests {
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
-            Self.addSecondFolder(to: fake, offeringBoth: .combine)
+            ImportPaneFixture.addSecondFolder(to: fake, offeringBoth: .combine)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
             let list = fake.list
             let combined = ImportPaneFixture.fixture(
@@ -481,7 +477,7 @@ extension ImportPaneLookupTests {
                         ) == true,
                     "\(run.calls(combine))"
                 )
-                #expect(try !run.lists(Self.secondTitle))
+                #expect(try !run.lists(ImportPaneFixture.secondTitle))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -496,7 +492,7 @@ extension ImportPaneLookupTests {
         ) {
             fake in
             Self.answerPendingWrites(on: fake, refusing: false)
-            Self.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.separation.change {
                 $0 = { _ in [ImportPaneFixture.key] }
             }
@@ -549,7 +545,7 @@ extension ImportPaneLookupTests {
             candidate: Self.combinedCandidate
         ) {
             fake in
-            Self.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
             fake.list.separation.change {
                 $0 = { _ in [ImportPaneFixture.key] }
             }
@@ -644,7 +640,7 @@ extension ImportPaneLookupTests {
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
-            Self.addSecondFolder(to: fake)
+            ImportPaneFixture.addSecondFolder(to: fake)
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: PendingWrite.unlink.call)
@@ -658,7 +654,7 @@ extension ImportPaneLookupTests {
                 )
                 try await run.settled("the other folder's pane to show") {
                     run.calls("importCandidateLeftOut.setId").last
-                        == Self.secondKey.base64EncodedString()
+                        == ImportPaneFixture.secondKey.base64EncodedString()
                 }
                 let start = try run.control("Import")
                 let over = try await run.overBudget(
@@ -688,7 +684,7 @@ extension ImportPaneLookupTests {
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             fake.candidates.paneOutcome.change { $0 = .failed }
-            Self.addSecondFolder(to: fake, offering: .skip)
+            ImportPaneFixture.addSecondFolder(to: fake, offering: .skip)
             let list = fake.list
             let left = Self.firstAlone
             list.selectionAction.change {
@@ -822,7 +818,7 @@ extension ImportPaneLookupTests {
         ImportPaneFixture.answer(
             rows: [
                 ImportListFixture.item(ImportPaneFixture.title),
-                ImportListFixture.item(secondTitle),
+                ImportListFixture.item(ImportPaneFixture.secondTitle),
             ]
             .map { item in
                 guard
@@ -849,64 +845,7 @@ extension ImportPaneLookupTests {
         try HostedInput.click(row: 1, in: ImportListFixture.table(in: run))
         try await run.settled("the second folder's pane to show") {
             run.calls("importCandidateLeftOut.setId").last
-                == secondKey.base64EncodedString()
+                == ImportPaneFixture.secondKey.base64EncodedString()
         }
-    }
-
-    /// The second folder. With the mapping of `candidateWithAnUnboundSheet`,
-    /// its pane offers *Unlink*.
-    static func secondFolder(
-        mapping: PreviewMappingTable? = nil
-    ) -> FakeImportCandidates.Candidate {
-        .init(
-            MappingFixtures.reads(
-                mapping: mapping,
-                candidateKey: secondKey,
-                folderName: secondTitle
-            )
-        )
-    }
-
-    /// Lists a second folder under the fixture's, each row of which selects
-    /// its own folder. The second row offers `offering`, a selection of both
-    /// offers `offeringBoth`, and the second folder's pane reads `candidate`.
-    static func addSecondFolder(
-        to fake: FakeImport,
-        offering action: BridgeCandidateAction? = nil,
-        offeringBoth: BridgeCandidateAction = .import,
-        candidate: FakeImportCandidates.Candidate = secondFolder()
-    ) {
-        let offers: [BridgeSelectionOffer] =
-            action.map { [.fixture($0, count: 1, enabled: true)] } ?? []
-        let rows = [
-            ImportListFixture.item(ImportPaneFixture.title),
-            ImportListFixture.item(secondTitle, offers: offers),
-        ]
-        fake.list.fixture.change {
-            $0 = ImportPaneFixture.fixture(rows: rows)
-        }
-        fake.list.selectionSummary.change {
-            $0 = { keys in
-                guard keys.count > 1 else {
-                    return .init(
-                        count: 1,
-                        single: .candidate(key: keys[0]),
-                        offers: []
-                    )
-                }
-                return .init(
-                    count: UInt64(keys.count),
-                    single: nil,
-                    offers: [
-                        .fixture(
-                            offeringBoth,
-                            count: UInt64(keys.count),
-                            enabled: true
-                        )
-                    ]
-                )
-            }
-        }
-        fake.candidates.candidates.change { $0[secondKey] = candidate }
     }
 }

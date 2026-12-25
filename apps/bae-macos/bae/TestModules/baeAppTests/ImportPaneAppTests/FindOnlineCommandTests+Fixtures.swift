@@ -42,11 +42,11 @@ extension FindOnlineCommandTests {
 
     /// Lists a second folder on Find online under the fixture's.
     static func addSecondFolderOnFindOnline(to fake: FakeImport) {
-        ImportPaneLookupTests.addSecondFolder(
+        ImportPaneFixture.addSecondFolder(
             to: fake,
             candidate: onFindOnline(
-                key: ImportPaneLookupTests.secondKey,
-                title: ImportPaneLookupTests.secondTitle
+                key: ImportPaneFixture.secondKey,
+                title: ImportPaneFixture.secondTitle
             )
         )
     }

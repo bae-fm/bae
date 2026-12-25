@@ -6,6 +6,7 @@ bae_swift_test_library(
         "CoverSheetInteraction.swift",
         "IdentifierBandInteraction.swift",
         "ImportBulkInteraction.swift",
+        "ImportPaneInteraction.swift",
         "LeavingInteraction.swift",
         "LightboxInteraction.swift",
         "PreviewOverlayInteraction.swift",

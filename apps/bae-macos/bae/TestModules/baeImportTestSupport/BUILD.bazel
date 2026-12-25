@@ -6,6 +6,7 @@ bae_swift_test_library(
         "ImportListFixture.swift",
         "ImportListHosting.swift",
         "ImportPaneFixture.swift",
+        "ImportPaneFixture+SecondFolder.swift",
     ],
     module_name = "baeImportTestSupport",
     visibility = ["//visibility:public"],
