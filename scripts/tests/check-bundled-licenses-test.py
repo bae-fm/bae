@@ -145,23 +145,18 @@ def elf(length):
 
 
 class RuntimeCheckTest(unittest.TestCase):
-    def check(self, image, version=APPIMAGE["VPK_VERSION"], cpu="x64"):
+    def check(self, image, cpu="x64"):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bae.AppImage"
             path.write_bytes(image)
             return subprocess.run(
-                [sys.executable, RUNTIME_CHECK, path, cpu, version],
+                [sys.executable, RUNTIME_CHECK, path, cpu],
                 capture_output=True, text=True)
 
     def test_an_image_with_another_runtime_fails_and_names_the_rows(self):
         result = self.check(elf(256) + b"files")
         self.assertEqual(result.returncode, 1)
         self.assertIn("appimage_parts.bzl", result.stderr)
-
-    def test_another_vpk_version_fails(self):
-        result = self.check(elf(256) + b"files", version="9.0.0")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("9.0.0", result.stderr)
 
     def test_the_pinned_runtime_gives_where_the_files_start(self):
         check = runpy.run_path(str(RUNTIME_CHECK))

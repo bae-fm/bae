@@ -15,8 +15,9 @@ For another version of vpk, read its two programs again: the rows below, the
 runtime's checksums, and velopack_crates.txt.
 """
 
-# The version of vpk that .github/workflows/release-linux.yml installs, which is
-# also the tag of Velopack's source that the updater is built from.
+# The version of vpk that .github/actions/install-vpk installs, which is also
+# the tag of Velopack's source that the updater is built from. The download of
+# the updater's crates fails when the action installs another (dists.bzl).
 VPK_VERSION = "1.2.161"
 
 # The commit of github.com/AppImage/type2-runtime that vpk's runtime is built

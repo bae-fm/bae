@@ -410,6 +410,11 @@ def _lock_checksums(lock):
 def _crates_repository_impl(rctx):
     """The crates that `crates` lists, one "name version" on each line, each
     unpacked in its folder of crates/."""
+    action = "//.github:actions/install-vpk/action.yml"
+    if "VPK_VERSION: %s\n" % VPK_VERSION not in rctx.read(Label(action)):
+        fail("%s installs another vpk than %s, which the notices are for: " %
+             (action, VPK_VERSION) + "read vpk's programs again and correct " +
+             "bazel/deps/appimage_parts.bzl")
     url, sha256 = _VELOPACK_LOCK
     rctx.download(url = url, sha256 = sha256, output = "Cargo.lock")
     checksums = _lock_checksums(rctx.read("Cargo.lock"))

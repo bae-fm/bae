@@ -294,7 +294,7 @@ jobs:
         image="dist/$PRODUCT.AppImage"
         # The image is the runtime and then the files. This fails when the
         # runtime is not the one that the notices are for.
-        offset=$(python3 scripts/check-appimage-runtime.py "$image" "$CPU" "$VPK_VERSION")
+        offset=$(python3 scripts/check-appimage-runtime.py "$image" "$CPU")
         if [[ "$CPU" == x64 ]]; then
           "$image" --appimage-extract >/dev/null
         else

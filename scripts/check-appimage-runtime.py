@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""check-appimage-runtime.py IMAGE CPU VPK_VERSION
+"""check-appimage-runtime.py IMAGE CPU
 
 Prints the byte of the AppImage IMAGE at which its files start, where its
-runtime ends. Fails unless the vpk that packed the image, VPK_VERSION, and the
-runtime are the ones that the notices are for (bazel/deps/appimage_parts.bzl).
-CPU is x64 or arm64.
+runtime ends. Fails unless the runtime is the one that the notices are for
+(bazel/deps/appimage_parts.bzl). CPU is x64 or arm64.
 """
 
 import argparse
@@ -37,11 +36,7 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", type=Path)
     parser.add_argument("cpu", choices=sorted(TABLE["APPIMAGE_RUNTIME_SHA256"]))
-    parser.add_argument("vpk_version")
     args = parser.parse_args()
-    if args.vpk_version != TABLE["VPK_VERSION"]:
-        sys.exit(f"vpk {args.vpk_version} packed the image, and the notices are for vpk "
-                 f"{TABLE['VPK_VERSION']}: {READ_AGAIN}")
     print(files_start(args.image.read_bytes(), args.cpu, TABLE["APPIMAGE_RUNTIME_SHA256"]))
 
 
