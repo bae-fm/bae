@@ -71,9 +71,6 @@ extension ShotScene {
                         "Downloads",
                         status: .notWatched(
                             reason: BridgeUnwatchedReason(
-                                directory: Data(
-                                    "/Users/ana/Downloads/Albums/2024".utf8
-                                ),
                                 shownDirectory: "Downloads/Albums/2024",
                                 cause: .limitReached,
                                 message: ""

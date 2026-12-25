@@ -320,7 +320,6 @@ pub fn publish_unwatched_folder(host: &FakeBridgeHost) {
         }
     };
     let reason = BridgeUnwatchedReason {
-        directory: b"/Users/ana/Downloads/Albums/2024".to_vec(),
         shown_directory: "Downloads/Albums/2024".into(),
         cause: BridgeUnwatchedCause::LimitReached,
         message: String::new(),

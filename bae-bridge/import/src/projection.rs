@@ -34,11 +34,10 @@ mirror_enum! {
 
 impl crate::types::BridgeUnwatchedReason {
     fn from_core(reason: bae_import::UnwatchedReason) -> Self {
-        let (shown_directory, bae_import::WatchRefusal { directory, cause, message }) =
+        let (shown_directory, bae_import::WatchRefusal { cause, message, .. }) =
             reason.into_parts();
         Self {
             shown_directory,
-            directory: coven::path_bytes(&directory),
             cause: crate::types::BridgeUnwatchedCause::from_core(cause),
             message,
         }
