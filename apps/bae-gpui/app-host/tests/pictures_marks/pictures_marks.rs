@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::Role as ShotRole,
     view_work_counter::ViewWorkCounter,
-    Logo, LogoPieces, LogoPose,
+    Logo, LogoPieces, LogoPose, MotionSettings,
 };
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
@@ -23,9 +23,9 @@ use bae_gpui_services::desktop_motion::DesktopMotion;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement, Pixels,
-    Point, Render, Role, Styled, TestAppContext, VisualTestContext, Window, WindowAppearance,
-    WindowHandle,
+    div, point, px, App, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement,
+    Pixels, Point, Render, Role, Styled, TestAppContext, VisualTestContext, Window,
+    WindowAppearance, WindowHandle,
 };
 
 use crate::{
@@ -247,14 +247,14 @@ async fn recycled_cover_drops_the_old_answer(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// What a cover paints while its picture downloads.
-fn downloading_cover(reduce_motion: bool) -> Painted {
+/// What a cover paints while its picture downloads, under the motion that `motion` sets.
+fn downloading_cover(motion: impl FnOnce(&mut App)) -> Painted {
     let mut painter = Painter::new();
     let line = OwedAnswers::default();
     line.hold(CALL);
     let fake = Arc::new(FakeImages::new(line.clone()));
     let store = ImageStore::new(fake, painter.cx.background_executor().clone());
-    painter.cx.update(|cx| cx.set_reduce_motion(reduce_motion));
+    painter.cx.update(motion);
     painter.paint(|_, cx| {
         cx.new(|cx| CoverFixture {
             images: store,
@@ -268,12 +268,23 @@ fn downloading_cover(reduce_motion: bool) -> Painted {
 
 #[test]
 fn a_downloading_picture_moves_while_motion_is_full() {
-    assert!(downloading_cover(false).moves());
+    assert!(downloading_cover(|cx| cx.set_reduce_motion(false)).moves());
 }
 
 #[test]
 fn a_downloading_picture_rests_while_motion_is_reduced() {
-    let painted = downloading_cover(true);
+    let painted = downloading_cover(|cx| cx.set_reduce_motion(true));
+    assert!(!painted.moves());
+    // The tile is still painted, as a quad.
+    assert!(!painted.quads.is_empty());
+}
+
+#[test]
+fn a_downloading_picture_rests_under_a_fixed_clock() {
+    let painted = downloading_cover(|cx| {
+        cx.set_reduce_motion(false);
+        cx.set_global(MotionSettings::default().child(Some(true)));
+    });
     assert!(!painted.moves());
     // The tile is still painted, as a quad.
     assert!(!painted.quads.is_empty());
@@ -538,6 +549,20 @@ async fn floats_again_in_a_window(cx: &mut TestAppContext) {
     frame(cx, window);
     assert_eq!(frame(cx, window), 0);
     set_logo(cx, window, true, true);
+    assert!(frame(cx, window) > 0);
+}
+
+#[gpui::test]
+async fn a_fixed_clock_holds_still(cx: &mut TestAppContext) {
+    let motion = MotionSettings::default();
+    cx.update(|cx| {
+        cx.set_global(motion.clone());
+        motion.set_fixed(true, cx);
+    });
+    let window = logo_window(cx, true).await;
+    assert_eq!(frame(cx, window), 0);
+    cx.update(|cx| motion.set_fixed(false, cx));
+    cx.run_until_parked();
     assert!(frame(cx, window) > 0);
 }
 

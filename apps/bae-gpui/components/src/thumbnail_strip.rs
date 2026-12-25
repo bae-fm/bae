@@ -507,7 +507,7 @@ where
                 pictures = pictures.child(if skips(at, width) && !thumbnail.focused(window) {
                     div().flex_none().w(width).h(THUMBNAIL).into_any_element()
                 } else {
-                    self.picture(item, thumbnail, bound, cx)
+                    self.picture(item, thumbnail, bound, window, cx)
                 });
                 at += width + ThemeSpace::COMPACT;
             }
@@ -547,6 +547,7 @@ where
         item: &Item,
         thumbnail: &Thumbnail<Item::Id, H>,
         bound: &Bound<Item, H>,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = bound.strip.theme;
@@ -565,7 +566,7 @@ where
                 .object_fit(ObjectFit::Contain)
                 .into_any_element(),
             // The button is named for its picture, and the grey tile adds no name.
-            None if thumbnail.load.loading() => style.loading(None, cx),
+            None if thumbnail.load.loading() => style.loading(None, window, cx),
             None => style.face(None, None, cx),
         };
         let label = SharedString::from(item.label().to_owned());

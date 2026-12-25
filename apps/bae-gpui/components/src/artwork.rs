@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgePictureFit, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image};
+use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image, MotionSettings};
 use gpui::{
     div, fill, img, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow, Corners,
     Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage, SharedString,
@@ -274,8 +274,16 @@ impl Artwork {
         self.theme.surfaces().background.opacity(1. - ThemeOpacity::DIMMED)
     }
 
-    pub(crate) fn loading(self, label: Option<SharedString>, cx: &App) -> AnyElement {
-        if !self.pulses_while_loading || cx.reduce_motion() {
+    pub(crate) fn loading(
+        self,
+        label: Option<SharedString>,
+        window: &Window,
+        cx: &App,
+    ) -> AnyElement {
+        if !self.pulses_while_loading
+            || cx.reduce_motion()
+            || MotionSettings::for_window(window, cx).is_fixed()
+        {
             return self.face(None, label, cx);
         }
         let side = f32::from(self.side);

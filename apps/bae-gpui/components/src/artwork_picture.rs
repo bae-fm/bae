@@ -126,7 +126,7 @@ impl<H: ImageCore> Render for ArtworkPicture<H> {
                 self.retry_tile(words.retry.clone(), words.retry_help.clone(), cx)
             }
             PictureSlot::Cover { words, .. } if load.loading() => {
-                self.style.loading(Some(words.loading.clone()), cx)
+                self.style.loading(Some(words.loading.clone()), window, cx)
             }
             PictureSlot::Cover { missing, .. } => self.style.face(None, Some(missing.clone()), cx),
             PictureSlot::Avatar { initials } => {
