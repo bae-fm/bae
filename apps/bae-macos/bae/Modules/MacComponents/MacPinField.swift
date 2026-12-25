@@ -57,15 +57,12 @@ public struct MacPinField: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-            HStack(spacing: ThemeSpace.related) {
-                ForEach(Array(0..<digits), id: \.self) { index in
-                    cell(index)
-                }
+            PinBoxes(digits: digits, value: value) { digit, isNext in
+                cell(digit, isNext: isNext)
             }
             // The line of boxes spans the column, as the board's field does,
             // so a click right of the last box also gives it the keyboard.
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
             .overlay {
                 PinEditor(
                     text: $value,
@@ -87,31 +84,22 @@ public struct MacPinField: View {
         .countsLayout(countsBody)
     }
 
-    private func cell(_ index: Int) -> some View {
-        Text(verbatim: digit(at: index))
+    /// One digit's box. The box for the next digit is ringed while the field
+    /// has focus and the PIN is not marked wrong.
+    private func cell(_ digit: String, isNext: Bool) -> some View {
+        Text(verbatim: digit)
             .themeText(.figure)
             .monospacedDigit()
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .modifier(
                 FieldChrome(
-                    focused: ringed(index),
+                    focused: focused && error == nil && isNext,
                     style: .boxed,
                     invalid: error != nil
                 )
             )
             .frame(width: Self.cellSize.width, height: Self.cellSize.height)
-    }
-
-    private func digit(at index: Int) -> String {
-        let typed = Array(value)
-        return index < typed.count ? String(typed[index]) : ""
-    }
-
-    /// The box where the next digit goes, or the last box once every digit
-    /// is typed, while the field has focus and the PIN is not marked wrong.
-    private func ringed(_ index: Int) -> Bool {
-        focused && error == nil && index == min(value.count, digits - 1)
     }
 }
 

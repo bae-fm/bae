@@ -226,7 +226,7 @@ extension WorkBudgets {
         // The sheet's password field and its section replace the PIN's boxes,
         // and each asks its own questions as it shows.
         .pairAirPlayPinThenPassword: 94,
-        .pairAirPlayRefusedPin: 41,
+        .pairAirPlayRefusedPin: 61,
         // The now-playing bar and the queue's artwork ask their questions as
         // the lanes open; the count is the same in each run.
         .openQueue: 417,

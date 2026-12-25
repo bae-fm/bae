@@ -8666,7 +8666,10 @@ cast, bae stops asking for the earlier cast's code.
 The sheet's title gives *Pair with* and the receiver's name. The sheet
 says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN field accepts
 four ASCII digits and keeps leading zeros. When a prompt supplies six
-digits, the field accepts six. The Windows and Linux field draws a cell
+digits, the field accepts six. In each language the first digit is in the
+leftmost box, because a number reads from left to right in Arabic and Hebrew
+too. On the Mac, iPhone and Android, the boxes as a group start at the side
+where the sheet's text starts. The Windows and Linux field draws a cell
 for each digit and rings the next or final cell while focused. An error
 replaces the focus ring. When the caller returns focus after enabling the field,
 the editor selects the existing digits. The password field masks its text. Pair stays off until

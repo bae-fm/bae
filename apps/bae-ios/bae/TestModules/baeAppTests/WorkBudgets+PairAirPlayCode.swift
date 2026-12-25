@@ -16,6 +16,7 @@ extension WorkBudgets {
                         "IosPlaybackCastPin": [.body: 2],
                         "IosSection": [.body: 4],
                         "IosSheet": [.body: 5],
+                        "PinBoxes": [.body: 3],
                     ]
                 )
             ]
@@ -31,6 +32,7 @@ extension WorkBudgets {
                         "IosPlaybackCastPin": [.body: 2],
                         "IosSection": [.body: 4],
                         "IosSheet": [.body: 4],
+                        "PinBoxes": [.body: 4],
                     ]
                 )
             ]

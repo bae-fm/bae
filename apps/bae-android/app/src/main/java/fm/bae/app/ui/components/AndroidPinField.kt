@@ -48,7 +48,8 @@ private val cellDigit = ThemeText.androidFigure.style.withTabularDigits()
  * outline. The field takes digits only, keeps leading zeros and stops at [digits]. With an [error], every box is
  * outlined in red and the error is the line under them. Off ([enabled] false), the field dims and takes nothing,
  * as it does while bae pairs. The field's box spans the width it is given, as the board's does,
- * with the boxes at its start. A focus request on [modifier] gives the field the keyboard.
+ * with the boxes at its start, the first digit's box leftmost in each language. A focus request on [modifier] gives
+ * the field the keyboard.
  */
 @Composable
 fun AndroidPinField(
@@ -79,7 +80,9 @@ fun AndroidPinField(
             decorationBox = {
                 Row(
                     modifier = Modifier.clearAndSetSemantics {},
-                    horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+                    // A number reads from left to right in each language, so the boxes do, as a group at
+                    // the field's start.
+                    horizontalArrangement = Arrangement.Absolute.spacedBy(ThemeSpace.group, Alignment.Start),
                 ) {
                     repeat(digits) { index ->
                         // The box for the next digit, or the last box once every digit is typed.

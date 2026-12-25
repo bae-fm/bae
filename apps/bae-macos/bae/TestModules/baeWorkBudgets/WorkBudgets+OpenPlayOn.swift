@@ -27,7 +27,7 @@ extension WorkBudgets {
             ),
             (
                 "The PIN field turns off, then drops its focus ring.",
-                ["MacPinField": [.body: 2]]
+                ["MacPinField": [.body: 2], "PinBoxes": [.body: 2]]
             ),
         ]
     )
@@ -48,7 +48,7 @@ extension WorkBudgets {
             ),
             (
                 "The PIN field turns off and drops its focus ring, then turns on and rings a box as it takes the keyboard back.",
-                ["MacPinField": [.body: 4]]
+                ["MacPinField": [.body: 4], "PinBoxes": [.body: 4]]
             ),
         ]
     )

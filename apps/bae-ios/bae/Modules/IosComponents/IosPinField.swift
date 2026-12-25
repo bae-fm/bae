@@ -61,24 +61,21 @@ public struct IosPinField: View {
     }
 
     private var cells: some View {
-        HStack(spacing: ThemeSpace.related) {
-            ForEach(0..<digits, id: \.self) { index in
-                Text(verbatim: digit(at: index))
-                    .themeText(.title)
-                    .monospacedDigit()
-                    .frame(width: Self.cellWidth, height: ThemeSize.field)
-                    .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.field))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: ThemeRadius.field)
-                            .strokeBorder(
-                                ring(at: index),
-                                lineWidth: isRinged(index) ? 2 : ThemeSpace.hairline
-                            )
-                    }
-            }
+        PinBoxes(digits: digits, value: code) { digit, isNext in
+            Text(verbatim: digit)
+                .themeText(.title)
+                .monospacedDigit()
+                .frame(width: Self.cellWidth, height: ThemeSize.field)
+                .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.field))
+                .overlay {
+                    RoundedRectangle(cornerRadius: ThemeRadius.field)
+                        .strokeBorder(
+                            ring(isNext: isNext),
+                            lineWidth: isRinged(isNext: isNext) ? 2 : ThemeSpace.hairline
+                        )
+                }
         }
         .opacity(isOff ? ThemeOpacity.off : 1)
-        .accessibilityHidden(true)
         .background {
             TextField(text: digitsOnly) { label }
                 .keyboardType(.numberPad)
@@ -105,20 +102,14 @@ public struct IosPinField: View {
         )
     }
 
-    private func digit(at index: Int) -> String {
-        guard index < code.count else { return "" }
-        return String(code[code.index(code.startIndex, offsetBy: index)])
+    /// Whether a box takes the strong ring: every box while the code is
+    /// wrong, and the box of the next digit while the field has focus.
+    private func isRinged(isNext: Bool) -> Bool {
+        error != nil || (focus.wrappedValue && !isOff && isNext)
     }
 
-    /// Whether the box at `index` takes the strong ring: every box while
-    /// the code is wrong, and the box of the next digit while the field has
-    /// focus.
-    private func isRinged(_ index: Int) -> Bool {
-        error != nil || (focus.wrappedValue && !isOff && index == min(code.count, digits - 1))
-    }
-
-    private func ring(at index: Int) -> Color {
+    private func ring(isNext: Bool) -> Color {
         if error != nil { return Theme.danger }
-        return isRinged(index) ? Theme.accent : Theme.hairline
+        return isRinged(isNext: isNext) ? Theme.accent : Theme.hairline
     }
 }
