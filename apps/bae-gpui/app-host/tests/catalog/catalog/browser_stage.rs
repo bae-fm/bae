@@ -11,13 +11,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_components::WriteQueue;
 use bae_gpui_fake_core::{
     fake_config, FakeBridgeHost, FakeCandidateSearch, FakeImages, FakeImportCandidateQueries,
-    FakeImporter, OwedAnswers, RecordedCall,
+    FakeImporter, RecordedCall,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
-    FindOnlineBrowserParts, FindOnlineWindow, ImportOnlineMetadataBrowser,
+    FindOnlineBrowserParts, FindOnlineWindow, FolderChanges, ImportOnlineMetadataBrowser,
+    ReleaseFieldWriter,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -28,7 +30,7 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use bae_gpui_work_budgets::pressing_answer;
-use gpui::{AppContext, Entity};
+use gpui::{AppContext, Entity, Task};
 
 use super::{bare_run, KEY, SELECT};
 use crate::{
@@ -112,7 +114,12 @@ impl BrowserStage {
                 cx.background_executor().clone(),
             );
             let config = cx.new(|_| config);
-            let commit = committing(&line);
+            // The browser shows no field, so none has text to store or a change to send.
+            let commit: CommitFields = Rc::new(|_| Task::ready(Ok(())));
+            let changes = FolderChanges {
+                writer: ReleaseFieldWriter::new(|_, _, _| panic!("the browser changes no field")),
+                covers: WriteQueue::default(),
+            };
             let browser = cx.new(|cx| {
                 ImportOnlineMetadataBrowser::new(
                     FindOnlineBrowserParts::new(
@@ -138,6 +145,7 @@ impl BrowserStage {
                         }),
                         Rc::new(|error| panic!("{error}")),
                     ),
+                    Rc::new(move |_, _| Some(changes.clone())),
                     window,
                     cx,
                 )
@@ -326,18 +334,6 @@ impl BrowserStage {
         let picks = self.picks.clone();
         self.window.app.cx.update(|cx| picks.read(cx).is_applying(KEY))
     }
-}
-
-/// The commit of the field with the focus, which answers on `line` as core's write does.
-fn committing(line: &OwedAnswers) -> CommitFields {
-    let line = line.clone();
-    Rc::new(move |cx| {
-        let line = line.clone();
-        cx.spawn(async move |_| {
-            line.call("end_editing", "", || Ok(())).await.expect("the commit ends");
-            Ok(())
-        })
-    })
 }
 
 /// A found state whose matches are the `rows` of one album.

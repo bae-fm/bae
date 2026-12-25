@@ -1,14 +1,16 @@
 //! Import pressed in a found folder's pane while core owes the answer to a command that replaces
-//! the draft.
+//! the draft, a pick from Find online included.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeMetadataPresentation, BridgePaneOutcome, BridgeReleaseRecord,
+    BridgeCatalog, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
+    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
 };
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::{
     gpui_import_folder_tests::{
-        answer_owed_write, change_the_album_title, drop_on_the_cover, import_while_owed,
+        answer_owed_write, change_the_album_title, drop_on_the_cover, import_while_owed, searching,
         take_the_picture, unreadable,
     },
     import_folder_stage::{FolderStage, Reads, FIRST},
@@ -175,5 +177,137 @@ async fn a_clear_goes_after_the_dropped_cover(_cx: &mut TestAppContext) {
     answer_owed_write(&mut stage, "set_candidate_cover");
 
     assert_eq!(stage.calls(CLEAR).len(), 1);
+    stage.finish();
+}
+
+const PICK: &str = "select_candidate_release";
+const KEEP: &str = "keep_candidate_draft";
+
+/// Goes back from Find online to the draft, whose Import the person can press.
+fn back(stage: &mut FolderStage) {
+    let budget = WorkBudget::discrete("Back to the draft")
+        .allow_draws(3, "GPUI draws the press, the release and the draft's return");
+    stage.window.counted(budget, |input| input.click("find-online-back"));
+}
+
+fn pick_and_go_back(stage: &mut FolderStage) {
+    stage.pick_a_pressing();
+    back(stage);
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_picked_pressing(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    import_while_owed(&mut stage, PICK, pick_and_go_back);
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_pick_stops_the_import(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
+    import_while_owed(&mut stage, PICK, pick_and_go_back);
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert!(stage.imported.borrow().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_the_newer_of_two_picks(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    // The first pick's refusal, which the newer pick leaves nobody waiting for.
+    stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
+    stage.window.app.host.line.hold(PICK);
+    stage.pick_a_pressing();
+    stage
+        .window
+        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    back(&mut stage);
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert_eq!(stage.calls(PICK).len(), 2);
+    assert!(stage.imported.borrow().is_empty());
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+/// The pane on Find online for a folder that waits on the person, who can keep its own draft.
+async fn needing_an_answer() -> FolderStage {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let presentation = BridgeMetadataPresentation::FindOnline;
+    let mut reads = Reads::draft(FIRST, "Northern Sound", presentation);
+    reads.head.live.needs_you = Some(BridgeNeedsYouReason::Matches { count: 2 });
+    stage.answer(reads);
+    stage
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_kept_draft(_cx: &mut TestAppContext) {
+    let mut stage = needing_an_answer().await;
+    import_while_owed(&mut stage, KEEP, |stage| {
+        stage.window.input("Keep own draft", |input| input.click("find-online-keep-own-draft"));
+        back(stage);
+    });
+
+    answer_owed_write(&mut stage, KEEP);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+/// Opens the Change cover sheet of a draft linked to no catalog, and goes to Find online from it.
+fn find_release(stage: &mut FolderStage) {
+    let opening = WorkBudget::discrete("Open the cover")
+        .allow_draws(3, "GPUI draws the press, the release and the sheet's arrival");
+    stage.window.counted(opening, |input| input.click("release-editor-cover"));
+    let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
+    let unlinked = BridgeCoverGallery {
+        fetch: BridgeCoverFetch::Unlinked,
+        groups: Vec::new(),
+        shows_strip: false,
+        shown: None,
+    };
+    let answering = WorkBudget::discrete("The sheet's pictures answer")
+        .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
+    stage.window.app.counted(answering, |_| {
+        stage.cover_reads.galleries.answer(request, Some(unlinked));
+    });
+    stage.open_find_online("Find release", "cover-find-release");
+}
+
+#[gpui::test]
+async fn a_pick_made_while_a_reset_is_owed_reaches_core(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold(RESET);
+    reset(&mut stage);
+    find_release(&mut stage);
+
+    stage.pick_a_pressing();
+
+    assert_eq!(stage.calls(PICK).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_pick_goes_after_the_field(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold(FIELD);
+    change_the_album_title(&mut stage);
+    find_release(&mut stage);
+
+    stage.pick_a_pressing();
+    assert!(stage.calls(PICK).is_empty(), "the field is stored first");
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(stage.calls(PICK).len(), 1);
     stage.finish();
 }

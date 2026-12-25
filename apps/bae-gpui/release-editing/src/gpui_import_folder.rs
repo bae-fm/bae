@@ -35,12 +35,12 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderChanges,
-    GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice, ImportImageList,
-    ImportMappingActions, ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser,
-    LinkedRecords, PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow,
-    ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
-    ReleaseMetadataCommand, ReleaseTrackTableActions,
+    AlbumSearchServices, ChangesOfFolder, CoverWellCommands, DropPicture, FindOnlineBrowserParts,
+    FolderChanges, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
+    ImportImageList, ImportMappingActions, ImportMappingFlow, ImportMappingServices,
+    ImportOnlineMetadataBrowser, LinkedRecords, PeoplePickerServices, PictureOrigin,
+    ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
+    ReleaseFieldsSetup, ReleaseMetadataCommand, ReleaseTrackTableActions,
 };
 
 /// What the pane asks of its window.
@@ -224,13 +224,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe(&reads.left_out, |folder, _, cx| folder.show_actions(cx)),
             cx.observe_in(&state, window, |folder, _, window, cx| folder.show_search(window, cx)),
         ];
-        let changes = self
-            .folders
-            .entry(reads.key.clone())
-            .or_insert_with(|| {
-                ImportMappingFlow::folder_changes(reads.key.clone(), &self.parts.mapping)
-            })
-            .clone();
+        let changes = self.changes_of(&reads.key);
         let writer = changes.writer.clone();
         let mapping = ImportMappingFlow::actions(reads.key.clone(), writer, &self.parts.mapping);
         let tracks = Rc::new(ReleaseTrackTableActions {
@@ -271,6 +265,15 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             self.build_editor(window, cx);
         }
         self.show_search(window, cx);
+    }
+
+    /// The queues of the changes to the folder of the candidate at `key`, the same ones for as
+    /// long as the pane lasts.
+    fn changes_of(&mut self, key: &[u8]) -> FolderChanges {
+        self.folders
+            .entry(key.to_vec())
+            .or_insert_with(|| ImportMappingFlow::folder_changes(key.to_vec(), &self.parts.mapping))
+            .clone()
     }
 
     fn head(&self, cx: &App) -> Option<BridgeImportCandidateHead> {
@@ -638,13 +641,16 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     /// Puts Find online in the editor's place, or takes it away.
     fn show_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let searching = self.searching(cx);
+        let pane = cx.weak_entity();
         let Some(shown) = &mut self.shown else { return };
         if !searching {
             shown.browser = None;
         } else if shown.browser.is_none() {
             let browser = self.parts.browser.clone();
+            let changes: ChangesOfFolder =
+                Rc::new(move |key, cx| pane.update(cx, |pane, _| pane.changes_of(key)).ok());
             shown.browser =
-                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, window, cx)));
+                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, changes, window, cx)));
         }
         let search = shown.browser.clone().map(Into::into);
         self.update_editor(cx, |editor, cx| editor.set_search(search, cx));

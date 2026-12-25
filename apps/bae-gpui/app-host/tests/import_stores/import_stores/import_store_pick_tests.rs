@@ -99,7 +99,13 @@ impl Test {
 
     fn pick(&self, cx: &mut TestAppContext) {
         self.picks.update(cx, |picks, cx| {
-            picks.pick(KEY.to_vec(), AUDIO.into(), pressing_link(), gpui::Task::ready(Ok(())), cx)
+            drop(picks.pick(
+                KEY.to_vec(),
+                AUDIO.into(),
+                pressing_link(),
+                gpui::Task::ready(Ok(())),
+                cx,
+            ));
         });
         self.settle(cx);
     }

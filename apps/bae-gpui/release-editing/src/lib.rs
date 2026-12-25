@@ -137,7 +137,9 @@ pub use import_mapping_flow::{
     FolderChanges, ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate,
     OpenImagesOfCandidate,
 };
-pub use import_online_metadata_browser::{FindOnlineBrowserParts, ImportOnlineMetadataBrowser};
+pub use import_online_metadata_browser::{
+    ChangesOfFolder, FindOnlineBrowserParts, ImportOnlineMetadataBrowser,
+};
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{

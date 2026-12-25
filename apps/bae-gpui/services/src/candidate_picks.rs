@@ -12,7 +12,7 @@ use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
 use crate::{
     candidate_pane_state::PaneMove,
-    commit_fields::FieldNotStored,
+    commit_fields::{FieldNotStored, Stored},
     desktop_subscriptions::{move_pane_of, CandidateHeadArrived, ImportSelectionObservation},
     importer::Importer,
 };
@@ -44,6 +44,8 @@ enum PickState {
         /// Dropping the command cancels the read it has in flight.
         _command: Task<()>,
         _steps: ScreenSubscription,
+        /// Hears how the pick ended. A pick that is cancelled drops it unsent.
+        ended: async_channel::Sender<Stored>,
     },
     Failed(ReleaseSelectionFailure),
 }
@@ -88,16 +90,20 @@ impl<I: Importer> CandidatePicks<I> {
     }
 
     /// Link the candidate at `key` to the release `link` names and read its draft from it, once
-    /// `before` stores the field with the focus. The candidate counts as applying from now on.
+    /// `before` stores what the read replaces. The candidate counts as applying from now on.
     /// A newer pick replaces an older one and cancels its read.
+    ///
+    /// This and the other picks answer how the pick ended: stored when core stored it or a newer
+    /// pick replaced it, and refused when `before` is refused, core refuses the pick or the pick
+    /// is cancelled.
     pub fn pick(
         &mut self,
         key: Vec<u8>,
         audio: String,
         link: BridgePressingLink,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Task<Stored> {
         let apply = self.importer.catalog_apply();
         let release = link.record.clone();
         let importer = self.importer.clone();
@@ -118,76 +124,59 @@ impl<I: Importer> CandidatePicks<I> {
             |_| {},
             move |error| on_cancel_error(error),
         );
-        self.apply(key, audio, Some(release), steps, command, cx);
+        self.apply(key, audio, Some(release), steps, command, cx)
     }
 
     /// Read the candidate's files' own tags into its draft, once `before` stores what the read
-    /// replaces. The candidate counts as applying from now on. Answers once the read ends,
-    /// whether core stored the tags: it did not when `before` is refused, when core refuses the
-    /// read or when the pick is dropped first.
+    /// replaces. The candidate counts as applying from now on.
     pub fn read_file_tags(
         &mut self,
         key: Vec<u8>,
         audio: String,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         cx: &mut Context<Self>,
-    ) -> impl Future<Output = Result<(), FieldNotStored>> + 'static {
-        // The sender goes with the pick's command, so a dropped command closes the channel.
-        let (answered, answer) = async_channel::bounded(1);
-        let read = |importer: Arc<I>, key| async move {
-            let outcome = importer.apply_candidate_file_metadata(key).await;
-            let stored = matches!(outcome, Ok(BridgePaneOutcome::Done));
-            // The receiver waits in the queue of changes, which ends with its window.
-            if answered.try_send(stored).is_err() {
-                tracing::debug!("The window closed before core answered a reset");
-            }
-            outcome
-        };
-        self.answer(key, audio, before, read, cx);
-        async move {
-            match answer.recv().await {
-                Ok(true) => Ok(()),
-                Ok(false) | Err(async_channel::RecvError) => Err(FieldNotStored),
-            }
-        }
+    ) -> Task<Stored> {
+        let read = |importer: Arc<I>, key| importer.apply_candidate_file_metadata(key);
+        self.answer(key, audio, before, read, cx)
     }
 
-    /// Keep the candidate's own draft over what its lookup offered, once `before` stores the
-    /// field.
+    /// Keep the candidate's own draft over what its lookup offered, once `before` stores what
+    /// comes ahead of it.
     pub fn keep_own_draft(
         &mut self,
         key: Vec<u8>,
         audio: String,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Task<Stored> {
         let keep = |importer: Arc<I>, key| importer.keep_candidate_draft(key);
-        self.answer(key, audio, before, keep, cx);
+        self.answer(key, audio, before, keep, cx)
     }
 
     /// Link the candidate to the album the offered pressings are of, its pressing unknown, once
-    /// `before` stores the field.
+    /// `before` stores what comes ahead of it.
     pub fn link_shared_album(
         &mut self,
         key: Vec<u8>,
         audio: String,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Task<Stored> {
         let link = |importer: Arc<I>, key| importer.link_candidate_shared_album(key);
-        self.answer(key, audio, before, link, cx);
+        self.answer(key, audio, before, link, cx)
     }
 
     /// Run a `command` that answers the candidate's draft and names no row, once `before` stores
-    /// the field.
+    /// what comes ahead of it.
     fn answer<C>(
         &mut self,
         key: Vec<u8>,
         audio: String,
-        before: Task<Result<(), FieldNotStored>>,
+        before: Task<Stored>,
         command: impl FnOnce(Arc<I>, Vec<u8>) -> C + 'static,
         cx: &mut Context<Self>,
-    ) where
+    ) -> Task<Stored>
+    where
         C: Future<Output = Result<BridgePaneOutcome, BridgeError>> + 'static,
     {
         let importer = self.importer.clone();
@@ -196,7 +185,7 @@ impl<I: Importer> CandidatePicks<I> {
             before.await?;
             command(importer, asked).await
         });
-        self.apply(key, audio, None, ScreenSubscription::default(), command, cx);
+        self.apply(key, audio, None, ScreenSubscription::default(), command, cx)
     }
 
     /// Whether a command that writes the candidate's draft is running.
@@ -237,6 +226,7 @@ impl<I: Importer> CandidatePicks<I> {
 
     /// Keep the pick of `command` under `key` until the command ends. Replacing or removing the
     /// pick drops its command and its step read, so neither answers for a pick that is gone.
+    /// Answers how the pick ended.
     fn apply(
         &mut self,
         key: Vec<u8>,
@@ -245,7 +235,7 @@ impl<I: Importer> CandidatePicks<I> {
         steps: ScreenSubscription,
         command: ImportAnswer<BridgePaneOutcome>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Task<Stored> {
         let settled = key.clone();
         let command = cx.spawn(async move |picks, cx| {
             let answer = command.await;
@@ -254,9 +244,19 @@ impl<I: Importer> CandidatePicks<I> {
                 tracing::debug!("The library closed before a metadata pick ended");
             }
         });
-        let state = PickState::Applying { release, step: None, _command: command, _steps: steps };
-        self.picks.insert(key, Pick { audio, state });
+        let (ended, end) = async_channel::bounded(1);
+        let state =
+            PickState::Applying { release, step: None, _command: command, _steps: steps, ended };
+        let replaced = self.picks.insert(key, Pick { audio, state });
+        if let Some(Pick { state: PickState::Applying { ended, .. }, .. }) = replaced {
+            // The newer pick takes its place, so nothing refused it.
+            tell(&ended, Ok(()));
+        }
         cx.notify();
+        cx.spawn(async move |_, _| match end.recv().await {
+            Ok(stored) => stored,
+            Err(async_channel::RecvError) => Err(FieldNotStored),
+        })
     }
 
     fn receive_step(
@@ -296,10 +296,15 @@ impl<I: Importer> CandidatePicks<I> {
         let Some(pick) = self.picks.get_mut(key) else {
             unreachable!("a pick's command ends with its pick")
         };
-        let PickState::Applying { release, .. } = &pick.state else {
+        let PickState::Applying { release, ended, .. } = &pick.state else {
             unreachable!("only a command that runs can end")
         };
         let release = release.clone();
+        let stored = match answer {
+            Ok(BridgePaneOutcome::Done) => Ok(()),
+            Ok(BridgePaneOutcome::Failed) | Err(_) => Err(FieldNotStored),
+        };
+        tell(ended, stored);
         match answer {
             Ok(BridgePaneOutcome::Done) => {
                 self.picks.remove(key);
@@ -325,6 +330,13 @@ impl<I: Importer> CandidatePicks<I> {
             },
         }
         cx.notify();
+    }
+}
+
+/// Tells whoever waits for a pick how it ended.
+fn tell(ended: &async_channel::Sender<Stored>, stored: Stored) {
+    if ended.try_send(stored).is_err() {
+        tracing::debug!("Nothing waits for the metadata pick to end");
     }
 }
 

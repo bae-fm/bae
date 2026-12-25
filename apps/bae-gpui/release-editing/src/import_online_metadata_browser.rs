@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::CandidatePicks,
-    commit_fields::{CommitFields, FieldNotStored},
+    commit_fields::{CommitFields, Stored},
     desktop_subscriptions::{move_pane_of, HeadWatch, ImportSelectionObservation},
     importer::Importer,
 };
@@ -22,9 +22,13 @@ use gpui::{
 
 use crate::{
     pressing_actions::OpenLink, CandidateActions, CandidateRuntimeReader, FindOnlineHost,
-    FindOnlineWindow, GpuiFindOnlineContainer, IdentifySubject, SearchCall, ShownFindOnline,
-    ShownPick,
+    FindOnlineWindow, FolderChanges, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow,
+    SearchCall, ShownFindOnline, ShownPick,
 };
+
+/// The queues of the changes to the folder of the candidate with a key, among which a pick goes;
+/// `None` once the pane that keeps them is gone.
+pub type ChangesOfFolder = Rc<dyn Fn(&[u8], &mut App) -> Option<FolderChanges>>;
 
 /// Tells the person of a command core refused.
 type ReportError = Rc<dyn Fn(BridgeError, &mut App)>;
@@ -37,7 +41,7 @@ pub struct FindOnlineBrowserParts<I: Importer, H: ImageCore> {
     /// The folder the window has selected.
     selection: Entity<ImportSelectionObservation>,
     picks: Entity<CandidatePicks<I>>,
-    /// Stores the field with the focus, before a command replaces what it edits.
+    /// Stores the field with the focus, before a pick replaces what it edits.
     commit: CommitFields,
     config: Entity<BridgeConfig>,
     window: FindOnlineWindow<H>,
@@ -120,6 +124,7 @@ struct DrawnPane<H: ImageCore> {
 /// folder's pane stays until the next one's reads have answered, its controls inert.
 pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
     parts: FindOnlineBrowserParts<I, H>,
+    changes_of: ChangesOfFolder,
     reader: CandidateRuntimeReader<BrowserCandidate>,
     drawn: Option<DrawnPane<H>>,
     head: HeadWatch,
@@ -129,6 +134,7 @@ pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
 impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     pub fn new(
         parts: FindOnlineBrowserParts<I, H>,
+        changes_of: ChangesOfFolder,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -150,6 +156,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         ];
         let mut browser = Self {
             parts,
+            changes_of,
             reader,
             drawn: None,
             head: HeadWatch::default(),
@@ -270,14 +277,15 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         };
         let pick = {
             let (browser, key) = (browser.clone(), key.to_vec());
-            move |link: BridgePressingLink, _: &mut Window, cx: &mut App| {
-                drop(browser.update(cx, |browser, cx| browser.pick(&key, link, cx)));
+            move |link: BridgePressingLink, window: &mut Window, cx: &mut App| {
+                drop(browser.update(cx, |browser, cx| browser.pick(&key, link, window, cx)));
             }
         };
-        let answer = |answered: fn(&mut Self, &[u8], &mut Context<Self>)| -> WindowAction {
+        type Answer<B> = fn(&mut B, &[u8], &mut Window, &mut Context<B>);
+        let answer = |answered: Answer<Self>| -> WindowAction {
             let (browser, key) = (browser.clone(), key.to_vec());
-            Rc::new(move |_, cx| {
-                drop(browser.update(cx, |browser, cx| answered(browser, &key, cx)));
+            Rc::new(move |window, cx| {
+                drop(browser.update(cx, |browser, cx| answered(browser, &key, window, cx)));
             })
         };
         let back = {
@@ -316,44 +324,60 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         );
     }
 
-    fn pick(&mut self, key: &[u8], link: BridgePressingLink, cx: &mut Context<Self>) {
-        let Some((audio, before)) = self.answering(key, cx) else { return };
-        self.parts.picks.update(cx, |picks, cx| picks.pick(key.to_vec(), audio, link, before, cx));
+    fn pick(
+        &mut self,
+        key: &[u8],
+        link: BridgePressingLink,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.answering(key, window, cx, move |picks, key, audio, before, cx| {
+            picks.pick(key, audio, link, before, cx)
+        });
     }
 
     /// Keep the candidate's own draft over what its lookup offered.
-    fn keep_own_draft(&mut self, key: &[u8], cx: &mut Context<Self>) {
-        let Some((audio, before)) = self.answering(key, cx) else { return };
-        self.parts
-            .picks
-            .update(cx, |picks, cx| picks.keep_own_draft(key.to_vec(), audio, before, cx));
+    fn keep_own_draft(&mut self, key: &[u8], window: &mut Window, cx: &mut Context<Self>) {
+        self.answering(key, window, cx, CandidatePicks::keep_own_draft);
     }
 
     /// Link the candidate to the album the offered pressings are of, its pressing unknown.
-    fn link_shared_album(&mut self, key: &[u8], cx: &mut Context<Self>) {
-        let Some((audio, before)) = self.answering(key, cx) else { return };
-        self.parts
-            .picks
-            .update(cx, |picks, cx| picks.link_shared_album(key.to_vec(), audio, before, cx));
+    fn link_shared_album(&mut self, key: &[u8], window: &mut Window, cx: &mut Context<Self>) {
+        self.answering(key, window, cx, CandidatePicks::link_shared_album);
     }
 
-    /// What a command that answers the draft of the candidate at `key` starts with: the identity
-    /// of its audio and the store of the field with the focus. None for a previous candidate,
-    /// whose controls write nothing.
+    /// Runs `command`, which answers the draft of the candidate at `key`, among the changes to
+    /// its folder. A previous candidate's controls write nothing.
     fn answering(
         &self,
         key: &[u8],
+        window: &Window,
         cx: &mut Context<Self>,
-    ) -> Option<(String, Task<Result<(), FieldNotStored>>)> {
+        command: impl FnOnce(
+                &mut CandidatePicks<I>,
+                Vec<u8>,
+                String,
+                Task<Stored>,
+                &mut Context<CandidatePicks<I>>,
+            ) -> Task<Stored>
+            + 'static,
+    ) {
         let Some(audio) = self.parts.selection.read(cx).audio_of(key, cx) else {
             tracing::debug!(?key, "A previous candidate's control writes nothing");
-            return None;
+            return;
         };
-        Some((audio, (self.parts.commit)(cx)))
+        let Some(changes) = (self.changes_of)(key, cx) else {
+            tracing::debug!(?key, "No pane to answer the draft in");
+            return;
+        };
+        let (picks, key) = (self.parts.picks.clone(), key.to_vec());
+        ImportMappingFlow::replace(&self.parts.commit, &changes, window, cx, move |before, cx| {
+            picks.update(cx, |picks, cx| command(picks, key, audio, before, cx))
+        });
     }
 
     /// Take the candidate off the identification queue, and show its draft once it is off.
-    fn cancel_identification(&mut self, key: &[u8], cx: &mut Context<Self>) {
+    fn cancel_identification(&mut self, key: &[u8], _: &mut Window, cx: &mut Context<Self>) {
         if !self.selected(key, cx) {
             tracing::debug!(?key, "A previous candidate's Cancel sends nothing");
             return;

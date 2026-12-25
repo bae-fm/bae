@@ -180,22 +180,6 @@ async fn a_candidate_re_read_does_not_end_the_pick(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_pick_commits_the_focused_field_before_it_writes(_cx: &mut TestAppContext) {
-    let mut stage = matching_browser().await;
-    stage.window.app.host.line.hold("end_editing");
-
-    stage.press("Press a row", FIRST);
-
-    assert_eq!(stage.calls("end_editing").len(), 1);
-    assert!(stage.picks_asked().is_empty(), "the field is stored first");
-
-    stage.window.app.host.line.release("end_editing");
-    stage.window.app.settle().unwrap();
-    assert_eq!(stage.picks_asked().len(), 1);
-    stage.finish();
-}
-
-#[gpui::test]
 async fn the_pane_states_its_failed_command(_cx: &mut TestAppContext) {
     let mut stage = matching_browser().await;
 

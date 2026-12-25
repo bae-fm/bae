@@ -4260,8 +4260,9 @@ the Import window also those to the fields, the pressing's facts, the album, the
 credits and the tracks; on Windows and Linux, those to the labels and barcodes,
 the fields, the pressing's facts, the album, the credits, the tracks and the
 sheets' placements and bindings, the covers that pictures dropped on the
-shown folder's cover make, and *Unlink*, *Clear metadata* and *Reset to file
-metadata*), and stop when core refuses one.
+shown folder's cover make, *Unlink*, *Clear metadata* and *Reset to file
+metadata*, and the picks from *Find online*: a pressing, *Keep own draft* and
+the shared album), and stop when core refuses one.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,

@@ -101,7 +101,13 @@ impl Render for Pane {
         let actions = PressingActions {
             pick: Rc::new(move |link: BridgePressingLink, _, cx| {
                 pick.update(cx, |picks, cx| {
-                    picks.pick(KEY.to_vec(), AUDIO.into(), link, gpui::Task::ready(Ok(())), cx)
+                    drop(picks.pick(
+                        KEY.to_vec(),
+                        AUDIO.into(),
+                        link,
+                        gpui::Task::ready(Ok(())),
+                        cx,
+                    ));
                 });
             }),
             retry_unread: Some(Rc::new(move |_, _| retried.set(retried.get() + 1))),

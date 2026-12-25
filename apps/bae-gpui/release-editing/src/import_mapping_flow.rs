@@ -195,10 +195,9 @@ impl ImportMappingFlow {
             tracing::debug!("The pane no longer shows the candidate to reset");
             return;
         };
-        Self::replace(services, changes, window, cx, move |services, before, cx| {
-            let answered =
-                services.picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx));
-            cx.spawn(async move |_| answered.await)
+        let picks = services.picks.clone();
+        Self::replace(&services.commit, changes, window, cx, move |before, cx| {
+            picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx))
         });
     }
 
@@ -210,13 +209,15 @@ impl ImportMappingFlow {
         window: &Window,
         cx: &mut App,
     ) {
-        Self::replace(services, changes, window, cx, move |services, before, cx| {
+        let services = services.clone();
+        let commit = services.commit.clone();
+        Self::replace(&commit, changes, window, cx, move |before, cx| {
             let importer = services.importer.clone();
             let command = async move {
                 await_answer(before).await?;
                 importer.clear_candidate_metadata(key).await.map(|_| ())
             };
-            let sent = Self::send(services, command, could_not_save, cx);
+            let sent = Self::send(&services, command, could_not_save, cx);
             cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
         });
     }
@@ -230,8 +231,10 @@ impl ImportMappingFlow {
         window: &Window,
         cx: &mut App,
     ) {
-        Self::replace(services, changes, window, cx, move |services, before, cx| {
-            Self::change(services, key, ReleaseFormChange::Unlinked, before, cx)
+        let services = services.clone();
+        let commit = services.commit.clone();
+        Self::replace(&commit, changes, window, cx, move |before, cx| {
+            Self::change(&services, key, ReleaseFormChange::Unlinked, before, cx)
         });
     }
 
@@ -240,21 +243,19 @@ impl ImportMappingFlow {
     /// it, and gives it a place among the changes, where commit requests and later changes wait
     /// for it. `command` takes the task that answers whether core stored what came before, and
     /// answers whether core did what it asks.
-    fn replace<I: Importer, P: PreviewAudio>(
-        services: &Rc<ImportMappingServices<I, P>>,
+    pub(crate) fn replace(
+        commit: &CommitFields,
         changes: &FolderChanges,
         window: &Window,
         cx: &mut App,
-        command: impl FnOnce(&ImportMappingServices<I, P>, Task<Stored>, &mut App) -> Task<Stored>
-            + 'static,
+        command: impl FnOnce(Task<Stored>, &mut App) -> Task<Stored> + 'static,
     ) {
         let covered = changes.covers.drain();
-        let (services, writer) = (services.clone(), changes.writer.clone());
-        let commit = services.commit.clone();
-        Self::behind_field(&commit, window, cx, move |window, cx| {
+        let writer = changes.writer.clone();
+        Self::behind_field(commit, window, cx, move |window, cx| {
             let changed = writer.drain();
             let before = cx.spawn(async move |_| changed.await.and(covered.await));
-            let answered = command(&services, before, cx);
+            let answered = command(before, cx);
             drop(writer.run(move |_, _| answered, window, cx));
         });
     }
