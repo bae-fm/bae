@@ -25,7 +25,7 @@ use gpui::{
 };
 
 use crate::{
-    component_window::{dark_theme, ComponentWindow},
+    component_window::{apart, dark_theme, off_middle, ComponentWindow},
     layer_window::{LayerParts, LayerWindow},
     pictures::cover,
 };
@@ -672,11 +672,6 @@ fn presses(window: &mut bae_gpui_app_test_support::HarnessWindow, at: Point<Pixe
     }
 }
 
-/// How far apart two places are, at most, along either axis.
-fn apart(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
-    f32::from((a.x - b.x).abs()).max(f32::from((a.y - b.y).abs()))
-}
-
 #[gpui::test]
 async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
@@ -696,6 +691,7 @@ async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut Test
 
     stage.double_click(fitted.center());
     assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+    assert_eq!(stage.tile_reads(), reads, "the second double-click reads nothing again");
     assert_eq!(stage.told().1, 0, "no press on the picture is a click beside it");
     stage.finish();
 }
@@ -795,6 +791,29 @@ async fn a_drag_from_beside_the_picture_leaves_a_zoomed_picture_where_it_is(
         }
     });
     assert_eq!(stage.bounds("lightbox-drawn"), zoomed);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn double_click_before_the_size_zooms_editor_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    let pressed = off_middle(fitted);
+    let mut zoomed = None;
+    let why = "two presses, two releases, the levels and the tile";
+    stage.before_levels("Double-click before the levels", 6, why, |window| {
+        presses(window, pressed);
+        window.visual.run_until_parked();
+        zoomed = window.visual.debug_bounds("lightbox-drawn");
+    });
+
+    let zoomed = zoomed.expect("a picture");
+    assert_eq!(zoomed.size.width, fitted.size.width * 2.);
+    assert!(apart(off_middle(zoomed), pressed) < 1., "{zoomed:?}");
+    let grown = stage.bounds("lightbox-drawn");
+    assert_eq!(grown.size.width, px(3000.));
+    assert!(apart(off_middle(grown), pressed) < 1., "{grown:?}");
     stage.finish();
 }
 

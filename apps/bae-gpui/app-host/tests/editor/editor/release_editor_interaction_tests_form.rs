@@ -17,6 +17,7 @@ use super::{
     release_editor_interaction_tests_pressing::{commits_text, sent_field, types_and_commits},
     release_table_fixtures::{one_side, open_header, open_table, track_row, TableWindow},
 };
+use crate::component_window::takes_clicks;
 use bae_gpui_app_host::credit_fixtures::{catalogs_find, library_finds, typed};
 
 fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str) {
@@ -126,7 +127,7 @@ async fn credits_track_artist(_cx: &mut TestAppContext) {
 
 /// A track a save adds takes only its title, so its artist field opens no picker.
 #[gpui::test]
-async fn an_added_tracks_artist_opens_no_picker(_cx: &mut TestAppContext) {
+async fn refuses_added_tracks_artist(_cx: &mut TestAppContext) {
     let mut row = track_row(1);
     row.audition = BridgeTrackAudition::Unsaved;
     row.artist_editable = false;
@@ -142,6 +143,8 @@ async fn an_added_tracks_artist_opens_no_picker(_cx: &mut TestAppContext) {
         window.input.read_aria().into_iter().map(|aria| aria["label"].clone()).collect();
     assert!(names.iter().any(|name| name == "Album artist"), "{names:?}");
     assert!(!names.iter().any(|name| name == "Person"), "{names:?}");
+    let artist = window.input.accessible_node("Button", "Album artist");
+    assert!(!takes_clicks(&artist), "{artist}");
     assert!(changes(&window).is_empty());
     window.finish();
 }

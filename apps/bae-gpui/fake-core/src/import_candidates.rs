@@ -211,6 +211,10 @@ impl FakeCandidateSearch {
         answer_newest(&self.cards, Err(error));
     }
 
+    pub fn fail_search_sources(&self, error: BridgeError) {
+        answer_newest(&self.sources, Err(error));
+    }
+
     pub fn fail_search_cards(&self, error: BridgeError) {
         answer_newest(&self.search_cards, Err(error));
     }

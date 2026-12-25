@@ -6,8 +6,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeError, BridgeIdentifyState,
     BridgeLookupCatalog, BridgeLookupFailure, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchQuery, BridgeSearchSources, BridgeShownIdentifyState, BridgeSourceSearch,
-    BridgeSourceSearchEntry,
+    BridgeSearchQuery, BridgeSearchSources, BridgeShownIdentifyState, BridgeSignals,
+    BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeCandidateSearch, FakeImporter, OwedAnswers, RecordedCall};
@@ -208,7 +208,7 @@ fn clearing_the_selection_clears_the_values(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_failed_read_shows_in_its_place_beside_the_other_reads(cx: &mut TestAppContext) {
+fn a_key_shows_with_a_failed_read(cx: &mut TestAppContext) {
     let mut pane = shown_pane(cx);
     pane.show(KEY_B, "b", cx);
     cx.run_until_parked();
@@ -224,6 +224,28 @@ fn a_failed_read_shows_in_its_place_beside_the_other_reads(cx: &mut TestAppConte
 
     pane.manual(6, cx);
     assert_eq!(pane.drawn_count(cx), ("b", Some(6)), "the other reads stay live");
+}
+
+/// The form's clues come from the head's read, so a failure of another search read leaves them.
+#[gpui::test]
+fn the_heads_clues_stay_when_another_search_read_fails(cx: &mut TestAppContext) {
+    let mut pane = Pane::new(cx);
+    pane.show(KEY_A, "a", cx);
+    pane.runtime(BridgeIdentifyState::Idle, cx);
+    pane.cards(cx);
+    let text =
+        BridgeTextSignal::Scanning { catalogs: Vec::new(), free_text: vec!["Low Tide".into()] };
+    let signals = BridgeSignals { text: text.clone() };
+    pane.reads.owe_search_head(BridgeSearchHead { typed: None, signals: Some(signals) });
+    pane.hand_on(cx);
+    pane.reads.fail_search_sources(BridgeError::internal("the sources could not be read"));
+    pane.hand_on(cx);
+    pane.search_cards(cx);
+
+    let search = pane.drawn(cx).unwrap().shown.unwrap().read.search;
+    assert!(search.sources.is_err());
+    let clues = search.head.unwrap().signals.map(|signals| signals.text);
+    assert_eq!(clues, Some(text));
 }
 
 #[gpui::test]

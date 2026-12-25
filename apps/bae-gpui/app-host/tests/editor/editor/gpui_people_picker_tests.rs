@@ -1,17 +1,20 @@
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeError,
-    BridgeErrorCategory, BridgeLookupCatalog,
+    bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeCreditsEdit,
+    BridgeError, BridgeErrorCategory, BridgeLookupCatalog,
 };
 use bae_gpui_components::GpuiPickList;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_release_editing::GpuiPeoplePicker;
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{credits_edit, WorkBudget};
 use gpui::{AppContext, Focusable, TestAppContext};
 
-use super::host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost};
+use super::{
+    host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost},
+    release_editor_interaction_tests::sent,
+};
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
 use bae_gpui_app_host::credit_fixtures::{
     catalogs_answer, catalogs_find, field_of, library_finds, picked,
@@ -69,6 +72,15 @@ impl Fixture {
     fn called(&self, name: &str) -> Vec<String> {
         let calls = self.window.app.host.line.calls().into_iter();
         calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+    }
+
+    /// How many rows load. Such a row paints no words: a screen reader reads it as a button
+    /// with no name.
+    fn loading_rows(&mut self) -> usize {
+        self.window.input.activate_accessibility();
+        self.window.app.settle().unwrap();
+        let read = self.window.input.read_aria().into_iter();
+        read.filter(|aria| aria["role"] == "Button" && aria["label"].is_null()).count()
     }
 
     fn shows(&mut self, words: &str) -> bool {
@@ -161,9 +173,10 @@ async fn a_catalog_out_of_reach_keeps_the_librarys_rows(_cx: &mut TestAppContext
     picker.finish();
 }
 
-/// The picker on "Mara", once the catalogs' read has given each of `answers` in turn, and the
-/// line that says a read failed.
+/// The picker on "Mara", where the library lists the people named `found`, once the catalogs'
+/// read has given each of `answers` in turn, and the line that says a read failed.
 async fn after_catalog_answers(
+    found: &[&str],
     answers: [Option<BridgeCatalogPeopleState>; 2],
     cx: &mut TestAppContext,
 ) -> (Fixture, String) {
@@ -172,7 +185,7 @@ async fn after_catalog_answers(
     let strings = cx.new(|_| strings_in("en-US"));
     let line = cx.read(|cx| DisplayError::from_error(&error, strings.read(cx)));
     let mut fixtures = FakePeopleFixtures::default();
-    library_finds(&mut fixtures, "Mara", &[]);
+    library_finds(&mut fixtures, "Mara", found);
     let answers = answers.map(|answer| answer.ok_or_else(|| error.clone()));
     fixtures.editor.catalog_people.set("Mara".into(), answers.into());
     let mut picker = open(Vec::new(), fixtures).await;
@@ -182,20 +195,31 @@ async fn after_catalog_answers(
 }
 
 #[gpui::test]
-async fn a_catalog_failure_after_an_answer_says_so_once(cx: &mut TestAppContext) {
+async fn catalogs_failure_shows_in_the_dropdown(cx: &mut TestAppContext) {
     let answered = catalogs_answer(&["Mara Quell", "Mara Quinn"], None);
-    let (mut picker, line) = after_catalog_answers([Some(answered), None], cx).await;
+    let (mut picker, line) =
+        after_catalog_answers(&["Mara Quill"], [Some(answered), None], cx).await;
 
     let painted = picker.window.input.painted_words();
     assert_eq!(painted.iter().filter(|painted| **painted == line).count(), 1, "{painted:?}");
     assert!(!picker.shows("Mara Quell"));
+    assert!(picker.window.shows("people-catalogs-failure-details"));
+    assert!(picker.shows("Details"));
+    assert_eq!(picker.loading_rows(), 0);
+
+    picker.window.counted(credits_edit("Credit a library person"), |window| {
+        window.click("people-found-mara-quill")
+    });
+
+    let added = BridgeCreditsEdit::Add { credit: picked("Mara Quill") };
+    assert_eq!(picker.called("release_edit.change"), [sent(added)]);
     picker.finish();
 }
 
 #[gpui::test]
-async fn a_catalog_answer_replaces_the_failure_before_it(cx: &mut TestAppContext) {
+async fn catalogs_answer_replaces_the_failure(cx: &mut TestAppContext) {
     let answered = catalogs_answer(&["Mara Quell"], None);
-    let (mut picker, line) = after_catalog_answers([None, Some(answered)], cx).await;
+    let (mut picker, line) = after_catalog_answers(&[], [None, Some(answered)], cx).await;
 
     assert!(picker.shows("Mara Quell"));
     assert!(!picker.shows(&line));
@@ -224,8 +248,8 @@ async fn two_removes_before_the_form_answers_keep_both(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn a_failed_catalog_search_opens_its_details(cx: &mut TestAppContext) {
-    let (mut picker, line) = after_catalog_answers([None, None], cx).await;
+async fn catalogs_failure_details_open(cx: &mut TestAppContext) {
+    let (mut picker, line) = after_catalog_answers(&[], [None, None], cx).await;
 
     let budget = WorkBudget::discrete("Open a failed catalog search's details")
         .allow_draws(3, "GPUI draws the press, the release and the alert");

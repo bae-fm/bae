@@ -194,6 +194,9 @@ async fn save_asks_before_deleting_track_data(_cx: &mut TestAppContext) {
     editor.press_answering("Save", SAVE, 2);
     assert_eq!(editor.window.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     assert!(editor.window.shows(ALERT_SAVE) && editor.window.shows(ALERT_CANCEL));
+    editor.window.input.activate_accessibility();
+    editor.window.app.settle().unwrap();
+    editor.window.input.accessible_node("AlertDialog", "Delete track data?");
     assert!(editor.is_open());
     assert!(!editor.paints("Save failed"));
 
@@ -264,7 +267,7 @@ async fn a_refused_field_text_stops_the_save(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestAppContext) {
+async fn refuses_to_save_over_refused_track_title(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open_answering(
         saved(one_side(vec![track_row(1), track_row(2)])),
         |before, edit| match edit {
@@ -293,6 +296,11 @@ async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestApp
     editor.press_answering("Focus the second title", "track-title-track-2", 2);
     editor.window.input.shortcut("cmd-a");
     editor.window.input.shortcut("ctrl-a");
+    let track_changes = |editor: &SavedEditor| {
+        let changes = editor.window.calls("release_edit.change").into_iter();
+        changes.filter(|change| change.starts_with("Track ")).count()
+    };
+    assert_eq!(track_changes(&editor), 1);
 
     // A screen reader presses Save before the typing pause ends. The focus stays in the second
     // title, so Save sends the refused title again and then the other.
@@ -302,7 +310,9 @@ async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestApp
         input.type_text("Stored title");
         input.screen_reader_click("Button", "Save");
     });
+    assert_eq!(track_changes(&editor), 3);
     assert!(editor.calls("save_release_edit").is_empty());
+    assert!(editor.is_open());
     assert!(editor.paints("Something went wrong with your settings."));
     assert!(editor.field_reads("Refused title"));
     assert!(editor.field_reads("Stored title"));

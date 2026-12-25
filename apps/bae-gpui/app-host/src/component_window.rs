@@ -14,8 +14,8 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels,
-    Render, Styled, Subscription, Window, WindowAppearance, WindowHandle,
+    div, point, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, ParentElement,
+    Pixels, Point, Render, Styled, Subscription, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::FakeApp;
@@ -78,6 +78,17 @@ pub fn takes_clicks(node: &serde_json::Value) -> bool {
     node["aria"]["on_action"]
         .as_array()
         .is_some_and(|actions| actions.iter().any(|action| action == "Click"))
+}
+
+/// A point of the picture drawn at `picture` that is off its middle, so that a zoom about the
+/// middle would move it.
+pub fn off_middle(picture: Bounds<Pixels>) -> Point<Pixels> {
+    picture.origin + point(picture.size.width * 0.4, picture.size.height * 0.4)
+}
+
+/// How far apart two places are, at most, along either axis.
+pub fn apart(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
+    f32::from((a.x - b.x).abs()).max(f32::from((a.y - b.y).abs()))
 }
 
 /// The root of a window of one pane under the window's presentations.

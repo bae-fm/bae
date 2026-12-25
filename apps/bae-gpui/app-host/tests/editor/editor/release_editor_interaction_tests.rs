@@ -96,7 +96,7 @@ fn calls(window: &ComponentWindow<EditorHost<Field>>, name: &str) -> Vec<String>
     calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
-fn sent(edit: BridgeCreditsEdit) -> String {
+pub(super) fn sent(edit: BridgeCreditsEdit) -> String {
     format!("{:?}", ReleaseFormChange::AlbumPeople(edit))
 }
 

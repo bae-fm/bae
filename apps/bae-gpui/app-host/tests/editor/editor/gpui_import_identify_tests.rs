@@ -34,7 +34,7 @@ fn answer_applied(stage: &mut FolderStage) {
 }
 
 #[gpui::test]
-async fn applying_file_metadata_replaces_the_focused_field(_cx: &mut TestAppContext) {
+async fn applying_metadata_replaces_the_focused_field_from_the_files(_cx: &mut TestAppContext) {
     let mut stage = typing_a_title().await;
 
     stage
@@ -71,7 +71,7 @@ async fn find_online_has_a_card_of_its_own(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn applying_a_picks_metadata_replaces_the_focused_field(_cx: &mut TestAppContext) {
+async fn applying_metadata_replaces_the_focused_field_from_a_pick(_cx: &mut TestAppContext) {
     let mut stage = typing_a_title().await;
 
     stage.open_find_online("Search", "release-editor-identify-search");

@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     BridgeCandidateCards, BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory,
-    BridgeIdentifierKind, BridgeIdentifyState, BridgeLookupCatalog, BridgeLookupRef,
-    BridgeYearStatement,
+    BridgeIdentifierKind, BridgeIdentifyState, BridgeInternalFailure, BridgeLookupCatalog,
+    BridgeLookupRef, BridgeSearchHead, BridgeSignals, BridgeTextSignal, BridgeYearStatement,
 };
 use bae_gpui_fake_core::fake_config;
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -273,5 +273,42 @@ async fn landed_matches_list_under_the_band(_cx: &mut TestAppContext) {
 
     assert!(stage.has("find-online-automatic-scroll"));
     assert!(stage.has(FIRST));
+    stage.finish();
+}
+
+/// Find online on a folder whose text read failed, which ends its run as bae's own error.
+async fn after_a_failed_text_read() -> BrowserStage {
+    let failure =
+        BridgeInternalFailure { detail: "reading the folder: the disk did not answer".into() };
+    let cards = BridgeCandidateCards { groups: Vec::new() };
+    let stage = BrowserStage::open(BridgeIdentifyState::Error { failure }, cards).await;
+    let signals = BridgeSignals { text: BridgeTextSignal::Failed };
+    stage.identify.owe_search_head(BridgeSearchHead { typed: None, signals: Some(signals) });
+    stage.window.app.settle().unwrap();
+    stage
+}
+
+/// Whether any painted words say what failed, which stays behind the notice's Details.
+fn paints_the_failures_words(stage: &mut BrowserStage) -> bool {
+    stage.window.input.painted_words().iter().any(|words| words.contains("disk"))
+}
+
+#[gpui::test]
+async fn a_failed_text_read_shows_no_error_words_on_automatic(_cx: &mut TestAppContext) {
+    let mut stage = after_a_failed_text_read().await;
+
+    assert_eq!(stage.times_painted("Could not identify this folder."), 1);
+    assert!(!paints_the_failures_words(&mut stage));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_text_read_shows_no_error_words_on_search(_cx: &mut TestAppContext) {
+    let mut stage = after_a_failed_text_read().await;
+
+    stage.press("Open Search", "find-online-search");
+
+    assert!(stage.has("search-artist"));
+    assert!(!paints_the_failures_words(&mut stage));
     stage.finish();
 }

@@ -222,27 +222,27 @@ async fn keeps_detail(category: BridgeErrorCategory) {
 }
 
 #[gpui::test]
-async fn an_internal_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+async fn failure_detail_adding_to_line_is_kept_internal(_cx: &mut TestAppContext) {
     keeps_detail(BridgeErrorCategory::Internal).await;
 }
 
 #[gpui::test]
-async fn a_database_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+async fn failure_detail_adding_to_line_is_kept_database(_cx: &mut TestAppContext) {
     keeps_detail(BridgeErrorCategory::Database).await;
 }
 
 #[gpui::test]
-async fn a_config_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+async fn failure_detail_adding_to_line_is_kept_config(_cx: &mut TestAppContext) {
     keeps_detail(BridgeErrorCategory::Config).await;
 }
 
 #[gpui::test]
-async fn an_import_data_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+async fn failure_detail_adding_to_line_is_kept_import_data(_cx: &mut TestAppContext) {
     keeps_detail(BridgeErrorCategory::ImportData).await;
 }
 
 #[gpui::test]
-async fn an_import_failure_detail_adding_to_its_line_is_kept(_cx: &mut TestAppContext) {
+async fn failure_detail_adding_to_line_is_kept_import(_cx: &mut TestAppContext) {
     keeps_detail(BridgeErrorCategory::Import).await;
 }
 

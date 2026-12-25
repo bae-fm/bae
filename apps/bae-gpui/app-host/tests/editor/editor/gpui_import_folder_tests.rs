@@ -686,7 +686,7 @@ async fn a_picture_dragged_onto_the_cover_becomes_it(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_second_drop_on_the_cover_waits_for_the_one_core_owes(_cx: &mut TestAppContext) {
+async fn candidate_cover_picks_keep_their_order(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
@@ -698,6 +698,7 @@ async fn a_second_drop_on_the_cover_waits_for_the_one_core_owes(_cx: &mut TestAp
     };
     images.push(back);
     stage.answer(reads);
+    stage.importer.failures.lock().unwrap().push_back(unreadable());
     let line = stage.window.app.host.line.clone();
     line.hold("set_candidate_cover");
 
@@ -705,14 +706,24 @@ async fn a_second_drop_on_the_cover_waits_for_the_one_core_owes(_cx: &mut TestAp
     drop_on_the_cover(&mut stage);
     take_the_tile(&mut stage, "import-image-button-back.jpg");
     drop_on_the_cover(&mut stage);
-    assert_eq!(stage.calls("set_candidate_cover").len(), 1);
-    stage.window.app.counted(WorkBudget::discrete("Core stores the cover"), |_| {
+    assert_eq!(stage.calls("set_candidate_cover").len(), 1, "the second pick waits");
+    // Another folder's pick waits for neither.
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+    let calls = stage.calls("set_candidate_cover");
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1].arguments.starts_with(&format!("{SECOND:?}")), "{}", calls[1].arguments);
+    stage.window.app.counted(WorkBudget::discrete("Core refuses the first cover"), |_| {
         line.release("set_candidate_cover");
     });
 
+    // The refused pick is told, and the second one goes out after it.
+    assert_eq!(stage.errors.borrow().len(), 1);
     let calls = stage.calls("set_candidate_cover");
-    assert_eq!(calls.len(), 2);
-    assert!(calls[1].arguments.contains("back.jpg"), "{}", calls[1].arguments);
+    assert_eq!(calls.len(), 3);
+    assert!(calls[2].arguments.contains("back.jpg"), "{}", calls[2].arguments);
     stage.finish();
 }
 

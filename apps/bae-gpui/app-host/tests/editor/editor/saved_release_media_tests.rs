@@ -19,7 +19,7 @@ use super::{
     saved_release_stage::{changed, saved, Fixtures, SavedEditor, RELEASE},
 };
 use crate::{
-    component_window::takes_clicks,
+    component_window::{apart, off_middle, takes_clicks},
     pictures::{blank_png, png},
 };
 
@@ -289,7 +289,8 @@ async fn double_click_zooms_editor_lightbox(_cx: &mut TestAppContext) {
     let mut editor = open_zoomable().await;
 
     let drawn = editor.window.input.visual.debug_bounds("lightbox-drawn");
-    let at = drawn.expect("the lightbox draws the picture").center();
+    let fitted = drawn.expect("the lightbox draws the picture");
+    let at = off_middle(fitted);
     let budget = WorkBudget::discrete("Double-click the picture")
         .allow_draws(6, "two presses, two releases, the levels and the tile");
     editor.window.counted(budget, |input| {
@@ -310,6 +311,10 @@ async fn double_click_zooms_editor_lightbox(_cx: &mut TestAppContext) {
         }
     });
 
+    let drawn = editor.window.input.visual.debug_bounds("lightbox-drawn");
+    let zoomed = drawn.expect("the lightbox draws the picture");
+    assert!(zoomed.size.width > fitted.size.width, "{zoomed:?}");
+    assert!(apart(off_middle(zoomed), at) < 1., "{zoomed:?}");
     let back = source("back");
     assert_eq!(
         editor.tile_reads(),
