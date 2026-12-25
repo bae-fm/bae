@@ -281,9 +281,7 @@ fn pick_import_and_pick_another(stage: &mut FolderStage) {
     pick_and_go_back(stage);
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
     find_release(stage);
-    stage
-        .window
-        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    pick_another_pressing(stage);
     // The newer pick waits for core to answer the first.
     assert_eq!(stage.calls(PICK).len(), 1);
     assert!(stage.imported.borrow().is_empty());
@@ -545,9 +543,7 @@ async fn a_newer_pick_goes_after_the_older_one_core_refuses(_cx: &mut TestAppCon
     let line = stage.window.app.host.line.clone();
     line.hold(PICK);
     stage.pick_a_pressing();
-    stage
-        .window
-        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    pick_another_pressing(&mut stage);
     assert_eq!(stage.calls(PICK).len(), 1, "core has not answered the first pick");
 
     stage.window.app.counted(WorkBudget::discrete("Core refuses the first pick"), |_| {
@@ -558,6 +554,20 @@ async fn a_newer_pick_goes_after_the_older_one_core_refuses(_cx: &mut TestAppCon
     });
 
     assert_eq!(stage.calls(PICK).len(), 2);
+    assert_the_newer_pick_loads(&mut stage, "pressing:MusicBrainz:hr-1042-mb-retry-button");
+    answer_owed_write(&mut stage, PICK);
+    stage.finish();
+}
+
+fn pick_another_pressing(stage: &mut FolderStage) {
+    stage
+        .window
+        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+}
+
+/// The row of the pick made last names the step of its read, and the row of the pick before it,
+/// whose Retry button is `older_retry`, states no failure.
+fn assert_the_newer_pick_loads(stage: &mut FolderStage, older_retry: &'static str) {
     let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::MusicBrainz };
     let importer = stage.importer.clone();
     stage.window.app.counted(WorkBudget::discrete("The read names its step"), |_| {
@@ -565,10 +575,18 @@ async fn a_newer_pick_goes_after_the_older_one_core_refuses(_cx: &mut TestAppCon
     });
     let words = ProgressStep::catalog(step).label.text(&strings_in("en-US"));
     assert_eq!(stage.window.times_painted(&words), 1, "the newer pick's row loads");
-    assert!(!stage.window.shows("pressing:MusicBrainz:hr-1042-mb-retry-button"));
+    assert!(!stage.window.shows(older_retry));
     assert!(stage.errors.borrow().is_empty());
-    answer_owed_write(&mut stage, PICK);
-    stage.finish();
+}
+
+/// The shown folder's head arrives with other audio files, which cancels the folder's pick.
+fn change_the_audio(stage: &mut FolderStage) {
+    let mut head =
+        Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline).head;
+    head.candidate.file_metadata_identity = "other-audio".into();
+    stage.window.app.counted(WorkBudget::discrete("The folder's audio changes"), |_| {
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
 }
 
 #[gpui::test]
@@ -579,17 +597,46 @@ async fn a_pick_after_the_audio_changed_does_not_wait_for_the_cancelled_one(
     stage.window.app.host.line.hold(PICK);
     stage.pick_a_pressing();
 
-    let mut head =
-        Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline).head;
-    head.candidate.file_metadata_identity = "other-audio".into();
-    stage.window.app.counted(WorkBudget::discrete("The folder's audio changes"), |_| {
-        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
-    });
-    stage
-        .window
-        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    change_the_audio(&mut stage);
+    pick_another_pressing(&mut stage);
 
     assert_eq!(stage.calls(PICK).len(), 2, "core still owes the cancelled pick's answer");
+    assert_the_newer_pick_loads(&mut stage, "pressing:MusicBrainz:hr-1042-mb-retry-button");
+    back(&mut stage);
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert!(stage.imported.borrow().is_empty(), "core has not answered the newer pick");
+    answer_owed_write(&mut stage, PICK);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_pick_does_not_wait_for_the_picks_cancelled_before_it(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.window.app.host.line.hold(PICK);
+    stage.pick_a_pressing();
+    pick_another_pressing(&mut stage);
+    assert_eq!(stage.calls(PICK).len(), 1, "core has not answered the first pick");
+
+    change_the_audio(&mut stage);
+    stage.pick_a_pressing();
+
+    assert_eq!(stage.calls(PICK).len(), 2, "core still owes the first pick's answer");
+    assert_the_newer_pick_loads(&mut stage, "pressing:MusicBrainz:hr-1043-mb-retry-button");
+    answer_owed_write(&mut stage, PICK);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_goes_on_when_the_audio_change_cancels_its_pick(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    import_while_owed(&mut stage, PICK, pick_and_go_back);
+
+    change_the_audio(&mut stage);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    assert!(stage.errors.borrow().is_empty());
     answer_owed_write(&mut stage, PICK);
     stage.finish();
 }

@@ -53,8 +53,12 @@ enum PickState {
         _command: Task<()>,
         _steps: ScreenSubscription,
         /// Tells whoever waits how the pick ended. The call to core keeps a sender too, so the
-        /// wait for a pick that another replaces lasts until core answers it.
+        /// wait for a pick that another replaces lasts until core answers it, unless a cancel
+        /// closes the channel.
         ended: async_channel::Sender<Stored>,
+        /// The `ended` of each pick this one took the place of, for a cancel to close. Weak, so
+        /// that each of those channels still closes once core has answered.
+        replaced: Vec<async_channel::WeakSender<Stored>>,
     },
     Failed(ReleaseSelectionFailure),
 }
@@ -110,9 +114,10 @@ impl<I: Importer> CandidatePicks<I> {
     /// `before` stores what the read replaces. The candidate counts as applying from now on.
     /// A newer pick takes the place of an older one.
     ///
-    /// This and the other picks answer how the pick ended: stored when core stored it or a newer
-    /// pick replaced it, and refused when `before` is refused, core refuses the pick or the pick
-    /// is cancelled. A replaced pick that core was asked for answers only once core has.
+    /// This and the other picks answer how the pick ended: refused when `before` is refused or
+    /// core refuses the pick, and stored when core stored it, a newer pick replaced it or it was
+    /// cancelled, since core refused nothing then. A replaced pick that core was asked for
+    /// answers once core has, or once the pick that took its place is cancelled.
     pub fn pick(
         &mut self,
         key: Vec<u8>,
@@ -232,13 +237,18 @@ impl<I: Importer> CandidatePicks<I> {
         }
     }
 
-    /// Drop the candidate's pick, which ends the wait for it at once. Core's answer to it
-    /// changes nothing: core stores a pick under the files it read, so a pick for other audio
-    /// cannot move what a later command reads, and no command has to go after it.
+    /// Drop the candidate's pick, which ends at once the waits for it and for each pick it took
+    /// the place of, with nothing refused. Core's answers to them change nothing: core stores a
+    /// pick under the files it read, so a pick for other audio cannot move what a later command
+    /// reads, and no command has to go after it.
     pub(crate) fn cancel(&mut self, key: &[u8], cx: &mut Context<Self>) {
         let Some(pick) = self.picks.remove(key) else { return };
-        if let PickState::Applying { ended, .. } = &pick.state {
-            tell(ended, Err(FieldNotStored));
+        if let PickState::Applying { ended, replaced, .. } = pick.state {
+            tell(&ended, Ok(()));
+            let replaced = replaced.iter().filter_map(async_channel::WeakSender::upgrade);
+            for wait in replaced.chain([ended]) {
+                wait.close();
+            }
         }
         cx.notify();
     }
@@ -284,13 +294,25 @@ impl<I: Importer> CandidatePicks<I> {
                 tracing::debug!("The library closed before a metadata pick ended");
             }
         });
-        if let Some(Pick { state: PickState::Applying { ended, .. }, .. }) = self.picks.remove(&key)
-        {
-            // The newer pick takes its place, so nothing refused it.
-            tell(&ended, Ok(()));
-        }
-        let state =
-            PickState::Applying { release, step: None, _command: command, _steps: steps, ended };
+        let replaced = match self.picks.remove(&key) {
+            Some(Pick {
+                state: PickState::Applying { ended: older, mut replaced, .. }, ..
+            }) => {
+                // The newer pick takes its place, so nothing refused it.
+                tell(&older, Ok(()));
+                replaced.push(older.downgrade());
+                replaced
+            }
+            Some(Pick { state: PickState::Failed(_), .. }) | None => Vec::new(),
+        };
+        let state = PickState::Applying {
+            release,
+            step: None,
+            _command: command,
+            _steps: steps,
+            ended,
+            replaced,
+        };
         self.picks.insert(key, Pick { audio, state });
         cx.notify();
         heard(end, cx)
@@ -371,13 +393,14 @@ impl<I: Importer> CandidatePicks<I> {
     }
 }
 
-/// Waits until a pick has ended, and answers how. A refusal, a cancelled pick's included,
-/// answers at once; a pick that is stored or replaced answers once core has answered what it
-/// was asked for it.
+/// Waits until a pick has ended, and answers how. A refusal answers at once; a pick that is
+/// stored or replaced answers once core has answered what it was asked for it, and a cancel
+/// closes the channel, which ends the wait at once.
 fn heard<T: 'static>(end: async_channel::Receiver<Stored>, cx: &mut Context<T>) -> Task<Stored> {
     cx.spawn(async move |_, _| {
         let mut stored = Err(FieldNotStored);
-        // The channel closes once the pick and its call to core have dropped their senders.
+        // The channel closes once the pick and its call to core have dropped their senders, or
+        // when a cancel closes it, after what was told.
         while let Ok(told) = end.recv().await {
             stored = told;
             if stored.is_err() {
