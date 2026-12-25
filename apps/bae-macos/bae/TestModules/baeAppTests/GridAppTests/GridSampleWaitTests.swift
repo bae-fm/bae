@@ -33,7 +33,7 @@ struct GridSampleWaitTests {
                 }
 
                 let overdue = try await #require(throws: Wait.Overdue.self) {
-                    try await run.sampleOfClose(
+                    try await run.sampleOfMotion(
                         "a sample of the close",
                         on: spring,
                         after: advanced,
@@ -43,7 +43,7 @@ struct GridSampleWaitTests {
 
                 let text = String(describing: overdue)
                 for fact in [
-                    "the closing spring's begin time is unknown",
+                    "the spring's begin time is unknown",
                     "ms after the advance and read no sample, because a spring's begin time was unknown",
                     "ms before the advance",
                     "the recorder has no failure",

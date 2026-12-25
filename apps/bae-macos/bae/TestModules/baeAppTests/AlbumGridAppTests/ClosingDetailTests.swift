@@ -1,4 +1,3 @@
-import FakeCore
 import Testing
 
 @testable import ShotsHarness
@@ -51,9 +50,7 @@ struct ClosingDetailTests {
                 // back is the one that was closing. Its page's reads answer
                 // as it comes back, and the fake hands each answer on only
                 // when asked.
-                let line = try #require(run.fake).line
-                try await Self.untilIdle {
-                    _ = try FakeSettling.unsettled(line: line, windowWork: nil)
+                try await run.handingOnAnswers {
                     let returned = Self.listedDetailButtons(in: run)
                     return run.target.uiStore.selectedAlbumId != nil
                         && returned.count == buttons.count

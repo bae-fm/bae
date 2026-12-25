@@ -109,7 +109,7 @@ extension GridWindow {
                     clock.advance(by: step)
                     CATransaction.flush()
                     let advanced = CACurrentMediaTime()
-                    try await sampleOfClose(
+                    try await sampleOfMotion(
                         "a sample of the close at step \(number) of \(steps)",
                         on: spring,
                         after: advanced

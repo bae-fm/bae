@@ -1,8 +1,10 @@
 import BaeKit
 import Foundation
+import QuartzCore
 import Testing
 
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -79,6 +81,72 @@ struct LibraryDetailSwitchTests {
                 found.isEmpty,
                 "\(found.prefix(8).joined(separator: " / "))"
             )
+        }
+    }
+
+    /// Spec: "A detail fades in as it grows open", and the slot that stays
+    /// for another album of its row keeps its fade: its opacity goes on from
+    /// where it stands.
+    @Test("A detail that takes a fading slot is as faded as the slot")
+    func aDetailThatTakesAFadingSlotIsAsFadedAsTheSlot() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let cards = try #require(run.recording.cardRows().first)
+            let first = cards[0].title
+            let other = cards[1].title
+            let slot = "detail(\"\(try run.albumId(of: first))\")"
+            let otherId = try run.albumId(of: other)
+            try await run.holdingMotion { clock in
+                try await run.click(card: first)
+                try await run.handingOnAnswers {
+                    let pass = run.recording.passes().last
+                    return pass?.openDetail == slot && pass?.motion == true
+                }
+                CATransaction.flush()
+                try await clock.startMotions()
+                clock.advance(by: 0.1)
+                let fading = try await run.opacity(
+                    of: slot,
+                    "a detail that fades in"
+                )
+                #expect(fading > 0 && fading < 1, "the slot is at \(fading)")
+
+                let counter = run.viewWork
+                let samples = run.recording.samples().count
+                try await run.counting(
+                    "a click on another card while a detail opens",
+                    counter: counter
+                ) {
+                    try await run.click(card: other)
+                    try await run.handingOnAnswers {
+                        try run.target.uiStore.selectedAlbumId == otherId
+                            && run.lists("\(other) Track 1")
+                    }
+                    let taken = try await run.opacity(
+                        of: slot,
+                        "the slot that is taken"
+                    )
+                    #expect(
+                        abs(taken - fading) < 0.1,
+                        "the slot was at \(fading), then at \(taken)"
+                    )
+                    let shown = run.recording.samples().dropFirst(samples)
+                        .compactMap { $0.opacities[slot] }
+                    #expect(
+                        shown.allSatisfy { abs($0 - fading) < 0.1 },
+                        "the slot was at \(fading), then at \(shown)"
+                    )
+                    clock.release()
+                    try await run.settled("the detail to show \(other)") {
+                        run.showsDetail(of: otherId)
+                    }
+                }
+                let over = WorkBudgets.overBudget(
+                    .switchAlbumDetailInRow,
+                    counter: counter
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+            #expect(run.recording.samples().last?.opacities[slot] == 1)
         }
     }
 
@@ -184,6 +252,19 @@ extension GridWindow {
             { try await click(card: title) }
         )
         return (Switch(change: change, before: before, clickedKey: key), over)
+    }
+
+    /// The opacity on screen of the slot named `slot`, once a sample shows
+    /// after now the motion of the grid's last pass, which `what` names.
+    func opacity(of slot: String, _ what: String) async throws -> Double {
+        let spring = try #require(
+            recording.passes().last?.spring,
+            "\(what) has no spring"
+        )
+        CATransaction.flush()
+        let now = CACurrentMediaTime()
+        try await sampleOfMotion(what, on: spring, after: now)
+        return try #require(recording.samples().last?.opacities[slot])
     }
 
     /// The key of the slot that `pass` draws the card titled `title` in.

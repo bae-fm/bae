@@ -556,6 +556,7 @@ extension WorkBudgets {
         .typeSettingsFolderName: 132,
         // Fresh launches count from 1621 to 2305.
         .closeAlbumDetailByButton: 80,
+        .closeMenuOverClosingDetail: 0,
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
         .switchAlbumDetailToAnotherRow: 409,

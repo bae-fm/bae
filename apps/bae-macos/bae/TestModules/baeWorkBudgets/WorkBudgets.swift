@@ -225,6 +225,9 @@ enum Interaction: Hashable, Sendable {
     case forwardDeleteSettingsFilenameValue
     /// A click on the close button of an album's detail closes it.
     case closeAlbumDetailByButton
+    /// Escape closes a menu that an album's detail opened, while that detail
+    /// closes because its album left the list.
+    case closeMenuOverClosingDetail
     /// A click on the open album's card closes its detail.
     case closeAlbumDetailByCard
     /// A click on another card of the open album's row shows that album in

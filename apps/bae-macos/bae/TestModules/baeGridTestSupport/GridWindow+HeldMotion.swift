@@ -1,7 +1,11 @@
+import AppKit
+import FakeCore
 import Foundation
 import QuartzCore
 import Testing
 
+@testable import AlbumGrid
+@testable import BaeKitViews
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
@@ -52,6 +56,12 @@ extension GridWindow {
         func advance(by seconds: CFTimeInterval) {
             layer.timeOffset += seconds
         }
+
+        /// Gives the window's layers their own clock back, so that the
+        /// motions held so far end and a wait for the app to settle returns.
+        func release() {
+            layer.takeItsClockBack()
+        }
     }
 
     /// Stops the clock of the window's layers while `body` runs, so that a
@@ -69,10 +79,40 @@ extension GridWindow {
         }
     }
 
+    /// Returns once `shows` holds, handing on the answers the fake core owes
+    /// one at a time: a wait while a motion holds the clock, which `settled`
+    /// cannot end.
+    func handingOnAnswers(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        until shows: @MainActor () throws -> Bool
+    ) async throws {
+        let answers = try #require(fake, "the window has no fake core").line
+        try await Wait.untilIdle(
+            before: ContinuousClock.now.advanced(by: .seconds(5)),
+            file: file,
+            line: line
+        ) {
+            _ = try FakeSettling.unsettled(line: answers, windowWork: nil)
+            return try shows()
+        }
+    }
+
+    /// The slots of the details that are closing.
+    func closingDetailSlots() throws -> [AlbumGridSlotView] {
+        let document = try #require(
+            window.contentView?
+                .firstDescendant(ofType: AlbumGridDocumentView.self),
+            "the window has no grid"
+        )
+        return document.subviews.compactMap { $0 as? AlbumGridSlotView }
+            .filter { $0.detailHost?.departure.isLeaving == true }
+    }
+
     /// Waits for a sample that shows a motion, taken after `advanced`, when
-    /// the test moved the held clock on in the close that runs on `spring`.
+    /// the test moved the held clock on in the motion that runs on `spring`.
     /// When the wait runs out, its failure says why no such sample came.
-    func sampleOfClose(
+    func sampleOfMotion(
         _ what: String,
         on spring: MotionRecorder.PassSpring,
         after advanced: CFTimeInterval,
@@ -87,7 +127,7 @@ extension GridWindow {
         }
     }
 
-    /// What the grid's recording knows now about the samples of the close
+    /// What the grid's recording knows now about the samples of the motion
     /// that runs on `spring`, against the time `advanced` of the clock's step.
     private func whyNoSample(
         on spring: MotionRecorder.PassSpring,
@@ -130,7 +170,7 @@ extension GridWindow {
             ?? "the recorder has no failure"
 
         return [
-            "the closing spring's begin time is \(begin)",
+            "the spring's begin time is \(begin)",
             "the grid's display link \(call)",
             sample,
             failure,

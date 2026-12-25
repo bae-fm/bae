@@ -17,10 +17,16 @@ extension NSWindow {
         )
         layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
         layer.speed = 0
-        defer {
-            layer.speed = 1
-            layer.timeOffset = 0
-        }
+        defer { layer.takeItsClockBack() }
         try await body(layer)
+    }
+}
+
+extension CALayer {
+    /// Ends a hold on the layer's clock: the layer takes the time of the
+    /// layers above it again.
+    func takeItsClockBack() {
+        speed = 1
+        timeOffset = 0
     }
 }

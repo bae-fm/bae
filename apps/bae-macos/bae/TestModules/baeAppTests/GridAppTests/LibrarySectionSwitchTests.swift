@@ -6,12 +6,14 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person leaves the library for Import with an album's detail open and
 /// comes back, in a window of the running app, with events sent to the
 /// window, read from the app's own recording of its grid (`MotionRecording`).
-/// The library comes back on its first frame as it left: the detail open at
-/// its height, and nothing moving.
+/// The library comes back on its first frame with nothing moving: the detail
+/// it left open at its height, and the cards beside a side pane that opened
+/// on Import.
 ///
 /// Spec, §2.1, *How the album grid moves*: "When the person leaves the
 /// library for another section and comes back, the library's first frame
@@ -71,6 +73,57 @@ struct LibrarySectionSwitchTests {
                 "\(found.count) passes: \(found.prefix(8).joined(separator: " / ")); the detail opened at offset \(openPass.offset), content \(openPass.content), motion \(openPass.motion)"
             )
         }
+    }
+
+    @Test(
+        "The library comes back beside the pane",
+        arguments: GridWindowSize.allCases
+    )
+    func theLibraryComesBackBesideThePane(size: GridWindowSize) async throws {
+        try await GridWindow.openFake(size) { run in
+            let alone = try #require(run.recording.passes().last)
+            try await run.showImport()
+            _ = try await run.toggleSidePane(opening: true)
+            #expect(run.target.uiStore.showSidePane)
+            let tab = try run.control("Library", as: .tab)
+            run.window.layoutIfNeeded()
+
+            let (back, over) = try await run.change(
+                counting: .showLibrarySection,
+                settling: "the library to show",
+                until: {
+                    run.target.uiStore.activeSection == .library
+                        && (run.recording.passes().last?.visible.width)
+                            .map {
+                                $0 < alone.visible.width
+                            } == true
+                }
+            ) {
+                try run.click(centerOf: tab)
+            }
+
+            let rest = try #require(back.passes.last)
+            let cards = Self.cardsInView(of: rest)
+            #expect(!cards.isEmpty)
+            let moved = back.passes.filter {
+                $0.motion || $0.visible != rest.visible
+                    || Self.cardsInView(of: $0) != cards
+            }
+            #expect(
+                moved.isEmpty,
+                "\(moved.count) of \(back.passes.count) passes are not where the library rests:\n\(GridMotionChecks.timeline(back.passes))"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The cards that `pass` draws in the grid's visible area. The first pass
+    /// back also builds cards below it.
+    private static func cardsInView(of pass: MotionRecording.Pass)
+        -> [String: CGRect]
+    {
+        GridMotionChecks.cards(pass)
+            .filter { $0.value.intersects(pass.visible) }
     }
 
     /// Every pass the library draws, from its first, shows the detail where

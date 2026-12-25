@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 import Testing
 
@@ -5,11 +6,13 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// Every motion of the album grid draws on every display frame, in a window of
 /// the running app, read from the app's own recording of its layout passes and
 /// of its clock's ticks (`MotionRecording`). A detail that opens, switches and
-/// closes, and the side pane that opens and closes, lay the grid out once, and
+/// closes, the side pane that opens and closes, and Full-Width Library that
+/// gives the cards more columns lay the grid out once, and
 /// Core Animation plays their motion: no pass moves a slot and no tick of the
 /// window's clock runs until it rests (`GridMotionChecks.laysOutOnce`). A
 /// toggle of the side pane gives the window's hosting views no new roots, and
@@ -42,6 +45,52 @@ struct LibraryFrameTimeTests {
                 found.isEmpty,
                 "\(found.count) problems: \(found.prefix(10).joined(separator: " / "))"
             )
+        }
+    }
+
+    /// Only the landscape window is wider than the Library's column, so only
+    /// there does Full-Width Library give the cards more columns.
+    @Test("The columns cross inside the window")
+    func theColumnsCrossInsideTheWindow() async throws {
+        try await GridWindow.openFake(.landscape) { run in
+            run.handle.fakeSettings.startWith(.fake())
+            try await run.withKeyFocus {
+                let before = try #require(run.recording.passes().last)
+                let columns = GridMotionChecks.topRow(before).count
+                let (change, over) = try await run.change(
+                    counting: .fullWidthFromViewMenu,
+                    settling: "the cards to take more columns",
+                    until: {
+                        guard let pass = run.recording.passes().last else {
+                            return false
+                        }
+                        return !pass.motion
+                            && GridMotionChecks.topRow(pass).count > columns
+                    }
+                ) {
+                    try run.choose("Full-Width Library", in: "View")
+                }
+                #expect(run.calls("setLibraryFullWidth") == ["true"])
+                let after = try #require(change.passes.last)
+                let found =
+                    GridMotionChecks.laysOutOnce(
+                        "full width",
+                        change.passes,
+                        before: change.before,
+                        ticks: run.recording.ticks()
+                    )
+                    + bridgeAlbumGridCardsFollowPath(
+                        frames: change.samples.frames,
+                        before: before.frame,
+                        after: after.frame,
+                        shares: try change.springShares
+                    )
+                #expect(
+                    found.isEmpty,
+                    "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
