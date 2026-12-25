@@ -54,8 +54,7 @@ struct PictureRow: View {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        guard filePanels.runModal(panel) == .OK, let url = panel.url
-        else { return }
+        guard let url = filePanels.runModal(panel) else { return }
         write {
             try await Task.detached { try Data(contentsOf: url) }.value
         }

@@ -4,7 +4,6 @@ import BaeKitServices
 import BaeKitStore
 import MacComponents
 import MacServices
-import OSLog
 
 /// A track's Save as…: asks core for the file's name, asks the person where to
 /// put the file and in which format, and saves the track there. The album
@@ -72,14 +71,8 @@ public struct TrackSaveAs {
             openFormats: openFormats
         )
         defer { panel.picker.stop() }
-        let response = await panels.begin(panel.savePanel)
-        guard response == .OK else {
+        guard let url = await panels.begin(panel.savePanel) else {
             return  // user cancelled the save panel
-        }
-        guard let url = panel.savePanel.url else {
-            Logger.bae("export")
-                .warning("save panel returned .OK with no URL; skipping save")
-            return
         }
         try await UnansweredCommand.run(counting: commandCount) {
             try await export.saveTrack(

@@ -46,10 +46,7 @@ public enum OutputTarget {
         panels: any FilePanelPresenter
     ) -> URL? {
         let panel = makeFolderPanel()
-        guard panels.runModal(panel) == .OK, let url = panel.url
-        else {
-            return nil
-        }
+        guard let url = panels.runModal(panel) else { return nil }
         UserDefaults.standard.set(
             url.path(percentEncoded: false),
             forKey: lastOutputFolderKey
@@ -78,10 +75,7 @@ public enum OutputTarget {
         )
         defer { picker.stop() }
         panel.accessoryView = MacSavePanelFormat(popup: picker.popup)
-        let response = await panels.begin(panel)
-        guard response == .OK, let url = panel.url else {
-            return nil
-        }
+        guard let url = await panels.begin(panel) else { return nil }
         UserDefaults.standard.set(
             url.path(percentEncoded: false),
             forKey: lastOutputFolderKey

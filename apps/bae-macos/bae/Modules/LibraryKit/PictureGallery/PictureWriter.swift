@@ -52,8 +52,7 @@ public final class PictureWriter {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        guard panels.runModal(panel) == .OK, let url = panel.url
-        else { return }
+        guard let url = panels.runModal(panel) else { return }
         write(writes, personId, uiStore, counting: commandCount) {
             writes,
             personId in

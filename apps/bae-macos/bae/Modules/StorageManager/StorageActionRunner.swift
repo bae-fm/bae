@@ -241,11 +241,7 @@ public final class StorageActionRunner {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Move here")
-        guard panels.runModal(panel) == .OK, let url = panel.url
-        else {
-            return nil
-        }
-        return url
+        return panels.runModal(panel)
     }
 
     private func moveToThisDevice(releaseIds: [String]) {
