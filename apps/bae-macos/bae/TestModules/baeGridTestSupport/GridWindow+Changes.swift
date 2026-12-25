@@ -80,8 +80,10 @@ extension GridWindow {
     /// window's clock held (`holdingMotion`), and steps through the whole
     /// spring, so that the recording has a sample at each step however late
     /// the display link calls. Then waits until the app has settled with no
-    /// detail drawn.
+    /// detail drawn. Calls `beforeClockStarts` once the closing springs are
+    /// added, before the clock is asked to start (`startMotions`).
     func closingDetailOnHeldClock(
+        beforeClockStarts: () -> Void = {},
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
         try await recorded(pictures: false) {
@@ -95,7 +97,8 @@ extension GridWindow {
                     "the closing pass has no spring"
                 )
                 CATransaction.flush()
-                clock.startMotions()
+                beforeClockStarts()
+                try await clock.startMotions()
                 // The last step stops short of the spring's end, so that
                 // each step's sample shows a motion.
                 let step = 0.03

@@ -81,7 +81,7 @@ struct LibraryPixelMotionTests {
                 try await Wait.until("the detail to start closing") {
                     recording.passes().last?.motion == true
                 }
-                clock.startMotions()
+                try await clock.startMotions()
                 var above = detail.slot.maxY
                 // The panel shows apart from the page for the first tenth
                 // of a second of its close.

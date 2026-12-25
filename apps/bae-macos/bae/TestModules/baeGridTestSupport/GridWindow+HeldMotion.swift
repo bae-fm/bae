@@ -21,7 +21,27 @@ extension GridWindow {
         /// Lets the clock creep on from where it stands, so that Core
         /// Animation starts the motions that wait and tells it, which it does
         /// not while the clock stands.
-        func startMotions() {
+        ///
+        /// The clock starts once Core Animation has settled the commits made
+        /// before this call. A fence of the window server can hold back the
+        /// commit that added the motions. Core Animation then judges whether
+        /// they have started by the clock's speed at that commit, which was 0.
+        /// A clock that starts before the fence resolves leaves them
+        /// unreported until a later commit, and a test that waits for a sample
+        /// makes none.
+        func startMotions() async throws {
+            CATransaction.flush()
+            // This `SpringBegin` puts its marker in the held layer's
+            // superlayer, whose clock runs, so Core Animation starts the
+            // marker once the commits up to the marker's own have settled.
+            let settled = SpringBegin(
+                in: try #require(
+                    layer.superlayer,
+                    "the window's content layer has no superlayer"
+                )
+            )
+            CATransaction.flush()
+            await settled.known()
             let stands = layer.convertTime(CACurrentMediaTime(), from: nil)
             layer.speed = Self.creep
             layer.timeOffset +=
@@ -38,7 +58,9 @@ extension GridWindow {
     /// motion that starts then moves only as `body` advances the clock: a
     /// closing detail stays on screen for as long as the test reads it. The
     /// grid takes no sample of a motion that Core Animation has not started,
-    /// so a test that reads samples calls `startMotions` first.
+    /// so a test that reads samples calls `startMotions` first, which starts
+    /// the clock once Core Animation has settled the commit that added the
+    /// motion.
     func holdingMotion(
         _ body: (HeldClock) async throws -> Void
     ) async throws {
@@ -129,6 +151,16 @@ extension GridWindow {
         case .clockNotCommitted:
             "the window had not committed the sample clock"
         case .unreadable: "a place on screen could not be read"
+        }
+    }
+}
+
+extension SpringBegin {
+    /// Returns once the time is known.
+    @MainActor
+    func known() async {
+        await withCheckedContinuation { continuation in
+            whenKnown { _ in continuation.resume() }
         }
     }
 }
