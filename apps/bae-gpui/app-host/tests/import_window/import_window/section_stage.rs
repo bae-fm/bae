@@ -140,6 +140,8 @@ fn fixtures(has_watched_folders: bool) -> FakeImportListFixtures {
     let keys = vec![FIRST.to_vec(), SECOND.to_vec()];
     let clear = (request(), BridgeCandidateAction::ClearMetadata, keys.clone());
     fixtures.action.set(clear, vec![Ok(Vec::new())]);
+    // Combining both folders makes one release, which core names by the first folder.
+    fixtures.combine.set((request(), keys.clone()), vec![Ok(FIRST.to_vec())]);
     // Separating the first folder makes two releases of it, which are then selected.
     fixtures.separate.set((request(), vec![FIRST.to_vec()]), vec![Ok(keys)]);
     fixtures
@@ -486,8 +488,9 @@ impl SectionStage {
         self.settle();
     }
 
-    /// [`Self::pick_from_the_row_menu`] of a row that offers *Clear metadata*, and confirms.
-    pub(super) fn clear_from_the_row_menu(&mut self) {
+    /// [`Self::pick_from_the_row_menu`] of a row that offers an action that asks before it
+    /// runs, and confirms.
+    pub(super) fn confirm_from_the_row_menu(&mut self) {
         self.pick_from_the_row_menu();
         self.click("Confirm", "alert-answer-0", 1);
     }

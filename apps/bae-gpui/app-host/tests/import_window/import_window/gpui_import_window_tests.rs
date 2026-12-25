@@ -250,7 +250,7 @@ async fn a_section_that_closes_takes_its_lightbox_along(_cx: &mut TestAppContext
 }
 
 /// A draft of the folder at [`FIRST`] read from two folders, which core offers to separate.
-fn combined_draft() -> Reads {
+pub(super) fn combined_draft() -> Reads {
     let mut reads = draft(FIRST, "Northern Sound");
     reads.head.part_count = 2;
     let parts = ["Disc One", "Disc Two"].map(|name| BridgeReleasePart {

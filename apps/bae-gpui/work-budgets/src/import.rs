@@ -237,6 +237,11 @@ pub fn import_selection_show_refused_folders() -> WorkBudget {
         .allow_draws(1, "GPUI draws the pane of the selected folders once core has refused both")
 }
 
+/// Core answers or refuses the last call that the test of a command in the import section holds.
+pub fn import_command_answer(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
 /// *Use as cover* in the *Change cover* sheet of a folder.
 pub fn import_pane_use_cover() -> WorkBudget {
     WorkBudget::discrete("use as cover").allow_draws(

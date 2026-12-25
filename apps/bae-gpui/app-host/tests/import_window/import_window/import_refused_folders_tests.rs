@@ -1,17 +1,27 @@
-//! A command of the list or the selection that waits for a change to a folder which core then
-//! refuses: the folders it selects and the alert it shows.
+//! A command of the list or the selection that waits for a change to a folder: the folders it
+//! acts on, and the folders it selects and the alert it shows when core refuses the change.
 
-use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
+use bae_gpui_app_host::{
+    folder_fixtures::{Reads, FIRST, SECOND},
+    import_fixtures::request,
+};
 use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeError, BridgeMetadataPresentation};
 use bae_gpui_work_budgets::{
-    import_selection_show_refused_folder, import_selection_show_refused_folders,
+    import_command_answer, import_selection_show_refused_folder,
+    import_selection_show_refused_folders,
 };
 use gpui::TestAppContext;
 
-use super::{import_pane_lookup_tests::key, section_stage::SectionStage};
+use super::{
+    gpui_import_window_tests::combined_draft, import_pane_lookup_tests::key,
+    section_stage::SectionStage,
+};
 
 const FIELD: &str = "set_candidate_edit_field";
 const RUN: &str = "run_selection_action";
+const CLEAR: &str = "clear_candidate_metadata";
+const COMBINE: &str = "combine_selection";
+const SEPARATE: &str = "separate_selection";
 
 /// What the field's own alert says of its refused write.
 const FIELD_REFUSED: &str = "Could not save that change: Something went wrong with your settings.";
@@ -20,21 +30,37 @@ const EACH_REFUSED: &str = "bae could not save a change in each of the selected 
 const ONE_REFUSED: &str = "bae could not save a change in one of the selected folders, so it did \
                            not change the metadata of any of them.";
 
-/// Has the pane of the folder at `key` show its draft, and types into its album title, while core
-/// owes the answer to each title it is sent.
-fn type_title(stage: &mut SectionStage, key: &[u8]) {
-    stage.select(&[key]);
-    stage.answer(Reads::draft(key, "Northern Sound", BridgeMetadataPresentation::Draft));
+/// Types into the album title the pane shows, while core owes the answer to each title it is
+/// sent.
+fn type_over_title(stage: &mut SectionStage) {
     stage.app.host.line.hold(FIELD);
     stage.window.click("album-title");
     stage.settle();
     stage.window.visual.simulate_input("2");
 }
 
+/// Return, which sends the title typed into.
+fn press_return(stage: &mut SectionStage) {
+    stage.window.visual.simulate_keystrokes("enter");
+    stage.settle();
+}
+
+/// Has the pane of the folder at `key` show its draft, and [`type_over_title`].
+fn type_title(stage: &mut SectionStage, key: &[u8]) {
+    stage.select(&[key]);
+    stage.answer(Reads::draft(key, "Northern Sound", BridgeMetadataPresentation::Draft));
+    type_over_title(stage);
+}
+
 /// [`type_title`], with Return, which sends the title.
 fn send_title(stage: &mut SectionStage, key: &[u8]) {
     type_title(stage, key);
-    stage.window.visual.simulate_keystrokes("enter");
+    press_return(stage);
+}
+
+/// Core answers the call of `name` that it owes the answer of.
+fn answer(stage: &mut SectionStage, name: &str) {
+    stage.app.host.line.release(name);
     stage.settle();
 }
 
@@ -45,8 +71,7 @@ fn refuse_title(stage: &SectionStage) {
 /// Core refuses the title it owes the answer of.
 fn answer_refused(stage: &mut SectionStage) {
     refuse_title(stage);
-    stage.app.host.line.release(FIELD);
-    stage.settle();
+    answer(stage, FIELD);
 }
 
 /// Core refuses both of the titles it owes the answers of.
@@ -79,6 +104,19 @@ fn assert_errors(stage: &mut SectionStage, lines: &[&str]) {
 fn clear_both(stage: &mut SectionStage) {
     stage.click("Clear metadata", "bulk-clear-metadata", 1);
     stage.click("Confirm", "alert-answer-0", 1);
+}
+
+/// Picks *Clear metadata* in the pane of the one folder it shows, and confirms.
+fn clear_from_the_pane(stage: &mut SectionStage) {
+    stage.window.click("release-editor-identify-metadata");
+    stage.settle();
+    stage.window.click("menu-line-1");
+    stage.settle();
+    stage.click("Confirm", "alert-answer-0", 1);
+}
+
+fn both_keys() -> Vec<Vec<u8>> {
+    vec![FIRST.to_vec(), SECOND.to_vec()]
 }
 
 #[gpui::test]
@@ -142,18 +180,14 @@ async fn a_cancelled_clear_counts_as_no_refusal(_cx: &mut TestAppContext) {
     stage.select(&[FIRST]);
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
     // The pane's own clear waits behind the selection's.
-    stage.window.click("release-editor-identify-metadata");
-    stage.settle();
-    stage.window.click("menu-line-1");
-    stage.settle();
-    stage.click("Confirm", "alert-answer-0", 1);
-    assert_eq!(stage.calls("clear_candidate_metadata"), Vec::<String>::new());
+    clear_from_the_pane(&mut stage);
+    assert_eq!(stage.calls(CLEAR), Vec::<String>::new());
     stage.select(&[FIRST, SECOND]);
 
     stage.window.click("bulk-cancel");
     stage.settle();
 
-    assert_eq!(stage.calls("clear_candidate_metadata"), [key()]);
+    assert_eq!(stage.calls(CLEAR), [key()]);
     stage.app.host.line.release(RUN);
     stage.finish();
 }
@@ -175,15 +209,14 @@ async fn a_cancelled_skip_leaves_the_rows_selected(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_rows_skip_does_nothing_when_core_refuses_another_folders_field(
-    _cx: &mut TestAppContext,
-) {
-    let mut stage = SectionStage::listing_first_offering(BridgeCandidateAction::Skip, &[]).await;
+/// Picks `action` from the menu of the row of the folder at [`FIRST`] while the title of the
+/// folder at [`SECOND`] has the focus, and core then refuses that title.
+async fn refuses_another_folders_field_under_a_row_action(action: BridgeCandidateAction) {
+    let mut stage = SectionStage::listing_first_offering(action, &[]).await;
     type_title(&mut stage, SECOND);
 
     stage.pick_from_the_row_menu();
-    answer_refused(&mut stage);
+    stage.counted(import_command_answer("core refuses the row command's field"), answer_refused);
 
     assert_eq!(stage.calls(FIELD).len(), 1);
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
@@ -193,12 +226,26 @@ async fn a_rows_skip_does_nothing_when_core_refuses_another_folders_field(
 }
 
 #[gpui::test]
+async fn a_rows_skip_does_nothing_when_core_refuses_another_folders_field(
+    _cx: &mut TestAppContext,
+) {
+    refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Skip).await;
+}
+
+#[gpui::test]
+async fn a_rows_import_does_nothing_when_core_refuses_another_folders_field(
+    _cx: &mut TestAppContext,
+) {
+    refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Import).await;
+}
+
+#[gpui::test]
 async fn an_import_sends_nothing_behind_a_rows_clear_that_another_folders_field_stopped(
     _cx: &mut TestAppContext,
 ) {
     let mut stage = SectionStage::listing_first(&[]).await;
     type_title(&mut stage, SECOND);
-    stage.clear_from_the_row_menu();
+    stage.confirm_from_the_row_menu();
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
     stage.click("Import", "release-editor-identify-import", 0);
 
@@ -207,5 +254,108 @@ async fn an_import_sends_nothing_behind_a_rows_clear_that_another_folders_field_
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
     assert_eq!(stage.calls("start_import"), Vec::<String>::new());
     assert_errors(&mut stage, &[FIELD_REFUSED]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_of_the_other_folder_sends_nothing_behind_a_stopped_clear(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::ClearMetadata]).await;
+    send_title(&mut stage, FIRST);
+    stage.select(&[FIRST, SECOND]);
+    clear_both(&mut stage);
+    stage.select(&[SECOND]);
+    stage.answer(Reads::draft(SECOND, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.click("Import", "release-editor-identify-import", 0);
+
+    stage.counted(import_selection_show_refused_folder(), answer_refused);
+
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    assert_eq!(selected(&stage), [FIRST.to_vec()]);
+    assert_errors(&mut stage, &[FIELD_REFUSED, ONE_REFUSED]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_selection_import_waits_for_a_later_change(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Import]).await;
+    send_title(&mut stage, FIRST);
+    stage.select(&[FIRST, SECOND]);
+    stage.click("Import", "bulk-import", 1);
+    send_title(&mut stage, FIRST);
+
+    stage.app.host.line.release(FIELD);
+    stage.app.cx.run_until_parked();
+    assert!(stage.app.host.line.hand_on_next(), "core owes the first title's answer");
+    stage.app.cx.run_until_parked();
+    assert_eq!(stage.calls(FIELD).len(), 2);
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    stage.counted(import_command_answer("core answers the last title"), SectionStage::settle);
+
+    let import = (request(), BridgeCandidateAction::Import, both_keys());
+    assert_eq!(stage.calls(RUN), [format!("{import:?}")]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn combine_takes_the_rows_selected_at_the_press(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Combine]).await;
+    send_title(&mut stage, FIRST);
+    stage.select(&[FIRST, SECOND]);
+    stage.app.host.line.hold(COMBINE);
+    stage.click("Combine as one release", "bulk-combine", 1);
+    stage.select(&[SECOND]);
+
+    answer(&mut stage, FIELD);
+    assert_eq!(stage.calls(COMBINE), [format!("{:?}", (request(), both_keys()))]);
+    stage.counted(import_command_answer("core combines the folders"), |stage| {
+        answer(stage, COMBINE)
+    });
+
+    assert_eq!(selected(&stage), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn separate_takes_the_release_selected_at_the_press(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(combined_draft());
+    type_over_title(&mut stage);
+    press_return(&mut stage);
+    stage.app.host.line.hold(SEPARATE);
+    stage.click("Keep as separate releases", "import-combined-separate", 1);
+    stage.select(&[SECOND]);
+
+    answer(&mut stage, FIELD);
+    assert_eq!(stage.calls(SEPARATE), [format!("{:?}", (request(), vec![FIRST.to_vec()]))]);
+    stage.counted(import_command_answer("core separates the release"), |stage| {
+        answer(stage, SEPARATE)
+    });
+
+    assert_eq!(selected(&stage), both_keys());
+    assert!(stage.shows("bulk-card"), "the releases it made are selected");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_row_action_ignores_another_folders_write(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::listing_first_offering(BridgeCandidateAction::Skip, &[]).await;
+    stage.select(&[SECOND]);
+    stage.answer(Reads::draft(SECOND, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(CLEAR);
+    clear_from_the_pane(&mut stage);
+    assert_eq!(stage.calls(CLEAR).len(), 1);
+
+    stage.pick_from_the_row_menu();
+
+    let skip = (request(), BridgeCandidateAction::Skip, vec![FIRST.to_vec()]);
+    assert_eq!(stage.calls(RUN), [format!("{skip:?}")]);
+    assert!(stage.app.host.line.is_held(CLEAR), "core still owes the clear's answer");
+    stage.counted(import_command_answer("core answers the other folder's clear"), |stage| {
+        answer(stage, CLEAR)
+    });
     stage.finish();
 }

@@ -1,9 +1,11 @@
-//! An *Import* while core owes an answer that it waits for: to a *Clear metadata* that the
-//! person ran from the import list, or to a field's text.
+//! What waits while core owes an answer to a command of the import list, a *Clear metadata* or a
+//! *Reset to file metadata*, or to a field's text.
 
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
+use bae_gpui_app_test_support::click;
 use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeError, BridgeMetadataPresentation};
-use gpui::TestAppContext;
+use bae_gpui_work_budgets::import_command_answer;
+use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::{import_pane_lookup_tests::key, section_stage::SectionStage};
 
@@ -23,21 +25,28 @@ fn answer(stage: &mut SectionStage) {
     stage.settle();
 }
 
-/// The section showing the draft of the folder at [`FIRST`], whose list row the person cleared
-/// and then pressed *Import* for.
-async fn cleared_from_its_row(refused: &[&[u8]]) -> SectionStage {
-    let mut stage = SectionStage::listing_first(refused).await;
+/// The section showing the draft of the folder at [`FIRST`], whose list row offers `action`,
+/// while core owes each answer to it.
+async fn showing_a_listed_draft(action: BridgeCandidateAction, refused: &[&[u8]]) -> SectionStage {
+    let mut stage = SectionStage::listing_first_offering(action, refused).await;
     stage.select(&[FIRST]);
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
     stage.app.host.line.hold(RUN);
-    stage.clear_from_the_row_menu();
+    stage
+}
+
+/// The section after the person ran `action` from the row of the folder at [`FIRST`] and then
+/// pressed *Import* in its pane.
+async fn changed_from_its_row(action: BridgeCandidateAction, refused: &[&[u8]]) -> SectionStage {
+    let mut stage = showing_a_listed_draft(action, refused).await;
+    stage.confirm_from_the_row_menu();
     import_while_owed(&mut stage);
     stage
 }
 
 #[gpui::test]
 async fn an_import_waits_for_a_clear_run_from_the_folders_row(_cx: &mut TestAppContext) {
-    let mut stage = cleared_from_its_row(&[]).await;
+    let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[]).await;
 
     answer(&mut stage);
 
@@ -47,7 +56,7 @@ async fn an_import_waits_for_a_clear_run_from_the_folders_row(_cx: &mut TestAppC
 
 #[gpui::test]
 async fn a_clear_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContext) {
-    let mut stage = cleared_from_its_row(&[FIRST]).await;
+    let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[FIRST]).await;
 
     answer(&mut stage);
 
@@ -101,7 +110,7 @@ async fn a_row_clear_after_a_refused_field_sends_nothing(_cx: &mut TestAppContex
     stage.window.click("album-title");
     stage.window.visual.simulate_input("2");
 
-    stage.clear_from_the_row_menu();
+    stage.confirm_from_the_row_menu();
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
     stage.app.host.line.release(FIELD);
     stage.settle();
@@ -140,5 +149,75 @@ async fn a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_f
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
     stage.settle();
     assert_eq!(stage.calls(RUN).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_reset_run_from_the_folders_row(_cx: &mut TestAppContext) {
+    let mut stage = changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[]).await;
+
+    stage.counted(import_command_answer("core answers the reset"), answer);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_reset_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContext) {
+    let mut stage =
+        changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[FIRST]).await;
+
+    stage.counted(import_command_answer("core fails the reset"), answer);
+
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
+    stage.finish();
+}
+
+/// Types `title` over the album title of the shown draft and sends it with Return.
+fn send_title(stage: &mut SectionStage, title: &str) {
+    stage.window.click("album-title");
+    stage.settle();
+    stage.window.shortcut("ctrl-a");
+    stage.window.type_text(title);
+    stage.window.shortcut("enter");
+    stage.settle();
+}
+
+#[gpui::test]
+async fn a_title_typed_during_a_list_action_is_written_after_it(_cx: &mut TestAppContext) {
+    let mut stage = showing_a_listed_draft(BridgeCandidateAction::ClearMetadata, &[]).await;
+    stage.confirm_from_the_row_menu();
+    send_title(&mut stage, "Edited Album Title");
+    assert_eq!(stage.calls(FIELD), Vec::<String>::new());
+
+    stage.counted(import_command_answer("core answers the clear"), answer);
+
+    assert_eq!(stage.calls(FIELD).len(), 1);
+    assert!(stage.fills("Edited Album Title"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_pressed_as_a_list_action_is_confirmed_waits(_cx: &mut TestAppContext) {
+    let mut stage = showing_a_listed_draft(BridgeCandidateAction::ClearMetadata, &[]).await;
+    stage.pick_from_the_row_menu();
+    let [confirm, import] = ["alert-answer-0", "release-editor-identify-import"]
+        .map(|id| stage.window.visual.debug_bounds(id).expect("the control is drawn").center());
+
+    // The alert covers the pane, so the pane takes the press in the turn after the
+    // confirmation, before the app's tasks run.
+    for position in [confirm, import] {
+        stage.window.visual.update(|window, cx| {
+            click(position, MouseButton::Left, Modifiers::none(), 1, window, cx);
+        });
+    }
+    assert_eq!(stage.calls(RUN), Vec::<String>::new(), "the action has not reached core");
+    stage.settle();
+    assert_eq!(stage.calls(RUN).len(), 1);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage.counted(import_command_answer("core answers the clear"), answer);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
     stage.finish();
 }

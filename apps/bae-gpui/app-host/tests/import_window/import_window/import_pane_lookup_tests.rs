@@ -14,9 +14,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
-    import_pane_commit_field, import_pane_identify, import_pane_leave_moved_label,
-    import_pane_pick, import_pane_remove_typed_label, import_pane_search, import_pane_start_import,
-    import_pane_step, import_split_drag,
+    import_command_answer, import_pane_commit_field, import_pane_identify,
+    import_pane_leave_moved_label, import_pane_pick, import_pane_remove_typed_label,
+    import_pane_search, import_pane_start_import, import_pane_step, import_split_drag,
 };
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
@@ -189,22 +189,19 @@ fn labelled_draft(labels: Vec<BridgeLabelRow>) -> BridgeCandidateDraftSummary {
     summary
 }
 
-/// Presses Remove on the draft's one label and then Import, while the removal waits for core.
-async fn removes_a_label_and_imports() -> SectionStage {
+/// The section showing the draft of the folder at [`FIRST`], whose pressing has `labels`.
+async fn showing_labels(labels: &[BridgeRawLabelEdit]) -> SectionStage {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
-    reads.summary = Some(labelled_draft(vec![BridgeLabelRow {
-        label: BridgeRawLabelEdit {
-            id: "label-1".into(),
-            name: "Label A".into(),
-            catalog_number: "AB 100".into(),
-        },
-        place: BridgeListPlace { labelled: true, adds_row: true },
-        removal_name: "Label A".into(),
-    }]));
+    reads.summary = Some(labelled_draft(label_rows(labels)));
     stage.answer(reads);
+    stage
+}
 
+/// Presses Remove on the draft's one label and then Import, while the removal waits for core.
+async fn removes_a_label_and_imports() -> SectionStage {
+    let mut stage = showing_labels(&[label(1, "Label A")]).await;
     stage.app.host.line.hold("change_candidate_labels");
     stage.click("Remove a label", "remove-label-0", 0);
     stage.click("Import", "release-editor-identify-import", 0);
@@ -265,19 +262,19 @@ fn label_rows(labels: &[BridgeRawLabelEdit]) -> Vec<BridgeLabelRow> {
 /// The section showing a draft with two labels, the second's name typed over in its field,
 /// which keeps the focus.
 async fn types_over_the_second_label() -> SectionStage {
-    let mut stage = SectionStage::open().await;
-    stage.select(&[FIRST]);
-    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
-    reads.summary = Some(labelled_draft(label_rows(&[label(1, "Label A"), label(2, "Label B")])));
-    stage.answer(reads);
+    let mut stage = showing_labels(&[label(1, "Label A"), label(2, "Label B")]).await;
+    type_over_label(&mut stage, "label-name-1");
+    assert_eq!(stage.calls("change_candidate_labels"), Vec::<String>::new());
+    stage
+}
 
-    stage.window.click("label-name-1");
+/// Types `Label New` over the name in the field `id`, which keeps the focus.
+fn type_over_label(stage: &mut SectionStage, id: &'static str) {
+    stage.window.click(id);
     stage.settle();
     stage.window.shortcut("ctrl-a");
     stage.window.type_text("Label New");
     stage.settle();
-    assert_eq!(stage.calls("change_candidate_labels"), Vec::<String>::new());
-    stage
 }
 
 /// Has another write leave the draft with `labels`.
@@ -369,5 +366,84 @@ async fn a_resize_of_the_split_sends_no_read(_cx: &mut TestAppContext) {
     stage.settle();
 
     assert_eq!(stage.app.host.line.calls().len(), calls);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn import_runs_after_removing_the_typed_label(_cx: &mut TestAppContext) {
+    let mut stage = showing_labels(&[label(1, "Label A")]).await;
+    type_over_label(&mut stage, "label-name-0");
+    stage.app.host.line.hold("change_candidate_labels");
+    stage.click("Remove a label", "remove-label-0", 0);
+    stage.click("Import", "release-editor-identify-import", 0);
+
+    stage.app.host.line.release("change_candidate_labels");
+    stage.app.cx.run_until_parked();
+    assert!(stage.app.host.line.hand_on_next(), "core owes the typed name's answer");
+    stage.app.cx.run_until_parked();
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 2);
+    assert!(calls[0].contains(r#"Name { id: "label-1", name: "Label New" }"#), "{calls:?}");
+    assert!(calls[1].contains(r#"Remove { id: "label-1" }"#), "{calls:?}");
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage.counted(import_command_answer("core answers the removal"), SectionStage::settle);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    stage.finish();
+}
+
+/// Has core owe each label change, and presses *Add label* `times` times.
+fn add_labels(stage: &mut SectionStage, times: usize) {
+    stage.app.host.line.hold("change_candidate_labels");
+    for _ in 0..times {
+        stage.window.click("add-label");
+        stage.settle();
+    }
+}
+
+#[gpui::test]
+async fn a_waiting_add_keeps_another_writes_removal(_cx: &mut TestAppContext) {
+    let [first, second, third] = [label(1, "Label A"), label(2, "Label B"), label(3, "Label C")];
+    let mut stage = showing_labels(&[first.clone(), second, third.clone()]).await;
+    add_labels(&mut stage, 2);
+    another_write_leaves(&mut stage, &[first, third]);
+
+    stage.counted(import_command_answer("core answers the first add"), |stage| {
+        stage.app.host.line.release("change_candidate_labels");
+        stage.settle();
+    });
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1].ends_with("[Add]"), "{calls:?}");
+    assert!(stage.fills("AB 300"));
+    assert!(!stage.fills("AB 200"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_added_label_joins_the_labels_another_write_left(_cx: &mut TestAppContext) {
+    let mut stage = showing_labels(&[label(1, "Label A")]).await;
+    stage.app.host.line.hold("set_candidate_edit_field");
+    stage.window.click("album-title");
+    stage.settle();
+    stage.window.type_text("2");
+    stage.window.shortcut("enter");
+    stage.settle();
+    stage.window.click("add-label");
+    stage.settle();
+    another_write_leaves(&mut stage, &[label(9, "Label Picked")]);
+    assert_eq!(stage.calls("change_candidate_labels"), Vec::<String>::new());
+
+    stage.counted(import_command_answer("core answers the title"), |stage| {
+        stage.app.host.line.release("set_candidate_edit_field");
+        stage.settle();
+    });
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].ends_with("[Add]"), "{calls:?}");
+    assert!(stage.fills("Label Picked"));
+    assert!(!stage.fills("Label A"));
     stage.finish();
 }
