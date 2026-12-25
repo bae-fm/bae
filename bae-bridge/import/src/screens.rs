@@ -103,30 +103,11 @@ pulled_read! {
 }
 
 pulled_read! {
-    /// Where each watched folder's scan stands, with an alert for each
-    /// problem not among the alerts the app raised. The subscription keeps
-    /// one live query while it is open, and the app sets the alerts it
-    /// raised on it as it raises them; it starts with none.
+    /// Where each watched folder's scan stands.
     FolderScansSubscription:
-        crate::live_reads::LiveFolderScans => crate::types::BridgeFolderScans,
+        LiveValues<crate::types::BridgeFolderScans> => crate::types::BridgeFolderScans,
     converted by std::convert::identity,
     built by folder_scans
-}
-
-#[uniffi::export]
-impl FolderScansSubscription {
-    /// Read with `raised` as every alert the app raised from now on: the
-    /// folder scans list no alert for a problem among them.
-    pub fn set_raised(
-        &self,
-        raised: Vec<crate::types::BridgeFolderScanAlert>,
-    ) -> Result<(), bae_bridge_shared::BridgeError> {
-        let raised = raised
-            .into_iter()
-            .map(crate::reads::folder_scans::RaisedScanAlert::of)
-            .collect::<Result<crate::reads::folder_scans::RaisedScanAlerts, _>>()?;
-        self.inner.set(raised).map(|_revision| ()).map_err(bae_bridge_shared::BridgeError::from)
-    }
 }
 
 pulled_read! {

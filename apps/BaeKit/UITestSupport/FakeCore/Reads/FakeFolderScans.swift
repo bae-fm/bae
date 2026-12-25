@@ -29,11 +29,6 @@
             }
 
             public override func cancel() async throws { values.cancel() }
-
-            /// The app names the alerts it raised: the fake's answer stays as it is.
-            public override func setRaised(raised: [BridgeFolderScanAlert])
-                throws
-            {}
         }
     #endif
 #endif

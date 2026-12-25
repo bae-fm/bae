@@ -598,12 +598,6 @@ public final class DesktopSubscriptions {
             importSelection: importSelection,
             observations: (selectionObservation, invalidSelectionObservation)
         )
-        // A watched folder that could not be read. Wired before anything can
-        // deliver the folder scans, and fed from their live query rather than
-        // a transient event, so a scan that failed while the app was still
-        // starting up is raised on the first delivery instead of being
-        // published to nobody.
-        importStore.onScanFailure = Self.scanFailureAlert(on: uiStore)
         importList = ImportListSlot(
             importStore: importStore,
             uiStore: uiStore,
@@ -631,37 +625,6 @@ public final class DesktopSubscriptions {
             observations.1.selectionChanged(
                 key: summary.single?.invalidCandidateKey
             )
-        }
-    }
-
-    /// Raise a watched folder that could not be read, or that is not watched
-    /// for changes, on the app's alert, with the untranslated fault, or the
-    /// words for why the folder is not watched, as its detail.
-    private static func scanFailureAlert(
-        on uiStore: UiStore
-    ) -> (BridgeFolderScanAlert) -> Void {
-        { [uiStore] alert in
-            let name = alert.folder.name
-            let error: DisplayError =
-                switch alert.problem {
-                case .failed(let error):
-                    DisplayError(
-                        line: localizedCoreString(
-                            "ui.import.folder.scan_failed",
-                            name
-                        ),
-                        detail: error
-                    )
-                case .notWatched(let reason):
-                    DisplayError(
-                        line: localizedCoreString(
-                            "ui.import.folder.not_watched",
-                            name
-                        ),
-                        detail: reason.words(folder: name)
-                    )
-                }
-            uiStore.showError(error)
         }
     }
 
@@ -695,12 +658,8 @@ public final class DesktopSubscriptions {
     public func start() {
         precondition(folderScans == nil)
         startFeeds()
-        let scans = appHandle.import().subscribeFolderScans()
-        importStore.setRaisedScanAlerts = { raised in
-            try scans.setRaised(raised: raised)
-        }
         folderScans = ScreenSubscription(
-            scans,
+            appHandle.import().subscribeFolderScans(),
             unanswered: unanswered,
             onValue: { [importStore] scans in
                 importStore.applyFolderScans(scans)

@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_store::{pulled, FastStream};
 use crate::{
     automation::Automation,
     cloud_sync_setup::CloudSyncSetup,
-    desktop_subscriptions::{DesktopSources, ImportFolderScansQuery},
+    desktop_subscriptions::DesktopSources,
     importer::{AppHandleImporter, Importer},
     library_name_store::LibraryNameCalls,
     outputs::{AppHandleOutputs, OutputCalls},
@@ -94,15 +94,10 @@ impl DesktopServices for AppHandle {
     fn desktop_sources(&self) -> DesktopSources<TransfersFastValueStream, ImportFastValueStream> {
         let import = self.import();
         let transfers = self.transfers();
-        let scans = import.subscribe_folder_scans();
-        let control = scans.clone();
         let BridgeMoveToThisDeviceFeeds::Streams { releases, files } =
             transfers.feed_move_to_this_device_transfers();
         DesktopSources {
-            folder_scans: ImportFolderScansQuery {
-                set_raised: Box::new(move |raised| control.set_raised(raised)),
-                values: pulled!(scans),
-            },
+            folder_scans: pulled!(import.subscribe_folder_scans()),
             scanning_folders: pulled!(import.subscribe_scanning_folders()),
             import_counts: pulled!(import.subscribe_import_counts()),
             subsonic: pulled!(AppHandle::settings(self).subscribe_subsonic()),

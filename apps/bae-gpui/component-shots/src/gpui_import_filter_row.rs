@@ -90,7 +90,6 @@ pub(super) fn filter_row(
             statuses: Vec::new(),
             has_problem: row.problem,
             scanning: row.scanning,
-            alerts: Vec::new(),
         }),
         scanning_folders: Vec::new(),
         menu: Some(menu(row.filtered)),

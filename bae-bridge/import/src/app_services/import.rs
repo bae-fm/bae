@@ -264,16 +264,12 @@ impl ImportServices {
         crate::reads::cover_gallery::subscribe_cover_gallery(self.library.store())
     }
 
-    /// Return a live read of where each watched folder's scan stands, with
-    /// an alert for each problem not among the alerts the app raised. The
-    /// app sets the alerts it raised on the same read as it raises them; the
-    /// read starts with none.
-    pub fn subscribe_folder_scans(&self) -> crate::live_reads::LiveFolderScans {
-        bae_store::live_query::LiveRead::new(
-            self.library.manager().until_closed(
-                crate::reads::folder_scans::subscribe_folder_scans(self.library.store()),
-            ),
-            |_read, scans| Some(scans),
+    /// Where each watched folder's scan stands, until the library closes.
+    pub(crate) fn subscribe_folder_scans(
+        &self,
+    ) -> bae_store::live_query::LiveValues<crate::types::BridgeFolderScans> {
+        self.library.import().values_until_closed(
+            crate::reads::folder_scans::subscribe_folder_scans(self.library.store()),
         )
     }
 

@@ -552,8 +552,7 @@ pub fn storage_list_failed(
     }
 }
 
-/// Shows in `window` a watched folder's problem, or the rows an action over the import list
-/// failed on.
+/// Shows in `window` the rows an action over the import list failed on.
 fn import_alert(
     ui: &Entity<UiStore>,
     window: WindowId,

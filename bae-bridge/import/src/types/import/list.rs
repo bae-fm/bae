@@ -213,27 +213,6 @@ pub struct BridgeFolderScans {
     /// Whether bae is scanning any root, for the filter bar's scan
     /// indicator.
     pub scanning: bool,
-    /// Each root's problem that is not among the alerts the app raised, in
-    /// watched-folder order. The app raises each one and adds it to the
-    /// alerts it raised (`FolderScansSubscription::set_raised`).
-    pub alerts: Vec<BridgeFolderScanAlert>,
-}
-
-/// A watched folder's problem, which the app raises an alert for once.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
-pub struct BridgeFolderScanAlert {
-    pub folder: BridgeWatchedFolder,
-    pub problem: BridgeFolderScanProblem,
-}
-
-/// What is wrong with a watched folder.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
-pub enum BridgeFolderScanProblem {
-    /// The folder's scan failed, for this error, untranslated.
-    Failed { error: String },
-    /// The scan read the whole folder, and bae could not watch a directory
-    /// in it.
-    NotWatched { reason: BridgeUnwatchedReason },
 }
 
 /// Where one candidate stands as the pane reads it: the folder, what the

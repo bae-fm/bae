@@ -1105,7 +1105,6 @@ dependencies = [
  "bae-types",
  "bae-util",
  "coven",
- "hex",
  "serde",
  "serde_json",
  "tokio",

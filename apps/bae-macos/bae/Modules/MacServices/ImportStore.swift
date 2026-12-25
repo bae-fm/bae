@@ -3,9 +3,6 @@ import BaeKitServices
 import BaeKitStore
 import OrderedCollections
 import SwiftUI
-import os.log
-
-private let importStoreLogger = Logger.bae("ImportStore")
 
 /// Session state for the import flow. Mixed-writer: core drives the list, the
 /// per-candidate reads and shot state through value subscriptions, while
@@ -49,31 +46,6 @@ public class ImportStore {
     /// list is empty until the first delivery.
     public private(set) var scanningFolders: [BridgeScanningFolder] = []
 
-    /// Every scan alert this store raised while the app runs. The folder
-    /// scans' query takes them in its request and lists no alert for them.
-    /// The store sets them on the query before it pulls the next delivery,
-    /// so no delivery lists an alert the store raised.
-    @ObservationIgnored
-    private var raisedScanAlerts: Set<BridgeFolderScanAlert> = []
-
-    /// The store calls this for each watched folder whose scan failed or
-    /// that is not watched, while the folder scans list an alert for it.
-    /// Whoever owns an error surface sets it: this store has none.
-    ///
-    /// The alert arrives on the folder scans rather than as a transient
-    /// event because core stores the problem, so core delivers it whenever
-    /// the UI subscribes rather than only to whoever was already listening.
-    /// A scan that failed during launch, before the store subscribed, is in
-    /// the first delivery.
-    @ObservationIgnored
-    var onScanFailure: ((BridgeFolderScanAlert) -> Void)?
-
-    /// Hands the folder scans' query every alert the store raised, so the
-    /// folder scans stop listing them. Whoever subscribes to the folder scans
-    /// sets it.
-    @ObservationIgnored
-    var setRaisedScanAlerts: (([BridgeFolderScanAlert]) throws -> Void)?
-
     /// Take a delivered summary, unless it is the one already held.
     func applySummary(_ next: BridgeImportQueueSummary) {
         guard next != summary else { return }
@@ -85,31 +57,9 @@ public class ImportStore {
         scanningFolders = next
     }
 
-    /// Take delivered folder scans, raise each alert they list, and hand the
-    /// query every alert raised so far. Handing it the alerts it already has
-    /// reads nothing again.
-    @MainActor
+    /// Take the delivered folder scans.
     func applyFolderScans(_ next: BridgeFolderScans) {
         folderScans = next
-        for alert in next.alerts {
-            onScanFailure?(alert)
-            raisedScanAlerts.insert(alert)
-        }
-        do {
-            try setRaisedScanAlerts?(Array(raisedScanAlerts))
-        }
-        catch {
-            if case BridgeError.Cancelled = error {
-                importStoreLogger.debug(
-                    "the folder scans took no raised alerts because their library closed: \(String(reflecting: error))"
-                )
-                return
-            }
-            importStoreLogger.error(
-                "the folder scans did not take the raised alerts: \(String(describing: error))"
-            )
-            reportFailure(error)
-        }
     }
 
     /// Every entry of Found's filter, in core's order, with how many of

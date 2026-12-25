@@ -7406,42 +7406,8 @@ da = "Hvilken side eller disk i udgivelsen dette arks poster ligger på"
 nb = "Hvilken side eller plate i utgivelsen oppføringene i dette arket ligger på"
 fi = "Millä julkaisun puolella tai levyllä tämän arkin merkinnät ovat"
 
-[messages."ui.import.folder.not_watched"]
-comment = "Alert headline when a watched folder was read but a directory in it could not be watched, so changes there are not noticed; {folder} is the folder's name. The reason, untranslated, is shown beneath it."
-args = { folder = "Str" }
-value = "Not watching {folder} for changes"
-
-[messages."ui.import.folder.not_watched".translations]
-es = "No se están vigilando los cambios de {folder}"
-fr = "Les modifications de {folder} ne sont pas surveillées"
-de = "Änderungen in {folder} werden nicht überwacht"
-pt-BR = "As alterações em {folder} não estão sendo monitoradas"
-ja = "{folder} の変更を監視していません"
-ko = "{folder}의 변경 사항을 감시하지 않습니다"
-zh-Hans = "未监视 {folder} 的更改"
-ar = "لا تتم مراقبة التغييرات في {folder}"
-he = "השינויים ב-{folder} אינם במעקב"
-uk = "Зміни в {folder} не відстежуються"
-bg = "Промените в {folder} не се следят"
-pl = "Zmiany w {folder} nie są obserwowane"
-cs = "Změny ve složce {folder} se nesledují"
-hr = "Promjene u mapi {folder} ne prate se"
-zh-Hant = "未監看 {folder} 的變更"
-it = "Le modifiche a {folder} non sono monitorate"
-tr = "{folder} içindeki değişiklikler izlenmiyor"
-nl = "Wijzigingen in {folder} worden niet gevolgd"
-sk = "Zmeny v priečinku {folder} sa nesledujú"
-hu = "A(z) {folder} változásait nem figyeli"
-ro = "Modificările din {folder} nu sunt urmărite"
-el = "Οι αλλαγές στο {folder} δεν παρακολουθούνται"
-pt-PT = "As alterações em {folder} não estão a ser monitorizadas"
-sv = "Ändringar i {folder} bevakas inte"
-da = "Ændringer i {folder} overvåges ikke"
-nb = "Endringer i {folder} overvåkes ikke"
-fi = "Kohteen {folder} muutoksia ei seurata"
-
 [messages."ui.import.folder.not_watched.limit_reached"]
-comment = "What the Mac's alert and the import list's hover text say after bae read a whole watched folder but the system's limit on watched directories stopped it from watching one. {directory} is the first directory it could not watch, written from the watched folder's name down (such as Downloads/Albums/2024). {folder} is the watched folder's name. The sentence about the next refresh or launch says when bae reads new changes there."
+comment = "What the import list's hover text says after bae read a whole watched folder but the system's limit on watched directories stopped it from watching one. {directory} is the first directory it could not watch, written from the watched folder's name down (such as Downloads/Albums/2024). {folder} is the watched folder's name. The sentence about the next refresh or launch says when bae reads new changes there."
 args = { directory = "Str", folder = "Str" }
 value = "bae reached the system’s limit on watched folders at {directory}. bae read every folder in {folder}, and will read new changes at the next refresh or launch."
 
@@ -7475,7 +7441,7 @@ nb = "bae nådde systemets grense for overvåkede mapper ved {directory}. bae ha
 fi = "bae saavutti järjestelmän seurattujen kansioiden rajan kohdassa {directory}. bae luki kaikki kansion {folder} kansiot ja lukee uudet muutokset seuraavalla päivityksellä tai käynnistyksellä."
 
 [messages."ui.import.folder.not_watched.refused"]
-comment = "What the Mac's alert and the import list's hover text say after bae read a whole watched folder but the system refused to watch a directory in it, for a reason other than its limit. {directory} is the first directory it could not watch, written from the watched folder's name down (such as Downloads/Albums/2024). {folder} is the watched folder's name. {message} is what the system said, untranslated."
+comment = "What the import list's hover text says after bae read a whole watched folder but the system refused to watch a directory in it, for a reason other than its limit. {directory} is the first directory it could not watch, written from the watched folder's name down (such as Downloads/Albums/2024). {folder} is the watched folder's name. {message} is what the system said, untranslated."
 args = { directory = "Str", folder = "Str", message = "Str" }
 value = "bae could not watch {directory}. bae read every folder in {folder}, and will read new changes at the next refresh or launch. The system said: {message}"
 
@@ -7507,40 +7473,6 @@ sv = "bae kunde inte bevaka {directory}. bae har läst alla mappar i {folder} oc
 da = "bae kunne ikke overvåge {directory}. bae har læst alle mapper i {folder} og læser nye ændringer ved næste opdatering eller start. Systemet meddelte: {message}"
 nb = "bae kunne ikke overvåke {directory}. bae har lest alle mapper i {folder} og leser nye endringer ved neste oppdatering eller oppstart. Systemet meldte: {message}"
 fi = "bae ei voinut seurata kohdetta {directory}. bae luki kaikki kansion {folder} kansiot ja lukee uudet muutokset seuraavalla päivityksellä tai käynnistyksellä. Järjestelmä ilmoitti: {message}"
-
-[messages."ui.import.folder.scan_failed"]
-comment = "Alert headline when reading a watched folder fails; {folder} is the folder's name. The failure's own untranslated text is shown beneath it."
-args = { folder = "Str" }
-value = "Could not scan {folder}"
-
-[messages."ui.import.folder.scan_failed".translations]
-es = "No se pudo escanear {folder}"
-fr = "Impossible d’analyser {folder}"
-de = "{folder} konnte nicht gescannt werden"
-pt-BR = "Não foi possível escanear {folder}"
-ja = "{folder} をスキャンできませんでした"
-ko = "{folder}을(를) 스캔할 수 없습니다"
-zh-Hans = "无法扫描 {folder}"
-ar = "تعذّر فحص {folder}"
-he = "לא ניתן לסרוק את {folder}"
-uk = "Не вдалося просканувати {folder}"
-bg = "{folder} не може да бъде сканирана"
-pl = "Nie można przeskanować {folder}"
-cs = "Nepodařilo se prohledat {folder}"
-hr = "Nije moguće skenirati {folder}"
-zh-Hant = "無法掃描 {folder}"
-it = "Impossibile analizzare {folder}"
-tr = "{folder} taranamadı"
-nl = "Kan {folder} niet scannen"
-sk = "Nepodarilo sa prehľadať {folder}"
-hu = "Nem sikerült átvizsgálni: {folder}"
-ro = "Nu s-a putut scana {folder}"
-el = "Δεν ήταν δυνατή η σάρωση του {folder}"
-pt-PT = "Não foi possível analisar {folder}"
-sv = "Kunde inte genomsöka {folder}"
-da = "Kunne ikke scanne {folder}"
-nb = "Kunne ikke søke gjennom {folder}"
-fi = "Kohdetta {folder} ei voitu käydä läpi"
 
 [messages."ui.qr_code.failed"]
 comment = "Shown where a QR code would be, above the Copy code button, when no QR code can hold its contents."

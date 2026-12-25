@@ -182,7 +182,7 @@ pub(super) fn folder_scans(statuses: Vec<BridgeWatchedFolderScanStatus>) -> Brid
             BridgeFolderScanStatus::Failed { .. } | BridgeFolderScanStatus::NotWatched { .. }
         )
     });
-    BridgeFolderScans { statuses, has_problem, scanning: false, alerts: Vec::new() }
+    BridgeFolderScans { statuses, has_problem, scanning: false }
 }
 
 /// A menu over one watched folder, Imports, with nothing narrowing Found.

@@ -1,7 +1,6 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeCandidateImages, BridgeCandidatePanePlacement, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
@@ -46,8 +45,6 @@ pub(super) struct Subscribed {
     outbox_store: Entity<OutboxStore>,
     download_store: Entity<DownloadStore>,
     subscriptions: Entity<DesktopSubscriptions<FakeAppHandle>>,
-    /// The watched folders' problems shown.
-    pub(super) alerts: Rc<RefCell<Vec<DisplayError>>>,
     _preferences: TempDir,
 }
 
@@ -73,8 +70,6 @@ impl Subscribed {
         let output_store = cx.new(|_| OutputStore::default());
         let outbox_store = cx.new(|_| OutboxStore::new(false));
         let download_store = cx.new(|_| DownloadStore::default());
-        let alerts: Rc<RefCell<Vec<DisplayError>>> = Rc::default();
-        let shown = alerts.clone();
         let subscriptions = cx.update(|cx| {
             DesktopSubscriptions::new(
                 handle.clone(),
@@ -90,7 +85,7 @@ impl Subscribed {
                 Arc::new(RecordingBugReporter::default()),
                 |operation, error, _| panic!("{operation} failed ({error})"),
                 |operation, error| panic!("{operation} failed ({error})"),
-                move |error, _| shown.borrow_mut().push(error),
+                |error, _| panic!("an alert showed: {}", error.line),
                 cx,
             )
         });
@@ -105,7 +100,6 @@ impl Subscribed {
             outbox_store,
             download_store,
             subscriptions,
-            alerts,
             _preferences: preferences,
         };
         subscribed.settle(cx);

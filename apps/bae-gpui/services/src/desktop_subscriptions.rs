@@ -4,12 +4,10 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, ScanAlertWords},
-    diagnostics::report_bug,
-    strings::Strings,
-    BridgeArtistField, BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
-    BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScanAlert,
-    BridgeFolderScans, BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
+    bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeArtistField,
+    BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
+    BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScans,
+    BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
     BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSingleSelection,
     BridgeSubsonicView, BridgeTransfersFastValueChange, BugReporter,
@@ -337,19 +335,13 @@ pub fn move_pane_of(
     }
 }
 
-/// The read of the watched folders' scans, which takes the alerts the app raised.
-pub struct ImportFolderScansQuery {
-    pub set_raised: Box<dyn Fn(Vec<BridgeFolderScanAlert>) -> Result<(), BridgeError>>,
-    pub values: Arc<PulledValues<BridgeFolderScans>>,
-}
-
 /// What [`DesktopSubscriptions`] reads of the open library, beside the import list's reads,
 /// which the list's slot opens, and the selected row's, which the observations open.
 pub struct DesktopSources<
     T: FastStream<Change = BridgeTransfersFastValueChange>,
     I: FastStream<Change = BridgeImportFastValueChange>,
 > {
-    pub folder_scans: ImportFolderScansQuery,
+    pub folder_scans: Arc<PulledValues<BridgeFolderScans>>,
     pub scanning_folders: Arc<PulledValues<Vec<BridgeScanningFolder>>>,
     pub import_counts: Arc<PulledValues<BridgeImportCounts>>,
     pub subsonic: Arc<PulledValues<BridgeSubsonicView>>,
@@ -419,8 +411,7 @@ pub struct DesktopSubscriptions<H: DesktopServices> {
 
 impl<H: DesktopServices> DesktopSubscriptions<H> {
     /// `report` shows a failed read and `log` hears a failed cancellation, both with what was
-    /// being read. `alert` shows a watched folder's problem and the rows an action over the
-    /// import list failed on.
+    /// being read. `alert` shows the rows an action over the import list failed on.
     pub fn new(
         handle: Arc<H>,
         unanswered: UnansweredCount,
@@ -449,15 +440,6 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
             move |error: BridgeError| log(operation, &error)
         };
         let alert: ShowWordedError = Rc::new(alert);
-        let (scan_alert, scan_strings) = (alert.clone(), strings.clone());
-        // Wired before anything delivers the folder scans, so the first delivery's alerts, which
-        // say what failed while the app was starting, are shown.
-        import_store.update(cx, |store, _| {
-            store.on_scan_failure = Some(Box::new(move |raised, cx| {
-                let words = raised.alert(scan_strings.read(cx));
-                scan_alert(words, cx);
-            }));
-        });
         let order = sort_preferences.import_order().unwrap_or_else(|error| {
             let error = BridgeError::config(error.to_string());
             report("Read the import sort", &error, cx);
@@ -579,21 +561,22 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
         self.started = true;
         let sources = self.handle.desktop_sources();
         self.feeds = Some(self.start_feeds(&sources, cx));
-        let ImportFolderScansQuery { set_raised, values } = sources.folder_scans;
-        self.import_store.update(cx, |store, _| store.set_raised_scan_alerts = Some(set_raised));
         let failures = (self.report.clone(), self.log.clone());
         let unanswered = &self.unanswered;
         self.reads = vec![
-            read(values, unanswered, "Read folder scans", &failures, cx, |this, answer, cx| {
-                let Ok(scans) = answer else { return };
-                let raised =
-                    this.import_store.update(cx, |store, cx| store.apply_folder_scans(scans, cx));
-                if let Err(error) = raised {
-                    if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
-                        (this.report)("Hand the folder scans the raised alerts", &error, cx);
+            read(
+                sources.folder_scans,
+                unanswered,
+                "Read folder scans",
+                &failures,
+                cx,
+                |this, answer, cx| {
+                    if let Ok(scans) = answer {
+                        this.import_store
+                            .update(cx, |store, cx| store.apply_folder_scans(scans, cx));
                     }
-                }
-            }),
+                },
+            ),
             read(
                 sources.scanning_folders,
                 unanswered,
@@ -695,7 +678,6 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
     pub fn stop(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
         drop(self.feeds.take());
         drop(self.selected.take());
-        self.import_store.update(cx, |store, _| store.set_raised_scan_alerts = None);
         let mut ends: Vec<SubscriptionEnd> =
             self.reads.iter_mut().map(ScreenSubscription::stop).collect();
         ends.extend(self.import_list.update(cx, ImportListSlot::suspend));

@@ -335,6 +335,5 @@ pub fn publish_unwatched_folder(host: &FakeBridgeHost) {
         ],
         has_problem: true,
         scanning: false,
-        alerts: Vec::new(),
     });
 }

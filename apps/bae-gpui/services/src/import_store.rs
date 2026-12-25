@@ -1,12 +1,9 @@
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeFolderScanAlert, BridgeFolderScans, BridgeImportCounts,
-    BridgeImportQueueSummary, BridgePendingFilterEntry, BridgeScanningFolder,
+    BridgeFolderScans, BridgeImportCounts, BridgeImportQueueSummary, BridgePendingFilterEntry,
+    BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_store::LatestStream;
-use gpui::{App, Context};
-
-type ScanFailure = dyn Fn(BridgeFolderScanAlert, &mut App);
-type SetRaised = dyn Fn(Vec<BridgeFolderScanAlert>) -> Result<(), BridgeError>;
+use gpui::Context;
 
 /// What the open library's reads say about its watched folders and imports: each folder's scan,
 /// the counts of the identifications and imports in flight, the import list's summary and filter
@@ -18,13 +15,6 @@ pub struct ImportStore {
     scanning_folders: Vec<BridgeScanningFolder>,
     pending_filter_entries: Option<Vec<BridgePendingFilterEntry>>,
     counts: Option<BridgeImportCounts>,
-    raised: Vec<BridgeFolderScanAlert>,
-    /// Hears each watched folder whose scan failed or that is not watched, while the folder
-    /// scans list an alert for it. Whoever shows errors sets it.
-    pub on_scan_failure: Option<Box<ScanFailure>>,
-    /// Hands the folder scans' read every alert the store raised, so it stops listing them.
-    /// Whoever follows the folder scans sets it.
-    pub set_raised_scan_alerts: Option<Box<SetRaised>>,
     percents: LatestStream<u32>,
 }
 
@@ -63,27 +53,9 @@ impl ImportStore {
         }
     }
 
-    /// Take delivered folder scans, raise each alert they list, and hand their read every alert
-    /// raised so far. Handing it the alerts it already has reads nothing again.
-    pub fn apply_folder_scans(
-        &mut self,
-        scans: BridgeFolderScans,
-        cx: &mut Context<Self>,
-    ) -> Result<(), BridgeError> {
-        for alert in &scans.alerts {
-            if let Some(on_scan_failure) = &self.on_scan_failure {
-                on_scan_failure(alert.clone(), cx);
-            }
-            if !self.raised.contains(alert) {
-                self.raised.push(alert.clone());
-            }
-        }
+    pub fn apply_folder_scans(&mut self, scans: BridgeFolderScans, cx: &mut Context<Self>) {
         self.folder_scans = Some(scans);
         cx.notify();
-        match &self.set_raised_scan_alerts {
-            Some(set_raised) => set_raised(self.raised.clone()),
-            None => Ok(()),
-        }
     }
 
     pub fn apply_scanning_folders(

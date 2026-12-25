@@ -1,10 +1,9 @@
-//! The watched folders' scans as the import list reads them: the flags of its
-//! chrome, and the problems it lists an alert for.
+//! The watched folders' scans as the import list reads them: each folder's
+//! status, and the flags of the list's chrome.
 
-use super::{subscribe_folder_scans, RaisedScanAlert, RaisedScanAlerts};
-use crate::types::{BridgeFolderScanAlert, BridgeFolderScanProblem, BridgeFolderScans};
+use super::subscribe_folder_scans;
+use crate::types::{BridgeFolderScanStatus, BridgeFolderScans};
 use bae_import::tables::ImportTables;
-use bae_util::test_channels::HANG_GUARD;
 
 /// The import tables of a library watching one folder, with that folder.
 async fn watching_music() -> (bae_store::Store, ImportTables, std::path::PathBuf, impl Sized) {
@@ -34,60 +33,39 @@ async fn scan_ends_unwatched(tables: &ImportTables, root: &std::path::Path, mess
     tables.finish_folder_scan_unwatched(root, generation, &refusal).await.unwrap();
 }
 
-/// The folder scans read with `raised` as the alerts the app raised.
-async fn read(store: &bae_store::Store, raised: &[BridgeFolderScanAlert]) -> BridgeFolderScans {
-    let raised: RaisedScanAlerts =
-        raised.iter().cloned().map(|alert| RaisedScanAlert::of(alert).unwrap()).collect();
-    let mut live = subscribe_folder_scans(store);
-    live.requests().set(raised.clone()).unwrap();
-    tokio::time::timeout(HANG_GUARD, async {
-        loop {
-            let event = live.next_inline().await.expect("the query stays open");
-            if event.request == raised {
-                break event.result.unwrap();
-            }
-        }
-    })
-    .await
-    .expect("the request delivers")
+/// The folder scans as they stand now.
+async fn read(store: &bae_store::Store) -> BridgeFolderScans {
+    subscribe_folder_scans(store).next_inline().await.expect("the query stays open").unwrap()
 }
 
-/// The error of each failed scan's alert in `scans`, and the message of each
-/// unwatched folder's.
-fn problems(scans: &BridgeFolderScans) -> Vec<(&'static str, &str)> {
-    scans
-        .alerts
-        .iter()
-        .map(|alert| match &alert.problem {
-            BridgeFolderScanProblem::Failed { error } => ("failed", error.as_str()),
-            BridgeFolderScanProblem::NotWatched { reason } => ("unwatched", &*reason.message),
-        })
-        .collect()
-}
-
-/// The read lists an alert for each folder's problem that is not among the
-/// alerts the app raised: a raised problem stays unlisted, and the read lists
-/// a problem with another detail, or with the same detail of another kind. The
-/// folder's problem stands while its alert is raised.
+/// A folder whose scan failed and one that is not watched each flag a
+/// problem, with the error or the system's message on the folder's status.
 #[tokio::test]
-async fn the_folder_scans_list_each_problem_the_app_raised_no_alert_for() {
+async fn the_folder_scans_flag_a_failed_and_an_unwatched_folder() {
     let (store, tables, root, _temp) = watching_music().await;
     scan_ends(&tables, &root, Some("offline")).await;
 
-    let first = read(&store, &[]).await;
-    assert_eq!(problems(&first), [("failed", "offline")]);
-    assert!(first.has_problem);
-    let raised = first.alerts;
+    let failed = read(&store).await;
+    assert!(failed.has_problem);
+    assert!(matches!(
+        &failed.statuses[..],
+        [folder] if matches!(
+            &folder.status,
+            BridgeFolderScanStatus::Failed { error, .. } if error == "offline"
+        )
+    ));
 
-    let after = read(&store, &raised).await;
-    assert_eq!(after.alerts, []);
-    assert!(after.has_problem);
+    scan_ends_unwatched(&tables, &root, "limit reached").await;
 
-    scan_ends(&tables, &root, Some("no such column")).await;
-    assert_eq!(problems(&read(&store, &raised).await), [("failed", "no such column")]);
-
-    scan_ends_unwatched(&tables, &root, "offline").await;
-    assert_eq!(problems(&read(&store, &raised).await), [("unwatched", "offline")]);
+    let unwatched = read(&store).await;
+    assert!(unwatched.has_problem);
+    assert!(matches!(
+        &unwatched.statuses[..],
+        [folder] if matches!(
+            &folder.status,
+            BridgeFolderScanStatus::NotWatched { reason, .. } if reason.message == "limit reached"
+        )
+    ));
 }
 
 /// The flags of the list's chrome follow each folder's status: a scan held as
@@ -98,12 +76,12 @@ async fn the_folder_scans_flag_a_running_scan() {
     tables.hold_root_running_for_test(&root).await.unwrap();
     let generation = tables.begin_folder_scan(&root, bae_import::VolumeKind::Local).await.unwrap();
 
-    let running = read(&store, &[]).await;
+    let running = read(&store).await;
     assert!(running.scanning);
     assert!(!running.has_problem);
 
     tables.finish_folder_scan(&root, generation, None).await.unwrap();
-    let done = read(&store, &[]).await;
+    let done = read(&store).await;
     assert!(!done.scanning);
     assert!(!done.has_problem);
 }

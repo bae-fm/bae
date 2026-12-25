@@ -38,8 +38,6 @@ bae-store = { workspace = true }
 bae-track-audio = { workspace = true }
 bae-types = { workspace = true }
 coven = { workspace = true }
-# The raised alerts' folder paths, as hex in the JSON the alerts read binds.
-hex = { workspace = true }
 # The picker's covers, parsed from its read's JSON columns.
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -20,7 +20,7 @@ fn path() -> Vec<u8> {
 fn deliver_folders(stage: &mut SidebarStage, folders: Vec<BridgeWatchedFolderScanStatus>) {
     let scans = folder_scans(folders);
     stage.app.cx.update(|cx| {
-        stage.store.update(cx, |store, cx| store.apply_folder_scans(scans, cx)).unwrap();
+        stage.store.update(cx, |store, cx| store.apply_folder_scans(scans, cx));
     });
     stage.app.settle().unwrap();
 }

@@ -676,8 +676,7 @@ extension ShotScene {
                 BridgeFolderScans(
                     statuses: [],
                     hasProblem: false,
-                    scanning: true,
-                    alerts: []
+                    scanning: true
                 )
             )
         }

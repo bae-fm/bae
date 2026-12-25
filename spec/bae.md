@@ -2528,16 +2528,14 @@ hidden: the tree is read and stored as usual, and the folder's status is *not
 watched*, with the first directory that failed, whether the system's limit on
 watched directories stopped it or the system refused it another way, and what
 the system said. The import list marks the folder as it marks a failed scan,
-and an alert, headlined "Not watching {folder} for changes", says where
-watching stopped and when bae reads new changes there. At the system's limit it
-says "bae reached the system’s limit on watched folders at {directory}. bae
+and the hover text of the folder's mark in the list's menu says where watching
+stopped and when bae reads new changes there. At the system's limit it says "bae reached the system’s limit on watched folders at {directory}. bae
 read every folder in {folder}, and will read new changes at the next refresh or
 launch." After another refusal it says "bae could not watch {directory}. bae
 read every folder in {folder}, and will read new changes at the next refresh or
 launch. The system said: {message}". {directory} is written from the watched
-folder's name down, such as Downloads/Albums/2024. The list's hover text for
-the folder says the same. A folder read again after a change reports it the
-same way. If a watch failure names a directory outside the watched folder,
+folder's name down, such as Downloads/Albums/2024. A folder read again after a
+change reports it the same way. If a watch failure names a directory outside the watched folder,
 bae reports a scan failure that names the inconsistent path.
 
 A watched folder on a network volume is watched like any other, but on macOS
@@ -2600,13 +2598,11 @@ Finder* (*Show in file manager* on Windows and Linux) and *Remove folder*. On
 Windows and Linux an open menu shows the folders, their scan states and the
 filter's counts as they change.
 
-On a Mac, Windows or Linux, a folder whose scan failed, or that is not watched,
-raises an alert headlined "Could not scan {folder}" or "Not watching {folder} for
-changes", with the error, or with the words above for the directory it could not
-watch. The app keeps, while it runs, the problems it raised an alert for, each by its folder, kind and detail. The folder scans
-list's query takes those problems in its request and lists each problem not
-among them, so one problem raises one alert while the app runs, and a problem
-still stored when the app starts raises its alert again.
+On a Mac, Windows or Linux, when a folder's scan failed or bae is not watching
+it, the import list's menu button shows a red mark, and so does the folder's
+line in the menu. The hover text of the mark on the folder's line is the error,
+or the words above for the directory bae could not watch. bae raises no alert
+for either.
 
 **What a scan reads.** A scan reads each file once. For each track it checks
 whether bae can play it and reads its tags, which place it in play order, name
@@ -10281,7 +10277,7 @@ composition root work.
 | bae-bridge-album-grid | interface: the apps | the album grid's layout and motion, as functions of what an app measures and knows of the list: its rows, the slot on top and how it carries into another list, the open detail's place, which spring a change of layout moves on and where each slot starts and ends that motion. For the apps' motion tests, which a release compiles without, it also has the record of what one display frame shows of the grid and the checks that judge a motion's frames. The GPUI app calls it. The Mac app calls it for the columns, the rows and their slots, the slot on top, the scroll and heading, the open detail's place, and the spring of a change with where the open detail starts it and where each leaving slot starts and ends it; it finds where a card or a heading starts by its album or artist itself. Its motion tests call the checks |
 | bae-bridge-albums | interface: the apps | the album grid, artist and composer browse lists, album pages and release details, with their live reads, records and actions. The open library's handle gives the apps the albums object through `albums()` |
 | bae-bridge-editing | interface: the apps | desktop release editing: the form a release editor holds and each change to it, the calls that open the form, change it from a catalog release or the files' tags, and save it, the live reads of the editor's parts, and their records. The open library's handle gives the apps the editing object through `editing()` |
-| bae-bridge-import | interface: the apps | desktop import: the import list with its counts, selection and bulk actions, a candidate's pane and each change to it, watched folders, identification and typed search, the cover pickers and a candidate's pictures, and the calls that start and cancel imports, with their live reads and records. The reads of the folder scans' statuses and alerts, of the folders being scanned, of the folder images a lightbox shows, of a candidate's cover picker, of the head, images and files of a folder that failed validation, of the list's queue summary, of the import counts, of the list's selected rows and the keys it shows, of a release's position in the list and the release beside the selected ones, of what a view change comes to, of where a revealed candidate shows, of the key at a position of the list, of which candidate bae identifies first, of a candidate's pane's head, album artists, filed album and left-out audio, of its typed search and of its identify state and match cards are the crate's own, over the import domain's fragments. The pane's summary, track table, unplayed files and images run the import domain's own reads, which its operations run too. The statuses, the folders being scanned, the folder images, the queue summary and the import counts generate their records, each alert is built from a folder's generated status record, and the crate builds the picker's groups and the cover it shows from one row of its read. A phone's build of the crate holds nothing. The open library's handle gives the desktop apps the import object through `import()` |
+| bae-bridge-import | interface: the apps | desktop import: the import list with its counts, selection and bulk actions, a candidate's pane and each change to it, watched folders, identification and typed search, the cover pickers and a candidate's pictures, and the calls that start and cancel imports, with their live reads and records. The reads of the folder scans' statuses, of the folders being scanned, of the folder images a lightbox shows, of a candidate's cover picker, of the head, images and files of a folder that failed validation, of the list's queue summary, of the import counts, of the list's selected rows and the keys it shows, of a release's position in the list and the release beside the selected ones, of what a view change comes to, of where a revealed candidate shows, of the key at a position of the list, of which candidate bae identifies first, of a candidate's pane's head, album artists, filed album and left-out audio, of its typed search and of its identify state and match cards are the crate's own, over the import domain's fragments. The pane's summary, track table, unplayed files and images run the import domain's own reads, which its operations run too. The statuses, the folders being scanned, the folder images, the queue summary and the import counts generate their records, and the crate builds the picker's groups and the cover it shows from one row of its read. A phone's build of the crate holds nothing. The open library's handle gives the desktop apps the import object through `import()` |
 | bae-bridge-people | interface: the apps | the person, composer and work pages and artist pickers, with their live reads, records, catalog requests and edits. The open library's handle gives the apps the people object through `people()` |
 | bae-bridge-playback | interface: the apps | playing and the transport, the preview player, the playback queue with its long list of upcoming tracks, and casting, with their live reads, records and calls, the fast values of how much of the playing track this device holds, and what the platform tells playback: its time zone, its audio focus and the answer to an AirPlay code request. The open library's handle gives the apps the playback object through `playback()` |
 | bae-bridge-playlists | interface: the apps | the playlist lists and whether each is empty, the Add to playlist menu's targets, the check that this person can make a playlist, a playlist page's head and entries, and the calls that make, change and play a playlist, with their records. The open library's handle gives the apps the playlists object through `playlists()` |

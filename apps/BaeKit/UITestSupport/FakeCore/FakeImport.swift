@@ -50,8 +50,7 @@
                 BridgeFolderScans(
                     statuses: [],
                     hasProblem: false,
-                    scanning: false,
-                    alerts: []
+                    scanning: false
                 )
             )
 

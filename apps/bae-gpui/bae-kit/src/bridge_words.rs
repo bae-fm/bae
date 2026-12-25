@@ -9,12 +9,12 @@ mod lookup;
 mod measurements;
 mod metadata;
 mod playback;
-mod scan_alerts;
 mod sheets;
 mod statements;
 mod status;
 mod subsonic;
 mod transfers;
+mod watched_folder;
 
 pub use catalog_labels::{
     comma_line, person_picture_from_computer, CatalogSaysLine, DisplayName, SourceNamed,
@@ -35,7 +35,6 @@ pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, Spoken
 pub use playback::{
     side_pause_countdown_enabled, CountdownWords, SidePauseWords, SIDE_PAUSE_CHOICES,
 };
-pub use scan_alerts::{network_folder_line, ScanAlertWords, UnwatchedReasonWords};
 pub use sheets::SheetRefusalWords;
 pub use statements::{Stated, StatedValue};
 pub use status::{
@@ -48,6 +47,7 @@ pub use transfers::{
     queued_files_text, DownloadKindWords, DownloadWords, MoveFileBytes, OutputWords,
     StorageActionWords, StorageWords, TransferBytes, UploadQueueWaitText,
 };
+pub use watched_folder::{network_folder_line, UnwatchedReasonWords};
 
 use crate::strings::Strings;
 

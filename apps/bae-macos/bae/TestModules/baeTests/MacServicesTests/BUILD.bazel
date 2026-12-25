@@ -16,7 +16,6 @@ bae_swift_test_library(
         "ImportListSlotTests.swift",
         "ImportSelectionTests.swift",
         "ImportStorePickTests.swift",
-        "ImportStoreScanFailureTests.swift",
         "ImporterChangesTests.swift",
         "InvalidCandidateSelectionTests.swift",
         "LibraryRemovalsTests.swift",
