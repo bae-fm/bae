@@ -15,7 +15,8 @@ extension MacImportWindow {
     /// over the folders of `candidateKeys`. Returns once the draft writes of
     /// those folders asked for before it have ended, so that what the caller
     /// asks core next comes after them. Answers `notStored` when core refused
-    /// the field's text or one of those writes.
+    /// the field's text or one of those writes, or when the calling task is
+    /// cancelled, which leaves the selection as it is.
     func commitAndEndEditing(
         over candidateKeys: Set<Data>
     ) async -> CommitAnswer {
@@ -34,6 +35,7 @@ extension MacImportWindow {
         }
         .value
         let text = await EditingCommitCommands.answer(of: field)
+        guard !Task.isCancelled else { return .notStored }
         let folderRefused = showRefusedFolders(since: before, by: refused)
         return text == .stored && !folderRefused ? .stored : .notStored
     }

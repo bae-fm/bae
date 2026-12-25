@@ -4341,8 +4341,10 @@ included, acts on the rows selected when the person pressed it. On the Mac,
 when core has refused a change to one of those folders while the command waited,
 the command selects that folder alone, whose pane says why. When core has
 refused changes to several of those folders, the command selects those folders,
-and an alert says that each has a change bae could not save. A pick that a newer
-pick replaced stops neither a command nor an import.
+and an alert says that each has a change bae could not save. A command that the
+person cancelled while it waited leaves the selection as it is, and does not
+count as refused. A pick that a newer pick replaced stops neither a command nor
+an import.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

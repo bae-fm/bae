@@ -315,6 +315,49 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A cancelled selection's Skip leaves the rows selected")
+    func aCancelledSkipLeavesTheSelection() async throws {
+        let unlink = PendingWrite.unlink.call
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .unlink
+            )
+            Self.addSecondFolder(to: fake, offeringBoth: .skip)
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: unlink)
+                try await PendingWrite.unlink.press(in: run)
+                try await run.settled("the write to be sent") {
+                    run.calls(unlink).count == 1
+                }
+                let table = try await Self.selectBothRows(in: run)
+                try HostedInput.click(
+                    try run.control("Skip selected 2"),
+                    in: run.window
+                )
+                try await run.settled()
+                try HostedInput.press(
+                    try run.control("Cancel"),
+                    in: run.window
+                )
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importPane(.cancelSelectionSkipOverUnlink)
+                ) {
+                    #expect(run.app.line.handOnHeld(call: unlink))
+                }
+                #expect(table.selectedRowIndexes == [0, 1])
+                #expect(run.calls(Self.selectionCall).isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Combine takes the rows selected when it was pressed")
     func combineTakesTheRowsSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
