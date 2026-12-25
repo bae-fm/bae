@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Stand in for GitHub in the Linux app's upgrade test (upgrade-linux-app.sh).
+"""Stand in for GitHub in the desktop app's upgrade tests (upgrade-linux-app.sh,
+upgrade-windows-app.ps1).
 
 Serves over HTTPS the three requests of the app's updater
 (apps/bae-gpui/src/updates/transport.rs): the list of releases, which has the one

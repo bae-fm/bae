@@ -64,15 +64,7 @@ fi
 
 # An authority of the test's own, which the system trusts, signs the certificate
 # of both names.
-(
-    cd "$home/certificate"
-    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=bae upgrade test' -keyout authority.key -out authority.pem
-    openssl req -newkey rsa:2048 -nodes -subj '/CN=github.com' -keyout server.key -out server.csr
-    printf '%s\n' 'subjectAltName=DNS:github.com,DNS:api.github.com' 'extendedKeyUsage=serverAuth' \
-        'basicConstraints=CA:FALSE' >server.extensions
-    openssl x509 -req -days 1 -in server.csr -CA authority.pem -CAkey authority.key -CAcreateserial \
-        -extfile server.extensions -out server.pem
-) 2>/dev/null
+"$scripts/make-test-github-certificate.sh" "$home/certificate"
 cp "$home/certificate/authority.pem" /usr/local/share/ca-certificates/bae-upgrade-test.crt
 update-ca-certificates >/dev/null
 echo '127.0.0.1 github.com api.github.com' >>/etc/hosts

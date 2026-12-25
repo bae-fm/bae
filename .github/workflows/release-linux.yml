@@ -99,22 +99,9 @@ jobs:
   update-key:
     name: Make the run's update key
     if: ${{ !inputs.publish }}
-    runs-on: ubuntu-latest
-    outputs:
-      public: ${{ steps.key.outputs.public }}
-    steps:
-    - uses: actions/checkout@v6
-      with:
-        ref: ${{ inputs.commit || github.sha }}
-    - id: key
-      run: |
-        openssl genpkey -algorithm ed25519 -out update.pem
-        echo "public=$(scripts/update-public-key.sh update.pem)" >> "$GITHUB_OUTPUT"
-    - uses: actions/upload-artifact@v7
-      with:
-        name: update-key
-        path: update.pem
-        retention-days: 7
+    uses: ./.github/workflows/make-update-key.yml
+    with:
+      ref: ${{ inputs.commit || github.sha }}
 
   calculate-version:
     name: Calculate Version

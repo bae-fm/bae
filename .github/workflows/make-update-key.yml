@@ -1,0 +1,40 @@
+name: Make an update key
+
+# An Ed25519 key pair for one run of a release workflow with `publish` off: the
+# build stamps the public half in the app, and the upgrade test signs a feed with
+# the private key, which the run keeps as its artifact `update-key`.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit whose scripts make the key'
+        required: true
+        type: string
+    outputs:
+      public:
+        description: 'The public half, in hex'
+        value: ${{ jobs.key.outputs.public }}
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    name: Make the run's update key
+    runs-on: ubuntu-latest
+    outputs:
+      public: ${{ steps.key.outputs.public }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref }}
+    - id: key
+      run: |
+        openssl genpkey -algorithm ed25519 -out update.pem
+        echo "public=$(scripts/update-public-key.sh update.pem)" >> "$GITHUB_OUTPUT"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: update-key
+        path: update.pem
+        retention-days: 7

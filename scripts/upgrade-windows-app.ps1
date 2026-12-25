@@ -1,0 +1,181 @@
+# Check that an installed Windows app updates itself to the next signed release
+# at quit and leaves the library intact, against a local server that answers as
+# GitHub. With `refuse`, the server's feed has one changed byte, and the app
+# stages nothing and keeps its version.
+#
+# It runs on a runner that is thrown away, as its administrator: it installs the
+# app for that account, adds the server's certificate to the machine's roots and,
+# while it runs, names the local server github.com and api.github.com.
+#
+# Usage: upgrade-windows-app.ps1 accept|refuse SETUP RELEASE_FOLDER TAG PRIVATE_KEY PICTURE
+# RELEASE_FOLDER has the next version's full package and feed, TAG is its tag
+# and PRIVATE_KEY is the key whose public half the app has.
+param(
+    [Parameter(Mandatory)][ValidateSet('accept', 'refuse')][string]$Mode,
+    [Parameter(Mandatory)][string]$Setup,
+    [Parameter(Mandatory)][string]$ReleaseFolder,
+    [Parameter(Mandatory)][string]$Tag,
+    [Parameter(Mandatory)][string]$PrivateKey,
+    [Parameter(Mandatory)][string]$Picture
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/windows-app.ps1"
+
+# The shell scripts' bash: System32's bash starts WSL.
+$bash = Join-Path (Split-Path (Split-Path (Get-Command git.exe).Source)) 'bin\bash.exe'
+function Invoke-Script([string]$Name) {
+    # Git Bash reads a path with forward slashes.
+    $script = "$PSScriptRoot/$Name".Replace('\', '/')
+    $paths = @($args | ForEach-Object { $_.Replace('\', '/') })
+    & $bash $script @paths
+    if ($LASTEXITCODE) { throw "$Name failed with status $LASTEXITCODE." }
+}
+
+# The edition's name starts Setup's file name, and the tag ends with the next
+# version's number.
+$edition = (Split-Path -Leaf $Setup).Split('-')[0]
+$version = "0.$($Tag.Split('.')[-1]).0"
+$package = Get-Item "$ReleaseFolder/*-full.nupkg"
+$feed = Get-Item "$ReleaseFolder/releases.*.json"
+$channel = $feed.Name -replace '^releases\.', '' -replace '\.json$', ''
+$root = Join-Path $env:LOCALAPPDATA $edition
+$program = Join-Path $root "current\$edition.exe"
+$shortcut = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$edition.lnk"
+$updates = Join-Path $env:USERPROFILE ".$edition-updates"
+
+function Get-InstalledVersion {
+    ([xml](Get-Content -Raw "$root/current/sq.version")).package.metadata.version
+}
+
+# The updater logs to Windows' event tracing, through the provider that its name,
+# bae-bridge, gives the GUID of.
+$work = (New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\upgrade-$Mode").FullName
+$session = "bae-upgrade-$Mode"
+$provider = [System.Diagnostics.Tracing.EventSource]::new('bae-bridge').Guid
+function Read-AppLog {
+    logman update $session -fd -ets | Out-Null
+    Copy-Item "$work/app.etl" "$work/read.etl"
+    tracerpt "$work/read.etl" -o "$work/app.xml" -of XML -y | Out-Null
+    if ($LASTEXITCODE) { throw "tracerpt failed with status $LASTEXITCODE." }
+    Get-Content -Raw "$work/app.xml"
+}
+
+$release = (New-Item -ItemType Directory -Path "$work/release").FullName
+Copy-Item $package, $feed $release
+Invoke-Script sign-update-feed.sh $Tag $channel "$release/$($feed.Name)" (Resolve-Path $PrivateKey).Path
+if ($Mode -eq 'refuse') {
+    # The first byte of the feed, its opening brace, becomes a space.
+    $bytes = [IO.File]::ReadAllBytes("$release/$($feed.Name)")
+    $bytes[0] = 0x20
+    [IO.File]::WriteAllBytes("$release/$($feed.Name)", $bytes)
+}
+
+# An authority of the test's own, which the machine trusts, signs the
+# certificate of both names.
+Invoke-Script make-test-github-certificate.sh $work
+$authority = Import-Certificate -FilePath "$work/authority.pem" -CertStoreLocation Cert:/LocalMachine/Root
+$hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+$original = [IO.File]::ReadAllBytes($hosts)
+$server = $null
+try {
+    Add-Content $hosts "`r`n127.0.0.1 github.com api.github.com"
+    $server = Start-Process python -PassThru -NoNewWindow -RedirectStandardError "$work/server.log" -ArgumentList @(
+        "`"$PSScriptRoot/serve-test-release.py`"", '--folder', "`"$release`"", '--tag', $Tag,
+        '--certificate', "`"$work/server.pem`"", '--key', "`"$work/server.key`"")
+    Wait-For 10 'the local server' {
+        $client = [Net.Sockets.TcpClient]::new()
+        try { $client.Connect('127.0.0.1', 443); $true } catch { $false } finally { $client.Dispose() }
+    }
+    logman start $session -p "{$provider}" 0xffffffffffffffff 0xff -o "$work/app.etl" -ets | Out-Null
+    if ($LASTEXITCODE) { throw "logman failed with status $LASTEXITCODE." }
+
+    $setup = Start-Process -FilePath (Resolve-Path $Setup) -ArgumentList '--silent' -Wait -PassThru
+    if ($setup.ExitCode) { throw "Setup failed with status $($setup.ExitCode)." }
+    if (!(Test-Path $shortcut)) { throw "Setup made no shortcut at $shortcut." }
+    $installed = Get-InstalledVersion
+    if ($installed -eq $version) { throw "Setup installed $version, the next release's version." }
+    # A version that an earlier run of this test staged would hide that this one
+    # stages nothing.
+    if (Test-Path $updates) { Remove-Item -Recurse -Force $updates }
+
+    # The updater's storage has one folder for each installation, and in it a
+    # folder for each package it staged.
+    function Get-StagedFolder {
+        Get-ChildItem -Directory "$updates/*/*" -ErrorAction SilentlyContinue
+    }
+
+    $app = Open-App $shortcut $program
+    if ($Mode -eq 'refuse') {
+        Wait-For 60 'the app to refuse the feed' { (Read-AppLog).Contains('The update feed signature is invalid') }
+        Save-AppPicture $app $Picture
+        Close-App $app
+        if (Get-StagedFolder | Where-Object Name -like 'package-*') { throw 'The app staged a package.' }
+        if ((Get-InstalledVersion) -ne $installed) { throw 'The installed version changed.' }
+    } else {
+        # The keys of the welcome screen: Return on it starts a new library, and
+        # Return on the name makes it. A key sent before the screen takes keys
+        # is lost, so the keys are sent again until the library's database exists.
+        # The window takes them as messages: another window may be in front of it.
+        $send = {
+            param([uint32]$Message, [int]$Value)
+            if (![Bae.Window]::PostMessage($app.MainWindowHandle, $Message, $Value, 1)) {
+                throw 'The window took no key.'
+            }
+        }
+        $sendReturn = { & $send 0x100 0x0D; & $send 0x101 0x0D }
+        $stores = @{}
+        Wait-For 60 'the new library' {
+            $stores.found = Get-Item "$env:USERPROFILE/.bae/stores/*/store.db" -ErrorAction SilentlyContinue
+            if (!$stores.found) {
+                & $sendReturn
+                Start-Sleep -Seconds 2
+                foreach ($character in 'Upgrade test'.ToCharArray()) { & $send 0x102 ([int]$character) }
+                & $sendReturn
+            }
+            $stores.found
+        }
+        $store = @($stores.found)[0].FullName
+
+        # The package is staged when the updater's storage has its folder and no
+        # other.
+        $next = (Get-FileHash $package).Hash
+        Wait-For 120 'the staged package' {
+            $folders = @(Get-StagedFolder)
+            if ($folders.Count -ne 1 -or $folders[0].Name -notlike 'package-*') { return $false }
+            $staged = Join-Path $folders[0].FullName $package.Name
+            (Test-Path $staged) -and (Get-FileHash $staged).Hash -eq $next
+        }
+        Close-App $app
+        # Update.exe runs the installed program once before it exits.
+        Wait-For 60 "the update to $version to install" {
+            !(Get-Process -Name Update -ErrorAction SilentlyContinue | Where-Object Path -eq "$root\Update.exe") -and
+                (Test-Path "$root/current/sq.version") -and (Get-InstalledVersion) -eq $version
+        }
+
+        # The installed program has the older version stamped, so its updater
+        # logs a configuration error at launch.
+        $app = Open-App $shortcut $program
+        Save-AppPicture $app $Picture
+        Close-App $app
+        if (!(Test-Path $store)) { throw "The library's database is gone." }
+        python "$PSScriptRoot/check-library-integrity.py" $store
+        if ($LASTEXITCODE) { throw "The library's database failed its integrity check." }
+    }
+
+    Start-Process -FilePath "$root\Update.exe" -ArgumentList 'uninstall', '--silent' -Wait
+    # Update.exe deletes itself and its folder after it exits.
+    Wait-For 60 "the uninstaller to delete $root" { !(Test-Path $root) }
+    if (Test-Path $shortcut) { throw "The uninstaller left the shortcut $shortcut." }
+    if ($Mode -eq 'accept' -and !(Test-Path $store)) { throw "Uninstalling deleted the library's database." }
+} catch {
+    # A failed run shows what the app and the server logged.
+    if (Test-Path "$work/app.etl") { Read-AppLog | Write-Host }
+    if (Test-Path "$work/server.log") { Get-Content "$work/server.log" | Write-Host }
+    throw
+} finally {
+    logman stop $session -ets | Out-Null
+    if ($server) { Stop-Process -Id $server.Id -ErrorAction SilentlyContinue }
+    [IO.File]::WriteAllBytes($hosts, $original)
+    Get-ChildItem Cert:/LocalMachine/Root | Where-Object Thumbprint -eq $authority.Thumbprint | Remove-Item
+}
+Write-Host "$edition passed the $Mode test of the update to $version."

@@ -16,9 +16,15 @@ name: Release Windows
 # off reads neither secret: it signs with a certificate it makes and trusts on
 # that runner.
 #
+# The app verifies each feed with the Ed25519 public key that its build stamps.
+# A run with `publish` off makes a key pair of its own, keeps it as the run's
+# artifact and stamps its public half.
+#
 # With `publish` off, as it is unless the person sets it, a run builds the app,
-# starts its portable copy on a runner of each CPU and keeps it as the run's
-# artifacts. It sends nothing to Sentry and makes no release and no tag.
+# starts its portable copy on a runner of each CPU, checks that Setup installs a
+# copy which updates itself to the next version at quit
+# (scripts/upgrade-windows-app.ps1) and keeps it as the run's artifacts. It sends
+# nothing to Sentry and makes no release and no tag.
 #
 # With `publish` on, a run also runs the Windows tests first, sends the symbols
 # to Sentry and makes the GitHub release with the zips and their checksums. The
@@ -78,6 +84,13 @@ jobs:
         BAE_OAUTH_CONFIG BAE_DATADOG_SITE BAE_DATADOG_CLIENT_TOKEN
         WINDOWS_CODESIGN_PFX_BASE64 WINDOWS_CODESIGN_PASSWORD
 
+  update-key:
+    name: Make the run's update key
+    if: ${{ !inputs.publish }}
+    uses: ./.github/workflows/make-update-key.yml
+    with:
+      ref: ${{ inputs.commit || github.sha }}
+
   calculate-version:
     name: Calculate Version
     uses: ./.github/workflows/calculate-version.yml
@@ -99,8 +112,9 @@ jobs:
     name: Build Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
     # Microsoft's compiler builds for the CPU of the machine it runs on.
     runs-on: ${{ matrix.cpu == 'x64' && 'windows-latest' || 'windows-11-arm' }}
-    needs: [calculate-version, secrets, test]
-    # The checks and the tests run for a publishing run alone.
+    needs: [calculate-version, secrets, update-key, test]
+    # The checks and the tests run for a publishing run alone, and the run's own
+    # key is made for the other runs alone.
     if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
@@ -122,6 +136,7 @@ jobs:
       BAE_ENVIRONMENT: production
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
       BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+      BAE_UPDATE_PUBLIC_KEY: ${{ needs.update-key.outputs.public }}
 
     steps:
     # Git Bash reads the build scripts with their original LF endings.
@@ -337,6 +352,17 @@ jobs:
         }
         if ($unsigned) { exit 1 }
 
+    # The same app under the next version, for the upgrade test. The program has
+    # this version stamped, and a second build would check nothing more.
+    - name: Pack the next version
+      if: ${{ !inputs.publish }}
+      run: |
+        $next = "0.$([int]$env:VERSION.Substring(2) + 1)"
+        ./scripts/pack-windows-app.ps1 -Edition $env:EDITION -Cpu $env:CPU -Version $next `
+          -Folder "folder/$env:PRODUCT" -Icon bae.ico -Thumbprint $env:THUMBPRINT -Output next
+        # The test installs the running version and updates from the full package.
+        Remove-Item "next/*-setup.exe", "next/*-portable.zip"
+
     - name: Remove the signing certificate
       if: always()
       run: |
@@ -349,6 +375,13 @@ jobs:
         name: ${{ env.PRODUCT }}-packages
         path: dist/
         retention-days: 30
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !inputs.publish }}
+      with:
+        name: ${{ env.PRODUCT }}-next
+        path: next/
+        retention-days: 7
 
   start:
     name: Start Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
@@ -384,6 +417,72 @@ jobs:
       with:
         name: ${{ env.PRODUCT }}-started
         path: ${{ env.PRODUCT }}.png
+        if-no-files-found: ignore
+        retention-days: 7
+
+  # With `publish` off alone: the test signs a feed with the key that the app
+  # trusts.
+  upgrade:
+    name: Upgrade Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
+    needs: [calculate-version, package]
+    if: ${{ !cancelled() && !failure() && !inputs.publish }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    runs-on: ${{ matrix.cpu == 'x64' && 'windows-latest' || 'windows-11-arm' }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PRODUCT: ${{ matrix.edition }}-windows-${{ matrix.cpu }}
+      VERSION: ${{ needs.calculate-version.outputs.version }}
+    steps:
+    # Git Bash reads the test's shell scripts with their original LF endings.
+    - name: Preserve line endings
+      run: git config --global core.autocrlf false
+
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}-packages
+        path: installed
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}-next
+        path: next
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: update-key
+        path: key
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: Update the app at quit
+      run: |
+        $tag = "windows-v0.$([int]$env:VERSION.Substring(2) + 1)"
+        ./scripts/upgrade-windows-app.ps1 accept "installed/$env:PRODUCT-setup.exe" next $tag `
+          key/update.pem "$env:PRODUCT-updated.png"
+
+    - name: Refuse a changed feed
+      run: |
+        $tag = "windows-v0.$([int]$env:VERSION.Substring(2) + 1)"
+        ./scripts/upgrade-windows-app.ps1 refuse "installed/$env:PRODUCT-setup.exe" next $tag `
+          key/update.pem "$env:PRODUCT-refused.png"
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: ${{ env.PRODUCT }}-upgraded
+        path: ${{ env.PRODUCT }}-*.png
         if-no-files-found: ignore
         retention-days: 7
 
