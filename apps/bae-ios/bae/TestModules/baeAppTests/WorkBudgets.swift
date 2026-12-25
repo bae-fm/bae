@@ -158,6 +158,9 @@ enum Interaction: Hashable {
     case replaceS3Key
     /// A tap on Show code shows the whole restore code.
     case showRestoreCode
+    /// A countdown on screen, under the sync status or in the side pause,
+    /// counts down as time passes.
+    case countDown
     /// A tap on Reset from cloud… asks the reset's question.
     case askResetFromCloud
     /// A tap on Reset in the reset's question runs the reset.

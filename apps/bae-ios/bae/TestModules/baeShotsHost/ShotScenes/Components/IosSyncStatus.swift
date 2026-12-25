@@ -27,10 +27,12 @@ extension ShotScene {
             IosSyncStatus(
                 Text(verbatim: "Waiting to sync"),
                 tone: .warning,
-                cause: Text(verbatim: "Dropbox asked bae to slow down.")
-            ) {
-                Text(verbatim: "Resuming in 42 seconds.")
-            }
+                cause: Text(verbatim: "Dropbox asked bae to slow down."),
+                countdown: BridgeCountdown(
+                    key: "core.sync.cause.provider_wait.countdown",
+                    until: BaeShotLook.clock.addingTimeInterval(42)
+                )
+            )
         },
         component("ios.component.sync-status.fix") {
             IosSyncStatus(

@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import ShownClock
 import XCTest
 
 @testable import baeAppTestSupport
@@ -101,6 +102,36 @@ final class SyncInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(sync.calls.contains("reconnectSync"))
+    }
+
+    func testACountdownUnderTheStatusCountsDownAndLaysOutNothing() async throws {
+        let until = Date(timeIntervalSinceReferenceDate: 0)
+        let clock = ShownClock(until.addingTimeInterval(-9.9))
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .message(
+            message: BridgeMessage(
+                key: "core.sync.cause.provider_wait",
+                args: [BridgeMessageArg(name: "provider", value: "Dropbox")]
+            ),
+            countdown: BridgeCountdown(
+                key: "core.sync.cause.provider_wait.countdown",
+                until: until
+            )
+        )
+        shown.lastSynced = nil
+        let sync = try await SyncFixture.open(for: self, shown: shown, clock: clock)
+        let screen = sync.screen
+        // The status row is one element, which reads the line with the rest.
+        let status = try await screen.element(.any(containing: "Resuming in 10 seconds."))
+        XCTAssertTrue(status.label.contains(shown.statusLine), status.label)
+        let over = try await screen.performing(
+            .countDown,
+            settling: "the countdown to reach 9 seconds",
+            until: { screen.find(.any(containing: "Resuming in 9 seconds.")) != nil }
+        ) {
+            clock.now = until.addingTimeInterval(-8.9)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
     func testTappingSignInToS3OpensTheKeySheet() async throws {
@@ -204,7 +235,8 @@ struct SyncFixture {
     static func open(
         for test: HostedTestCase,
         shown: BridgeSyncShown = .fixtureSynced,
-        onSyncPage: Bool = true
+        onSyncPage: Bool = true,
+        clock: ShownClock? = nil
     ) async throws -> SyncFixture {
         let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId), restoreCode: .fake)
         let settings = library.handle.fakeSettings
@@ -213,6 +245,7 @@ struct SyncFixture {
         let screen = try await HostedScreen.fakeLibrary(
             library,
             showing: "Twelve Discs, Wilder Fenn",
+            clock: clock,
             for: test
         )
         settings.deliverMembership(BridgeMembership(members: [], selfIsAdmin: true))

@@ -11,6 +11,7 @@ bae_swift_test_library(
     deps = [
         "//apps/BaeKit:FakeCore",
         "//apps/BaeKit:ScratchDefaults",
+        "//apps/BaeKit:ShownClock",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitViews",

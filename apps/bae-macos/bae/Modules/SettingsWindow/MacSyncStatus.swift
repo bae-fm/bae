@@ -86,13 +86,11 @@ struct MacSyncStatus: View {
                             ) {
                                 SyncCauseText(text: cause)
                                 if let countdown = shown.causeCountdown {
-                                    CountdownTimeline(countdown) { line in
-                                        SyncCauseText(text: line)
-                                            .monospacedDigit()
-                                            .accessibilityAddTraits(
-                                                .updatesFrequently
-                                            )
-                                    }
+                                    CountdownLine(
+                                        countdown,
+                                        text: .detail,
+                                        color: Theme.textSecondary
+                                    )
                                 }
                             }
                         }

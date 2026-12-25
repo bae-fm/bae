@@ -15,6 +15,7 @@ bae_swift_test_library(
     module_name = "SettingsWindowAppTests",
     deps = [
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ShownClock",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/ImportWindow",

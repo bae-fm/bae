@@ -23,10 +23,10 @@ public struct IosSyncFix {
 
 /// How the library syncs, at the top of the Sync page: the Status row with
 /// the state in its `tone`; what caused it (`cause`) and, while a wait
-/// counts down, the countdown (`countdown`) under it in the same row; a row
-/// in the accent that fixes it (`fix`); then when this iPhone last synced
+/// counts down, its `countdown` under it in the same row; a row in the
+/// accent that fixes it (`fix`); then when this iPhone last synced
 /// (`lastSynced`). Each shows only when given.
-public struct IosSyncStatus<Countdown: View>: View {
+public struct IosSyncStatus: View {
     @CountsBody(IosSyncStatus.self)
     private var countsBody
 
@@ -35,7 +35,7 @@ public struct IosSyncStatus<Countdown: View>: View {
     private let cause: Text?
     private let fix: IosSyncFix?
     private let lastSynced: Text?
-    private let countdown: Countdown
+    private let countdown: BridgeCountdown?
 
     public init(
         _ status: Text,
@@ -43,14 +43,14 @@ public struct IosSyncStatus<Countdown: View>: View {
         cause: Text? = nil,
         fix: IosSyncFix? = nil,
         lastSynced: Text? = nil,
-        @ViewBuilder countdown: () -> Countdown
+        countdown: BridgeCountdown? = nil
     ) {
         self.status = status
         self.tone = tone
         self.cause = cause
         self.fix = fix
         self.lastSynced = lastSynced
-        self.countdown = countdown()
+        self.countdown = countdown
     }
 
     public var body: some View {
@@ -93,10 +93,9 @@ public struct IosSyncStatus<Countdown: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 cause
                     .themeText(.detail)
-                countdown
-                    .themeText(.detail)
-                    .monospacedDigit()
-                    .accessibilityAddTraits(.updatesFrequently)
+                if let countdown {
+                    CountdownLine(countdown, text: .detail, color: Theme.textSecondary)
+                }
             }
             .foregroundStyle(Theme.textSecondary)
             .multilineTextAlignment(.leading)
@@ -106,25 +105,5 @@ public struct IosSyncStatus<Countdown: View>: View {
         .padding(.horizontal, ThemeSpace.edge)
         .frame(minHeight: ThemeSize.hitTarget)
         .accessibilityElement(children: .combine)
-    }
-}
-
-extension IosSyncStatus where Countdown == EmptyView {
-    public init(
-        _ status: Text,
-        tone: StatusTone? = nil,
-        cause: Text? = nil,
-        fix: IosSyncFix? = nil,
-        lastSynced: Text? = nil
-    ) {
-        self.init(
-            status,
-            tone: tone,
-            cause: cause,
-            fix: fix,
-            lastSynced: lastSynced
-        ) {
-            EmptyView()
-        }
     }
 }

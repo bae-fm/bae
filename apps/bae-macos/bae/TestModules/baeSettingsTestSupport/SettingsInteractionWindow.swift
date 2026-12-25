@@ -5,6 +5,7 @@ import BaeKitServices
 import BaeKitViews
 import FakeCore
 import ScratchDefaults
+import ShownClock
 import Sparkle
 import SwiftUI
 import Testing
@@ -53,6 +54,7 @@ struct SettingsInteractionWindow {
         withMainWindow: Bool = false,
         outputs: (@MainActor (FakeApp) -> Outputs)? = nil,
         debounceClock: ManualClock = ManualClock(),
+        clock: ShownClock = ShownClock(),
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -63,7 +65,8 @@ struct SettingsInteractionWindow {
             copyMcpToken: copyMcpToken,
             openURL: openURL,
             outputs: outputs,
-            debounceClock: debounceClock
+            debounceClock: debounceClock,
+            clock: clock
         )
         try await GridHost.alone {
             try await FakeApp.with(
@@ -123,6 +126,8 @@ struct SettingsInteractionWindow {
         let outputs: (@MainActor (FakeApp) -> Outputs)?
         /// The clock of the panes' debounced waits.
         let debounceClock: ManualClock
+        /// The moment the panes show as now.
+        let clock: ShownClock
     }
 
     private struct Surroundings {
@@ -244,6 +249,7 @@ struct SettingsInteractionWindow {
         }
         return
             settings
+            .shownClock(choices.clock)
             .appAppearance()
             .environment(
                 \.openURL,

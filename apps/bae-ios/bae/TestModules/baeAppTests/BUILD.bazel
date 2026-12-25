@@ -69,6 +69,7 @@ bae_ios_swift_test_library(
         "SettingsComponentTests.swift",
         "SettingsInteractionTests.swift",
         "SettledTests.swift",
+        "SidePauseCountdownTests.swift",
         "StorageReleasesTests.swift",
         "SyncInteractionTests.swift",
         "TrackMenuAddsToPlaylistTests.swift",
@@ -198,6 +199,7 @@ bae_ios_swift_test_library(
     module_name = "baeAppTests",
     deps = [
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ShownClock",
         "//apps/BaeKit:WorkBudgetTable",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",

@@ -64,12 +64,9 @@ struct IosSyncStatusContainer: View {
                     cause: shown.iosCauseLine.map { Text(verbatim: $0) },
                     fix: shown.fix.flatMap(fix),
                     lastSynced: shown.lastSyncedLine(now: CurrentMoment.resolve(clockNow))
-                        .map { Text(verbatim: $0) }
-                ) {
-                    if let countdown = shown.causeCountdown {
-                        CountdownTimeline(countdown) { Text(verbatim: $0) }
-                    }
-                }
+                        .map { Text(verbatim: $0) },
+                    countdown: shown.causeCountdown
+                )
             }
         }
         .onDisappear { signIns.cancel() }

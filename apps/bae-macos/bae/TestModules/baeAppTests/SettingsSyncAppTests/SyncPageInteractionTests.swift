@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import BaeKit
 import FakeCore
+import ShownClock
 import SwiftUI
 import Testing
 
@@ -584,6 +585,7 @@ extension SyncPageInteractionTests {
             .handled
         },
         withMainWindow: Bool = false,
+        clock: ShownClock = ShownClock(),
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
@@ -592,6 +594,7 @@ extension SyncPageInteractionTests {
             restoreCode: .fake,
             openURL: openURL,
             withMainWindow: withMainWindow,
+            clock: clock,
             prepare: { app in
                 app.handle.deliverSyncStatus(status(shown))
                 app.handle.fakeSync.accessKeyOutcome = accessKeyOutcome
@@ -615,6 +618,7 @@ extension SyncPageInteractionTests {
             .handled
         },
         withMainWindow: Bool = false,
+        clock: ShownClock = ShownClock(),
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await openLibrary(
@@ -622,7 +626,8 @@ extension SyncPageInteractionTests {
             storage: storage,
             accessKeyOutcome: accessKeyOutcome,
             openURL: openURL,
-            withMainWindow: withMainWindow
+            withMainWindow: withMainWindow,
+            clock: clock
         ) { settings in
             try settings.click(#require(try syncRow(settings)))
             try await settings.settled("the Sync page to open") {
@@ -637,5 +642,35 @@ extension SyncPageInteractionTests {
         -> AccessibilityTree.Node?
     {
         try settings.screen.element(startingWith: "Sync, ", as: .button)
+    }
+}
+
+extension SyncPageInteractionTests {
+    @Test("A countdown under the status counts down and lays out nothing")
+    func aCountdownUnderTheStatusCountsDown() async throws {
+        let until = Date(timeIntervalSinceReferenceDate: 0)
+        let clock = ShownClock(until.addingTimeInterval(-9.9))
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .message(
+            message: BridgeMessage(
+                key: "core.sync.cause.provider_wait",
+                args: [
+                    BridgeMessageArg(name: "provider", value: "Dropbox")
+                ]
+            ),
+            countdown: BridgeCountdown(
+                key: "core.sync.cause.provider_wait.countdown",
+                until: until
+            )
+        )
+        shown.lastSynced = nil
+        try await Self.open(shown: shown, clock: clock) { settings in
+            try settings.expectText("Resuming in 10 seconds.")
+            try await settings.interact(.syncPage(.countDown)) {
+                clock.now = until.addingTimeInterval(-8.9)
+            } check: {
+                try settings.expectText("Resuming in 9 seconds.")
+            }
+        }
     }
 }

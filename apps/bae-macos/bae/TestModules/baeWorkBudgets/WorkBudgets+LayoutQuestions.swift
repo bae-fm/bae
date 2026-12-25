@@ -234,6 +234,7 @@ extension WorkBudgets {
         // The Details button's error box answers as it opens the alert.
         .syncPage(.openKeyFailureDetails): 8,
         .syncPage(.leaveSyncPage): 0,
+        .syncPage(.countDown): 0,
         .peoplePage(.openPeopleAndDevices): 193,
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,

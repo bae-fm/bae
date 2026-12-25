@@ -14,6 +14,7 @@ baekit_swift_library(
         "CalendarDayReader.swift",
         "CastTranscodeFormatPicker.swift",
         "CloudProviderConnectedSection.swift",
+        "CountdownLine.swift",
         "CountdownTimeline.swift",
         "CountsBody.swift",
         "CountsLayout.swift",

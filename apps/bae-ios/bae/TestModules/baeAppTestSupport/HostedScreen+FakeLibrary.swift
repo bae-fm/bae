@@ -4,6 +4,7 @@ import FakeCore
 import IosComponents
 import IosLibrary
 import ScratchDefaults
+import ShownClock
 import SwiftUI
 import XCTest
 
@@ -60,6 +61,7 @@ extension HostedScreen {
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
         dayClock: DayClock? = nil,
+        clock: ShownClock? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         let browse = LibraryBrowse()
@@ -75,7 +77,8 @@ extension HostedScreen {
             customize: environment(
                 openURL: openURL,
                 debounceClock: debounceClock,
-                dayClock: dayClock
+                dayClock: dayClock,
+                clock: clock
             ),
             for: test
         )

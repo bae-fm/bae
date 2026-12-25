@@ -38,6 +38,7 @@ load("//scripts:checks.bzl", "IOS_APP_SWIFT", "IOS_APP_SWIFT_FOLDERS")
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift HostForeground //apps/BaeKit:HostForeground
 # gazelle:resolve swift ScratchDefaults //apps/BaeKit:ScratchDefaults
+# gazelle:resolve swift ShownClock //apps/BaeKit:ShownClock
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
 # gazelle:resolve swift ShotsHarness //apps/bae-ios/bae:ShotsHarness
 # gazelle:resolve swift ShotsRunner //apps/bae-ios/bae:ShotsRunner

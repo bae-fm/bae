@@ -5,6 +5,7 @@ import BaeKitStore
 import BaeKitViews
 import FakeCore
 import Observation
+import ShownClock
 import SwiftUI
 import Testing
 
@@ -126,9 +127,8 @@ struct SidePauseAccessibilityTests {
     @Observable
     final class Shown {
         var prompt: BridgeSidePausePrompt?
-        /// The moment the card counts down from, or nil for the system
-        /// clock.
-        var now: Date?
+        /// The moment the card counts down from.
+        let clock = ShownClock()
         var answers: [Bool] = []
 
         /// Shows the card of a pause whose next side starts at `until`.
@@ -155,27 +155,27 @@ struct SidePauseAccessibilityTests {
             size: Self.size
         ) { card in
             let until = Date(timeIntervalSinceReferenceDate: 0)
-            shown.now = until.addingTimeInterval(-1.9)
+            shown.clock.now = until.addingTimeInterval(-1.9)
             shown.countDown(to: until)
             try await card.settle()
             _ = try card.element("The next side starts in 2 seconds.")
             try await card.interact(.sidePause(.countDown)) {
-                shown.now = until.addingTimeInterval(-0.9)
+                shown.clock.now = until.addingTimeInterval(-0.9)
             }
             _ = try card.element("The next side starts in 1 second.")
             try await card.interact(.sidePause(.countDown)) {
-                shown.now = until
+                shown.clock.now = until
             }
             _ = try card.element(zero)
             // Long past its moment, the line is still at zero.
-            shown.now = until.addingTimeInterval(5)
+            shown.clock.now = until.addingTimeInterval(5)
             try await card.settle()
             _ = try card.element(zero)
 
             // On the system clock the line reaches zero by itself. This comes
             // after the counted steps: a layout question asked here would not
             // count again there.
-            shown.now = nil
+            shown.clock.now = nil
             shown.countDown(to: Date().addingTimeInterval(0.5))
             try await card.settle()
             try await SnapshotTestSupport.untilWindows {
@@ -195,18 +195,8 @@ struct SidePauseAccessibilityTests {
                     keepPausing: .constant(true),
                     onAnswer: { shown.answers.append($0) }
                 )
-                .modifier(ShownClock(shown: shown))
+                .shownClock(shown.clock)
             }
-        }
-    }
-
-    /// Hands the card the test's moment from a body of its own, so that a new
-    /// moment runs no body but those of the views that read the clock.
-    private struct ShownClock: ViewModifier {
-        let shown: Shown
-
-        func body(content: Content) -> some View {
-            content.environment(\.clockNow, shown.now)
         }
     }
 

@@ -1,5 +1,6 @@
 import BaeKit
 import FakeCore
+import ShownClock
 import XCTest
 
 @testable import baeAppTestSupport
@@ -271,7 +272,8 @@ struct PlayerFixture {
         fullPlayer: Bool = false,
         castEnabled: Bool = false,
         upNext: [BridgeQueueEntry] = [],
-        playingFrom: [BridgeQueueEntry] = []
+        playingFrom: [BridgeQueueEntry] = [],
+        clock: ShownClock? = nil
     ) async throws -> PlayerFixture {
         let library = FakeLibrary(
             config: .fake(castEnabled: castEnabled),
@@ -281,6 +283,7 @@ struct PlayerFixture {
         let screen = try await HostedScreen.fakeLibrary(
             library,
             showing: "Twelve Discs, Wilder Fenn",
+            clock: clock,
             for: test
         )
         library.handle.deliverPlayback(playing ? .fakePlaying(track) : .fakePaused(track))

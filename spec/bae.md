@@ -7638,6 +7638,7 @@ storage* where the line names the place the library is kept.
   - Waiting to sync after a failure that clears by itself, a network error or
     a server error: *Syncing with Dropbox did not go through.* / *Retrying in
     18 seconds.*, the seconds counting down, with *Retry now*.
+  - On iOS a line that counts down wraps when it is wider than its row.
   - Waiting to sync while this device waits for another to save a fresh copy
     of the library: *This Mac needs a fresh copy of the library from your other
     devices, so nothing comes in or goes out.* / *Open bae on one of them so it
@@ -8502,6 +8503,7 @@ Disabled checkboxes and plain buttons dim to 40% opacity.
 - **The countdown.** The pause can end on its own after 5, 15, 30, 45 or 60
   seconds. Every device counts down to the same moment, so they show the same
   number: the seconds left, rounded up and never under zero. Closing the prompt stops the countdown and waits for Play.
+  On iOS the countdown's line wraps when it is wider than the prompt.
 - **The box.** The prompt holds a box, checked, that keeps the pause on. Clearing
   it turns the setting off when the prompt is answered, and the prompt then says
   where to turn it back on: Settings › Playback. A new prompt starts checked.

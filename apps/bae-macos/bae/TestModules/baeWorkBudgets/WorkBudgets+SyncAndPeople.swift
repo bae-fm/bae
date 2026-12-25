@@ -35,6 +35,8 @@ enum SyncPageInteraction: Hashable, Sendable {
     case openKeyFailureDetails
     /// Library in the page's heading goes back to the Library pane.
     case leaveSyncPage
+    /// A countdown under the status counts down as time passes.
+    case countDown
 }
 
 /// Actions the person can take on the Library pane's People and devices page.

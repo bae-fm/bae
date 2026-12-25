@@ -151,6 +151,24 @@ parallel_swift_library(
     ],
 )
 
+# The moment a test gives its views as their clock, for both apps' tests.
+parallel_swift_library(
+    name = "ShownClock",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/ShownClock.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ] + SWIFT_DEBUG_COPTS,
+    module_name = "ShownClock",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+    deps = ["//apps/BaeKit/Sources/BaeKitViews"],
+)
+
 # The silent audio that the iPhone's UI tests play.
 parallel_swift_library(
     name = "SilentCDAudio",

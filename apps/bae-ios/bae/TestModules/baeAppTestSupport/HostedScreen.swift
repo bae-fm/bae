@@ -4,6 +4,7 @@ import FakeCore
 import HostForeground
 import IosLibrary
 import MenuActivation
+import ShownClock
 import SwiftUI
 import UIKit
 import XCTest
@@ -98,6 +99,7 @@ final class HostedScreen {
         showing album: String,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
+        clock: ShownClock? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await fakeLibrary(
@@ -105,19 +107,24 @@ final class HostedScreen {
             showing: .button(containing: album),
             openURL: openURL,
             debounceClock: debounceClock,
+            clock: clock,
             for: test
         )
     }
 
-    /// Puts `debounceClock`, `openURL` and `dayClock`, when given, in the
-    /// environment of the open library's root.
+    /// Puts `debounceClock`, `openURL`, `dayClock` and `clock`, when given,
+    /// in the environment of the open library's root.
     static func environment(
         openURL: (@MainActor (URL) -> Void)?,
         debounceClock: (any Clock<Duration>)?,
-        dayClock: DayClock? = nil
+        dayClock: DayClock? = nil,
+        clock: ShownClock? = nil
     ) -> (AnyView) -> AnyView {
         { root in
             var installed = root
+            if let clock {
+                installed = AnyView(installed.shownClock(clock))
+            }
             if let dayClock {
                 installed = AnyView(installed.environment(\.dayClock, dayClock))
             }

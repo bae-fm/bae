@@ -126,7 +126,11 @@
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 if let countdown = prompt.countdown {
-                    SidePauseCountdownLine(countdown: countdown)
+                    CountdownLine(
+                        countdown,
+                        text: .strong,
+                        color: Theme.textPrimary
+                    )
                 }
 
                 MacCheckbox(isOn: $keepPausing) {
@@ -167,67 +171,6 @@
             // group's box is only the checkbox.
             .accessibilityPanel(Text(verbatim: prompt.title()))
             .accessibilityAddTraits(.isModal)
-        }
-    }
-
-    /// The countdown line, redrawn as each second before core's deadline runs out;
-    /// core, not this view, starts the next side or disc.
-    private struct SidePauseCountdownLine: View {
-        @CountsBody(SidePauseCountdownLine.self)
-        private var countsBody
-
-        let countdown: BridgeCountdown
-
-        var body: some View {
-            CountdownTimeline(countdown) { line in
-                CountdownLineLabel(countdown: countdown, line: line)
-                    // The label's width is its countdown's.
-                    .id(countdown)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
-            .countsLayout(countsBody)
-        }
-    }
-
-    /// The countdown's line in a label that ticks, as wide as the widest line the
-    /// countdown has left to show, so that a new second draws the label again and
-    /// lays out nothing.
-    private struct CountdownLineLabel: NSViewRepresentable {
-        let countdown: BridgeCountdown
-        let line: String
-
-        func makeNSView(context: Context) -> TickingLabel {
-            let font = ThemeText.strong.tabularNSFont
-            func width(_ text: String) -> CGFloat {
-                (text as NSString).size(withAttributes: [.font: font]).width
-            }
-            let secondsLeft = countdown.secondsLeft(
-                at: CurrentMoment.resolve(context.environment.clockNow)
-            )
-            let widest = (0...secondsLeft)
-                .map(countdown.line(secondsLeft:))
-                .reduce(line) { width($1) > width($0) ? $1 : $0 }
-            let label = TickingLabel(
-                font: font,
-                color: NSColor(Theme.textPrimary),
-                alignment: .natural,
-                width: .widest(widest),
-                height: .line
-            )
-            label.show(line)
-            return label
-        }
-
-        func updateNSView(_ label: TickingLabel, context _: Context) {
-            label.show(line)
-        }
-
-        func sizeThatFits(
-            _: ProposedViewSize,
-            nsView label: TickingLabel,
-            context _: Context
-        ) -> CGSize? {
-            label.intrinsicContentSize
         }
     }
 
