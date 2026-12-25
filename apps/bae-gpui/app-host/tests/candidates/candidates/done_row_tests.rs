@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_import_window::{imported_release, reading_album, ImportCandidateTableLayout};
 use bae_gpui_release_editing::ImportReleaseSummary;
-use gpui::TestAppContext;
+use gpui::{px, TestAppContext};
 
 use super::import_rows::{
     done_from_tags_row, done_imported_row, line, live, prefilled_row, ImportRows,
@@ -66,6 +66,24 @@ fn a_row_queued_to_upload_reserves_room() {
 #[test]
 fn a_row_with_a_failure_reserves_room() {
     reserves_room_for(failure("Failed to store a lookup result"));
+}
+
+/// The arrow of a catalog's record is taller than the title's words, so a row that has it and
+/// three lines is taller too, as the import row's board draws it.
+#[test]
+fn a_three_line_row_is_tall_enough_for_the_record_arrow() {
+    let mut row = done_imported_row();
+    row.live = live(line(BridgeTriageStateLine::QueuedToUpload));
+    assert_eq!(ImportCandidateTableLayout::height_for_row(&row), px(64.));
+    row.reading = prefilled_row().reading;
+    assert_eq!(ImportCandidateTableLayout::height_for_row(&row), px(60.));
+}
+
+/// A folder group's chevron is taller than its name's line, so the group's header is tall enough
+/// for the chevron, as the group header's board draws it.
+#[test]
+fn a_group_header_is_tall_enough_for_its_chevron() {
+    assert_eq!(ImportCandidateTableLayout::header_row_height(), px(29.));
 }
 
 /// The chain is for the folder's pane, which shows it with Retry; the row says only that bae

@@ -85,7 +85,7 @@ impl GpuiImportGroupHeader {
             .row(div())
             .w_full()
             .h(ImportCandidateTableLayout::header_row_height())
-            .items_start()
+            .items_center()
             .gap(ThemeSpace::COMPACT)
             .px(ThemeSpace::GROUP)
             .pt(ThemeSpace::RELATED)
