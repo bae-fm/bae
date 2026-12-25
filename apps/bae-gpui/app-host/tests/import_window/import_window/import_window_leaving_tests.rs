@@ -11,7 +11,7 @@ use super::{
 use bae_gpui_app_host::folder_fixtures::FIRST;
 
 #[gpui::test]
-async fn importing_goes_on_after_leaving(_cx: &mut TestAppContext) {
+async fn importing_goes_on_after_switching(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
     stage.app.host.line.hold("start_import");
     stage.click("Import", "release-editor-identify-import", 0);
@@ -46,7 +46,7 @@ async fn leaving_while_the_field_is_stored_imports_nothing(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn a_save_refused_after_leaving_shows_why(_cx: &mut TestAppContext) {
+async fn a_pane_save_refused_after_switching_shows(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
     stage.answer(imported_release(ALBUM));

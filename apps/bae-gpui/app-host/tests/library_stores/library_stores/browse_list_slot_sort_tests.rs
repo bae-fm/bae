@@ -104,7 +104,7 @@ fn count_reads(line: &OwedAnswers) -> Vec<usize> {
 }
 
 #[gpui::test]
-fn a_shown_list_stays_while_the_next_one_waits(cx: &mut TestAppContext) {
+fn shown_list_stays(cx: &mut TestAppContext) {
     let edition = edition();
     let line = OwedAnswers::default();
     let browse = FakeAlbumBrowse::new(line.clone(), rows(&["album"]), Vec::new());
@@ -143,7 +143,7 @@ fn a_shown_list_stays_while_the_next_one_waits(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_failed_list_gives_way_to_the_next(cx: &mut TestAppContext) {
+fn failed_list_gives_way(cx: &mut TestAppContext) {
     let edition = edition();
     let line = OwedAnswers::default();
     let browse = FakeAlbumBrowse::new(line.clone(), rows(&["album"]), Vec::new());

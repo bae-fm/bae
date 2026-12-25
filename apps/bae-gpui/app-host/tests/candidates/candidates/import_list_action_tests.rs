@@ -45,7 +45,7 @@ async fn separates_broken_row(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn combining_goes_on_after_leaving(_cx: &mut TestAppContext) {
+async fn combining_goes_on_after_switching(_cx: &mut TestAppContext) {
     let fixtures = table_stage::fixtures(table_stage::grouped(3, &[0]));
     let mut stage = SidebarStage::open(fixtures).await;
     let key = table_stage::group_header(0).group.key;

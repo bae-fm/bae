@@ -340,7 +340,7 @@ async fn a_member_sees_plain_values(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn one_person_with_one_device_reads_in_the_singular(_cx: &mut TestAppContext) {
+async fn one_person_one_device(_cx: &mut TestAppContext) {
     let library = synced_library();
     library.set_members(Ok(fake_alone(BridgeMemberRef {
         member: "member-1".into(),

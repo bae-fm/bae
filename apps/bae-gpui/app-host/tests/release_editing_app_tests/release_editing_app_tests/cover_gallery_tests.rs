@@ -374,7 +374,7 @@ async fn arrows_browse_without_saving(_cx: &mut TestAppContext) {
 
 /// From right to left, Left shows the picture after the one in view and Right the one before it.
 #[gpui::test]
-async fn left_shows_the_next_cover_in_hebrew(_cx: &mut TestAppContext) {
+async fn left_shows_the_next_cover_from_right_to_left(_cx: &mut TestAppContext) {
     let back = discogs("Back", BridgeCoverImageType::Back);
     let booklet = discogs("Booklet", BridgeCoverImageType::Booklet);
     // The arrows wrap around the ends, so two pictures would not tell them apart.

@@ -215,7 +215,7 @@ fn refusal_names_the_receiver(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_cast_counts_from_the_press_until_its_end_shows(cx: &mut TestAppContext) {
+fn counts_from_the_press(cx: &mut TestAppContext) {
     let test = Fixture::new(|_| {}, cx);
     let attempt = test.cast("Kitchen", cx);
     assert_eq!(test.unanswered.value(), 1);

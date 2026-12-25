@@ -126,7 +126,7 @@ async fn new_widest_text_resizes(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn test_a_label_that_lost_its_font_keeps_its_size(_cx: &mut TestAppContext) {
+async fn a_label_that_lost_its_font_keeps_its_size(_cx: &mut TestAppContext) {
     let mut test = Fixture::mount("-999:59:59").await;
     let edge = test.edge();
     test.label.update(&mut test.cx, |label, cx| label.measure("0:00".into(), None, cx));

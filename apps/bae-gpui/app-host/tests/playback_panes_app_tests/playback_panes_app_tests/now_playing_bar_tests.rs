@@ -414,7 +414,7 @@ async fn the_transport_keeps_its_order_from_right_to_left(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn the_volume_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_volume_keeps_its_order_from_right_to_left(_cx: &mut TestAppContext) {
     let mut stage = bar_in_hebrew().await;
     let hebrew = strings_in("he");
     let mute = stage.bounds_of(&text!(hebrew, Localizable, "Mute"));

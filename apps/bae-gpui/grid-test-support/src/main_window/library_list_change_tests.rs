@@ -114,7 +114,7 @@ async fn a_failed_sort_keeps_the_open_album_and_the_old_order(_cx: &mut TestAppC
 }
 
 #[gpui::test]
-async fn sorting_keeps_the_old_order_while_the_count_read_fails(_cx: &mut TestAppContext) {
+async fn sorting_while_the_count_read_fails(_cx: &mut TestAppContext) {
     resorts_while_a_read_fails(
         |listing, failure| listing.fail_counts(Some(failure)),
         |app| {

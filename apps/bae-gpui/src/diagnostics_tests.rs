@@ -446,7 +446,7 @@ fn quit_sends_buffered_telemetry() {
 }
 
 #[test]
-fn a_quit_goes_on_when_the_telemetry_does_not_go_out() {
+fn quit_goes_on_when_telemetry_stays_unsent() {
     let reports = Arc::new(QuitReports {
         send: || Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "The send failed")),
         telemetry_flushes: AtomicUsize::new(0),

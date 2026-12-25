@@ -23,7 +23,7 @@ fn listed(paths: Vec<Vec<u8>>) -> FolderPaths {
 }
 
 #[test]
-fn test_header_states_current_placement() {
+fn header_states_current_placement() {
     let strings = english();
     assert_eq!(GpuiImportFolderLine::label(BridgeTriageTab::Pending, &strings), "Found");
     assert_eq!(GpuiImportFolderLine::label(BridgeTriageTab::Done, &strings), "Imported");

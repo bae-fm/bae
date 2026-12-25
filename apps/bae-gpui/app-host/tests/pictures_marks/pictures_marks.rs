@@ -363,11 +363,15 @@ macro_rules! for_each_case {
     };
 }
 
-fn draws_the_website_mark(kind: SiteMarkKind) {
+fn a_catalog_without_a_mark_draws_the_website_mark(kind: SiteMarkKind) {
     assert_eq!(kind, SiteMarkKind::Website);
 }
 
-for_each_case!(draws_the_website_mark:
+fn a_site_without_a_mark_draws_the_website_mark(kind: SiteMarkKind) {
+    assert_eq!(kind, SiteMarkKind::Website);
+}
+
+for_each_case!(a_catalog_without_a_mark_draws_the_website_mark:
     catalog_music_brainz => BridgeCatalog::MusicBrainz.into(),
     catalog_discogs => BridgeCatalog::Discogs.into(),
     catalog_all_music => BridgeCatalog::AllMusic.into(),
@@ -375,6 +379,9 @@ for_each_case!(draws_the_website_mark:
     catalog_genius => BridgeCatalog::Genius.into(),
     catalog_spotify => BridgeCatalog::Spotify.into(),
     catalog_wikidata => BridgeCatalog::Wikidata.into(),
+);
+
+for_each_case!(a_site_without_a_mark_draws_the_website_mark:
     site_wikipedia => BridgeLinkSite::Wikipedia.into(),
     site_wikidata => BridgeLinkSite::Wikidata.into(),
     site_discogs => BridgeLinkSite::Discogs.into(),

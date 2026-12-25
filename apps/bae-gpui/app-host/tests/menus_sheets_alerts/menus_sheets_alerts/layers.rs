@@ -258,7 +258,7 @@ async fn a_screen_reader_reads_an_alerts_title_and_message(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn a_screen_reader_reads_a_long_message_whole(_cx: &mut TestAppContext) {
+async fn a_long_message_is_read_whole(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     stage.layers.component.input.activate_accessibility();
     let message = (1..=200)

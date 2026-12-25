@@ -848,7 +848,7 @@ async fn open_a_menu_with_a_submenu_in_hebrew() -> Fixture {
 }
 
 #[gpui::test]
-async fn a_submenu_in_hebrew_opens_at_the_left(_cx: &mut TestAppContext) {
+async fn a_submenu_from_right_to_left_opens_at_the_left(_cx: &mut TestAppContext) {
     let mut stage = open_a_menu_with_a_submenu_in_hebrew().await;
     stage.keys("down left");
     let parent = stage.bounds("menu-face-0");
@@ -858,7 +858,7 @@ async fn a_submenu_in_hebrew_opens_at_the_left(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn the_left_key_opens_a_submenu_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_left_key_opens_a_submenu_from_right_to_left(_cx: &mut TestAppContext) {
     let mut stage = open_a_menu_with_a_submenu_in_hebrew().await;
     stage.keys("down");
     stage.input("Open the submenu with the Left arrow", |window| window.shortcut("left"));

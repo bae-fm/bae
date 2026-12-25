@@ -922,6 +922,57 @@ mac_sh_test(
     tags = ["check"],
 )
 
+# Each desktop test has a namesake in the other app, or a row of
+# desktop-test-cases.toml: one step for each package of the Mac app's and the
+# GPUI app's tests reads its test names, and the check compares them.
+_DESKTOP_TEST_SOURCES = {
+    label[2:].split(":")[0]: label
+    for label in files_under("apps/bae-macos/bae/TestModules", "swift") +
+                 files_under("apps/bae-gpui", "rs")
+}
+
+[
+    genrule(
+        name = "desktop_test_names_of_" + package.replace("/", "+"),
+        srcs = [label],
+        outs = ["desktop_test_names/%s.json" % package],
+        cmd = "$(execpath :desktop_test_cases_checker) --root=. --write-names=$@ $(SRCS)",
+        tools = [":desktop_test_cases_checker"],
+    )
+    for package, label in _DESKTOP_TEST_SOURCES.items()
+]
+
+checker_program(
+    name = "desktop_test_cases",
+    main = "check-desktop-test-cases.py",
+)
+
+sh_test(
+    name = "desktop_test_cases",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath :desktop_test_cases_checker)",
+        "--root=.",
+    ] + [
+        "--names=$(rootpath :desktop_test_names_of_%s)" % package.replace("/", "+")
+        for package in _DESKTOP_TEST_SOURCES
+    ],
+    data = [
+        "//:desktop-test-cases.toml",
+        ":desktop_test_cases_checker",
+    ] + [
+        ":desktop_test_names_of_" + package.replace("/", "+")
+        for package in _DESKTOP_TEST_SOURCES
+    ],
+    tags = ["check"],
+)
+
+checker_py_test(
+    name = "desktop_test_cases_test",
+    data = ["check-desktop-test-cases.py"],
+    main = "tests/check-desktop-test-cases-test.py",
+)
+
 checker_py_test(
     name = "localizable_strings_test",
     data = ["check_localizable_strings.py"],

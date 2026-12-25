@@ -232,7 +232,7 @@ async fn a_refused_pick_stops_the_import(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_unlink_behind_a_refused_pick_sends_nothing(_cx: &mut TestAppContext) {
+async fn a_pick_failing_off_its_list_says_why(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
     stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
     stage.window.app.host.line.hold(PICK);

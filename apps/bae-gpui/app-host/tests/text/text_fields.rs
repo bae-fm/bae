@@ -571,7 +571,7 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn a_dropped_request_leaves_the_write_running(_cx: &mut TestAppContext) {
+async fn a_cancelled_request_leaves_the_write_running(_cx: &mut TestAppContext) {
     let (answer, held) = async_channel::bounded(1);
     let mut fixture =
         Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Text, Some(held))

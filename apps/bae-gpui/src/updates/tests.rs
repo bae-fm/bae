@@ -163,7 +163,7 @@ fn installer_hooks_reserve_exact_unicode_commands() {
 }
 
 #[test]
-fn development_launch_skips_updates_even_with_release_stamps() {
+fn dev_build() {
     assert!(ReleaseBuild::from_launch(false, Edition::Bae, Some("0.9"), Some("fixture")).is_none());
     assert!(ReleaseBuild::from_launch(true, Edition::Bae, Some("0.9"), Some("fixture")).is_some());
 }

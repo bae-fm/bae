@@ -82,7 +82,7 @@ async fn a_cards_words_start_at_the_right(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_cards_options_are_at_the_covers_left_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_options_button_is_at_the_covers_left(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     let card = bounds(&mut fixture, FIRST);
     let options = bounds(&mut fixture, "album-card-options-album-1-");
@@ -90,25 +90,29 @@ async fn a_cards_options_are_at_the_covers_left_in_hebrew(_cx: &mut TestAppConte
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_click_selects_the_card_under_it(_cx: &mut TestAppContext) {
-    let mut fixture = grid_in("he").await;
-    fixture.within(opening_budget("Press a card"), |fixture| fixture.click(FIRST));
-    fixture.assert_shows_open(&[FIRST]);
-    fixture.finish();
-}
+mod a_click_selects_the_card_under_it {
+    use super::*;
 
-#[gpui::test]
-async fn a_click_after_a_scroll_opens_the_card_under_it_in_hebrew(_cx: &mut TestAppContext) {
-    let mut fixture = grid_of_in(40, "he").await;
-    fixture.scroll_to_the_middle();
-    let row = fixture.rows()[0].clone();
-    let rightmost = *row.last().expect("a row has cards");
-    let listed = fixture.card_ids.iter().find(|id| row.contains(id));
-    assert_eq!(listed, Some(&rightmost));
-    fixture.within(opening_budget("Press a card"), |fixture| fixture.click(rightmost));
-    fixture.assert_shows_open(&[rightmost]);
-    fixture.finish();
+    #[gpui::test]
+    async fn in_hebrew(_cx: &mut TestAppContext) {
+        let mut fixture = grid_in("he").await;
+        fixture.within(opening_budget("Press a card"), |fixture| fixture.click(FIRST));
+        fixture.assert_shows_open(&[FIRST]);
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn after_a_scroll_in_hebrew(_cx: &mut TestAppContext) {
+        let mut fixture = grid_of_in(40, "he").await;
+        fixture.scroll_to_the_middle();
+        let row = fixture.rows()[0].clone();
+        let rightmost = *row.last().expect("a row has cards");
+        let listed = fixture.card_ids.iter().find(|id| row.contains(id));
+        assert_eq!(listed, Some(&rightmost));
+        fixture.within(opening_budget("Press a card"), |fixture| fixture.click(rightmost));
+        fixture.assert_shows_open(&[rightmost]);
+        fixture.finish();
+    }
 }
 
 #[gpui::test]
@@ -162,19 +166,27 @@ async fn the_headings_controls_are_at_the_right_in_english(_cx: &mut TestAppCont
     assert_eq!((name.left() - heading.left(), heading.right() - controls.right()), (inset, inset));
 }
 
-#[gpui::test]
-async fn the_headings_controls_are_at_the_left_in_hebrew(_cx: &mut TestAppContext) {
-    let [heading, name, controls] = heading_places(TextDirection::RightToLeft).await;
-    let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
-    assert_eq!((heading.right() - name.right(), controls.left() - heading.left()), (inset, inset));
-}
+mod the_headings_name_is_at_the_right {
+    use super::*;
 
-#[gpui::test]
-async fn the_headings_name_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
-    let mut fixture = grid_in("he").await;
-    fixture.stand_in_main_window();
-    let (card, name) = (bounds(&mut fixture, FIRST), bounds(&mut fixture, "library-view-title"));
-    let gap = card.right() - ThemeSpace::COMPACT - name.right();
-    assert!(gap.abs() <= px(2.), "the name is at {name:?}, the first column at {card:?}");
-    fixture.finish();
+    #[gpui::test]
+    async fn the_name_in_hebrew(_cx: &mut TestAppContext) {
+        let mut fixture = grid_in("he").await;
+        fixture.stand_in_main_window();
+        let (card, name) =
+            (bounds(&mut fixture, FIRST), bounds(&mut fixture, "library-view-title"));
+        let gap = card.right() - ThemeSpace::COMPACT - name.right();
+        assert!(gap.abs() <= px(2.), "the name is at {name:?}, the first column at {card:?}");
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn its_controls_at_the_left_in_hebrew(_cx: &mut TestAppContext) {
+        let [heading, name, controls] = heading_places(TextDirection::RightToLeft).await;
+        let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
+        assert_eq!(
+            (heading.right() - name.right(), controls.left() - heading.left()),
+            (inset, inset)
+        );
+    }
 }

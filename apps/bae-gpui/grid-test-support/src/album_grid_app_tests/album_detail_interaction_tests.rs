@@ -267,14 +267,18 @@ async fn detail_follows_the_last_grouped_card(first: First) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_grouped_detail_stays_as_the_rows_answer_first(_cx: &mut TestAppContext) {
-    detail_follows_the_last_grouped_card(First::Rows).await;
-}
+mod an_album_added_before_the_last_groups_last_card {
+    use super::*;
 
-#[gpui::test]
-async fn a_grouped_last_card_keeps_its_detail_as_its_place_answers_first(_cx: &mut TestAppContext) {
-    detail_follows_the_last_grouped_card(First::Place).await;
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        detail_follows_the_last_grouped_card(First::Rows).await;
+    }
+
+    #[gpui::test]
+    async fn as_the_place_answers_first(_cx: &mut TestAppContext) {
+        detail_follows_the_last_grouped_card(First::Place).await;
+    }
 }
 
 /// Artists A and B with a row of albums each and C with four rows, with B's first album, album

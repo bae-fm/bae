@@ -94,11 +94,11 @@ async fn choose_heart(number: usize, hearted: bool) {
 }
 
 #[gpui::test]
-async fn hearting_a_track_shows_a_heart(_cx: &mut TestAppContext) {
+async fn hearting_a_track_draws_a_heart_once(_cx: &mut TestAppContext) {
     choose_heart(3, true).await;
 }
 
 #[gpui::test]
-async fn unhearting_a_track_takes_the_heart_off(_cx: &mut TestAppContext) {
+async fn unhearting_a_track_takes_the_heart_off_once(_cx: &mut TestAppContext) {
     choose_heart(4, false).await;
 }

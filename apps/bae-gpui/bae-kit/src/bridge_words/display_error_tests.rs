@@ -231,7 +231,7 @@ fn catalog_lookup_line_names_the_catalog() {
 }
 
 #[test]
-fn opening_and_playback_preserve_the_diagnostic() {
+fn playback_diagnostic_shows_as_its_diagnostic_does() {
     let strings = strings("en-US");
     let error = diagnostic(Category::Internal, "service stopped");
     let open = BridgeOpenError::Failed { error: error.clone() };

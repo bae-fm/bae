@@ -326,7 +326,7 @@ async fn print_hands_over_the_whole_restore_code_once(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-async fn a_scan_code_too_long_to_draw_says_so(_cx: &mut TestAppContext) {
+async fn scan_code_shows_the_notice(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let reported = Rc::new(RefCell::new(Vec::new()));
     let strings = english();
@@ -356,7 +356,7 @@ async fn a_scan_code_too_long_to_draw_says_so(_cx: &mut TestAppContext) {
 }
 
 #[test]
-fn a_printed_code_too_long_to_draw_says_to_type_it() {
+fn restore_code_page_shows_the_line() {
     let strings = english();
     let words = || PageWords::new("CVR1 UJZD", "Dropbox", SystemTime::UNIX_EPOCH, None, &strings);
     let too_long = PageWords { code: too_long(), ..words() };

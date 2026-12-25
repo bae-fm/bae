@@ -412,7 +412,7 @@ fn shown_invite_follows_its_read(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_retry_that_cannot_start_an_invites_read_shows_why(cx: &mut TestAppContext) {
+fn retry_that_cannot_start_an_invite_read_shows_why(cx: &mut TestAppContext) {
     let test = StoreTest::shown(cx);
     let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
     test.members.publish_invites(vec![open("11")]);

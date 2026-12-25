@@ -124,18 +124,18 @@ async fn the_last_album_of_a_grouped_grid_leaves(cx: &mut TestAppContext, first:
     stage.close();
 }
 
-#[gpui::test]
-async fn the_last_album_of_a_grouped_grid_leaves_as_the_sections_answer_first(
-    cx: &mut TestAppContext,
-) {
-    the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_album_sections").await;
-}
+mod the_last_album_of_a_grouped_grid_leaves {
+    use super::*;
 
-#[gpui::test]
-async fn the_last_album_of_a_grouped_grid_leaves_as_the_count_answers_first(
-    cx: &mut TestAppContext,
-) {
-    the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_list_count").await;
+    #[gpui::test]
+    async fn as_the_sections_answer_first(cx: &mut TestAppContext) {
+        super::the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_album_sections").await;
+    }
+
+    #[gpui::test]
+    async fn as_the_count_answers_first(cx: &mut TestAppContext) {
+        super::the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_list_count").await;
+    }
 }
 
 #[gpui::test]

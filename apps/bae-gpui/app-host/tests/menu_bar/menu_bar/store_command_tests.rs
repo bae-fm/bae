@@ -82,7 +82,7 @@ async fn playing_pauses(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn play_pause_in_the_menu_pauses_a_loading_track(_cx: &mut TestAppContext) {
+async fn loading_pauses(_cx: &mut TestAppContext) {
     let mut library = library();
     let track = BridgeLoadingTrack::Prepared { track: fake_current_track("track-1") };
     library.playback = BridgePlaybackValueState::Loading { track, waits_on_storage: false };
@@ -90,7 +90,7 @@ async fn play_pause_in_the_menu_pauses_a_loading_track(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn play_pause_in_the_menu_does_nothing_when_stopped(_cx: &mut TestAppContext) {
+async fn stopped_does_nothing(_cx: &mut TestAppContext) {
     let mut library = library();
     library.playback = BridgePlaybackValueState::Stopped;
     let mut chosen = Chosen::over(library).await;

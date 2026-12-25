@@ -179,7 +179,7 @@ fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
 }
 
 #[test]
-fn lists_a_sheets_words_and_buttons() {
+fn lists_the_sheets_words_field_and_buttons() {
     let name = "gpui.element-list.code-sheet";
     let list = list(Scene { name, draw: code_sheet });
 

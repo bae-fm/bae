@@ -1,4 +1,4 @@
 #[test]
-fn capture_scenes() -> gpui::Result<()> {
+fn capture_all_scenes() -> gpui::Result<()> {
     bae_gpui_shots::take()
 }

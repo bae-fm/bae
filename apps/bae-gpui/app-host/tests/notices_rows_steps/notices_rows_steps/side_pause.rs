@@ -162,7 +162,7 @@ async fn scrim_answers_close_and_the_card_does_not(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn card_is_modal_to_a_screen_reader(_cx: &mut TestAppContext) {
+async fn card_is_named_by_its_title(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (mut window, _) = card(&app, None).await;
     window.activate_accessibility();

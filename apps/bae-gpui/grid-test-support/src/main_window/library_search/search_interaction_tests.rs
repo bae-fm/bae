@@ -124,7 +124,7 @@ async fn picked_album_opens_in_the_grid(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn picked_album_opens_in_hebrew(_cx: &mut TestAppContext) {
+async fn picked_album_opens_from_right_to_left(_cx: &mut TestAppContext) {
     let mut app = open_in("he", |_| {}).await;
     search(&mut app, "Album 40", Found { albums: vec![album(40)], ..Found::default() }.results());
     let row = middle(&mut app, "search-album-album-40");

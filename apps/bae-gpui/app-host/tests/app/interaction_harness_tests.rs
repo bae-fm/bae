@@ -413,24 +413,28 @@ impl Render for Baseline {
     }
 }
 
-#[gpui::test]
-fn an_empty_view_in_stacks_stays_within_the_default_budget(cx: &mut TestAppContext) {
-    empty_view_stays_within_the_default_budget(cx, Container::Stacks);
-}
+mod empty_view_stays_within_the_default_budget {
+    use super::*;
 
-#[gpui::test]
-fn an_empty_view_in_a_scroll_view_stays_within_the_default_budget(cx: &mut TestAppContext) {
-    empty_view_stays_within_the_default_budget(cx, Container::ScrollView);
-}
+    #[gpui::test]
+    fn in_stacks(cx: &mut TestAppContext) {
+        super::empty_view_stays_within_the_default_budget(cx, Container::Stacks);
+    }
 
-#[gpui::test]
-fn an_empty_view_in_a_list_stays_within_the_default_budget(cx: &mut TestAppContext) {
-    empty_view_stays_within_the_default_budget(cx, Container::List);
-}
+    #[gpui::test]
+    fn in_a_scroll_view(cx: &mut TestAppContext) {
+        super::empty_view_stays_within_the_default_budget(cx, Container::ScrollView);
+    }
 
-#[gpui::test]
-fn an_empty_view_in_the_main_window_stays_within_the_default_budget(cx: &mut TestAppContext) {
-    empty_view_stays_within_the_default_budget(cx, Container::MainWindow);
+    #[gpui::test]
+    fn in_a_list(cx: &mut TestAppContext) {
+        super::empty_view_stays_within_the_default_budget(cx, Container::List);
+    }
+
+    #[gpui::test]
+    fn in_the_main_window(cx: &mut TestAppContext) {
+        super::empty_view_stays_within_the_default_budget(cx, Container::MainWindow);
+    }
 }
 
 fn empty_view_stays_within_the_default_budget(cx: &mut TestAppContext, container: Container) {

@@ -11827,7 +11827,9 @@ the newest check passed. One check runs at a time. A push that lands during a
 check waits for its end, and a later push takes the waiting one's place.
 
 The check builds the Rust crates and the Mac, iPhone, Android, Linux and Windows
-apps, and runs their lints and tests.
+apps, and runs their lints and tests. The check also compares the names of the
+Mac app's tests with the names of the GPUI app's tests, and
+`desktop-test-cases.toml` lists each test that one of the two apps lacks.
 
 GitHub does not always have a free Mac. The check asks for one again for up to
 three hours, and then fails.

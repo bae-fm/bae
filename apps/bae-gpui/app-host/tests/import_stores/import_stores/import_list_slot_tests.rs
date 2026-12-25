@@ -350,7 +350,7 @@ fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut TestAppContext) {
+fn a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut TestAppContext) {
     let key = b"folder-61".to_vec();
     let mut next = request();
     next.view.tab = BridgeTriageTab::Done;
@@ -375,7 +375,7 @@ fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut T
 }
 
 #[gpui::test]
-fn test_a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContext) {
+fn a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContext) {
     let target = key(61);
     let mut next = request();
     next.view.tab = BridgeTriageTab::Done;
@@ -405,7 +405,7 @@ fn test_a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContex
 }
 
 #[gpui::test]
-fn test_a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
+fn a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
     let test = Test::new(fixtures(), cx);
     test.list
         .slot
@@ -475,7 +475,7 @@ fn revealed_at_61() -> Option<BridgeImportListReveal> {
 }
 
 #[gpui::test]
-fn test_reveal_shows_the_request_core_answers(cx: &mut TestAppContext) {
+fn reveal_shows_the_request_core_answers(cx: &mut TestAppContext) {
     let mut fixtures = fixtures();
     let target = reveals(&mut fixtures, revealed_at_61());
     let (test, hidden, revealed) = showing_hidden(fixtures, cx);
@@ -531,7 +531,7 @@ fn reveal_first_identifying_with_nothing_identifying(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn test_reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut TestAppContext) {
+fn reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut TestAppContext) {
     let mut fixtures = fixtures();
     let target = reveals(&mut fixtures, None);
     let (test, hidden, _) = showing_hidden(fixtures, cx);
@@ -546,7 +546,7 @@ fn test_reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut Tes
 }
 
 #[gpui::test]
-fn test_a_cancelled_reveal_changes_nothing(cx: &mut TestAppContext) {
+fn a_cancelled_reveal_changes_nothing(cx: &mut TestAppContext) {
     let mut fixtures = fixtures();
     let target = reveals(&mut fixtures, revealed_at_61());
     let (test, hidden, _) = showing_hidden(fixtures, cx);
