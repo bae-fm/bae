@@ -205,8 +205,7 @@ private struct AttemptDetailsSection: View {
                 signInNote(invite.metadata)
             }
             if attempt.needsS3Key {
-                TextField("Access key", text: $accessKey)
-                SecureField("Secret key", text: $secretKey)
+                MacS3KeyFields(accessKey: $accessKey, secretKey: $secretKey)
             }
         }
     }
