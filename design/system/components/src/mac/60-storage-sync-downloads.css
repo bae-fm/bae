@@ -2,8 +2,6 @@
 
 /* Storage Manager */
 .bae-m-storewin-bar { flex: none; position: relative; height: 52px; background: var(--background); display: flex; align-items: center; padding: 0 var(--space-inline) 0 108px; }
-.bae-m-storewin-bar-under { isolation: isolate; }
-.bae-m-storewin-bar-under::after { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--sheet-dimming); pointer-events: none; }
 .bae-m-storewin > .bae-m-lights { top: 19px; left: 19px; z-index: 1; }
 .bae-m-storewin-centre { position: absolute; inset: 0; width: fit-content; height: fit-content; margin: auto; }
 .bae-m-storewin-item { width: 36px; align-self: stretch; display: flex; align-items: center; justify-content: center; }

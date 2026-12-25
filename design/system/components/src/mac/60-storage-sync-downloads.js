@@ -121,7 +121,7 @@
       var inspector = h('span', { className: 'bae-m-storewin-item', role: 'button', 'aria-label': 'Inspector', 'aria-disabled': props.disabled ? true : null },
         h('span', { 'aria-hidden': true }, h(P.IconButton, { icon: 'sidebar', size: 'medium', label: 'Inspector', active: props.inspector, off: props.disabled })));
       var buttons = P.windowControls === 'buttons';
-      return h('header', { className: cx('bae-m-storewin-bar', props.underAlert && 'bae-m-storewin-bar-under') },
+      return h('header', { className: 'bae-m-storewin-bar' },
         h('span', { className: 'bae-m-storewin-title' }, 'Storage Manager'),
         h('span', { className: 'bae-m-storewin-centre' }, h(P.SegmentedControl, { options: 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
         buttons ? h('div', { className: 'bae-g-storewin-controls' }, search, inspector, windowButtons(P)) :
@@ -140,9 +140,7 @@
         : k.slice(0, 1);
       var rest = table.length ? k.filter(function (c) { return !isType(c, P.Table) && !isType(c, P.StorageFooter); }) : k.slice(1);
       return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, P.windowControls === 'lights' ? macLights() : null,
-        h(P.StorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled,
-          // AppKit dims the toolbar of a window an alert hangs from, and greys nothing else behind it here.
-          underAlert: P.windowControls === 'lights' && all.some(function (c) { var p = inner(c); return p && p.type === P.Alert; }) }),
+        h(P.StorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled }),
         h('div', { className: 'bae-m-storewin-body' },
           h('div', { className: 'bae-m-storewin-list' }, list),
           props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),

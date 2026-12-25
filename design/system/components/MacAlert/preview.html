@@ -23,8 +23,7 @@
     W('Long message', over(h(B.MacAlert, { title: title, message: longMessage }, remove(), cancel()), 800)),
     W('Suppression', over(h(B.MacAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
     W('Details', over(h(B.MacAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
-    W('Over a sheet', h(B.MacWindow, { height: 360 }, h(B.MacSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.MacAlert, { title: title, message: message, overSheet: true }, remove(), cancel()))),
-    W('Undimmed', over(h(B.MacAlert, { title: title, message: message, undimmed: true }, remove(), cancel())))));
+    W('Over a sheet', h(B.MacWindow, { height: 360 }, h(B.MacSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.MacAlert, { title: title, message: message, overSheet: true }, remove(), cancel())))));
 </script>
 </body>
 </html>
