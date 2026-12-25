@@ -8,4 +8,8 @@ enum ImportBulkInteraction: Hashable, Sendable {
     case openDestinationMenu
     /// A line of the destination's menu picks where the import goes.
     case pickDestination
+    /// Presses on a row and the destination while an action runs do nothing.
+    case pressWhileRunning
+    /// Cancel ends the running action.
+    case cancel
 }

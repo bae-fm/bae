@@ -132,10 +132,15 @@ struct MacImportSeveral: View {
                         importDestination: offer.action == .import
                             && showsStorageChoices ? importDestination : nil,
                         onSelectDestination: onSelectDestination
-                    ) { onPerform(offer) }
+                    ) {
+                        // The keys and a screen reader press a row that the
+                        // pointer can't.
+                        if !isRunning { onPerform(offer) }
+                    }
                     // A running action leaves the rows as they are, and takes
                     // no second one.
                     .allowsHitTesting(!isRunning)
+                    .keepsPopUpMenusClosed(isRunning)
                     .disabled(!offer.enabled)
                 }
             }

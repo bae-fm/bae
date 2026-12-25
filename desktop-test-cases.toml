@@ -4566,7 +4566,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::rows_that_answer_first_keep_the_last_person_on_top",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_running_action_takes_no_press_and_cancels",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_new_selection_closes_the_folders_lightbox",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_before_an_action_replaces_metadata",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_for_a_folder_until_one_is_selected",

@@ -2940,7 +2940,9 @@ them, and a bulk action names the rows it failed on. An action that did not run
 because core refused changes to several of its folders selects those folders in
 place of naming them. While a bulk action runs,
 bae reports how many rows it has processed and what share that represents, and
-it starts no second action over the selection. Until bae knows the total, it
+it starts no second action over the selection. The card's rows and its
+destination menu take no press while it runs, from the pointer, the keys or a
+screen reader, and look and read as they did. Until bae knows the total, it
 reports progress without a count. A selection offers no action for a broken
 folder, so a broken folder selected among others counts toward the selection
 but holds back combining it. A broken folder's row has a menu of its own, which

@@ -53,7 +53,21 @@ import BaeKit
         }
     }
 
+    extension EnvironmentValues {
+        /// Whether the pop-ups inside open no menu, set by
+        /// `keepsPopUpMenusClosed(_:)`.
+        @Entry
+        fileprivate var popUpMenusStayClosed = false
+    }
+
     extension View {
+        /// While `closed`, no press opens the menu of a pop-up inside the
+        /// view, from the pointer, the keys or a screen reader. Each pop-up
+        /// looks and reads as it does otherwise.
+        public func keepsPopUpMenusClosed(_ closed: Bool) -> some View {
+            environment(\.popUpMenusStayClosed, closed)
+        }
+
         /// Opens the menu of each pop-up inside the view under the view,
         /// their trailing edges together, as a field opens the menu
         /// of the pop-up at its end, where a pop-up alone opens its menu
@@ -179,6 +193,8 @@ import BaeKit
         private var presentation = MacPopUpPresentation()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
+        @Environment(\.popUpMenusStayClosed)
+        private var staysClosed
         @Environment(\.layoutDirection)
         private var layoutDirection
         @Environment(\.debounceClock)
@@ -296,7 +312,11 @@ import BaeKit
         }
 
         private var button: some View {
-            Button(action: open) {
+            // Read in the body, so a change gives the button and VoiceOver a
+            // new press.
+            let staysClosed = staysClosed
+            let press = { if !staysClosed { open() } }
+            return Button(action: press) {
                 HStack(spacing: ThemeSpace.related) {
                     Text(verbatim: chosenTitle)
                         .themeText(.body)
@@ -321,7 +341,7 @@ import BaeKit
                     label
                 }
                 .accessibilityValue(Text(verbatim: chosenTitle))
-                .accessibilityAction(.default, open)
+                .accessibilityAction(.default, press)
             }
         }
 

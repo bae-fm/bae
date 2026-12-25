@@ -156,6 +156,47 @@ struct MacImportBulkTests {
         PreviewData.connectedConfigStore(storage: PreviewData.previewStorage)
     }
 
+    /// The two folders with Identify under way, which core never answers.
+    private static func identifyingSelection() -> ImportSelection {
+        let selection = ImportSelection.onList(
+            operations: .stub(
+                run: { _, _, _, _ in try await Task.neverAnswers() }
+            )
+        )
+        selection.apply(PreviewData.importTabPairSelection())
+        selection.start(.identify, uiStore: UiStore()) { _, run in
+            _ = await run()
+        }
+        return selection
+    }
+
+    /// Presses the button named `name` as a screen reader does.
+    private static func pressByScreenReader(
+        _ name: String,
+        in window: NSWindow
+    ) throws {
+        let buttons = try AccessibilityTree.elements(
+            of: window,
+            roles: [kAXButtonRole, kAXPopUpButtonRole, kAXMenuButtonRole],
+            subject: "the bulk pane"
+        )
+        let button = try #require(
+            buttons.first { element in
+                var value: CFTypeRef?
+                AXUIElementCopyAttributeValue(
+                    element,
+                    kAXDescriptionAttribute as CFString,
+                    &value
+                )
+                return value as? String == name
+            },
+            "no button is named \(name)"
+        )
+        // A button that takes no press answers with an error; what the press
+        // did shows in the test's checks.
+        AXUIElementPerformAction(button, kAXPressAction as CFString)
+    }
+
     private static func cardSize(showsStorageChoices: Bool) -> NSSize {
         NSHostingView(
             rootView: card(showsStorageChoices: showsStorageChoices)
@@ -209,6 +250,58 @@ extension MacImportBulkTests {
             }
             #expect(sent.destinations == [.thisDevice])
             #expect(sent.actions.isEmpty)
+        }
+    }
+
+    @Test(
+        "A running action takes no second press, and Cancel ends it",
+        AppHost.foreground
+    )
+    func aRunningActionTakesNoPressAndCancels() async throws {
+        let selection = Self.identifyingSelection()
+        let sent = Sent()
+        try await Self.withCountedPane(
+            selection: selection,
+            configStore: Self.syncingConfigStore(),
+            sent: sent
+        ) { component in
+            try await component.interact(.importBulk(.pressWhileRunning)) {
+                try component.click("Skip selected 2")
+                try component.click("Import to")
+                // A screen reader's press runs a button's action, as Space
+                // does.
+                try Self.pressByScreenReader(
+                    "Skip selected 2",
+                    in: component.window
+                )
+                try Self.pressByScreenReader("Import to", in: component.window)
+            }
+            #expect(sent.actions.isEmpty)
+            #expect(OpenMenu.lines() == nil)
+            // Core never answers the action, so Cancel alone ends it.
+            #expect(selection.isRunning)
+            try await component.interact(.importBulk(.cancel)) {
+                try component.click("Cancel")
+            }
+            #expect(!selection.isRunning)
+            #expect(
+                try component.elements()
+                    .allSatisfy {
+                        !$0.names.contains("Cancel")
+                    }
+            )
+            // The rows and the destination take presses again.
+            try await component.interact(.importBulk(.pressRow)) {
+                try component.click("Skip selected 2")
+            }
+            #expect(sent.actions == [.skip])
+            try await component.interact(.importBulk(.openDestinationMenu)) {
+                try component.click("Import to")
+            }
+            try await component.interact(.importBulk(.pickDestination)) {
+                try OpenMenu.press("This Mac")
+            }
+            #expect(sent.destinations == [.thisDevice])
         }
     }
 
