@@ -89,6 +89,8 @@ fn read_attempt(path: &Path, reporter: &diagnostics::Reporter) -> io::Result<Opt
     }
 }
 
+/// Find the install that did not happen, if there is one, and delete its package, so that a
+/// check which downloads that version again leaves one copy of it.
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 pub(super) fn previous_attempt(
     installation: &Installation,
@@ -113,6 +115,7 @@ pub(super) fn previous_attempt(
         record.feed.as_bytes(),
         &signature,
     )?;
+    remove_packages(&installation.storage, |staged| *staged == version)?;
     Ok(Some(if record.tried_before {
         PreviousAttempt::Failed(FailedAttempt { version, record, path })
     } else {
@@ -120,9 +123,14 @@ pub(super) fn previous_attempt(
     }))
 }
 
-#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 pub(super) fn clean_obsolete(installation: &Installation) -> Result<(), UpdateError> {
-    for entry in fs::read_dir(&installation.storage)? {
+    remove_packages(&installation.storage, |staged| *staged <= installation.version)
+}
+
+/// Delete the package folder of each version that `obsolete` picks.
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+fn remove_packages(storage: &Path, obsolete: impl Fn(&Version) -> bool) -> Result<(), UpdateError> {
+    for entry in fs::read_dir(storage)? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() {
             continue;
@@ -135,7 +143,7 @@ pub(super) fn clean_obsolete(installation: &Installation) -> Result<(), UpdateEr
         else {
             continue;
         };
-        if Version::parse(version).is_ok_and(|version| version <= installation.version) {
+        if Version::parse(version).is_ok_and(|version| obsolete(&version)) {
             fs::remove_dir_all(entry.path())?;
         }
     }

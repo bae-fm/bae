@@ -255,3 +255,22 @@ fn an_unreadable_attempt_record_is_reported_and_replaced_at_quit(cx: &mut TestAp
     assert_eq!(retried(&installation), Version::new(0, 10, 0));
     assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Read the attempted update"]);
 }
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn a_retry_leaves_one_package_folder(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let storage = installation.storage.clone();
+    let (service, _) = installed(installation, source);
+    let app = asking(installed_copy(service), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+    let packages = fs::read_dir(storage)
+        .unwrap()
+        .filter(|entry| {
+            entry.as_ref().unwrap().file_name().to_string_lossy().starts_with("package-")
+        })
+        .count();
+    assert_eq!(packages, 1);
+}
