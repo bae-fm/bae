@@ -1157,11 +1157,12 @@ The slot on top is the first card of the top row, or of the row below when more
 than half of the top row is scrolled past, or the open detail while any of it
 covers the top of the view. Once the person scrolls, the grid keeps the slot on
 top where it stands through the next change, except that a grid at its top stays
-there when its list changes (below). A row of cards is as tall as its
-tallest card, and the grid takes that from its count and the groups' read
-(*Browsing*), so a row stands as tall before its albums load as after, and the
-rows on screen do not change height as the list reads or drops the rows around
-them.
+there when its list changes (below). When the detail on top goes and the list
+still has its album, the grid keeps that album's card where it stands instead. A
+row of cards is as tall as its tallest card, and the grid takes that from its
+count and the groups' read (*Browsing*), so a row stands as tall before its
+albums load as after, and the rows on screen do not change height as the list
+reads or drops the rows around them.
 
 The grid's work for a frame, a change or a scroll reads only the rows near the
 view, at any number of albums. The grid goes over the whole list only when the

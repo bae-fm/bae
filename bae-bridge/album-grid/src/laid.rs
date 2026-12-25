@@ -119,6 +119,12 @@ impl BridgeAlbumGridLaid {
         }
     }
 
+    /// `anchor`, which is on these rows, for rows that don't have its detail,
+    /// as `BridgeAlbumGridAnchor::off_detail` says.
+    pub fn off_detail(&self, anchor: BridgeAlbumGridAnchor) -> Option<BridgeAlbumGridAnchor> {
+        anchor.off_detail(&self.rows)
+    }
+
     /// Where the grid settles nearest `offset`: as far as the content's start
     /// and end allow, with the heading collapsed as far as that offset
     /// collapses it.

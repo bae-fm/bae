@@ -220,6 +220,7 @@ final class AlbumGridViewport {
     ) {
         let laid = drawn
         var changed = false
+        moveAnchorOffGoneDetail(into: names)
         if metrics != self.metrics {
             state.widthChanges(in: names, placed: stoppedPlace)
         }
@@ -529,6 +530,35 @@ extension AlbumGridViewport {
     /// it started the change's animation, or the change moved no row.
     func motionStarted() {
         changing = false
+    }
+}
+
+extension AlbumGridViewport {
+    /// An anchor on a detail that the rows of `names` don't have moves to the
+    /// detail's card, which stays where it stands on screen.
+    private func moveAnchorOffGoneDetail(into names: AlbumGridNames) {
+        guard let anchor, case .detail(let albumId) = anchor.shows,
+            names.coreSlot(of: anchor.slot) == nil,
+            let drawn,
+            let detail = drawn.names.coreSlot(of: anchor.slot),
+            let card = drawn.laid.offDetail(
+                anchor: BridgeAlbumGridAnchor(
+                    slot: detail,
+                    delta: anchor.delta
+                )
+            ),
+            case .card(let position) = card.slot
+        else { return }
+        state.anchorMoved(
+            to: AlbumGridAnchor(
+                shows: .album(
+                    albumId: albumId,
+                    position: Int(position),
+                    sectionId: drawn.names.sectionId(at: Int(position))
+                ),
+                delta: card.delta
+            )
+        )
     }
 }
 
