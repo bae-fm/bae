@@ -554,7 +554,9 @@ impl PersonSources for FakePeople {
         let key = (person_id, language);
         let call = "subscribe_source_menus";
         self.line
-            .call(call, &format!("{key:?}"), || self.read(call, key, &self.fixtures.editor.menus))
+            .open_read(call, &format!("{key:?}"), || {
+                self.read(call, key, &self.fixtures.editor.menus)
+            })
             .await
     }
 
@@ -565,7 +567,7 @@ impl PersonSources for FakePeople {
         let key = person_id;
         let call = "subscribe_source_pictures";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .open_read(call, &format!("{key:?}"), || {
                 self.read(call, key, &self.fixtures.editor.source_pictures)
             })
             .await
@@ -579,7 +581,7 @@ impl PersonSources for FakePeople {
         let key = (catalog, name);
         let call = "subscribe_catalog_artist_search";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .open_read(call, &format!("{key:?}"), || {
                 self.read(call, key, &self.fixtures.editor.catalog_search)
             })
             .await
@@ -592,7 +594,7 @@ impl PersonSources for FakePeople {
         let key = name;
         let call = "subscribe_catalog_people";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .open_read(call, &format!("{key:?}"), || {
                 self.read(call, key, &self.fixtures.editor.catalog_people)
             })
             .await

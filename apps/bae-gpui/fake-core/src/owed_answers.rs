@@ -82,6 +82,9 @@ type Change = Box<dyn FnOnce() + Send>;
 #[derive(Clone, Copy, PartialEq)]
 enum CallKind {
     Command,
+    /// A suspending call that opens a read, which the app counts as an unanswered first read
+    /// until the call answers.
+    OpenRead,
     Picture,
     /// A picture that never arrives, which the app settles around.
     UnansweredPicture,
@@ -151,6 +154,8 @@ impl State {
             snapshot.in_flight += usize::from(read.in_flight());
         }
         for call in self.calls.values() {
+            snapshot.first_answers_awaited +=
+                usize::from(call.kind == CallKind::OpenRead && call.waiting.is_some());
             if call.waiting.is_some() {
                 snapshot.pending_calls.push(call.request.clone());
             } else {
@@ -392,6 +397,19 @@ impl OwedAnswers {
         answer: &Option<Result<T, BridgeError>>,
     ) -> Result<T, BridgeError> {
         answer.clone().unwrap_or_else(|| self.unexpected(RecordedCall::new(name, arguments)))
+    }
+
+    /// [`Self::call`] for a suspending call that opens a read, which a settle wait counts among
+    /// the first answers it awaits.
+    pub(super) async fn open_read<T>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        let _ticket =
+            self.wait_for_answer(RecordedCall::new(name, arguments), CallKind::OpenRead).await?;
+        answer()
     }
 
     pub async fn call<T>(
