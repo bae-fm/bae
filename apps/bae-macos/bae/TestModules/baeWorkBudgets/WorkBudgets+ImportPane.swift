@@ -110,6 +110,8 @@ enum ImportPaneInteraction: Hashable {
     /// Core's answer to a sheet's place, after which *Clear metadata* and the
     /// title typed after it are stored.
     case writeTitleAfterClearMetadata
+    /// Core's answer to a typed title, after which *Unlink* is stored.
+    case writeUnlinkAfterTitle
 }
 
 extension WorkBudgets {

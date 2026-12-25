@@ -818,14 +818,28 @@ extension ImportPaneLookupTests {
                     run.calls("import.setCandidateEditField").count == 1
                 }
                 #expect(run.calls(PendingWrite.unlink.call).isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.writeUnlinkAfterTitle),
+                    settling: "Unlink to be sent",
+                    until: {
+                        run.calls(PendingWrite.unlink.call).count == 1
+                    }
+                ) {
+                    #expect(
+                        run.app.line.handOnHeld(
+                            call: "import.setCandidateEditField"
+                        )
+                    )
+                }
+                try await run.settled()
                 #expect(
-                    run.app.line.handOnHeld(
-                        call: "import.setCandidateEditField"
+                    try Self.field(
+                        "Album title",
+                        shows: "Edited Album Title",
+                        in: run
                     )
                 )
-                try await run.settled("Unlink to be sent") {
-                    run.calls(PendingWrite.unlink.call).count == 1
-                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
