@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, IntoElement,
-    ParentElement, SharedString, Styled, Window,
+    ParentElement, Styled, Window,
 };
 
 use crate::choice_group::{Choice, ChoiceGroup};
@@ -36,7 +36,7 @@ impl GpuiAccentPicker {
             .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .whitespace_nowrap()
-            .child(SharedString::from(direction.line(&name)));
+            .child(name);
         let group = ChoiceGroup {
             id: id.into(),
             label: text!(strings, Appearance, "Accent").into(),

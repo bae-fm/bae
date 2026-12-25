@@ -21,7 +21,6 @@ impl GpuiPictureChoice {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let direction = self.group.direction;
         let theme = self.group.theme;
         let (choices, pictures): (Vec<_>, Vec<_>) = self.choices.into_iter().unzip();
         // The group draws each choice once, which takes that choice's picture.
@@ -49,7 +48,7 @@ impl GpuiPictureChoice {
                     .gap(ThemeSpace::COMPACT)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .child(GpuiRadio::mark(selected, theme))
-                    .child(direction.line(&choice.label));
+                    .child(choice.label.clone());
                 div()
                     .flex()
                     .flex_col()

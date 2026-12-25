@@ -680,7 +680,7 @@ impl Render for NamedGroupsFixture {
         .element(
             div().flex().flex_col(),
             vec![Choice::new("artists", "Artists"), Choice::new("albums", "Albums")],
-            |_, choice, selected| GpuiRadio::row(&choice.label, None, selected, direction, theme),
+            |_, choice, selected| GpuiRadio::row(&choice.label, None, selected, theme),
             |_, _, _| {},
             window,
             cx,

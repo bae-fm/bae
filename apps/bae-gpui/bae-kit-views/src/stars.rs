@@ -2,7 +2,6 @@ use bae_gpui_bae_kit::{
     bridge_words::StarsNumber,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStars,
 };
@@ -55,7 +54,6 @@ impl Stars {
 
     /// The stars with no name of their own, for a control whose name says the rating.
     pub fn graphic(self, side: Pixels, theme: GpuiTheme, strings: &Strings) -> Div {
-        let direction = TextDirection::translated(strings);
         let rating = self.number();
         let row = div().flex().items_center().gap(ThemeSpace::LINE);
         match self {
@@ -69,7 +67,7 @@ impl Stars {
                 row.font(style.font_for(strings.locales().translation()))
                     .text_size(style.size)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(direction.line(&number))
+                    .child(number)
                     .child(star(true, side, theme.accent()))
             }
         }

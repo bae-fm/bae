@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_components::GpuiRadio;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -21,7 +20,6 @@ fn draw(checked: bool, note: Option<&str>, cx: &App) -> AnyElement {
         Control::new("dropbox", "Dropbox", &cx.focus_handle()),
         note,
         checked,
-        TextDirection::LeftToRight,
         BaeShotLook::COMPONENT.theme(),
         |_, _| {},
         cx,

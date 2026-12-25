@@ -6,7 +6,6 @@ use bae_gpui_bae_kit::{
     diagnostics,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, ThemeSpace},
     BridgeError, BridgeKeptName, BridgeMergeCandidate, BridgeMergePreview, ImageTurn,
 };
@@ -485,14 +484,12 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         };
         let label = text!(strings, Localizable, "Merge").into_owned();
         let kept_name = if self.keeps_other { other_name } else { name };
-        let direction = TextDirection::translated(strings);
         let choice = |id: &'static str, name: &str, focus: &FocusHandle, other: bool| {
             let sheet = sheet.downgrade();
             GpuiRadio::element(
                 Control::new(id, name.to_owned(), focus),
                 None,
                 self.keeps_other == other,
-                direction,
                 theme,
                 move |_, cx| {
                     // A released sheet has closed.

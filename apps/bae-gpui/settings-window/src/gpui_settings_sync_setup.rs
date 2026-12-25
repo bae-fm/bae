@@ -15,7 +15,6 @@ use bae_gpui_bae_kit::{
     diagnostics::report_bug,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeCloudProvider, BridgeError, BridgeSaveSyncConfig, BridgeStorageLocation,
     BridgeStorageSetup, BridgeStorageSetupProgress, BridgeStorageSetupStep, BugReporter,
@@ -681,7 +680,6 @@ where
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let sheet = cx.weak_entity();
         let rows = self
             .parts
@@ -696,7 +694,6 @@ where
                     Control::new(id, name, focus),
                     Some(&summary),
                     *provider == self.choice,
-                    direction,
                     theme,
                     move |_, cx| {
                         let chosen = chosen.clone();

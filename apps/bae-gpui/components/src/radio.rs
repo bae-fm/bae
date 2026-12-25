@@ -1,7 +1,4 @@
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::{Role as ShotRole, Semantics},
@@ -19,12 +16,11 @@ impl GpuiRadio {
         mut control: Control,
         note: Option<&str>,
         checked: bool,
-        direction: TextDirection,
         theme: GpuiTheme,
         choose: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let row = Self::row(&control.label, note, checked, direction, theme)
+        let row = Self::row(&control.label, note, checked, theme)
             .w_full()
             .min_h(px(40.))
             .px(ThemeSpace::GROUP - ThemeSpace::HAIRLINE)
@@ -44,13 +40,7 @@ impl GpuiRadio {
         control.action(view, OnReturn::PassOn, choose).observed(semantics, cx)
     }
 
-    pub fn row(
-        label: &str,
-        note: Option<&str>,
-        checked: bool,
-        direction: TextDirection,
-        theme: GpuiTheme,
-    ) -> Div {
+    pub fn row(label: &str, note: Option<&str>, checked: bool, theme: GpuiTheme) -> Div {
         div()
             .flex()
             .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
@@ -68,13 +58,13 @@ impl GpuiRadio {
                     .flex_col()
                     .gap(ThemeSpace::INLINE)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(direction.line(label))
+                    .child(label.to_owned())
                     .when_some(note, |view, note| {
                         view.child(
                             GpuiThemeTextStyle::DETAIL
                                 .styled_div(true)
                                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                                .child(direction.line(note)),
+                                .child(note.to_owned()),
                         )
                     }),
             )

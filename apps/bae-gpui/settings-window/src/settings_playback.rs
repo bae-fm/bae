@@ -11,7 +11,6 @@ use bae_gpui_bae_kit::{
     diagnostics::warn_replaced_write,
     restore_preference::GpuiRestorePreference,
     text,
-    text_direction::TextDirection,
     theme::GpuiTheme,
     BridgeBrowsingFor, BridgeCastReceiver, BridgeCastTranscodeFormat, BridgeError, BridgeLoudness,
     BridgeSidePauseCountdown, HeldWhileWriting,
@@ -405,7 +404,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         let theme = self.parts.theme.read(cx).theme();
         let loudness = held_or(&self.chosen_loudness, self.parts.config.read(cx).loudness);
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title: SharedString = text!(strings, Localizable, "Loudness").into_owned().into();
         let choices = [
             (
@@ -438,7 +436,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
                     Control::new(id, label.into_owned(), focus),
                     Some(&note),
                     loudness == choice,
-                    direction,
                     theme,
                     move |_, cx| {
                         // A released pane has closed.

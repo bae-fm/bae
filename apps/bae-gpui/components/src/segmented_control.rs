@@ -29,7 +29,6 @@ impl GpuiSegmentedControl {
         cx: &mut App,
     ) -> AnyElement {
         let Self { group, segments, fills_width } = self;
-        let direction = group.direction;
         let theme = group.theme;
         let opacity = if group.enabled { 1. } else { ThemeOpacity::OFF };
         let selection = over(
@@ -67,7 +66,7 @@ impl GpuiSegmentedControl {
                             theme.color(GpuiThemeColor::TEXT_PRIMARY),
                         ))
                     })
-                    .child(direction.line(&choice.label))
+                    .child(choice.label.clone())
             },
             choose,
             window,
