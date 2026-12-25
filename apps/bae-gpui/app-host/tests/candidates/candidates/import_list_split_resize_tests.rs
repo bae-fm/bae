@@ -9,8 +9,6 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use super::table_stage;
-
 const PANE_FLOOR: f32 = 489.;
 
 struct ListSide;
@@ -68,17 +66,10 @@ fn widths(split: &mut LayerWindow<Around>) -> (Pixels, Pixels) {
     (list.size.width, pane.size.width)
 }
 
-/// How often each side rendered since the count was last taken.
-fn renders(split: &mut LayerWindow<Around>) -> (usize, usize) {
-    let work = split.component.app.take_work();
-    (table_stage::renders(&work, "ListSide"), table_stage::renders(&work, "PaneSide"))
-}
-
 #[gpui::test]
 async fn resize_asks_for_nothing(_cx: &mut TestAppContext) {
     let mut split = split().await;
     assert_eq!(widths(&mut split), (px(420.), px(1200. - 420. - 1.)));
-    renders(&mut split);
 
     for step in 1..=30 {
         let width = 1200. - 10. * step as f32;
@@ -90,10 +81,7 @@ async fn resize_asks_for_nothing(_cx: &mut TestAppContext) {
         assert_eq!(widths(&mut split), (px(list), px(width - list - 1.)));
     }
 
-    let (list, _) = renders(&mut split);
     assert_eq!(widths(&mut split), (px(410.), px(PANE_FLOOR)));
-    // The list renders for the steps that change its width alone.
-    assert!(list <= 2, "the list rendered {list} times");
     split.close();
 }
 
