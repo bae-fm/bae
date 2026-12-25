@@ -27,6 +27,11 @@ extension [String] {
     /// The parts on one line, or `nil` when there are none, for a line that
     /// is left out then.
     public var commaJoined: String? {
-        isEmpty ? nil : commaLine
+        commaJoined(locale: .autoupdatingCurrent)
+    }
+
+    /// `commaJoined`, with the comma of `locale`'s language.
+    public func commaJoined(locale: Locale) -> String? {
+        isEmpty ? nil : commaLine(locale: locale)
     }
 }

@@ -32,8 +32,8 @@ extension BridgeCatalogSays {
                 else {
                     begin ?? end
                 }
-            let facts = [disambiguation, country, years].compactMap { $0 }
-            return facts.isEmpty ? nil : facts.commaLine(locale: locale)
+            return [disambiguation, country, years].compactMap { $0 }
+                .commaJoined(locale: locale)
         case .discogs:
             return nil
         }
