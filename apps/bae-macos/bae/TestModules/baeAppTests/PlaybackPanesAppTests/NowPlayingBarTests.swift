@@ -153,7 +153,10 @@ struct NowPlayingBarTests {
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 albumTrackIds: ordered
-            )
+            ),
+            // The badge's time stands still, so its going is no part of the
+            // drop's work.
+            debounceClock: ManualClock()
         ) { run in
             let queue = try run.control("Queue")
             let over = try await run.overBudget(

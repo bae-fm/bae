@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import Combine
 import SwiftUI
@@ -28,9 +29,9 @@ public struct QueueAddBadge: View {
 
     @State
     private var displayedCount: Int?
-    /// How many adds the badge has heard of; each one starts its time again.
+    /// The wait that the last add started, at whose end the badge goes.
     @State
-    private var adds = 0
+    private var hiding: Task<Void, Never>?
 
     public init(
         events: AnyPublisher<Int, Never>,
@@ -46,22 +47,31 @@ public struct QueueAddBadge: View {
         QueueAddBadgeLayer(count: displayedCount, fill: style.fill)
             .offset(style.offset)
             .allowsHitTesting(false)
-            .onReceive(events) { count in
-                displayedCount = count
-                adds += 1
+            .onReceive(events) { count in show(count) }
+            .onDisappear {
+                hiding?.cancel()
+                displayedCount = nil
             }
-            .task(id: adds) {
-                guard displayedCount != nil else { return }
+    }
+
+    private func show(_ count: Int) {
+        hiding?.cancel()
+        displayedCount = count
+        // Apart, so that the wait is no part of the command that reported the
+        // add, which would otherwise count as running until the wait ends.
+        hiding = UnansweredCommand.apart {
+            Task {
                 do {
                     try await clock.sleep(for: .milliseconds(1400))
                 }
                 catch {
-                    // A newer add, or the badge leaving the window, ended
-                    // the wait.
+                    // A newer add, or the badge leaving the window, ended the
+                    // wait.
                     return
                 }
                 displayedCount = nil
             }
+        }
     }
 }
 
