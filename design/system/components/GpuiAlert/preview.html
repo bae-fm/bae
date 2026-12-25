@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Alerts, sheets and popovers" height=3340 -->
+<!-- @dsCard section="Windows and Linux" group="Alerts, sheets and popovers" height=3760 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiAlert</title></head>
@@ -17,6 +17,7 @@
     W('Centred', over(260, h(B.GpuiAlert, { title: 'Remove Home music?', message: 'The library stays in the cloud.' }, remove(), cancel()))),
     W('Stacked', over(360, h(B.GpuiAlert, { title: title, message: message }, remove(), h(B.GpuiButton, { size: 'alert' }, 'Details…'), cancel()))),
     W('Label too wide', over(320, h(B.GpuiAlert, { title: title, message: message }, remove('Remove from this computer'), cancel()))),
+    W('Long message', over(400, h(B.GpuiAlert, { title: title, message: Array(8).fill(message).join('\n') }, remove(), cancel()))),
     W('Suppression', over(340, h(B.GpuiAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
     W('Details', over(380, h(B.GpuiAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
     W('Spinner', over(300, h(B.GpuiAlert, { title: title, message: message, spinner: true }, remove(), cancel()))),

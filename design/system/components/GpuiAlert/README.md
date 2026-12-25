@@ -2,6 +2,8 @@
 
 The app centres an opaque panel over the window. Short titles and messages centre under the Windows and Linux app icon. Longer text, error details and the checkbox align on the left.
 
+The panel stays inside the window. A message longer than the room left for it scrolls, and the icon, title, details, checkbox and buttons stay in place.
+
 List the default action first and Cancel last. Two buttons share a row with the default on the right. Three buttons or a pair with a long label stack with the default first. Use `size="alert"` on the buttons. Use `kind="primary"` for the default or `destructive` for an action that causes loss.
 
 Set `spinner` to show a spinner under the words while the app is still doing what the title says.

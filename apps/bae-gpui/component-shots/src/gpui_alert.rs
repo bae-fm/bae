@@ -4,7 +4,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiSheet, SheetLayout};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement};
+use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, SharedString};
 
 use crate::{
     gpui_sheet::preview_window,
@@ -14,7 +14,7 @@ use crate::{
 const TITLE: &str = "Remove Home music from this computer?";
 const MESSAGE: &str = "The library will remain in the cloud and on your other devices.";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
     component("gpui.component.alert.two-buttons", |_, cx| {
         alert(TITLE, MESSAGE, choices(cx), true, None, None, cx)
     }),
@@ -48,6 +48,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 10] = [
             cancel(cx),
         ];
         alert(TITLE, MESSAGE, actions, true, None, None, cx)
+    }),
+    component("gpui.component.alert.long-message", |_, cx| {
+        alert(TITLE, [MESSAGE; 8].join("\n"), choices(cx), true, None, None, cx)
     }),
     component("gpui.component.alert.suppression", |_, cx| {
         let suppression = GpuiCheckbox {
@@ -133,7 +136,7 @@ fn choices(cx: &App) -> Vec<GpuiAlertButton> {
 
 fn alert(
     title: &'static str,
-    message: &'static str,
+    message: impl Into<SharedString>,
     actions: Vec<GpuiAlertButton>,
     dimmed: bool,
     details: Option<GpuiErrorDetails>,
