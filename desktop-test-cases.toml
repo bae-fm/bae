@@ -4758,8 +4758,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_gallery_without_pictures_opens_no_lightbox",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_picture_that_leaves_while_its_lightbox_is_open",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_picture_that_returns_takes_the_keys_back",
-    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_read_that_fails_closes_the_lightbox",
-    "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_second_failed_read_closes_the_lightbox",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::a_tile_that_is_off_opens_no_lightbox",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_lightbox_tests.rs::opens_on_the_lightbox_once_the_gallery_arrives",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/import_confirmation_tests.rs::a_release_the_library_lacks_says_nothing",

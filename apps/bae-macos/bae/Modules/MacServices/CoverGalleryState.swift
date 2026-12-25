@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
+import Combine
 import SwiftUI
 
 /// Whose pictures a gallery shows, with the live read that returns them.
@@ -34,6 +35,13 @@ public final class CoverGalleryState {
     public private(set) var failure: DisplayError?
     /// Why the live read failed.
     public private(set) var readFailure: DisplayError?
+    /// Sends each time the live read fails, also while an earlier failure
+    /// still shows.
+    public var readFailures: AnyPublisher<Void, Never> {
+        failedReads.eraseToAnyPublisher()
+    }
+    @ObservationIgnored
+    private let failedReads = PassthroughSubject<Void, Never>()
     /// The picture the person focused last; none until they focus one, which
     /// core answers with the owner's own cover.
     private var focused: BridgeCoverKey?
@@ -159,7 +167,10 @@ public final class CoverGalleryState {
 
     private func report(_ failure: DisplayError?) {
         readFailure = failure
-        if let failure { onFailure?(failure) }
+        if let failure {
+            onFailure?(failure)
+            failedReads.send()
+        }
     }
 
     /// What the gallery shows for a lookup of the catalogs' pictures that

@@ -71,6 +71,7 @@ public struct MacAlbumChangeCover: View {
             lookupFailure: covers.failure,
             isSaving: state.isSaving,
             error: state.error ?? covers.readFailure,
+            readFailures: covers.readFailures,
             onRetry: { covers.retry() },
             onFindRelease: onFindRelease,
             onSelect: { selection in

@@ -49,15 +49,20 @@ struct CoverGalleryFixture: View {
     )
 
     private var content: GalleryContent {
-        GalleryContent(
-            Self.gallery(
-                remote: [
-                    Self.remoteCover("Front", isCover: true),
-                    Self.remoteCover("Booklet"),
-                ],
-                files: files
-            )
-            .shown(focus: focused)
+        GalleryContent(Self.coverGallery(files: files).shown(focus: focused))
+    }
+
+    /// The picker over the covers Front, which is saved, and Booklet, which a
+    /// catalog offers, and `files`, as core reads it.
+    static func coverGallery(files: [BridgeGalleryCover] = [])
+        -> BridgeCoverGallery
+    {
+        gallery(
+            remote: [
+                remoteCover("Front", isCover: true),
+                remoteCover("Booklet"),
+            ],
+            files: files
         )
     }
 

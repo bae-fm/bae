@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import Combine
 import MacComponents
 import MacServices
 import SwiftUI
@@ -27,6 +28,9 @@ struct MacCoverGallery: View {
     var lookupFailure: DisplayError?
     var isSaving = false
     var error: DisplayError?
+    /// Each failed read of the pictures, which closes the lightbox so that
+    /// the gallery under it says why.
+    var readFailures: AnyPublisher<Void, Never> = Empty().eraseToAnyPublisher()
     var onRetry: (() -> Void)?
     var onFindRelease: (() -> Void)?
     let onSelect: (BridgeCoverSelection) -> Void
@@ -160,6 +164,7 @@ struct MacCoverGallery: View {
             // pointer, Tab and VoiceOver reach only the lightbox while it is
             // open.
             .macLayers(lightboxLayers)
+            .onReceive(readFailures) { showsLightbox = false }
             // The preview gets keyboard focus whenever it appears: when the
             // sheet opens, its pictures arrive, or the lightbox closes back
             // to it. The lightbox is a window of its own with its own focus,
