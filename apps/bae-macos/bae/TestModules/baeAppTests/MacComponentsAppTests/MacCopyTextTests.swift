@@ -21,7 +21,7 @@ struct MacCopyTextTests {
 
     @Test("the Copy control writes plain text on a click")
     func copyControlWritesPlainTextOnClick() async throws {
-        let text = "  First line\nCafé ♫  "
+        let text = "  First line\nCafé ✓  "
         let previous = "Clipboard before the click"
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }

@@ -18,7 +18,7 @@ use gpui::{
 
 use crate::FakeApp;
 
-const COPY_TEXT: &str = "  First line\nCafé ♫  ";
+const COPY_TEXT: &str = "  First line\nCafé ✓  ";
 
 struct CopyControl {
     focus: FocusHandle,
