@@ -9,7 +9,6 @@ bae_swift_test_library(
         "ShotElementListTests.swift",
         "ShotRendererTests.swift",
         "ShotSavedSortTests.swift",
-        "ShotScene+AlbumCover.swift",
         "ShotScene+AlbumCredits.swift",
         "ShotScene+AlbumEditor.swift",
         "ShotScene+AlbumLightbox.swift",

@@ -37,6 +37,26 @@ extension ShotScene {
         ) {
             albumEditorStage(stage: .coverSheet)
         },
+        // The Change cover boards draw the window at the album page boards'
+        // height.
+        ShotScene(
+            id: "mac.album.change-cover",
+            size: albumPageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(stage: .coverSheet, size: albumPageSize)
+        },
+        ShotScene(
+            id: "mac.album.change-cover.no-linked-release",
+            size: albumPageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(
+                stage: .coverSheet,
+                release: unlinkedRelease,
+                size: albumPageSize
+            )
+        },
         ShotScene(
             id: "mac.album.edit.album-picker",
             size: albumEditorSize,
@@ -128,13 +148,13 @@ extension ShotScene {
         // Its board draws the window at the album page boards' height.
         ShotScene(
             id: "mac.album.edit.drop-tracks",
-            size: CGSize(width: 1_200, height: 1_020),
+            size: albumPageSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             albumEditorStage(
                 stage: .dropTracksAlert,
                 release: ignoredCueRelease,
-                size: CGSize(width: 1_200, height: 1_020)
+                size: albumPageSize
             )
             .awaitingSheetOnSheet()
         },
@@ -143,6 +163,9 @@ extension ShotScene {
     /// The window the editor's other boards draw, which fits in the shot
     /// display's free area.
     private static let albumEditorSize = CGSize(width: 1_200, height: 1_100)
+
+    /// The window at the album page boards' height.
+    private static let albumPageSize = CGSize(width: 1_200, height: 1_020)
 
     private enum AlbumEditorStage: Equatable {
         case editor
@@ -220,6 +243,14 @@ extension ShotScene {
         return release
     }
 
+    /// The edited release with no catalog release linked, so with no record
+    /// to show.
+    private static var unlinkedRelease: PreviewReleaseEdit {
+        var release = editedRelease
+        release.draft.head.records = nil
+        return release
+    }
+
     private static var ignoredCueRelease: PreviewReleaseEdit {
         var release = cueRelease(.rebound)
         release.draft.files?.removeFirst()
@@ -266,7 +297,11 @@ extension ShotScene {
             stage: stage
         )
         if stage == .coverSheet {
-            presentCoverSheet(on: uiStore, images: images)
+            presentCoverSheet(
+                on: uiStore,
+                images: images,
+                linked: release.draft.head.records != nil
+            )
         }
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
@@ -366,23 +401,32 @@ extension ShotScene {
         }
     }
 
+    /// The Change cover sheet as the editor presents it, over the release's
+    /// image file and, when the release is `linked` to a catalog release, the
+    /// catalog's front picture.
     @MainActor
     private static func presentCoverSheet(
         on uiStore: UiStore,
-        images: ImageStore
+        images: ImageStore,
+        linked: Bool
     ) {
         let gallery = boardReleaseGallery(
-            remotes: [BoardRemoteCover(position: 1, type: .front)],
+            remotes: linked
+                ? [BoardRemoteCover(position: 1, type: .front)] : [],
             files: ["cover.jpg"],
-            releaseId: editedReleaseId
+            releaseId: editedReleaseId,
+            linked: linked
         )
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { _ in
-            MacCoverGallery(
-                content: GalleryContent(gallery.shown(focus: nil)),
-                onFocus: { _ in },
+            MacAlbumChangeCover(
+                owner: .release(
+                    id: editedReleaseId,
+                    open: { .fixedGallery(gallery) }
+                ),
                 lightboxLoad: LightboxImageLoad(),
-                onRetry: {},
+                counting: nil,
                 onFindRelease: {},
+                refreshCovers: {},
                 onSelect: { _ in },
                 onDone: {}
             )
