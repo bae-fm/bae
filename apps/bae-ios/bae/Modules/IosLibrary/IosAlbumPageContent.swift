@@ -77,8 +77,9 @@ struct IosAlbumPageContent<Notice: View>: View {
                         detail: detail,
                         pendingHeart: pendingHeart,
                         onPickRelease: onPickRelease,
-                        onCover: shown.cover == nil ? nil : { showsGallery = true },
-                        unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
+                        onCover: shown.cover == nil ? nil : { @MainActor in showsGallery = true },
+                        unplayable: release.unplayableLine == nil
+                            ? nil : { @MainActor in showsWhere = true }
                     )
                 }
                 .iosPageHeader(scroll)
@@ -155,8 +156,8 @@ private struct AlbumPageHead: View {
     let detail: AlbumPageValue
     let pendingHeart: PendingHeart
     let onPickRelease: (_ releaseId: String) -> Void
-    let onCover: (() -> Void)?
-    let unplayable: (() -> Void)?
+    let onCover: (@MainActor () -> Void)?
+    let unplayable: (@MainActor () -> Void)?
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -186,8 +187,8 @@ private struct AlbumPageHeadFace: View, Equatable {
     let choices: BridgeAlbumReleaseChoices
     let rating: BridgeAlbumRating
     let onPickRelease: (_ releaseId: String) -> Void
-    let onCover: (() -> Void)?
-    let unplayable: (() -> Void)?
+    let onCover: (@MainActor () -> Void)?
+    let unplayable: (@MainActor () -> Void)?
 
     /// Whether the face shows what `other` shows. Its actions act on the
     /// release it shows through the page's state, which stays while the page

@@ -43,8 +43,8 @@ public struct IosAlbumHeader<Actions: View>: View {
     private let rating: BridgeAlbumRating
     private let cover: ImageContent?
     private let releases: IosReleasePicker?
-    private let onCover: (() -> Void)?
-    private let unplayable: (() -> Void)?
+    private let onCover: (@MainActor () -> Void)?
+    private let unplayable: (@MainActor () -> Void)?
     private let actions: Actions
 
     /// The rating mark's size, as the board draws it.
@@ -57,8 +57,8 @@ public struct IosAlbumHeader<Actions: View>: View {
         rating: BridgeAlbumRating,
         cover: ImageContent?,
         releases: IosReleasePicker? = nil,
-        onCover: (() -> Void)? = nil,
-        unplayable: (() -> Void)? = nil,
+        onCover: (@MainActor () -> Void)? = nil,
+        unplayable: (@MainActor () -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.title = title
@@ -129,7 +129,7 @@ public struct IosAlbumHeader<Actions: View>: View {
     private func releaseButton(_ releases: IosReleasePicker) -> some View {
         IosPullDownButton(Text(verbatim: releases.names[releases.shown]), tinted: true) {
             Picker(
-                selection: Binding(get: { releases.shown }, set: releases.pick),
+                selection: Binding(get: { releases.shown }, set: { releases.pick($0) }),
                 label: Text("Release")
             ) {
                 ForEach(releases.names.indices, id: \.self) { index in
@@ -141,7 +141,7 @@ public struct IosAlbumHeader<Actions: View>: View {
     }
 
     /// Not on this device, and the button that says where it is.
-    private func notOnThisDevice(_ show: @escaping () -> Void) -> some View {
+    private func notOnThisDevice(_ show: @escaping @MainActor () -> Void) -> some View {
         HStack(spacing: ThemeSpace.related) {
             Text("Not on this device")
                 .themeText(.body)

@@ -289,6 +289,7 @@ struct IosSheetWindow: Equatable {
 
     /// The window's geometry, or `nil` for a window with no width, which
     /// has no geometry to fit a sheet to.
+    @MainActor
     init?(_ window: UIWindow) {
         guard window.bounds.width > 0 else { return nil }
         width = window.bounds.width

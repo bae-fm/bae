@@ -185,7 +185,7 @@ public struct MacAccentPicker: View {
         }
     #endif
 
-    private static let space = "accent-picker"
+    private nonisolated static let space = "accent-picker"
 
     private static let swatchSize: CGFloat = 18
     private static let ringWidth: CGFloat = 1.5

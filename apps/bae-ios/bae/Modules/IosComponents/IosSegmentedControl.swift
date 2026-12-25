@@ -65,7 +65,7 @@ public struct IosSegmentedControl<Option: Hashable>: View {
         .fixedSize(horizontal: !isWide, vertical: false)
         .countedAnimation(.snappy, value: selection)
         .accessibilityRepresentation {
-            Picker(selection: Binding(get: { selection }, set: select)) {
+            Picker(selection: Binding(get: { selection }, set: { select($0) })) {
                 ForEach(options, id: \.self) { option in
                     words(option).tag(option)
                 }

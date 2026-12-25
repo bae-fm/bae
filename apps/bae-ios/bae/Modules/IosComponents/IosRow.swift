@@ -58,6 +58,10 @@ public struct IosRow<Trailing: View>: View {
     public typealias Press = IosRowPress
     public typealias Lead = IosRowLead
 
+    /// Whether the photo picker of a `picksPhoto` row is up.
+    @State
+    private var isPickingPhoto = false
+
     private struct Value {
         let text: Text
         /// Whether the text wraps beside the title instead of taking one line.
@@ -136,8 +140,16 @@ public struct IosRow<Trailing: View>: View {
                 .buttonStyle(IosRowPressStyle())
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
         case .picksPhoto(let selection):
-            PhotosPicker(selection: selection, matching: .images) { content }
-                .buttonStyle(IosRowPressStyle())
+            // Not a `PhotosPicker`, whose label closure is sendable and so
+            // can't capture the content of a row that is generic over its
+            // end control.
+            Button {
+                isPickingPhoto = true
+            } label: {
+                content
+            }
+            .buttonStyle(IosRowPressStyle())
+            .photosPicker(isPresented: $isPickingPhoto, selection: selection, matching: .images)
         }
     }
 

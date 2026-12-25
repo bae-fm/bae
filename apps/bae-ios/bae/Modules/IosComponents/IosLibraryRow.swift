@@ -23,6 +23,7 @@ extension IosLibraryRowArt {
     }
 
     /// The art in a square of `side` points, in its shape: nothing for `none`.
+    @MainActor
     @ViewBuilder
     func drawn(side: CGFloat) -> some View {
         switch self {

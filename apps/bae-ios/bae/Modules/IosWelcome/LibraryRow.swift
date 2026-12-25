@@ -6,6 +6,7 @@ import SwiftUI
 
 /// What a library's row offers beyond opening it: Details…, for a library
 /// that opens, and Remove….
+@MainActor
 public struct LibraryRowActions {
     let removal: ClosedLibraryRemoval
     let onOpen: (BridgeLibrary) -> Void

@@ -154,7 +154,9 @@ private final class CameraPictureView: UIView,
         output.setMetadataObjectsDelegate(self, queue: .main)
         output.metadataObjectTypes = [.qr]
         session.commitConfiguration()
-        let session = session
+        // Starting and stopping block their caller, so both run off the main
+        // thread, which the session allows though it is not Sendable.
+        nonisolated(unsafe) let session = session
         DispatchQueue.global(qos: .userInitiated)
             .async {
                 session.startRunning()
@@ -163,7 +165,7 @@ private final class CameraPictureView: UIView,
     }
 
     func stop() {
-        let session = session
+        nonisolated(unsafe) let session = session
         DispatchQueue.global(qos: .userInitiated)
             .async {
                 session.stopRunning()
