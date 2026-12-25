@@ -72,6 +72,69 @@ reason = "On Windows and Linux Tab reaches the list's releases as one stop, and 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::clearing_the_selection_clears_the_values",
+]
+reason = "SwiftUI drops the Mac reader's values with the pane when no folder is selected, and the GPUI reader outlives the pane and clears its values itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::one_scroll_step_over_the_results_draws_once",
+]
+reason = "GPUI draws the window again for each step of a scroll, and AppKit's scroll view moves a layer that it already drew."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::tab_reaches_the_controls_in_order",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::the_tab_then_the_folder_button_take_focus",
+]
+reason = "SwiftUI orders the Mac's Tab stops by where the controls are, and the GPUI app gives each control its Tab stop itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::a_second_press_drops_the_first_show",
+]
+reason = "NSWorkspace shows a folder in Finder and gives no answer, and the file managers of Windows and Linux answer later and can refuse."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs::glides_at_120_hz",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs::glides_at_60_hz",
+]
+reason = "Core Animation draws the frames of the Mac's glide, and the GPUI app draws each frame of a glide itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs::less_motion_shows_each_value_at_once",
+]
+reason = "The Windows and Linux app reads the reduced-motion setting for its progress bars, and the Mac app does not read it for them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_chips_value_ends_by_the_chips_left_edge_in_hebrew",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::the_title_chips_name_and_fields_run_from_the_right_in_hebrew",
+]
+reason = "SwiftUI mirrors these views from right to left itself, and the GPUI app builds with patches to GPUI that mirror a layout."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_new_window_scale_measures_the_chips_again",
+]
+reason = "The GPUI chip keeps the size it measured and measures again when the window's scale changes, and SwiftUI measures the Mac's chips."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_screen_reader_reads_a_chip_in_the_readers_list",
+]
+reason = "The Mac's chip has one accessibility element for its name and one for its value, and a GPUI chip is one button that joins both in the reader's language."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_screen_reader_still_reads_each_chip_after_an_answer",
+]
+reason = "SwiftUI keeps the accessibility elements of the views that an update leaves as they are, and the GPUI app builds with a patch to GPUI that keeps them."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_blocks_of_a_power_of_two_then_blends",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::averages_each_block_of_a_picture_halved",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::blends_the_nearest_pixels_of_a_picture_shrunk_by_less_than_half",
@@ -1120,6 +1183,26 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::eachDraftCommandRunsOnlyItsOwnAction",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::the_metadata_menu_runs_the_picked_command",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_metadata_source_tests.rs::each_draft_command_runs_only_its_own_action",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneFailureTests.swift::findOnlineStatesTheFailure",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::the_pane_states_its_failed_command",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::find_online_states_the_failure",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+Cover.swift::arrowsWaitForTheSave",
     "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/CoverPickerStateTests.swift::failedSave",
 ]
@@ -1167,6 +1250,38 @@ gpui = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_dropped_cover",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_binding",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_sheet_placement",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests.swift::identifiesAutomatically",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::automatic_runs_its_command",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::identifies_automatically",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests.swift::searchListsTheCatalogsReleases",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::a_search_sends_one_call_with_the_typed_words",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::search_runs_its_command",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::a_search_from_the_form_sends_one_call_with_the_typed_words",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::search_lists_the_catalogs_releases",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests.swift::startsImport",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::import_runs_its_command",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::starts_import",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
 
@@ -1822,6 +1937,19 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/ReleaseSelectionFailureTests.swift::retryReplacesFailure",
+    "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/ReleaseSelectionFailureTests.swift::rowOwnsFailureAndRetry",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::a_failed_pressing_retries_and_is_accepted",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_failed_pressing_retries_and_is_accepted_over_re_reads",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::retry_replaces_failure",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::row_owns_failure_and_retry",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/SyncStatusStoreTests.swift::accessClockAndRemovalAreWordedForTheMac",
 ]
 gpui = [
@@ -1927,6 +2055,35 @@ tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_reveal_selects_its_folder",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::import_folder_asks_for_a_folder",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/autocomplete_text_field_tests.rs::a_value_a_screen_reader_sets_is_not_completed",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::a_previous_candidates_buttons_send_no_call",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::a_retry_keeps_what_shows_until_the_reads_answer",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::a_step_arriving_changes_its_rows_cells_alone",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::a_failed_catalog_describes_why",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::results_and_their_source_line_are_a_group_apart",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs::show_in_file_manager_selects_the_rows_folder",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_failed_cancel_is_told_and_keeps_the_pane",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_failed_keep_my_info_is_told_and_keeps_the_pane",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_failed_read_of_the_matches_takes_the_place_of_what_follows_them",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::cancel_takes_the_folder_off_the_queue_and_shows_the_draft",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::keep_my_info_keeps_the_draft_and_shows_it",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::not_sure_links_the_shared_album_and_shows_the_draft",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_chips_value_ends_by_the_chips_right_edge_in_english",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_press_on_a_chip_sends_one_edit_with_that_identifier",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_press_on_retry_asks_the_failed_lookups_again",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_press_on_the_isrc_count_lists_the_codes",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_screen_reader_reads_each_chip_and_each_code",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::an_answer_for_one_chip_renders_that_chip_and_no_other",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::leaving_a_changed_title_field_searches_by_the_new_words",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::leaving_a_cleared_title_field_keeps_it_cleared",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::a_suggestion_that_arrives_while_typing_keeps_the_typed_text",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::search_is_off_while_the_open_fields_are_empty",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::search_manually_starts_artist_with_the_folders_first_text",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::the_form_names_its_controls_and_tabs_through_them_in_order",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::the_form_says_it_reads_the_artwork_except_for_a_barcode",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::what_was_typed_is_kept_when_the_form_goes",
+    "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::a_late_refusal_of_an_older_pick_shows_no_failure",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::a_cropped_picture_is_asked_for_once_with_its_fit",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::decodes_upright_bgra",
     "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::a_question_sends_no_call_until_its_answer",
@@ -2016,10 +2173,6 @@ tests = [
     "apps/bae-gpui/src/release_stamps.rs::tests::a_stamp_the_build_did_not_set_is_absent",
     "apps/bae-gpui/src/restore_page_tests.rs::restore_page_omits_library_and_keys",
     "apps/bae-gpui/src/restore_page_tests.rs::restore_page_reads_right_to_left",
-]
-
-[[owed]]
-tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::keyEquivalents",
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::menuActions",
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::standardMenus",
@@ -2373,113 +2526,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/autocomplete_text_field_tests.rs"
-tests = [
-    "a_value_a_screen_reader_sets_is_not_completed",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs"
-tests = [
-    "a_previous_candidates_buttons_send_no_call",
-    "a_retry_keeps_what_shows_until_the_reads_answer",
-    "a_search_sends_one_call_with_the_typed_words",
-    "clearing_the_selection_clears_the_values",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs"
-tests = [
-    "a_failed_pressing_retries_and_is_accepted",
-    "a_step_arriving_changes_its_rows_cells_alone",
-    "rows_are_read_and_picked_in_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs"
-tests = [
-    "a_failed_catalog_describes_why",
-    "one_scroll_step_over_the_results_draws_once",
-    "results_and_their_source_line_are_a_group_apart",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs"
-tests = [
-    "automatic_runs_its_command",
-    "import_runs_its_command",
-    "search_runs_its_command",
-    "tab_reaches_the_controls_in_order",
-    "the_metadata_menu_runs_the_picked_command",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_folder_line_tests.rs"
-tests = [
-    "a_second_press_drops_the_first_show",
-    "show_in_file_manager_selects_the_rows_folder",
-    "the_tab_then_the_folder_button_take_focus",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs"
-tests = [
-    "a_failed_cancel_is_told_and_keeps_the_pane",
-    "a_failed_keep_my_info_is_told_and_keeps_the_pane",
-    "a_failed_pressing_retries_and_is_accepted_over_re_reads",
-    "a_failed_read_of_the_matches_takes_the_place_of_what_follows_them",
-    "cancel_takes_the_folder_off_the_queue_and_shows_the_draft",
-    "keep_my_info_keeps_the_draft_and_shows_it",
-    "not_sure_links_the_shared_album_and_shows_the_draft",
-    "the_pane_states_its_failed_command",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs"
-tests = [
-    "glides_at_120_hz",
-    "glides_at_60_hz",
-    "less_motion_shows_each_value_at_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs"
-tests = [
-    "a_chips_value_ends_by_the_chips_left_edge_in_hebrew",
-    "a_chips_value_ends_by_the_chips_right_edge_in_english",
-    "a_new_window_scale_measures_the_chips_again",
-    "a_press_on_a_chip_sends_one_edit_with_that_identifier",
-    "a_press_on_retry_asks_the_failed_lookups_again",
-    "a_press_on_the_isrc_count_lists_the_codes",
-    "a_screen_reader_reads_a_chip_in_the_readers_list",
-    "a_screen_reader_reads_each_chip_and_each_code",
-    "a_screen_reader_still_reads_each_chip_after_an_answer",
-    "an_answer_for_one_chip_renders_that_chip_and_no_other",
-    "leaving_a_changed_title_field_searches_by_the_new_words",
-    "leaving_a_cleared_title_field_keeps_it_cleared",
-    "the_title_chips_name_and_fields_run_from_the_right_in_hebrew",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs"
-tests = [
-    "a_search_from_the_form_sends_one_call_with_the_typed_words",
-    "a_suggestion_that_arrives_while_typing_keeps_the_typed_text",
-    "search_is_off_while_the_open_fields_are_empty",
-    "search_manually_starts_artist_with_the_folders_first_text",
-    "the_form_names_its_controls_and_tabs_through_them_in_order",
-    "the_form_says_it_reads_the_artwork_except_for_a_barcode",
-    "what_was_typed_is_kept_when_the_form_goes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs"
-tests = [
-    "a_late_refusal_of_an_older_pick_shows_no_failure",
-    "long_unexpected_details_can_be_copied",
 ]
 
 [[uncompared]]

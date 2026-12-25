@@ -75,16 +75,20 @@ async fn unexpected_details_copy_whole(diagnostic_text: &str) {
     stage.window.finish();
 }
 
-#[gpui::test]
-async fn unexpected_details_can_be_copied(_cx: &mut TestAppContext) {
-    unexpected_details_copy_whole("Unsupported artwork input").await;
-}
+mod unexpected_details_can_be_copied {
+    use super::*;
 
-#[gpui::test]
-async fn long_unexpected_details_can_be_copied(_cx: &mut TestAppContext) {
-    let context = "Decoder context and image information. ".repeat(30);
-    let long = format!("Unsupported artwork input\n{context}Terminal cause");
-    unexpected_details_copy_whole(&long).await;
+    #[gpui::test]
+    async fn one_line(_cx: &mut TestAppContext) {
+        unexpected_details_copy_whole("Unsupported artwork input").await;
+    }
+
+    #[gpui::test]
+    async fn long_details(_cx: &mut TestAppContext) {
+        let context = "Decoder context and image information. ".repeat(30);
+        let long = format!("Unsupported artwork input\n{context}Terminal cause");
+        unexpected_details_copy_whole(&long).await;
+    }
 }
 
 /// A failure whose detail core says repeats its line has no detail to show, so its row draws
