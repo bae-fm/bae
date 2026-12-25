@@ -2055,6 +2055,7 @@ reason = "The Mac draws a short message with NSAlert and a long one in a view wi
 [[one_app]]
 tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDragBeforeTheTableTakesNewRows",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDropAfterTheLaneChangedShowsEachRowsTrack",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::headingsFollowTheWidth",
 ]
 reason = "NSTableView takes new rows and measures row heights on its own schedule, and GPUI lays out a list as it draws it."

@@ -20,15 +20,6 @@ private struct DraggedEntry {
     var index: Int?
 }
 
-/// A drop whose write has not returned: its lane's rows as the drop left them,
-/// without the entries removed since, which the table shows until then.
-private struct HeldMove {
-    /// The rows' entries by id: those the lane had read at the drop, and the
-    /// dragged one.
-    let entries: [String: BridgeQueueEntry]
-    var rows: [QueueTableRow]
-}
-
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
 /// of them as the table's own row insertions, removals and moves, keeps the
 /// rows on screen where they are as rows come or go above them, holds the
@@ -49,8 +40,9 @@ final class QueueTableController: NSObject {
         manualCount: 0,
         context: nil
     )
-    /// Reorders whose writes have not returned, which the rows show as made.
-    private var held: [BridgeQueueLane: HeldMove] = [:]
+    /// The rows of each lane with a reorder whose write has not returned: as
+    /// the drop left them, without the entries removed since.
+    private var held: [BridgeQueueLane: [QueueTableRow]] = [:]
     private var dragged: DraggedEntry?
     /// Entries the person removed whose writes have not returned, which the
     /// rows leave out. An entry id never names a later row.
@@ -115,16 +107,10 @@ final class QueueTableController: NSObject {
     /// out, otherwise as the lane has them, and in both without the entries
     /// the person removed.
     private func entryRows(of lane: QueueLane) -> [QueueTableRow] {
-        let rows: [QueueTableRow]
-        if let move = held[lane.id] {
-            rows = move.rows
-        }
-        else {
-            rows = (0..<lane.count)
-                .map {
-                    .entry(lane.id, source: $0, id: lane.itemAt($0)?.id)
-                }
-        }
+        let rows =
+            held[lane.id]
+            ?? (0..<lane.count)
+            .map { .entry(lane.id, source: $0, entry: lane.itemAt($0)) }
         return rows.filter { !isRemoving($0) }
     }
 
@@ -336,7 +322,7 @@ final class QueueTableController: NSObject {
     /// its row.
     private func takeFromHeldRows(_ id: String) {
         for lane in held.keys {
-            held[lane]?.rows.removeAll { $0.entryId == id }
+            held[lane]?.removeAll { $0.entryId == id }
         }
     }
 
@@ -400,12 +386,12 @@ extension QueueTableController {
         case .header(let id):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
             return surroundings.install(AnyView(QueueLaneHeader(lane: lane)))
-        case .entry(let id, let source, let entryId):
+        case .entry(let id, _, let entry):
             guard let lane = lane(id) else { return missingLane(id, of: row) }
             return surroundings.install(
                 AnyView(
                     QueueEntryRowView(
-                        item: item(of: lane, at: source, id: entryId),
+                        item: entry,
                         picksIn: lane.picksIn,
                         isHovered: isHovered,
                         onSkipTo: { [weak self] in self?.actions?.onSkipTo($0)
@@ -427,20 +413,6 @@ extension QueueTableController {
                 )
             )
         }
-    }
-
-    /// The entry that `lane`'s row at `source` shows. A held reorder's rows
-    /// show the drop's entries, whatever the lane has at `source` since, and a
-    /// row the lane had not read by then stays a placeholder.
-    private func item(
-        of lane: QueueLane,
-        at source: Int,
-        id: String?
-    ) -> BridgeQueueEntry? {
-        if let move = held[lane.id] {
-            return id.flatMap { move.entries[$0] }
-        }
-        return lane.itemAt(source)
     }
 
     /// The rows come from `content`'s lanes, so a row whose lane is missing is
@@ -470,14 +442,8 @@ extension QueueTableController {
                 shuffled: lane?.shuffled ?? false,
                 hasShuffle: lane?.onSetShuffle != nil
             )
-        case .entry(let id, let source, let entryId):
-            let lane = self.lane(id)
-            content = .entry(
-                lane: id,
-                item: lane.flatMap {
-                    item(of: $0, at: source, id: entryId)
-                }
-            )
+        case .entry(let id, _, let entry):
+            content = .entry(lane: id, item: entry)
         case .failure:
             content = .failure(line: self.content?.failure?.error.line)
         }
@@ -651,23 +617,16 @@ extension QueueTableController {
     ) {
         let id = dragged.lane
         let range = lane.start..<lane.start + lane.count
-        var entries = readEntries(of: id)
-        entries[dragged.item.id] = dragged.item
         if let index = dragged.index,
-            rows[lane.start + index].entryId == dragged.item.id,
-            case .entry(_, let source, _) = rows[lane.start + index]
+            rows[lane.start + index].entryId == dragged.item.id
         {
             let to = place > index ? place - 1 : place
-            let row = QueueTableRow.entry(
-                id,
-                source: source,
-                id: dragged.item.id
-            )
+            let row = rows[lane.start + index]
             let move = [
                 CollectionDifference<QueueTableRow>.Change
                     .remove(
                         offset: lane.start + index,
-                        element: rows[lane.start + index],
+                        element: row,
                         associatedWith: nil
                     ),
                 .insert(
@@ -684,7 +643,7 @@ extension QueueTableController {
             rows.remove(at: lane.start + index)
             rows.insert(row, at: lane.start + to)
             self.dragged?.index = to
-            held[id] = HeldMove(entries: entries, rows: Array(rows[range]))
+            held[id] = Array(rows[range])
             // The row moves to where it will stay: the table plays the move.
             keepingTopRow(through: difference, dropped: true) {
                 table.moveRow(at: lane.start + index, to: lane.start + to)
@@ -698,21 +657,12 @@ extension QueueTableController {
             let at = rows[range].prefix(place)
                 .count { $0.entryId != dragged.item.id }
             moved.insert(
-                .entry(id, source: at, id: dragged.item.id),
+                .entry(id, source: at, entry: dragged.item),
                 at: at
             )
-            held[id] = HeldMove(entries: entries, rows: moved)
+            held[id] = moved
             reconcile(dropped: true)
         }
-    }
-
-    /// The entries the `id` lane has read, by id.
-    private func readEntries(
-        of id: BridgeQueueLane
-    ) -> [String: BridgeQueueEntry] {
-        guard let lane = lane(id) else { return [:] }
-        let read = (0..<lane.count).compactMap { lane.itemAt($0) }
-        return Dictionary(uniqueKeysWithValues: read.map { ($0.id, $0) })
     }
 
     /// The write of the drop that holds `id`'s rows returned: the lane shows

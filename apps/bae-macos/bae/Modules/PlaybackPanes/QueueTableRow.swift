@@ -19,17 +19,17 @@ enum QueueTableRow: Hashable {
     /// A lane's heading.
     case header(BridgeQueueLane)
     /// The row of a lane's list at `source`, in the order core stores the
-    /// lane; `id` is the entry's, nil while the list has not read it. The row
-    /// that a held reorder moves keeps the `source` it was dragged from, and
-    /// the one it adds has the index it was added at.
-    case entry(BridgeQueueLane, source: Int, id: String?)
+    /// lane, with the entry the row shows, nil while the list has not read it.
+    /// The row that a held reorder moves keeps the `source` it was dragged
+    /// from, and the one it adds has the index it was added at.
+    case entry(BridgeQueueLane, source: Int, entry: BridgeQueueEntry?)
     /// The notice under the context lane that its read stopped.
     case failure
 
     /// The id of the row's entry, nil for other rows and unread ones.
     var entryId: String? {
-        if case .entry(_, _, let id) = self {
-            id
+        if case .entry(_, _, let entry) = self {
+            entry?.id
         }
         else {
             nil
@@ -45,7 +45,7 @@ enum QueueTableRow: Hashable {
         case (.failure, .failure):
             return true
         case (.entry(let a, _, let x), .entry(let b, _, let y)):
-            return a == b && (x == nil || y == nil || x == y)
+            return a == b && (x == nil || y == nil || x?.id == y?.id)
         default:
             return false
         }

@@ -98,6 +98,42 @@ extension QueueTableTests {
         }
     }
 
+    /// Playback takes the first entry of what's playing from just before the
+    /// drop, and the table holds the rows it showed until the write returns.
+    @MainActor
+    @Test("a drop after the lane changed shows each row's track")
+    func aDropAfterTheLaneChangedShowsEachRowsTrack() async throws {
+        try await Self.withContextTable {
+            table,
+            host,
+            context,
+            calls,
+            recorder,
+            items in
+            // A heading and four rows: the third entry is table row 3.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 3)
+            )
+            let before = try Self.bodies(recorder)
+            context.items.removeFirst()
+            // Above the second row.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 2).minY + 2)
+            let held = [items[0].id, items[2].id, items[1].id, items[3].id]
+            #expect(try Self.shownEntries(of: table, rows: 1...4) == held)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: items[0].id,
+                below: items[1].id
+            )
+            #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 5)
+            #expect(try Self.shownEntries(of: table, rows: 1...4) == held)
+            #expect(try Self.bodies(recorder) == before)
+            await calls.releaseWrites()
+        }
+    }
+
     /// Playback takes the first entry of what's playing from while the third
     /// is dragged, and the drop above the first row moves the dragged entry.
     @MainActor
