@@ -129,7 +129,12 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             }
         }
         field.focus = focus
-        field.useAsBoxedEditor(cell: InsetTextFieldCell(textCell: ""))
+        field.useAsBoxedEditor(
+            cell: EditedInsetTextFieldCell(
+                accent: context.environment.accentChoice,
+                bugReporter: bugReports
+            )
+        )
         field.font = ThemeText.body.nsFont
         field.textColor = NSColor(Theme.textPrimary)
         field.delegate = context.coordinator
@@ -140,12 +145,11 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
-        guard let cell = field.cell as? InsetTextFieldCell else {
-            preconditionFailure("makeNSView installs an inset cell")
+        guard let cell = field.cell as? EditedInsetTextFieldCell else {
+            preconditionFailure("makeNSView installs an edited inset cell")
         }
         cell.insets = FieldChrome.padding(of: .boxed)
-        cell.selectionColor =
-            context.environment.accentChoice.textSelectionColor
+        cell.accent = context.environment.accentChoice
         field.setBoxedPlaceholder(placeholder, font: ThemeText.body.nsFont)
         field.setAccessibilityLabel(placeholder)
         field.setTakesInput(context.environment.isEnabled)

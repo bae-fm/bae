@@ -1,42 +1,14 @@
 #if canImport(AppKit)
     import AppKit
-    import OSLog
-
-    private let insetCellLogger = Logger.bae("InsetCell")
 
     /// A text field cell whose text sits inside the field's bounds by `insets`,
     /// so the field itself spans its whole chrome: its accessibility frame, its
     /// click area and its I-beam cover the padding too.
     public protocol InsetCell: NSTextFieldCell {
         var insets: NSSize { get set }
-        /// The fill behind the text selected while the cell's text is edited;
-        /// `nil` for a cell that is never edited.
-        var selectionColor: NSColor? { get set }
     }
 
     extension InsetCell {
-        /// Puts `selectionColor` behind the selection of the field editor
-        /// `editor`, which AppKit sets to the Mac's accent each time it sets
-        /// the editor up. An edited cell with no colour, or an editor with no
-        /// selection to colour, keeps the editor as it is and reports the bug.
-        public func colouringSelection(of editor: NSText) -> NSText {
-            guard let selectionColor, let textView = editor as? NSTextView
-            else {
-                insetCellLogger.reportBug(
-                    operation: "Colour a field's selection",
-                    detail: selectionColor == nil
-                        ? "the edited cell has no selection colour"
-                        : "the field editor is a \(Swift.type(of: editor))",
-                    to: nil
-                )
-                return editor
-            }
-            textView.selectedTextAttributes = [
-                .backgroundColor: selectionColor
-            ]
-            return editor
-        }
-
         /// The frame to draw in so the text sits `insets` inside the field. The
         /// cell adds no inset of its own to it.
         ///
@@ -67,15 +39,10 @@
         }
     }
 
-    public final class InsetTextFieldCell: NSTextFieldCell, InsetCell {
+    /// An inset cell with no accent, as a label takes, which nobody edits. A
+    /// field that a person edits takes `EditedInsetTextFieldCell`.
+    public class InsetTextFieldCell: NSTextFieldCell, InsetCell {
         public var insets = NSSize.zero
-        public var selectionColor: NSColor?
-
-        public override func setUpFieldEditorAttributes(
-            _ textObj: NSText
-        ) -> NSText {
-            colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
-        }
 
         public override func drawInterior(
             withFrame cellFrame: NSRect,
@@ -122,6 +89,37 @@
                     start: selStart,
                     length: selLength
                 )
+        }
+    }
+
+    /// An inset cell that a person edits.
+    public final class EditedInsetTextFieldCell: InsetTextFieldCell, EditedCell
+    {
+        public var accent: AccentChoice
+        public let bugReporter: (any BridgeBugReporter)?
+
+        public init(
+            accent: AccentChoice,
+            bugReporter: (any BridgeBugReporter)?
+        ) {
+            self.accent = accent
+            self.bugReporter = bugReporter
+            super.init(textCell: "")
+        }
+
+        @available(*, unavailable)
+        required init(coder _: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        public override func copy(with zone: NSZone? = nil) -> Any {
+            retainingReporter(for: super.copy(with: zone))
+        }
+
+        public override func setUpFieldEditorAttributes(
+            _ textObj: NSText
+        ) -> NSText {
+            colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
         }
     }
 #endif

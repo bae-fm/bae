@@ -1,10 +1,28 @@
 import AppKit
 import BaeKit
 
-/// `InsetTextFieldCell` for a secure field.
-final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell {
+/// `EditedInsetTextFieldCell` for a secure field.
+final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell,
+    EditedCell
+{
     var insets = NSSize.zero
-    var selectionColor: NSColor?
+    var accent: AccentChoice
+    let bugReporter: (any BridgeBugReporter)?
+
+    init(accent: AccentChoice, bugReporter: (any BridgeBugReporter)?) {
+        self.accent = accent
+        self.bugReporter = bugReporter
+        super.init(textCell: "")
+    }
+
+    @available(*, unavailable)
+    required init(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func copy(with zone: NSZone? = nil) -> Any {
+        retainingReporter(for: super.copy(with: zone))
+    }
 
     override func setUpFieldEditorAttributes(_ textObj: NSText) -> NSText {
         colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
@@ -62,10 +80,8 @@ extension NSTextField {
     /// Makes the field the editor of a boxed field: no bezel, background or
     /// ring of its own, one line, its text inset by the cell, which
     /// the chrome around it pads.
-    public func useAsBoxedEditor(cell: NSTextFieldCell) {
-        cell.isEditable = true
-        cell.isSelectable = true
-        self.cell = cell
+    public func useAsBoxedEditor(cell: any EditedCell) {
+        useEditedCell(cell)
         isBordered = false
         isBezeled = false
         drawsBackground = false

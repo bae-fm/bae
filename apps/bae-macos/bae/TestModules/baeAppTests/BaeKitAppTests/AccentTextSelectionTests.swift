@@ -1,47 +1,79 @@
 import AppKit
 import BaeKit
+import BaeKitViews
+import Observation
 import SwiftUI
 import Testing
 
+@testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @Suite("Accent text selection")
 @MainActor
 struct AccentTextSelectionTests {
-    /// The field editor every field in a window shares selects in the chosen
-    /// accent, not the Mac's: the selection and the caret follow the accent
-    /// the window is drawn in.
-    @Test(
-        "the window's field editor selects and points in the chosen accent",
-        arguments: [AccentChoice.orchid, .mint]
-    )
-    func fieldEditorTakesTheAccent(accent: AccentChoice) async throws {
+    /// The field's cell colours its editor as AppKit sets the editor up, so
+    /// an accent chosen while the field is being edited reaches the editor
+    /// through the window.
+    @Test("a field being edited takes a newly chosen accent")
+    func aFieldBeingEditedTakesANewAccent() async throws {
+        let chosen = ChosenAccent()
         try await SnapshotTestSupport.withHostedWindow(
-            TextField("Name", text: .constant("Home music"))
-                .appearance(mode: .dark, accent: accent, tone: .midnight),
+            AccentedField(chosen: chosen),
             size: NSSize(width: 200, height: 40)
         ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            let editor = try #require(
-                window.fieldEditor(true, for: nil) as? NSTextView
-            )
-            let selection = try #require(
-                editor.selectedTextAttributes[.backgroundColor] as? NSColor
-            )
             window.appearance = NSAppearance(named: .darkAqua)
-            var picked = NSColor.clear
-            var wanted = NSColor.clear
-            window.appearance?
-                .performAsCurrentDrawingAppearance {
-                    picked = selection.usingColorSpace(.sRGB) ?? .clear
-                    wanted =
-                        accent.textSelectionColor.usingColorSpace(.sRGB)
-                        ?? .clear
-                }
-            #expect(abs(picked.redComponent - wanted.redComponent) < 0.01)
-            #expect(abs(picked.greenComponent - wanted.greenComponent) < 0.01)
-            #expect(abs(picked.blueComponent - wanted.blueComponent) < 0.01)
-            #expect(editor.insertionPointColor != NSColor.controlAccentColor)
+            try await SnapshotTestSupport.settle(host)
+            let field = try #require(
+                host.firstDescendant(ofType: NSTextField.self)
+            )
+            #expect(window.makeFirstResponder(field))
+            let editor = try #require(window.firstResponder as? NSTextView)
+            try SnapshotTestSupport.expectColours(
+                of: editor,
+                in: window,
+                are: .orchid
+            )
+
+            chosen.accent = .mint
+            try await SnapshotTestSupport.settle(host)
+            try SnapshotTestSupport.expectColours(
+                of: editor,
+                in: window,
+                are: .mint
+            )
         }
     }
+}
+
+@MainActor
+@Observable
+private final class ChosenAccent {
+    var accent = AccentChoice.orchid
+}
+
+private struct AccentedField: View {
+    let chosen: ChosenAccent
+
+    var body: some View {
+        EditedField()
+            .appearance(mode: .dark, accent: chosen.accent, tone: .midnight)
+    }
+}
+
+/// A field whose cell keeps the accent it was made with.
+private struct EditedField: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSTextField {
+        let field = NSTextField()
+        field.useEditedCell(
+            EditedTextFieldCell(
+                accent: context.environment.accentChoice,
+                bugReporter: nil
+            )
+        )
+        field.stringValue = "Home music"
+        return field
+    }
+
+    func updateNSView(_: NSTextField, context _: Context) {}
 }

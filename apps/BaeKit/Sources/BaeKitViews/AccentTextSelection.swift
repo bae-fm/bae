@@ -4,11 +4,11 @@ import BaeKit
     import AppKit
     import SwiftUI
 
-    /// Colours the text selected in the window's text fields, and their
-    /// caret, in the accent the person chose. macOS draws both in the Mac's
-    /// accent, which bae never shows. Every field in a window edits in the
-    /// window's one shared field editor (an `NSTextView`), so setting its
-    /// documented selection attributes colours them all.
+    /// Colours the selection and caret of the window's shared field editor in
+    /// the accent the person chose, as the view enters the window and as the
+    /// accent changes, so a field being edited takes a new accent at once.
+    /// AppKit colours the editor again each time a cell sets it up, which
+    /// `EditedCell` answers.
     struct AccentTextSelection: NSViewRepresentable {
         let accent: AccentChoice
 
@@ -45,10 +45,7 @@ import BaeKit
                     let editor = window?.fieldEditor(true, for: nil)
                         as? NSTextView
                 else { return }
-                editor.selectedTextAttributes = [
-                    .backgroundColor: accent.textSelectionColor
-                ]
-                editor.insertionPointColor = accent.appKitColor
+                editor.colourSelectionAndCaret(in: accent)
             }
         }
     }

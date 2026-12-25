@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @Suite("Inset text field cell")
@@ -18,4 +19,38 @@ struct InsetTextFieldCellTests {
 
         #expect(cell.inset(frame, in: NSTextField()) == frame)
     }
+
+    @Test("an editor with no selection to colour reports a bug")
+    func anEditorWithNoSelectionReportsABug() {
+        let reporter = RecordingBugReporter()
+        let cell = EditedInsetTextFieldCell(
+            accent: .mint,
+            bugReporter: reporter
+        )
+
+        _ = cell.colouringSelection(of: PlainText(frame: .zero))
+
+        #expect(reporter.operations == ["Colour a field's selection"])
+    }
+
+    /// The code field copies its cell to measure a code's lines, and the
+    /// copy goes while the cell stays.
+    @Test("a cell's reporter outlives a copy of the cell")
+    func theReporterOutlivesACopyOfTheCell() {
+        weak var reporter: RecordingBugReporter?
+        let cell: EditedTextFieldCell
+        do {
+            let made = RecordingBugReporter()
+            reporter = made
+            cell = EditedTextFieldCell(accent: .mint, bugReporter: made)
+        }
+
+        autoreleasepool { _ = cell.copy() }
+
+        #expect(reporter != nil)
+        withExtendedLifetime(cell) {}
+    }
 }
+
+/// A field editor that is no `NSTextView`, so it has no selection to colour.
+private final class PlainText: NSText {}

@@ -92,19 +92,11 @@ struct BoxedFieldFocusTests {
                 window.firstResponder is NSTextView
             }
             let editor = try #require(window.firstResponder as? NSTextView)
-            let selection = try #require(
-                editor.selectedTextAttributes[.backgroundColor] as? NSColor
+            try SnapshotTestSupport.expectColours(
+                of: editor,
+                in: window,
+                are: accent
             )
-            var colours: [NSColor?] = []
-            window.effectiveAppearance.performAsCurrentDrawingAppearance {
-                colours = [
-                    selection, accent.textSelectionColor,
-                    editor.insertionPointColor, accent.appKitColor,
-                ]
-                .map { $0.usingColorSpace(.sRGB) }
-            }
-            #expect(colours[0] == colours[1])
-            #expect(colours[2] == colours[3])
         }
     }
 

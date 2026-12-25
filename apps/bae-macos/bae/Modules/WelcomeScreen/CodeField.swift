@@ -75,6 +75,12 @@ private struct CodeEditor: NSViewRepresentable {
                 coordinator.parent.focused = editing
             }
         }
+        field.useEditedCell(
+            EditedTextFieldCell(
+                accent: context.environment.accentChoice,
+                bugReporter: bugReporter
+            )
+        )
         field.isBordered = false
         field.isBezeled = false
         field.drawsBackground = false
@@ -108,6 +114,10 @@ private struct CodeEditor: NSViewRepresentable {
     func updateNSView(_ field: EditingTextField, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+        guard let cell = field.cell as? EditedTextFieldCell else {
+            preconditionFailure("makeNSView installs an edited cell")
+        }
+        cell.accent = context.environment.accentChoice
         if field.stringValue != code {
             field.stringValue = code
         }

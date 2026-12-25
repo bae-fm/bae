@@ -328,22 +328,26 @@ private struct KeyTextField: NSViewRepresentable {
     var focused: Bool
     let label: String
     let prompt: String
+    @Environment(BugReports.self)
+    var bugReports: BugReports?
 
     func makeNSView(context: Context) -> UndimmedTextField {
         let field = UndimmedTextField()
+        field.useAsBoxedEditor(
+            cell: EditedInsetTextFieldCell(
+                accent: context.environment.accentChoice,
+                bugReporter: bugReports
+            )
+        )
+        // A key too long for the field is cut off at its edge, with no "…".
+        field.lineBreakMode = .byClipping
         field.setAccessibilityLabel(label)
-        field.isBezeled = false
-        field.isBordered = false
-        field.drawsBackground = false
-        field.focusRingType = .none
         let font = ThemeText.body.nsFont
         field.font = font
         field.textColor = NSColor(Theme.textPrimary)
         field.setBoxedPlaceholder(prompt, font: font)
         field.delegate = context.coordinator
         field.cell?.usesSingleLineMode = true
-        field.cell?.wraps = false
-        field.cell?.isScrollable = true
         field.stringValue = text
         field.focus = context.coordinator.focus
         updateAvailability(of: field, context: context)
@@ -353,6 +357,10 @@ private struct KeyTextField: NSViewRepresentable {
     func updateNSView(_ field: UndimmedTextField, context: Context) {
         context.coordinator.text = $text
         context.coordinator.focused = $focused
+        guard let cell = field.cell as? EditedInsetTextFieldCell else {
+            preconditionFailure("makeNSView installs an edited inset cell")
+        }
+        cell.accent = context.environment.accentChoice
         if field.stringValue != text {
             field.stringValue = text
         }

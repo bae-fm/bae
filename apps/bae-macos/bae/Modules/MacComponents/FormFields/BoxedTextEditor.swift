@@ -35,6 +35,8 @@ public struct BoxedTextEditor: NSViewRepresentable {
     /// Whether text too long for the field ends in "…" while nobody edits it,
     /// and not cut off at the field's edge.
     var truncatesTail: Bool
+    @Environment(BugReports.self)
+    var bugReports: BugReports?
 
     public init(
         text: Binding<String>,
@@ -66,19 +68,26 @@ public struct BoxedTextEditor: NSViewRepresentable {
 
     public func makeNSView(context: Context) -> NSTextField {
         let reportEditing = onEditingChange(context.coordinator)
+        let accent = context.environment.accentChoice
         let field: NSTextField
-        let cell: NSTextFieldCell
+        let cell: any EditedCell
         switch kind {
         case .secret:
             let secure = SecureEditorField(onEditingChange: reportEditing)
             field = secure
-            cell = InsetSecureTextFieldCell(textCell: "")
+            cell = InsetSecureTextFieldCell(
+                accent: accent,
+                bugReporter: bugReports
+            )
         case .plain(let rewrite):
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
             editor.rewrite = rewrite
             field = editor
-            cell = InsetTextFieldCell(textCell: "")
+            cell = EditedInsetTextFieldCell(
+                accent: accent,
+                bugReporter: bugReports
+            )
         }
         field.useAsBoxedEditor(cell: cell)
         if !truncatesTail { field.lineBreakMode = .byClipping }
@@ -103,12 +112,11 @@ public struct BoxedTextEditor: NSViewRepresentable {
         if field.stringValue != text {
             field.stringValue = text
         }
-        guard let cell = field.cell as? any InsetCell else {
-            preconditionFailure("makeNSView installs an inset cell")
+        guard let cell = field.cell as? any InsetCell & EditedCell else {
+            preconditionFailure("makeNSView installs an edited inset cell")
         }
         cell.insets = insets
-        cell.selectionColor =
-            context.environment.accentChoice.textSelectionColor
+        cell.accent = context.environment.accentChoice
         field.font = role.nsFont
         field.textColor = textColor
         if role.macOSTracking != 0 { track(field) }

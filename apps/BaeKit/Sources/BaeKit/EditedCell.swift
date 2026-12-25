@@ -1,0 +1,81 @@
+#if os(macOS)
+    import AppKit
+    import OSLog
+
+    private let editedCellLogger = Logger.bae("EditedCell")
+
+    /// A text field cell that a person edits, whose field editor selects and
+    /// points its caret in the accent the person chose.
+    public protocol EditedCell: NSTextFieldCell {
+        var accent: AccentChoice { get set }
+        var bugReporter: (any BridgeBugReporter)? { get }
+    }
+
+    extension EditedCell {
+        /// Colours the selection and caret of the field editor `editor`, which
+        /// AppKit sets to the Mac's accent each time it sets the editor up. An
+        /// editor with no selection to colour stays as it is, and the cell
+        /// reports the bug.
+        public func colouringSelection(of editor: NSText) -> NSText {
+            guard let textView = editor as? NSTextView else {
+                editedCellLogger.reportBug(
+                    operation: "Colour a field's selection",
+                    detail: "the field editor is a \(Swift.type(of: editor))",
+                    to: bugReporter
+                )
+                return editor
+            }
+            textView.colourSelectionAndCaret(in: accent)
+            return textView
+        }
+
+        /// `copy`, which `NSCell` made of this cell, with its own reference
+        /// to the reporter. `NSCell` copies a cell's stored properties bit for
+        /// bit, so without one the copy's end releases the cell's reporter.
+        public func retainingReporter(for copy: Any) -> Any {
+            if let bugReporter {
+                _ = Unmanaged<AnyObject>.passRetained(bugReporter)
+            }
+            return copy
+        }
+    }
+
+    extension NSTextField {
+        /// Gives the field `cell`, in which the person selects and edits.
+        public func useEditedCell(_ cell: any EditedCell) {
+            cell.isEditable = true
+            cell.isSelectable = true
+            self.cell = cell
+        }
+    }
+
+    /// An edited cell that draws its text where AppKit's own cell does.
+    public final class EditedTextFieldCell: NSTextFieldCell, EditedCell {
+        public var accent: AccentChoice
+        public let bugReporter: (any BridgeBugReporter)?
+
+        public init(
+            accent: AccentChoice,
+            bugReporter: (any BridgeBugReporter)?
+        ) {
+            self.accent = accent
+            self.bugReporter = bugReporter
+            super.init(textCell: "")
+        }
+
+        @available(*, unavailable)
+        required init(coder _: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        public override func copy(with zone: NSZone? = nil) -> Any {
+            retainingReporter(for: super.copy(with: zone))
+        }
+
+        public override func setUpFieldEditorAttributes(
+            _ textObj: NSText
+        ) -> NSText {
+            colouringSelection(of: super.setUpFieldEditorAttributes(textObj))
+        }
+    }
+#endif

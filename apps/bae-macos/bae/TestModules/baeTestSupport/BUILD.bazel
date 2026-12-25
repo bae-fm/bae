@@ -25,6 +25,7 @@ bae_swift_test_library(
         "NowPlayingBarFixture.swift",
         "PngFixture.swift",
         "SnapshotTestSupport.swift",
+        "SnapshotTestSupport+Accent.swift",
         "StorageManagerPreviewScene.swift",
         "StringCatalog.swift",
         "View+LightboxLayerEnvironment.swift",

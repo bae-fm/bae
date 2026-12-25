@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import BaeKitViews
 import Observation
 import SwiftUI
 import Testing
@@ -48,6 +50,33 @@ struct DiscogsKeyFocusTests {
                 field.currentEditor() != nil
                     && field.currentEditor() === window.firstResponder
             }
+        }
+    }
+
+    @Test("the key field selects its text and points in the chosen accent")
+    func theKeyFieldSelectsInTheChosenAccent() async throws {
+        let size = NSSize(width: 500, height: 200)
+        let accent = AccentChoice.mint
+        let search = SearchSwitch()
+        search.isOn = true
+        try await SnapshotTestSupport.withHostedWindow(
+            SwitchedKeyRows(search: search)
+                .frame(width: size.width, height: size.height)
+                .appearance(mode: .dark, accent: accent, tone: .midnight),
+            size: size
+        ) { window, host in
+            window.appearance = NSAppearance(named: .darkAqua)
+            let field = try keyField(in: host)
+            try await Wait.untilLaidOut(host) {
+                field.currentEditor() != nil
+                    && field.currentEditor() === window.firstResponder
+            }
+            let editor = try #require(window.firstResponder as? NSTextView)
+            try SnapshotTestSupport.expectColours(
+                of: editor,
+                in: window,
+                are: accent
+            )
         }
     }
 
