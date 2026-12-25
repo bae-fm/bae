@@ -298,7 +298,7 @@
         P.windowControls === 'lights' ? macLights() : windowButtons(P, false, props.maximized), props.children);
     }
     // NSAlert on the Mac and an in-window alert on Windows and Linux. Both centre the panel and put the default action first in a stack or last in a row.
-    // A sheet below an alert supplies the dimming itself.
+    // A sheet below an alert supplies the dimming itself. The GPUI app draws some alerts `undimmed`.
     function Alert(props) {
       var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false), wideState = React.useState(false);
       var extras = !!(props.details || props.suppress);
@@ -333,7 +333,7 @@
         if (centred !== centredState[0]) centredState[1](centred);
       });
       var paragraphs = /\n\s*\n/.test(props.message || '');
-      return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred', P.sheetClass, props.overSheet && 'bae-m-scrim-nested') },
+      return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred', P.sheetClass, (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
         h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs', wideState[0] && 'bae-m-alert-wide') },
           // AppKit names the alert and its icon "alert". The 66-point image contains the icon's artwork and its shadow: AppKit draws the artwork's tile 52 points wide.
           h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: P.appIcon, size: P.alertIconSize, shadow: true }))),
