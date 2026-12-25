@@ -20,7 +20,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use bae_bridge_shared::{BridgeCountLabel, BridgeMessage};
-use gpui::{App, AppContext as _, Entity, LayoutDirection};
+use gpui::{App, AppContext as _, Entity};
 use icu_collator::CollatorBorrowed;
 use icu_decimal::{input::Decimal, options::GroupingStrategy, DecimalFormatter};
 use icu_experimental::{
@@ -235,10 +235,7 @@ impl Strings {
 
     /// Lays the app's windows out from the side that the translation reads from.
     pub fn set_layout_direction(&self, cx: &mut App) {
-        cx.set_layout_direction(match TextDirection::translated(self) {
-            TextDirection::LeftToRight => LayoutDirection::LeftToRight,
-            TextDirection::RightToLeft => LayoutDirection::RightToLeft,
-        });
+        cx.set_layout_direction(TextDirection::translated(self).layout_direction());
     }
 
     /// The strings as the entity that the app's views read, with the app's windows laid out

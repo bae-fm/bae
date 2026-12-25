@@ -164,7 +164,7 @@ diff --git a/src/style.rs b/src/style.rs
              flex_direction: FlexDirection::Row,
              flex_wrap: FlexWrap::NoWrap,
              flex_grow: 0.0,
-@@ -819,6 +823,16 @@
+@@ -819,6 +823,26 @@
              debug_below: false,
          }
      }
@@ -178,6 +178,16 @@ diff --git a/src/style.rs b/src/style.rs
 +    LeftToRight,
 +    /// Start at the right, with what does not fit at the left.
 +    RightToLeft,
++}
++
++impl LayoutDirection {
++    /// The alignment at the side where a text starts.
++    pub fn text_start(self) -> TextAlign {
++        match self {
++            Self::LeftToRight => TextAlign::Left,
++            Self::RightToLeft => TextAlign::Right,
++        }
++    }
  }
  
  /// The properties that can be applied to an underline.
@@ -380,17 +390,14 @@ diff --git a/src/window.rs b/src/window.rs
              activation_observers: SingleSubscriberSet::new(),
              focus: None,
              focus_enabled: true,
-@@ -3129,9 +3135,19 @@
+@@ -3129,9 +3135,16 @@
          &self.text_system
      }
  
 +    /// The alignment at the side where a text starts in the window's [`LayoutDirection`], for a
 +    /// view that keeps its text there inside a parent that centers, and for text it paints.
 +    pub fn text_start(&self) -> TextAlign {
-+        match self.layout_direction {
-+            LayoutDirection::LeftToRight => TextAlign::Left,
-+            LayoutDirection::RightToLeft => TextAlign::Right,
-+        }
++        self.layout_direction.text_start()
 +    }
 +
      /// The current text style. Which is composed of all the style refinements provided to `with_text_style`.
@@ -401,7 +408,7 @@ diff --git a/src/window.rs b/src/window.rs
          for refinement in &self.text_style_stack {
              style.refine(refinement);
          }
-@@ -4216,6 +4232,7 @@
+@@ -4216,6 +4229,7 @@
          // This ensures that multiple test Apps have isolated arenas.
          let arena_scope = ElementArenaScope::enter(&cx.element_arena);
  
@@ -409,7 +416,7 @@ diff --git a/src/window.rs b/src/window.rs
          if self.platform_window.prepare_frame() {
              self.refresh();
          }
-@@ -6152,11 +6169,13 @@
+@@ -6152,11 +6166,13 @@
          let scale_factor = self.scale_factor();
  
          let scope = self.element_id_stack.hash();
@@ -423,7 +430,7 @@ diff --git a/src/window.rs b/src/window.rs
              &cx.layout_id_buffer,
          )
      }
-@@ -6242,11 +6261,13 @@
+@@ -6242,11 +6258,13 @@
          let rem_size = self.rem_size();
          let scale_factor = self.scale_factor();
          let scope = self.element_id_stack.hash();

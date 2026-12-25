@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{Pixels, Styled, TextAlign};
+use gpui::{LayoutDirection, Pixels, Styled, TextAlign};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
 use unicode_bidi::get_base_direction;
 use unicode_bidi::BidiInfo;
@@ -41,12 +41,17 @@ impl TextDirection {
         self == Self::RightToLeft
     }
 
+    /// The side that rows, columns and grids start at in this direction.
+    pub fn layout_direction(self) -> LayoutDirection {
+        match self {
+            Self::LeftToRight => LayoutDirection::LeftToRight,
+            Self::RightToLeft => LayoutDirection::RightToLeft,
+        }
+    }
+
     /// The alignment at the side where the text starts.
     pub fn text_start(self) -> TextAlign {
-        match self {
-            Self::LeftToRight => TextAlign::Left,
-            Self::RightToLeft => TextAlign::Right,
-        }
+        self.layout_direction().text_start()
     }
 
     /// The alignment at the side where the text ends.
