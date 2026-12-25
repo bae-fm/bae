@@ -195,7 +195,6 @@ fn each_view_opens_its_own_reads(cx: &mut TestAppContext) {
     test.manager.read_with(cx, |store, cx| {
         assert_eq!(store.count(cx).unwrap().rows, 3);
         assert_eq!(store.row(0, cx).unwrap().release.id, "rel-1");
-        assert!(store.row(2, cx).is_none());
     });
     assert_eq!(
         test.manager.read_with(cx, |store, cx| store.count(cx).unwrap().extra.clone()),

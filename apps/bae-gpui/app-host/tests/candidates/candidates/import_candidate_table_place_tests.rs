@@ -189,14 +189,21 @@ async fn row_drawn_off_screen_leaves_the_window(_cx: &mut TestAppContext) {
 async fn a_row_that_has_not_arrived_shows_its_place(_cx: &mut TestAppContext) {
     let mut table = TableStage::open(fixtures(releases(200))).await;
     table.app.host.line.hold("subscribe_list_view");
+    // The list has read the rows in view and a screen of rows past them. From `top` on, the
+    // view reaches past those, to `unread`.
+    let top = 2 * rows_in_view() + 2;
+    let unread = format!("Release {}", 3 * rows_in_view());
 
-    table.wheel(row_height() * 2.);
+    // A turn of the wheel for each row, since the table measures rows as it comes to them.
+    for _ in 0..top {
+        table.wheel(row_height());
+    }
 
-    assert!(table.painted_at(&format!("Release {}", rows_in_view() + 1)).is_empty());
-    assert!(table.top_of("Release 2") < row_height());
+    assert!(table.painted_at(&unread).is_empty());
+    assert!(table.top_of(&format!("Release {top}")) < row_height());
     table.app.host.line.release("subscribe_list_view");
     table.app.settle().unwrap();
-    table.top_of(&format!("Release {}", rows_in_view() + 1));
+    table.top_of(&unread);
     table.finish();
 }
 

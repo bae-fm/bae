@@ -4,13 +4,15 @@
 //! draws two cards over each other, and the grid rests where the same clicks
 //! leave it when each waits for the last one's spring.
 
+use std::collections::HashMap;
+
 use gpui::TestAppContext;
 
 use crate::{
     grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::{holds, in_both_windows},
 };
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame};
+use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The frames at 60 Hz within which a detail's spring comes to rest.
@@ -83,6 +85,15 @@ async fn keeps_the_card_through_clicks(size: (f32, f32), gaps: [u32; 2]) {
     fixture.finish();
 }
 
+/// The cards of `cards` that the frame paints. A card that a spring took out of the view stays
+/// in the frame the spring rests on, painting nothing, until the grid draws again.
+fn painted(
+    mut cards: HashMap<String, BridgeAlbumGridFrameCard>,
+) -> HashMap<String, BridgeAlbumGridFrameCard> {
+    cards.retain(|_, card| card.opacity > 0.);
+    cards
+}
+
 /// The quick clicks rest at the scroll, the detail and the cards that a close
 /// and an open leave, each with the grid at rest.
 async fn rests_as_after_slow_clicks(size: (f32, f32), gaps: [u32; 2]) {
@@ -98,13 +109,10 @@ async fn rests_as_after_slow_clicks(size: (f32, f32), gaps: [u32; 2]) {
             fixture.motion();
         });
     }
-    // The list keeps the rows of the cards that left the view until it answers for
-    // the ones that stay.
-    fixture.settle();
     let slow = fixture.shown();
     assert_eq!(fixture.offset(), quick.0);
     assert_eq!(slow.detail, quick.1.detail);
-    assert_eq!(slow.cards, quick.1.cards);
+    assert_eq!(painted(slow.cards), painted(quick.1.cards));
     fixture.finish();
 }
 
