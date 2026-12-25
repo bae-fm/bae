@@ -152,10 +152,6 @@ struct AlbumGridStoppedShortWindowTests {
         -> CGFloat
     {
         let pass = try #require(run.recording.passes().last)
-        let key = try #require(
-            run.recording.key(of: title, in: pass),
-            "the pass has no slot for \(title)"
-        )
-        return try #require(pass.slots[key]).minY - pass.visible.minY
+        return try run.slot(of: title, in: pass).minY - pass.visible.minY
     }
 }
