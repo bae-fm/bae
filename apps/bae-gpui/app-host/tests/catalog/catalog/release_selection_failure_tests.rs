@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LookupFailureWords},
+    bridge_words::{BridgeText, DisplayError, LookupFailureWords},
     BridgeErrorCategory, BridgeLookupFailure, BridgeSideHeading,
 };
 use gpui::TestAppContext;
@@ -148,9 +148,10 @@ async fn track_count_refusal_states_both_counts(_cx: &mut TestAppContext) {
     let category =
         BridgeErrorCategory::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 };
     let detail = "12 tracks in the folder, 10 on the release";
-    let mut stage = browser_failing(diagnostic(category, detail)).await;
+    let mut stage = browser_failing(diagnostic(category.clone(), detail)).await;
 
     let line = stage.failure_line();
+    assert_eq!(line, category.text(&english()));
     assert!(line.contains("12") && line.contains("10"), "{line}");
     assert_eq!(stage.times_painted(&line), 1, "the row states both counts");
     assert!(!stage.has(FIRST_DETAILS));
@@ -167,8 +168,31 @@ async fn retry_replaces_failure(_cx: &mut TestAppContext) {
     stage.press("Press Retry", FIRST_RETRY);
 
     assert!(!stage.has(FIRST_RETRY), "the retry takes the failure's place");
+    assert!(stage.applying(), "the retry waits on core");
     stage.window.app.host.line.release(SELECT);
     stage.window.app.settle().unwrap();
     assert_eq!(stage.times_painted("Retry"), 0);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_late_refusal_of_an_older_pick_shows_no_failure(_cx: &mut TestAppContext) {
+    let mut stage = browser_failing(diagnostic(BridgeErrorCategory::Import, "First failure")).await;
+    stage.answer_head();
+    stage.window.app.host.line.hold(SELECT);
+    let refusal = diagnostic(BridgeErrorCategory::Import, "Stale failure");
+    stage.importer.outcomes.lock().unwrap().push_back(Err(refusal));
+    stage.press("Press Retry", FIRST_RETRY);
+
+    stage.press("Press another row while the retry waits", SECOND);
+
+    assert!(stage.applying(), "the newer pick waits on core");
+    assert!(!stage.has(FIRST_RETRY));
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    let picks = stage.picks.clone();
+    let failure = stage.window.app.cx.update(|cx| picks.read(cx).failure(KEY).cloned());
+    assert_eq!(failure, None);
+    assert_eq!(*stage.errors.borrow(), Vec::<String>::new());
     stage.finish();
 }

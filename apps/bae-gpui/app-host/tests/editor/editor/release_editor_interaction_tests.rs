@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
+    theme::{AccentChoice, ThemeOpacity},
     BridgeCandidateEditField, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
     BridgePersonAssignment, BridgeTrackArtistDisplay,
 };
@@ -12,7 +13,7 @@ use bae_gpui_release_editing::{
     AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, GpuiAlbumArtistField,
 };
 use bae_gpui_work_budgets::{credits_edit, WorkBudget};
-use gpui::{point, TestAppContext};
+use gpui::{point, Background, TestAppContext};
 
 use super::{
     host::{album_credits_of, change_album_people, opening, EditorHost},
@@ -20,7 +21,7 @@ use super::{
     release_editor_interaction_tests_pressing::{sent_field, types_and_commits},
     release_table_fixtures::{assert_focus_order, assert_named_in_order, open_header},
 };
-use crate::component_window::ComponentWindow;
+use crate::component_window::{dark_theme, ComponentWindow};
 
 type Field = GpuiAlbumArtistField<FakePeople, FakeImages>;
 
@@ -100,6 +101,43 @@ fn sent(edit: BridgeCreditsEdit) -> String {
 /// The credit at `at` among `credits`, as an edit of it names it.
 fn place(credits: &[BridgeCredited], at: u32) -> BridgeCreditPlace {
     BridgeCreditPlace { at, artist: credits[at as usize].artist.clone() }
+}
+
+/// The field's badge `label` stands on the accent's tint.
+fn assert_badge_shows_the_accent(window: &mut ComponentWindow<EditorHost<Field>>, label: &str) {
+    let field = window.input.visual.debug_bounds("album-artist-field").expect("the field is drawn");
+    // The open picker's rows can say the label too.
+    let texts = window.input.painted_texts();
+    let (_, badge) = texts
+        .iter()
+        .find(|(text, bounds)| text == label && bounds.is_contained_within(&field))
+        .unwrap_or_else(|| panic!("the field says no {label}: {texts:?}"));
+    let tint: Background =
+        dark_theme(AccentChoice::Orchid).accent().opacity(ThemeOpacity::TINT).into();
+    let (quads, scale) =
+        window.input.visual.update(|window, _| (window.painted_quads(), window.scale_factor()));
+    let badge = badge.scale(scale);
+    assert!(
+        quads.iter().any(|quad| quad.background == tint && badge.is_contained_within(&quad.bounds)),
+        "{label} stands on no accent tint"
+    );
+}
+
+#[gpui::test]
+async fn one_new_artist_badge_shows_the_accent(_cx: &mut TestAppContext) {
+    let mut window = open(vec![typed("Guest One")], FakePeopleFixtures::default()).await;
+
+    assert_badge_shows_the_accent(&mut window, "New");
+    window.finish();
+}
+
+#[gpui::test]
+async fn several_new_artists_badge_shows_the_accent(_cx: &mut TestAppContext) {
+    let credits = vec![picked(KEPT[0]), typed(KEPT[1]), typed(ADDED)];
+    let mut window = open(credits, FakePeopleFixtures::default()).await;
+
+    assert_badge_shows_the_accent(&mut window, "2 new");
+    window.finish();
 }
 
 #[gpui::test]
