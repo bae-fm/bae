@@ -606,14 +606,21 @@ extension PeoplePageInteractionTests {
 
     @Test("Closing Settings with Add a device open ends the pairing once")
     func closingTheWindowEndsThePairing() async throws {
-        try await PeoplePageWindow.openDevices { settings in
+        try await PeoplePageWindow.openDevices(withMainWindow: true) {
+            settings in
             try await settings.withKeyFocus {
                 _ = try await Self.openAddDevice(settings)
             }
-            // The app lets a closed window go, and its views with it.
+            // The app lets a closed window go, and its views with it. A closed
+            // window draws no frames, so the wait reads the app after the
+            // library window's frames.
             settings.window.close()
             settings.window.contentViewController = nil
-            try await Wait.until {
+            try await Wait.untilSettled(
+                "the pairing to end",
+                window: #require(settings.main),
+                fake: settings.app.line
+            ) {
                 !settings.screen.calls("endAddDevice").isEmpty
             }
             #expect(settings.screen.calls("endAddDevice") == ["1"])

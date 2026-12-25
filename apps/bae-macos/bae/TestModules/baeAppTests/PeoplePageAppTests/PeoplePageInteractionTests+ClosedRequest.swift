@@ -50,6 +50,13 @@ extension PeoplePageInteractionTests {
                 let fake = settings.app.handle.fakeSettings
                 fake.waitingInvite.change { $0 = invite }
                 fake.deliverInvites([invite])
+                try await settings.settled("the invite to be listed") {
+                    try settings.screen.element(
+                        startingWith: Self.address,
+                        as: .button
+                    )
+                        != nil
+                }
                 fake.waitingRequestReads.last?.read.values.deliver(invite)
                 try await settings.settled("the request to show") {
                     settings.window.attachedSheet != nil
