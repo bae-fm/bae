@@ -80,38 +80,15 @@ private enum GridWindowSession {
 
     /// `content`, which reduces motion in a reduced-motion window: in its
     /// own tree and in each part that the main window hosts apart from it.
-    ///
-    /// SwiftUI's `accessibilityReduceMotion` is read-only, and the system's
-    /// setting is for the whole Mac, so this writes the undocumented key
-    /// `_accessibilityReduceMotion` behind it, for this window alone. When
-    /// SwiftUI drops the key this stops compiling, and when the key stops
-    /// setting the value the reduced motion tests fail.
+    @ViewBuilder
     private func withMotionSetting(_ content: some View) -> some View {
-        let reducesMotion =
-            switch self {
-            case .fake(_, .reducedMotionMainWindow),
-                .fake(_, .reducedMotionLibrary):
-                true
-            case .fake, .smoke:
-                false
-            }
-        let setting: @Sendable (inout Bool) -> Void = { reduces in
-            if reducesMotion {
-                reduces = true
-            }
-        }
-        return
+        switch self {
+        case .fake(_, .reducedMotionMainWindow),
+            .fake(_, .reducedMotionLibrary):
+            content.layerEnvironment { $0.reducingMotion(true) }
+        case .fake, .smoke:
             content
-            .transformEnvironment(
-                \._accessibilityReduceMotion,
-                transform: setting
-            )
-            .layerEnvironment {
-                $0.transformEnvironment(
-                    \._accessibilityReduceMotion,
-                    transform: setting
-                )
-            }
+        }
     }
 
     func controller(
