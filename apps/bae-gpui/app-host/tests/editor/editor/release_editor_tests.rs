@@ -1,11 +1,16 @@
 //! What the whole release editor keeps as its parts' answers arrive.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeCandidateEditField,
-    BridgeError, BridgeErrorCategory, BridgePressingFactEdit, BridgeTrackSide, BridgeTrackTableRun,
-    BridgeTrackTableSide, BridgeValidationReason,
+    bridge_labels_after, bridge_words::LocalizedFailure, strings::LocalePreferences, text,
+    BridgeCandidateEditField, BridgeError, BridgeErrorCategory, BridgeLabelChange,
+    BridgePressingFactEdit, BridgeTrackSide, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
@@ -15,18 +20,18 @@ use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, TestAppContext};
+use gpui::{px, size, Keystroke, TestAppContext};
 
 use crate::{component_window::takes_clicks, test_strings::strings_in};
 
 use super::{
     album_fixtures::untitled,
-    release_editor_interaction_tests_pressing::{field_values, pick},
+    release_editor_interaction_tests_pressing::{field_values, pick, tap},
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{change_track, one_side, open_table, track_row},
     saved_release_stage::{
-        changed, reason_line, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL,
-        RELEASE, SAVE,
+        changed, error_line, reason_line, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL,
+        ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
     sheet_caption_part::{container, one_line_sheet},
 };
@@ -263,6 +268,117 @@ async fn a_refused_field_text_stops_the_save(_cx: &mut TestAppContext) {
     // The notice names the refusal's category, and *Details* holds its words.
     assert!(editor.paints("Something went wrong with your settings."));
     assert!(editor.is_open());
+    editor.finish();
+}
+
+/// Type `name` over the focused label name and press Return, without waiting for core.
+fn name_label(input: &mut HarnessWindow, name: &str) {
+    input.visual.update(|window, cx| {
+        let os = cx.platform_info().os;
+        let typed = name.chars().map(String::from);
+        for key in ["ctrl-a".into()].into_iter().chain(typed).chain(["enter".into()]) {
+            let keystroke = Keystroke::parse_with_os(&key, os).expect("a keystroke");
+            window.dispatch_keystroke(keystroke, cx);
+        }
+    });
+}
+
+#[gpui::test]
+async fn saving_after_a_replaced_list(_cx: &mut TestAppContext) {
+    let mut editor =
+        SavedEditor::open_answering(saved(one_side(vec![track_row(1)])), changed, |editing| {
+            editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone())))
+        })
+        .await;
+    editor.retitle("Saved title");
+    editor.press_answering("Focus the label's name", "label-name-0", 1);
+    let save = editor.window.input.visual.debug_bounds(SAVE).expect("Save").center();
+
+    let budget = WorkBudget::discrete("Name a label twice and save")
+        .allow_draws(21, "GPUI draws each typed key, the press, the release and each answer");
+    editor.window.counted(budget, |input| {
+        // The second name is typed before core has the first.
+        for name in ["Label X", "Label Y"] {
+            name_label(input, name);
+        }
+        input.visual.update(|window, cx| tap(save, window, cx));
+    });
+
+    let replaced = BridgeLabelChange::Name { id: "label-Label A".into(), name: "Label Y".into() };
+    let replaced = format!("{:?}", ReleaseFormChange::Labels(vec![replaced]));
+    let changes = editor.calls("release_edit.change");
+    assert_eq!(changes.last(), Some(&replaced), "{changes:?}");
+    assert_eq!(editor.calls("save_release_edit").len(), 1);
+    assert!(!editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn a_refused_list_stays_shown(_cx: &mut TestAppContext) {
+    let refusal = BridgeError::config("The label cannot be stored".to_owned());
+    let refused = refusal.clone();
+    let asked = Cell::new(false);
+    let mut editor = SavedEditor::open_answering(
+        saved(one_side(vec![track_row(1)])),
+        move |before, edit| match edit {
+            FakeReleaseEdit::Change(ReleaseFormChange::Labels(_)) if !asked.replace(true) => {
+                Err(refused.clone())
+            }
+            _ => changed(before, edit),
+        },
+        |_| {},
+    )
+    .await;
+    editor.retitle("Saved title");
+    editor.leave_title();
+    let [add, save] = ["add-label", SAVE]
+        .map(|id| editor.window.input.visual.debug_bounds(id).expect(id).center());
+
+    let budget = WorkBudget::discrete("Add two labels and save")
+        .allow_draws(5, "GPUI draws each press, each release and each answer");
+    editor.window.counted(budget, |input| {
+        input.visual.update(|window, cx| {
+            for position in [add, add, save] {
+                tap(position, window, cx);
+            }
+        })
+    });
+
+    let added = format!("{:?}", ReleaseFormChange::Labels(vec![BridgeLabelChange::Add]));
+    let changes = editor.calls("release_edit.change");
+    assert_eq!(changes.iter().filter(|change| **change == added).count(), 2, "{changes:?}");
+    assert!(editor.calls("save_release_edit").is_empty());
+    assert!(editor.paints(&error_line(&refusal)));
+    assert!(editor.is_open());
+    editor.finish();
+}
+
+#[gpui::test]
+async fn refuses_text_of_a_gone_label(_cx: &mut TestAppContext) {
+    let mut editor = SavedEditor::open_answering(
+        saved(one_side(vec![track_row(1)])),
+        |before, edit| match edit {
+            // The form that takes the text no longer has the label typed into.
+            FakeReleaseEdit::Change(ReleaseFormChange::Labels(changes)) => {
+                let rows = before.values.pressing.labels.iter().map(|row| row.label.clone());
+                let rows = rows.filter(|label| label.id != "label-Label A").collect();
+                bridge_labels_after(rows, changes.clone())?;
+                changed(before, edit)
+            }
+            _ => changed(before, edit),
+        },
+        |_| {},
+    )
+    .await;
+    editor.press_answering("Focus the label's name", "label-name-0", 1);
+    editor.window.input.shortcut("ctrl-a");
+    editor.window.input.type_text("New Imprint");
+
+    let budget = WorkBudget::discrete("Return in a gone label");
+    editor.window.counted(budget, |input| input.shortcut("enter"));
+
+    assert!(editor.paints("That row no longer exists, so bae did not save your text."));
+    assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
 

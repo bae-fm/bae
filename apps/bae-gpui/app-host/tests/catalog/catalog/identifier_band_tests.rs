@@ -221,6 +221,27 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
 }
 
 #[gpui::test]
+async fn return_commits_the_typed_words(_cx: &mut TestAppContext) {
+    let (mut window, edits, _) = open(searched_run()).await;
+    window.input("Focus the artist", |input| input.click("identifier-title-artist"));
+    window.input("Select the artist", |input| input.shortcut("ctrl-a"));
+    window.input("Type an artist", |input| input.type_text("J"));
+    window.input("Press Return", |input| input.shortcut("enter"));
+
+    let search =
+        BridgeLookupChoiceEdit::SearchBy { album: "Low Tide Hours".into(), artist: "J".into() };
+    assert_eq!(edits.take(), [search]);
+    // The field gives the keys back to the window's root.
+    let view = window.window;
+    let root = window.app.cx.read(|cx| view.read(cx).unwrap().root.clone());
+    window.input.visual.update(|window, _| assert!(root.is_focused(window)));
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    assert_eq!(field_value(&mut window, "Artist"), "J");
+    window.finish();
+}
+
+#[gpui::test]
 async fn leaving_a_cleared_title_field_keeps_it_cleared(_cx: &mut TestAppContext) {
     let (mut window, edits, _) = open(searched_run()).await;
     window.input("Focus the title", |input| input.click("identifier-title-album"));

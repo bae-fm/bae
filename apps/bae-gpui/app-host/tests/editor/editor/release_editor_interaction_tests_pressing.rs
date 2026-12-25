@@ -14,7 +14,7 @@ use bae_gpui_fake_core::{FakeReleaseEditForm, FakeReleaseEditSnapshot};
 use bae_gpui_release_editing::{GpuiReleaseFields, ReleaseFieldsSetup};
 use bae_gpui_work_budgets::{release_field_change, WorkBudget};
 use gpui::{
-    point, px, Context, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
+    point, px, App, Context, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
     PlatformInput, Point, Render, TestAppContext, Window,
 };
 
@@ -128,6 +128,26 @@ pub(super) fn field_values<View: Render>(fields: &mut ComponentWindow<View>) -> 
 /// Presses the control `id`, which sends one change.
 fn press(fields: &mut Fields, interaction: &'static str, id: &'static str) {
     fields.counted(release_field_change(interaction), |window| window.click(id));
+}
+
+/// Presses at `position` and releases there within the caller's update, so that no event
+/// that a view emits and no task runs between the two.
+pub(super) fn tap(position: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    let down = MouseDownEvent {
+        position,
+        button: MouseButton::Left,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+        first_mouse: false,
+    };
+    window.dispatch_event(PlatformInput::MouseDown(down), cx);
+    let up = MouseUpEvent {
+        position,
+        button: MouseButton::Left,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+    };
+    window.dispatch_event(PlatformInput::MouseUp(up), cx);
 }
 
 /// Presses the Remove button `id`, which leaves with its entry.
@@ -310,23 +330,7 @@ async fn a_tap_on_remove_follows_the_text_typed_into_its_row(_cx: &mut TestAppCo
     // A tap sends the press and the release with no draw between them, so the field's blur
     // comes after the click.
     fields.counted(release_field_change("Tap Remove"), |window| {
-        window.visual.update(|window, cx| {
-            let down = MouseDownEvent {
-                position,
-                button: MouseButton::Left,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-                first_mouse: false,
-            };
-            window.dispatch_event(PlatformInput::MouseDown(down), cx);
-            let up = MouseUpEvent {
-                position,
-                button: MouseButton::Left,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-            };
-            window.dispatch_event(PlatformInput::MouseUp(up), cx);
-        })
+        window.visual.update(|window, cx| tap(position, window, cx))
     });
     let typed = typed_label_name(&label("Label A", "AB 100"), "C");
     let removed = removed_label(&label("Label A", "AB 100"));
