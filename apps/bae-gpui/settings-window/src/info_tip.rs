@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     PopoverPlacement, PopoverRequest,
 };
-use bae_gpui_components::{link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook};
+use bae_gpui_components::{link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook, LinkBox};
 use bae_gpui_services::{ui_store::show_link_failure, web_links::OpenPage};
 use gpui::{
     div, px, AnyElement, App, AppContext, Bounds, Context, Div, FocusHandle, InteractiveElement,
@@ -110,8 +110,8 @@ struct InfoPopover {
     open_page: OpenPage,
     /// The popover's controls are its links, so the popover takes the keys.
     focus: FocusHandle,
-    /// The paragraph and the link in it that the pointer is over.
-    hovered: Option<(usize, usize)>,
+    /// The paragraph and the box of a link in it that the pointer is over.
+    hovered: Option<(usize, LinkBox)>,
 }
 
 impl InfoPopover {
@@ -134,7 +134,7 @@ impl InfoPopover {
 }
 
 impl InfoPopover {
-    fn hover(&mut self, link: (usize, usize), over: bool, cx: &mut Context<Self>) {
+    fn hover(&mut self, link: (usize, LinkBox), over: bool, cx: &mut Context<Self>) {
         let hovered = link_under_pointer(self.hovered, link, over);
         if hovered != self.hovered {
             self.hovered = hovered;

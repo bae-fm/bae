@@ -3,7 +3,7 @@
 use std::{ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
-use bae_gpui_components::{HoverLink, LinkedText, TextLink};
+use bae_gpui_components::{HoverLink, LinkBox, LinkedText, TextLink};
 use gpui::{div, AnyElement, App, ElementId, IntoElement, ParentElement, SharedString, Window};
 use url::Url;
 
@@ -35,13 +35,13 @@ impl LinkedParagraph {
         Self { text: text.into(), links }
     }
 
-    /// The paragraph named `id`, whose links `open` opens. The link at `hovered` underlines, and
-    /// `hover` hears of the pointer.
+    /// The paragraph named `id`, whose links `open` opens. The link with the box `hovered`
+    /// underlines, and `hover` hears of the pointer.
     pub(crate) fn element(
         self,
         id: &'static str,
         theme: GpuiTheme,
-        hovered: Option<usize>,
+        hovered: Option<LinkBox>,
         hover: HoverLink,
         open: OpenLink,
     ) -> AnyElement {
@@ -55,7 +55,8 @@ impl LinkedParagraph {
             }
         });
         let links = links.collect();
-        let linked = LinkedText { text: self.text, links, hovered, hover, theme };
+        let linked =
+            LinkedText { id: ElementId::from(id), text: self.text, links, hovered, hover, theme };
         div().child(linked).into_any_element()
     }
 }

@@ -1,5 +1,8 @@
+use std::ops::Range;
+
 use gpui::{Pixels, Styled};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
+use unicode_bidi::BidiInfo;
 
 use crate::strings::Strings;
 
@@ -51,6 +54,34 @@ impl TextDirection {
             Self::RightToLeft => '\u{2067}',
         };
         format!("{isolate}{text}\u{2069}")
+    }
+
+    /// The `runs` of a sentence, each its words and whether they are a name, as one text, with the
+    /// bytes of each name in it. In a right to left translation, or when the words have a right to
+    /// left letter, each name keeps its own direction and the sentence takes this one. Another
+    /// sentence stays as it is, since the marks can change a line's font and baseline.
+    pub fn sentence(self, runs: &[(&str, bool)]) -> (String, Vec<Range<usize>>) {
+        // Each isolate mark has this many bytes.
+        const MARK: usize = '\u{2068}'.len_utf8();
+        let marked =
+            self.is_rtl() || runs.iter().any(|(words, _)| BidiInfo::new(words, None).has_rtl());
+        let mut text = String::new();
+        let mut names = Vec::new();
+        for &(words, is_name) in runs {
+            if !is_name {
+                text.push_str(words);
+                continue;
+            }
+            // The line's mark goes before the sentence, and the name's before the name.
+            let start = text.len() + if marked { 2 * MARK } else { 0 };
+            names.push(start..start + words.len());
+            if marked {
+                text.push_str(&Self::interpolated(words));
+            } else {
+                text.push_str(words);
+            }
+        }
+        (if marked { self.line(&text) } else { text }, names)
     }
 
     pub fn interpolated(text: &str) -> String {

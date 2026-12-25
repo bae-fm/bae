@@ -1650,6 +1650,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tracing",
+ "unicode-bidi",
  "unicode-normalization",
  "unicode-segmentation",
  "windows-sys 0.61.2",

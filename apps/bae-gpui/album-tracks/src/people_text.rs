@@ -8,19 +8,21 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgePersonLink,
 };
-use bae_gpui_bae_kit_views::shot_elements::{shown_painted_text, unspoken};
-use bae_gpui_components::GpuiLinkText;
+use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_components::{
+    link_under_pointer, GpuiLinkText, HoverLink, LinkBox, LinkedText, TextLink,
+};
 use gpui::{
-    div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
-    RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, App, ElementId, IntoElement, ParentElement, RenderOnce, Rgba,
+    SharedString, Styled, Window,
 };
 
 /// Opens the page a name links to.
 pub type OpenLink = Rc<dyn Fn(BridgePersonLink, &mut Window, &mut App)>;
 
 /// The names of a row as one sentence, joined as the viewer's language joins a
-/// list, with each name linked to the person's page. The names follow each other
-/// in the translation's direction. The words between them take the color of the
+/// list, with each name linked to the person's page. The sentence reads in the
+/// translation's direction. The words between the names take the color of the
 /// text around them, as the names do unless `tint` colors them.
 #[derive(IntoElement)]
 pub struct GpuiPeopleText {
@@ -29,8 +31,7 @@ pub struct GpuiPeopleText {
     pub sentence: NameSentence,
     /// The names' color.
     pub tint: Option<Rgba>,
-    /// Keep the sentence to one line and cut it at its end, where a name cut
-    /// short ends with an ellipsis.
+    /// Keep the sentence to one line and cut it at its end with an ellipsis.
     pub one_line: bool,
     pub direction: TextDirection,
     pub theme: GpuiTheme,
@@ -38,74 +39,74 @@ pub struct GpuiPeopleText {
 }
 
 impl RenderOnce for GpuiPeopleText {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        // A shot reads names with words between or before them as one sentence.
-        let words = self.sentence.runs.iter().any(|run| run.page.is_none()).then(|| {
-            SharedString::from(
-                self.sentence.runs.iter().map(|run| run.text.as_str()).collect::<String>(),
-            )
-        });
-        // A line breaks before a name, so the words after a name stay with it.
-        let mut phrases: Vec<Vec<(usize, NameRun)>> = Vec::new();
-        for run in self.sentence.runs.into_iter().enumerate() {
-            match phrases.last_mut().filter(|_| run.1.page.is_none()) {
-                Some(phrase) => phrase.push(run),
-                None => phrases.push(vec![run]),
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let (one_line, direction) = (self.one_line, self.direction);
+        let sentence = match self.sentence.runs.as_slice() {
+            // A sentence that is one name is a link, not a text with a link in it.
+            [NameRun { text, page: Some(page) }] => GpuiLinkText {
+                id: self.link_id(0),
+                text: text.clone().into(),
+                tint: self.tint,
+                theme: self.theme,
+                open: self.open_page(page.clone()),
             }
-        }
-        let phrases = phrases.into_iter().map(|phrase| {
-            div()
-                .flex()
-                .when(self.one_line, |view| view.flex_shrink_0().max_w_full().truncate())
-                .children(phrase.into_iter().map(|(index, run)| {
-                    match run.page {
-                        Some(page) => {
-                            let open = self.open.clone();
-                            let link = GpuiLinkText {
-                                id: ElementId::NamedInteger(self.id.clone(), index as u64),
-                                text: run.text.into(),
-                                tint: self.tint,
-                                theme: self.theme,
-                                open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
-                            };
-                            // A name narrower than its letters ends with an ellipsis.
-                            div()
-                                .when(self.one_line, |view| view.min_w_0())
-                                .child(link)
-                                .into_any_element()
-                        }
-                        // Not `shown_text`: a shot records the sentence these words
-                        // are part of, below.
-                        None => {
-                            // Words with no letters of their own, such as a comma,
-                            // read in the translation's direction.
-                            let shown = if self.direction.is_rtl() {
-                                self.direction.ended(&run.text)
-                            } else {
-                                run.text.clone()
-                            };
-                            div()
-                                .id(ElementId::NamedInteger(self.id.clone(), index as u64))
-                                .role(Role::Label)
-                                .aria_value(SharedString::from(run.text))
-                                .child(shown)
-                                .into_any_element()
-                        }
-                    }
-                }))
-        });
-        let view = if self.one_line {
-            // Each phrase is next to the rest of the line, and of the two only the rest gives up
-            // width, so the line is cut in the one phrase that it has no room for.
-            let line = || div().flex().min_w_0().overflow_hidden();
-            phrases.rfold(line(), |rest, phrase| line().child(phrase).child(rest))
-        } else {
-            div().flex().flex_wrap().children(phrases)
+            .into_any_element(),
+            _ => self.linked_text(window, cx).into_any_element(),
         };
-        match words {
-            // A screen reader reads the sentence's names and words one by one.
-            Some(words) => unspoken(shown_painted_text(view, words, cx)),
-            None => view.into_any_element(),
+        let line = div()
+            .min_w_0()
+            .when(one_line, |view| view.truncate())
+            .when(direction.is_rtl(), |view| view.text_right())
+            .child(sentence);
+        div().flex().min_w_0().child(line)
+    }
+}
+
+impl GpuiPeopleText {
+    /// The id of the link of the run at `index`.
+    fn link_id(&self, index: usize) -> ElementId {
+        ElementId::NamedInteger(self.id.clone(), index as u64)
+    }
+
+    fn open_page(&self, page: BridgePersonLink) -> WindowAction {
+        let open = self.open.clone();
+        Rc::new(move |window, cx| open(page.clone(), window, cx))
+    }
+
+    /// The sentence as one text, with a link over each name that has a page.
+    fn linked_text(&self, window: &mut Window, cx: &mut App) -> LinkedText {
+        let runs: Vec<_> =
+            self.sentence.runs.iter().map(|run| (run.text.as_str(), run.page.is_some())).collect();
+        let (text, names) = self.direction.sentence(&runs);
+        let pages = self.sentence.runs.iter().enumerate();
+        let pages = pages.filter_map(|(index, run)| Some((index, run.page.clone()?)));
+        let links = pages.zip(names).map(|((index, page), range)| TextLink {
+            range,
+            id: self.link_id(index),
+            color: self.tint,
+            open: self.open_page(page),
+        });
+        let links = links.collect();
+        let id = ElementId::from(self.id.clone());
+        let hovered =
+            window.use_keyed_state((id.clone(), "hovered-link"), cx, |_, _| None::<LinkBox>);
+        let under_pointer = *hovered.read(cx);
+        let hover: HoverLink = Rc::new(move |link, over, cx| {
+            hovered.update(cx, |hovered, cx| {
+                let now = link_under_pointer(*hovered, link, over);
+                if now != *hovered {
+                    *hovered = now;
+                    cx.notify();
+                }
+            })
+        });
+        LinkedText {
+            id,
+            text: text.into(),
+            links,
+            hovered: under_pointer,
+            hover,
+            theme: self.theme,
         }
     }
 }

@@ -256,6 +256,8 @@ screens with the same layout, colours and controls, with these differences:
 - A field without the focus shows the start of a value that is too long for it.
 - In Arabic and Hebrew, linked names on one row start at the right and follow
   each other to the left.
+- Tab reaches each linked name that shows. When a line of names is cut, a screen
+  reader reads the names past the cut as words and not as links.
 - One Undo in a field takes back a run of typing, with the completion or the
   grouping that the typing brought. A deletion, a paste, a cut, a drop, an
   added chip, a value that a screen reader or voice control sets and a move of
@@ -2072,7 +2074,9 @@ under *Artist · year*, as Details shows them.
 On a desktop each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
 (§2.1, *Browsing*). A desktop app draws the words between artists' names in
-primary text on the album page and in Details.
+primary text on the album page and in Details. A line of artists too long for a
+desktop page's head ends with an ellipsis wherever the cut falls, and a name cut
+in its middle still opens its page.
 
 On Android and iOS the page's head is stacked and centred, so its buttons never
 move with the title's length: a 240-point cover, the title, then the artist and

@@ -248,6 +248,35 @@ async fn a_link_in_an_arabic_paragraph_opens_from_its_words(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
+async fn a_screen_reader_reads_each_word_of_an_info_tip_once(_cx: &mut TestAppContext) {
+    let mut pane = PaneWindow::open().await;
+    pane.window.activate_accessibility();
+    pane.window.click("settings-about-discogs");
+    pane.app.settle().expect("the popover opens");
+
+    let popover = pane.window.accessible_node("Group", "About Discogs");
+    let read: String = pane
+        .window
+        .read_below(&popover)
+        .into_iter()
+        .map(|node| match node["aria"]["role"].as_str() {
+            Some("Link") => node["aria"]["label"].clone(),
+            _ => node["aria"]["value"].clone(),
+        })
+        .filter_map(|words| words.as_str().map(str::to_owned))
+        .collect();
+    let paragraphs: String = pane
+        .window
+        .painted_texts()
+        .into_iter()
+        .map(|(words, _)| words)
+        .filter(|words| words.starts_with("Discogs is") || words.starts_with("To connect"))
+        .collect();
+    assert_eq!(read, paragraphs);
+    pane.finish();
+}
+
+#[gpui::test]
 async fn tab_and_space_open_a_link(_cx: &mut TestAppContext) {
     let mut pane = PaneWindow::open().await;
     pane.window.activate_accessibility();

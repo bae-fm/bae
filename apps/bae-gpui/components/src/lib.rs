@@ -113,7 +113,7 @@ pub use lightbox::GpuiLightbox;
 pub use lightbox_caption::GpuiLightboxCaption;
 pub use line_cut::{cut_words, LineCut};
 pub use link_text::{GpuiActionText, GpuiLinkText, LinkControl};
-pub use linked_text::{link_under_pointer, HoverLink, LinkedText, TextLink};
+pub use linked_text::{link_under_pointer, HoverLink, LinkBox, LinkedText, TextLink};
 pub use match_code::GpuiMatchCode;
 pub use menu_pop_up::GpuiMenuPopUp;
 pub use modal_header::GpuiModalHeader;
