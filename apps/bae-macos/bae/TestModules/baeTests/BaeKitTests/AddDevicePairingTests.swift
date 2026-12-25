@@ -54,7 +54,7 @@ struct AddDevicePairingTests {
         pairing.open(sync: Self.sync(), store: store, counting: nil)
         #expect(pairing.isStarting)
 
-        try await Wait.until { pairing.started?.id == Self.adding.id }
+        try await Wait.until { pairing.started?.adding.id == Self.adding.id }
         #expect(pairing.face == .code)
         pairing.close()
     }
@@ -74,7 +74,7 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
         let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.status?.face == .code }
+        try await Wait.until { pairing.started?.status?.face == .code }
 
         statuses.deliver(.ended(end: .added(name: "New Phone")))
         try await Wait.until {
@@ -104,7 +104,7 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
         let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.status?.face == .code }
+        try await Wait.until { pairing.started?.status?.face == .code }
 
         pairing.close()
         try await Wait.until { !ended.all.isEmpty }
@@ -113,7 +113,7 @@ struct AddDevicePairingTests {
         // the read stopped before the end call.
         statuses.deliver(.forgotten)
         try await Wait.until { handle.cancelled }
-        #expect(pairing.status?.face == .code)
+        #expect(pairing.started?.status?.face == .code)
     }
 
     @Test("closing while the code is made ends the pairing and stays closed")
@@ -266,7 +266,7 @@ struct AddDevicePairingTests {
         try await Wait.until { handle.statuses(of: adding.id) != nil }
         let statuses = try #require(handle.statuses(of: adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { pairing.status != nil }
+        try await Wait.until { pairing.started?.status != nil }
         return Following(
             handle: handle,
             pairing: pairing,
@@ -458,12 +458,6 @@ extension AddDevicePairing {
     fileprivate var isStarting: Bool {
         if case .starting = phase { return true }
         return false
-    }
-
-    /// The pairing once it started.
-    fileprivate var started: BridgeAddDevice? {
-        if case .started(let adding) = phase { return adding }
-        return nil
     }
 }
 

@@ -142,13 +142,13 @@ struct MacSettingsAddDeviceContent: View {
             switch phase {
             case .starting:
                 MacSpinner("Making a code for your new device…")
-            case .started(let adding):
+            case .started(let started):
                 // Copy and Share hand out the code to type; the QR code holds
                 // the key on S3, so a device that scans it asks for none.
                 MacScanCode(
                     instruction: "Scan or enter the code on the new device.",
-                    qr: adding.qrText,
-                    code: adding.code
+                    qr: started.adding.qrText,
+                    code: started.adding.code
                 )
             case .failed(let error):
                 MacNotice(error: error, look: .quiet)

@@ -7,29 +7,16 @@ import os.log
 
 private let logger = Logger.bae("AddDevicePairing")
 
-/// Adding another of the person's devices, from Add device to its close:
-/// the pairing it starts, and the decision on a new device's request. The
-/// view that offers Add device has one of its own, with the status of its
-/// pairing, on the iPhone so that the pairing continues while its request
-/// shows as an alert in place of the sheet.
-/// Closing it, however it closes, ends the pairing, and what it showed
-/// stays until the next open, so its sheet keeps it as it slides away.
+/// A pairing that core started, with its status and the person's answer to
+/// a new device's request. A view that reads `AddDevicePairing.phase` does
+/// not run again as these change.
 @MainActor
 @Observable
-public final class AddDevicePairing {
-    /// Where the pairing stands.
-    public enum Phase {
-        /// bae makes the pairing's code.
-        case starting
-        /// The pairing started, and its sheet or its request's alert shows.
-        case started(BridgeAddDevice)
-        /// The pairing could not start, for this reason.
-        case failed(DisplayError)
-    }
-
-    /// Where the person's answer to a new device's request stands.
+public final class StartedPairing {
+    /// Where the person's answer to the request stands.
     private enum Decision {
-        /// No answer runs, and the last one went through or none was given.
+        /// No answer runs, and the last one went through or none was
+        /// given.
         case idle
         /// Add or Decline runs; closing Add device cancels its task.
         case running(Task<Void, Never>)
@@ -47,37 +34,33 @@ public final class AddDevicePairing {
         }
     }
 
-    /// Whether the person has Add device open: its sheet, or its request's
-    /// alert.
-    public private(set) var isOpen = false
-    public private(set) var phase = Phase.starting
-    /// Where the started pairing is, nil until it reports. A view reads
-    /// `face`, so it runs again only when what it shows changes.
+    /// The pairing's id and its code, as core made them.
+    public let adding: BridgeAddDevice
+    /// Where the pairing is, nil until it reports. A view reads `face`,
+    /// so it runs again only when what it shows changes.
     public private(set) var status: BridgeAddDeviceStatus?
     /// Why the last read of that status failed, nil when it answered.
     @ObservationIgnored
     private var readFailure: DisplayError?
-    /// What that status and that failure show.
-    private var reportedFace = AddDeviceFace.code
-    /// Beside the phase, so a view that reads the phase does not run again
-    /// as an answer starts or ends. `isDeciding` and `decisionError` are what
-    /// views observe, and `move(to:)` tells each only when it changes.
+    /// What Add device shows of that status and that failure.
+    private(set) var face = AddDeviceFace.code
+    /// `isDeciding` and `decisionError` are what views observe, and
+    /// `move(to:)` tells each only when it changes.
     @ObservationIgnored
     private var decision = Decision.idle
 
-    private let pairing = CancellableTaskSlot()
+    public init(_ adding: BridgeAddDevice) {
+        self.adding = adding
+    }
 
-    public init() {}
-
-    /// Whether a decision on the request runs; the Mac turns Add and
-    /// Decline off while one does.
-    public var isDeciding: Bool {
+    /// Whether a decision on the request runs.
+    var isDeciding: Bool {
         access(keyPath: \.isDeciding)
         return decision.isRunning
     }
 
     /// Why the last decision on a request failed, until the next one.
-    public var decisionError: DisplayError? {
+    var decisionError: DisplayError? {
         access(keyPath: \.decisionError)
         return decision.error
     }
@@ -100,27 +83,122 @@ public final class AddDevicePairing {
         }
     }
 
-    /// What Add device shows of the pairing: its code until the pairing has
-    /// started and reports.
-    public var face: AddDeviceFace {
-        guard case .started = phase else { return .code }
-        return reportedFace
-    }
-
-    private func report(_ status: BridgeAddDeviceStatus?) {
+    fileprivate func report(_ status: BridgeAddDeviceStatus) {
         self.status = status
         readFailure = nil
         updateFace()
     }
 
-    private func reportReadFailure(_ failure: DisplayError) {
+    fileprivate func reportReadFailure(_ failure: DisplayError) {
         readFailure = failure
         updateFace()
     }
 
     private func updateFace() {
-        let face = AddDeviceFace(status: status, readFailure: readFailure)
-        if face != reportedFace { reportedFace = face }
+        let next = AddDeviceFace(status: status, readFailure: readFailure)
+        if next != face { face = next }
+    }
+
+    /// Cancel the decision that runs, if one does.
+    fileprivate func cancelDecision() {
+        if case .running(let deciding) = decision { deciding.cancel() }
+    }
+
+    /// Add or decline the request that the status shows, unless it shows
+    /// none or a decision already runs.
+    fileprivate func decide(
+        with decide:
+            @escaping @Sendable (BridgeAddDeviceRequest) async throws ->
+            Void,
+        counting commandCount: UnansweredCount?
+    ) {
+        if isDeciding {
+            logger.debug("A decision on the request already runs")
+            return
+        }
+        guard case .waiting(let request?) = status else {
+            let described = String(describing: status)
+            logger.warning(
+                "No request to decide on; the pairing's status is \(described)"
+            )
+            return
+        }
+        let task = UnansweredCommand.task(counting: commandCount) {
+            [self] in
+            var outcome = Decision.idle
+            do {
+                try await decide(request)
+            }
+            catch {
+                logger.error(
+                    "Deciding on the request failed: \(String(reflecting: error))"
+                )
+                outcome = DisplayError(error).map { .failed($0) } ?? .idle
+            }
+            // Closing Add device cancels the decision, which then leaves
+            // the closed pairing as it is.
+            guard !Task.isCancelled else {
+                logger.debug(
+                    "Add device closed while deciding on the request"
+                )
+                return
+            }
+            move(to: outcome)
+        }
+        move(to: .running(task))
+    }
+}
+
+/// Adding another of the person's devices, from Add device to its close:
+/// the pairing it starts, and the decision on a new device's request. The
+/// view that offers Add device has one of its own, on the iPhone so that the
+/// pairing continues while its request shows as an alert in place of the
+/// sheet.
+/// Closing it, however it closes, ends the pairing, and what it showed
+/// stays until the next open, so its sheet keeps it as it slides away.
+@MainActor
+@Observable
+public final class AddDevicePairing {
+    /// Where the pairing stands.
+    public enum Phase {
+        /// bae makes the pairing's code.
+        case starting
+        /// The pairing started, and its sheet or its request's alert shows.
+        case started(StartedPairing)
+        /// The pairing could not start, for this reason.
+        case failed(DisplayError)
+    }
+
+    /// Whether the person has Add device open: its sheet, or its request's
+    /// alert.
+    public private(set) var isOpen = false
+    public private(set) var phase = Phase.starting
+
+    private let pairing = CancellableTaskSlot()
+
+    public init() {}
+
+    /// The pairing, once core has started it.
+    public var started: StartedPairing? {
+        if case .started(let started) = phase { return started }
+        return nil
+    }
+
+    /// Whether a decision on the request runs; the Mac turns Add and
+    /// Decline off while one does.
+    public var isDeciding: Bool {
+        started?.isDeciding ?? false
+    }
+
+    /// Why the last decision on a request failed, until the next one.
+    public var decisionError: DisplayError? {
+        started?.decisionError
+    }
+
+    /// What Add device shows of the pairing: its code until the pairing has
+    /// started and reports.
+    public var face: AddDeviceFace {
+        started?.face ?? .code
     }
 
     /// Start a pairing and follow it in `store` until the person closes Add
@@ -131,8 +209,7 @@ public final class AddDevicePairing {
         store: MembershipStore,
         counting commandCount: UnansweredCount?
     ) {
-        cancelDecision()
-        move(to: .idle)
+        started?.cancelDecision()
         isOpen = true
         phase = .starting
         // The start's command, which also ends a pairing that nothing will
@@ -141,12 +218,12 @@ public final class AddDevicePairing {
         // ends.
         var starting: UnansweredCommand? = .pressed(counting: commandCount)
         pairing.replace { [self] in
-            let started = await starting?
+            let answer = await starting?
                 .run {
                     await made(by: sync.addDevice.start)
                 }
             // The start made no pairing.
-            guard let adding = started else { return }
+            guard let adding = answer else { return }
             // Add device closed while core made the code: the pairing core
             // started ends here, since nothing follows it.
             guard !Task.isCancelled else {
@@ -160,17 +237,16 @@ public final class AddDevicePairing {
                     }
                 return
             }
-            phase = .started(adding)
-            // The status of an earlier pairing goes.
-            report(nil)
+            let followed = StartedPairing(adding)
+            phase = .started(followed)
             // While the sheet follows the pairing, nothing counts.
             starting = nil
             await store.followAddDevice(
                 adding.id,
                 endingWith: sync.addDevice.end,
                 counting: commandCount,
-                onStatus: { self.report($0) },
-                onReadFailure: { self.reportReadFailure($0) }
+                onStatus: { followed.report($0) },
+                onReadFailure: { followed.reportReadFailure($0) }
             )
         }
     }
@@ -206,13 +282,8 @@ public final class AddDevicePairing {
     public func close() {
         guard isOpen else { return }
         pairing.cancel()
-        cancelDecision()
+        started?.cancelDecision()
         isOpen = false
-    }
-
-    /// Cancel the decision that runs, if one does.
-    private func cancelDecision() {
-        if case .running(let deciding) = decision { deciding.cancel() }
     }
 
     /// The sheet went away: close Add device, unless the sheet went to make
@@ -230,41 +301,11 @@ public final class AddDevicePairing {
             @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void,
         counting commandCount: UnansweredCount?
     ) {
-        guard isOpen, case .started = phase else {
+        guard isOpen, let started else {
             logger.warning("No pairing to decide on a request of")
             return
         }
-        if isDeciding {
-            logger.debug("A decision on the request already runs")
-            return
-        }
-        guard case .waiting(let request?) = status else {
-            let described = String(describing: status)
-            logger.warning(
-                "No request to decide on; the pairing's status is \(described)"
-            )
-            return
-        }
-        let task = UnansweredCommand.task(counting: commandCount) { [self] in
-            var outcome = Decision.idle
-            do {
-                try await decide(request)
-            }
-            catch {
-                logger.error(
-                    "Deciding on the request failed: \(String(reflecting: error))"
-                )
-                outcome = DisplayError(error).map { .failed($0) } ?? .idle
-            }
-            // Closing Add device cancels the decision, which then leaves the
-            // closed pairing as it is.
-            guard !Task.isCancelled else {
-                logger.debug("Add device closed while deciding on the request")
-                return
-            }
-            move(to: outcome)
-        }
-        move(to: .running(task))
+        started.decide(with: decide, counting: commandCount)
     }
 }
 

@@ -125,15 +125,15 @@ struct IosSettingsAddDevice: View {
             switch pairing.phase {
             case .starting:
                 waiting(Text("Making a code for your new device…"))
-            case .started(let adding):
+            case .started(let started):
                 ScrollView {
                     // Copy code and Share hand out the code to type; on S3
                     // the QR code holds the key too, so a device that scans
                     // it asks for none.
                     IosScanCode(
                         Text("Scan or enter the code on the new device."),
-                        qr: adding.qrText,
-                        code: adding.code
+                        qr: started.adding.qrText,
+                        code: started.adding.code
                     )
                     .padding(.vertical, ThemeSpace.section)
                     .padding(.horizontal, ThemeSpace.edge)

@@ -115,7 +115,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         MacSettingsAddDeviceContent(
-                            phase: .started(addingDevice),
+                            phase: .started(.init(addingDevice)),
                             face: .code,
                             busy: false,
                             error: nil,
@@ -137,7 +137,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         MacSettingsAddDeviceContent(
-                            phase: .started(addingDevice),
+                            phase: .started(.init(addingDevice)),
                             face: .request(
                                 deviceName: "Tablet",
                                 confirmation: "412 778"
@@ -163,7 +163,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         MacSettingsAddDeviceContent(
-                            phase: .started(addingDevice),
+                            phase: .started(.init(addingDevice)),
                             face: .added(name: "Tablet"),
                             busy: false,
                             error: nil,
@@ -185,7 +185,7 @@ extension ShotScene {
                 sheet: {
                     AnyView(
                         MacSettingsAddDeviceContent(
-                            phase: .started(addingDevice),
+                            phase: .started(.init(addingDevice)),
                             face: .expired,
                             busy: false,
                             error: nil,
