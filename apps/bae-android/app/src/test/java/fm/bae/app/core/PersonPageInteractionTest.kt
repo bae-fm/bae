@@ -85,6 +85,17 @@ class PersonPageInteractionTest : PersonInteraction() {
     }
 
     @Test
+    fun aWholeListSaysThatItsPersonLeftTheLibrary() {
+        compose.openArtist(HARBOR_ARTIST)
+        compose.clickText("See all")
+
+        peoplePages.remove(personId(HARBOR_ARTIST))
+
+        compose.onNodeWithText("This person is not in your library anymore.").assertIsDisplayed()
+        compose.onNodeWithText(UNLISTED_ALBUM).assertDoesNotExist()
+    }
+
+    @Test
     fun aTapOnAnArtistInTheListOpensTheirPage() {
         compose.showArtists()
         perform(
