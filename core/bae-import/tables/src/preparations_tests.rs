@@ -354,7 +354,9 @@ async fn a_verdict_gives_the_label_it_restores_over_a_rename_a_new_id() {
         "Label Name".to_string(),
         "CAT-1".to_string(),
     )];
-    let row = concluding_with(&hash, draft, "rel-1");
+    let mut row =
+        concluding(new_candidate_row(&hash, &pane_candidate_path(), &sample_verdict()), "rel-1");
+    row.pick.as_mut().expect("the verdict picks").metadata.draft = draft;
     let label = || async {
         let stored = tables.load_stored(&hash).await.unwrap().expect("the candidate is prepared");
         stored.metadata.draft.pressing.labels[0].clone()
@@ -383,30 +385,6 @@ async fn a_verdict_gives_the_label_it_restores_over_a_rename_a_new_id() {
     let restored = label().await;
     assert_eq!(restored.name, "Label Name");
     assert_ne!(restored.id, picked.id);
-}
-
-/// A verdict on the pane's candidate that picks `release_id`, read as `draft`.
-fn concluding_with(
-    hash: &str,
-    draft: bae_import_base::CandidateDraft,
-    release_id: &str,
-) -> NewImportCandidateVerdict {
-    NewImportCandidateVerdict {
-        content_hash: hash.to_string(),
-        file_edit_revision: 0,
-        candidate_key: pane_candidate_key(),
-        verdict: sample_verdict(),
-        signals: settled_signals(),
-        pick: Some(crate::VerdictPick {
-            link: release_link(release_id),
-            metadata: bae_import_base::CandidateMetadataDraft {
-                draft,
-                provenance: Some(release_pick(release_id)),
-                cover: None,
-            },
-        }),
-        releases: Vec::new(),
-    }
 }
 
 #[tokio::test]
