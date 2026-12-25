@@ -146,7 +146,7 @@ extension FakeAlbumPage {
         )
     }
 
-    private static func track(id: String, title: String, position: String)
+    static func track(id: String, title: String, position: String)
         -> BridgeTrack
     {
         BridgeTrack(

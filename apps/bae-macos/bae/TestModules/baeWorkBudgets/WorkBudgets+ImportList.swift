@@ -32,6 +32,9 @@ enum ImportListInteraction: Hashable {
     case identifySelection
     case importSelection
     case separateRow
+    case revealBrokenRow
+    case revealImportedRow
+    case showRowInLibrary
     /// Combine as one release on a folder's header, then the Library tab
     /// before core combines it.
     case leaveImportWhileCombining
@@ -151,6 +154,16 @@ extension WorkBudgets {
             (
                 "The tabs show the new rows' counts, in some runs from two answers.",
                 ["MacImportTabs": [.body: 2]]
+            )
+        ]
+    )
+
+    static let showImportedRowExceptions = exceptions(
+        of: .importList(.showRowInLibrary),
+        [
+            (
+                "The grid draws the library's card, then opens the release's album on it.",
+                ["MacAlbumGrid": [.body: 2]]
             )
         ]
     )

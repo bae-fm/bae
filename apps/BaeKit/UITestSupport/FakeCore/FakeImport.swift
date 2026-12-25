@@ -42,6 +42,8 @@
             public let invalidCandidates = Recorded<
                 [Data: BridgeInvalidCandidate]
             >([:])
+            /// The folders each candidate is read from, by candidate key.
+            public let sourceFolders = Recorded<[Data: [Data]]>([:])
             private let folderReads = CallLog<FakeFolderScans>()
             public let folderChange = Recorded<
                 (@Sendable (FolderAction, Data) throws -> BridgeFolderScans)?
@@ -175,6 +177,24 @@
                         )
                     }
                     try answer(key)
+                }
+            }
+
+            public override func candidateSourceFolders(key: Data) async throws
+                -> [Data]
+            {
+                try await line.call(
+                    "import.candidateSourceFolders",
+                    key.base64EncodedString()
+                ) {
+                    guard let folders = sourceFolders.value[key] else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake has no folders for the candidate."
+                        )
+                    }
+                    return folders
                 }
             }
 

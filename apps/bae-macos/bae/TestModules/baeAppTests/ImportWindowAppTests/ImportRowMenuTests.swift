@@ -1,18 +1,19 @@
 import AppKit
 import BaeKit
-import BaeKitServices
 import BaeKitStore
-import BaeKitViews
+import FakeCore
 import SwiftUI
 import Testing
 
 @testable import Fixtures
-@testable import ImportWindow
 @testable import MacServices
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeImportTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// What a row's menu does for the row it opens on.
 @MainActor
@@ -22,37 +23,53 @@ struct ImportRowMenuTests {
         "an imported release's menu shows it in the library and runs core's offers"
     )
     func aRowsMenuOpensTheReleaseAndRunsCoresOffers() async throws {
-        let skip = ImportCandidateActionOffer(
-            BridgeSelectionOffer(
-                action: .skip,
-                count: 1,
-                enabled: true,
-                group: .placement
-            ),
-            rowKey: Data("key".utf8)
-        )
-        let asked = AskedOfTheRow()
-        let row = PreviewData.candidateItem(PreviewData.triageRowDoneImported)
-
-        try await Self.open(
+        // The row draws with no cover, so the fake core needs no picture.
+        var row = PreviewData.triageRowDoneImported
+        row.cover = nil
+        let title = "Album Title Sixteen"
+        let track = "\(title) Track 1"
+        let folder = Data("/imports/\(title)".utf8)
+        let handle = Self.imported(
             row,
-            asked: asked,
-            menu: CandidateActionMenu(offers: [skip], isSelection: false)
-        ) { run in
-            try await run.withKeyFocus {
-                try await Self.openMenu(on: "Album Title Sixteen", in: run)
-                #expect(OpenMenu.titles() == ["Show in library", "Skip"])
-                try await Self.choose("Show in library", in: run)
-                #expect(asked.all == [.showInLibrary("preview-release")])
+            folder: folder,
+            album: Self.importedAlbum(title: title, track: track)
+        )
 
-                try await Self.openMenu(on: "Album Title Sixteen", in: run)
-                try await Self.choose("Skip", in: run)
-                #expect(
-                    asked.all == [
-                        .showInLibrary("preview-release"), .perform(.skip),
-                    ]
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            minimumCardRows: 0
+        ) { run in
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try run.press("Imported, 1", as: .tab)
+            try await run.settled("the imported row to load")
+            let show = "Show in library"
+            let reveal = "Reveal in Finder"
+            // The row's menu takes the Mac's key focus for its life.
+            try await run.withKeyFocus {
+                try await Self.choose(
+                    reveal,
+                    of: [show, reveal],
+                    as: .revealImportedRow,
+                    until: { !run.panels.revealed.isEmpty },
+                    in: run
+                )
+                try await Self.choose(
+                    show,
+                    of: [show, reveal],
+                    as: .showRowInLibrary,
+                    until: { try run.lists(track) },
+                    in: run
                 )
             }
+            #expect(run.target.uiStore.activeSection == .library)
+            #expect(run.panels.revealed == [folder])
+            #expect(
+                run.calls("import.candidateSourceFolders") == [
+                    row.candidateKey.base64EncodedString()
+                ]
+            )
         }
     }
 
@@ -60,117 +77,185 @@ struct ImportRowMenuTests {
         "a folder that cannot be read says its name and reason once, and its menu shows it and keeps it as separate releases"
     )
     func aBrokenFolderShowsAndSeparates() async throws {
+        let combined = "Combined folder"
         var folder = ImportListFixture.invalidCandidate(
-            "Broken",
+            combined,
             separable: true
         )
         folder.reason = .damagedAudio(count: 2)
-        let asked = AskedOfTheRow()
-        let row = BridgeImportListItem.invalid(
-            stableKey: "Broken",
-            invalidCandidate: folder
+        let current = Recorded(
+            ImportListActionTests.answer(
+                rows: [PreviewData.invalidItem(folder)],
+                pending: 0,
+                skipped: 1
+            )
         )
-
-        try await Self.open(row, asked: asked) { run in
+        let fixture = ImportListActionTests.fixture(
+            for: .skipped,
+            current: current
+        )
+        let key = folder.candidateKey
+        let prepare = { (fake: FakeImport) in
+            Self.answerSeparating(key, on: fake, current: current)
+        }
+        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
+            run in
+            try run.press("Skipped, 1", as: .tab)
+            try await run.settled("the skipped row to load")
             let words = try run.texts().map(\.text)
-            #expect(words.filter { $0 == "Broken" }.count == 1)
+            #expect(words.filter { $0 == combined }.count == 1)
             #expect(
                 words.filter { $0 == "2 audio files are damaged" }.count == 1
             )
+            let reveal = "Reveal in Finder"
+            let separate = "Keep as separate releases"
+            // The row's menu takes the Mac's key focus for its life.
             try await run.withKeyFocus {
-                try await Self.openMenu(on: "Broken", in: run)
-                #expect(
-                    OpenMenu.titles() == [
-                        "Reveal in Finder", "Keep as separate releases",
-                    ]
+                try await Self.choose(
+                    reveal,
+                    of: [reveal, separate],
+                    as: .revealBrokenRow,
+                    until: { !run.panels.revealed.isEmpty },
+                    in: run
                 )
-                try await Self.choose("Reveal in Finder", in: run)
-                #expect(asked.all == [.reveal(folder.folderPath)])
+                try await Self.choose(
+                    separate,
+                    of: [reveal, separate],
+                    as: .separateRow,
+                    until: { OpenMenu.lines() == nil },
+                    in: run
+                )
+            }
+            #expect(run.panels.revealed == [folder.folderPath])
+            #expect(try !run.lists(combined))
+            #expect(try run.lists("Folder 01"))
+            #expect(try run.lists("Folder 02"))
+            #expect(try run.element(named: "Skipped, 2", as: .tab) != nil)
+            #expect(
+                run.calls("import.separateCandidate") == [
+                    key.base64EncodedString()
+                ]
+            )
+        }
+    }
 
-                try await Self.openMenu(on: "Broken", in: run)
-                try await Self.choose("Keep as separate releases", in: run)
-                #expect(
-                    asked.all == [
-                        .reveal(folder.folderPath),
-                        .separate(folder.candidateKey),
-                    ]
-                )
+    /// Opens the first row's menu, which offers `lines`, chooses `line`, and
+    /// expects the work of `interaction` to stay in its budget.
+    private static func choose(
+        _ line: String,
+        of lines: [String],
+        as interaction: ImportListInteraction,
+        until shows: @MainActor () throws -> Bool,
+        in run: HarnessWindow
+    ) async throws {
+        try await ImportListActionTests.openFirstRowMenu(
+            containing: line,
+            in: run
+        )
+        #expect(OpenMenu.titles() == lines)
+        let over = try await run.overBudget(
+            .importList(interaction),
+            settling: "\(line) to take effect",
+            until: shows
+        ) {
+            try OpenMenu.press(line)
+        }
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    /// A fake core whose import list holds the imported `row`, read from
+    /// `folder`, and whose library holds `album`, its release.
+    private static func imported(
+        _ row: BridgeTriageRow,
+        folder: Data,
+        album: FakeAlbumPage
+    ) -> FakeAppHandle {
+        let current = Recorded(
+            ImportListActionTests.answer(
+                rows: [PreviewData.candidateItem(row)],
+                pending: 0,
+                done: 1,
+                skipped: 0
+            )
+        )
+        return ImportListFixture.handle(
+            answers: ImportListActionTests.fixture(
+                for: .done,
+                current: current
+            ),
+            albumPages: [album]
+        ) { fake in
+            fake.sourceFolders.change { $0 = [row.candidateKey: [folder]] }
+        }
+    }
+
+    /// Core's answer to keeping the folders of the release at `key` separate:
+    /// the Skipped tab's one row becomes one row for each folder.
+    private static func answerSeparating(
+        _ key: Data,
+        on fake: FakeImport,
+        current: Recorded<FakeImportList.Answer>
+    ) {
+        let separated = ImportListActionTests.answer(
+            rows: ["Folder 01", "Folder 02"]
+                .map {
+                    PreviewData.invalidItem(
+                        ImportListFixture.invalidCandidate($0)
+                    )
+                },
+            pending: 0,
+            skipped: 2
+        )
+        let list = fake.list
+        fake.separate.change {
+            $0 = { requested in
+                guard requested == key,
+                    let request = list.countRequests.all.last,
+                    request.view.tab == .skipped
+                else {
+                    throw ImportListActionTests.unexpectedAction
+                }
+                current.change { $0 = separated }
+                list.publish(separated, for: request)
             }
         }
     }
 
-    /// The row of `item` as a table cell hosts it, whose actions add what
-    /// they are asked to `asked` and whose menu offers `menu`.
-    private static func open(
-        _ item: BridgeImportListItem,
-        asked: AskedOfTheRow,
-        menu: CandidateActionMenu = .empty,
-        _ body: (HarnessWindow) async throws -> Void
-    ) async throws {
-        let entry = ImportListEntry(
-            item: item,
-            coverContent: nil,
-            actions: ImportListEntryActions(
-                onSetGroupExpanded: { _, _ in },
-                onCombineFolder: { _ in },
-                onSeparate: { asked.add(.separate($0)) },
-                onRevealFolder: { asked.add(.reveal($0)) },
-                onShowInLibrary: { asked.add(.showInLibrary($0.releaseId)) },
-                onPerform: { asked.add(.perform($0.action)) },
-                menuOffers: { _ in menu }
-            ),
-            environment: ImportListRowEnvironment(
-                imageStore: ImageStore(),
-                importer: nil,
-                importPercents: nil,
-                outboxStore: OutboxStore(uploadsPaused: false),
-                appearance: HostedAppearance(tone: .standard, accent: .standard)
-            )
+    /// The album of the release `triageRowDoneImported` imported, with one
+    /// track.
+    private static func importedAlbum(
+        title: String,
+        track: String
+    ) -> FakeAlbumPage {
+        let album = makeBridgeAlbum(
+            id: "preview-album",
+            title: title,
+            artistNames: "Artist Name",
+            primaryReleaseId: "preview-release",
+            cover: nil
         )
-        try await HarnessWindow.open(
-            handle: ImportListFixture.handle()
-        ) {
-            ImportListEntryView(entry: entry)
-                .frame(width: 420, height: 70)
-        } _: { run in
-            try await body(run)
-        }
-    }
-
-    private static func openMenu(
-        on words: String,
-        in run: HarnessWindow
-    ) async throws {
-        try run.rightClick(at: try run.textFrame(words).center)
-        try await run.settled("the row's menu to open") {
-            OpenMenu.lines() != nil
-        }
-    }
-
-    private static func choose(
-        _ line: String,
-        in run: HarnessWindow
-    ) async throws {
-        try OpenMenu.press(line)
-        try await run.settled("the row's menu to close") {
-            OpenMenu.lines() == nil
-        }
-    }
-}
-
-/// What a row asked of the window around the list, in order.
-@MainActor
-private final class AskedOfTheRow {
-    enum Request: Equatable {
-        case showInLibrary(String)
-        case perform(BridgeCandidateAction)
-        case reveal(Data)
-        case separate(Data)
-    }
-
-    private(set) var all: [Request] = []
-
-    func add(_ request: Request) {
-        all.append(request)
+        let tracks = [
+            FakeAlbumPage.track(
+                id: "preview-track",
+                title: track,
+                position: "1"
+            )
+        ]
+        return FakeAlbumPage(
+            album: album,
+            release: makeBridgeRelease(
+                id: "preview-release",
+                albumId: album.id,
+                cover: nil
+            ),
+            trackGroups: [
+                BridgeTrackGroup(
+                    heading: nil,
+                    tracks: tracks,
+                    totalDuration: nil,
+                    secondColumnStart: PreviewData.secondColumnStart(tracks)
+                )
+            ]
+        )
     }
 }

@@ -620,6 +620,9 @@ extension WorkBudgets {
         // does.
         .importList(.importSelection): 190,
         .importList(.separateRow): 207,
+        .importList(.revealBrokenRow): 0,
+        .importList(.revealImportedRow): 0,
+        .importList(.showRowInLibrary): 270,
         .importList(.leaveImportWhileCombining): 258,
         .importList(.chooseImportFolder): 0,
         .importList(.failFolderPicker): 0,

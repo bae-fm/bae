@@ -91,6 +91,7 @@ extension WorkBudgets {
         selectImportRowExceptions,
         selectNextImportRowExceptions,
         separateImportRowExceptions,
+        showImportedRowExceptions,
         showImportListFailureDetailsExceptions,
         retryImportListExceptions,
         skipImportSelectionExceptions,

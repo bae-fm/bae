@@ -21,7 +21,7 @@ extension ImportListActionTests {
                 action: .skip,
                 control: "Skip selected 2",
                 interaction: .skipSelection,
-                after: answer(rows: [], pending: 0, skipped: 2),
+                after: Self.answer(rows: [], pending: 0, skipped: 2),
                 offered: .restore
             )
         ) { run throws in
@@ -90,7 +90,7 @@ extension ImportListActionTests {
 
     /// The Found tab with both rows.
     private func bothRowsFound() -> FakeImportList.Answer {
-        answer(
+        Self.answer(
             rows: Self.titles.map { ImportListFixture.item($0) },
             pending: 2,
             skipped: 0
@@ -106,7 +106,7 @@ extension ImportListActionTests {
         let keys = Self.titles.map { ImportListFixture.key(for: $0) }
         let current = Recorded(bothRowsFound())
         let acted = Recorded(false)
-        let fixture = fixture(for: .pending, current: current)
+        let fixture = Self.fixture(for: .pending, current: current)
         let prepare = { (fake: FakeImport) in
             Self.prepare(
                 fake.list,

@@ -16,67 +16,6 @@ import Testing
 @MainActor
 @Suite("Commands on import list rows")
 struct ImportListActionTests {
-    @Test("A broken combined row offers to keep its folders separate")
-    func separatesBrokenRow() async throws {
-        let combined = "Combined folder"
-        let key = ImportListFixture.key(for: combined)
-        let current = Recorded(
-            answer(
-                rows: [broken(combined, separable: true)],
-                pending: 0,
-                skipped: 1
-            )
-        )
-        let separated = answer(
-            rows: [broken("Folder 01"), broken("Folder 02")],
-            pending: 0,
-            skipped: 2
-        )
-        let fixture = fixture(for: .skipped, current: current)
-        let prepare = { (fake: FakeImport) in
-            let list = fake.list
-            fake.separate.change {
-                $0 = { requested in
-                    guard requested == key,
-                        let request = list.countRequests.all.last,
-                        request.view.tab == .skipped
-                    else {
-                        throw Self.unexpectedAction
-                    }
-                    current.change { $0 = separated }
-                    list.publish(separated, for: request)
-                }
-            }
-        }
-        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
-            run in
-            try run.press("Skipped, 1", as: .tab)
-            try await run.settled("the skipped row to load")
-            let command = "Keep as separate releases"
-            // The row's menu takes the Mac's key focus for its life.
-            let over = try await run.withKeyFocus {
-                try await Self.openFirstRowMenu(containing: command, in: run)
-                return try await run.overBudget(
-                    .importList(.separateRow),
-                    settling: "the separate rows to arrive",
-                    until: { OpenMenu.lines() == nil }
-                ) {
-                    try OpenMenu.press(command)
-                }
-            }
-            #expect(try !run.lists(combined))
-            #expect(try run.lists("Folder 01"))
-            #expect(try run.lists("Folder 02"))
-            #expect(try run.element(named: "Skipped, 2", as: .tab) != nil)
-            #expect(
-                run.calls("import.separateCandidate") == [
-                    key.base64EncodedString()
-                ]
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
     func selectBothRows(in run: HarnessWindow) async throws {
         let table = try ImportListFixture.table(in: run)
         try await run.withKeyFocus {
@@ -102,7 +41,7 @@ struct ImportListActionTests {
         }
     }
 
-    func fixture(
+    static func fixture(
         for tab: BridgeTriageTab,
         current: Recorded<FakeImportList.Answer>
     ) -> FakeImportList.Fixture {
@@ -127,9 +66,10 @@ struct ImportListActionTests {
         )
     }
 
-    func answer(
+    static func answer(
         rows: [BridgeImportListItem],
         pending: UInt32,
+        done: UInt32 = 0,
         skipped: UInt32
     ) -> FakeImportList.Answer {
         .init(
@@ -137,16 +77,8 @@ struct ImportListActionTests {
             count: .init(
                 rows: UInt64(rows.count),
                 narrowed: nil,
-                tabs: .init(pending: pending, done: 0, skipped: skipped)
+                tabs: .init(pending: pending, done: done, skipped: skipped)
             )
-        )
-    }
-
-    private func broken(_ title: String, separable: Bool = false)
-        -> BridgeImportListItem
-    {
-        PreviewData.invalidItem(
-            ImportListFixture.invalidCandidate(title, separable: separable)
         )
     }
 

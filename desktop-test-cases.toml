@@ -3001,6 +3001,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportRowMenuTests.swift::aBrokenFolderShowsAndSeparates",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::separates_broken_row",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_broken_folder_shows_and_separates",
+]
+reason = "One Mac test checks what two GPUI tests check: the broken folder row's words and menu, and keeping its folders as separate releases."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::readsAFoldersScanState",
     "apps/bae-macos/bae/TestModules/baeTests/ImportWindowTests/CandidateListMenuTests.swift::aScanStateReachesTheFoldersLine",
 ]
