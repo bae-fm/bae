@@ -11,9 +11,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
-    FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
+    FakeCandidateSearch, FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot,
+    ReleaseEditPart,
 };
 use bae_gpui_fixtures::pressings;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, Pixels, Point, TestAppContext};
 
 use super::{
@@ -238,9 +240,14 @@ async fn saving_goes_on_after_close(_cx: &mut TestAppContext) {
     editor.finish();
 }
 
-/// Show the automatic identification's first answer, then nothing to search for.
+/// Show the automatic identification's first answer, then a search already done.
 pub(super) fn answer_search_reads(editor: &mut SavedEditor) {
-    let search = &editor.search;
+    owe_search_reads(&editor.search);
+    editor.window.app.settle().unwrap();
+}
+
+/// Give the reads of the search their answers, which the app takes as it settles.
+fn owe_search_reads(search: &FakeCandidateSearch) {
     search.owe_runtime(BridgeCandidateRuntimeSnapshot {
         identify_state: BridgeShownIdentifyState::State { state: BridgeIdentifyState::Idle },
         has_groups: false,
@@ -259,7 +266,6 @@ pub(super) fn answer_search_reads(editor: &mut SavedEditor) {
     let rows = vec![pressings::pressing(pressings::cd())];
     let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
     search.owe_search_cards(BridgeSearchCards { groups });
-    editor.window.app.settle().unwrap();
 }
 
 #[gpui::test]
@@ -285,6 +291,33 @@ async fn leaves_the_search(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn search_lists_the_catalogs_releases(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.press_answering("Search", SEARCH, 1);
+    // Search opens the form and starts nothing.
+    assert!(editor.calls("start_candidate_search").is_empty());
+    editor.press("Focus the artist", "search-artist");
+    editor.window.type_keys("Type a character", "Harbor Kettle");
+
+    let search = editor.search.clone();
+    let budget = WorkBudget::discrete("Search the catalogs").allow_draws(
+        5,
+        "GPUI draws the key, the release, what was asked, the sources and the releases",
+    );
+    editor.window.counted(budget, |input| {
+        input.shortcut("enter");
+        input.visual.run_until_parked();
+        owe_search_reads(&search);
+    });
+
+    let query = BridgeSearchQuery::General { artist: "Harbor Kettle".into(), album: String::new() };
+    let started = editor.calls("start_candidate_search");
+    assert!(started.len() == 1 && started[0].ends_with(&format!("{query:?}")), "{started:?}");
+    assert!(editor.paints("Low Tide Hours"));
+    editor.finish();
+}
+
+#[gpui::test]
+async fn search_opens_on_the_searches_already_done(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.press_answering("Search", SEARCH, 1);
     answer_search_reads(&mut editor);
