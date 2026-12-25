@@ -130,23 +130,6 @@ coven::read!(
 "#
 );
 
-// An entry's own place and available moves. `PlaylistPageEntryRow` joins each
-// track over this fragment: when it joins over `OrderedPlaylistEntries`, which
-// numbers with window functions, sqlive reads every track.
-coven::fragment!(
-    PlaylistPageEntry(playlist: String) {
-        position_id: sql,
-        track_id: sql,
-        number: sql,
-        can_move_up: sql,
-        can_move_down: sql,
-    },
-    r#"
-    SELECT entry.position_id, entry.track_id, entry.number, entry.can_move_up, entry.can_move_down
-    FROM @bae_members::profiles::playlist_fragments::OrderedPlaylistEntries(playlist: :playlist) AS entry
-"#
-);
-
 // An entry as the page shows it: its place and moves, and its track as a list
 // that marks the current track shows it.
 coven::fragment!(
@@ -165,7 +148,7 @@ coven::fragment!(
     },
     r#"
     SELECT entry.position_id, entry.number, entry.can_move_up, entry.can_move_down, track_row.*
-    FROM @crate::reads::playlists::PlaylistPageEntry(playlist: :playlist) AS entry
+    FROM @bae_members::profiles::playlist_fragments::OrderedPlaylistEntries(playlist: :playlist) AS entry
     JOIN @bae_bridge_shared::reads::work_rows::TrackListRow AS track_row
       ON track_row.listed_track_id = entry.track_id
 "#

@@ -21,6 +21,45 @@ async fn the_page_reads_its_entries_along_their_index() {
     );
 }
 
+/// A new title on a track outside the playlist leaves the page's entries as
+/// they are, and one on a track in it runs them again.
+#[tokio::test]
+async fn the_entries_follow_the_titles_of_their_own_tracks_alone() {
+    let (db, _temp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    let records = bae_records::test_fixtures::test_records(&db);
+    let (listed, unlisted) = (test_uuid("titles-listed"), test_uuid("titles-unlisted"));
+    for (n, track) in [&listed, &unlisted].into_iter().enumerate() {
+        bae_records::test_fixtures::album_with_tracks(
+            &records,
+            (&test_uuid(&format!("titles-album-{n}")), &format!("Album {n}")),
+            &test_uuid(&format!("titles-release-{n}")),
+            &[(track, "Title")],
+        )
+        .await;
+    }
+    let profiles = bae_members::Profiles::new(db.clone(), coven::FileBudget::for_test());
+    let id = coven::IdSource::new_id(&coven::UuidIds);
+    profiles
+        .create_playlist(id, "Evening", Sharing::Private, Vec::new(), Vec::new().into())
+        .await
+        .unwrap();
+    let position = coven::IdSource::new_id(&coven::UuidIds);
+    profiles.append_playlist_entry(id, position, listed.clone()).await.unwrap();
+
+    let mut entries = subscribe_playlist_entries(&db, Some(id.to_string()));
+    page_matching(&mut entries, Option::is_some).await;
+    records.rename_track_for_test(&unlisted, "Another Title").await.unwrap();
+    assert!(!entries.is_marked_for_rerun(), "the playlist does not list the renamed track");
+    records.rename_track_for_test(&listed, "New Title").await.unwrap();
+    assert!(entries.is_marked_for_rerun());
+    page_matching(&mut entries, |entries| {
+        entries
+            .as_ref()
+            .is_some_and(|entries| entries[0].track_row.track.display.title == "New Title")
+    })
+    .await;
+}
+
 /// The head counts and times entries, and takes its covers from the first
 /// four different releases or from the first entry.
 #[tokio::test]
