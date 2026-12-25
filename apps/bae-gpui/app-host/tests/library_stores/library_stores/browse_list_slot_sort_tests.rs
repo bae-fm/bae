@@ -1,15 +1,13 @@
 use std::{cell::RefCell, fs, path::Path, rc::Rc};
 
-use bae_gpui_album_grid::AlbumGridListSlot;
+use bae_gpui_album_grid::{AlbumGridList, AlbumGridListSlot};
 use bae_gpui_app_host::browse::rows;
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
+    BridgeAlbumAppearance, BridgeError, BridgeErrorCategory,
     BridgeSortDirection::{Ascending, Descending},
     BridgeSortField::{self, Artist, DateAdded, Title, Year},
 };
-use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGridFacts, AlbumGrouping, ListReadFailed, PaginatedList,
-};
+use bae_gpui_bae_kit_services::{AlbumGrouping, ListReadFailed};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeAlbumBrowse, OwedAnswers};
 use bae_gpui_services::{
@@ -19,14 +17,6 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{Entity, TestAppContext};
-
-type AlbumList = PaginatedList<
-    BridgeAlbumAppearance,
-    String,
-    AlbumGridFacts,
-    Vec<BridgeLibraryBrowseSection>,
-    AlbumCard,
->;
 
 #[expect(
     clippy::disallowed_methods,
@@ -52,7 +42,7 @@ fn album_slot(
     preferences: &Path,
     browse: FakeAlbumBrowse,
     cx: &mut TestAppContext,
-) -> (Entity<AlbumGridListSlot>, Entity<AlbumList>) {
+) -> (Entity<AlbumGridListSlot>, Entity<AlbumGridList>) {
     let preferences = BrowseSortPreferences::new(preferences);
     let sort = preferences.read::<BridgeSortField>().unwrap();
     cx.update(|cx| {
