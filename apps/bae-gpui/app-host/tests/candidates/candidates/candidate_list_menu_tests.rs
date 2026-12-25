@@ -144,6 +144,23 @@ async fn folder_opened(state: ImportListControlsState) -> Stage<ImportListContro
 }
 
 #[gpui::test]
+async fn a_removed_folder_closes_and_the_menu_stays_open(_cx: &mut TestAppContext) {
+    let mut stage = folder_opened(menu_state(entries(0), complete())).await;
+    assert!(stage.words().contains(&"Remove folder".to_owned()));
+
+    let mut state = menu_state(entries(0), complete());
+    folders(&mut state).clear();
+    show(&mut stage, "the folder is removed", state);
+
+    let words = stage.words();
+    for line in ["Remove folder", "Imports"] {
+        assert!(!words.contains(&line.to_owned()), "{words:?}");
+    }
+    assert_eq!(under(&mut stage, "Folders", 1), ["Add a folder…"]);
+    stage.close();
+}
+
+#[gpui::test]
 async fn a_folder_being_refreshed_cannot_be_refreshed_again(_cx: &mut TestAppContext) {
     let mut state = menu_state(entries(0), complete());
     let path = folders(&mut state)[0].folder.path.clone();
