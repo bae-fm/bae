@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import SwiftUI
 
 @testable import AlbumPage
@@ -616,7 +617,8 @@ extension ShotScene {
                     )
                 ],
                 offersRows: !pressings.isEmpty
-            )
+            ),
+            reportingTo: RecordingBugReporter()
         )
     }
 

@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitStore
 import BaeKitViews
+import FakeCore
 import SwiftUI
 
 @testable import AlbumPage
@@ -162,7 +163,8 @@ extension ShotScene {
                 choices: choices,
                 release: page.release,
                 trackList: page.trackList
-            )
+            ),
+            reportingTo: RecordingBugReporter()
         )
     }
 

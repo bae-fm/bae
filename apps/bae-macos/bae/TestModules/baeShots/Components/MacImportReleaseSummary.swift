@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import SwiftUI
 
 @testable import Fixtures
@@ -134,7 +135,10 @@ extension ShotScene {
         guard let summary = candidate.draft.summary else {
             preconditionFailure("the pane candidate holds a draft")
         }
-        return ImportReleaseSummary(summary: summary)
+        return ImportReleaseSummary(
+            summary: summary,
+            reportingTo: RecordingBugReporter()
+        )
     }
 
     private static let northboundRecord =

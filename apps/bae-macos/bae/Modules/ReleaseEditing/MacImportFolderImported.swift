@@ -171,6 +171,9 @@ public struct MacImportFolderImporting: View {
     let step: BridgeImportStep
     let coverContent: ImageContent?
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     public init(
         candidate: Candidate,
         step: BridgeImportStep,
@@ -212,7 +215,10 @@ public struct MacImportFolderImporting: View {
                     )
                     if let summary = candidate.draft.summary {
                         MacImportReleaseSummary(
-                            summary: ImportReleaseSummary(summary: summary),
+                            summary: ImportReleaseSummary(
+                                summary: summary,
+                                reportingTo: bugReports
+                            ),
                             style: .card
                         )
                     }

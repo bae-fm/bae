@@ -64,11 +64,17 @@ public struct AlbumDetail: Sendable {
         trackGroups.flatMap(\.tracks)
     }
 
-    public init(page: AlbumPageValue) {
+    public init(
+        page: AlbumPageValue,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
         album = page.head.album
         rating = page.head.rating
         releases = page.choices.releases
-        shownRelease = ReleaseDetail(bridge: page.release)
+        shownRelease = ReleaseDetail(
+            bridge: page.release,
+            reportingTo: bugReporter
+        )
         shownReleaseIndex = Int(page.choices.shownReleaseIndex)
         shownReleaseCanBecomePrimary = page.choices.shownReleaseCanBecomePrimary
         showsReleaseChoices = page.choices.showsReleaseChoices

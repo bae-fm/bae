@@ -1,4 +1,8 @@
 extension BridgeReleaseChoice {
     /// The release picker’s label in the current locale.
-    public var displayName: String { name.text }
+    public func displayName(reportingTo bugReporter: any BridgeBugReporter)
+        -> String
+    {
+        name.text(reportingTo: bugReporter)
+    }
 }

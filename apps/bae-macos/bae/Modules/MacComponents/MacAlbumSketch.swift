@@ -21,6 +21,8 @@ public struct MacAlbumSketch: View {
 
     @Environment(\.accentChoice)
     private var accent
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// The scale the head's own size shrinks by.
     private static let zoom: CGFloat = 0.44
@@ -29,23 +31,29 @@ public struct MacAlbumSketch: View {
 
     /// The sample lines are formed as a release's are, so they read in the
     /// person's language.
-    private static let editionLine = PressingText.line(
-        bridgeEditionTerms(
-            year: nil,
-            labels: [
-                BridgeEditionLabel(
-                    name: "Harbor Records",
-                    catalogNumbers: ["HR-1042"]
-                )
-            ],
-            area: .country(code: "US")
+    private var editionLine: String {
+        PressingText.line(
+            bridgeEditionTerms(
+                year: nil,
+                labels: [
+                    BridgeEditionLabel(
+                        name: "Harbor Records",
+                        catalogNumbers: ["HR-1042"]
+                    )
+                ],
+                area: .country(code: "US")
+            ),
+            reportingTo: bugReports
         )
-    )
-    private static let copyLine = PressingText.copyLine(
-        media: [.worded(label: bridgeMediumLabel(medium: .cd))],
-        details: [],
-        length: .minutesOnly(minutes: 52)
-    )
+    }
+    private var copyLine: String {
+        PressingText.copyLine(
+            media: [.worded(label: bridgeMediumLabel(medium: .cd))],
+            details: [],
+            length: .minutesOnly(minutes: 52),
+            reportingTo: bugReports
+        )
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
@@ -53,8 +61,8 @@ public struct MacAlbumSketch: View {
             bar(width: 68, height: 7, fill: Theme.textSecondary)
             if level == .more {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: Self.editionLine)
-                    Text(verbatim: Self.copyLine)
+                    Text(verbatim: editionLine)
+                    Text(verbatim: copyLine)
                 }
                 .themeText(.detail)
                 .foregroundStyle(Theme.textTertiary)

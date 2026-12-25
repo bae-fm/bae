@@ -16,6 +16,9 @@ struct MacReleasePicker: View {
     /// Show the release with this id.
     let onSelect: (String) -> Void
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     var body: some View {
         // The segments and the binding read the same releases, so a clicked
         // segment's index names one of them.
@@ -27,7 +30,7 @@ struct MacReleasePicker: View {
             ),
             segments: releases.map { release in
                 MacSegmentedControl.Segment(
-                    label: release.displayName,
+                    label: release.displayName(reportingTo: bugReports),
                     systemImage: release.holdsCurrentTrack
                         ? "speaker.fill" : nil,
                     id: release.id,

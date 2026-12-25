@@ -38,6 +38,8 @@ struct IosAlbumPageContent<Notice: View>: View {
 
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(BugReports.self)
+    private var bugReports
     @State
     private var showsGallery = false
     @State
@@ -67,7 +69,7 @@ struct IosAlbumPageContent<Notice: View>: View {
 
     var body: some View {
         let shown = detail.release
-        let release = ReleaseDetail(bridge: shown)
+        let release = ReleaseDetail(bridge: shown, reportingTo: bugReports)
         let album = detail.head.album
         ScrollViewReader { reader in
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -190,6 +192,9 @@ private struct AlbumPageHeadFace: View, Equatable {
     let onCover: (@MainActor () -> Void)?
     let unplayable: (@MainActor () -> Void)?
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     /// Whether the face shows what `other` shows. Its actions act on the
     /// release it shows through the page's state, which stays while the page
     /// shows the album, so two faces of the same values act alike.
@@ -211,7 +216,7 @@ private struct AlbumPageHeadFace: View, Equatable {
             cover: cover,
             releases: choices.showsReleaseChoices
                 ? IosReleasePicker(
-                    names: choices.releases.map(\.displayName),
+                    names: choices.releases.map { $0.displayName(reportingTo: bugReports) },
                     shown: Int(choices.shownReleaseIndex),
                     pick: { onPickRelease(choices.releases[$0].id) }
                 ) : nil,

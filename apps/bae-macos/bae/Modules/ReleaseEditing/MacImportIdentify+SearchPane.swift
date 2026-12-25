@@ -12,6 +12,7 @@ extension MacImportIdentify {
     struct ImportServices {
         let importer: Importer
         let importStore: ImportStore
+        let bugReporter: any BridgeBugReporter
     }
 
     /// Which candidate a search pane renders. Core marks the pane's row that
@@ -55,7 +56,11 @@ extension MacImportIdentify {
     ) -> some View {
         let key = input.key
         let importStore = services.importStore
-        let state = searchPaneState(input: input, importStore: importStore)
+        let state = searchPaneState(
+            input: input,
+            importStore: importStore,
+            reportingTo: services.bugReporter
+        )
 
         MacFindOnlineContainer { showsDiscogsBar, onDismissDiscogsBar in
             findOnline(
@@ -242,7 +247,8 @@ extension MacImportIdentify {
     @MainActor
     private static func searchPaneState(
         input: SearchPaneInput,
-        importStore: ImportStore
+        importStore: ImportStore,
+        reportingTo bugReporter: any BridgeBugReporter
     ) -> ImportSearchState {
         let candidate = input.candidate
         let isActionable =
@@ -261,7 +267,9 @@ extension MacImportIdentify {
                 )
             },
             matches: read.cards.map {
-                $0.groups.map(ReleaseGroup.init(bridge:))
+                $0.groups.map {
+                    ReleaseGroup(bridge: $0, reportingTo: bugReporter)
+                }
             },
             error: candidate.error,
             search: read.typedSearch,

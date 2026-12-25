@@ -18,6 +18,8 @@ struct AlbumReleaseDetailsContainer: View, Equatable {
     private var reads
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(BugReports.self)
+    private var bugReports
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.releaseId == rhs.releaseId
@@ -46,7 +48,7 @@ struct AlbumReleaseDetailsContainer: View, Equatable {
                 .padding(.horizontal, ThemeSpace.edge)
             case .read(let details):
                 IosReleaseDetails(
-                    lines: details.lines,
+                    lines: details.lines(reportingTo: bugReports),
                     sections: details.creditsPage,
                     links: details.links
                 )

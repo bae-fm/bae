@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Observation
 import Testing
@@ -113,7 +114,8 @@ struct ReleaseDetailTests {
                     version: "7",
                     imageType: .cover
                 )
-            )
+            ),
+            reportingTo: RecordingBugReporter()
         )
 
         #expect(detail.displayName == "Deluxe Edition")
@@ -127,7 +129,10 @@ struct ReleaseDetailTests {
             mine: .four,
             raters: [.you, .member(name: "Rowan", stars: .two)]
         )
-        let detail = AlbumDetail(page: makeAlbumPage(rating: rating))
+        let detail = AlbumDetail(
+            page: makeAlbumPage(rating: rating),
+            reportingTo: RecordingBugReporter()
+        )
 
         #expect(detail.rating == rating)
     }
@@ -142,7 +147,8 @@ struct ReleaseDetailTests {
                     makeBridgeRelease(id: "r-2", displayName: "Release Two"),
                 ],
                 shownReleaseIndex: 1
-            )
+            ),
+            reportingTo: RecordingBugReporter()
         )
 
         #expect(detail.album.id == "album-1")

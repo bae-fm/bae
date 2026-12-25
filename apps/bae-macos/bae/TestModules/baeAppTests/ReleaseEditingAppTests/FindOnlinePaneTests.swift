@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Foundation
 import SwiftUI
 import Testing
@@ -135,7 +136,9 @@ struct FindOnlinePressingPickTests {
     @Test("a row sends the pick core settled for it")
     func aRowSendsTheCorePick() throws {
         let bridge = PreviewData.exactPressings[1]
-        let pressing = try #require(Pressing(bridge: bridge))
+        let pressing = try #require(
+            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+        )
 
         #expect(pressing.link == bridge.pick)
         let link = pressing.link
@@ -150,7 +153,9 @@ struct FindOnlinePressingPickTests {
     @Test("an unpaired row carries no partner")
     func anUnpairedRowCarriesNoPartner() throws {
         let bridge = PreviewData.exactPressings[0]
-        let pressing = try #require(Pressing(bridge: bridge))
+        let pressing = try #require(
+            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+        )
 
         #expect(pressing.link == bridge.pick)
         #expect(pressing.link.partners.isEmpty)
@@ -304,7 +309,9 @@ struct PressingTableWidthTests {
             BridgeYearStatement(year: 1992, catalogs: [.musicBrainz]),
             BridgeYearStatement(year: 1993, catalogs: [.discogs]),
         ]
-        let pressing = try #require(Pressing(bridge: bridge))
+        let pressing = try #require(
+            Pressing(bridge: bridge, reportingTo: RecordingBugReporter())
+        )
         let paneWidth: CGFloat = 480
         let laidOut = LaidOutWidth()
         let table = MacPressingTable(kinds: PressingKind.allCases) {

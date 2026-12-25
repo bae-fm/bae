@@ -38,7 +38,7 @@ extension ShotScene {
 
     private static func details(_ release: BridgeReleaseDetails) -> some View {
         IosReleaseDetails(
-            lines: release.lines,
+            lines: release.lines(reportingTo: CoreBugReporter()),
             sections: release.creditsPage,
             links: release.links
         )

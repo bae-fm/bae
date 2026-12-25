@@ -11,37 +11,34 @@ struct ReleaseAreaPicker: View {
 
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(BugReports.self)
+    private var bugReports
 
     let area: BridgeReleaseArea?
     /// Starts the task of each choice's write.
     let changeTasks: ChangeTasks
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
-    /// Countries and regions, each sorted by its name in the reader's
-    /// language — the order a person looks one up in.
-    private static let countries: [BridgeReleaseArea] =
-        bridgeCountryCodes()
-        .map { BridgeReleaseArea.country(code: $0) }
-        .sorted {
-            $0.text.localizedStandardCompare($1.text) == .orderedAscending
-        }
-    private static let regions: [BridgeReleaseArea] =
-        bridgeRegions()
-        .map { BridgeReleaseArea.region(region: $0) }
-        .sorted {
-            $0.text.localizedStandardCompare($1.text) == .orderedAscending
-        }
-
     var body: some View {
         MacButton(
             kind: .plain,
-            menu: { Self.menu(area: area, choose: choose) }
+            menu: {
+                Self.menu(
+                    area: area,
+                    reportingTo: bugReports,
+                    choose: choose
+                )
+            }
         ) {
-            FactMenuLabel(text: area?.text)
+            FactMenuLabel(text: areaName)
         }
         .fixedSize()
-        .accessibilityValue(Text(verbatim: FactMenuLabel.shown(area?.text)))
+        .accessibilityValue(Text(verbatim: FactMenuLabel.shown(areaName)))
         .countsLayout(countsBody)
+    }
+
+    private var areaName: String? {
+        area?.text(reportingTo: bugReports)
     }
 
     /// The lines of the picker's menu: no answer, the countries, the regions.
@@ -49,6 +46,7 @@ struct ReleaseAreaPicker: View {
     @MacMenuBuilder
     static func menu(
         area: BridgeReleaseArea?,
+        reportingTo bugReporter: any BridgeBugReporter,
         choose: @escaping @MainActor (BridgeReleaseArea?) -> Void
     ) -> [MacMenuEntry] {
         MacMenuItem(
@@ -56,21 +54,40 @@ struct ReleaseAreaPicker: View {
             checked: area == nil
         ) { choose(nil) }
         MacMenuSection("Countries") {
-            for country in countries {
+            for country in byName(
+                bridgeCountryCodes().map { .country(code: $0) },
+                reportingTo: bugReporter
+            ) {
                 MacMenuItem(
-                    verbatim: country.text,
-                    checked: area == country
-                ) { choose(country) }
+                    verbatim: country.name,
+                    checked: area == country.area
+                ) { choose(country.area) }
             }
         }
         MacMenuSection("Regions") {
-            for region in regions {
+            for region in byName(
+                bridgeRegions().map { .region(region: $0) },
+                reportingTo: bugReporter
+            ) {
                 MacMenuItem(
-                    verbatim: region.text,
-                    checked: area == region
-                ) { choose(region) }
+                    verbatim: region.name,
+                    checked: area == region.area
+                ) { choose(region.area) }
             }
         }
+    }
+
+    /// The areas with their names, sorted by name in the reader's language —
+    /// the order a person looks one up in.
+    private static func byName(
+        _ areas: [BridgeReleaseArea],
+        reportingTo bugReporter: any BridgeBugReporter
+    ) -> [(area: BridgeReleaseArea, name: String)] {
+        areas
+            .map { ($0, $0.text(reportingTo: bugReporter)) }
+            .sorted {
+                $0.1.localizedStandardCompare($1.1) == .orderedAscending
+            }
     }
 
     private func choose(_ area: BridgeReleaseArea?) {

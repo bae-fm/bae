@@ -45,6 +45,8 @@ struct MacTable: NSViewRepresentable {
     private var outboxStore
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
+    @Environment(BugReports.self)
+    private var bugReports
     @Environment(\.surfaceTone)
     private var tone
     @Environment(\.accentChoice)
@@ -66,6 +68,7 @@ struct MacTable: NSViewRepresentable {
             imageStore: imageStore,
             downloadStore: downloadStore,
             outboxStore: outboxStore,
+            bugReports: bugReports,
             appearance: appearance,
             layoutDirection: layoutDirection,
             counting: commandCount
@@ -230,6 +233,7 @@ extension MacTable {
         private var imageStore: ImageStore
         private var downloadStore: DownloadStore
         private var outboxStore: OutboxStore
+        private let bugReports: BugReports
         /// The tone and accent of the window the table is in, which its
         /// hosted cells draw in.
         private(set) var appearance: HostedAppearance
@@ -265,6 +269,7 @@ extension MacTable {
             imageStore: ImageStore,
             downloadStore: DownloadStore,
             outboxStore: OutboxStore,
+            bugReports: BugReports,
             appearance: HostedAppearance,
             layoutDirection: LayoutDirection,
             counting commandCount: UnansweredCount?
@@ -281,6 +286,7 @@ extension MacTable {
             self.imageStore = imageStore
             self.downloadStore = downloadStore
             self.outboxStore = outboxStore
+            self.bugReports = bugReports
             self.appearance = appearance
             self.layoutDirection = layoutDirection
             table = StorageTable()
@@ -509,6 +515,7 @@ extension MacTable.Coordinator {
             .environment(imageStore)
             .environment(downloadStore)
             .environment(outboxStore)
+            .environment(bugReports)
             .hostedAppearance(appearance)
     }
 

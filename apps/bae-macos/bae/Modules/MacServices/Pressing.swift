@@ -47,16 +47,19 @@ public struct Pressing: Equatable, Identifiable, Sendable {
 
     /// `nil` for a pressing carrying no releases, which core does not build:
     /// a pressing exists because at least one source listed it.
-    init?(bridge: BridgePressing) {
+    init?(
+        bridge: BridgePressing,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
         guard let lead = bridge.releases.first else { return nil }
         self.lead = lead
         labels = bridge.labels
         years = bridge.years.map(\.stated)
-        areas = bridge.areas.map(\.stated)
-        media = bridge.media.map(\.stated)
+        areas = bridge.areas.map { $0.stated(reportingTo: bugReporter) }
+        media = bridge.media.map { $0.stated(reportingTo: bugReporter) }
         documentFailure = bridge.documentFailure
         link = bridge.pick
-        details = bridge.details.map(\.text)
+        details = bridge.details.map { $0.text(reportingTo: bugReporter) }
         chosen = bridge.chosen
         pickBeingRead = bridge.pickBeingRead
         inLibrary = bridge.inLibrary

@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -15,12 +16,16 @@ struct PressingTextTests {
     private func summary(_ facts: BridgePressingFacts) -> String {
         PressingText.line(
             bridgeEditionTerms(year: nil, labels: [], area: facts.area)
-                + bridgeMediaTerms(media: facts.media)
+                + bridgeMediaTerms(media: facts.media),
+            reportingTo: RecordingBugReporter()
         )
     }
 
     private func details(_ facts: BridgePressingFacts) -> String {
-        PressingText.line(bridgePressingDetails(facts: facts))
+        PressingText.line(
+            bridgePressingDetails(facts: facts),
+            reportingTo: RecordingBugReporter()
+        )
     }
 
     @Test("A work's release lists its medium before its given name")
@@ -34,7 +39,7 @@ struct PressingTextTests {
             cover: nil
         )
         #expect(
-            release.metadataText
+            release.metadataText(reportingTo: RecordingBugReporter())
                 == ["LP", "2014 reissue"].joined(separator: separator)
         )
     }
@@ -59,7 +64,12 @@ struct PressingTextTests {
         )
         #expect(
             summary(discogs)
-                == [PressingText.countryName("JP"), "CD"]
+                == [
+                    PressingText.countryName(
+                        "JP",
+                        reportingTo: RecordingBugReporter()
+                    ), "CD",
+                ]
                 .joined(separator: separator)
         )
         #expect(
@@ -105,7 +115,7 @@ struct PressingTextTests {
             area: nil
         )
         #expect(
-            PressingText.line(terms)
+            PressingText.line(terms, reportingTo: RecordingBugReporter())
                 == ["2001", "Harbor Records HR-1\(within)HR-2\(within)TW-7"]
                 .joined(separator: separator)
         )

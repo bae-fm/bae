@@ -32,8 +32,13 @@ extension BridgeTextStatement {
 }
 
 extension BridgeTermsStatement {
-    var stated: StatedValue {
-        StatedValue(value: PressingText.line(terms), catalogs: catalogs)
+    func stated(
+        reportingTo bugReporter: any BridgeBugReporter
+    ) -> StatedValue {
+        StatedValue(
+            value: PressingText.line(terms, reportingTo: bugReporter),
+            catalogs: catalogs
+        )
     }
 }
 

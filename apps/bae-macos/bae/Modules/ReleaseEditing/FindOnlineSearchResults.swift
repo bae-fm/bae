@@ -17,8 +17,13 @@ struct FindOnlineSearchResults: View {
     let onRetry: () -> Void
     let onSelect: (Pressing) -> Void
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     private var groups: [ReleaseGroup] {
-        search.groups.map(ReleaseGroup.init(bridge:))
+        search.groups.map {
+            ReleaseGroup(bridge: $0, reportingTo: bugReports)
+        }
     }
 
     var body: some View {

@@ -24,8 +24,10 @@ public struct ReleaseSummary: Identifiable, Sendable {
     public let cover: BridgeImageRef?
 
     /// The media in the current locale's words: "2×CD", "Vinyl".
-    public var mediaText: String {
-        PressingText.line(mediaTerms)
+    public func mediaText(
+        reportingTo bugReporter: any BridgeBugReporter
+    ) -> String {
+        PressingText.line(mediaTerms, reportingTo: bugReporter)
     }
 
     /// Total release size formatted for the current locale, e.g. "350 MB".

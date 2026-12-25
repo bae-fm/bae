@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import SwiftUI
 
 @testable import Fixtures
@@ -152,7 +153,10 @@ extension ShotScene {
         _ bridge: BridgePressing,
         loading: PickReading? = nil
     ) -> some View {
-        if let pressing = Pressing(bridge: bridge) {
+        if let pressing = Pressing(
+            bridge: bridge,
+            reportingTo: RecordingBugReporter()
+        ) {
             MacPressingTable(kinds: PressingKind.allCases) {
                 MacPressingRow(
                     pressing: pressing,

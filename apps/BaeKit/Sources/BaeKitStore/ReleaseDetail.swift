@@ -24,14 +24,21 @@ public struct ReleaseDetail: Identifiable, Sendable {
     /// The release's own cover, or nil when it has none.
     public let cover: BridgeImageRef?
 
-    public init(bridge: BridgeRelease) {
+    public init(
+        bridge: BridgeRelease,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
         id = bridge.id
-        displayName = bridge.name.text
-        editionLine = PressingText.line(bridge.editionTerms)
+        displayName = bridge.name.text(reportingTo: bugReporter)
+        editionLine = PressingText.line(
+            bridge.editionTerms,
+            reportingTo: bugReporter
+        )
         copyLine = PressingText.copyLine(
             media: bridge.mediaTerms,
             details: bridge.pressingDetails,
-            length: bridge.totalDuration
+            length: bridge.totalDuration,
+            reportingTo: bugReporter
         )
         cover = bridge.cover
         unplayableLine =

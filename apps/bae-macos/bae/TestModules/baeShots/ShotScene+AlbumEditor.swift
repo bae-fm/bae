@@ -450,8 +450,11 @@ extension ShotScene {
     private static var countryMenu: some View {
         MacMenuInPlace({
             Array(
-                ReleaseAreaPicker.menu(area: .country(code: "US")) { _ in }
-                    .prefix(16)
+                ReleaseAreaPicker.menu(
+                    area: .country(code: "US"),
+                    reportingTo: CoreBugReporter()
+                ) { _ in }
+                .prefix(16)
             )
         })
     }

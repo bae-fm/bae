@@ -25,6 +25,8 @@ struct ReleaseEditorCatalogSearch: View {
     private var openSettings
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
+    @Environment(BugReports.self)
+    private var bugReports
 
     var body: some View {
         Group {
@@ -33,7 +35,8 @@ struct ReleaseEditorCatalogSearch: View {
                     MacImportIdentify.buildSearchPane(
                         services: MacImportIdentify.ImportServices(
                             importer: importer,
-                            importStore: importStore
+                            importStore: importStore,
+                            bugReporter: bugReports
                         ),
                         input: MacImportIdentify.SearchPaneInput(
                             candidate: shown,

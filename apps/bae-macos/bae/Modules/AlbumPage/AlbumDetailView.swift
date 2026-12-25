@@ -50,6 +50,8 @@ public struct AlbumDetailView: View, Equatable {
     var openSettings
     @Environment(\.commandCount)
     var commandCount
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// The release the menu asked to delete, while its confirmation shows.
     @State
@@ -86,7 +88,9 @@ public struct AlbumDetailView: View, Equatable {
 
     /// What the reads last returned for the album shown, or why one failed.
     private var albumRead: LibraryProjectionState<AlbumDetail> {
-        pageReader.state.map(AlbumDetail.init(page:))
+        pageReader.state.map {
+            AlbumDetail(page: $0, reportingTo: bugReports)
+        }
     }
 
     public var body: some View {

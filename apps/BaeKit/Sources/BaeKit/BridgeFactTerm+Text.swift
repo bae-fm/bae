@@ -1,10 +1,10 @@
 import Foundation
 
 extension BridgeFactTerm {
-    public var text: String {
+    public func text(reportingTo bugReporter: any BridgeBugReporter) -> String {
         switch self {
         case .country(let code):
-            PressingText.countryName(code)
+            PressingText.countryName(code, reportingTo: bugReporter)
         case .worded(let label):
             label.text
         case .counted(let count, let label):

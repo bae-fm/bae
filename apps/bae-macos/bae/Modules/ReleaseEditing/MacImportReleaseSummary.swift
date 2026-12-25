@@ -18,8 +18,13 @@ public struct ImportReleaseSummary {
         let pressing: PressingLines?
         let sourceAudio: BridgeSourceAudioSummary?
 
-        init(_ summary: BridgeCandidateDraftSummary) {
-            pressing = summary.releaseLines.map(PressingLines.init)
+        init(
+            _ summary: BridgeCandidateDraftSummary,
+            reportingTo bugReporter: any BridgeBugReporter
+        ) {
+            pressing = summary.releaseLines.map {
+                PressingLines($0, reportingTo: bugReporter)
+            }
             sourceAudio = summary.sourceAudio
         }
     }
@@ -28,19 +33,32 @@ public struct ImportReleaseSummary {
         let edition: String
         let copy: String
 
-        init(_ lines: BridgeDraftReleaseLines) {
-            edition = PressingText.line(lines.editionTerms)
+        init(
+            _ lines: BridgeDraftReleaseLines,
+            reportingTo bugReporter: any BridgeBugReporter
+        ) {
+            edition = PressingText.line(
+                lines.editionTerms,
+                reportingTo: bugReporter
+            )
             copy = PressingText.copyLine(
                 media: lines.mediaTerms,
                 details: lines.pressingDetails,
-                length: lines.totalDuration
+                length: lines.totalDuration,
+                reportingTo: bugReporter
             )
         }
     }
 
     /// The candidate's draft, from its `summary`, with the folder's audio.
-    public init(summary: BridgeCandidateDraftSummary) {
-        self.init(album: summary.albumLine, draft: DraftFacts(summary))
+    public init(
+        summary: BridgeCandidateDraftSummary,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
+        self.init(
+            album: summary.albumLine,
+            draft: DraftFacts(summary, reportingTo: bugReporter)
+        )
     }
 
     /// The album a list row's reading names.

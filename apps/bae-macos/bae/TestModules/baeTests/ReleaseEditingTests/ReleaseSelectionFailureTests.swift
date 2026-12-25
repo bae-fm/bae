@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -251,7 +252,9 @@ extension ReleaseSelectionFailureTests {
             PreviewData.searchGroupExactBridge.sections.first?.pressings.first
         )
         offered.documentFailure = .timeout
-        let pressing = try #require(Pressing(bridge: offered))
+        let pressing = try #require(
+            Pressing(bridge: offered, reportingTo: RecordingBugReporter())
+        )
         let message = BridgeLookupFailure.timeout.unreadDocumentLine
         var retried = false
         var selected: Pressing?

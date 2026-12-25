@@ -188,15 +188,19 @@ private struct MacReleaseLines: View {
 
     let release: BridgeReleaseHead
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
             if let edition = release.edition {
-                Text(verbatim: edition.text)
+                Text(verbatim: edition.text(reportingTo: bugReports))
             }
             if let copy = release.copy {
                 Text(
                     verbatim: FactList.joined([
-                        copy.medium?.text, copy.length?.text,
+                        copy.medium?.text(reportingTo: bugReports),
+                        copy.length?.text,
                     ])
                 )
             }

@@ -9,8 +9,11 @@ private let logger = Logger.bae("PressingText")
 /// row read the same shape: "Japan · 2×CD" over "Promo · Reissue".
 public enum PressingText {
     /// The parts, worded and joined with the catalog's list separator.
-    public static func line(_ terms: [BridgeFactTerm]) -> String {
-        FactList.joined(terms.map(\.text))
+    public static func line(
+        _ terms: [BridgeFactTerm],
+        reportingTo bugReporter: any BridgeBugReporter
+    ) -> String {
+        FactList.joined(terms.map { $0.text(reportingTo: bugReporter) })
     }
 
     /// A year in the current locale's digits, without a thousands separator
@@ -27,7 +30,7 @@ public enum PressingText {
     /// it goes to `bugReporter` and reads "Something went wrong."
     public static func countryName(
         _ code: String,
-        bugReporter: any BridgeBugReporter = CoreBugReporter()
+        reportingTo bugReporter: any BridgeBugReporter
     ) -> String {
         if let name = Locale.current.localizedString(forRegionCode: code) {
             return name
@@ -46,8 +49,13 @@ public enum PressingText {
     public static func copyLine(
         media: [BridgeFactTerm],
         details: [BridgeFactTerm],
-        length: BridgeDurationUnits?
+        length: BridgeDurationUnits?,
+        reportingTo bugReporter: any BridgeBugReporter
     ) -> String {
-        FactList.joined([line(media), line(details), length?.text])
+        FactList.joined([
+            line(media, reportingTo: bugReporter),
+            line(details, reportingTo: bugReporter),
+            length?.text,
+        ])
     }
 }

@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import Foundation
 
 @testable import MacServices
@@ -124,7 +125,8 @@ extension PreviewData {
                 pressings: offersEurope
                     ? [us, PressingBoardExclusion.europe.pressing] : [us],
                 narrowedOut: excluded.map(\.pressing)
-            )
+            ),
+            reportingTo: RecordingBugReporter()
         )
     }
 

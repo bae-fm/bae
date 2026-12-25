@@ -39,13 +39,18 @@ public struct ReleaseGroup: Equatable, Identifiable, Sendable {
         coverArt.map { .remote($0.image) }
     }
 
-    public init(bridge: BridgeReleaseGroup) {
+    public init(
+        bridge: BridgeReleaseGroup,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
         id = bridge.id
         titles = bridge.titles
         artists = bridge.artists.map(\.text)
         coverArt = bridge.coverArt
         sources = bridge.sources
-        sections = bridge.sections.map(PressingSection.init(bridge:))
+        sections = bridge.sections.map {
+            PressingSection(bridge: $0, reportingTo: bugReporter)
+        }
         offersRows = bridge.offersRows
     }
 }
@@ -64,10 +69,17 @@ public struct PressingSection: Equatable, Sendable {
     /// Whether the album offers a row.
     public let offersRows: Bool
 
-    init(bridge: BridgePressingSection) {
+    init(
+        bridge: BridgePressingSection,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
         album = bridge.album
-        pressings = bridge.pressings.compactMap(Pressing.init(bridge:))
-        narrowedOut = bridge.narrowedOut.compactMap(Pressing.init(bridge:))
+        pressings = bridge.pressings.compactMap {
+            Pressing(bridge: $0, reportingTo: bugReporter)
+        }
+        narrowedOut = bridge.narrowedOut.compactMap {
+            Pressing(bridge: $0, reportingTo: bugReporter)
+        }
         offersRows = bridge.offersRows
     }
 }

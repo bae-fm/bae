@@ -15,6 +15,9 @@ struct MacWorkDetail: View {
     let openWork: (String) -> Void
     let openAlbum: (String, String) -> Void
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
             Text(detail.work.title)
@@ -72,6 +75,6 @@ struct MacWorkDetail: View {
     private func workReleaseMetadata(
         _ release: BridgeWorkReleaseSummary
     ) -> String {
-        release.metadataText
+        release.metadataText(reportingTo: bugReports)
     }
 }

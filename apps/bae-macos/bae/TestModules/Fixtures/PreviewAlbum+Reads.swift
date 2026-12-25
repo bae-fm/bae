@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitStore
+import FakeCore
 
 // What a shot album's four reads return, for the fixtures and tests that
 // answer those reads with it.
@@ -57,6 +58,6 @@ extension PreviewAlbum {
 
     /// The page as the Mac page draws it.
     var detail: AlbumDetail {
-        AlbumDetail(page: page)
+        AlbumDetail(page: page, reportingTo: RecordingBugReporter())
     }
 }

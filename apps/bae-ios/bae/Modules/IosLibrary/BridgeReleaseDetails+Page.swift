@@ -8,10 +8,17 @@ extension BridgeReleaseDetails {
     /// edition line (each label followed by its catalog numbers, then the
     /// country), the copy line (the medium and its length) and the audio line,
     /// each left out when the release states none of its values.
-    var lines: [String] {
+    func lines(
+        reportingTo bugReporter: any BridgeBugReporter
+    ) -> [String] {
         [
-            head.phoneEdition?.text,
-            head.copy.map { FactList.joined([$0.medium?.text, $0.length?.text]) },
+            head.phoneEdition?.text(reportingTo: bugReporter),
+            head.copy.map {
+                FactList.joined([
+                    $0.medium?.text(reportingTo: bugReporter),
+                    $0.length?.text,
+                ])
+            },
             head.audio?.text,
         ]
         .compactMap { $0 }

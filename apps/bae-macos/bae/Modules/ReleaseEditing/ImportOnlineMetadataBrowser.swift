@@ -23,6 +23,8 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     private var openSettings
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// Whether the two pages show the same of the same candidate: each value
     /// of the candidate that `MacImportIdentify.buildSearchPane` reads is
@@ -55,7 +57,8 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
             MacImportIdentify.buildSearchPane(
                 services: MacImportIdentify.ImportServices(
                     importer: importer,
-                    importStore: importStore
+                    importStore: importStore,
+                    bugReporter: bugReports
                 ),
                 input: MacImportIdentify.SearchPaneInput(
                     candidate: shown,

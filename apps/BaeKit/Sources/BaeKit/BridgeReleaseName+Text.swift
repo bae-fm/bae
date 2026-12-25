@@ -3,14 +3,14 @@ import Foundation
 extension BridgeReleaseName {
     /// What a list of an album's releases calls this one, in the current
     /// locale.
-    public var text: String {
+    public func text(reportingTo bugReporter: any BridgeBugReporter) -> String {
         switch self {
         case .named(let name):
             name
         case .described(let year, let media):
             Self.described(
                 year: year.map { PressingText.year($0) },
-                media: PressingText.line(media)
+                media: PressingText.line(media, reportingTo: bugReporter)
             )
         case .numbered(let number):
             String.localizedStringWithFormat(

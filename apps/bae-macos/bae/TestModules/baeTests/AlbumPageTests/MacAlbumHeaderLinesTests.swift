@@ -39,6 +39,7 @@ struct MacAlbumHeaderLinesTests {
                 onShowDetails: {},
                 rating: .hidden
             ) {}
+            .environment(BugReports.recording())
         )
         host.frame = CGRect(x: 0, y: 0, width: 600, height: 300)
         try await SnapshotTestSupport.settle(host)

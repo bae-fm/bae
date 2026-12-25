@@ -71,6 +71,8 @@ private struct WorkPageContent: View {
 
     @Environment(\.openLibraryRoute)
     private var open
+    @Environment(BugReports.self)
+    private var bugReports
 
     var body: some View {
         content
@@ -122,7 +124,7 @@ private struct WorkPageContent: View {
                 ForEach(detail.releases, id: \.releaseId) { release in
                     IosLibraryRow(
                         title: release.albumTitle,
-                        subtitle: release.metadataText,
+                        subtitle: release.metadataText(reportingTo: bugReports),
                         art: .cover(release.cover.map(ImageContent.libraryImage))
                     ) {
                         open(.album(id: release.albumId))

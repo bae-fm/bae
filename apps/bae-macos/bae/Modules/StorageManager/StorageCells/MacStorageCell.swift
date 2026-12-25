@@ -18,6 +18,9 @@ struct MacStorageCell: View {
     let dateAdded: Date
     let column: StorageTableColumn
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     var body: some View {
         Group {
             switch column {
@@ -26,7 +29,11 @@ struct MacStorageCell: View {
             case .artist:
                 Text(album.artistLine.text).lineLimit(1)
             case .media:
-                Text(release.media.isEmpty ? "\u{2014}" : release.mediaText)
+                Text(
+                    release.media.isEmpty
+                        ? "\u{2014}"
+                        : release.mediaText(reportingTo: bugReports)
+                )
             case .storage:
                 MacStorageChip(
                     releaseId: release.id,

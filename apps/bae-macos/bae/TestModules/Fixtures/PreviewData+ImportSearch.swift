@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 
 @testable import MacServices
@@ -141,7 +142,8 @@ extension PreviewData {
     )
 
     public static let searchGroupExact = ReleaseGroup(
-        bridge: searchGroupExactBridge
+        bridge: searchGroupExactBridge,
+        reportingTo: RecordingBugReporter()
     )
 
     /// Two distinct albums — the typed-search results state.
@@ -544,7 +546,7 @@ extension PreviewData {
                 offersRows: true
             )
         ]
-        return ReleaseGroup(bridge: group)
+        return ReleaseGroup(bridge: group, reportingTo: RecordingBugReporter())
     }()
 
     /// One release agreed on, with other pressings and albums set aside.
@@ -559,7 +561,12 @@ extension PreviewData {
         groups: [searchGroupExactWithSetAside]
             + [discidOnlyGroup, barcodeOnlyGroup]
             .map(setAside)
-            .map(ReleaseGroup.init(bridge:)),
+            .map {
+                ReleaseGroup(
+                    bridge: $0,
+                    reportingTo: RecordingBugReporter()
+                )
+            },
         signals: settledSignals
     )
 
@@ -682,7 +689,8 @@ extension PreviewData {
                         )
                     ],
                     offersRows: true
-                )
+                ),
+                reportingTo: RecordingBugReporter()
             )
         ],
         signals: settledSignals
@@ -724,7 +732,8 @@ extension PreviewData {
                         )
                     ],
                     offersRows: true
-                )
+                ),
+                reportingTo: RecordingBugReporter()
             )
         ],
         signals: settledSignals
