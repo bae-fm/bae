@@ -158,6 +158,21 @@ impl PlaybackService {
         self.stop().await;
     }
 
+    /// Playback needed the output and it didn't start: tell the person why,
+    /// report `failure`, and stop. `operation` and `track_id` say in the log
+    /// what needed it.
+    pub(super) async fn stop_on_output_start_failure(
+        &mut self,
+        failure: PlaybackOperation,
+        operation: &'static str,
+        track_id: Option<&str>,
+        error: &PlaybackError,
+    ) {
+        let reason = output_start_failed(&self.diagnostics, operation, track_id, error);
+        self.fail_playback(failure, reason);
+        self.stop().await;
+    }
+
     /// Promote the stream already staged inside the live source. The source
     /// performs the ownership-preserving swap; this owner synchronizes it with
     /// event draining and output notification exactly like `attach_track`.
@@ -213,15 +228,13 @@ impl PlaybackService {
             "The output stream can't go on on its device; rebuilding it on the current default"
         );
         if let Err(error) = self.open_stream(pending) {
-            self.telemetry_playback_failed(PlaybackOperation::DeviceRebuild);
-            let reason = output_start_failed(
-                &self.diagnostics,
+            self.stop_on_output_start_failure(
+                PlaybackOperation::DeviceRebuild,
                 "Rebuild the audio output on the current default device",
                 None,
                 &error,
-            );
-            emit_progress(&self.progress_tx, PlaybackProgress::PlaybackError { reason });
-            self.stop().await;
+            )
+            .await;
         }
     }
 }

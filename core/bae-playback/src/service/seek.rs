@@ -155,14 +155,13 @@ impl PlaybackService {
         {
             Ok(()) => {}
             Err(error) => {
-                let reason = output::output_start_failed(
-                    &self.diagnostics,
+                self.stop_on_output_start_failure(
+                    PlaybackOperation::AudioOutputInit,
                     "Restart the audio output after a seek",
                     Some(&track_id),
                     &error,
-                );
-                self.fail_playback(PlaybackOperation::AudioOutputInit, reason);
-                self.stop().await;
+                )
+                .await;
                 return;
             }
         }

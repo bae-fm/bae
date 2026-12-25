@@ -696,14 +696,14 @@ impl PlaybackService {
         // A track loaded paused opened no stream, and the person asked for this
         // receiver now: connect to it, so it takes or refuses the pick.
         if let Err(error) = self.open_stream(Vec::new()) {
-            let reason = output::output_start_failed(
-                &self.diagnostics,
+            let track_id = self.current_track_id().map(str::to_string);
+            self.stop_on_output_start_failure(
+                PlaybackOperation::AudioOutputInit,
                 "Connect to the AirPlay receiver",
-                self.current_track_id(),
+                track_id.as_deref(),
                 &error,
-            );
-            self.fail_playback(PlaybackOperation::AudioOutputInit, reason);
-            self.stop().await;
+            )
+            .await;
         }
     }
 

@@ -807,14 +807,13 @@ impl PlaybackService {
                 segment.buffer().wake_readers();
             }
             drop(decoder_handle);
-            let reason = output::output_start_failed(
-                &self.diagnostics,
+            self.stop_on_output_start_failure(
+                PlaybackOperation::AudioOutputInit,
                 "Start the audio output for the next track",
                 Some(&next_prepared.track_id),
                 &error,
-            );
-            self.fail_playback(PlaybackOperation::AudioOutputInit, reason);
-            self.stop().await;
+            )
+            .await;
             return;
         }
 

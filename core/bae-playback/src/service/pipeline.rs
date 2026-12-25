@@ -156,15 +156,13 @@ impl PlaybackService {
             )
             .await
         {
-            self.telemetry_playback_failed(bae_diagnostics::PlaybackOperation::AudioOutputInit);
-            let reason = output::output_start_failed(
-                &self.diagnostics,
+            self.stop_on_output_start_failure(
+                PlaybackOperation::AudioOutputInit,
                 "Start the audio output",
                 Some(track_id),
                 &error,
-            );
-            emit_progress(&self.progress_tx, PlaybackProgress::PlaybackError { reason });
-            self.stop().await;
+            )
+            .await;
             return;
         }
 
