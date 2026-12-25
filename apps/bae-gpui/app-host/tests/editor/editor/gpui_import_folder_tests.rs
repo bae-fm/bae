@@ -494,6 +494,22 @@ async fn a_sheet_placement_goes_after_the_field_and_the_import_after_both(
 }
 
 #[gpui::test]
+async fn text_typed_after_a_sheet_placement_does_not_hold_it_back(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    import_while_owed(&mut stage, FIELD, |stage| {
+        change_the_album_title(stage);
+        place_the_sheet(stage);
+        change_the_album_title(stage);
+    });
+
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(stage.calls("set_sheet_place").len(), 1);
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn an_import_waits_for_a_sheet_binding(_cx: &mut TestAppContext) {
     let unbound =
         vec![BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] }];

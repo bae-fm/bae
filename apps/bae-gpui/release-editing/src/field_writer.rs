@@ -52,6 +52,14 @@ impl ReleaseFieldWriter {
         self.writes.push(step, window, cx)
     }
 
+    /// Sends `change` as `send` does, unless the form refuses one of the changes sent before it
+    /// that it has not answered yet: then `change` is not made.
+    pub(crate) fn send_if_stored(&self, change: ReleaseFormChange, window: &Window, cx: &App) {
+        let apply = self.apply.clone();
+        let step = move |window: &mut Window, cx: &mut App| apply(change, window, cx);
+        drop(self.writes.push_if_stored(step, window, cx));
+    }
+
     /// Sends a change as `send` does, and calls `answered` once the form has answered it and
     /// before the next change's turn comes.
     pub(crate) fn send_then(

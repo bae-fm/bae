@@ -298,49 +298,42 @@ impl ImportMappingFlow {
         writer: &ReleaseFieldWriter,
         services: &Rc<ImportMappingServices<I, P>>,
     ) -> SheetCaptionActions {
-        let (open_services, open_key) = (services.clone(), key.clone());
-        let (place_services, place_key, place_writer) =
-            (services.clone(), key.clone(), writer.clone());
-        let (bind_services, bind_key, bind_writer) = (services.clone(), key, writer.clone());
+        let open_services = services.clone();
+        let (place_commit, place_writer) = (services.commit.clone(), writer.clone());
+        let (bind_commit, bind_writer) = (services.commit.clone(), writer.clone());
         SheetCaptionActions {
             open: Rc::new(move |name, file_id, window, cx| {
-                (open_services.open_document)(open_key.clone(), name, file_id, window, cx);
+                (open_services.open_document)(key.clone(), name, file_id, window, cx);
             }),
             place: Rc::new(move |sheet_file_id, place, window, cx| {
                 let change = ReleaseFormChange::SheetPlace { sheet_file_id, place };
-                let key = place_key.clone();
-                Self::change_sheet(&place_services, key, &place_writer, change, window, cx);
+                Self::change_sheet(&place_commit, &place_writer, change, window, cx);
             }),
             bind: Rc::new(move |sheet_file_id, file_reference, audio_file_id, window, cx| {
                 let change =
                     ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id };
-                let key = bind_key.clone();
-                Self::change_sheet(&bind_services, key, &bind_writer, change, window, cx);
+                Self::change_sheet(&bind_commit, &bind_writer, change, window, cx);
             }),
         }
     }
 
-    /// Makes a sheet's `change` in the order of `writer`'s changes, which commit requests wait
-    /// for. A place and a binding change which tracks the folder's audio makes, so the text of
-    /// the field with the focus is stored first, while its row is still there.
-    fn change_sheet<I: Importer, P: PreviewAudio>(
-        services: &Rc<ImportMappingServices<I, P>>,
-        key: Vec<u8>,
+    /// Sends a sheet's `change` through `writer`, whose changes commit requests wait for. A place
+    /// and a binding change which tracks the folder's audio makes, so the text of the field with
+    /// the focus is stored first, while its row is still there, and a refused text keeps the
+    /// change from being made.
+    fn change_sheet(
+        commit: &CommitFields,
         writer: &ReleaseFieldWriter,
         change: ReleaseFormChange,
         window: &Window,
         cx: &mut App,
     ) {
-        let committed = (services.commit)(cx);
-        let (services, writer) = (services.clone(), writer.clone());
-        // The fields and `writer` take the commit request before this runs: the field's write
-        // goes ahead of the change, and `committed` does not wait for the change itself.
-        window.defer(cx, move |window, cx| {
-            let step = move |_: &mut Window, cx: &mut App| {
-                Self::change(&services, key, change, committed, cx)
-            };
-            drop(writer.run(step, window, cx));
-        });
+        // Asked only to send the field's text through `writer`, ahead of the change. The answer
+        // also waits for what the person types in that field next, which goes behind the change.
+        drop(commit(cx));
+        let writer = writer.clone();
+        // The field takes the commit request before this runs.
+        window.defer(cx, move |window, cx| writer.send_if_stored(change, window, cx));
     }
 
     /// The folders the candidate at `key` is read from, as core lists them; `None` when it

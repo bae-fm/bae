@@ -50,13 +50,42 @@ impl WriteQueue {
         task
     }
 
+    /// Does what [`Self::push`] does, unless core refuses one of the writes that have not
+    /// answered when this one is asked for: then `write` never starts, and its answer is a
+    /// refusal too.
+    pub fn push_if_stored(
+        &self,
+        write: impl FnOnce(&mut Window, &mut App) -> Task<Stored> + 'static,
+        window: &Window,
+        cx: &App,
+    ) -> Shared<Task<Stored>> {
+        let ahead = self.unanswered();
+        self.push(
+            move |window, cx| {
+                // `push` starts a write once each write ahead of it has answered.
+                if ahead.iter().all(|write| matches!(write.peek(), Some(Ok(())))) {
+                    write(window, cx)
+                } else {
+                    Task::ready(Err(FieldNotStored))
+                }
+            },
+            window,
+            cx,
+        )
+    }
+
+    /// The writes that have not answered, in their order.
+    fn unanswered(&self) -> Vec<Shared<Task<Stored>>> {
+        let writes = self.writes.borrow();
+        writes.iter().filter(|write| write.peek().is_none()).cloned().collect()
+    }
+
     /// Has each request of `commands` also wait for the writes that have not answered when the
     /// request arrives, for as long as the view that follows lives.
     pub fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
         let queue = self.clone();
         cx.subscribe(commands.requests(), move |_, _, request, cx| {
-            let writes = queue.writes.borrow();
-            for write in writes.iter().filter(|write| write.peek().is_none()).cloned() {
+            for write in queue.unanswered() {
                 request.add(cx.spawn(async move |_, _| write.await));
             }
         })
