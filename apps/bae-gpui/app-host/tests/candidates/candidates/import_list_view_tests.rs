@@ -5,7 +5,8 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeTriageTab};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{
-    import_list_open, import_list_tab, import_list_typing, import_list_view_change, WorkBudget,
+    import_list_open, import_list_press, import_list_tab, import_list_typing,
+    import_list_view_change,
 };
 use gpui::TestAppContext;
 
@@ -85,7 +86,7 @@ async fn changes_order(_cx: &mut TestAppContext) {
     fixtures.pages.set(reversed.clone(), vec![Ok(page(releases(&[3, 2, 1]), (3, 0, 0)))]);
     changes(&mut fixtures, request(), reversed.clone(), Vec::new());
     let mut stage = SidebarStage::open(fixtures).await;
-    stage.counted(WorkBudget::discrete("open the list's menu"), SidebarStage::open_menu);
+    stage.counted(import_list_press("open the list's menu"), SidebarStage::open_menu);
     stage.window.activate_accessibility();
     stage.redraw();
     let newest = stage.window.accessible_node("MenuItemRadio", "Newest first");
