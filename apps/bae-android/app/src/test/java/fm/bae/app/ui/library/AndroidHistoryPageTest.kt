@@ -15,9 +15,9 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.fakecore.FakeCoreState
+import fm.bae.app.shots.noTrackActions
 import fm.bae.app.ui.CalendarDay
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.tracks.TrackActions
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,19 +62,10 @@ class AndroidHistoryPageTest {
 
     private fun showHistory() {
         val day = mutableStateOf(CalendarDay(LocalDate.ofInstant(Instant.ofEpochMilli(FakeCoreState.NOW_MS), ZONE), ZONE))
-        val track =
-            TrackActions(
-                onPlayNext = {},
-                onAddToQueue = {},
-                addToPlaylist = { null },
-                onCredits = {},
-                onOpenAlbum = {},
-                onPlayRelease = { _, _ -> },
-            )
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
-                    HistoryPlays(plays.size, plays::getOrNull, track, day, listState)
+                    HistoryPlays(plays.size, plays::getOrNull, noTrackActions, day, listState)
                 }
             }
         }
