@@ -21,7 +21,7 @@ use bae_gpui_bae_kit::{
     BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide,
     BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
-use bae_gpui_fake_core::{FakeCandidate, FakeInvalidFolder, FakeReleaseEditSnapshot};
+use bae_gpui_fake_core::{FakeCandidate, FakeDraft, FakeInvalidFolder, FakeReleaseEditSnapshot};
 
 use crate::{
     album::editor::{clock, credit, sheet_of_discs},
@@ -355,28 +355,37 @@ fn values(title: &str, year: &str, pressing: BridgeRawPressingEdit) -> BridgeRaw
     BridgeRawReleaseEdit { album_title: title.into(), album_year: year.into(), pressing }
 }
 
-/// A folder's reads with a draft's `summary`, its `tracks` and the files `files` that no track
-/// plays.
+/// A folder's reads with a draft's `summary`, its album artist, its `tracks` and the files
+/// `files` that no track plays. As core's reads do, the reads of no file and of no picture
+/// answer with none.
 fn folder(
     head: BridgeImportCandidateHead,
     summary: BridgeCandidateDraftSummary,
-    artist: &str,
+    artist: Option<&str>,
     tracks: Vec<BridgeTrackTableSide>,
     files: Vec<BridgeMappingFileRow>,
     images: Vec<BridgeMappingImage>,
 ) -> FakeCandidate {
-    FakeCandidate {
-        head,
-        summary: Some(summary),
-        album_artists: Some(library_artist(artist)),
+    let draft = FakeDraft {
+        summary,
+        album_artists: artist.map(library_artist),
         tracks: Some(BridgeCandidateTracks { sides: tracks }),
-        files: Some(BridgeCandidateUnplayedFiles { rows: files }),
-        images: Some(BridgeCandidateImages { images }),
+        files: (!files.is_empty()).then_some(BridgeCandidateUnplayedFiles { rows: files }),
         filed_album: Some(BridgeDraftAlbum::New),
         left_out: None,
+    };
+    FakeCandidate {
+        head,
+        draft: Some(draft),
+        images: (!images.is_empty()).then_some(BridgeCandidateImages { images }),
         identify: None,
         lightbox: None,
     }
+}
+
+/// The draft of `folder`, which holds one.
+fn draft_of(folder: &mut FakeCandidate) -> &mut FakeDraft {
+    folder.draft.as_mut().expect("the folder holds a draft")
 }
 
 /// Northbound, on its draft or on its running import as `standing` has it. With `left_out` the
@@ -404,9 +413,10 @@ pub fn northbound(standing: Northbound, left_out: bool) -> FakeCandidate {
         head.import_status = Some(BridgeCandidateImportStatus::Importing { step });
         head.takes_picks = false;
     }
-    let mut built =
-        folder(head, draft, "Mara Quill", file_tracks(&NORTHBOUND), rip_log(), northbound_images());
-    built.left_out = left_out.then(|| BridgeLeftOutAudio {
+    let artist = Some("Mara Quill");
+    let tracks = file_tracks(&NORTHBOUND);
+    let mut built = folder(head, draft, artist, tracks, rip_log(), northbound_images());
+    draft_of(&mut built).left_out = left_out.then(|| BridgeLeftOutAudio {
         file_count: 2,
         files: vec!["05 Northbound (demo).flac".into(), "06 Margins (live).flac".into()],
     });
@@ -442,7 +452,7 @@ fn low_tide_hours_folder(
     folder(
         head,
         draft,
-        "Mara Quill",
+        Some("Mara Quill"),
         file_tracks(&LOW_TIDE_HOURS),
         rip_log(),
         vec![image("cover.jpg", "Low Tide Hours")],
@@ -464,7 +474,7 @@ pub fn low_tide_hours_in_library() -> FakeCandidate {
     draft.picked_library_status =
         Some(BridgeLibraryStatus::ReleaseHeld { albums: BridgeLibraryAlbumLinks::One { album } });
     let mut built = low_tide_hours_folder(drafting_head(Folder::LowTideHours), draft);
-    built.filed_album = Some(BridgeDraftAlbum::Named {
+    draft_of(&mut built).filed_album = Some(BridgeDraftAlbum::Named {
         album_id: "album-low-tide-hours".into(),
         line: album_line("Low Tide Hours", "Mara Quill"),
     });
@@ -491,7 +501,7 @@ pub(super) fn not_found(folder_at: Folder, title: &str) -> FakeCandidate {
     folder(
         head,
         draft,
-        "Odile Fen",
+        Some("Odile Fen"),
         file_tracks(&SIDES),
         Vec::new(),
         vec![image(&format!("{title}.jpg"), title)],
@@ -515,10 +525,8 @@ pub fn untitled() -> FakeCandidate {
     );
     draft.metadata_draft_is_blank = true;
     draft.untitled_track_count = 3;
-    let mut built = folder(head, draft, "", file_tracks(&UNTITLED), Vec::new(), Vec::new());
-    built.album_artists =
-        Some(BridgeArtistField { standing: BridgePeopleStanding::Library, credits: Vec::new() });
-    built.filed_album = None;
+    let mut built = folder(head, draft, None, file_tracks(&UNTITLED), Vec::new(), Vec::new());
+    draft_of(&mut built).filed_album = None;
     built
 }
 
@@ -570,7 +578,7 @@ pub fn field_recordings() -> FakeCandidate {
     head.placement = BridgeCandidatePanePlacement::Pending {
         folder_check: Some(BridgeFolderCheck::SourceTracksUnknown),
     };
-    folder(head, draft, "Mara Quill", one_side(runs), Vec::new(), Vec::new())
+    folder(head, draft, Some("Mara Quill"), one_side(runs), Vec::new(), Vec::new())
 }
 
 /// Northbound after its import, which has the pictures its scan read.
@@ -588,13 +596,8 @@ pub fn northbound_imported() -> FakeCandidate {
     head.stage = BridgeCandidateStage::Imported { release };
     FakeCandidate {
         head,
-        summary: None,
-        album_artists: None,
-        tracks: None,
-        files: None,
+        draft: None,
         images: Some(BridgeCandidateImages { images: northbound_images() }),
-        filed_album: None,
-        left_out: None,
         identify: None,
         lightbox: Some(northbound_lightbox()),
     }

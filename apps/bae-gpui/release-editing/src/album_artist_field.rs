@@ -67,9 +67,6 @@ impl ArtistAssignmentsSummary {
     pub fn new(field: Option<&BridgeArtistField>, strings: &Strings) -> Option<Self> {
         let field = field?;
         let credits = credited(Some(field));
-        if credits.is_empty() {
-            return None;
-        }
         let badge = match field.standing {
             BridgePeopleStanding::Library => None,
             BridgePeopleStanding::New => Some(text!(strings, Localizable, "New").into_owned()),

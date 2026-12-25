@@ -30,17 +30,24 @@ pub struct FakeCandidates {
 /// One found folder as each of its reads answers it.
 pub struct FakeCandidate {
     pub head: BridgeImportCandidateHead,
-    pub summary: Option<BridgeCandidateDraftSummary>,
-    pub album_artists: Option<BridgeArtistField>,
-    pub tracks: Option<BridgeCandidateTracks>,
-    pub files: Option<BridgeCandidateUnplayedFiles>,
+    /// What the reads of the folder's draft answer; `None` for a folder that holds no draft,
+    /// as an imported one holds none.
+    pub draft: Option<FakeDraft>,
     pub images: Option<BridgeCandidateImages>,
-    pub filed_album: Option<BridgeDraftAlbum>,
-    pub left_out: Option<BridgeLeftOutAudio>,
     /// What Find online reads of the folder, for one whose pane opens on it.
     pub identify: Option<FakeIdentify>,
     /// What the lightbox over the folder's images shows.
     pub lightbox: Option<BridgeFolderImages>,
+}
+
+/// What the reads of a folder's draft answer, each `None` where core's read answers with none.
+pub struct FakeDraft {
+    pub summary: BridgeCandidateDraftSummary,
+    pub album_artists: Option<BridgeArtistField>,
+    pub tracks: Option<BridgeCandidateTracks>,
+    pub files: Option<BridgeCandidateUnplayedFiles>,
+    pub filed_album: Option<BridgeDraftAlbum>,
+    pub left_out: Option<BridgeLeftOutAudio>,
 }
 
 /// What the reads of a folder's identification and typed search answer.
@@ -114,19 +121,19 @@ candidate_reads! {
         head, subscribe_import_candidate_head => BridgeImportCandidateHead =
             |folder: &FakeCandidate| Some(folder.head.clone()),
         summary, subscribe_import_candidate_summary => BridgeCandidateDraftSummary =
-            |folder: &FakeCandidate| folder.summary.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref().map(|draft| draft.summary.clone()),
         album_artists, subscribe_import_candidate_album_artists => BridgeArtistField =
-            |folder: &FakeCandidate| folder.album_artists.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref()?.album_artists.clone(),
         tracks, subscribe_import_candidate_tracks => BridgeCandidateTracks =
-            |folder: &FakeCandidate| folder.tracks.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref()?.tracks.clone(),
         files, subscribe_import_candidate_files => BridgeCandidateUnplayedFiles =
-            |folder: &FakeCandidate| folder.files.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref()?.files.clone(),
         images, subscribe_import_candidate_images => BridgeCandidateImages =
             |folder: &FakeCandidate| folder.images.clone(),
         filed_album, subscribe_import_candidate_filed_album => BridgeDraftAlbum =
-            |folder: &FakeCandidate| folder.filed_album.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref()?.filed_album.clone(),
         left_out, subscribe_import_candidate_left_out => BridgeLeftOutAudio =
-            |folder: &FakeCandidate| folder.left_out.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref()?.left_out.clone(),
     }
 }
 
