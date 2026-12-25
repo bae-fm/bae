@@ -1,0 +1,18 @@
+Let a test read the pictures a window painted, as `painted_quads` gives it the quads.
+
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -3586,6 +3586,13 @@
+         self.rendered_frame.scene.underlines.clone()
+     }
+ 
++    /// Returns the pictures in the most recently rendered frame's scene. A picture's tile has
++    /// the size of its image in pixels.
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn painted_pictures(&self) -> Vec<PolychromeSprite> {
++        self.rendered_frame.scene.polychrome_sprites.clone()
++    }
++
+     /// Set the content size of the window.
+     pub fn resize(&mut self, size: Size<Pixels>) {
+         self.platform_window.resize(size);

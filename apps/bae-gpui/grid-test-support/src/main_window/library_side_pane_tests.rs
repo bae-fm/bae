@@ -1,16 +1,21 @@
 //! The side pane opens and closes beside the grid at each scroll place, with an album's
 //! detail open and without. On every frame the scroll stays inside the content, each card
 //! goes in a straight line from its place to its new one as far as the pane has come, each
-//! card paints, and the heading's left edge stands where the cards' does. The pane's closing
-//! brings each card back.
+//! card paints, and the heading's left edge stands where the cards' does. With no detail open,
+//! each card also paints its album's picture as large as the card's size leaves it. The pane's
+//! closing brings each card back.
 
-use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
-use gpui::TestAppContext;
+use bae_gpui_album_grid::GpuiAlbumTile;
+use bae_gpui_bae_kit::{
+    frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeAlbumGridRect,
+    BridgeAlbumGridSpring,
+};
+use gpui::{px, TestAppContext};
 
-use super::{bounds, first_column, main_window, still_main_window, toggle};
+use super::{bounds, first_column, main_window, moving_main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows, shares, FAR, WIDE},
+    grid_motion_frame::{holds, in_both_windows, shares, PaintedPicture, FAR, WIDE},
 };
 
 /// A scroll to the middle of the list's rows.
@@ -38,8 +43,37 @@ fn heading_left(fixture: &mut GridFixture) -> f64 {
     f64::from(f32::from(bounds(fixture, "library-view-title").left()))
 }
 
+/// Each card of `frame` whose cover's middle is in view paints its album's picture among
+/// `pictures`, over the whole of the cover that the card's size leaves it.
+fn covers_keep_their_size_and_picture(
+    frame: &BridgeAlbumGridFrame,
+    pictures: &[PaintedPicture],
+) -> Vec<String> {
+    let inset = f64::from(f32::from(ThemeSpace::COMPACT));
+    let mut problems = Vec::new();
+    for (name, card) in &frame.cards {
+        let side = f64::from(f32::from(GpuiAlbumTile::cover_side(px(card.rect.width as f32))));
+        let cover = BridgeAlbumGridRect {
+            left: card.rect.left + inset,
+            top: card.rect.top + inset,
+            width: side,
+            height: side,
+        };
+        let own: Vec<_> = pictures
+            .iter()
+            .filter(|picture| *name == format!("album-card-album-{}-", picture.side))
+            .collect();
+        if frame.shows_middle(cover)
+            && !own.iter().any(|picture| picture.rect.distance(cover) <= 1.)
+        {
+            problems.push(format!("{name} paints its picture at {own:?}, not at {cover:?}"));
+        }
+    }
+    problems
+}
+
 async fn run(size: (f32, f32), place: Place, open: Opened) {
-    let mut fixture = main_window(size, 60).await;
+    let mut fixture = moving_main_window(Albums::covered(40), size, 60).await;
     match place {
         Place::Top => {}
         Place::Middle => fixture.scroll(MIDDLE),
@@ -60,10 +94,13 @@ async fn run(size: (f32, f32), place: Place, open: Opened) {
         // How far the heading's name stands right of the first column's cards at rest.
         let offset = heading_left(&mut fixture) - first_column(&before);
         toggle(&mut fixture, opening);
-        let (frames, headings): (Vec<_>, Vec<_>) = fixture
-            .each_motion_frame(|fixture| (fixture.shown(), heading_left(fixture)))
+        let (drawn, headings): (Vec<_>, Vec<_>) = fixture
+            .each_motion_frame(|fixture| {
+                ((fixture.shown(), fixture.pictures()), heading_left(fixture))
+            })
             .into_iter()
             .unzip();
+        let (frames, pictures): (Vec<_>, Vec<_>) = drawn.into_iter().unzip();
         let after = frames.last().expect("the spring has frames");
         let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
         holds(frame_checks::scroll_inside_content(&frames));
@@ -72,6 +109,11 @@ async fn run(size: (f32, f32), place: Place, open: Opened) {
         let mut rest = after.clone();
         rest.cards.retain(|_, card| after.shows_middle(card.rect));
         holds(frame_checks::cards_paint(&frames, &rest));
+        if matches!(open, Opened::None) {
+            for (frame, pictures) in frames.iter().zip(&pictures) {
+                holds(covers_keep_their_size_and_picture(frame, pictures));
+            }
+        }
         // The first column's left edge goes from its place to its new one as the pane does.
         let (from, to) = (first_column(&before), first_column(after));
         for (frame, (left, share)) in headings.into_iter().zip(&shares).enumerate() {

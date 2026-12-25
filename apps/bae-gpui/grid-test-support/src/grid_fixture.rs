@@ -1,5 +1,6 @@
 //! The album grid in a test window, over a fake library's reads.
 
+mod covers;
 mod screen_reader;
 
 use std::{
@@ -366,6 +367,7 @@ impl GridFixture {
         let library =
             Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
         let pictures = FakeImages::new(line.clone());
+        albums.answer_covers(&pictures);
         let images = ImageStore::new(Arc::new(pictures.clone()), app.cx.executor());
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();

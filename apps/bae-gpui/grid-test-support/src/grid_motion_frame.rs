@@ -9,9 +9,18 @@ use bae_gpui_bae_kit::{
     BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
-use gpui::{Bounds, Pixels, SpringState};
+use gpui::{px, Bounds, Pixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
+
+/// A picture a frame paints, in the grid's view.
+#[derive(Debug)]
+pub(crate) struct PaintedPicture {
+    pub(crate) rect: BridgeAlbumGridRect,
+    /// How many pixels across its image is, which for a cover of
+    /// [`Albums::covered`](crate::grid_fixture::Albums::covered) is its album's number.
+    pub(crate) side: i32,
+}
 
 /// The sizes of the Mac tests' two windows, a wide one and a tall one.
 pub(crate) const WIDE: (f32, f32) = (1400., 900.);
@@ -76,6 +85,11 @@ fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
     }
 }
 
+/// `bounds` of the window, in the grid's `view`.
+fn in_view(view: Bounds<Pixels>, bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
+    rect(Bounds::new(bounds.origin - view.origin, bounds.size))
+}
+
 impl GridFixture {
     /// The id of the card `frame` names `name`.
     fn card_id(&self, name: &str) -> &'static str {
@@ -113,6 +127,28 @@ impl GridFixture {
             .expect("a card is in view")
     }
 
+    /// The grid's view, which is the window unless the grid stands in the main
+    /// window's layout.
+    fn view(&mut self) -> Bounds<Pixels> {
+        self.bounds("grid-view").unwrap_or_else(|| {
+            let size = self.window.visual.update(|window, _| window.viewport_size());
+            Bounds::new(Default::default(), size)
+        })
+    }
+
+    /// The pictures the window's last frame paints.
+    pub(crate) fn pictures(&mut self) -> Vec<PaintedPicture> {
+        let view = self.view();
+        let pictures = self.window.visual.update(|window, _| window.painted_pictures());
+        pictures
+            .into_iter()
+            .map(|picture| PaintedPicture {
+                rect: in_view(view, picture.bounds.map(|length| px(length.as_f32()))),
+                side: picture.tile.bounds.size.width.0,
+            })
+            .collect()
+    }
+
     /// What the window's last frame shows. No card paints over a detail in
     /// it.
     pub(crate) fn shown(&mut self) -> BridgeAlbumGridFrame {
@@ -124,35 +160,39 @@ impl GridFixture {
         }
         let detail = self.bounds("album-detail");
         let closing = self.bounds("album-detail-closing");
-        let (viewport, quads) =
-            self.window.visual.update(|window, _| (window.viewport_size(), window.painted_quads()));
-        // The record's places are in the grid's view, which is the window unless the grid
-        // stands in the main window's layout.
-        let view =
-            self.bounds("grid-view").unwrap_or_else(|| Bounds::new(Default::default(), viewport));
-        let in_view =
-            |bounds: Bounds<Pixels>| rect(Bounds::new(bounds.origin - view.origin, bounds.size));
+        let (quads, pictures) = self
+            .window
+            .visual
+            .update(|window, _| (window.painted_quads(), window.painted_pictures()));
+        // The record's places are in the grid's view.
+        let view = self.view();
         let painted: Vec<_> = quads
             .iter()
             .filter_map(|quad| {
                 let color = quad.background.as_solid().filter(|color| color.a > 0.)?;
-                Some((quad.bounds, color.a))
+                Some((quad.bounds, color.a, quad.order))
             })
             .collect();
-        // What a detail paints over is under it in the list of quads. A card's
-        // quad that follows the detail's and reaches into it paints over it.
+        // What a detail paints over draws before its panel. A card's quad or picture
+        // that draws after the panel and reaches into it paints over the detail.
         let card_over_detail = [detail, closing].into_iter().flatten().any(|panel| {
             let panel = panel.scale(1.);
-            let Some(at) = painted.iter().position(|(quad, _)| *quad == panel) else {
+            let Some(at) = painted.iter().position(|(quad, ..)| *quad == panel) else {
                 // A detail of no height paints nothing that a card could cover.
                 assert!(panel.size.height.0 == 0., "the detail at {panel:?} paints no panel");
                 return false;
             };
-            painted[at + 1..].iter().any(|(quad, _)| {
-                quad.intersects(&panel)
+            let order = painted[at].2;
+            let quads_over = painted[at + 1..].iter().map(|(quad, ..)| *quad);
+            let pictures_over = pictures
+                .iter()
+                .filter(|picture| picture.order > order)
+                .map(|picture| picture.bounds);
+            quads_over.chain(pictures_over).any(|over| {
+                over.intersects(&panel)
                     && cards.iter().any(|(_, card)| {
                         let card = card.scale(1.);
-                        card.contains(&quad.origin) && card.contains(&quad.bottom_right())
+                        card.contains(&over.origin) && card.contains(&over.bottom_right())
                     })
             })
         });
@@ -161,12 +201,18 @@ impl GridFixture {
             .into_iter()
             .map(|(id, bounds)| {
                 let scaled = bounds.scale(1.);
+                // A card's cover is a picture once it has one, and a quad until then.
+                let pictures = pictures.iter().map(|picture| (picture.bounds, picture.opacity));
                 let opacity = painted
                     .iter()
-                    .filter(|(quad, _)| scaled.contains(&quad.center()))
-                    .fold(0., |most: f32, (_, alpha)| most.max(*alpha));
-                let card =
-                    BridgeAlbumGridFrameCard { rect: in_view(bounds), opacity: f64::from(opacity) };
+                    .map(|(quad, alpha, _)| (*quad, *alpha))
+                    .chain(pictures)
+                    .filter(|(painted, _)| scaled.contains(&painted.center()))
+                    .fold(0., |most: f32, (_, alpha)| most.max(alpha));
+                let card = BridgeAlbumGridFrameCard {
+                    rect: in_view(view, bounds),
+                    opacity: f64::from(opacity),
+                };
                 (id.to_owned(), card)
             })
             .collect();
@@ -177,8 +223,8 @@ impl GridFixture {
             view_width: f64::from(f32::from(view.size.width)),
             view_height: f64::from(f32::from(view.size.height)),
             cards,
-            detail: detail.map(in_view),
-            closing: closing.map(in_view),
+            detail: detail.map(|bounds| in_view(view, bounds)),
+            closing: closing.map(|bounds| in_view(view, bounds)),
             // The grid's frame checks read no library heading from a GPUI frame.
             heading: None,
         }

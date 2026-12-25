@@ -1105,6 +1105,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-size-limits.patch",
         "//bazel/patches:gpui-tab-stops.patch",
         "//bazel/patches:gpui-edge-rounding.patch",
+        "//bazel/patches:gpui-test-painted-pictures.patch",
     ],
     repositories = ["crates"],
 )
