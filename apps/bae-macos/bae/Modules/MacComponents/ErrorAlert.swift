@@ -194,7 +194,7 @@ enum ErrorAlertContent {
         if let detail = error.detail {
             buttons.append(
                 MacAlertButton(String(localized: "Copy details")) {
-                    SystemActions.copyToPasteboard(detail)
+                    Pasteboard.copy(detail)
                 }
             )
         }

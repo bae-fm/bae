@@ -45,7 +45,7 @@ public struct MacScanCode: View {
             }
             HStack(spacing: ThemeSpace.related) {
                 MacButton("Copy code") {
-                    SystemActions.copyToPasteboard(code)
+                    Pasteboard.copy(code)
                 }
                 // A share link is not a MacButton, so it takes the look of
                 // one.

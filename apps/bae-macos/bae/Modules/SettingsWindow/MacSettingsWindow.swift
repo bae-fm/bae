@@ -72,9 +72,10 @@ public struct MacSettingsWindow: View {
         onRenameLibrary: @escaping () -> Void,
         onRemoveLibrary: @escaping () -> Void,
         copySubsonicAddress: @escaping @MainActor (String) -> Void =
-            SystemActions.copyToPasteboard,
-        copyMcpToken: @escaping @MainActor (String) -> Void =
-            SystemActions.copyToPasteboard
+            { Pasteboard.copy($0) },
+        copyMcpToken: @escaping @MainActor (String) -> Void = {
+            Pasteboard.copy($0)
+        }
     ) {
         self.checkForUpdatesViewModel = checkForUpdatesViewModel
         self.onResetDevice = onResetDevice

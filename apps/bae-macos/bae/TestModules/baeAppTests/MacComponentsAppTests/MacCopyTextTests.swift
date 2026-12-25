@@ -25,12 +25,12 @@ struct MacCopyTextTests {
         let previous = "Clipboard before the click"
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
-        SystemActions.write(previous, to: pasteboard)
+        Pasteboard.copy(previous, to: pasteboard)
         let counter = ViewWorkCounter()
 
         try await hosting(
             HoverCopyText(text: text) {
-                SystemActions.write($0, to: pasteboard)
+                Pasteboard.copy($0, to: pasteboard)
             },
             counter: counter
         ) { window, host in
@@ -68,7 +68,7 @@ struct MacCopyTextTests {
         let counter = ViewWorkCounter()
         try await hosting(
             HoverCopyText(text: Self.address, after: Self.network) {
-                SystemActions.write($0, to: pasteboard)
+                Pasteboard.copy($0, to: pasteboard)
             },
             counter: counter
         ) { window, host in
@@ -116,7 +116,7 @@ struct MacCopyTextTests {
         let counter = ViewWorkCounter()
         try await hosting(
             HoverCopyText(text: Self.address) {
-                SystemActions.write($0, to: pasteboard)
+                Pasteboard.copy($0, to: pasteboard)
             },
             counter: counter
         ) { window, host in

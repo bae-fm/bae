@@ -1,10 +1,13 @@
 import BaeKit
+import OSLog
 
 #if canImport(AppKit)
     import AppKit
 #else
     import UIKit
 #endif
+
+private let logger = Logger.bae("Pasteboard")
 
 /// Plain text on a pasteboard, the general one unless given another, for the copy buttons of the shared views and of
 /// each app.
@@ -16,7 +19,11 @@ public enum Pasteboard {
             to pasteboard: NSPasteboard = .general
         ) {
             pasteboard.clearContents()
-            pasteboard.setString(value, forType: .string)
+            if !pasteboard.setString(value, forType: .string) {
+                logger.error(
+                    "\(pasteboard.name.rawValue) refused a copied text"
+                )
+            }
         }
     #else
         /// Put `value` on `pasteboard` as plain text.

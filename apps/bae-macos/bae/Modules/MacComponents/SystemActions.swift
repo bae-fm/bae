@@ -1,9 +1,8 @@
 import AppKit
 
-/// Thin wrappers over the AppKit calls bae triggers from menu items and buttons:
-/// revealing a path in Finder and putting a string on the pasteboard. Centralized
-/// so the call sites read as one intent instead of repeating the raw
-/// `NSWorkspace` / `NSPasteboard` sequences.
+/// Thin wrappers over the AppKit calls bae triggers from menu items and buttons
+/// to reveal a path in Finder. Centralized so the call sites read as one intent
+/// instead of repeating the raw `NSWorkspace` sequences.
 public enum SystemActions {
     /// Open Finder with the item at `path` selected.
     public static func revealInFinder(path: String) {
@@ -18,16 +17,5 @@ public enum SystemActions {
         NSWorkspace.shared.activateFileViewerSelecting([
             URL(filePathBytes: folder, isDirectory: true)
         ])
-    }
-
-    /// Replace the general pasteboard's contents with `value` as a string.
-    public static func copyToPasteboard(_ value: String) {
-        write(value, to: .general)
-    }
-
-    /// Replace `pasteboard`'s contents with `value` as a string.
-    public static func write(_ value: String, to pasteboard: NSPasteboard) {
-        pasteboard.clearContents()
-        pasteboard.setString(value, forType: .string)
     }
 }
