@@ -306,17 +306,15 @@ extension HarnessWindow {
         count: Int = 1
     ) throws {
         try autoreleasepool {
-            NSApp.postEvent(
+            try HostedInput.sendThroughQueue(
                 try HostedInput.mouseEvent(
                     type,
                     at: inWindow(point),
                     in: window,
                     count: count,
                     modifiers: modifiers
-                ),
-                atStart: true
+                )
             )
-            NSApp.sendEvent(try queued(type))
         }
     }
 
@@ -337,20 +335,8 @@ extension HarnessWindow {
                     atStart: true
                 )
             }
-            NSApp.sendEvent(try queued(.leftMouseDown))
+            NSApp.sendEvent(try HostedInput.queued(.leftMouseDown))
         }
-    }
-
-    /// The event of `type` that the application's queue gives next.
-    private func queued(_ type: NSEvent.EventType) throws -> NSEvent {
-        try #require(
-            NSApp.nextEvent(
-                matching: NSEvent.EventTypeMask(type: type),
-                until: nil,
-                inMode: .default,
-                dequeue: true
-            )
-        )
     }
 
     /// Chooses the line titled `title` of the menu open now, or of its open

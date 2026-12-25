@@ -710,24 +710,35 @@ extension HostedInput {
     static func queuedPress(_ key: Key, in window: NSWindow) throws {
         let timestamp = ProcessInfo.processInfo.systemUptime
         try autoreleasepool {
-            NSApp.postEvent(
+            try sendThroughQueue(
                 try keyEvent(
                     key.characters,
                     code: key.code,
                     in: window,
                     at: timestamp
-                ),
-                atStart: true
-            )
-            let taken = try #require(
-                NSApp.nextEvent(
-                    matching: .keyDown,
-                    until: nil,
-                    inMode: .default,
-                    dequeue: true
                 )
             )
-            NSApp.sendEvent(taken)
         }
+    }
+
+    /// Posts `event` at the start of the application's queue, takes it back
+    /// and sends it, as the application takes the person's events: `event` is
+    /// then the app's current event while the app handles it, and local event
+    /// monitors see it.
+    static func sendThroughQueue(_ event: NSEvent) throws {
+        NSApp.postEvent(event, atStart: true)
+        NSApp.sendEvent(try queued(event.type))
+    }
+
+    /// The event of `type` that the application's queue gives next.
+    static func queued(_ type: NSEvent.EventType) throws -> NSEvent {
+        try #require(
+            NSApp.nextEvent(
+                matching: NSEvent.EventTypeMask(type: type),
+                until: nil,
+                inMode: .default,
+                dequeue: true
+            )
+        )
     }
 }
