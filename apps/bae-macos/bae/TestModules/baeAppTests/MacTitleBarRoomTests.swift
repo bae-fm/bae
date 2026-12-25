@@ -129,7 +129,7 @@ struct MacTitleBarRoomTests {
         )
         .environment(\.layoutDirection, layout)
 
-        try await AppHostedWindow.with(bar, in: .stores, size: size) {
+        try await AppHostedWindow.with(bar, in: .mainWindow, size: size) {
             window,
             _ in
             let nodes =
