@@ -1,5 +1,4 @@
 use bae_gpui_album_grid::AlbumCardCommand;
-use bae_gpui_bae_kit::frame_checks;
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
@@ -8,7 +7,7 @@ use crate::{
     grid_fixture::{
         album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
     },
-    grid_motion_frame::holds,
+    grid_motion_frame::{album_stays, regroup},
 };
 
 const ALBUM_1: &str = "album-card-album-1-";
@@ -158,28 +157,14 @@ async fn group_by_artist_after_a_jump_keeps_the_top_album(_cx: &mut TestAppConte
     const GROUPED: &str = "album-card-album-7-artist-1";
     let mut fixture = GridFixture::open(grouped_the_other_way_round()).await;
     fixture.scroll(10_000.);
-    fixture.allow_motion();
     let top = fixture.top_of(FLAT);
-    let before = fixture.shown();
-    let regroup = grouping_budget().allow_draws(
+    let budget = grouping_budget().allow_draws(
         7,
         "grouping's six draws and the list's rows at the positions the card on top moves to",
     );
-    let mut frames = Vec::new();
-    fixture.within(regroup, |fixture| {
-        fixture.ask_to_group(true);
-        frames = fixture.answer_reading_each(GridFixture::shown);
-        fixture.settle();
-        frames.extend(fixture.motion());
-    });
+    let (before, frames) = regroup(&mut fixture, true, budget);
+    album_stays(&frames, &before, FLAT);
     assert_eq!(fixture.top_of(GROUPED), top);
-    // Grouping changes the card's name, which the check finds it by.
-    for frame in &mut frames {
-        if let Some(card) = frame.cards.remove(GROUPED) {
-            frame.cards.insert(FLAT.into(), card);
-        }
-    }
-    holds(frame_checks::held_card_stays(&frames, FLAT, &before, &before));
     fixture.finish();
 }
 

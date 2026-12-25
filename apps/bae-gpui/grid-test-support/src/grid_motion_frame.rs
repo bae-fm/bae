@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumGridRect, BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, Bounds, Pixels, ScaledPixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
@@ -327,3 +328,56 @@ impl GridFixture {
 
 /// Farther than any list of these tests scrolls.
 pub(crate) const FAR: f32 = 100_000.;
+
+/// Make the change that `ask` asks for within `budget`, with the grid's motions running. Gives
+/// the frame before it and each frame of it: those drawn as core's answers arrive, and those of
+/// any motion after them. Each frame of it scrolls inside its content and draws no card over
+/// another.
+pub(crate) fn change_list(
+    fixture: &mut GridFixture,
+    budget: WorkBudget,
+    ask: impl FnOnce(&mut GridFixture),
+) -> (BridgeAlbumGridFrame, Vec<BridgeAlbumGridFrame>) {
+    fixture.allow_motion();
+    let before = fixture.shown();
+    let mut frames = Vec::new();
+    fixture.within(budget, |fixture| {
+        ask(fixture);
+        frames = fixture.answer_reading_each(GridFixture::shown);
+        frames.extend(fixture.motion());
+    });
+    holds(frame_checks::scroll_inside_content(&frames));
+    holds(frame_checks::cards_in_own_rows(&frames));
+    (before, frames)
+}
+
+/// Turn grouping by artist on or off, as [`change_list`] does. Each frame shows the old grid or
+/// the new one.
+pub(crate) fn regroup(
+    fixture: &mut GridFixture,
+    grouped: bool,
+    budget: WorkBudget,
+) -> (BridgeAlbumGridFrame, Vec<BridgeAlbumGridFrame>) {
+    let (before, frames) = change_list(fixture, budget, |fixture| fixture.ask_to_group(grouped));
+    let landed = frames.last().expect("a change has frames");
+    holds(frame_checks::regroup_shows_one_grid(&frames, &before, landed));
+    (before, frames)
+}
+
+/// Each of `frames` draws the album of the card `before` draws as `card` at the height it has
+/// there. Grouping changes the card's name.
+#[track_caller]
+pub(crate) fn album_stays(
+    frames: &[BridgeAlbumGridFrame],
+    before: &BridgeAlbumGridFrame,
+    card: &str,
+) {
+    let album = card.split_once("artist-").map_or(card, |(album, _)| album);
+    let top = before.cards[card].rect.top;
+    let moved = frames.iter().enumerate().filter_map(|(index, frame)| {
+        let drawn = frame.cards.iter().find(|(name, _)| name.starts_with(album));
+        let drawn = drawn.map(|(_, card)| card.rect.top);
+        (drawn != Some(top)).then(|| format!("frame {index}: {album} at {drawn:?}, not {top}"))
+    });
+    holds(moved.collect());
+}
