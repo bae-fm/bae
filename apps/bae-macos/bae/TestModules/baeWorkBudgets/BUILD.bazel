@@ -142,7 +142,6 @@ bae_swift_test_library(
         "WorkBudgets+RateTrack.swift",
         "WorkBudgets+ReadInvite.swift",
         "WorkBudgets+ReadPairingCode.swift",
-        "WorkBudgets+ReadRestoreCodeWithoutKey.swift",
         "WorkBudgets+RefuseAlbumDetail.swift",
         "WorkBudgets+RefuseSettingsMcp.swift",
         "WorkBudgets+RefuseSettingsSaveFormatName.swift",

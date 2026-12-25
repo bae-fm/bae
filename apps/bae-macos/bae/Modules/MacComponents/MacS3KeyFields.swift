@@ -21,8 +21,11 @@ public struct MacS3KeyFields<Above: View>: View {
         case secretKey
     }
 
-    @FocusState
-    private var focused: Field?
+    /// The field that takes the keyboard, chosen as the fields show. A choice
+    /// that the body computed would move to the secret field as the person
+    /// types the first character of the ID.
+    @State
+    private var takesKeyboard: Field
 
     public init(
         accessKey: Binding<String>,
@@ -32,6 +35,10 @@ public struct MacS3KeyFields<Above: View>: View {
         self.accessKey = TextEdits(accessKey)
         self.secretKey = TextEdits(secretKey)
         self.above = above()
+        _takesKeyboard = State(
+            initialValue: accessKey.wrappedValue.isEmpty
+                ? .accessKey : .secretKey
+        )
     }
 
     public var body: some View {
@@ -47,24 +54,17 @@ public struct MacS3KeyFields<Above: View>: View {
                 MacTextField("Access key ID") {
                     BoxedField(
                         text: accessKey.binding,
-                        focus: $focused,
-                        equals: .accessKey
+                        focusesWhenOn: takesKeyboard == .accessKey
                     )
                 }
                 MacTextField("Secret access key") {
                     BoxedField(
                         text: secretKey.binding,
-                        focus: $focused,
-                        equals: .secretKey,
-                        secret: true
+                        secret: true,
+                        focusesWhenOn: takesKeyboard == .secretKey
                     )
                 }
             }
-        }
-        .onAppear {
-            focused =
-                accessKey.binding.wrappedValue.isEmpty
-                ? .accessKey : .secretKey
         }
         .countsLayout(countsBody)
     }

@@ -50,7 +50,6 @@ extension WorkBudgets {
         joinLibraryExceptions,
         readInviteExceptions,
         readPairingCodeExceptions,
-        readRestoreCodeWithoutKeyExceptions,
         restoreFromCodeExceptions,
         restoreSavedCodeExceptions,
         signInAgainOnResetScreenExceptions,

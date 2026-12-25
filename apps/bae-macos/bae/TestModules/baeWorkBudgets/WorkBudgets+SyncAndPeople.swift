@@ -76,23 +76,6 @@ enum PeoplePageInteraction: Hashable, Sendable {
 extension WorkBudgets {
     static let syncPageExceptions: [[Exception]] = [
         exceptions(
-            of: .syncPage(.openS3KeySheet),
-            [
-                (
-                    "the access key ID field draws its focus ring as the keyboard focus moves into it; the secret field runs too and shows nothing different, because each field keeps the sheet's one focus binding, whose value the move changes",
-                    ["BoxedField": [.body: 4]]
-                ),
-                (
-                    "the sheet's key fields draw again as the keyboard focus moves into the first field",
-                    [
-                        "FieldColumn": [.body: 2],
-                        "MacS3KeyFields": [.body: 2],
-                        "MacTextField": [.body: 4],
-                    ]
-                ),
-            ]
-        ),
-        exceptions(
             of: .syncPage(.leaveSyncPage),
             [
                 (
@@ -100,7 +83,7 @@ extension WorkBudgets {
                     ["BoxedIconFace": [.body: 2]]
                 )
             ]
-        ),
+        )
     ]
 
     static let peoplePageTurnExceptions: [TurnException] = [
