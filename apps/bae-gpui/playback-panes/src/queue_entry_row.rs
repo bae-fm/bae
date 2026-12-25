@@ -1,5 +1,5 @@
 //! One entry of the queue: its row, which a double click skips to, with its
-//! picks, its drag and its menu.
+//! picks and its menu, and the drag that starts from its place in the table.
 
 use std::rc::Rc;
 
@@ -18,9 +18,9 @@ use bae_gpui_services::{
     drag_payload::QueueEntryDragPayload, outputs::OutputCalls, track_save::TrackSave,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AppContext, ClickEvent, Context, Div, ElementId,
-    InteractiveElement, IntoElement, ListState, ParentElement, Render, Role,
-    StatefulInteractiveElement, Styled, WeakEntity, Window,
+    div, AppContext, ClickEvent, Context, Div, ElementId, InteractiveElement, IntoElement,
+    ListState, ParentElement, Render, Role, Stateful, StatefulInteractiveElement, Styled,
+    WeakEntity, Window,
 };
 
 use crate::{
@@ -36,6 +36,33 @@ pub(crate) fn entry_frame() -> Div {
     div().w_full().h(PITCH).px(ThemeSpace::RELATED).pb(ThemeSpace::HAIRLINE)
 }
 
+/// Makes `place`, the box of an entry's row in the table, the source of `drag`,
+/// under whose pointer a copy of the row goes, as wide as the rows of `list`.
+/// The table attaches this to the row's place, so that a row does not render
+/// when whether it may be dragged changes.
+pub(crate) fn drag_source<H, C, E, I>(
+    place: Stateful<Div>,
+    drag: QueueEntryDragPayload,
+    actions: ListedTrackActions<H, C, E>,
+    images: ImageStore<I>,
+    list: ListState,
+) -> Stateful<Div>
+where
+    H: LibrarySessionHandle + LibraryCalls,
+    C: OutputCalls,
+    E: TrackSave,
+    I: ImageCore,
+{
+    place.on_drag(Rc::new(drag), move |drag: &QueueEntryDrag, _, _, cx| {
+        // Read as the drag starts: the list is not to be read while it lays out
+        // its items.
+        let width = list.viewport_bounds().size.width - ThemeSpace::RELATED * 2.;
+        let track = drag.entry.track.clone();
+        let (actions, images) = (actions.clone(), images.clone());
+        cx.new(|_| TrackRowDragCopy::new(track, None, width, actions, images))
+    })
+}
+
 /// One entry's [`GpuiTrackRow`]. It renders when what it shows changes, and the
 /// table renders without it otherwise.
 pub(crate) struct QueueEntryRow<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore>
@@ -43,8 +70,6 @@ pub(crate) struct QueueEntryRow<H: LibrarySessionHandle, C: OutputCalls, E: Trac
     actions: ListedTrackActions<H, C, E>,
     queue: Rc<QueueActions<H>>,
     images: ImageStore<I>,
-    /// The table's list, whose width the drag's preview takes.
-    list: ListState,
     /// Weak, since the table keeps its rows' views.
     table: WeakEntity<GpuiQueueTable<H, C, E, I>>,
     entry: BridgeQueueEntry,
@@ -52,7 +77,6 @@ pub(crate) struct QueueEntryRow<H: LibrarySessionHandle, C: OutputCalls, E: Trac
     handles: RowHandles,
     drawn: DrawnTrack,
     hover: bool,
-    can_drag: bool,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore>
@@ -62,13 +86,11 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         actions: ListedTrackActions<H, C, E>,
         queue: Rc<QueueActions<H>>,
         images: ImageStore<I>,
-        list: ListState,
         table: WeakEntity<GpuiQueueTable<H, C, E, I>>,
         entry: BridgeQueueEntry,
         lane: BridgeQueueLane,
         handles: RowHandles,
         hover: bool,
-        can_drag: bool,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(actions.ui(), |row, _, cx| row.follow_picks(cx)).detach();
@@ -76,7 +98,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();
         cx.observe(actions.theme(), |_, _, cx| cx.notify()).detach();
         let drawn = DrawnTrack::new(&actions, &entry.track.track_id, entry.track.rating, cx);
-        Self { actions, queue, images, list, table, entry, lane, handles, drawn, hover, can_drag }
+        Self { actions, queue, images, table, entry, lane, handles, drawn, hover }
     }
 
     /// Show what the table has of the entry now. The table calls this outside a
@@ -85,15 +107,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         &mut self,
         entry: &BridgeQueueEntry,
         lane: BridgeQueueLane,
-        can_drag: bool,
         hover: bool,
         cx: &mut Context<Self>,
     ) {
-        if self.entry == *entry
-            && self.lane == lane
-            && self.can_drag == can_drag
-            && self.hover == hover
-        {
+        if self.entry == *entry && self.lane == lane && self.hover == hover {
             return;
         }
         if self.entry != *entry {
@@ -102,7 +119,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             self.entry = entry.clone();
         }
         self.lane = lane;
-        self.can_drag = can_drag;
         self.hover = hover;
         cx.notify();
     }
@@ -186,20 +202,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             window,
             cx,
         );
-        let view = view.when(self.can_drag, |view| {
-            let entry = self.entry.clone();
-            let drag = Rc::new(self.queue.entry_drag(self.lane, entry));
-            let list = self.list.clone();
-            let (actions, images) = (self.actions.clone(), self.images.clone());
-            view.on_drag(drag, move |drag: &QueueEntryDrag, _, _, cx| {
-                // Read as the drag starts: the list is not to be read while it
-                // lays out its items.
-                let width = list.viewport_bounds().size.width - ThemeSpace::RELATED * 2.;
-                let track = drag.entry.track.clone();
-                let (actions, images) = (actions.clone(), images.clone());
-                cx.new(|_| TrackRowDragCopy::new(track, None, width, actions, images))
-            })
-        });
         let menu = ListedTrackRow::Listed {
             track,
             listing: TrackListing {

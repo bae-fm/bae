@@ -32,14 +32,14 @@ use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions,
 use bae_gpui_services::{outputs::OutputCalls, track_save::TrackSave};
 use gpui::{
     div, list, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Bounds, Context,
-    DragMoveEvent, Entity, FocusHandle, InteractiveElement, IntoElement, ListAlignment, ListOffset,
-    ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
+    DragMoveEvent, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, ListAlignment,
+    ListOffset, ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
     StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 use crate::{
     list_anchor::{keep_anchor, top_anchor},
-    queue_entry_row::{entry_frame, QueueEntryDrag, QueueEntryRow},
+    queue_entry_row::{drag_source, entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_rows_shift::RowsShift,
     queue_table_layout::{ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows},
     GpuiQueuePlaceholderRow, GpuiQueueSection, QueueClear, QueueSectionKind, QueueShuffle,
@@ -456,7 +456,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let lane = drag.lane;
         let (start, count) =
             self.rows.layout().lane(lane).expect("a drop moves a row of a lane the table has");
-        let held = self.keep(&drag.entry, lane, (start, count), line - start, cx);
+        let place = line - start;
+        let held = self.keep(&drag.entry, lane, (start, count), place, cx);
         self.held.push(held);
         self.sync(cx);
         self.follow_rows(cx);
@@ -465,17 +466,20 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let entry_id = drag.entry.entry_id.clone();
         self.queue.reorder_entry(entry_id, gap, window, cx, move |from, cx| {
             table.update(cx, |table, cx| {
-                // When core moved the entry, its old row is above the screen and
-                // the drop is not, the stored order has each row from the top of
-                // the screen to the drop one place higher, and the scroll moves
-                // up with them.
-                let top = table.list.logical_scroll_top();
-                let above_screen = from.is_some_and(|from| {
+                // When core moved the entry, the item it was dragged from, which
+                // drew nothing, leaves the list, and the items under it move up
+                // one while their rows stay where they are on screen.
+                if let Some(from) = from {
                     let from = usize::try_from(from).expect("a place in a lane fits a usize");
-                    start + from < top.item_ix
-                });
-                if above_screen && top.item_ix <= line {
-                    table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
+                    // The drop put a place above those from its own on.
+                    let left = start + from + usize::from(from >= place);
+                    let top = table.list.logical_scroll_top();
+                    if left < top.item_ix && top.item_ix <= line {
+                        table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
+                    }
+                    if let Some(hovered) = table.hovered.filter(|hovered| left < *hovered) {
+                        table.hovered = Some(hovered - 1);
+                    }
                 }
                 table.held.retain(|held| held.lane != lane);
                 table.sync(cx);
@@ -668,8 +672,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             .collect();
         let mut views = HashMap::new();
         for (view, index, lane, entry) in shown {
-            let can_drag = self.can_drag(lane);
-            view.update(cx, |row, cx| row.show(&entry, lane, can_drag, hover == Some(index), cx));
+            view.update(cx, |row, cx| row.show(&entry, lane, hover == Some(index), cx));
             views.insert(entry.entry_id, view);
         }
         self.views = views;
@@ -695,11 +698,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         // The list lays out for where the motion ends, and no view reads how far the motion is.
         let content = MovedDown::new(content, move |_| shift.get().down(index));
         let drop_line = || div().absolute().left_0().right_0();
+        // The hover is heard over the item's box, where the motion of a removal
+        // ends, so that it stays as the rows move under the pointer. This box is
+        // beside the content: GPUI knows a row by the ids above it, and an index
+        // among them would render each row again as its item's index changes.
+        let under_pointer =
+            div().id(("queue-item", index)).absolute().inset_0().on_hover(
+                cx.listener(move |table, over: &bool, _, cx| table.hover(index, *over, cx)),
+            );
         div()
-            // The item where the motion of a removal ends, so that the hover
-            // stays as the rows move under the pointer.
-            .id(("queue-item", index))
-            .on_hover(cx.listener(move |table, over: &bool, _, cx| table.hover(index, *over, cx)))
             .relative()
             .w_full()
             .when(last, |item| item.pb(ThemeSpace::RELATED))
@@ -712,6 +719,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 item.child(under.child(GpuiQueueInsertLine::element(theme)))
             })
             .child(positions.marker(index..index + 1))
+            .child(under_pointer)
             .into_any_element()
     }
 
@@ -787,11 +795,18 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             })
             .clone();
         handles.item.set(index);
+        let drag = self.can_drag(lane).then(|| self.queue.entry_drag(lane, entry.clone()));
+        let id = ElementId::Name(format!("queue-place-{}", entry.entry_id).into());
         let view = self.row_view(index, lane, entry, handles, cx);
         div()
+            .id(id)
             .debug_selector(move || format!("queue-row-{index}"))
             .w_full()
             .h(PITCH)
+            .when_some(drag, |place, drag| {
+                let (actions, images) = (self.actions.clone(), self.images.clone());
+                drag_source(place, drag, actions, images, self.list.clone())
+            })
             .child(AnyView::from(view).cached(StyleRefinement::default().w_full().h(PITCH)))
             .into_any_element()
     }
@@ -809,15 +824,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             return view.clone();
         }
         let hover = self.hover_row(cx) == Some(index);
-        let can_drag = self.can_drag(lane);
         let (actions, queue) = (self.actions.clone(), self.queue.clone());
-        let (images, list) = (self.images.clone(), self.list.clone());
+        let images = self.images.clone();
         let table = cx.weak_entity();
         let entry_id = entry.entry_id.clone();
         let view = cx.new(|cx| {
-            QueueEntryRow::new(
-                actions, queue, images, list, table, entry, lane, handles, hover, can_drag, cx,
-            )
+            QueueEntryRow::new(actions, queue, images, table, entry, lane, handles, hover, cx)
         });
         self.views.insert(entry_id, view.clone());
         view

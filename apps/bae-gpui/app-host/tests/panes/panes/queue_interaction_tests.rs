@@ -3,7 +3,7 @@
 use bae_gpui_work_budgets::answered_input;
 use gpui::{point, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext};
 
-use super::queue_window::{answer, entries, playing, QueueWindow};
+use super::queue_window::{answer, entries, playing, renders, QueueWindow};
 
 const UP_NEXT: [&str; 3] = ["m1", "m2", "m3"];
 const UPCOMING: [&str; 2] = ["c3", "c4"];
@@ -202,11 +202,19 @@ async fn drag_queued_entry_moves_it_to_the_drop_gap(_cx: &mut TestAppContext) {
         queue.window.calls("reorder_entry"),
         [r#"m1, Between { above: "m2", below: "m3" }"#]
     );
-    // Core's rows arrive before its write returns.
+    // Core's rows arrive before its write returns. The rows show the same entries
+    // in the same places, so neither those nor the write's answer renders one
+    // again. Reading the titles draws the whole window, which is counted apart.
+    queue.window.app.take_work();
     queue.status(entries(&["m2", "m1", "m3"]), false);
+    let arrived = queue.window.app.take_work();
+    assert_eq!(renders(&arrived, "QueueEntryRow"), Vec::<usize>::new());
     assert_eq!(queue.titles(), moved);
+    queue.window.app.take_work();
     queue.window.app.host.line.release("reorder_entry");
     queue.settle();
+    let returned = queue.window.app.take_work();
+    assert_eq!(renders(&returned, "QueueEntryRow"), Vec::<usize>::new());
     assert_eq!(queue.titles(), moved);
     queue.finish();
 }
