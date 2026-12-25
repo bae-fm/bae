@@ -4,10 +4,17 @@ the measurements print, with fixture numbers."""
 
 from __future__ import annotations
 
+import argparse
+import contextlib
 import importlib.util
+import io
+import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).absolute().parents[2]
 MODULE_PATH = ROOT / "scripts" / "perf.py"
@@ -112,12 +119,108 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(summary["unit"], "ms")
 
 
+# Stands in for `builds bazel`: records its arguments, then answers a `--list`
+# run with a test for each filter but `gone` (none for an `:empty` target) and
+# any other run with a cost named after the target.
+STAND_IN = """
+import json
+import os
+import sys
+
+arguments = sys.argv[1:]
+with open(os.environ["STAND_IN_CALLS"], "a") as calls:
+    calls.write(json.dumps(arguments) + "\\n")
+target = arguments[arguments.index("--") - 1]
+if "--list" not in arguments:
+    print(f"COST metric={target} value=2 unit=ms")
+elif not target.endswith(":empty"):
+    filters = arguments[arguments.index("--") + 1 : arguments.index("--ignored")]
+    for name in filters or ["all"]:
+        if name != "gone":
+            print(f"measured::{name}: test")
+"""
+
+
+class ScenarioTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        stand_in = self.folder / "bazel.py"
+        stand_in.write_text(STAND_IN)
+        self.calls = self.folder / "calls"
+        environment = {
+            "BAZEL": f"{sys.executable} {stand_in}",
+            "STAND_IN_CALLS": str(self.calls),
+        }
+        for patch in (
+            mock.patch.dict(os.environ, environment),
+            mock.patch.object(PERF, "LAST_RUN", self.folder / "last-run.json"),
+            mock.patch.object(PERF, "BASELINES", self.folder),
+            mock.patch.object(PERF, "wait_for_quiet", lambda cores: None),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_scenario(self, *measurements: object) -> None:
+        scenario = PERF.Scenario(
+            "both", measurements, "two measurements", env=(("SIZES", "7"),)
+        )
+        arguments = argparse.Namespace(scenarios=["both"], repeat=1, against=None)
+        with mock.patch.object(PERF, "SCENARIOS", (scenario,)):
+            with contextlib.redirect_stdout(io.StringIO()):
+                PERF.command_run(arguments)
+
+    def recorded_calls(self) -> list[list[str]]:
+        return [json.loads(line) for line in self.calls.read_text().splitlines()]
+
+    def test_each_measurement_is_built_then_run_and_gives_its_numbers(self) -> None:
+        self.run_scenario(
+            PERF.Measurement("//a:tests", ("one", "two")),
+            PERF.Measurement("//b:tests", ()),
+        )
+        run = ["run", "--config=perf", "--run_env=SIZES=7"]
+        first = [*run, "//a:tests", "--", "one", "two", "--ignored"]
+        second = [*run, "//b:tests", "--", "--ignored"]
+        threads = "--test-threads=1"
+        self.assertEqual(
+            self.recorded_calls(),
+            [
+                [*first, "--list", threads],
+                [*second, "--list", threads],
+                [*first, "--nocapture", threads],
+                [*second, "--nocapture", threads],
+            ],
+        )
+        last = json.loads(PERF.LAST_RUN.read_text())
+        numbers = last["scenarios"]["both"]["numbers"]
+        self.assertEqual(sorted(numbers), ["//a:tests", "//b:tests"])
+
+    def assert_the_run_ends_before_measuring(
+        self, unlisted: object, message: str
+    ) -> None:
+        with self.assertRaises(SystemExit) as ended:
+            self.run_scenario(PERF.Measurement("//a:tests", ("one",)), unlisted)
+        self.assertEqual(ended.exception.code, message)
+        self.assertFalse(any("--nocapture" in call for call in self.recorded_calls()))
+
+    def test_a_measurement_that_lists_no_test_ends_the_run(self) -> None:
+        self.assert_the_run_ends_before_measuring(
+            PERF.Measurement("//a:empty"), "both: //a:empty has no ignored test"
+        )
+
+    def test_a_filter_that_lists_no_test_ends_the_run(self) -> None:
+        self.assert_the_run_ends_before_measuring(
+            PERF.Measurement("//a:other", ("two", "gone")),
+            "both: //a:other has no ignored test named gone",
+        )
+
+
 class RunOnceTests(unittest.TestCase):
     def test_the_largest_load_read_while_the_command_runs(self) -> None:
         loads = iter([1.0, 3.0, 9.5, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0])
         run = PERF.run_once(
             [sys.executable, "-c", "import time; time.sleep(0.3); print('done')"],
-            dict(),
             read_load=lambda: next(loads),
             wait=0.05,
         )
@@ -128,7 +231,7 @@ class RunOnceTests(unittest.TestCase):
 
     def test_the_load_at_the_start_counts(self) -> None:
         run = PERF.run_once(
-            [sys.executable, "-c", "pass"], dict(), read_load=lambda: 7.0, wait=0.05
+            [sys.executable, "-c", "pass"], read_load=lambda: 7.0, wait=0.05
         )
         self.assertEqual((run.peak_load, run.peak_at), (7.0, 0.0))
 

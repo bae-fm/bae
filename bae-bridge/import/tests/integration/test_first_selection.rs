@@ -8,7 +8,7 @@
 //!     --test_arg=test_first_selection:: --test_arg=--ignored --test_arg=--nocapture \
 //!     --test_output=all --nocache_test_results
 //!
-//! `scripts/perf.sh run first-selection` runs it in the release profile.
+//! `scripts/perf.sh run first-selection` runs it optimized, on this Mac.
 //! It prints the time of the first value and of each selection, and their
 //! statements, steps and footprints, as costs.
 

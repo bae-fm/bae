@@ -107,6 +107,13 @@ build:app-lint --//bazel/config:bridge=app_lint
 build:app-lint --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=off
 build:app-lint --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=off
 
+# The timed scenarios (scripts/perf.sh) build with every crate at opt-level 3
+# and debug assertions off: `opt` compiles bae's crates that way, and the second
+# line turns off the debug assertions that the lines above give third-party
+# crates. The release's link-time optimization is not set.
+build:perf --compilation_mode=opt
+build:perf --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=off
+
 # rules_lint's modules report their use to Aspect unless told not to.
 common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 

@@ -5,12 +5,18 @@
     scripts/perf.sh run [--repeat N] [--against NAME] [scenario...]
     scripts/perf.sh accept [--as NAME] [scenario...]
 
-A scenario is one of the repo's ignored measurements (the `SCENARIOS` table:
-its cargo command and how its numbers are read). They run on a person's
-machine on demand, in the release profile, on an otherwise idle machine; no
-runner holds them and GitHub never does.
+A scenario is one or more of the repo's ignored measurements (the `SCENARIOS`
+table: each measurement's Bazel test target and test filters). They run on a
+person's machine on demand, while it is otherwise idle; no CI run and no
+GitHub workflow starts them. `builds bazel run --config=perf` builds each
+measurement's program, on NativeLink, and runs it on this machine. That build
+compiles every crate at opt-level 3 with debug assertions off, as the release
+does, and without the release's link-time optimization. perf.py runs Bazel as
+`builds bazel`, or as the command BAZEL names.
 
-`run` runs each scenario's command `--repeat` times (3 by default). A number's
+`run` first builds each measurement's program, by listing its tests, and exits
+when a measurement lists no test, or none for one of its filters. Then it runs
+each scenario `--repeat` times (3 by default). A number's
 value is the median over those runs, its spread is (largest - smallest) /
 median. Every number is a cost, so lower is better. It is compared with the
 baseline in `perf/baselines/<machine>.json`, committed per machine, so
@@ -80,79 +86,94 @@ COST = re.compile(r"^COST metric=(\S+) value=(\S+) unit=(\S+)$")
 QUEUE_BENCH = re.compile(r"^(.+): fastest [\d.]+ s, median ([\d.]+) s \(runs ")
 
 
+# A test's line in the output of a test program's `--list`.
+LISTED_TEST = re.compile(r"^(\S+): test$", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Measurement:
+    # A Bazel test target, and the filters that pick its ignored tests (none:
+    # each of them).
+    target: str
+    filters: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True)
 class Scenario:
     name: str
-    # The arguments to scripts/cargo.sh.
-    cargo: tuple[str, ...]
+    measurements: tuple[Measurement, ...]
     summary: str
-    # Environment variables the measurement reads, set for its cargo command.
+    # Environment variables the measurements read.
     env: tuple[tuple[str, str], ...] = ()
 
 
-def test_command(package: str, target: tuple[str, ...], filter_: tuple[str, ...]) -> tuple[str, ...]:
-    return (
-        "test", "--release", "-p", package, "--features", "test-utils", *target,
-        "--", *filter_, "--ignored", "--nocapture", "--test-threads", "1",
-    )  # fmt: skip
+IMPORT_LIST = "//core/bae-import/list:unit_tests"
+BRIDGE_IMPORT = "//bae-bridge/import:test_integration"
+# The test program itself: `:test_integration` is a script that runs one of
+# its shards under `bazel test`.
+APP_BASE = "//core/bae-app-base:test_integration_binary"
 
 
 SCENARIOS: tuple[Scenario, ...] = (
     Scenario(
         "import-list-windows",
-        test_command("bae-import-list", ("--lib",), ("import_list_window_cost",)),
+        (Measurement(IMPORT_LIST, ("import_list_window_cost",)),),
         "reading one window of the import list, by jump and by scroll",
     ),
     Scenario(
         "import-list-search",
-        test_command("bae-import-list", ("--lib",), ("import_list_search_window_cost",)),
+        (Measurement(IMPORT_LIST, ("import_list_search_window_cost",)),),
         "a text-filtered import list's windows, first jumps and typing, each size in its own store",
     ),
     Scenario(
         "library-list-windows",
-        test_command("bae-views", ("--lib",), ("window_cost",)),
+        (
+            Measurement("//bae-bridge/albums:unit_tests", ("window_cost",)),
+            Measurement("//bae-bridge/playback:unit_tests", ("upcoming_queue_window_cost",)),
+            Measurement("//bae-bridge/transfers:unit_tests", ("window_cost", "storage_list_cost")),
+        ),
         "reading one window of each library list, and the playback queue's",
     ),
     Scenario(
         "playback-queue-fill",
-        test_command("bae-playback", ("--lib",), ("playback_queue_bench",)),
+        (Measurement("//core/bae-playback:unit_tests", ("playback_queue_bench",)),),
         "a library-sized play through the queue tables, against plain SQLite",
     ),
     Scenario(
         "scan",
-        test_command("bae-bridge-import", ("--test", "integration"), ("test_scan_cost::",)),
+        (Measurement(BRIDGE_IMPORT, ("test_scan_cost::",)),),
         "a first scan of 1,000 and 5,000 folders, flat, in one tree and with the list open",
         env=(("SCAN_SIZES", "1000,5000"),),
     ),
     Scenario(
         "scan-10k",
-        test_command("bae-bridge-import", ("--test", "integration"), ("test_scan_cost::flat_folders",)),
+        (Measurement(BRIDGE_IMPORT, ("test_scan_cost::flat_folders",)),),
         "a first scan of 10,000 flat folders, without and with the import list open",
         env=(("SCAN_SIZES", "10000"),),
     ),
     Scenario(
         "import-live-query-reruns",
-        test_command("bae-bridge-import", ("--test", "integration"), ("test_import_live_query_reruns::",)),
+        (Measurement(BRIDGE_IMPORT, ("test_import_live_query_reruns::",)),),
         "how often the import screen's live queries rerun during a scan",
     ),
     Scenario(
         "first-selection",
-        test_command("bae-bridge-import", ("--test", "integration"), ("test_first_selection::",)),
+        (Measurement(BRIDGE_IMPORT, ("test_first_selection::",)),),
         "the import pane's first value and its first and second selection in a fresh store",
     ),
     Scenario(
         "library-create",
-        test_command("bae-app-base", ("--test", "integration"), ("test_library_create_cost::",)),
+        (Measurement(APP_BASE, ("test_library_create_cost::",)),),
         "creating a library",
     ),
     Scenario(
         "library-restore",
-        test_command("bae-app-base", ("--test", "integration"), ("test_restore_cost::",)),
+        (Measurement(APP_BASE, ("test_restore_cost::",)),),
         "restoring a library on a new device",
     ),
     Scenario(
         "playback-cpu",
-        test_command("bae-app-base", ("--test", "test_playback_cpu"), ()),
+        (Measurement("//core/bae-app-base:test_test_playback_cpu"),),
         "steady-state playback CPU",
     ),
 )
@@ -246,9 +267,52 @@ class Run:
     peak_at: float
 
 
+def bazel() -> list[str]:
+    return os.environ.get("BAZEL", "builds bazel").split()
+
+
+def test_command(scenario: Scenario, measurement: Measurement, output: str) -> list[str]:
+    """The command that builds a measurement's program and runs it on this
+    machine. `output` is `--nocapture`, which runs its tests and shows what
+    they print, or `--list`, which names them."""
+    return [
+        *bazel(), "run", "--config=perf",
+        *(f"--run_env={name}={value}" for name, value in scenario.env),
+        measurement.target, "--",
+        *measurement.filters, "--ignored", output, "--test-threads=1",
+    ]  # fmt: skip
+
+
+def build(scenario: Scenario) -> None:
+    """Build each measurement's program, by listing its tests, so that the
+    build's load is over before the measurement. Exits when a measurement
+    lists no test, or none for one of its filters."""
+    for measurement in scenario.measurements:
+        listing = subprocess.run(
+            test_command(scenario, measurement, "--list"),
+            cwd=ROOT,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        if listing.returncode != 0:
+            sys.stderr.write(listing.stdout[-4000:])
+            sys.exit(f"{scenario.name}: bazel run exited {listing.returncode}")
+        tests = LISTED_TEST.findall(listing.stdout)
+        missing = [
+            filter_
+            for filter_ in measurement.filters
+            if not any(filter_ in test for test in tests)
+        ]
+        if missing or not tests:
+            named = f" named {', '.join(missing)}" if missing else ""
+            sys.exit(f"{scenario.name}: {measurement.target} has no ignored test{named}")
+
+
 def run_once(
     command: list[str],
-    env: dict[str, str],
     read_load: Callable[[], float] = lambda: os.getloadavg()[0],
     wait: float = LOAD_CHECK,
 ) -> Run:
@@ -258,7 +322,6 @@ def run_once(
     peak, peak_at = read_load(), 0.0
     process = subprocess.Popen(
         command,
-        env=env,
         cwd=ROOT,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -277,19 +340,30 @@ def run_once(
 
 
 def run_scenario(scenario: Scenario) -> Run:
-    # BUILDS_CARGO_HOST=local keeps the run on this Mac: builds may place a
-    # release test on another host, and the numbers are compared with, and
-    # accepted into, this machine's baseline.
-    return run_once(
-        [str(ROOT / "scripts" / "cargo.sh"), *scenario.cargo],
-        {**os.environ, **dict(scenario.env), "BUILDS_CARGO_HOST": "local"},
-    )
+    """Run a scenario's measurements in turn, as one run of the scenario,
+    ending at the first that fails."""
+    started = time.monotonic()
+    outputs: list[str] = []
+    peak, peak_at = 0.0, 0.0
+    for measurement in scenario.measurements:
+        offset = time.monotonic() - started
+        # `bazel run`, unlike `bazel test`, runs the program on this machine,
+        # whose baseline the numbers are compared with and accepted into.
+        run = run_once(test_command(scenario, measurement, "--nocapture"))
+        outputs.append(run.output)
+        if run.peak_load > peak:
+            peak, peak_at = run.peak_load, offset + run.peak_at
+        if run.status != 0:
+            break
+    return Run(run.status, "\n".join(outputs), peak, peak_at)
 
 
 def command_list(_: argparse.Namespace) -> int:
     for scenario in SCENARIOS:
         print(f"{scenario.name:26} {scenario.summary}")
-        print(f"{'':26} scripts/cargo.sh {' '.join(scenario.cargo)}")
+        for measurement in scenario.measurements:
+            command = test_command(scenario, measurement, "--nocapture")
+            print(f"{'':26} {' '.join(command)}")
     return 0
 
 
@@ -313,7 +387,11 @@ def command_run(args: argparse.Namespace) -> int:
     last = {"machine": machine, "scenarios": {}}
     slower = 0
     print(f"machine {machine}")
-    for scenario in chosen(args.scenarios):
+    scenarios = chosen(args.scenarios)
+    for scenario in scenarios:
+        print(f"building {scenario.name}", flush=True)
+        build(scenario)
+    for scenario in scenarios:
         wait_for_quiet(cores)
         load = os.getloadavg()[0]
         print(f"\n{scenario.name} (load {load:.2f} of {cores} cores)")
@@ -324,7 +402,7 @@ def command_run(args: argparse.Namespace) -> int:
             logs.append(run.output)
             if run.status != 0:
                 sys.stderr.write(run.output[-4000:])
-                sys.exit(f"{scenario.name}: cargo exited {run.status}")
+                sys.exit(f"{scenario.name}: bazel run exited {run.status}")
             runs.append(parse_numbers(run.output))
             load = max(load, run.peak_load)
             if run.peak_load > cores * LOAD_SHARE and (peak is None or run.peak_load > peak[0]):
