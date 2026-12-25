@@ -4,7 +4,8 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeCoverImageSource, BridgeError, BridgeMetadataPresentation, BridgePictureFit,
+    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverImageSource,
+    BridgeError, BridgeMetadataPresentation, BridgePictureFit,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -281,6 +282,22 @@ impl FolderStage {
             input.click(id);
             input.visual.run_until_parked();
             owe_identify(&identify);
+        });
+    }
+
+    /// Clicks the cover, and answers the sheet's read of its pictures with none, `fetch` saying
+    /// whether core looked any up.
+    pub(super) fn open_cover_sheet(&mut self, fetch: BridgeCoverFetch) {
+        let opening = WorkBudget::discrete("Change cover")
+            .allow_draws(3, "GPUI draws the press, the release and the sheet");
+        self.window.counted(opening, |input| input.click("release-editor-cover"));
+        let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
+        let gallery =
+            BridgeCoverGallery { fetch, groups: Vec::new(), shows_strip: false, shown: None };
+        let answering = WorkBudget::discrete("The sheet's pictures answer")
+            .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
+        self.window.app.counted(answering, |_| {
+            self.cover_reads.galleries.answer(request, Some(gallery));
         });
     }
 

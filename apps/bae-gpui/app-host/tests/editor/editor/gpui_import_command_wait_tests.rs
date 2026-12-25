@@ -2,8 +2,8 @@
 //! the draft, a pick from Find online included.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
-    BridgeMetadataPresentation, BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
+    BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation, BridgeNeedsYouReason,
+    BridgePaneOutcome, BridgeReleaseRecord,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -304,21 +304,7 @@ async fn an_import_waits_for_a_kept_draft(_cx: &mut TestAppContext) {
 
 /// Opens the Change cover sheet of a draft linked to no catalog, and goes to Find online from it.
 fn find_release(stage: &mut FolderStage) {
-    let opening = WorkBudget::discrete("Open the cover")
-        .allow_draws(3, "GPUI draws the press, the release and the sheet's arrival");
-    stage.window.counted(opening, |input| input.click("release-editor-cover"));
-    let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
-    let unlinked = BridgeCoverGallery {
-        fetch: BridgeCoverFetch::Unlinked,
-        groups: Vec::new(),
-        shows_strip: false,
-        shown: None,
-    };
-    let answering = WorkBudget::discrete("The sheet's pictures answer")
-        .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
-    stage.window.app.counted(answering, |_| {
-        stage.cover_reads.galleries.answer(request, Some(unlinked));
-    });
+    stage.open_cover_sheet(BridgeCoverFetch::Unlinked);
     stage.open_find_online("Find release", "cover-find-release");
 }
 

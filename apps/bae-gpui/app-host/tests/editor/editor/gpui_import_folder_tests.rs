@@ -2,12 +2,11 @@
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeCandidateImportStatus, BridgeCandidateStage,
-    BridgeCandidateTracks, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
-    BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeImportCandidateHead,
-    BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand, BridgePaneFailure,
-    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackChange,
-    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    BridgeCandidateTracks, BridgeCoverFetch, BridgeDurationClock, BridgeError, BridgeErrorCategory,
+    BridgeImportCandidateHead, BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand,
+    BridgePaneFailure, BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace,
+    BridgeTrackChange, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -884,21 +883,7 @@ async fn a_picture_dragged_from_another_candidate_sends_no_call(_cx: &mut TestAp
 async fn a_click_on_the_cover_opens_its_sheet_for_the_candidate(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
 
-    let opening = WorkBudget::discrete("Change cover")
-        .allow_draws(3, "GPUI draws the press, the release and the sheet");
-    stage.window.counted(opening, |input| input.click("release-editor-cover"));
-    let request = BridgeCoverGalleryRequest { candidate_key: FIRST.to_vec(), focus: None };
-    let gallery = BridgeCoverGallery {
-        fetch: BridgeCoverFetch::NotFetched,
-        groups: Vec::new(),
-        shows_strip: false,
-        shown: None,
-    };
-    let answering = WorkBudget::discrete("The sheet's pictures answer")
-        .allow_draws(2, "GPUI draws the answer and the sheet's height for it");
-    stage.window.app.counted(answering, |_| {
-        stage.cover_reads.galleries.answer(request, Some(gallery));
-    });
+    stage.open_cover_sheet(BridgeCoverFetch::NotFetched);
 
     assert!(stage.window.paints("Change cover"));
     stage.finish();
