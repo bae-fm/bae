@@ -71,10 +71,7 @@ async fn disconnecting_shows_the_receiver_kind(_cx: &mut TestAppContext) {
 async fn opening_details_shows_the_receiver_popover(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(false).await;
     // The receiver's row names its kind before the popover does.
-    let kinds = |settings: &mut Settings| {
-        settings.texts().iter().filter(|text| *text == "Chromecast").count()
-    };
-    let kinds_in_row = kinds(&mut settings);
+    let kinds_in_row = settings.painted_count("Chromecast");
     open_receiver_menu(&mut settings);
 
     let budget = WorkBudget::discrete("opening_details_shows_the_receiver_popover")
@@ -86,7 +83,7 @@ async fn opening_details_shows_the_receiver_popover(_cx: &mut TestAppContext) {
         assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
     }
     settings.node("Group", "Test Room");
-    assert_eq!(kinds(&mut settings), kinds_in_row + 1);
+    assert_eq!(settings.painted_count("Chromecast"), kinds_in_row + 1);
     settings.finish();
 }
 

@@ -435,10 +435,6 @@ fn placeholders(settings: &mut Settings) -> Vec<String> {
     painted.filter_map(|(semantics, _)| semantics.placeholder).collect()
 }
 
-fn painted_count(settings: &mut Settings, text: &str) -> usize {
-    settings.texts().iter().filter(|painted| *painted == text).count()
-}
-
 #[gpui::test]
 async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
@@ -464,7 +460,7 @@ async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppCo
     assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
     assert!(shows(&mut settings, "Not running"));
     assert!(shows(&mut settings, "Offline"));
-    assert_eq!(painted_count(&mut settings, "Required to start the server"), 2);
+    assert_eq!(settings.painted_count("Required to start the server"), 2);
     let switch = settings.node("Switch", "Subsonic server");
     assert_eq!(switch["aria"]["toggled"], "True");
     settings.finish();

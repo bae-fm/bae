@@ -133,6 +133,11 @@ impl Settings {
         self.window.painted_texts().into_iter().map(|(text, _)| text).collect()
     }
 
+    /// How many times the window paints `text`.
+    fn painted_count(&mut self, text: &str) -> usize {
+        self.texts().iter().filter(|painted| *painted == text).count()
+    }
+
     fn finish(mut self) {
         self.app.close_windows_beside_the_main_one();
         self.app.finish();
