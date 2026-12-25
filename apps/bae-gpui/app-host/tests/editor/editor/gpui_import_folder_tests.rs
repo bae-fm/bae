@@ -1,12 +1,16 @@
 //! What a person does in a found folder's pane, over a fake core.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeCandidateImportStatus, BridgeCandidateStage,
-    BridgeCandidateTracks, BridgeCoverFetch, BridgeDurationClock, BridgeError, BridgeErrorCategory,
-    BridgeImportCandidateHead, BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand,
-    BridgePaneFailure, BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace,
-    BridgeTrackChange, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    bridge_words::LocalizedFailure, BridgeCandidateCards, BridgeCandidateDraftSummary,
+    BridgeCandidateImportStatus, BridgeCandidateRuntimeSnapshot, BridgeCandidateStage,
+    BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch, BridgeDurationClock,
+    BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeImportCandidateHead,
+    BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
+    BridgeMetadataPresentation, BridgeMetadataProvenance, BridgePaneCommand, BridgePaneFailure,
+    BridgePressingLink, BridgeReleaseLink, BridgeSearchCards, BridgeSearchHead,
+    BridgeSearchSources, BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace,
+    BridgeShownIdentifyState, BridgeTrackAudition, BridgeTrackChange, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -14,9 +18,9 @@ use gpui::{Modifiers, MouseButton, TestAppContext};
 use super::{
     import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{assert_focus_order, named, one_side, owned, preview, track_row},
-    sheet_caption_part::{container, offer, one_line_sheet},
+    sheet_caption_part::{container, disc, offer, one_line_sheet},
 };
-use crate::test_strings::strings_in;
+use crate::{import_fixtures::candidate_summary, test_strings::strings_in};
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
@@ -36,12 +40,31 @@ pub(super) async fn searching() -> FolderStage {
     stage
 }
 
+/// The head, as `Debug` writes it, and the summary of the folder the pane shows.
+fn shown_release(stage: &mut FolderStage) -> (String, BridgeCandidateDraftSummary) {
+    let pane = stage.pane.clone();
+    stage.window.app.cx.update(|cx| {
+        let shown = pane.read(cx).shown(cx).expect("the folder shows");
+        let head = format!("{:?}", shown.head.read(cx));
+        (head, shown.summary.read(cx).clone().expect("the draft has a summary"))
+    })
+}
+
+/// The value of the pop-up named `name`, as a screen reader reads it.
+fn popup_value(stage: &mut FolderStage, name: &str) -> String {
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    let node = stage.window.input.accessible_node("ComboBox", name);
+    node["aria"]["value"].as_str().expect("a pop-up has a value").to_owned()
+}
+
 #[gpui::test]
 async fn a_failed_pick_leaves_the_pane_as_it_was(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
     stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
     let line = stage.window.app.host.line.clone();
     line.hold(PICK);
+    let before = shown_release(&mut stage);
 
     stage.window.input("Pick a pressing", |input| input.click(PRESSING));
     stage.window.app.counted(pressing_answer("Core refuses the pick"), |_| line.release(PICK));
@@ -65,6 +88,7 @@ async fn a_failed_pick_leaves_the_pane_as_it_was(_cx: &mut TestAppContext) {
         let summary = shown.summary.read(cx).clone().expect("the draft has a summary");
         assert_eq!(summary.metadata_draft.album_title, "Northern Sound");
     });
+    assert_eq!(format!("{:?}", shown_release(&mut stage)), format!("{before:?}"));
     assert!(stage.window.shows(PRESSING));
     stage.finish();
 }
@@ -101,6 +125,27 @@ async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppConte
     assert!(!stage.window.shows(PRESSING));
     assert!(stage.fills("Northern Sound"));
     stage.finish();
+
+    // A folder with nothing to look up and no matches says so.
+    let mut bare = FolderStage::open().await;
+    bare.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "", BridgeMetadataPresentation::FindOnline);
+    // The folder's identification is answered below, with nothing found.
+    reads.finds = false;
+    bare.answer(reads);
+    let state = BridgeIdentifyState::ManualOnly { track_count: 2, run: None };
+    bare.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
+        identify_state: BridgeShownIdentifyState::State { state },
+        has_groups: false,
+    });
+    bare.identify.owe_cards(BridgeCandidateCards { groups: Vec::new() });
+    bare.identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
+    bare.identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
+    bare.identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
+    bare.window.app.settle().unwrap();
+
+    assert!(bare.window.paints("No Disc ID, barcode, or catalog number found"));
+    bare.finish();
 }
 
 /// The sheet of one FILE line over `disc.flac`, bound to it or not.
@@ -151,6 +196,12 @@ fn answer_tracks(stage: &mut FolderStage, sides: Vec<BridgeTrackTableSide>) {
     });
 }
 
+fn answer_summary(stage: &mut FolderStage, summary: BridgeCandidateDraftSummary) {
+    stage.window.app.counted(WorkBudget::discrete("Core answers the summary"), |_| {
+        stage.candidates.summary.answer(FIRST.to_vec(), Some(summary));
+    });
+}
+
 #[gpui::test]
 async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
     let unbound =
@@ -172,6 +223,7 @@ async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
     answer_tracks(&mut stage, sheet_sides());
     assert!(stage.fills("Track Title 2"));
     assert!(stage.window.shows("sheet-audio-disc.cue"));
+    assert_eq!(popup_value(&mut stage, "Audio file"), "Disc audio.flac");
     stage.finish();
 }
 
@@ -180,6 +232,13 @@ async fn naming_an_unmatched_row_writes_the_row(_cx: &mut TestAppContext) {
     let mut unnamed = track_row(2);
     unnamed.track.title = String::new();
     let mut stage = over(one_side(vec![track_row(1), unnamed.clone()])).await;
+    let untitled = |count| {
+        let mut summary = candidate_summary("Northern Sound", "1987");
+        summary.untitled_track_count = count;
+        summary
+    };
+    answer_summary(&mut stage, untitled(1));
+    assert!(stage.window.paints("1 row still has no name"));
 
     stage.window.input("Focus the unnamed row", |input| input.click("track-title-track-2"));
     stage.type_text("Hidden Track");
@@ -190,6 +249,16 @@ async fn naming_an_unmatched_row_writes_the_row(_cx: &mut TestAppContext) {
     let (id, file) = (&unnamed.track.id, &unnamed.track.file);
     let change = BridgeTrackChange::Title { title: "Hidden Track".into() };
     assert_eq!(calls[0].arguments, format!("{FIRST:?}, {id:?}, {file:?}, {change:?}"));
+
+    // Core's next read answers the bar.
+    let mut named = unnamed.clone();
+    named.track.title = "Hidden Track".into();
+    answer_summary(&mut stage, untitled(0));
+    answer_tracks(&mut stage, one_side(vec![track_row(1), named]));
+    assert!(!stage.window.paints("1 row still has no name"));
+    assert!(!stage.window.paints("0 rows still have no name"));
+    assert!(stage.fills("Track Title 1"));
+    assert!(stage.fills("Hidden Track"));
     stage.finish();
 }
 
@@ -246,7 +315,10 @@ async fn auditioning_a_row_plays_its_audio(_cx: &mut TestAppContext) {
 
     let played = stage.calls("preview_play");
     assert_eq!(played.len(), 1);
-    assert!(played[0].arguments.contains("name: \"disc.flac\""), "{}", played[0].arguments);
+    let BridgeTrackAudition::Preview { audition } = preview("disc.flac", false) else {
+        panic!("the row previews its audio");
+    };
+    assert_eq!(played[0].arguments, format!("{:?}", audition.target));
     let mut sides = sheet_sides();
     let BridgeTrackTableRun::Sheet { rows, .. } = &mut sides[0].runs[0] else {
         panic!("the side is the sheet's");
@@ -271,6 +343,13 @@ async fn assigning_a_cue_to_a_disc(_cx: &mut TestAppContext) {
     assert_eq!(calls.len(), 1);
     let place = BridgeSheetPlace::On { side };
     assert_eq!(calls[0].arguments, format!("{FIRST:?}, \"disc.cue\", {place:?}"));
+    let mut sides = sheet_sides();
+    let BridgeTrackTableRun::Sheet { sheet, .. } = &mut sides[0].runs[0] else {
+        panic!("the side is the sheet's");
+    };
+    sheet.assigned = Some(disc(2));
+    answer_tracks(&mut stage, sides);
+    assert_eq!(popup_value(&mut stage, "Side or disc"), "Disc 2");
     stage.finish();
 }
 
@@ -288,13 +367,67 @@ async fn ignoring_a_cue(_cx: &mut TestAppContext) {
     // Its container is loose audio again.
     answer_tracks(&mut stage, one_side(vec![track_row(1)]));
     assert!(!stage.window.shows("sheet-place-disc.cue"));
+    assert!(stage.fills("Track Title 1"));
     assert!(!stage.fills("Track Title 2"));
+    // The Files list shows the sheet, on no side or disc.
+    let mut ignored = sheet(true);
+    ignored.assigned = None;
+    let rows = vec![BridgeMappingFileRow::Sheet { sheet: ignored }];
+    stage.window.app.counted(WorkBudget::discrete("Core answers the files"), |_| {
+        let files = BridgeCandidateUnplayedFiles { rows };
+        stage.candidates.files.answer(FIRST.to_vec(), Some(files));
+    });
+    assert_eq!(popup_value(&mut stage, "Side or disc"), "Ignored");
     stage.finish();
+}
+
+/// The link of the pressing MusicBrainz calls `key`.
+fn pressing_link(key: &str) -> BridgePressingLink {
+    let record = BridgeLookupRef { catalog: BridgeLookupCatalog::MusicBrainz, key: key.into() };
+    BridgePressingLink { record, partners: Vec::new() }
+}
+
+/// Core's read of a draft titled `title`, which `provenance` filled and `link` links, with the
+/// rows `tracks`.
+fn answer_draft(
+    stage: &mut FolderStage,
+    title: &str,
+    provenance: BridgeMetadataProvenance,
+    link: &BridgePressingLink,
+    tracks: [&str; 2],
+) {
+    let mut summary = candidate_summary(title, "1990");
+    summary.metadata_provenance = Some(provenance);
+    summary.release_link = Some(BridgeReleaseLink::Pressing { link: link.clone() });
+    answer_summary(stage, summary);
+    let rows = tracks.into_iter().zip(1..).map(|(title, number)| {
+        let mut row = track_row(number);
+        row.track.title = title.into();
+        row
+    });
+    answer_tracks(stage, one_side(rows.collect()));
+}
+
+/// Asserts that the pane shows the draft [`answer_draft`] answered.
+fn assert_draft_shown(
+    stage: &mut FolderStage,
+    title: &str,
+    provenance: BridgeMetadataProvenance,
+    link: &BridgePressingLink,
+    tracks: [&str; 2],
+) {
+    for text in [title, tracks[0], tracks[1]] {
+        assert!(stage.fills(text), "no field shows {text}");
+    }
+    let (_, summary) = shown_release(stage);
+    assert_eq!(summary.metadata_provenance, Some(provenance));
+    assert_eq!(summary.release_link, Some(BridgeReleaseLink::Pressing { link: link.clone() }));
 }
 
 #[gpui::test]
 async fn applying_metadata_sources_writes_both_sources(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1)])).await;
+    let linked = pressing_link("hr-1040-mb");
 
     stage
         .window
@@ -303,10 +436,24 @@ async fn applying_metadata_sources_writes_both_sources(_cx: &mut TestAppContext)
     stage.confirm();
     assert_eq!(stage.calls("read_candidate_file_tags").len(), 1);
 
+    // Reading the tags leaves the link as it was.
+    let provenance = BridgeMetadataProvenance::FileMetadata;
+    let tracks = ["Tagged One", "Tagged Two"];
+    answer_draft(&mut stage, "Tagged Album", provenance.clone(), &linked, tracks);
+    assert_draft_shown(&mut stage, "Tagged Album", provenance, &linked, tracks);
+
     stage.open_find_online("Search", "release-editor-identify-search");
     stage.window.input("Back to identification", |input| input.click("find-online-automatic"));
     stage.pick_a_pressing();
+    let picked = pressing_link("hr-1042-mb");
     assert_eq!(stage.calls(PICK).len(), 1);
+    assert_eq!(stage.calls(PICK)[0].arguments, format!("{FIRST:?}, {picked:?}"));
+
+    let record = picked.record.clone();
+    let provenance = BridgeMetadataProvenance::ExternalRelease { record };
+    let tracks = ["Picked One", "Picked Two"];
+    answer_draft(&mut stage, "Picked Album", provenance.clone(), &picked, tracks);
+    assert_draft_shown(&mut stage, "Picked Album", provenance, &picked, tracks);
     stage.finish();
 }
 

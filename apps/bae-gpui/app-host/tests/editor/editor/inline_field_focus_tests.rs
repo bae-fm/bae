@@ -4,11 +4,11 @@
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::EditingCommitCommands;
-use bae_gpui_form_fields::{EditorOptions, InputKind};
+use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
 use bae_gpui_services::serial_commands::SerialCommands;
 use gpui::{
-    div, px, App, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
+    div, px, App, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle, Focusable,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Task, TestAppContext,
     Window,
 };
@@ -83,13 +83,17 @@ impl Render for FittedField {
     }
 }
 
-/// Where the field paints the first letter of its value.
-fn first_glyph(fixture: &mut ComponentWindow<FittedField>) -> Bounds<Pixels> {
+fn fitted_editor(fixture: &mut ComponentWindow<FittedField>) -> Entity<TextEditor> {
     let view = fixture.window;
-    let editor = fixture
+    fixture
         .app
         .cx
-        .read(|cx| view.read(cx).unwrap().field.read(cx).field().read(cx).editor().clone());
+        .read(|cx| view.read(cx).unwrap().field.read(cx).field().read(cx).editor().clone())
+}
+
+/// Where the field paints the first letter of its value.
+fn first_glyph(fixture: &mut ComponentWindow<FittedField>) -> Bounds<Pixels> {
+    let editor = fitted_editor(fixture);
     fixture.input.visual.update(|window, cx| {
         editor.update(cx, |editor, cx| {
             editor
@@ -107,6 +111,10 @@ async fn the_first_glyph_does_not_move(_cx: &mut TestAppContext) {
 
     fixture.input("Focus the field", |window| window.click("label"));
     fixture.input("Put the caret after the value", |window| window.shortcut("end"));
+    let editor = fitted_editor(&mut fixture);
+    let focused =
+        fixture.input.visual.update(|window, cx| editor.focus_handle(cx).is_focused(window));
+    assert!(focused, "the field has the keyboard");
     assert_eq!(first_glyph(&mut fixture), at_rest);
 
     fixture.update("Leave the field", |view, window, cx| view.root.focus(window, cx));
