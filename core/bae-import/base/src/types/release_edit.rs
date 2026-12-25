@@ -270,7 +270,7 @@ impl ReleaseEditForm {
 
     /// Put one album-level field edit in the form ([`RawReleaseEdit::set_field`]),
     /// naming an added row by its count among the form's added rows.
-    pub fn set_field(&mut self, edit: crate::DraftFieldEdit) -> Result<(), super::PressingRowGone> {
+    pub fn set_field(&mut self, edit: crate::DraftFieldEdit) -> Result<(), super::TypedRowGone> {
         let added = &mut self.added_rows;
         self.edit.set_field(edit, &mut || {
             *added += 1;

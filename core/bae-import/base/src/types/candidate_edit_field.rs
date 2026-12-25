@@ -71,7 +71,7 @@ impl super::RawPressingEdit {
         &mut self,
         change: PressingChange,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), super::PressingRowGone> {
+    ) -> Result<(), super::TypedRowGone> {
         match change {
             PressingChange::Labels(changes) => {
                 super::LabelChange::apply_all(changes, &mut self.labels, new_id)?
@@ -92,7 +92,7 @@ impl DraftFieldEdit {
         self,
         draft: &mut CandidateDraft,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), super::PressingRowGone> {
+    ) -> Result<(), super::TypedRowGone> {
         match self {
             Self::Text { field, value } => field.set(draft, &value),
             Self::Pressing(change) => draft.pressing.apply(change, new_id)?,

@@ -1,7 +1,7 @@
 use bae_types::pressing::{DiscogsDetail, MediaCount, Medium, PressingFacts};
 
 use super::PressingFactEdit;
-use crate::{BarcodeChange, LabelChange, PressingRowGone, RawBarcodeEdit, RawLabelEdit};
+use crate::{BarcodeChange, LabelChange, RawBarcodeEdit, RawLabelEdit, TypedRowGone};
 
 fn facts(media: &[(Medium, u32)]) -> PressingFacts {
     PressingFacts {
@@ -113,7 +113,7 @@ fn a_label_change_reaches_the_row_it_names() {
 fn assert_label_refused(change: LabelChange) {
     let mut rows = vec![label("a", "Name", "1")];
     let refused = change.apply(&mut rows, &mut || "new".to_string());
-    assert_eq!(refused, Err(PressingRowGone("gone".to_string())));
+    assert_eq!(refused, Err(TypedRowGone("gone".to_string())));
     assert_eq!(rows, [label("a", "Name", "1")]);
 }
 
@@ -132,7 +132,7 @@ fn a_code_typed_in_a_barcode_row_that_is_gone_is_refused() {
     let mut rows = vec![barcode("a", "1")];
     let change = BarcodeChange::Code { id: "gone".to_string(), code: "2".to_string() };
     let refused = change.apply(&mut rows, &mut || "new".to_string());
-    assert_eq!(refused, Err(PressingRowGone("gone".to_string())));
+    assert_eq!(refused, Err(TypedRowGone("gone".to_string())));
     assert_eq!(rows, [barcode("a", "1")]);
 }
 

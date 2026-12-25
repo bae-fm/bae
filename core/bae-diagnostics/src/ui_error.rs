@@ -82,7 +82,7 @@ pub enum UiErrorCategory {
     PlaylistEntryGone,
     /// Text was typed in a label or barcode row of a pressing that the list
     /// no longer has, and nothing was written.
-    PressingRowGone,
+    TypedRowGone,
     /// The release's tracks cannot be laid on the audio by their number
     /// (`ImportError::MetadataTrackCount` in bae-import says when); the line
     /// names both counts.

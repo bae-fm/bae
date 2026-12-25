@@ -38,7 +38,7 @@ impl RawBarcodeEdit {
 /// row that the list does not have.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("the list has no row {0}")]
-pub struct PressingRowGone(pub String);
+pub struct TypedRowGone(pub String);
 
 /// One change to the label rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,7 +72,7 @@ impl LabelChange {
         changes: Vec<Self>,
         rows: &mut Vec<RawLabelEdit>,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), PressingRowGone> {
+    ) -> Result<(), TypedRowGone> {
         changes.into_iter().try_for_each(|change| change.apply(rows, new_id))
     }
 
@@ -81,7 +81,7 @@ impl LabelChange {
         self,
         rows: &mut Vec<RawLabelEdit>,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), PressingRowGone> {
+    ) -> Result<(), TypedRowGone> {
         match self {
             Self::Add { name, catalog_number } => {
                 let row = RawLabelEdit { catalog_number, ..RawLabelEdit::added(new_id()) };
@@ -110,7 +110,7 @@ impl BarcodeChange {
         changes: Vec<Self>,
         rows: &mut Vec<RawBarcodeEdit>,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), PressingRowGone> {
+    ) -> Result<(), TypedRowGone> {
         changes.into_iter().try_for_each(|change| change.apply(rows, new_id))
     }
 
@@ -119,7 +119,7 @@ impl BarcodeChange {
         self,
         rows: &mut Vec<RawBarcodeEdit>,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), PressingRowGone> {
+    ) -> Result<(), TypedRowGone> {
         match self {
             Self::Add { code } => rows.push(RawBarcodeEdit { id: new_id(), code }),
             Self::Code { id, code } => {
@@ -145,12 +145,8 @@ fn named(row: RawLabelEdit, name: String, rows: &[RawLabelEdit]) -> RawLabelEdit
 }
 
 /// Where the row `id` is among `rows`.
-fn position<Row>(
-    rows: &[Row],
-    id: String,
-    of: fn(&Row) -> &String,
-) -> Result<usize, PressingRowGone> {
-    rows.iter().position(|row| *of(row) == id).ok_or(PressingRowGone(id))
+fn position<Row>(rows: &[Row], id: String, of: fn(&Row) -> &String) -> Result<usize, TypedRowGone> {
+    rows.iter().position(|row| *of(row) == id).ok_or(TypedRowGone(id))
 }
 
 /// Take the row `id` out of `rows`. A row that is gone, which is logged, is

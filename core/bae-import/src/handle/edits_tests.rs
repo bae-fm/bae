@@ -186,7 +186,7 @@ async fn a_refused_label_change_leaves_the_stored_labels() {
     ]));
     let refused = fixture.handle.set_candidate_edit_field(&fixture.key, changes).await;
 
-    assert!(matches!(refused, Err(crate::ImportError::PressingRowGone(_))), "{refused:?}");
+    assert!(matches!(refused, Err(crate::ImportError::TypedRowGone(_))), "{refused:?}");
     assert_eq!(stored_draft(&fixture.handle, &hash).await.pressing.labels, stored);
 }
 

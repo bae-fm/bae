@@ -12510,7 +12510,7 @@ detail:
 | `CatalogAnswerUnreadable` | reads the detail: MusicBrainz, Discogs, Wikidata or the Cover Art Archive answered with something bae cannot read, or the service that serves a picture sent bytes that are no image, and the line names which one; a release editor's save or a link that stored nothing because Discogs' picture of a person it looks up is no image names the person in the detail |
 | `PlaylistGone` | stops: the playlist they changed was deleted, as from another device, and nothing was written |
 | `PlaylistEntryGone` | looks at the playlist as it now stands: a track the change names, such as the track dragged or the one it was dropped beside, is no longer in the playlist, and nothing was written |
-| `PressingRowGone` | looks at the labels and barcodes as they now stand: the row they typed in is no longer in its list, and nothing was written (§3.6) |
+| `TypedRowGone` | looks at the labels and barcodes as they now stand: the row they typed in is no longer in its list, and nothing was written (§3.6) |
 | `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an embedded picture that left the release before *Use as cover* saved it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
 | `InvalidEdit` | fixes what they typed, as the line says: an album title, an artist, an artist's name, a year |
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
@@ -12556,7 +12556,7 @@ These show their line alone, without the detail (§9.6): `SyncUpdateRequired`,
 `DeviceRemoved`, `CandidateImportInProgress`, `CandidateBeingIdentified`, `NoCatalogAsked`,
 `DiscogsKeyMissing`,
 `FilesAlreadyImported`, `AlbumGone`, `PlaylistGone`, `PlaylistEntryGone`,
-`PressingRowGone`,
+`TypedRowGone`,
 `MetadataTrackCount`, `TiedMediums`,
 `ReleaseChangedSinceOpened`, `TrackDataWouldBeLost`, `ChangedMeanwhile`, `InvalidEdit`,
 `StorageLocationChangeUnsupported`, `KeychainEntitlementMissing`,

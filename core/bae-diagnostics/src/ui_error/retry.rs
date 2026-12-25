@@ -87,7 +87,7 @@ impl UiErrorCategory {
             | Self::AlbumGone
             | Self::PlaylistGone
             | Self::PlaylistEntryGone
-            | Self::PressingRowGone
+            | Self::TypedRowGone
             | Self::MetadataTrackCount { .. }
             | Self::TiedMediums { .. }
             | Self::ReleaseChangedSinceOpened

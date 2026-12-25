@@ -92,7 +92,7 @@ fn a_change_to_a_gone_playlist_or_entry_is_not_worth_retrying() {
 
 #[test]
 fn typing_in_a_pressing_row_that_is_gone_is_not_worth_retrying() {
-    assert!(!UiErrorCategory::PressingRowGone.retry_can_help());
+    assert!(!UiErrorCategory::TypedRowGone.retry_can_help());
 }
 
 /// The lookup asks Discogs again with no key until the person adds one.

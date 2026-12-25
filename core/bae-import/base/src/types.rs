@@ -14,7 +14,7 @@ pub use candidate_edit_field::{
 };
 mod list_change;
 use list_change::stated_row_id;
-pub use list_change::{BarcodeChange, LabelChange, PressingRowGone, RawBarcodeEdit};
+pub use list_change::{BarcodeChange, LabelChange, RawBarcodeEdit, TypedRowGone};
 mod person_assignment;
 pub use person_assignment::{
     credited_line, ArtistField, CreditPlace, Credited, CreditsEdit, PeopleStanding,

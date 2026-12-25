@@ -63,7 +63,7 @@ impl RawReleaseEdit {
         &mut self,
         edit: DraftFieldEdit,
         new_id: &mut dyn FnMut() -> String,
-    ) -> Result<(), PressingRowGone> {
+    ) -> Result<(), TypedRowGone> {
         match edit {
             DraftFieldEdit::Text { field, value } => self.set_text(field, value),
             DraftFieldEdit::Pressing(change) => self.pressing.apply(change, new_id)?,

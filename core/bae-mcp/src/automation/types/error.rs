@@ -153,7 +153,7 @@ impl From<bae_diagnostics::UiError> for AutomationError {
             | UiErrorCategory::GroupingBlocked(_) => Self::Import(detail),
             UiErrorCategory::PlaylistGone
             | UiErrorCategory::PlaylistEntryGone
-            | UiErrorCategory::PressingRowGone => Self::NotFound(detail),
+            | UiErrorCategory::TypedRowGone => Self::NotFound(detail),
             UiErrorCategory::Config
             | UiErrorCategory::NoCatalogAsked
             | UiErrorCategory::DiscogsKeyMissing

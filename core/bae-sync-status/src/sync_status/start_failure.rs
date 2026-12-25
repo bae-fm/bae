@@ -110,7 +110,7 @@ impl FailureColumns {
             | K::AlbumGone
             | K::PlaylistGone
             | K::PlaylistEntryGone
-            | K::PressingRowGone
+            | K::TypedRowGone
             | K::MetadataTrackCount
             | K::TiedMediums
             | K::ReleaseChangedSinceOpened
