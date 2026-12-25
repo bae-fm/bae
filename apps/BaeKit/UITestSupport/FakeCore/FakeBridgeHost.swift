@@ -324,9 +324,9 @@
 
         /// A reset that signs in first: it says that it is signing in, then
         /// answers as `answerBootstrap` does, unless the app cancels the
-        /// sign-in through a `FakeCancellation`, which ends it as cancelled,
-        /// as core's call ends. The phones pass a cancellation they never
-        /// cancel, which the fake doesn't wait for.
+        /// sign-in, which ends it as cancelled, as core's call ends. The app
+        /// passes its `DeviceResetSteps`' cancellation, which the fake makes
+        /// as a `FakeCancellation`; another kind fails the test.
         private func answerSigningIn(
             _ name: String,
             _ libraryId: String,
@@ -339,7 +339,9 @@
                 )
             )
             guard let cancellation = cancellation as? FakeCancellation else {
-                return try await answerBootstrap(name, libraryId)
+                throw line.fail(
+                    "\(name) got a cancellation the fake can't watch"
+                )
             }
             return try await withThrowingTaskGroup(
                 of: BridgeBootstrapResult.self
