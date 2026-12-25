@@ -54,11 +54,11 @@ impl FolderQueues {
     }
 
     /// Runs `action`, which replaces the drafts of the folders at `keys`, as one change to each
-    /// of them. It takes the task that answers whether core stored the text of the field with the
-    /// focus and the changes and dropped covers of each folder sent before it, and answers the
-    /// keys of the folders core failed on, or `None` when it ends with no answer from core. The
-    /// commit requests and later changes of each folder wait for that answer, and take a folder
-    /// core did not change as a refused change.
+    /// of them, after the text of the field with the focus and the changes and dropped covers of
+    /// every folder sent before it. `action` takes the task that answers whether core stored
+    /// those, and answers the keys of the folders core failed on, or `None` when it ends with no
+    /// answer from core. The commit requests and later changes of each folder at `keys` wait for
+    /// that answer, and take a folder core did not change as a refused change.
     pub fn replace_drafts(
         self: &Rc<Self>,
         keys: Vec<Vec<u8>>,
@@ -66,32 +66,63 @@ impl FolderQueues {
         cx: &mut App,
         action: impl FnOnce(Task<Stored>, &mut App) -> Task<Option<Vec<Vec<u8>>>> + 'static,
     ) {
-        // Asked only to send the field's text. The answer waits until no change is unanswered, so
-        // the action would wait for itself.
-        drop((self.commit)(cx));
         let queues = self.clone();
-        // The field takes the commit request before this runs.
-        window.defer(cx, move |window, cx| {
-            // Taken before the action joins the queues, so that it does not wait for itself.
-            let sent: Vec<_> = queues
-                .folders
-                .borrow()
-                .values()
-                .flat_map(|changes| {
-                    [changes.covers.drain().boxed_local(), changes.writer.drain().boxed_local()]
-                })
-                .collect();
-            let before = cx.spawn(async move |_| all_stored(sent).await);
+        let ahead = move || queues.folders.borrow().values().cloned().collect();
+        let queues = self.clone();
+        replace_behind(&self.commit, window, cx, ahead, move |before, cx| {
             let answered = action(before, cx).shared();
-            for key in keys {
+            let replaced = keys.into_iter().map(|key| {
                 let changes = queues.of(&key);
                 let answered = answered.clone();
                 let change = cx.spawn(async move |_| match answered.await {
                     Some(failed) if !failed.contains(&key) => Ok(()),
                     Some(_) | None => Err(FieldNotStored),
                 });
-                drop(changes.writer.run(move |_, _| change, window, cx));
-            }
+                (changes, change)
+            });
+            replaced.collect()
         });
     }
+}
+
+/// Calls `send`, which puts a change in a folder's queues, once the field with the focus has
+/// sent its text there.
+pub(crate) fn behind_field(
+    commit: &CommitFields,
+    window: &Window,
+    cx: &mut App,
+    send: impl FnOnce(&mut Window, &mut App) + 'static,
+) {
+    // Asked only to send the field's text. The answer waits until no change is unanswered, so a
+    // change that waited for it would wait for itself.
+    drop(commit(cx));
+    // The field takes the commit request before this runs.
+    window.defer(cx, send);
+}
+
+/// Asks core for `command`, which replaces what folders' fields and covers show, after the text
+/// of the field with the focus and the changes and dropped covers that the folders of `ahead`
+/// sent before it. `command` takes the task that answers whether core stored those, and answers
+/// each folder it replaces with whether core did what it asks there. The command gets a place
+/// among the changes of each such folder, where commit requests and later changes wait for it.
+pub(crate) fn replace_behind(
+    commit: &CommitFields,
+    window: &Window,
+    cx: &mut App,
+    ahead: impl FnOnce() -> Vec<FolderChanges> + 'static,
+    command: impl FnOnce(Task<Stored>, &mut App) -> Vec<(FolderChanges, Task<Stored>)> + 'static,
+) {
+    behind_field(commit, window, cx, move |window, cx| {
+        // Taken before the command joins the queues, so that it does not wait for itself.
+        let sent: Vec<_> = ahead()
+            .iter()
+            .flat_map(|changes| {
+                [changes.covers.drain().boxed_local(), changes.writer.drain().boxed_local()]
+            })
+            .collect();
+        let before = cx.spawn(async move |_| all_stored(sent).await);
+        for (changes, answered) in command(before, cx) {
+            drop(changes.writer.run(move |_, _| answered, window, cx));
+        }
+    });
 }

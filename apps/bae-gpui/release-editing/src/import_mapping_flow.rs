@@ -20,6 +20,7 @@ use bae_gpui_services::{
 use gpui::{App, Context, Entity, Subscription, Task, Window};
 
 use crate::{
+    folder_queues::{behind_field, replace_behind},
     import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
     AuditionActions, FolderChanges, FolderQueues, ReleaseFieldWriter,
 };
@@ -236,14 +237,18 @@ impl ImportMappingFlow {
         cx: &mut App,
         command: impl FnOnce(Task<Stored>, &mut App) -> Task<Stored> + 'static,
     ) {
-        let covered = changes.covers.drain();
-        let writer = changes.writer.clone();
-        Self::behind_field(commit, window, cx, move |window, cx| {
-            let changed = writer.drain();
-            let before = cx.spawn(async move |_| changed.await.and(covered.await));
-            let answered = command(before, cx);
-            drop(writer.run(move |_, _| answered, window, cx));
-        });
+        let changes = changes.clone();
+        let own = changes.clone();
+        replace_behind(
+            commit,
+            window,
+            cx,
+            move || vec![own],
+            move |before, cx| {
+                let answered = command(before, cx);
+                vec![(changes, answered)]
+            },
+        );
     }
 
     /// Makes the candidate's picture, named by its file id, its cover.
@@ -392,24 +397,9 @@ impl ImportMappingFlow {
         cx: &mut App,
     ) {
         let writer = writer.clone();
-        Self::behind_field(commit, window, cx, move |window, cx| {
+        behind_field(commit, window, cx, move |window, cx| {
             writer.send_if_stored(change, window, cx)
         });
-    }
-
-    /// Calls `send`, which puts a change in the queue of the folder's changes, once the field
-    /// with the focus has sent its text there.
-    fn behind_field(
-        commit: &CommitFields,
-        window: &Window,
-        cx: &mut App,
-        send: impl FnOnce(&mut Window, &mut App) + 'static,
-    ) {
-        // Asked only to send the field's text. The answer waits until no change is unanswered, so
-        // a change that waited for it would wait for itself.
-        drop(commit(cx));
-        // The field takes the commit request before this runs.
-        window.defer(cx, send);
     }
 
     /// The folders the candidate at `key` is read from, as core lists them; `None` when it
