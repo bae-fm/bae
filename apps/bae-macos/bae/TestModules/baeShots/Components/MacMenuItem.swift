@@ -79,7 +79,7 @@ extension ShotScene {
             MacMenuInPlace {
                 MacMenuSubmenu(
                     verbatim: "Music",
-                    accessory: .spinner(tone: .secondary)
+                    accessory: .spinner("Scanning folders", tone: .secondary)
                 ) {}
             }
         },
@@ -93,7 +93,7 @@ extension ShotScene {
                     accessory: MacMenuAccessory(
                         symbol: "network",
                         tone: .secondary,
-                        help:
+                        words:
                             "bae checks this folder for changes every 5 minutes."
                     )
                 ) {}
@@ -106,7 +106,7 @@ extension ShotScene {
     private static let problemAccessory = MacMenuAccessory(
         symbol: "exclamationmark.circle",
         tone: .danger,
-        help:
+        words:
             "bae reached the system’s limit on watched folders at Downloads/Albums/2024."
     )
 }

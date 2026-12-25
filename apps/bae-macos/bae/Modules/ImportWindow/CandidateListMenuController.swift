@@ -185,7 +185,7 @@ final class CandidateListMenuController {
         )
     }
 
-    /// The glyph of a root with a problem, with `problem` as its tooltip.
+    /// The glyph of a root with a problem, with `problem` as its words.
     private func problemAccessory(
         _ problem: String,
         onNetwork: Bool
@@ -193,14 +193,15 @@ final class CandidateListMenuController {
         MacMenuAccessory(
             symbol: "exclamationmark.circle",
             tone: .danger,
-            help: [problem, onNetwork ? Self.networkLine() : nil]
+            words: [problem, onNetwork ? Self.networkLine() : nil]
                 .compactMap { $0 }
                 .joined(separator: "\n")
         )
     }
 
     /// One root's line: its scan state is the glyph, and a failed scan's
-    /// error or the words on a folder that is not watched are the tooltip.
+    /// error or the words on a folder that is not watched are the tooltip,
+    /// which a screen reader hears too.
     private func folderLine(_ folder: BridgeWatchedFolderScanStatus)
         -> MacMenuEntry
     {
@@ -208,6 +209,7 @@ final class CandidateListMenuController {
         switch folder.status {
         case .scanning(let onNetwork):
             accessory = .spinner(
+                localizedCoreString("ui.import.scan.activity"),
                 tone: .secondary,
                 help: onNetwork ? Self.networkLine() : nil
             )
@@ -224,7 +226,7 @@ final class CandidateListMenuController {
                 ? MacMenuAccessory(
                     symbol: "network",
                     tone: .secondary,
-                    help: Self.networkLine()
+                    words: Self.networkLine()
                 ) : nil
         case .notScanned:
             accessory = nil

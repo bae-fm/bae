@@ -46,6 +46,7 @@ baekit_swift_library(
         "MacLinkedText.swift",
         "MacMenu.swift",
         "MacMenuSession.swift",
+        "MacMenuSession+Closing.swift",
         "MacMenuView.swift",
         "MacNameSentenceView.swift",
         "MacNotice.swift",

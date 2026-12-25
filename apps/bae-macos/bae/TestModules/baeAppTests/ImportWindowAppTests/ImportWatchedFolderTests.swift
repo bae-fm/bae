@@ -29,6 +29,48 @@ struct ImportWatchedFolderTests {
         )
     }
 
+    @Test("VoiceOver hears a folder's scan state with its line")
+    func readsAFoldersScanState() async throws {
+        let failure = "The volume could not be reached."
+        let prepare = { (fake: FakeImport) in
+            fake.folders.change {
+                $0.statuses += [
+                    .init(
+                        folder: Self.folder,
+                        status: .scanning(onNetworkVolume: false)
+                    ),
+                    .init(
+                        folder: Self.otherFolder,
+                        status: .failed(
+                            error: failure,
+                            onNetworkVolume: false
+                        )
+                    ),
+                ]
+            }
+        }
+        try await ImportListFixture.open(prepare: prepare) { run in
+            try await run.withKeyFocus {
+                try await run.openImportMenu(showing: Self.folder.name)
+                #expect(
+                    [Self.folder, Self.otherFolder]
+                        .map {
+                            OpenMenu.line($0.name)?.accessibilityValue()
+                                as? String
+                        }
+                        == [
+                            localizedCoreString("ui.import.scan.activity"),
+                            failure,
+                        ]
+                )
+                try run.key(.escape)
+                try await run.settled("the watched folders menu to close") {
+                    OpenMenu.lines() == nil
+                }
+            }
+        }
+    }
+
     private func performsFolderAction(
         _ action: FakeImport.FolderAction,
         named command: String,
@@ -83,6 +125,12 @@ struct ImportWatchedFolderTests {
         path: Data("/incoming".utf8),
         pathText: "/incoming",
         name: "Incoming"
+    )
+
+    private static let otherFolder = BridgeWatchedFolder(
+        path: Data("/archive".utf8),
+        pathText: "/archive",
+        name: "Archive"
     )
 
     private func configure(

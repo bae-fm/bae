@@ -31,8 +31,9 @@ import BaeKit
         }
     }
 
-    /// A glyph at the end of a line, with the words a pointer resting on the
-    /// line shows: a folder's scan state, say.
+    /// A glyph at the end of a line, which shows what the line's title
+    /// doesn't, such as a folder's scan state. A screen reader hears words
+    /// for it, and a pointer resting on the line shows its `help`.
     public struct MacMenuAccessory {
         public enum Tone {
             case regular, secondary, danger
@@ -48,23 +49,46 @@ import BaeKit
         let glyph: Glyph
         public let tone: Tone
         public let help: String?
+        /// What a screen reader hears as the line's value.
+        public let spokenText: String
 
-        public init(symbol: String, tone: Tone = .regular, help: String? = nil)
-        {
-            self.init(glyph: .symbol(symbol), tone: tone, help: help)
+        /// A symbol, whose `words` are its help and what a screen reader
+        /// hears.
+        public init(symbol: String, tone: Tone = .regular, words: String) {
+            self.init(
+                glyph: .symbol(symbol),
+                tone: tone,
+                help: words,
+                spokenText: words
+            )
         }
 
-        /// A spinner, for a line whose items are still being read.
-        public static func spinner(tone: Tone = .regular, help: String? = nil)
-            -> MacMenuAccessory
-        {
-            MacMenuAccessory(glyph: .spinner, tone: tone, help: help)
+        /// A spinner, for work in progress. A screen reader hears
+        /// `activity`, which names the work, and then the `help`.
+        public static func spinner(
+            _ activity: String,
+            tone: Tone = .regular,
+            help: String? = nil
+        ) -> MacMenuAccessory {
+            MacMenuAccessory(
+                glyph: .spinner,
+                tone: tone,
+                help: help,
+                spokenText: [activity, help].compactMap { $0 }
+                    .joined(separator: "\n")
+            )
         }
 
-        private init(glyph: Glyph, tone: Tone, help: String?) {
+        private init(
+            glyph: Glyph,
+            tone: Tone,
+            help: String?,
+            spokenText: String
+        ) {
             self.glyph = glyph
             self.tone = tone
             self.help = help
+            self.spokenText = spokenText
         }
     }
 
