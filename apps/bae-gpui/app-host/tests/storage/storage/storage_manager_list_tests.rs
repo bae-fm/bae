@@ -24,22 +24,6 @@ async fn open(
     WindowStage::answering(Some(Arc::new(answers))).await
 }
 
-/// Send `input`, which asks for another list, and hand on the new list's selection answer.
-fn ask(
-    stage: &mut WindowStage,
-    label: &'static str,
-    input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
-) {
-    let storage = stage.storage.clone();
-    let budget = WorkBudget::discrete(label)
-        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
-    stage.window.counted(budget, |window| {
-        input(window);
-        window.visual.run_until_parked();
-        storage.selection_read().owe(Ok(answered(&[])));
-    });
-}
-
 #[gpui::test]
 async fn filters_by_text(_cx: &mut TestAppContext) {
     let mut stage = open(|request| match request.search.as_str() {
@@ -49,8 +33,8 @@ async fn filters_by_text(_cx: &mut TestAppContext) {
     .await;
     stage.window.input("Put the caret in the Filter field", |input| input.click("storage-search"));
 
-    ask(&mut stage, "Type a digit", |input| input.type_text("0"));
-    ask(&mut stage, "Type another digit", |input| input.type_text("4"));
+    stage.ask("Type a digit", |input| input.type_text("0"));
+    stage.ask("Type another digit", |input| input.type_text("4"));
 
     assert_eq!(stage.shown_titles(), ["Album 04"]);
     stage.finish();
@@ -64,7 +48,7 @@ async fn shows_cloud_releases(_cx: &mut TestAppContext) {
     })
     .await;
 
-    ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
+    stage.ask("Choose the Cloud segment", |input| input.click("cloud"));
 
     assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
     stage.finish();
@@ -79,9 +63,8 @@ async fn sorts_by_size(_cx: &mut TestAppContext) {
     .await;
     let heading = stage.point_of("Size");
 
-    ask(&mut stage, "Sort by size", |input| {
-        input.visual.simulate_click(heading, gpui::Modifiers::none())
-    });
+    stage
+        .ask("Sort by size", |input| input.visual.simulate_click(heading, gpui::Modifiers::none()));
 
     assert_eq!(stage.shown_titles(), ["Album 03", "Album 01", "Album 02", "Album 04"]);
     stage.finish();
@@ -95,14 +78,14 @@ async fn space_sorts_by_the_heading_tab_reaches(_cx: &mut TestAppContext) {
     })
     .await;
     let files = stage.point_of("Files");
-    ask(&mut stage, "Sort by the files' count", |input| {
+    stage.ask("Sort by the files' count", |input| {
         input.visual.simulate_click(files, gpui::Modifiers::none())
     });
 
     let budget = WorkBudget::discrete("Tab to the next heading")
         .allow_draws(2, "The focus moves to the Size heading, which rings it");
     stage.window.counted(budget, |input| input.shortcut("tab"));
-    ask(&mut stage, "Press Space on the Size heading", |input| input.press_space());
+    stage.ask("Press Space on the Size heading", |input| input.press_space());
 
     assert_eq!(stage.shown_titles(), ["Album 03", "Album 01", "Album 02", "Album 04"]);
     stage.finish();
@@ -188,7 +171,7 @@ async fn says_no_releases_in_the_cloud(_cx: &mut TestAppContext) {
     })
     .await;
 
-    ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
+    stage.ask("Choose the Cloud segment", |input| input.click("cloud"));
 
     stage.point_of("No releases");
     stage.finish();
@@ -218,7 +201,7 @@ async fn a_later_read_that_fails_is_reported_and_keeps_the_rows(_cx: &mut TestAp
     let mut stage = WindowStage::open().await;
     *stage.storage.count_failure.lock().unwrap() = Some(count_failure());
 
-    ask(&mut stage, "Choose the Cloud segment", |input| input.click("cloud"));
+    stage.ask("Choose the Cloud segment", |input| input.click("cloud"));
 
     assert_eq!(stage.shown_titles(), ["Album 01", "Album 02", "Album 03", "Album 04"]);
     stage.window.input.activate_accessibility();

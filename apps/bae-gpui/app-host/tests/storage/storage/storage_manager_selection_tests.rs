@@ -614,18 +614,7 @@ async fn a_shift_click_after_another_filter_starts_at_its_own_release(_cx: &mut 
     });
     let mut stage = WindowStage::answering(Some(answers)).await;
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
-    let storage = stage.storage.clone();
-    let line = stage.window.app.host.line.clone();
-    let budget = WorkBudget::discrete("Choose the Cloud segment with a release selected")
-        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
-    stage.window.counted(budget, |input| {
-        input.click("cloud");
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
-        storage.selection_read().owe(Ok(answered(&[])));
-    });
+    stage.ask("Choose the Cloud segment with a release selected", |input| input.click("cloud"));
 
     click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[3], 2);
 

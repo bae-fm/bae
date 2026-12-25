@@ -493,6 +493,24 @@ impl WindowStage {
         self.window.calls(name)
     }
 
+    /// Send `input`, which asks for another list, and hand on the new list's selection answer.
+    pub(super) fn ask(
+        &mut self,
+        label: &'static str,
+        input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
+    ) {
+        let storage = self.storage.clone();
+        let budget = WorkBudget::discrete(label).allow_draws(
+            5,
+            "The press, the release, the list, its count and the selection's answer",
+        );
+        self.window.counted(budget, |window| {
+            input(window);
+            window.visual.run_until_parked();
+            storage.selection_read().owe(Ok(answered(&[])));
+        });
+    }
+
     pub(super) fn finish(self) {
         let Self { window, manager, preferences, uploads, errors, _feeds, .. } = self;
         let unread = errors.take();
