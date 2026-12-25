@@ -369,11 +369,11 @@ async fn stage_newest(
     let (installation, source) = service.check_parts();
     let mut blocked = None;
     if launch {
-        let installed = installation.clone();
+        let (installed, bugs) = (installation.clone(), reporter.clone());
         let previous = cx
             .background_spawn(async move {
                 stage::clean_obsolete(&installed)?;
-                stage::previous_attempt(&installed)
+                stage::previous_attempt(&installed, &bugs)
             })
             .await?;
         if token.load(Ordering::Relaxed) {
@@ -408,9 +408,10 @@ async fn stage_newest(
         let staging = cx.background_spawn({
             let (installation, source, token) =
                 (installation.clone(), source.clone(), token.clone());
-            let blocked = blocked.take();
+            let (blocked, reporter) = (blocked.take(), reporter.clone());
             async move {
-                stage::stage(&installation, &*source, blocked.as_ref(), &token, |version| {
+                let blocked = blocked.as_ref();
+                stage::stage(&installation, &*source, blocked, &token, &reporter, |version| {
                     // The check that waits for this was dropped when it cannot take it.
                     drop(sender.try_send(version.clone()));
                 })

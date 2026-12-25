@@ -22,6 +22,7 @@ use super::{
     transport::{check_cancelled, download_chunk, read_asset, ReleaseSource},
     UpdateError,
 };
+use crate::diagnostics;
 
 const ATTEMPT: &str = "attempt.json";
 
@@ -74,16 +75,27 @@ impl FailedAttempt {
     }
 }
 
-fn read_attempt(path: &Path) -> io::Result<Option<Attempt>> {
-    read_json_file("the attempted update", path)
+/// The record of the last install that bae started. bae alone writes the file, so one that does
+/// not parse is a bug: bae reports it, deletes the file and has no record.
+#[expect(clippy::disallowed_methods, reason = "update records are outside the music library")]
+fn read_attempt(path: &Path, reporter: &diagnostics::Reporter) -> io::Result<Option<Attempt>> {
+    match read_json_file("the attempted update", path) {
+        Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+            diagnostics::report_update_record(reporter, &error);
+            fs::remove_file(path)?;
+            Ok(None)
+        }
+        record => record,
+    }
 }
 
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 pub(super) fn previous_attempt(
     installation: &Installation,
+    reporter: &diagnostics::Reporter,
 ) -> Result<Option<PreviousAttempt>, UpdateError> {
     let path = installation.storage.join(ATTEMPT);
-    let Some(record) = read_attempt(&path)? else { return Ok(None) };
+    let Some(record) = read_attempt(&path, reporter)? else { return Ok(None) };
     let version = installation.distribution.version(&record.tag)?;
     if version <= installation.version {
         fs::remove_file(path)?;
@@ -142,6 +154,7 @@ pub(super) fn stage(
     source: &dyn ReleaseSource,
     blocked: Option<&Version>,
     cancelled: &AtomicBool,
+    reporter: &diagnostics::Reporter,
     downloading: impl FnOnce(&Version),
 ) -> Result<Check, UpdateError> {
     let distribution = installation.distribution;
@@ -159,6 +172,10 @@ pub(super) fn stage(
     if blocked == Some(&version) {
         return Ok(Check::Suppressed(version));
     }
+    // The check reads this, not the install at quit, which runs after the crash reporter closed
+    // and can tell the person nothing.
+    let tried_before = read_attempt(&installation.storage.join(ATTEMPT), reporter)?
+        .is_some_and(|earlier| earlier.tag == release.tag_name);
     let assets = source.assets(&release, cancelled)?;
     assets_by_name(&assets)?;
     let feed_name = distribution.feed_name();
@@ -242,7 +259,14 @@ pub(super) fn stage(
     manager.download_updates(&update, None)?;
     check_cancelled(cancelled)?;
     let feed = String::from_utf8(feed).map_err(|error| UpdateError::Package(error.to_string()))?;
-    Ok(Check::Ready(StagedUpdate { packages, version, tag: release.tag_name, feed, signature }))
+    Ok(Check::Ready(StagedUpdate {
+        packages,
+        version,
+        tag: release.tag_name,
+        feed,
+        signature,
+        tried_before,
+    }))
 }
 
 pub(super) struct StagedUpdate {
@@ -251,6 +275,8 @@ pub(super) struct StagedUpdate {
     tag: String,
     feed: String,
     signature: Vec<u8>,
+    /// Whether bae started an install of this version before.
+    tried_before: bool,
 }
 
 impl StagedUpdate {
@@ -264,6 +290,7 @@ impl StagedUpdate {
             tag: String::new(),
             feed: String::new(),
             signature: Vec::new(),
+            tried_before: false,
         }
     }
 
@@ -310,16 +337,14 @@ impl StagedUpdate {
             &AtomicBool::new(false),
         )?;
 
-        let path = installation.storage.join(ATTEMPT);
-        let tried_before = read_attempt(&path)?.is_some_and(|earlier| earlier.tag == self.tag);
         let record = Attempt {
             tag: self.tag,
             feed: self.feed,
             signature: hex::encode(self.signature),
-            tried_before,
+            tried_before: self.tried_before,
             dismissed: false,
         };
-        replace_json_file(&path, &record)?;
+        replace_json_file(&installation.storage.join(ATTEMPT), &record)?;
         spawn(&verified.asset)?;
         drop(self.packages.keep());
         Ok(())

@@ -1,22 +1,29 @@
 //! What the next launch and quit do about an install that bae started.
 
 use std::{
-    fs,
-    sync::atomic::{AtomicBool, Ordering},
+    fs, io,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 
 use gpui::TestAppContext;
 use semver::Version;
 
 use super::{
-    asking, distribution, fixture, heard, installed, installed_copy, manifest, package_source,
-    package_source_of, update_service, FixtureSource, PACKAGE, UPDATE,
+    asking, distribution, fixture, heard, installed, installed_copy, manifest, no_reports,
+    package_source, package_source_of, update_service, FixtureSource, PACKAGE, UPDATE,
 };
-use crate::updates::{
-    app_updates::{AppUpdates, UpdateStatus},
-    installation::Installation,
-    stage::{self, Check, PreviousAttempt},
-    UpdateError,
+use crate::{
+    diagnostics::{BugEvent, CrashCapture, Reporter},
+    updates::{
+        app_updates::{AppUpdates, RunningCopy, UpdateStatus},
+        installation::Installation,
+        stage::{self, Check, PreviousAttempt},
+        UpdateError,
+    },
 };
 
 #[test]
@@ -25,7 +32,7 @@ fn update_helper_starts_after_successful_close() {
     let (_root, mut installation, source) = fixture();
     let cancelled = AtomicBool::new(false);
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &cancelled, |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &cancelled, &no_reports(), |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -59,11 +66,19 @@ fn update_helper_starts_after_successful_close() {
     failure.dismiss().unwrap();
     assert!(!failed(&installation).visible());
     assert!(matches!(
-        stage::stage(&installation, &source, Some(failure.version()), &cancelled, |_| {}).unwrap(),
+        stage::stage(
+            &installation,
+            &source,
+            Some(failure.version()),
+            &cancelled,
+            &no_reports(),
+            |_| {}
+        )
+        .unwrap(),
         Check::Suppressed(_)
     ));
     installation.version = Version::new(0, 10, 0);
-    assert!(stage::previous_attempt(&installation).unwrap().is_none());
+    assert!(stage::previous_attempt(&installation, &no_reports()).unwrap().is_none());
     stage::clean_obsolete(&installation).unwrap();
     assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
 }
@@ -72,7 +87,8 @@ fn update_helper_starts_after_successful_close() {
 fn update_spawn_failure_is_available_at_the_next_launch() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -87,7 +103,7 @@ fn update_spawn_failure_is_available_at_the_next_launch() {
 
 /// The version that the launch finds it is to try again.
 fn retried(installation: &Installation) -> Version {
-    match stage::previous_attempt(installation).unwrap() {
+    match stage::previous_attempt(installation, &no_reports()).unwrap() {
         Some(PreviousAttempt::Retry(version)) => version,
         _ => panic!("expected an install to try again"),
     }
@@ -95,7 +111,7 @@ fn retried(installation: &Installation) -> Version {
 
 /// The install that the launch finds it is to tell the person of.
 fn failed(installation: &Installation) -> stage::FailedAttempt {
-    match stage::previous_attempt(installation).unwrap() {
+    match stage::previous_attempt(installation, &no_reports()).unwrap() {
         Some(PreviousAttempt::Failed(failure)) => failure,
         _ => panic!("expected a failed install"),
     }
@@ -104,7 +120,8 @@ fn failed(installation: &Installation) -> stage::FailedAttempt {
 /// Stage the update of `source` and start its install, which installs nothing.
 fn blocked_install(installation: &Installation, source: &FixtureSource) {
     let Check::Ready(update) =
-        stage::stage(installation, source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(installation, source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -175,4 +192,66 @@ fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext)
     cx.run_until_parked();
     assert_eq!(checks.load(Ordering::SeqCst), 2);
     assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}
+
+/// Sends the operation of each bug reported to it.
+struct Reports(mpsc::Sender<String>);
+
+impl CrashCapture for Reports {
+    fn capture(&mut self, event: BugEvent<'_>) {
+        self.0.send(event.operation.to_owned()).unwrap();
+    }
+
+    fn close(self: Box<Self>) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Leave an attempt record cut short, and return its path.
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn cut_short_record(installation: &Installation) -> PathBuf {
+    let path = installation.storage.join("attempt.json");
+    fs::write(&path, br#"{"tag":"#).unwrap();
+    path
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn an_unreadable_attempt_record_is_reported_and_removed_at_launch(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    let record = cut_short_record(&installation);
+    let (service, _) = installed(installation, source);
+    let (sender, reported) = mpsc::channel();
+    let reporter = Reporter::new(Some(Box::new(Reports(sender))));
+    let app = asking(|_| RunningCopy::installed(service, reporter), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+    assert!(matches!(app.status(cx), Some(UpdateStatus::Ready(_))));
+    assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Read the attempted update"]);
+    assert!(!record.exists());
+}
+
+#[gpui::test]
+fn an_unreadable_attempt_record_is_reported_and_replaced_at_quit(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    cut_short_record(&installation);
+    let (service, _) = installed(installation.clone(), source);
+    let (sender, reported) = mpsc::channel();
+    let reporter = Reporter::new(Some(Box::new(Reports(sender))));
+    let app = asking(
+        {
+            let service = service.clone();
+            |_| RunningCopy::installed(service, reporter)
+        },
+        cx,
+    );
+    app.request(cx);
+    cx.run_until_parked();
+    service.begin_quit();
+    service.finish_quit();
+    service
+        .apply_pending(|update, installation, _| update.apply_with(installation, |_| Ok(())))
+        .unwrap();
+    assert_eq!(retried(&installation), Version::new(0, 10, 0));
+    assert_eq!(reported.try_iter().collect::<Vec<_>>(), ["Read the attempted update"]);
 }

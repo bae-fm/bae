@@ -38,6 +38,11 @@ use crate::{diagnostics, instance::Edition, tests::install_test_appearance};
 
 mod attempts;
 
+/// A reporter for a check that reports no bug.
+fn no_reports() -> diagnostics::Reporter {
+    diagnostics::Reporter::new(None)
+}
+
 const TAG: &str = "linux-v0.10";
 const PACKAGE: &str = "bae-0.10.0-linux-x64-full.nupkg";
 const INSTALLED: &str = "0.9.0";
@@ -379,8 +384,15 @@ fn windows_installed_copy_stages_and_portable_copy_uses_manual_downloads() {
             };
             let source = package_source(distribution, &manifest(distribution, UPDATE));
             assert!(matches!(
-                stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {})
-                    .unwrap(),
+                stage::stage(
+                    &installation,
+                    &source,
+                    None,
+                    &AtomicBool::new(false),
+                    &no_reports(),
+                    |_| {}
+                )
+                .unwrap(),
                 Check::Ready(_)
             ));
 
@@ -418,8 +430,15 @@ fn appimage_stages_in_private_storage_when_replaceable() {
             assert_eq!(installation.locator.PackagesDir, root.path().join("updates"));
             let source = package_source(distribution, &manifest(distribution, UPDATE));
             assert!(matches!(
-                stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {})
-                    .unwrap(),
+                stage::stage(
+                    &installation,
+                    &source,
+                    None,
+                    &AtomicBool::new(false),
+                    &no_reports(),
+                    |_| {}
+                )
+                .unwrap(),
                 Check::Ready(_)
             ));
 
@@ -471,13 +490,13 @@ fn stage_rejects_tampered_or_truncated_packages_without_retaining_files() {
     let (_root, installation, mut source) = fixture();
     source.package[0] ^= 1;
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {}),
         Err(UpdateError::Package(_))
     ));
     source.package[0] ^= 1;
     source.package.pop().unwrap();
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {}),
         Err(UpdateError::Package(_))
     ));
     assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
@@ -490,7 +509,7 @@ fn stage_refuses_a_package_for_the_wrong_cpu() {
         .replace("<machineArchitecture>x64", "<machineArchitecture>arm64");
     let source = package_source(distribution(), &wrong_cpu);
     assert!(matches!(
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}),
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {}),
         Err(UpdateError::Package(message)) if message.contains("manifest differs")
     ));
 }
@@ -507,7 +526,7 @@ fn repeated_update_requests_share_the_active_check_and_quit_cancels_the_download
         move || token.store(true, Ordering::Relaxed)
     }));
     assert!(matches!(
-        stage::stage(&installation, &source, None, &token, |_| {}),
+        stage::stage(&installation, &source, None, &token, &no_reports(), |_| {}),
         Err(UpdateError::Cancelled)
     ));
     service.cancel_quit();
@@ -524,7 +543,8 @@ fn a_verified_package_that_finishes_after_quit_began_cannot_be_applied() {
     let (_root, installation, source) = fixture();
     let service = update_service(installation.clone(), None);
     let token = service.begin_check().unwrap();
-    let Check::Ready(update) = stage::stage(&installation, &source, None, &token, |_| {}).unwrap()
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &token, &no_reports(), |_| {}).unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -541,7 +561,8 @@ fn a_verified_package_that_finishes_after_quit_began_cannot_be_applied() {
 fn an_update_that_changes_after_staging_never_spawns_the_helper() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -553,7 +574,7 @@ fn an_update_that_changes_after_staging_never_spawns_the_helper() {
         update.apply_with(&installation, |_| panic!("the package has changed")),
         Err(UpdateError::Package(_))
     ));
-    assert!(stage::previous_attempt(&installation).unwrap().is_none());
+    assert!(stage::previous_attempt(&installation, &no_reports()).unwrap().is_none());
 }
 
 #[test]
@@ -565,7 +586,8 @@ fn stage_ignores_a_package_left_by_an_earlier_attempt() {
     fs::write(stale.join(PACKAGE), b"stale").unwrap();
 
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -720,7 +742,8 @@ fn update_commands_share_one_check(cx: &mut TestAppContext) {
 fn restart_waits_for_the_quit_to_end() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
@@ -745,7 +768,8 @@ fn restart_waits_for_the_quit_to_end() {
 fn a_cancelled_quit_clears_the_restart() {
     let (_root, installation, source) = fixture();
     let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), &no_reports(), |_| {})
+            .unwrap()
     else {
         panic!("expected a staged package");
     };
