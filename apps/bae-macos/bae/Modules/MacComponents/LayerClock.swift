@@ -41,15 +41,6 @@ public struct LayerClock {
         return tick
     }
 
-    /// The time, on `CACurrentMediaTime`'s clock, at which Core Animation
-    /// reads the presentation layers now, before or after
-    /// `CACurrentMediaTime`; nil until the window has committed the clock.
-    public func time() -> CFTimeInterval? {
-        guard let layer, let shown = layer.presentation() else { return nil }
-        let now = CACurrentMediaTime()
-        return now - age(of: shown, at: layer.convertTime(now, from: nil))
-    }
-
     /// The time that `shown`, a presentation of the clock's layer, shows, in
     /// the time of `layer`, the clock's layer.
     func localTime(of shown: CALayer, in layer: CALayer) -> CFTimeInterval {
@@ -66,12 +57,28 @@ public struct LayerClock {
         remainder(now - start - Double(shown.position.x), Self.period)
     }
 
-    /// Whether the clock stands in `host`.
-    public func isIn(_ host: CALayer) -> Bool {
-        layer?.superlayer === host
-    }
-
     public func remove() {
         layer?.removeFromSuperlayer()
     }
 }
+
+#if DEBUG
+    /// What the recorder of the grid's motion asks of the clock it keeps.
+    extension LayerClock {
+        /// The time, on `CACurrentMediaTime`'s clock, at which Core Animation
+        /// reads the presentation layers now, before or after
+        /// `CACurrentMediaTime`; nil until the window has committed the clock.
+        public func time() -> CFTimeInterval? {
+            guard let layer, let shown = layer.presentation() else {
+                return nil
+            }
+            let now = CACurrentMediaTime()
+            return now - age(of: shown, at: layer.convertTime(now, from: nil))
+        }
+
+        /// Whether the clock stands in `host`.
+        public func isIn(_ host: CALayer) -> Bool {
+            layer?.superlayer === host
+        }
+    }
+#endif
