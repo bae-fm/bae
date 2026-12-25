@@ -59,6 +59,10 @@ pub struct FakeImportListFixtures {
         (BridgeImportListRequest, BridgeCandidateAction, ImportKeys),
         Vec<BridgeSelectionActionFailure>,
     >,
+    /// How many screens of rows the list's window reads on each side of those on screen. Core
+    /// reads one, and a test of what the table does with rows it has not drawn sets that. None
+    /// by default, so that the list reads the rows it shows.
+    pub screens_around: usize,
 }
 
 impl FakeImportListFixtures {
@@ -409,7 +413,7 @@ impl FakeImportList {
             &self.line,
             &self.changes,
             "import_list_view",
-            0,
+            self.fixtures.screens_around,
             key,
             move || current().map(|(rows, _)| rows),
             |_, _, _: &[()]| Beside::default(),

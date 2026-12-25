@@ -248,6 +248,22 @@ impl<H: ImageCore> ImageStore<H> {
         }
     }
 
+    /// Decode `content` into the cache ahead of its showing, so that a view that draws it later
+    /// has the picture on its first frame. The load runs in the turn of a picture a screen only
+    /// expects to show, and dropping the future ends this request for it.
+    pub fn warm(
+        &self,
+        content: ImageContent,
+        pixels: u32,
+        fit: BridgePictureFit,
+    ) -> impl Future<Output = ()> + use<H> {
+        let request = self.request(content, pixels, fit, ImageTurn::Prefetch);
+        async move {
+            // The load logs its own failure, and a view that draws the picture shows it.
+            drop(request.result().await);
+        }
+    }
+
     /// Decode the bytes of a picture its caller fetched itself, on a decode worker, in the turn
     /// of a picture in view.
     pub fn decode(

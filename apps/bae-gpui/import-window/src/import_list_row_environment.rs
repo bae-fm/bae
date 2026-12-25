@@ -1,5 +1,7 @@
 //! What the list's rows are drawn with, which the window around the list gives the table.
 
+use std::future::Future;
+
 use bae_gpui_bae_kit::{
     bridge_upload_step_key,
     strings::Strings,
@@ -12,6 +14,14 @@ use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiProgressContainer, ProgressLook};
 use bae_gpui_release_editing::{follow_import, import_progress_line};
 use gpui::{div, AnyElement, App, AppContext, ElementId, Entity, IntoElement, Window};
+
+/// The artwork a row's cover is drawn in.
+fn row_artwork(theme: GpuiTheme) -> Artwork {
+    Artwork {
+        mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
+        ..Artwork::square(ThemeSize::ROW_ARTWORK, theme)
+    }
+}
 
 pub struct ImportListRowEnvironment<H> {
     pub(crate) theme: Entity<GpuiWindowTheme>,
@@ -52,8 +62,8 @@ impl<H> ImportListRowEnvironment<H> {
 }
 
 impl<H: ImageCore> ImportListRowEnvironment<H> {
-    /// A row's cover at the list's artwork size, or its placeholder. The picture loads while the
-    /// row is drawn, and a row that is drawn no more ends its load.
+    /// A row's cover at the list's artwork size, or its placeholder. The row asks for the picture
+    /// in the turn of a picture in view while it is drawn.
     pub(crate) fn cover(
         &self,
         id: impl Into<ElementId>,
@@ -62,10 +72,7 @@ impl<H: ImageCore> ImportListRowEnvironment<H> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let artwork = Artwork {
-            mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
-            ..Artwork::square(ThemeSize::ROW_ARTWORK, theme)
-        };
+        let artwork = row_artwork(theme);
         match source {
             // The tile of a folder with no picture says nothing: the row's words say what it is.
             None => artwork.face(None, None, cx),
@@ -81,6 +88,19 @@ impl<H: ImageCore> ImportListRowEnvironment<H> {
                 )
             }),
         }
+    }
+
+    /// Load a row's cover before the row is drawn, at the size and the crop [`Self::cover`] asks
+    /// for in a window of `scale`.
+    pub(crate) fn warm_cover(
+        &self,
+        source: ImageContent,
+        theme: GpuiTheme,
+        scale: f32,
+    ) -> impl Future<Output = ()> + use<H> {
+        let artwork = row_artwork(theme);
+        let pixels = ImageStore::<H>::pixel_width(artwork.decode_side().into(), scale);
+        self.images.warm(source, pixels, artwork.picture_fit())
     }
 
     /// The bar of the running import of the candidate at `key`.

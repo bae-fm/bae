@@ -17,7 +17,8 @@ use bae_gpui_work_budgets::{
 use gpui::{px, Pixels, TestAppContext};
 
 use super::table_stage::{
-    fixtures, grouped, header, page, release, release_row, releases, renders, TableStage, HEIGHT,
+    fixtures, grouped, header, page, release, release_row, releases, renders, rows_in_view,
+    TableStage, HEIGHT,
 };
 
 fn row_height() -> Pixels {
@@ -26,11 +27,6 @@ fn row_height() -> Pixels {
 
 fn header_height() -> Pixels {
     ImportCandidateTableLayout::header_row_height()
-}
-
-/// How many releases' rows the table has room for, the one cut off at its foot included.
-fn rows_in_view() -> usize {
-    (HEIGHT / f32::from(row_height())).ceil() as usize
 }
 
 /// The list narrowed by the text `release`, which opens at its top.

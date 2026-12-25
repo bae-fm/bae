@@ -2635,6 +2635,11 @@ Identifying another folder writes none of the rows the pane reads, so coven
 reruns none of the pane's statements for it, unless both folders hold the same
 files.
 
+On desktops the list asks for the cover of each release's row near its view
+before that row comes into view, so that the cover is usually there when the
+person scrolls to it. bae reads and decodes those covers after the pictures on
+screen (§3.7).
+
 Each tab sorts newest first, oldest first, or by path either way. A date order
 sorts by each row's date — its folder's for Found and Skipped, its release's
 import for Imported — with undated rows last; a path order sorts by watched folder

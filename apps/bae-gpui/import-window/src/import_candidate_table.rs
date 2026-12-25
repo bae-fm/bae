@@ -4,14 +4,17 @@
 //!
 //! A release's row is a view of its own, so a delivery renders the rows it changed. The list
 //! measures rows past its edges, so each row is drawn only once the list lays it out on screen:
-//! measuring a position takes its height alone.
+//! measuring a position takes its height alone. A row's cover is asked for before that, when the
+//! list's window delivers the row.
 //!
 //! The table says what the person picks with a press, an arrow key or Select All, and whoever
 //! shows it edits the selection.
 
 use std::{collections::HashMap, ops::Range};
 
-use bae_gpui_bae_kit::{BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease};
+use bae_gpui_bae_kit::{
+    BridgeCoverImageSource, BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease,
+};
 use bae_gpui_bae_kit_services::{ImageCore, ImportKeys};
 use bae_gpui_bae_kit_views::{
     focus::{FocusNext, FocusPrevious},
@@ -44,6 +47,14 @@ use crate::{
 /// How far past its edges the list measures rows, which is what a scroll upward can move
 /// through at once.
 const OVERDRAW: Pixels = px(200.);
+
+/// One decode of a release row's cover at a scale, ahead of the row's drawing.
+struct CoverDecode {
+    cover: BridgeCoverImageSource,
+    /// The window's scale, which sets the size the cover decodes at.
+    scale: f32,
+    _decoding: Task<()>,
+}
 
 /// What the table last told the list's slot.
 #[derive(PartialEq)]
@@ -92,6 +103,9 @@ pub struct ImportCandidateTable<H> {
     /// The view of each release's row the table has drawn, by the row's key, while the list's
     /// window holds it.
     views: HashMap<String, Entity<GpuiImportRow<H>>>,
+    /// The cover of each release's row the list's window holds, by the row's key. The table
+    /// draws a row once it is on screen, and asks for these before.
+    cover_decodes: HashMap<String, CoverDecode>,
     /// What has the keys while the person is on a release's row, by the release's key, for the
     /// releases the list's window holds and the one the person picked last.
     row_focus: HashMap<Vec<u8>, FocusHandle>,
@@ -122,7 +136,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&slot, |table, _, cx| table.follow_slot(cx)).detach();
-        cx.observe(&rows, |table, _, cx| table.follow_rows(cx)).detach();
+        cx.observe_in(&rows, window, |table, _, window, cx| table.follow_rows(window, cx)).detach();
         cx.subscribe(&slot, |table, _, scroll: &ImportListScroll, cx| {
             table.follow_scroll(scroll, cx)
         })
@@ -144,6 +158,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
             selected,
             list,
             views: HashMap::new(),
+            cover_decodes: HashMap::new(),
             row_focus: HashMap::new(),
             reported: None,
             scrolled: false,
@@ -154,6 +169,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         cx.on_focus(&table.focus, window, Self::focus_picked).detach();
         // Rows that came or went above the top one while no table showed moved it.
         table.open_at(&place, cx);
+        table.decode_covers(window, cx);
         table
     }
 
@@ -250,14 +266,45 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     }
 
     /// Take the rows the list holds now, keeping the release on top where it is.
-    fn follow_rows(&mut self, cx: &mut Context<Self>) {
+    fn follow_rows(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.count_items(cx);
         // A list the person has scrolled since the last report stays where they put it.
         if !self.scrolled {
             self.keep_place(cx);
         }
         self.refresh_views(cx);
+        self.decode_covers(window, cx);
         cx.notify();
+    }
+
+    /// Decode the cover of each release's row the list's window holds, drawn or not, and end the
+    /// loads of the rows it holds no more. A decode of the same cover at the same scale stays.
+    fn decode_covers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let scale = window.scale_factor();
+        let theme = self.environment.theme.read(cx).theme();
+        let delivered: Vec<_> =
+            self.rows
+                .read(cx)
+                .delivered()
+                .iter()
+                .filter_map(|item| match item {
+                    BridgeImportListItem::Candidate { stable_key, row, .. } => {
+                        Some((stable_key.clone(), row.cover.clone()?))
+                    }
+                    BridgeImportListItem::GroupHeader { .. }
+                    | BridgeImportListItem::Invalid { .. } => None,
+                })
+                .collect();
+        let mut decodes = std::mem::take(&mut self.cover_decodes);
+        for (key, cover) in delivered {
+            let kept =
+                decodes.remove(&key).filter(|kept| kept.cover == cover && kept.scale == scale);
+            let decode = kept.unwrap_or_else(|| {
+                let warm = self.environment.warm_cover(cover.clone().into(), theme, scale);
+                CoverDecode { cover, scale, _decoding: cx.spawn(async move |_, _| warm.await) }
+            });
+            self.cover_decodes.insert(key, decode);
+        }
     }
 
     /// Ask where the release of the person's place sits now, and put it back there. The count

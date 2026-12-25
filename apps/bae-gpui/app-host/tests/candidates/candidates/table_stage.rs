@@ -1,6 +1,6 @@
 //! A window that draws the import list's table over a fake list that the test changes.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_host::{
     import_fixtures::{folder_row, request},
@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListCount, BridgeImportListItem, BridgeImportQueueSummary, BridgeSelectionSummary,
     BridgeTriageGroup, BridgeTriageRow, BridgeTriageTabCounts,
 };
-use bae_gpui_bae_kit_services::ImportKeys;
+use bae_gpui_bae_kit_services::{ImageStore, ImportKeys};
 use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
 use bae_gpui_fake_core::{
     FakeBridgeHost, FakeImages, FakeImportList, FakeImportListFixtures, FakeImportListPage,
@@ -37,6 +37,11 @@ pub(super) const HEIGHT: f32 = 600.;
 /// The middle of the table's window.
 fn middle() -> Point<Pixels> {
     point(px(WIDTH / 2.), px(HEIGHT / 2.))
+}
+
+/// How many releases' rows the table has room for, the one cut off at its foot included.
+pub(super) fn rows_in_view() -> usize {
+    (HEIGHT / f32::from(ImportCandidateTableLayout::row_height())).ceil() as usize
 }
 
 /// A release's row of the folder `Release {index}`, which names no release.
@@ -138,6 +143,9 @@ pub(super) struct TableStage {
     environment: ImportListRowEnvironment<FakeImages>,
     actions: ImportListEntryActions,
     asked: Asked,
+    /// Loads the rows' pictures, and answers them.
+    pub(super) images: ImageStore<FakeImages>,
+    pub(super) pictures: Arc<FakeImages>,
     /// The failed reads that the slot reported.
     pub(super) reported: Rc<RefCell<Vec<BridgeError>>>,
     table: Rc<RefCell<Option<Table>>>,
@@ -155,7 +163,9 @@ impl TableStage {
         })
         .await;
         let parts = ListParts::new(&mut app, menus, fixtures);
-        let ListParts { list, slot, rows, environment, reported, directory, .. } = parts;
+        let ListParts {
+            list, slot, rows, environment, images, pictures, reported, directory, ..
+        } = parts;
         slot.update(&mut app.cx, ImportListSlot::show);
 
         let asked = Asked::default();
@@ -169,6 +179,8 @@ impl TableStage {
             environment,
             actions,
             asked,
+            images,
+            pictures,
             reported,
             table,
             _directory: directory,

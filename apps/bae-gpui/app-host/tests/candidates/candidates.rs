@@ -16,6 +16,7 @@ mod import_found_filter_tests_entries;
 mod import_list_action_tests;
 mod import_list_action_tests_selection;
 mod import_list_controls_tests;
+mod import_list_cover_tests;
 mod import_list_entry_cell_tests;
 mod import_list_group_tests;
 mod import_list_pinned_header_tests;

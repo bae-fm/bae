@@ -223,10 +223,10 @@ fn import_pictures_ask_core_for_the_slots_pixels(cx: &mut TestAppContext) {
     f.line.hold("picture");
     let pixels = ImageStore::<FakeImages>::pixel_width(90.0, 2.0);
     let source = image.tiled_source().unwrap().clone();
-    let prefetch = f.store.request(image, pixels, BridgePictureFit::Cover, ImageTurn::Prefetch);
+    let warm = f.store.warm(image, pixels, BridgePictureFit::Cover);
     cx.run_until_parked();
     assert_eq!(f.fake.picture_turn(&source, pixels, BridgePictureFit::Cover), ImageTurn::Prefetch);
-    drop(prefetch);
+    drop(warm);
     f.settle(cx);
 }
 
