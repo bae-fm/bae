@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection::Descending, BridgeSortField::DateAdded,
 };
 use bae_gpui_fake_core::FakeAlbumListing;
+use bae_gpui_work_budgets::library_press;
 use gpui::{point, px, Bounds, Pixels, TestAppContext};
 
 use super::app_stage::{
@@ -27,12 +28,14 @@ fn detail(app: &mut FakeApp) -> Bounds<Pixels> {
     app.window.visual.debug_bounds("album-detail").expect("the album's page shows")
 }
 
-/// With the middle album's page open, has `sort_while_failing` fail a read of the list with
-/// the error it is given and ask for the other direction. The grid keeps drawing the old
-/// order, the window's alert shows why, and Add to queue on a card goes in the old order. Then
-/// the read answers, and the grid draws the new order with the album's page where it was.
+/// With the middle album's page open, has `fail` make a read of the list fail with the error
+/// it is given, and asks for the other direction, with `answer_first` run before the app takes
+/// the other answers. The grid keeps drawing the old order, the window's alert shows why, and
+/// Add to queue on a card goes in the old order. Then the read answers, and the grid draws the
+/// new order with the album's page where it was.
 async fn resorts_while_a_read_fails(
-    sort_while_failing: impl FnOnce(&mut FakeApp, &FakeAlbumListing, BridgeError),
+    fail: impl FnOnce(&FakeAlbumListing, BridgeError),
+    answer_first: impl FnOnce(&mut FakeApp),
 ) {
     let mut listing = None;
     let mut app = open(|library| {
@@ -63,22 +66,29 @@ async fn resorts_while_a_read_fails(
     let drawn = cards(&mut app);
 
     let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
-    sort_while_failing(&mut app, &listing, failure);
+    fail(&listing, failure);
+    let sort = at(&mut app, "Descending");
+    app.counted(library_press("Sort the albums while a read of the new order fails", 3), |app| {
+        click(&mut app.window, sort);
+        answer_first(app);
+    });
 
     assert_eq!(app.shown_error_detail().as_deref(), Some("locked"));
     assert!(!paints(&mut app, "Could not read your library"));
     assert_eq!(detail(&mut app), open_detail);
     assert_eq!(cards(&mut app), drawn);
     let ok = at(&mut app, "OK");
-    click(&mut app.window, ok);
-    settle(&mut app);
+    app.interaction(library_press("Close the alert of the failed read", 1), |window| {
+        click(window, ok)
+    });
     assert_eq!(app.shown_error_detail(), None);
 
     let middle = bounds_of(&mut app, MIDDLE).center();
-    right_click(&mut app.window, middle);
+    app.interaction(library_press("Open a card's menu", 1), |window| right_click(window, middle));
     let add = at(&mut app, "Add to queue");
-    click(&mut app.window, add);
-    settle(&mut app);
+    app.interaction(library_press("Add a card's album to the queue", 2), |window| {
+        click(window, add)
+    });
     let old_sort = vec![BridgeSortCriterion { field: DateAdded, direction: Descending }];
     let asked = app.host.line.arguments("track_ids_of_choices");
     let in_old_order = format!(", {old_sort:?}, false");
@@ -100,25 +110,18 @@ async fn resorts_while_a_read_fails(
 
 #[gpui::test]
 async fn a_failed_sort_keeps_the_open_album_and_the_old_order(_cx: &mut TestAppContext) {
-    resorts_while_a_read_fails(|app, listing, failure| {
-        listing.fail_rows(Some(failure));
-        let sort = at(app, "Descending");
-        click(&mut app.window, sort);
-        settle(app);
-    })
-    .await;
+    resorts_while_a_read_fails(|listing, failure| listing.fail_rows(Some(failure)), |_| {}).await;
 }
 
 #[gpui::test]
 async fn sorting_keeps_the_old_order_while_the_count_read_fails(_cx: &mut TestAppContext) {
-    resorts_while_a_read_fails(|app, listing, failure| {
-        listing.fail_counts(Some(failure));
-        let sort = at(app, "Descending");
-        click(&mut app.window, sort);
-        app.window.visual.run_until_parked();
-        // The rows answer before the count, so the count fails for a list that has rows.
-        assert!(app.host.line.hand_on("subscribe_list_view"));
-        settle(app);
-    })
+    resorts_while_a_read_fails(
+        |listing, failure| listing.fail_counts(Some(failure)),
+        |app| {
+            app.window.visual.run_until_parked();
+            // The rows answer before the count, so the count fails for a list that has rows.
+            assert!(app.host.line.hand_on("subscribe_list_view"));
+        },
+    )
     .await;
 }
