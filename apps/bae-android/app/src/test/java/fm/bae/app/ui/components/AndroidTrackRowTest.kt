@@ -1,7 +1,6 @@
 package fm.bae.app.ui.components
 
 import android.app.Application
-import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,16 +17,14 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
-import builds.shots.ElementList
-import builds.shots.ReadingOrder
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.shots.InertTrackCommands
+import fm.bae.app.shots.labelsInReadingOrder
 import fm.bae.app.shots.settleInBaeLook
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
@@ -90,17 +87,7 @@ class AndroidTrackRowTest {
                     }
                 }
             }
-        val root = compose.onRoot().fetchSemanticsNode()
-        val elements =
-            ElementList
-                .of(
-                    "android.test.track-row",
-                    root,
-                    embedded = emptyList(),
-                    unmerged = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(),
-                    reading = ReadingOrder.of(root.root as View, screenOrder),
-                ).getJSONArray("elements")
-        val labels = (0 until elements.length()).map { elements.getJSONObject(it).optString("label") }
+        val labels = compose.labelsInReadingOrder(screenOrder)
 
         // The lead's traversal index puts it first in its row, not ahead of the page above the row.
         assertEquals(

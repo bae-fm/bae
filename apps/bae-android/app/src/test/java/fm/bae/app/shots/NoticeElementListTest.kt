@@ -1,8 +1,6 @@
 package fm.bae.app.shots
 
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import builds.shots.ElementList
 import builds.shots.ReadingOrder
 import fm.bae.app.DisplayError
 import fm.bae.app.ui.components.AndroidNotice
@@ -35,16 +33,7 @@ class NoticeElementListTest : BaeBoardShot() {
 
         val drawn = compose.onNodeWithText(title, useUnmergedTree = true).fetchSemanticsNode()
         val density = drawn.layoutInfo.density.density
-        val elements =
-            ElementList
-                .of(
-                    "android.test.notice",
-                    compose.onRoot().fetchSemanticsNode(),
-                    embedded = emptyList(),
-                    unmerged = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(),
-                    reading = ReadingOrder { null },
-                ).getJSONArray("elements")
-        val shown = (0 until elements.length()).map(elements::getJSONObject)
+        val shown = compose.listedElements(ReadingOrder { null })
 
         val heading = shown.single { it.optString("label") == title }
         assertEquals("text", heading.getString("role"))

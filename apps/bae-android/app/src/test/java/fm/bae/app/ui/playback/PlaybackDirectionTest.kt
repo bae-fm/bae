@@ -13,11 +13,9 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.LayoutDirection
-import builds.shots.ElementList
-import builds.shots.ReadingOrder
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.shots.labelsInReadingOrder
 import fm.bae.app.shots.settleInBaeLook
 import fm.bae.app.ui.TestTheme
 import org.junit.Assert.assertEquals
@@ -65,21 +63,7 @@ class PlaybackDirectionTest {
                 }
             }
 
-        val tree = compose.onRoot().fetchSemanticsNode()
-        val elements =
-            ElementList
-                .of(
-                    "android.test.transport-order",
-                    tree,
-                    embedded = emptyList(),
-                    unmerged = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(),
-                    reading = ReadingOrder.of(tree.root as View, screenOrder),
-                ).getJSONArray("elements")
-        val labels =
-            (0 until elements.length())
-                .map { elements.getJSONObject(it) }
-                .filterNot { it.isNull("label") }
-                .map { it.getString("label") }
+        val labels = compose.labelsInReadingOrder(screenOrder)
 
         assertEquals(listOf("Previous", "Play", "Next"), labels)
     }

@@ -1,9 +1,7 @@
 package fm.bae.app.shots
 
 import androidx.compose.material3.Text
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import builds.shots.ElementList
 import builds.shots.ReadingOrder
 import fm.bae.app.ui.components.AndroidSheetHeading
 import org.junit.Assert.assertEquals
@@ -16,16 +14,7 @@ class SheetSceneTest : BaeBoardShot() {
         compose.settleInBaeLook {
             ScreenScene { SheetOverScrim(AndroidSheetHeading("Not on this device"), top = 60.dp) { Text("The sheet’s content") } }
         }
-        val elements =
-            ElementList
-                .of(
-                    "android.test.sheet",
-                    compose.onRoot().fetchSemanticsNode(),
-                    embedded = emptyList(),
-                    unmerged = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(),
-                    reading = ReadingOrder { null },
-                ).getJSONArray("elements")
-        val shown = (0 until elements.length()).map { elements.getJSONObject(it) }
+        val shown = compose.listedElements(ReadingOrder { null })
         val named = shown.single { it.optString("label") == "Not on this device" && it.getString("role") == "other" }
 
         // The sheet starts 60 dp down, not at the top of the cell its scrim fills.
