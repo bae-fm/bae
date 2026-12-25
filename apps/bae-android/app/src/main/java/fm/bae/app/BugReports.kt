@@ -101,6 +101,14 @@ object CoreBugReporter : BridgeBugReporter {
         // does in the baeium edition or a test.
         val options = ScopesAdapter.getInstance().options
         if (options is SentryAndroidOptions) {
+            // A panic's frames are native addresses, and the SDK adds no debug
+            // images to an event that the app builds, so the event takes them
+            // from the loader that the NDK integration set in the options.
+            // Sentry marks the loader's type, IDebugImagesLoader, as internal,
+            // and no public type does this: the NDK library's
+            // DebugImagesLoader has no such mark, but baeium's APK leaves that
+            // library out, and this file is in both editions. An SDK update
+            // that changes the type fails the compile.
             Sentry.captureEvent(panicEvent(operation, detail, addresses, options.debugImagesLoader))
         } else {
             logger.info("no crash reporter runs to tell of the panic in $operation")
