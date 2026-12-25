@@ -73,6 +73,10 @@ impl bae_diagnostics::BugReporter for HeardBugs {
             .send((operation.to_string(), detail.to_string()))
             .expect("the test hears the report");
     }
+
+    fn report_private(&self, operation: &'static str, detail: &str) {
+        self.report(operation, detail);
+    }
 }
 
 /// A read that fails while its store is open is a bug, reported through

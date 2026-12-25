@@ -20,7 +20,7 @@ use tracing_subscriber::filter::LevelFilter;
 /// telemetry sink. Core calls it for each bug it finds — code that broke its
 /// own guarantee — from whatever thread found it, and for each panic in the
 /// process, from a thread of its own; the platform records one non-fatal
-/// event with the operation and the error's full text.
+/// event with the operation and a description that may leave the device.
 #[uniffi::export(callback_interface)]
 pub trait BridgeBugReporter: Send + Sync {
     fn report(&self, operation: String, detail: String);

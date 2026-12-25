@@ -14,9 +14,11 @@
 //! Crash reporting stays in the platform apps (native crash capture and symbol
 //! upload are platform-specific). A bug core finds — code that broke its own
 //! guarantee — goes to the platform's crash reporter through the
-//! [`BugReporter`] the platform hands in, with its full text: it is a report
-//! for whoever fixes the bug, not telemetry. A panic, on any thread, goes
-//! there once, from the panic hook ([`report_panics`]).
+//! [`BugReporter`] the platform hands in: it is a report for whoever fixes the
+//! bug, not telemetry. A panic, on any thread, goes there once, from the panic
+//! hook ([`report_panics`]). An error's or a panic's own text can name music
+//! paths, tag values and credentials, so it stays in the local log, and the
+//! crash reporter is told a description that may leave the device.
 //!
 //! The transport posts to the client intake endpoint Datadog's browser, iOS, and
 //! Android SDKs use (`browser-intake-.../api/v2/logs`) with a client token —
@@ -199,18 +201,20 @@ pub enum DiagnosticLevel {
 }
 
 /// The platform's crash reporter, as core reports a bug to it: one non-fatal
-/// event naming the operation that broke and the error's full text.
+/// event naming the operation that broke.
 pub trait BugReporter: Send + Sync {
+    /// Report a bug with a `detail` that may leave the device.
     fn report(&self, operation: &str, detail: &str);
 
-    /// An error chain that the caller has not prepared for upload.
-    fn report_private(&self, operation: &'static str, detail: &str) {
-        self.report(operation, detail);
+    /// An error chain that the caller has not prepared for upload, so the
+    /// reporter is told a fixed description in its place.
+    fn report_private(&self, operation: &'static str, _detail: &str) {
+        self.report(operation, "An internal operation failed");
     }
 
     /// The hook captures the location and stack on the panicking thread.
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.text());
+        self.report(operation, &panic.upload_description());
     }
 }
 
@@ -226,9 +230,15 @@ pub struct PanicDetails<'a> {
 }
 
 impl PanicDetails<'_> {
-    /// The local message and the stack in one text.
-    fn text(&self) -> String {
-        format!("{}\n\n{}", self.local_detail, self.stack)
+    /// The description of the panic that may leave the device: where it
+    /// began.
+    pub fn upload_description(&self) -> String {
+        match self.location {
+            Some((file, line, column)) => {
+                format!("The operation panicked at {file}:{line}:{column}")
+            }
+            None => "The operation panicked".to_owned(),
+        }
     }
 }
 
@@ -341,8 +351,9 @@ impl Diagnostics {
 
     /// Report a bug — code that broke its own guarantee — to the log at error
     /// level and to the platform's crash reporter as a non-fatal event. The
-    /// operation names what broke; `error` is written out in full, causes and
-    /// all.
+    /// operation names what broke; `error` is logged in full, causes and all,
+    /// and the reporter gets it as text not prepared for upload
+    /// ([`BugReporter::report_private`]).
     pub fn report_bug(&self, operation: &'static str, error: &dyn fmt::Display) {
         tracing::error!(operation, "bug: {error}");
         if let Some(bugs) = &self.bugs {
@@ -781,8 +792,8 @@ fn validate_datadog_site(site: &str) -> Result<(), DiagnosticsError> {
     }
 }
 
-/// A bug reporter that keeps every report, for a test asserting that a broken
-/// guarantee reached the crash reporter.
+/// A bug reporter that keeps every report, with the full text of an error, for
+/// a test asserting that a broken guarantee reached the crash reporter.
 #[cfg(any(test, feature = "recording-bug-reporter"))]
 #[derive(Default)]
 pub struct RecordingBugReporter {
@@ -804,6 +815,10 @@ impl BugReporter for RecordingBugReporter {
             .lock()
             .expect("bug reports mutex poisoned")
             .push((operation.to_string(), detail.to_string()));
+    }
+
+    fn report_private(&self, operation: &'static str, detail: &str) {
+        self.report(operation, detail);
     }
 }
 
@@ -885,8 +900,14 @@ impl BugReporter for HeardBugReports {
         self.hear(operation, detail.to_string(), Vec::new());
     }
 
+    fn report_private(&self, operation: &'static str, detail: &str) {
+        self.report(operation, detail);
+    }
+
+    /// Hears the panic's message and stack, which a test tells panics apart by.
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.hear(operation, panic.text(), panic.addresses.to_vec());
+        let text = format!("{}\n\n{}", panic.local_detail, panic.stack);
+        self.hear(operation, text, panic.addresses.to_vec());
     }
 }
 

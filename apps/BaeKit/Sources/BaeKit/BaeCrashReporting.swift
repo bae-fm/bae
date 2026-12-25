@@ -74,12 +74,12 @@ struct CrashReportingConfig {
 }
 
 /// The crash reporter bugs are reported to — code that broke its own
-/// guarantee: each one a non-fatal Sentry event carrying the operation and the
-/// error's full text. Core reports its own, and the app a bridge object that
-/// answered what it never answers; whichever reports it has already logged
-/// it. Without Sentry started (the baeium edition, a shot, a test) the
-/// event goes nowhere. It is called from whatever thread found the bug;
-/// Sentry's capture is thread-safe.
+/// guarantee: each one a non-fatal Sentry event carrying the operation and a
+/// detail. Core reports its own, with a detail that may leave the device, and
+/// the app a bridge object that answered what it never answers; whichever
+/// reports it has already logged it. Without Sentry started (the baeium
+/// edition, a shot, a test) the event goes nowhere. It is called from whatever
+/// thread found the bug; Sentry's capture is thread-safe.
 public final class CoreBugReporter: BridgeBugReporter, Sendable {
     public init() {}
 

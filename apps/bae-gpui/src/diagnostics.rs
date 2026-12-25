@@ -124,17 +124,8 @@ impl BugReporter for Reporter {
         self.capture(BugEvent { operation, detail, addresses: &stack_addresses() });
     }
 
-    fn report_private(&self, operation: &'static str, _: &str) {
-        self.report(operation, "An internal operation failed");
-    }
-
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        let detail = match panic.location {
-            Some((file, line, column)) => {
-                format!("The operation panicked at {file}:{line}:{column}")
-            }
-            None => "The operation panicked".to_owned(),
-        };
+        let detail = panic.upload_description();
         self.capture(BugEvent { operation, detail: &detail, addresses: panic.addresses });
     }
 }

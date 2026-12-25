@@ -67,8 +67,9 @@ val LocalBugReports =
 
 /**
  * The crash reporter core reports its bugs to — code that broke its own
- * guarantee: each one a non-fatal Sentry event carrying the operation and the
- * error's full text. Core has already logged it. Without Sentry initialized
+ * guarantee: each one a non-fatal Sentry event carrying the operation and a
+ * description that may leave the device. Core has already logged the bug in
+ * full. Without Sentry initialized
  * (the baeium edition, a test) the event goes nowhere. Core calls it from
  * whatever thread found the bug; Sentry's capture is thread-safe.
  */
