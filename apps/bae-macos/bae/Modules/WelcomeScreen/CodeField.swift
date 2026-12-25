@@ -80,10 +80,14 @@ private struct CodeEditor: NSViewRepresentable {
                 coordinator.parent.focused = editing
             }
         }
+        let bugs = EditBugs(
+            reportingTo: bugReporter,
+            onBug: { [coordinator] in coordinator.parent.onBug($0) }
+        )
         field.useEditedCell(
             EditedTextFieldCell(
                 accent: context.environment.accentChoice,
-                bugReporter: bugReporter
+                bugs: bugs
             )
         )
         field.isBordered = false
@@ -104,8 +108,7 @@ private struct CodeEditor: NSViewRepresentable {
         // Groups the person's edit, with the caret where the same characters
         // put it.
         field.rewrite = TextRewrite(
-            reportingTo: bugReporter,
-            onBug: { [coordinator] in coordinator.parent.onBug($0) },
+            bugs: bugs,
             kept: { text, caret in
                 let shown = bridgeCodeEditorText(code: text)
                 return (shown.text, Int(shown.originalToDisplay[caret]))

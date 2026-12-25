@@ -334,13 +334,18 @@ private struct KeyTextField: NSViewRepresentable {
     let prompt: String
     @Environment(BugReports.self)
     var bugReports: BugReports?
+    @Environment(UiStore.self)
+    var uiStore: UiStore?
 
     func makeNSView(context: Context) -> UndimmedTextField {
         let field = UndimmedTextField()
         field.useAsBoxedEditor(
             cell: EditedInsetTextFieldCell(
                 accent: context.environment.accentChoice,
-                bugReporter: bugReports
+                bugs: EditBugs(
+                    reportingTo: bugReports,
+                    onBug: { [uiStore] in uiStore?.showError($0) }
+                )
             )
         )
         // A key too long for the field is cut off at its edge, with no "…".

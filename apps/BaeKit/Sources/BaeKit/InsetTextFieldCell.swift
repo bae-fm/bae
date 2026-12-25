@@ -96,14 +96,11 @@
     public final class EditedInsetTextFieldCell: InsetTextFieldCell, EditedCell
     {
         public var accent: AccentChoice
-        public let bugReporter: (any BridgeBugReporter)?
+        public let bugs: EditBugs
 
-        public init(
-            accent: AccentChoice,
-            bugReporter: (any BridgeBugReporter)?
-        ) {
+        public init(accent: AccentChoice, bugs: EditBugs) {
             self.accent = accent
-            self.bugReporter = bugReporter
+            self.bugs = bugs
             super.init(textCell: "")
         }
 
@@ -113,7 +110,7 @@
         }
 
         public override func copy(with zone: NSZone? = nil) -> Any {
-            retainingReporter(for: super.copy(with: zone))
+            retainingBugs(for: super.copy(with: zone))
         }
 
         public override func setUpFieldEditorAttributes(

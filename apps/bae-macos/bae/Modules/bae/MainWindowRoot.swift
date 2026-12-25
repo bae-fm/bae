@@ -68,6 +68,9 @@ struct MainWindowRoot: View {
                         }
                     }
                 }
+                // The welcome screen's fields tell the person through it of
+                // a bug that loses their edit.
+                .environment(appDelegate.uiStore)
             }
         }
         .onChange(of: Self.windowLimits(of: appDelegate)) { _, limits in

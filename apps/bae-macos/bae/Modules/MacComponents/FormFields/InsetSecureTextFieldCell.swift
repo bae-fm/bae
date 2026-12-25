@@ -8,11 +8,11 @@ final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell,
 {
     var insets = NSSize.zero
     var accent: AccentChoice
-    let bugReporter: (any BridgeBugReporter)?
+    let bugs: EditBugs
 
-    init(accent: AccentChoice, bugReporter: (any BridgeBugReporter)?) {
+    init(accent: AccentChoice, bugs: EditBugs) {
         self.accent = accent
-        self.bugReporter = bugReporter
+        self.bugs = bugs
         super.init(textCell: "")
     }
 
@@ -22,7 +22,7 @@ final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell,
     }
 
     override func copy(with zone: NSZone? = nil) -> Any {
-        retainingReporter(for: super.copy(with: zone))
+        retainingBugs(for: super.copy(with: zone))
     }
 
     override func setUpFieldEditorAttributes(_ textObj: NSText) -> NSText {

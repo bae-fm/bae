@@ -130,11 +130,17 @@ private struct PinEditor: NSViewRepresentable {
                 coordinator.parent.focused = editing
             }
         }
+        let bugs = EditBugs(
+            reportingTo: bugReporter,
+            onBug: { [coordinator] in
+                coordinator.parent.uiStore?.showError($0)
+            }
+        )
         // For its setter of a screen reader's value.
         field.useEditedCell(
             EditedTextFieldCell(
                 accent: context.environment.accentChoice,
-                bugReporter: bugReporter
+                bugs: bugs
             )
         )
         field.alphaValue = 0
@@ -148,10 +154,7 @@ private struct PinEditor: NSViewRepresentable {
         field.delegate = coordinator
         field.rewrite = TextRewrite(
             takingDigits: digits,
-            reportingTo: bugReporter,
-            onBug: { [coordinator] in
-                coordinator.parent.uiStore?.showError($0)
-            }
+            bugs: bugs
         )
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled

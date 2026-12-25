@@ -131,7 +131,12 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
         field.useAsBoxedEditor(
             cell: EditedInsetTextFieldCell(
                 accent: context.environment.accentChoice,
-                bugReporter: bugReports
+                bugs: EditBugs(
+                    reportingTo: bugReports,
+                    onBug: { [coordinator = context.coordinator] in
+                        coordinator.parent.uiStore?.showError($0)
+                    }
+                )
             )
         )
         field.font = ThemeText.body.nsFont

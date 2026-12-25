@@ -6,6 +6,7 @@ import Testing
 
 @testable import FormFields
 @testable import MacComponents
+@testable import MacServices
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -81,6 +82,23 @@ struct FieldRequestTests {
             try HostedInput.undo(in: window)
             try await SnapshotTestSupport.settle(editor)
             #expect(password == "tide")
+        }
+    }
+
+    /// The field loses a value that it can't type, which the app's error
+    /// alert tells the person.
+    @Test
+    func aValueThatIsNoTextTellsThePerson() async throws {
+        let uiStore = UiStore()
+        try await withTextField(
+            BoxedTextEditor(text: .constant("Paper kites"))
+                .environment(uiStore)
+                .environment(BugReports.recording())
+        ) { _, editor in
+            try element(of: editor).setAccessibilityValue(7)
+
+            #expect(uiStore.lastError?.isBug == true)
+            #expect(editor.stringValue == "Paper kites")
         }
     }
 

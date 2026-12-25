@@ -68,7 +68,7 @@ private struct EditedField: NSViewRepresentable {
         field.useEditedCell(
             EditedTextFieldCell(
                 accent: context.environment.accentChoice,
-                bugReporter: nil
+                bugs: EditBugs(reportingTo: nil, onBug: { _ in })
             )
         )
         field.stringValue = "Home music"

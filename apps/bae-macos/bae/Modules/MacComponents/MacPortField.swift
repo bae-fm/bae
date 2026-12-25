@@ -85,8 +85,10 @@ public struct MacPortField: View {
                 kind: .plain(
                     rewrite: TextRewrite(
                         takingDigits: Self.digits,
-                        reportingTo: bugReports,
-                        onBug: { [uiStore] in uiStore?.showError($0) }
+                        bugs: EditBugs(
+                            reportingTo: bugReports,
+                            onBug: { [uiStore] in uiStore?.showError($0) }
+                        )
                     )
                 )
             )

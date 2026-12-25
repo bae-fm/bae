@@ -41,16 +41,13 @@ public struct TextRewrite {
         @MainActor (
             _ text: String, _ range: NSRange, _ replacement: String
         ) -> (text: String, caret: Int)?
-    /// Takes the report when the view refuses the rewritten text.
-    let bugReporter: (any BridgeBugReporter)?
-    /// Shows the person that bug, which loses their edit.
-    let onBug: @MainActor (BridgeError) -> Void
+    /// Where the bug goes when the view refuses the rewritten text.
+    let bugs: EditBugs
 
     /// The rewrite of a field that reads each edit as the text it would
     /// leave, with the caret at `caret`, a UTF-16 offset.
     public init(
-        reportingTo bugReporter: (any BridgeBugReporter)?,
-        onBug: @escaping @MainActor (BridgeError) -> Void,
+        bugs: EditBugs,
         kept:
             @escaping @MainActor (String, Int) -> (text: String, caret: Int)
     ) {
@@ -61,8 +58,7 @@ public struct TextRewrite {
                 range.location + replacement.utf16.count
             )
         }
-        self.bugReporter = bugReporter
-        self.onBug = onBug
+        self.bugs = bugs
     }
 
     /// The rewrite of a field that takes at most `limit` ASCII digits. An
@@ -71,8 +67,7 @@ public struct TextRewrite {
     /// fits changes nothing.
     public init(
         takingDigits limit: Int,
-        reportingTo bugReporter: (any BridgeBugReporter)?,
-        onBug: @escaping @MainActor (BridgeError) -> Void
+        bugs: EditBugs
     ) {
         kept = { text, range, replacement in
             let left = (text as NSString).length - range.length
@@ -86,8 +81,7 @@ public struct TextRewrite {
                 range.location + digits.utf16.count
             )
         }
-        self.bugReporter = bugReporter
-        self.onBug = onBug
+        self.bugs = bugs
     }
 }
 
@@ -112,11 +106,11 @@ extension NSTextView {
             do throws(BridgeError) {
                 try replaceText(
                     with: kept.text,
-                    reportingTo: rewrite.bugReporter
+                    reportingTo: rewrite.bugs.reporter
                 )
             }
             catch {
-                rewrite.onBug(error)
+                rewrite.bugs.show(error)
                 return false
             }
         }

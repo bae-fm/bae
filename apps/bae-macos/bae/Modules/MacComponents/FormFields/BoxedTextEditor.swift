@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import MacServices
 import SwiftUI
 
 /// The `NSTextField` a field of bae's own chrome edits in, sized to exactly
@@ -37,6 +38,8 @@ public struct BoxedTextEditor: NSViewRepresentable {
     var contentType: NSTextContentType?
     @Environment(BugReports.self)
     var bugReports: BugReports?
+    @Environment(UiStore.self)
+    var uiStore: UiStore?
 
     public init(
         text: Binding<String>,
@@ -69,25 +72,25 @@ public struct BoxedTextEditor: NSViewRepresentable {
         let accent = context.environment.accentChoice
         let field: NSTextField
         let cell: any EditedCell
+        let bugs = EditBugs(
+            reportingTo: bugReports,
+            onBug: { [coordinator = context.coordinator] in
+                coordinator.parent.uiStore?.showError($0)
+            }
+        )
         switch kind {
         case .secret:
             let secure = SecureEditorField(onEditingChange: reportEditing)
             secure.focus = ownFocus?.keyboard
             field = secure
-            cell = InsetSecureTextFieldCell(
-                accent: accent,
-                bugReporter: bugReports
-            )
+            cell = InsetSecureTextFieldCell(accent: accent, bugs: bugs)
         case .plain(let rewrite):
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
             editor.rewrite = rewrite
             editor.focus = ownFocus?.keyboard
             field = editor
-            cell = EditedInsetTextFieldCell(
-                accent: accent,
-                bugReporter: bugReports
-            )
+            cell = EditedInsetTextFieldCell(accent: accent, bugs: bugs)
         }
         field.useAsBoxedEditor(cell: cell)
         field.delegate = context.coordinator

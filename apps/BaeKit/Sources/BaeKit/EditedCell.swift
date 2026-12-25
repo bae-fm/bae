@@ -4,11 +4,26 @@
 
     private let editedCellLogger = Logger.bae("EditedCell")
 
+    /// Where a field that a person edits sends a bug that loses their edit.
+    public final class EditBugs: Sendable {
+        public let reporter: (any BridgeBugReporter)?
+        /// Shows the person that bug.
+        public let show: @MainActor (BridgeError) -> Void
+
+        public init(
+            reportingTo reporter: (any BridgeBugReporter)?,
+            onBug show: @escaping @MainActor (BridgeError) -> Void
+        ) {
+            self.reporter = reporter
+            self.show = show
+        }
+    }
+
     /// A text field cell that a person edits, whose field editor selects and
     /// points its caret in the accent the person chose.
     public protocol EditedCell: NSTextFieldCell {
         var accent: AccentChoice { get set }
-        var bugReporter: (any BridgeBugReporter)? { get }
+        var bugs: EditBugs { get }
     }
 
     extension EditedCell {
@@ -21,7 +36,7 @@
                 editedCellLogger.reportBug(
                     operation: "Colour a field's selection",
                     detail: "the field editor is a \(Swift.type(of: editor))",
-                    to: bugReporter
+                    to: bugs.reporter
                 )
                 return editor
             }
@@ -47,11 +62,13 @@
                     || field.window?.makeFirstResponder(field) == true,
                 let editor = field.currentEditor() as? NSTextView
             else {
-                editedCellLogger.reportBug(
-                    operation: "Set a field's value for a screen reader",
-                    detail:
-                        "the field takes no editor, or the value is no text: \(Swift.type(of: value))",
-                    to: bugReporter
+                bugs.show(
+                    editedCellLogger.reportBug(
+                        operation: "Set a field's value for a screen reader",
+                        detail:
+                            "the field takes no editor, or the value is no text: \(Swift.type(of: value))",
+                        to: bugs.reporter
+                    )
                 )
                 return
             }
@@ -63,12 +80,10 @@
         }
 
         /// `copy`, which `NSCell` made of this cell, with its own reference
-        /// to the reporter. `NSCell` copies a cell's stored properties bit for
-        /// bit, so without one the copy's end releases the cell's reporter.
-        public func retainingReporter(for copy: Any) -> Any {
-            if let bugReporter {
-                _ = Unmanaged<AnyObject>.passRetained(bugReporter)
-            }
+        /// to `bugs`. `NSCell` copies a cell's stored properties bit for bit,
+        /// so without one the copy's end releases the cell's `bugs`.
+        public func retainingBugs(for copy: Any) -> Any {
+            _ = Unmanaged.passRetained(bugs)
             return copy
         }
     }
@@ -85,14 +100,11 @@
     /// An edited cell that draws its text where AppKit's own cell does.
     public final class EditedTextFieldCell: NSTextFieldCell, EditedCell {
         public var accent: AccentChoice
-        public let bugReporter: (any BridgeBugReporter)?
+        public let bugs: EditBugs
 
-        public init(
-            accent: AccentChoice,
-            bugReporter: (any BridgeBugReporter)?
-        ) {
+        public init(accent: AccentChoice, bugs: EditBugs) {
             self.accent = accent
-            self.bugReporter = bugReporter
+            self.bugs = bugs
             super.init(textCell: "")
         }
 
@@ -102,7 +114,7 @@
         }
 
         public override func copy(with zone: NSZone? = nil) -> Any {
-            retainingReporter(for: super.copy(with: zone))
+            retainingBugs(for: super.copy(with: zone))
         }
 
         public override func setUpFieldEditorAttributes(

@@ -486,8 +486,10 @@ public struct CommittedTextField: View {
             .plain(
                 rewrite: TextRewrite(
                     takingDigits: limit,
-                    reportingTo: bugReports,
-                    onBug: { [uiStore] in uiStore?.showError($0) }
+                    bugs: EditBugs(
+                        reportingTo: bugReports,
+                        onBug: { [uiStore] in uiStore?.showError($0) }
+                    )
                 )
             )
         }

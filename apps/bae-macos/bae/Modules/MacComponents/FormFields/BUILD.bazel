@@ -22,5 +22,6 @@ bae_swift_library(
     deps = [
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae/Modules/MacServices",
     ],
 )

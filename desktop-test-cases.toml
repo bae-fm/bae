@@ -1987,6 +1987,12 @@ reason = "An AppKit field with no action keeps Return for itself, and on Windows
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/FieldRequestTests.swift::aValueThatIsNoTextTellsThePerson",
+]
+reason = "UI Automation and AT-SPI give a text field's new value as a string, and the Mac's setter takes an object of any kind."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/RefusedRewriteTests.swift::aCommittedFieldShowsARefusedRewrite",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/RefusedRewriteTests.swift::aPinFieldShowsARefusedRewrite",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests/AutocompleteTextFieldTests.swift::aRefusedCompletionIsShown",
