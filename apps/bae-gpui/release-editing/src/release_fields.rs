@@ -116,6 +116,19 @@ impl EntryFields for Entity<GpuiInlineField> {
     }
 }
 
+/// Send the text typed in each of `fields`, whose row leaves its list. A field that was left
+/// earlier has sent its text, so this sends nothing for it.
+fn send_typed_text<'a>(
+    fields: impl IntoIterator<Item = &'a Entity<GpuiInlineField>>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    for field in fields {
+        let field = field.read(cx).field().clone();
+        field.update(cx, |field, cx| field.commit(window, cx));
+    }
+}
+
 /// One entry's line: its id, what its Remove button calls it, its fields and what draws them.
 struct EntryLine {
     id: String,
@@ -302,10 +315,7 @@ impl GpuiReleaseFields {
         for row in before {
             // A field that leaves with its row sends what was typed in it, which core
             // refuses, so that the person hears that the text is not saved.
-            for field in row.fields.all() {
-                let field = field.read(cx).field().clone();
-                field.update(cx, |field, cx| field.commit(window, cx));
-            }
+            send_typed_text(row.fields.all(), window, cx);
         }
     }
 
@@ -416,11 +426,7 @@ impl GpuiReleaseFields {
     ) -> WindowAction {
         let remove = self.sends(change);
         Rc::new(move |window, cx| {
-            // A field that was left earlier has sent its text, so this sends nothing for it.
-            for field in &fields {
-                let field = field.read(cx).field().clone();
-                field.update(cx, |field, cx| field.commit(window, cx));
-            }
+            send_typed_text(&fields, window, cx);
             remove(window, cx);
         })
     }
