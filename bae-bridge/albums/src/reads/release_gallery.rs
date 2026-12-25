@@ -18,12 +18,13 @@ use bae_bridge_shared::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
     BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours, BridgeGallerySource,
 };
+#[cfg(desktop)]
 use bae_catalogs::catalog::Catalog;
 use bae_catalogs::remote_image::CoverImageType;
 #[cfg(desktop)]
 use bae_catalogs::remote_image::RemoteCover;
 use bae_store::{DbError, Store};
-use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
+use bae_types::gallery_shown::GalleryShown;
 
 // The gallery of the release `:release` in one row, or no row for a release
 // the library does not hold. Each column is what a screen draws, and the
@@ -211,6 +212,7 @@ enum PictureJson {
 }
 
 /// One catalog of the statement's `catalogs`.
+#[cfg(desktop)]
 #[derive(serde::Deserialize)]
 struct CatalogJson {
     catalog: String,
@@ -292,6 +294,7 @@ fn parsed<T: serde::de::DeserializeOwned>(what: &str, json: &str) -> Result<T, D
 }
 
 /// The source name of the catalog the stored `catalog` value names.
+#[cfg(desktop)]
 fn source_name(catalog: &str) -> Result<String, DbError> {
     catalog
         .parse::<Catalog>()
@@ -299,9 +302,42 @@ fn source_name(catalog: &str) -> Result<String, DbError> {
         .map_err(|reason| DbError::unreadable("a gallery's catalog", reason))
 }
 
-/// A group of the gallery and the kind it is, which the shown picture is
-/// worked out from.
-type Group = GalleryGroup<BridgeReleasePicture>;
+/// The key of the picture of `groups` that is the release's saved cover.
+fn cover_key(groups: &[BridgeReleasePictureGroup]) -> Option<BridgeCoverKey> {
+    groups
+        .iter()
+        .flat_map(|group| &group.pictures)
+        .find(|picture| picture.choice == BridgeCoverChoice::Cover)
+        .map(|picture| picture.key.clone())
+}
+
+impl BridgeReleaseShown {
+    /// What a release's gallery of `groups`, which has `total` pictures,
+    /// shows: the picture `focus` names while the gallery has it, otherwise
+    /// the release's cover, otherwise the first.
+    pub fn of(
+        groups: &[BridgeReleasePictureGroup],
+        total: u32,
+        focus: Option<&BridgeCoverKey>,
+    ) -> Option<Self> {
+        let listed: Vec<(&BridgeGalleryGroupKind, &BridgeReleasePicture)> = groups
+            .iter()
+            .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
+            .collect();
+        let cover = cover_key(groups);
+        GalleryShown::of(&listed, total, |picture| picture.key.clone(), focus, cover.as_ref()).map(
+            |shown| Self {
+                picture: shown.picture,
+                group: shown.group,
+                position: shown.position,
+                total: shown.total,
+                neighbours: shown
+                    .neighbours
+                    .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
+            },
+        )
+    }
+}
 
 /// The gallery the statement's row says, for the release `release_id`, shown
 /// on the picture `focus` names while the gallery has it.
@@ -310,40 +346,53 @@ fn gallery_of(
     row: ReleaseGalleryReadRow,
     focus: Option<&BridgeCoverKey>,
 ) -> Result<BridgeReleaseGallery, DbError> {
-    let mut groups = Vec::<Group>::new();
+    let mut groups = Vec::<BridgeReleasePictureGroup>::new();
     if let Some(json) = row.cover {
         let cover = parsed::<PictureJson>("a gallery's saved cover", &json)?;
-        groups.push(Group {
-            kind: GalleryGroupKind::Cover,
+        groups.push(BridgeReleasePictureGroup {
+            kind: BridgeGalleryGroupKind::Cover,
             count: 1,
+            #[cfg(desktop)]
             waiting: false,
             pictures: vec![cover.picture(release_id)?],
         });
     }
     for (kind, json, counted) in [
-        (GalleryGroupKind::ReleaseFiles, row.files, ("a gallery's file count", row.file_count)),
         (
-            GalleryGroupKind::Embedded,
+            BridgeGalleryGroupKind::ReleaseFiles,
+            row.files,
+            ("a gallery's file count", row.file_count),
+        ),
+        (
+            BridgeGalleryGroupKind::Embedded,
             row.embedded,
             ("a gallery's embedded count", row.embedded_count),
         ),
     ] {
         if let Some(json) = json {
-            groups.push(Group {
+            groups.push(BridgeReleasePictureGroup {
                 kind,
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
+                #[cfg(desktop)]
                 waiting: false,
                 pictures: pictures(parsed("a gallery's pictures", &json)?, release_id)?,
             });
         }
     }
+    #[cfg(desktop)]
     for group in parsed::<Vec<CatalogJson>>("a gallery's catalogs", &row.catalogs)? {
-        groups.push(Group {
-            kind: GalleryGroupKind::Catalog { source_name: source_name(&group.catalog)? },
+        groups.push(BridgeReleasePictureGroup {
+            kind: BridgeGalleryGroupKind::Catalog { source_name: source_name(&group.catalog)? },
             count: group.count,
             waiting: !group.listed,
             pictures: pictures(group.pictures, release_id)?,
         });
+    }
+    // A phone downloads no catalog picture, so its statement returns no
+    // catalog group.
+    #[cfg(not(desktop))]
+    if row.catalogs != "[]" {
+        return Err(DbError::unreadable("a phone gallery's catalogs", row.catalogs));
     }
     #[cfg(desktop)]
     let pending = parsed::<Vec<String>>("a gallery's pending catalogs", &row.pending)?
@@ -355,37 +404,10 @@ fn gallery_of(
     #[cfg(not(desktop))]
     let _ = (row.pending, row.catalog_linked);
     let total = bae_store::query::to_u32(row.total, "a gallery's total")?;
-    let listed: Vec<(&GalleryGroupKind, &BridgeReleasePicture)> = groups
-        .iter()
-        .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
-        .collect();
-    let cover = listed
-        .iter()
-        .find(|(_, picture)| picture.choice == BridgeCoverChoice::Cover)
-        .map(|(_, picture)| picture.key.clone());
-    let shown =
-        GalleryShown::of(&listed, total, |picture| picture.key.clone(), focus, cover.as_ref()).map(
-            |shown| BridgeReleaseShown {
-                picture: shown.picture,
-                group: BridgeGalleryGroupKind::from_core(shown.group),
-                position: shown.position,
-                total: shown.total,
-                neighbours: shown
-                    .neighbours
-                    .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
-            },
-        );
+    let cover = cover_key(&groups);
+    let shown = BridgeReleaseShown::of(&groups, total, focus);
     Ok(BridgeReleaseGallery {
-        groups: groups
-            .into_iter()
-            .map(|group| BridgeReleasePictureGroup {
-                kind: BridgeGalleryGroupKind::from_core(group.kind),
-                count: group.count,
-                #[cfg(desktop)]
-                waiting: group.waiting,
-                pictures: group.pictures,
-            })
-            .collect(),
+        groups,
         #[cfg(desktop)]
         pending,
         #[cfg(desktop)]

@@ -609,3 +609,42 @@ async fn each_picture_is_keyed_sourced_and_selected_by_what_it_is() {
         BridgeCoverChoice::Offered { selection: BridgeCoverSelection::RemoteCover { .. } }
     ));
 }
+
+/// A release's image file as the gallery lists it, its cover or not.
+fn listed_file(file_id: &str, is_cover: bool) -> BridgeReleasePicture {
+    BridgeReleasePicture {
+        key: BridgeCoverKey::File { file_id: file_id.to_string() },
+        image: BridgeCoverImageSource::ReleaseImage {
+            release_id: RELEASE_ID.to_string(),
+            source: BridgeGallerySource::ReleaseFile { file_id: file_id.to_string() },
+        },
+        name: BridgePictureName::File { name: file_id.to_string() },
+        choice: BridgeCoverChoice::of(
+            is_cover,
+            BridgeCoverSelection::ReleaseImage { file_id: file_id.to_string() },
+        ),
+    }
+}
+
+fn file_group(pictures: Vec<BridgeReleasePicture>) -> BridgeReleasePictureGroup {
+    BridgeReleasePictureGroup {
+        kind: BridgeGalleryGroupKind::ReleaseFiles,
+        count: pictures.len() as u32,
+        #[cfg(desktop)]
+        waiting: false,
+        pictures,
+    }
+}
+
+#[test]
+fn a_gallery_with_no_focus_shows_the_cover() {
+    let groups = [file_group(vec![listed_file("front", false), listed_file("back", true)])];
+    let shown = BridgeReleaseShown::of(&groups, 2, None).unwrap();
+    assert_eq!((shown.picture, shown.position), (listed_file("back", true), 1));
+}
+
+#[test]
+fn a_lone_picture_of_a_gallery_has_no_neighbours() {
+    let groups = [file_group(vec![listed_file("front", true)])];
+    assert_eq!(BridgeReleaseShown::of(&groups, 1, None).unwrap().neighbours, None);
+}

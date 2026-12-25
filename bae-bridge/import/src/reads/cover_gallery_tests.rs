@@ -4,12 +4,12 @@
 
 use super::subscribe_cover_gallery;
 use crate::types::{
-    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverItemLabel,
-    BridgeGalleryCover,
+    BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
+    BridgeCoverItemLabel, BridgeCoverShown, BridgeGalleryCover,
 };
 use bae_bridge_shared::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
-    BridgeGalleryGroupKind,
+    BridgeCoverSelection, BridgeGalleryGroupKind, BridgeRemoteImageSet,
 };
 use bae_import::folder_scanner::{
     CandidateFile, CategorizedFiles, FileRole, ScanItem, ScannedFile,
@@ -231,4 +231,41 @@ async fn another_folder_s_scan_leaves_the_picker_s_query_unmarked() {
 
     store_fetched_covers(&store, &shown.content_hash, &[]).await;
     assert!(live.is_marked_for_rerun(), "a fetch of the candidate's covers changes what it reads");
+}
+
+/// A folder's image file as the picker lists it, the candidate's own cover or
+/// not.
+fn listed_file(file_id: &str, is_cover: bool) -> BridgeGalleryCover {
+    BridgeGalleryCover {
+        key: BridgeCoverKey::File { file_id: file_id.to_string() },
+        image: BridgeCoverImageSource::Remote {
+            image: BridgeRemoteImageSet { url: file_id.to_string(), downscaled: Vec::new() },
+        },
+        label: BridgeCoverItemLabel::File { name: file_id.to_string() },
+        choice: BridgeCoverChoice::of(
+            is_cover,
+            BridgeCoverSelection::ReleaseImage { file_id: file_id.to_string() },
+        ),
+    }
+}
+
+fn file_group(pictures: Vec<BridgeGalleryCover>) -> BridgeCoverGroup {
+    BridgeCoverGroup {
+        kind: BridgeGalleryGroupKind::ReleaseFiles,
+        count: pictures.len() as u32,
+        pictures,
+    }
+}
+
+#[test]
+fn a_picker_with_no_focus_shows_the_candidate_s_cover() {
+    let groups = [file_group(vec![listed_file("front", false), listed_file("back", true)])];
+    let shown = BridgeCoverShown::of(&groups, 2, None).unwrap();
+    assert_eq!((shown.picture, shown.position), (listed_file("back", true), 1));
+}
+
+#[test]
+fn a_lone_cover_of_a_picker_has_no_neighbours() {
+    let groups = [file_group(vec![listed_file("front", true)])];
+    assert_eq!(BridgeCoverShown::of(&groups, 1, None).unwrap().neighbours, None);
 }

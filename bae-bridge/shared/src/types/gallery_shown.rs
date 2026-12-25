@@ -2,7 +2,7 @@
 //! the picture shown with its place among them.
 
 use super::*;
-use bae_types::gallery_shown::{GalleryGroupKind, GalleryNeighbours};
+use bae_types::gallery_shown::GalleryNeighbours;
 
 /// The source a group of a gallery's pictures comes from, which the app
 /// words.
@@ -19,25 +19,6 @@ pub enum BridgeGalleryGroupKind {
     /// pictures, so only a desktop has this group.
     #[cfg(desktop)]
     Catalog { source_name: String },
-}
-
-impl BridgeGalleryGroupKind {
-    /// The kind of a group of core's. A phone downloads no catalog picture, so
-    /// core sends it no catalog group: one that arrives is a bug, which the
-    /// bridge's runtime reports and answers as an internal error.
-    pub fn from_core(kind: GalleryGroupKind) -> Self {
-        match kind {
-            GalleryGroupKind::Cover => Self::Cover,
-            GalleryGroupKind::ReleaseFiles => Self::ReleaseFiles,
-            GalleryGroupKind::Embedded => Self::Embedded,
-            #[cfg(desktop)]
-            GalleryGroupKind::Catalog { source_name } => Self::Catalog { source_name },
-            #[cfg(not(desktop))]
-            GalleryGroupKind::Catalog { .. } => {
-                unreachable!("core sends a phone's gallery no catalog group")
-            }
-        }
-    }
 }
 
 /// The pictures before and after the shown one, wrapping around the ends.

@@ -16,7 +16,7 @@ use bae_catalogs::remote_image::{CoverImageType, RemoteCover};
 use bae_import::folder_scanner::FileVersion;
 use bae_import::{CoverImageSource, CoverSelection, ImportPicture};
 use bae_store::{DbError, Store};
-use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
+use bae_types::gallery_shown::GalleryShown;
 
 // The part of a candidate's picker statement that lists its covers, over the
 // caller's `items`: one row for each cover it shows, with its section's rank
@@ -26,21 +26,17 @@ use bae_types::gallery_shown::{GalleryGroup, GalleryGroupKind, GalleryShown};
 // each cover as a [`PictureJson`]:
 // `remote`, each catalog's `count` and covers in order, the catalogs in the
 // order they first appear; `files` and `embedded`, each section's covers in
-// order, none when it has none, with `file_count` and `embedded_count`;
-// `total`, how many covers there are; and `chosen`, the key of the
-// candidate's own cover, when it shows it.
+// order, none when it has none, with `file_count` and `embedded_count`; and
+// `total`, how many covers there are.
 coven::fragment!(
     PickerWalk
-    with items(
-        rank INTEGER, pos INTEGER, kind TEXT, key TEXT, preferred INTEGER, item TEXT
-    ) {
+    with items(rank INTEGER, pos INTEGER, preferred INTEGER, item TEXT) {
         remote: String,
         files: Option<String>,
         file_count: i64,
         embedded: Option<String>,
         embedded_count: i64,
-        total: i64,
-        chosen: Option<String>
+        total: i64
     },
     r#"
     WITH pictures AS (
@@ -64,9 +60,7 @@ coven::fragment!(
            (SELECT NULLIF(json_group_array(json(i.item) ORDER BY i.pos), '[]')
             FROM pictures AS i WHERE i.rank = 3) AS embedded,
            (SELECT COUNT(*) FROM items AS i WHERE i.rank = 3) AS embedded_count,
-           (SELECT COUNT(*) FROM items) AS total,
-           (SELECT MAX(CASE WHEN i.preferred THEN json_object('kind', i.kind, 'key', i.key) END)
-            FROM items AS i) AS chosen
+           (SELECT COUNT(*) FROM items) AS total
 "#
 );
 
@@ -119,7 +113,7 @@ coven::read!(
            walk.*
     FROM @crate::reads::cover_gallery::PickerWalk(
         items: (
-            SELECT shown.rank, shown.pos, shown.kind, shown.key,
+            SELECT shown.rank, shown.pos,
                    EXISTS (SELECT 1 FROM chosen
                            WHERE (chosen.kind, chosen.key) = (shown.kind, shown.key)),
                    shown.item
@@ -154,23 +148,6 @@ struct PictureJson {
     is_cover: bool,
     #[serde(flatten)]
     item: ItemJson,
-}
-
-/// The key of a cover as a picker's statement returns it.
-#[derive(serde::Deserialize)]
-struct KeyJson {
-    kind: String,
-    key: Option<String>,
-}
-
-/// The key `key` says.
-fn cover_key(key: KeyJson) -> Result<BridgeCoverKey, DbError> {
-    match (key.kind.as_str(), key.key) {
-        ("remote", Some(url)) => Ok(BridgeCoverKey::Remote { url }),
-        ("file", Some(file_id)) => Ok(BridgeCoverKey::File { file_id }),
-        ("embedded", Some(hash)) => Ok(BridgeCoverKey::Embedded { hash }),
-        (kind, key) => Err(DbError::unreadable("a gallery cover's key", (kind, key))),
-    }
 }
 
 impl PictureJson {
@@ -240,6 +217,43 @@ struct CatalogJson {
     covers: Vec<PictureJson>,
 }
 
+/// The key of the cover of `groups` that is the candidate's own.
+fn cover_key(groups: &[BridgeCoverGroup]) -> Option<BridgeCoverKey> {
+    groups
+        .iter()
+        .flat_map(|group| &group.pictures)
+        .find(|cover| cover.choice == BridgeCoverChoice::Cover)
+        .map(|cover| cover.key.clone())
+}
+
+impl BridgeCoverShown {
+    /// What a candidate's picker of `groups`, which has `total` covers, shows:
+    /// the cover `focus` names while the picker has it, otherwise the
+    /// candidate's own cover, otherwise the first.
+    pub fn of(
+        groups: &[BridgeCoverGroup],
+        total: u32,
+        focus: Option<&BridgeCoverKey>,
+    ) -> Option<Self> {
+        let listed: Vec<(&BridgeGalleryGroupKind, &BridgeGalleryCover)> = groups
+            .iter()
+            .flat_map(|group| group.pictures.iter().map(move |cover| (&group.kind, cover)))
+            .collect();
+        let chosen = cover_key(groups);
+        GalleryShown::of(&listed, total, |cover| cover.key.clone(), focus, chosen.as_ref()).map(
+            |shown| Self {
+                picture: shown.picture,
+                group: shown.group,
+                position: shown.position,
+                total: shown.total,
+                neighbours: shown
+                    .neighbours
+                    .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
+            },
+        )
+    }
+}
+
 /// The gallery the statement's row says, for the picker of the candidate at
 /// `candidate`, shown on the cover `focus` names while the picker has it.
 fn gallery_of(
@@ -248,67 +262,45 @@ fn gallery_of(
     focus: Option<&BridgeCoverKey>,
 ) -> Result<BridgeCoverGallery, DbError> {
     let CandidateGalleryRow { fetched, walk } = row;
-    let chosen = walk
-        .chosen
-        .map(|json| cover_key(parsed::<KeyJson>("a picker's chosen cover", &json)?))
-        .transpose()?;
-    let mut groups = Vec::<GalleryGroup<BridgeGalleryCover>>::new();
+    let mut groups = Vec::<BridgeCoverGroup>::new();
     for group in parsed::<Vec<CatalogJson>>("a picker's catalogs", &walk.remote)? {
-        groups.push(GalleryGroup {
-            kind: GalleryGroupKind::Catalog {
+        groups.push(BridgeCoverGroup {
+            kind: BridgeGalleryGroupKind::Catalog {
                 source_name: group.catalog.cover_source_name().to_string(),
             },
             count: group.count,
-            waiting: false,
             pictures: covers(group.covers, candidate)?,
         });
     }
     for (kind, json, counted) in [
-        (GalleryGroupKind::ReleaseFiles, walk.files, ("a picker's file count", walk.file_count)),
         (
-            GalleryGroupKind::Embedded,
+            BridgeGalleryGroupKind::ReleaseFiles,
+            walk.files,
+            ("a picker's file count", walk.file_count),
+        ),
+        (
+            BridgeGalleryGroupKind::Embedded,
             walk.embedded,
             ("a picker's embedded count", walk.embedded_count),
         ),
     ] {
         if let Some(json) = json {
-            groups.push(GalleryGroup {
+            groups.push(BridgeCoverGroup {
                 kind,
                 count: bae_store::query::to_u32(counted.1, counted.0)?,
-                waiting: false,
                 pictures: covers(parsed("a picker's covers", &json)?, candidate)?,
             });
         }
     }
     let total = bae_store::query::to_u32(walk.total, "a picker's total")?;
-    let listed: Vec<(&GalleryGroupKind, &BridgeGalleryCover)> = groups
-        .iter()
-        .flat_map(|group| group.pictures.iter().map(move |cover| (&group.kind, cover)))
-        .collect();
-    let shown = GalleryShown::of(&listed, total, |cover| cover.key.clone(), focus, chosen.as_ref())
-        .map(|shown| BridgeCoverShown {
-            picture: shown.picture,
-            group: BridgeGalleryGroupKind::from_core(shown.group),
-            position: shown.position,
-            total: shown.total,
-            neighbours: shown
-                .neighbours
-                .map(|around| BridgeGalleryNeighbours::from_core(around, |key| key)),
-        });
+    let shown = BridgeCoverShown::of(&groups, total, focus);
     Ok(BridgeCoverGallery {
         fetch: match fetched {
             None => BridgeCoverFetch::NotFetched,
             Some(false) => BridgeCoverFetch::Unlinked,
             Some(true) => BridgeCoverFetch::Linked,
         },
-        groups: groups
-            .into_iter()
-            .map(|group| BridgeCoverGroup {
-                kind: BridgeGalleryGroupKind::from_core(group.kind),
-                count: group.count,
-                pictures: group.pictures,
-            })
-            .collect(),
+        groups,
         shows_strip: total > 1,
         shown,
     })
