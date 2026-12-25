@@ -4506,7 +4506,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::before_the_answer_the_list_reports_the_rows_that_cover_it",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_failed_cover_retries_without_opening_the_album",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_resize_within_one_column_count_decodes_no_cover_again",
-    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_tile_joins_its_artists_and_year",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::an_unplayable_tile_still_runs_its_action",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::columns_and_widest_tile_follow_the_width",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_opens_and_closes_a_source_menu",

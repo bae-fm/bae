@@ -427,7 +427,7 @@ extension MacAlbumTile {
         )
         place(
             year,
-            props.year.map(String.init),
+            props.year.map { PressingText.year($0) },
             at: final.year,
             role: .detail,
             color: colors.year

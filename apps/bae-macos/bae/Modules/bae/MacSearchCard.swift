@@ -146,7 +146,7 @@ struct MacSearchCard: View {
 
     private func albumSubtitle(_ album: AlbumSearchResult) -> String {
         if let year = album.year {
-            "\(album.artistLine.text) (\(year))"
+            "\(album.artistLine.text) (\(PressingText.year(year)))"
         }
         else {
             album.artistLine.text

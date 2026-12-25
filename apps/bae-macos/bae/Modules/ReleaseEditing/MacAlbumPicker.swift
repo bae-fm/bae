@@ -140,7 +140,9 @@ struct MacAlbumPicker: View {
 
     /// The album's credit line, then its year where it states one.
     private func line(of result: BridgeAlbumSearchResult) -> String {
-        FactList.joined([result.artistLine.text, result.year.map(String.init)])
+        FactList.joined([
+            result.artistLine.text, result.year.map { PressingText.year($0) },
+        ])
     }
 
     /// Once typing pauses, follow the albums `text` finds until the text

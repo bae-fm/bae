@@ -19,12 +19,17 @@ struct MacArtistAlbumTile: View {
     private var album: BridgeAlbum { entry.album }
 
     /// The year, after the artists when core gives the tile an artist line.
-    private var detailLine: String? {
-        let year = album.year.map(String.init)
+    static func detailLine(
+        of entry: BridgeAlbumAppearance,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String? {
+        let year = entry.album.year.map {
+            PressingText.year($0, locale: locale)
+        }
         guard let line = entry.displayArtistLine else {
             return year
         }
-        return [line.text, year].compactMap { $0 }.commaJoined
+        return [line.text, year].compactMap { $0 }.commaJoined(locale: locale)
     }
 
     var body: some View {
@@ -49,7 +54,7 @@ struct MacArtistAlbumTile: View {
                         names: true
                     )
                 StableOptionalText(
-                    text: detailLine,
+                    text: Self.detailLine(of: entry),
                     role: .detail,
                     foreground: .secondary,
                     lineLimit: 1
