@@ -3,6 +3,7 @@
 
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FactList, LocalizedFailure, StatusTone, StatusWords},
     diagnostics::error_failed_call,
@@ -307,7 +308,9 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
                 let pane = cx.weak_entity();
                 let set_up: WindowAction = Rc::new(move |window, cx| {
                     // A released pane has closed. The page is open as the setup ends.
-                    drop(pane.update(cx, |pane, cx| pane.set_up(Rc::new(|_, _| ()), window, cx)));
+                    pane.update_unless_released(cx, |pane, cx| {
+                        pane.set_up(Rc::new(|_, _| ()), window, cx)
+                    });
                 });
                 (self.caller.sync_page)(self.restore_code.clone(), set_up, window, cx)
             }
@@ -381,7 +384,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let pane = cx.weak_entity();
         move |window, cx| {
             // A released pane has closed.
-            drop(pane.update(cx, |pane, cx| press(pane, window, cx)));
+            pane.update_unless_released(cx, |pane, cx| press(pane, window, cx));
         }
     }
 
@@ -435,7 +438,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
                     error,
                     retry: Rc::new(move |_, cx| {
                         // A released pane has closed.
-                        drop(pane.update(cx, |pane, cx| pane.read_name_again(cx)));
+                        pane.update_unless_released(cx, |pane, cx| pane.read_name_again(cx));
                     }),
                 }
                 .element(

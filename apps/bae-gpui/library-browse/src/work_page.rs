@@ -1,6 +1,7 @@
 //! A work's page: the card the Library shows in place, with the work's detail, or why
 //! the work could not be read.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     text,
@@ -182,7 +183,7 @@ where
         notice.action =
             NoticeAction::retry(error, "work-retry", &self.retry_focus, strings, move |_, cx| {
                 // A released page has no work to read again.
-                drop(page.update(cx, |page, cx| page.retry(cx)));
+                page.update_unless_released(cx, |page, cx| page.retry(cx));
             });
         notice.details = NoticeDetails::alert(
             self.services.stack.downgrade(),

@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -217,7 +218,7 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
         let button = cx.weak_entity();
         let press = control.action(view, OnReturn::PassOn, move |window, cx| {
             // A released button opens no menu.
-            drop(button.update(cx, |button, cx| button.open(&opener, window, cx)));
+            button.update_unless_released(cx, |button, cx| button.open(&opener, window, cx));
         });
         place
             .relative()

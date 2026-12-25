@@ -2,6 +2,7 @@
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, SyncRetryFailure},
     diagnostics::{error_failed_call, report_bug},
@@ -218,7 +219,7 @@ where
             if let Err(error) = &answer {
                 error_failed_call(operation, error);
             }
-            drop(button.update(cx, |button, cx| {
+            button.update_unless_released(cx, |button, cx| {
                 if button.presses != press {
                     return;
                 }
@@ -227,7 +228,7 @@ where
                     Err(error) => error.display_error(button.of.parts.strings.read(cx)),
                 };
                 cx.notify();
-            }));
+            });
             drop(command);
         })
         .detach();
@@ -260,7 +261,7 @@ where
                     ButtonAction::Press,
                     move |window, cx| {
                         // A released button has left the page.
-                        drop(button.update(cx, |button, cx| button.press(window, cx)));
+                        button.update_unless_released(cx, |button, cx| button.press(window, cx));
                     },
                     cx,
                 ),

@@ -6,6 +6,7 @@ mod playback_messages;
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_album_tracks::ChooseSaveFile;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{
     CastStart, ImageCore, LaunchProblems, LibraryCalls, PlaybackStore, PreviewAudio,
@@ -232,7 +233,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
             let main = main.downgrade();
             handlers.on(command, move |window, cx| {
                 // A released window has no library for the command.
-                drop(main.update(cx, |main, cx| act(main, window, cx)));
+                main.update_unless_released(cx, |main, cx| act(main, window, cx));
             })
         };
         let mut handlers = MenuHandlers::default();
@@ -303,7 +304,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
         let main = cx.weak_entity();
         let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             // A released window has no library to import into.
-            drop(main.update(cx, |main, cx| main.took_import_folder(chosen, window, cx)));
+            main.update_unless_released(cx, |main, cx| main.took_import_folder(chosen, window, cx));
         });
         let panel = FilePanel::directory(None);
         match (self.views.choose_folder)(panel, answer, window, cx) {
@@ -419,11 +420,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
             .on_drop(move |paths: &ExternalPaths, window, cx| {
                 let targets = paths.paths().iter().cloned().map(OpenTarget::Path).collect();
                 let window_id = window.window_handle().window_id();
-                drop(
-                    main.update(cx, |main, cx| {
-                        main.views.import_folder.open(window_id, targets, cx)
-                    }),
-                );
+                main.update_unless_released(cx, |main, cx| {
+                    main.views.import_folder.open(window_id, targets, cx)
+                });
             })
             .child(layout)
             .child(self.views.search.clone())

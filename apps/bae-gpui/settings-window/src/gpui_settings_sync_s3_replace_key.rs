@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
@@ -161,7 +162,7 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
             ButtonAction::Press,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(weak.update(cx, |sheet, cx| sheet.cancel(window, cx)));
+                weak.update_unless_released(cx, |sheet, cx| sheet.cancel(window, cx));
             },
             cx,
         );
@@ -174,7 +175,7 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
                 theme,
                 ButtonAction::Default,
                 move |_, cx| {
-                    drop(weak.update(cx, |sheet, cx| sheet.save(cx)));
+                    weak.update_unless_released(cx, |sheet, cx| sheet.save(cx));
                 },
                 cx,
             );

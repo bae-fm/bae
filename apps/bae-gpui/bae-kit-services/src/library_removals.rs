@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     AppHandle, BridgeError, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening,
     BridgeLibraryRemoval, BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
@@ -363,10 +364,10 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         let mut command = self.wiring.unanswered().command();
         let task = cx.spawn(async move |owner, cx| {
             let result = command.run(removal).await;
-            drop(owner.update(cx, |model, cx| {
+            owner.update_unless_released(cx, |model, cx| {
                 apply(model, result, cx);
                 cx.notify();
-            }));
+            });
             drop(command);
         });
         self.state = RemovalState::Running { progress, task };

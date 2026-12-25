@@ -3,6 +3,7 @@
 
 use std::{future::Future, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
         side_pause_countdown_enabled, BridgeText, LocalizedFailure, SIDE_PAUSE_CHOICES,
@@ -220,7 +221,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             strings,
             Rc::new(move |_, cx| {
                 // The question covers the window, so its pane is open.
-                drop(pane.update(cx, |pane, cx| pane.write_cast(false, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.write_cast(false, cx));
             }),
         );
         self.parts.presentations.update(cx, |stack, cx| stack.open_alert(question, window, cx));
@@ -273,7 +274,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         .row(
             move |on, window, cx| {
                 // A released pane has closed.
-                drop(pane.update(cx, |pane, cx| choose(pane, on, window, cx)));
+                pane.update_unless_released(cx, |pane, cx| choose(pane, on, window, cx));
             },
             direction,
             theme,
@@ -443,7 +444,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
                     theme,
                     move |_, cx| {
                         // A released pane has closed.
-                        drop(pane.update(cx, |pane, cx| pane.choose_loudness(choice, cx)));
+                        pane.update_unless_released(cx, |pane, cx| {
+                            pane.choose_loudness(choice, cx)
+                        });
                     },
                     cx,
                 ))

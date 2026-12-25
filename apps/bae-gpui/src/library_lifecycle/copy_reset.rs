@@ -1,5 +1,6 @@
 //! Resetting a copy of a library that core found behind another installation of its device.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeCopyResetNotice,
     BridgeError, BridgeMessage, BridgeSyncResetCause,
@@ -48,7 +49,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         cx.spawn(async move |root, cx| {
             let decided = wait.await;
             // A released view has no library left to reset.
-            drop(root.update(cx, |root, cx| match decided {
+            root.update_unless_released(cx, |root, cx| match decided {
                 Ok(reset) => match &mut root.lifecycle.service {
                     Some(service) => {
                         tracing::debug!(target: "bae_gpui", "Core found this copy behind");
@@ -69,7 +70,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     let detail = format!("{error:?}");
                     report_bug(&root.reporter, "Wait for a copy reset", &detail, &detail);
                 }
-            }));
+            });
         })
     }
 

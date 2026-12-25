@@ -1,5 +1,6 @@
 use std::{any::Any, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{percent_points, transfer_throughput, BridgeText, UploadQueueWaitText},
     strings::Strings,
@@ -264,7 +265,7 @@ fn follow<V: Clone + PartialEq + 'static>(
     let shown = label.downgrade();
     let show = Rc::new(move |value: Option<&V>, cx: &mut App| {
         let text = words(value, strings.read(cx)).unwrap_or_default();
-        drop(shown.update(cx, |label, cx| label.show(text.into(), cx)));
+        shown.update_unless_released(cx, |label, cx| label.show(text.into(), cx));
     });
     let pushed = show.clone();
     let (value, following) = source.follow(move |value, cx| pushed(value, cx));

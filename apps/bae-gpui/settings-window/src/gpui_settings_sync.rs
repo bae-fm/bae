@@ -4,6 +4,7 @@
 
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
     diagnostics::report_bug,
@@ -166,7 +167,7 @@ where
                 of.parts.theme.clone(),
                 move |code, window, cx| {
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| page.print(code, window, cx)));
+                    page.update_unless_released(cx, |page, cx| page.print(code, window, cx));
                 },
                 move |error: &DisplayError, window, cx| {
                     open_error_details(
@@ -281,7 +282,7 @@ where
             self.of.actions.clone(),
             Rc::new(move |_, cx| {
                 // A released page has closed.
-                drop(key.update(cx, |key, cx| key.open(cx)));
+                key.update_unless_released(cx, |key, cx| key.open(cx));
             }),
         )
     }

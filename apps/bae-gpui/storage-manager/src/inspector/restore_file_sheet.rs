@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     diagnostics, text,
@@ -233,7 +234,7 @@ impl RestoreFileSheet {
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.retry(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.retry(window, cx));
             },
             cx,
         );

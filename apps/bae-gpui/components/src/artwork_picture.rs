@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
@@ -85,7 +86,7 @@ impl<H: ImageCore> ArtworkPicture<H> {
         let control = Control::new("artwork-retry", label, &self.retry_focus);
         let leaf = cx.weak_entity();
         self.style.retry_tile(control, help, cx, move |_, cx| {
-            drop(leaf.update(cx, |leaf, cx| leaf.retry(cx)));
+            leaf.update_unless_released(cx, |leaf, cx| leaf.retry(cx));
         })
     }
 }

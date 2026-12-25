@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{Label, MemberAccessWords, MemberRoleWords},
     strings::Strings,
@@ -116,7 +117,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
                 move |window, cx| {
                     let id = id.clone();
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| page.set_role(id, change.role, window, cx)));
+                    page.update_unless_released(cx, |page, cx| {
+                        page.set_role(id, change.role, window, cx)
+                    });
                 },
                 cx,
             ));
@@ -133,7 +136,9 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPerson<H> {
                 focus: self.remove.clone(),
                 perform: Rc::new(move |window, cx| {
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| page.ask_to_remove(&person, window, cx)));
+                    page.update_unless_released(cx, |page, cx| {
+                        page.ask_to_remove(&person, window, cx)
+                    });
                 }),
             });
             rows.push(BoxRow::Row(Box::new(remove)));

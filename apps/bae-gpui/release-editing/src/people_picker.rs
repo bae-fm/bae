@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_credit_line,
     bridge_words::{BridgeText, CatalogSaysLine, SourceNames},
@@ -214,7 +215,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 cx.spawn(async move |picker, cx| {
                     pause.await;
                     // A closed dropdown asks nothing.
-                    drop(picker.update(cx, |picker, cx| picker.ask_catalogs(name, cx)));
+                    picker.update_unless_released(cx, |picker, cx| picker.ask_catalogs(name, cx));
                 })
             };
         }

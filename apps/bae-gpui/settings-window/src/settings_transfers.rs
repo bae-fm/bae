@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings, text, text_direction::TextDirection, theme::GpuiTheme, HeldWhileWriting,
 };
@@ -128,7 +129,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsTransfers<H> {
         GpuiSwitch { control, on: paused, direction, theme }.on_change(
             move |paused, _, cx| {
                 // The pane of a clicked switch is open.
-                drop(pane.update(cx, |pane, cx| pause(pane, paused, cx)));
+                pane.update_unless_released(cx, |pane, cx| pause(pane, paused, cx));
             },
             cx,
         )

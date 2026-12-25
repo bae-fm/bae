@@ -3,6 +3,7 @@
 
 use std::{panic::Location, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -66,7 +67,7 @@ impl GpuiQueueAddBadge {
         self.ending = Some(cx.spawn(async move |badge, cx| {
             cx.background_executor().timer(SHOWN).await;
             // A released bar has no badge to end.
-            drop(badge.update(cx, |badge, cx| badge.leave(cx)));
+            badge.update_unless_released(cx, |badge, cx| badge.leave(cx));
         }));
         cx.notify();
     }

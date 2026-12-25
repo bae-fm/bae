@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     bridge_save_codec_format, bridge_save_format_bitrates_kbps, bridge_save_format_groups,
     bridge_save_format_name,
@@ -204,9 +205,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 let editor = cx.entity().downgrade();
                 let window = self.window;
                 cx.defer(move |cx| {
-                    drop(window.update(cx, |_, window, cx| {
-                        editor.update(cx, |editor, cx| editor.withdraw(window, cx))
-                    }));
+                    window.update_unless_closed(cx, |window, cx| {
+                        editor.update_unless_released(cx, |editor, cx| editor.withdraw(window, cx));
+                    });
                 });
             }
             Err(error) => {
@@ -221,9 +222,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
     fn show_name(&self, name: String, cx: &mut Context<Self>) {
         let (field, window) = (self.name.clone(), self.window);
         cx.defer(move |cx| {
-            drop(window.update(cx, |_, window, cx| {
+            window.update_unless_closed(cx, |window, cx| {
                 field.update(cx, |field, cx| field.set_text(name, window, cx))
-            }));
+            });
         });
     }
 
@@ -277,7 +278,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 }
                 Err(error) => {
                     // The failure is marked before the alert takes the focus from the field.
-                    drop(editor.update(cx, |editor, _| editor.name_failed(name, count)));
+                    editor.update_unless_released(cx, |editor, _| editor.name_failed(name, count));
                     cx.update(|cx| report("Rename a save format", &error, cx));
                 }
             }
@@ -418,7 +419,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let target = editor.downgrade();
         let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, _, cx| {
             // A closed sheet has no format to change.
-            drop(target.update(cx, |editor, cx| editor.choose_format(format, cx)));
+            target.update_unless_released(cx, |editor, cx| editor.choose_format(format, cx));
         });
         let label: SharedString = text!(strings, Localizable, "Format").into_owned().into();
         let mut row = GpuiRow::new(label.clone());
@@ -443,7 +444,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let target = editor.downgrade();
         let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
             // A closed sheet has no format to change.
-            drop(target.update(cx, |editor, cx| editor.choose_quality(codec, cx)));
+            target.update_unless_released(cx, |editor, cx| editor.choose_quality(codec, cx));
         };
         let (label, control): (SharedString, _) = match Quality::of(codec) {
             Quality::BitDepth(depth, codec_at) => {
@@ -531,7 +532,7 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(target.update(cx, |editor, cx| editor.close(window, cx)));
+                target.update_unless_released(cx, |editor, cx| editor.close(window, cx));
             },
             cx,
         );
@@ -569,7 +570,7 @@ impl<C: OutputCalls> Render for SavePresetEditor<C> {
                     id: "save-format-read-failed",
                     error,
                     retry: Rc::new(move |_, cx| {
-                        drop(target.update(cx, |editor, cx| editor.follow(cx)));
+                        target.update_unless_released(cx, |editor, cx| editor.follow(cx));
                     }),
                 }
                 .element(

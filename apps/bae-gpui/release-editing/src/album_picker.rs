@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, FactList},
     strings::Strings,
@@ -308,7 +309,7 @@ impl GpuiAlbumSearch {
             self.pause = cx.spawn(async move |search, cx| {
                 pause.await;
                 // A closed search reads nothing.
-                drop(search.update(cx, |search, cx| search.read(text, cx)));
+                search.update_unless_released(cx, |search, cx| search.read(text, cx));
             });
         }
         cx.notify();

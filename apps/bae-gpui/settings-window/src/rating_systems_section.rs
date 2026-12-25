@@ -67,7 +67,7 @@ pub(crate) fn rating_systems_section<C: RatingSystemsCalls>(
             id: "rating-systems-failed",
             error,
             retry: Rc::new(move |_, cx| {
-                drop(store.update(cx, |store, cx| store.suspend(cx)));
+                store.update(cx, |store, cx| store.suspend(cx));
                 follow_rating_systems(&store, &calls, &parts_again, cx);
             }),
         }

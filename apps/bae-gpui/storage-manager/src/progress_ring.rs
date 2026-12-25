@@ -1,6 +1,7 @@
 use std::f32::consts::TAU;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme};
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide, LatestSource, ValueFollowing};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GlideFrames, MotionSettings};
 use bae_gpui_components::paint_arc;
@@ -39,9 +40,9 @@ impl GpuiProgressRing {
         let ring = cx.weak_entity();
         let (current, following) = source.follow(move |share, cx| {
             // A released ring is no longer on screen.
-            drop(
-                ring.update(cx, |ring, cx| ring.show(share.copied(), FastValueArrival::Pushed, cx)),
-            );
+            ring.update_unless_released(cx, |ring, cx| {
+                ring.show(share.copied(), FastValueArrival::Pushed, cx)
+            });
         });
         self.following = Some(following);
         self.show(current, FastValueArrival::Current, cx);

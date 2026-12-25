@@ -3,6 +3,7 @@
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{FactList, StatusTone, SubsonicNotRunningWords},
     strings::Strings,
@@ -125,10 +126,10 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                     let write = async move {
                         write.await?;
                         // A closed pane took the field and its text with it.
-                        drop(pane.update_in(&mut app, |pane, window, cx| {
+                        pane.update_in_unless_released(&mut app, |pane, window, cx| {
                             pane.password
                                 .update(cx, |field, cx| field.empty_if_still(&text, window, cx))
-                        }));
+                        });
                         Ok(())
                     };
                     send(&parts_, "Save the Subsonic password", write, cx)
@@ -259,7 +260,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         .row(
             move |enabled, _, cx| {
                 // The pane of a turned switch is open.
-                drop(pane.update(cx, |pane, cx| pane.choose_enabled(enabled, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.choose_enabled(enabled, cx));
             },
             direction,
             self.parts.theme.read(cx).theme(),
@@ -308,7 +309,7 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
         let retry: WindowAction = Rc::new(move |_, cx| {
             // The pane of a pressed button is open. Turning a server that is on sends it the
             // saved settings again.
-            drop(pane.update(cx, |pane, cx| pane.choose_enabled(true, cx)));
+            pane.update_unless_released(cx, |pane, cx| pane.choose_enabled(true, cx));
         });
         let notice = StartFailedNotice {
             id: "settings-subsonic-start-failed",

@@ -1,5 +1,6 @@
 use std::{future::Future, pin::Pin, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayName, strings::Strings, text, BridgeCloudProvider, BridgeError,
     BridgeErrorCategory, BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
@@ -279,7 +280,7 @@ impl StorageFolderBrowser {
         let mut command = self.count.command();
         let task = cx.spawn(async move |owner, cx| {
             let answer = command.run(answer).await;
-            drop(owner.update(cx, |browser, cx| {
+            owner.update_unless_released(cx, |browser, cx| {
                 let making = matches!(browser.working(), Some(StorageFolderWork::MakingFolder(_)));
                 browser.task = None;
                 match answer {
@@ -308,7 +309,7 @@ impl StorageFolderBrowser {
                     }
                 }
                 cx.notify();
-            }));
+            });
             drop(command);
         });
         self.task = Some((work, task));

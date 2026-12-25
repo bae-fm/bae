@@ -3,6 +3,7 @@
 use std::{path::PathBuf, rc::Rc};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor, Sync};
 use bae_gpui_bae_kit_views::{EntitySheet, WindowAction};
 use bae_gpui_components::{GpuiSaveAsSheet, SaveAsButton, SaveFormatPicker, SaveFormatPickerParts};
@@ -86,7 +87,7 @@ where
         let panel = cx.weak_entity();
         let answer: PathAnswer = Box::new(move |chosen, window, cx| {
             // A cancelled sheet saves nothing.
-            drop(panel.update(cx, |panel, cx| panel.answered(chosen, window, cx)));
+            panel.update_unless_released(cx, |panel, cx| panel.answered(chosen, window, cx));
         });
         let folder = self.runner.services.output_folder.read();
         self.panel_open =
@@ -132,7 +133,7 @@ where
             cancel.clone(),
             move |window, cx| {
                 // A released sheet has closed.
-                drop(panel.update(cx, |panel, cx| panel.choose_folder(window, cx)));
+                panel.update_unless_released(cx, |panel, cx| panel.choose_folder(window, cx));
             },
             theme,
             strings,

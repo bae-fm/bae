@@ -6,6 +6,7 @@ use bae_gpui_album_grid::{
     AlbumCardCommand, AlbumGridHost, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid,
 };
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig, BridgeError};
 use bae_gpui_bae_kit_services::{
     AlbumWrites, Downloads, ImageCore, Library, LibraryCalls, LibrarySessionHandle, ReleaseEditor,
@@ -189,7 +190,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
     /// Run what a person picked from a card's menu.
     fn run(view: &WeakEntity<Self>, command: AlbumCardCommand, window: &mut Window, cx: &mut App) {
         // A released view has no grid whose cards have a menu.
-        drop(view.update(cx, |view, cx| match command {
+        view.update_unless_released(cx, |view, cx| match command {
             AlbumCardCommand::Play(albums) => {
                 view.play = Some(view.queue.play_albums(albums, window, cx));
             }
@@ -198,7 +199,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
             }
             AlbumCardCommand::AddNext(albums) => view.queue.add_albums_next(albums, window, cx),
             AlbumCardCommand::Delete(album) => view.ask_to_delete(album, window, cx),
-        }));
+        });
     }
 
     fn ask_to_delete(&mut self, album: String, window: &mut Window, cx: &mut Context<Self>) {

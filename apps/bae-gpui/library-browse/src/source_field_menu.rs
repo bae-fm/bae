@@ -2,6 +2,7 @@
 
 use std::{borrow::Cow, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{comma_line, SourceNamed},
     strings::Strings,
@@ -140,7 +141,7 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
         let menu = cx.weak_entity();
         let pick = move |source, value: SourceValue, cx: &mut App| {
             // A released field has no value to fill.
-            drop(menu.update(cx, |_, cx| cx.emit(SourcePicked { source, value })));
+            menu.update_unless_released(cx, |_, cx| cx.emit(SourcePicked { source, value }));
         };
         match self.field {
             PersonField::Name => {
@@ -231,7 +232,9 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiSourceFieldMenu<S, H> {
         .element(
             move |window, cx| {
                 // A released field has no menu to open.
-                drop(menu.update(cx, |menu, cx| menu.set_menu_open(!expanded, window, cx)));
+                menu.update_unless_released(cx, |menu, cx| {
+                    menu.set_menu_open(!expanded, window, cx)
+                });
             },
             cx,
         );

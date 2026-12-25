@@ -8,6 +8,7 @@ use std::{
     },
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::web_links::{OpenPage, WebLinkError};
 use gpui::{
@@ -217,10 +218,10 @@ impl AppUpdates {
                 *opening = cx.spawn(async move |updates, cx| {
                     if let Err(failure) = page.await {
                         // A released entity has no notice to tell.
-                        drop(updates.update(cx, |updates, cx| {
+                        updates.update_unless_released(cx, |updates, cx| {
                             let status = UpdateStatus::ReleasePage { copy, failure: Some(failure) };
                             updates.set_status(Some(status), cx)
-                        }));
+                        });
                     }
                 });
                 self.set_status(Some(UpdateStatus::ReleasePage { copy, failure: None }), cx);
@@ -266,9 +267,9 @@ impl AppUpdates {
         *check = cx.spawn(async move |updates, cx| {
             let outcome = stage_newest(&service, &reporter, &token, launch, &updates, cx).await;
             // A released entity has no notice to tell.
-            drop(
-                updates.update(cx, |updates, cx| updates.end_check(&service, &token, outcome, cx)),
-            );
+            updates.update_unless_released(cx, |updates, cx| {
+                updates.end_check(&service, &token, outcome, cx)
+            });
         });
         self.set_status(Some(UpdateStatus::Checking), cx);
     }
@@ -340,7 +341,7 @@ impl AppUpdates {
         let task = cx.spawn(async move |updates, cx| {
             let opened = opening.await;
             // A released entity has no notice to keep.
-            drop(updates.update(cx, |updates, cx| {
+            updates.update_unless_released(cx, |updates, cx| {
                 updates.notice = match opened {
                     Ok(window) => Notice::Open(window),
                     Err(error) => {
@@ -349,7 +350,7 @@ impl AppUpdates {
                         Notice::Closed
                     }
                 };
-            }));
+            });
         });
         self.notice = Notice::Opening { _task: task };
     }
@@ -408,9 +409,9 @@ async fn stage_newest(
         });
         // The channel closes with no version when the check downloads nothing.
         if let Ok(version) = receiver.recv().await {
-            drop(updates.update(cx, |updates, cx| {
+            updates.update_unless_released(cx, |updates, cx| {
                 updates.set_status(Some(UpdateStatus::Downloading(version)), cx)
-            }));
+            });
         }
         let outcome = staging.await;
         let retry = matches!(outcome, Ok(Check::Suppressed(_)))

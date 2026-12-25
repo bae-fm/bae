@@ -1,5 +1,6 @@
 use std::io;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_services::{AlbumCard, BridgeListQueries, PaginatedList};
 use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
@@ -111,7 +112,7 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
                 cx.background_spawn(async move { preferences.write(&sort) })
             };
             let result = save.await;
-            drop(slot.update(cx, |slot, cx| {
+            slot.update_unless_released(cx, |slot, cx| {
                 match result {
                     Ok(()) if slot.sort != sort => {
                         slot.sort = sort;
@@ -125,7 +126,7 @@ impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
                 if slot.saves == save_number {
                     slot.asked_sort.clone_from(&slot.sort);
                 }
-            }));
+            });
         }));
         Ok(())
     }

@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone, Title},
     strings::Strings,
@@ -246,7 +247,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 label: text!(strings, Localizable, "See all").into_owned().into(),
                 open: Rc::new(move |_, cx| {
                     // A released page has no section to open.
-                    drop(page.update(cx, |page, cx| page.open_see_all(kind.clone(), cx)));
+                    page.update_unless_released(cx, |page, cx| page.open_see_all(kind.clone(), cx));
                 }),
             }
         });
@@ -368,10 +369,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             more_label: text!(strings, Localizable, "More").into_owned().into(),
             expand: Rc::new(move |_, cx| {
                 // A released page has no bio to show whole.
-                drop(page.update(cx, |page, cx| {
+                page.update_unless_released(cx, |page, cx| {
                     page.shown.bio_expanded = true;
                     cx.notify();
-                }));
+                });
             }),
             theme,
         };
@@ -437,7 +438,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             strings,
             move |_, cx| {
                 // A released page has no list to read again.
-                drop(page.update(cx, |page, cx| page.retry_section(&retried, cx)));
+                page.update_unless_released(cx, |page, cx| page.retry_section(&retried, cx));
             },
         );
         notice.details = NoticeDetails::alert(

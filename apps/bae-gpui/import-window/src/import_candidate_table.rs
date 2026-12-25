@@ -12,6 +12,7 @@
 
 use std::{collections::HashMap, ops::Range};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImportListItem, BridgeImportListRequest, BridgeImportedRelease,
 };
@@ -147,7 +148,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         // The list calls its handler for the person's scrolls alone.
         let scrolled = cx.weak_entity();
         list.set_scroll_handler(move |_, _, cx| {
-            drop(scrolled.update(cx, |table, cx| table.scrolled(cx)));
+            scrolled.update_unless_released(cx, |table, cx| table.scrolled(cx));
         });
         let place = slot.read(cx).place().clone();
         let mut table = Self {
@@ -317,7 +318,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         let place = self.slot.read(cx).place().clone();
         self.keeping = Some(cx.spawn(async move |table, cx| {
             let position = located.await;
-            drop(table.update(cx, |table, cx| {
+            table.update_unless_released(cx, |table, cx| {
                 let ahead_of_rows = position
                     .and_then(|position| table.rows.read(cx).row(position))
                     .is_some_and(|row| candidate_key(row) != place.candidate_key.as_deref());
@@ -337,7 +338,7 @@ impl<H: ImageCore> ImportCandidateTable<H> {
                     // The list no longer shows the release, so the row on top is the place.
                     None => cx.notify(),
                 }
-            }));
+            });
         }));
     }
 
@@ -460,7 +461,9 @@ impl<H: ImageCore> ImportCandidateTable<H> {
         self.slot.update(cx, ImportListSlot::cancel_reveal);
         let read = cx.spawn_in(window, async move |table, cx| {
             let answer = answer.await;
-            drop(table.update_in(cx, |table, window, cx| table.finish_step(answer, window, cx)));
+            table.update_in_unless_released(cx, |table, window, cx| {
+                table.finish_step(answer, window, cx)
+            });
         });
         self.stepping = Some(KeyStep::new(read));
     }

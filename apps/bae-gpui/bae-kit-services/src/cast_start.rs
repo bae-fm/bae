@@ -12,6 +12,7 @@ use bae_bridge_playback::{
     BridgeCastReceiver,
 };
 use bae_bridge_shared::bridge_error_category_airplay_refusal;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_store::{await_answer, PendingAnswer, UnansweredCount};
 use gpui::{App, Context, Task};
@@ -158,7 +159,7 @@ impl CastStart {
         let mut cast = self.unanswered.command();
         let command = cx.spawn(async move |start, app| {
             let outcome = cast.run(request).await;
-            drop(start.update(app, |start, cx| start.end(id, outcome, cx)));
+            start.update_unless_released(app, |start, cx| start.end(id, outcome, cx));
             drop(cast);
         });
         let prompts = cx.spawn(async move |start, app| {

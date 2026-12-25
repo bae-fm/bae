@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -286,7 +287,7 @@ impl ImportSearchFormView {
         .element(
             move |id, _, cx| {
                 // A choice made after the form is gone changes nothing.
-                form.update(cx, |form, cx| form.choose_tab(id, cx)).ok();
+                form.update_unless_released(cx, |form, cx| form.choose_tab(id, cx));
             },
             window,
             cx,
@@ -318,7 +319,7 @@ impl Render for ImportSearchFormView {
                 ButtonAction::Press,
                 move |window, cx| {
                     // A press made after the form is gone searches nothing.
-                    form.update(cx, |form, cx| form.search(window, cx)).ok();
+                    form.update_unless_released(cx, |form, cx| form.search(window, cx));
                 },
                 cx,
             )

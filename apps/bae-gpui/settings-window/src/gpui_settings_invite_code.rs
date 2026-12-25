@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
         DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
@@ -306,7 +307,7 @@ where
             role: AlertButtonRole::Action,
             choose: Rc::new(move |window, cx| {
                 // A released sheet has closed, over an invite that has ended.
-                drop(sheet.update(cx, |sheet, cx| sheet.cancel_invite(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.cancel_invite(window, cx));
             }),
         };
         let keep = AlertAnswer {
@@ -323,20 +324,22 @@ where
             states_failure: false,
         };
         // A released stack has closed with its window.
-        drop(self.parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
+        self.parts.stack.update_unless_released(cx, |stack, cx| {
+            stack.open_alert(alert, window, cx);
+        });
     }
 
     #[cfg(target_os = "windows")]
     fn share(cx: &Context<Self>) -> Option<ShareCode> {
         let sheet = cx.weak_entity();
         Some(Rc::new(move |code, window, cx| {
-            drop(sheet.update(cx, |sheet, cx| {
+            sheet.update_unless_released(cx, |sheet, cx| {
                 let title = text!(sheet.parts.strings.read(cx), Localizable, "Invite");
                 if let Err(error) = share_text(&title, code, window, cx) {
                     sheet.failure = Some(InviteFailure::Share(error));
                     cx.notify();
                 }
-            }));
+            });
         }))
     }
 
@@ -391,7 +394,7 @@ where
         let press = |act: fn(&mut Self, &mut Window, &mut Context<Self>)| -> WindowAction {
             let sheet = sheet.clone();
             Rc::new(move |window, cx| {
-                drop(sheet.update(cx, |sheet, cx| act(sheet, window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| act(sheet, window, cx));
             })
         };
         let title = text!(strings, Localizable, "Invite").into_owned().into();
@@ -414,7 +417,9 @@ where
                     let (sheet, request) = (sheet.clone(), request.clone());
                     Rc::new(move |window, cx| {
                         let request = request.clone();
-                        drop(sheet.update(cx, |sheet, cx| act(sheet, request, window, cx)));
+                        sheet.update_unless_released(cx, |sheet, cx| {
+                            act(sheet, request, window, cx)
+                        });
                     })
                 };
                 let answers = RequestButtons {

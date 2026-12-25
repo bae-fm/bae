@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::desktop_services::DesktopServices;
@@ -87,6 +88,6 @@ fn root_window_action<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let root = root.clone();
     Rc::new(move |_: &mut Window, cx: &mut App| {
         // A released view has no window to show.
-        drop(root.update(cx, open));
+        root.update_unless_released(cx, open);
     })
 }

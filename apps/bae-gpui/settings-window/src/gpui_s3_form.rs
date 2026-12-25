@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
@@ -235,7 +236,7 @@ impl GpuiS3Form {
             ButtonAction::Default,
             move |window, cx| {
                 // A released form has closed.
-                drop(form.update(cx, |form, cx| form.submit(window, cx)));
+                form.update_unless_released(cx, |form, cx| form.submit(window, cx));
             },
             cx,
         );

@@ -46,6 +46,7 @@ use std::{
     time::Duration,
 };
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{bridge_words::DisplayError, strings::Strings, text};
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use gpui::{
@@ -203,17 +204,14 @@ impl WindowFrameAutosave {
         let settled = cx.background_executor().timer(SETTLE);
         self.pending = Some(cx.spawn_in(window, async move |owner, cx| {
             settled.await;
-            cx.update(|window, cx| {
-                owner
-                    .update(cx, |placement, cx| {
-                        if let Err(error) = placement.save_normal(window, cx) {
-                            let report = placement.report.clone();
-                            report(error, window, cx);
-                        }
-                    })
-                    .ok();
-            })
-            .ok();
+            cx.window_handle().update_unless_closed(cx, |window, cx| {
+                owner.update_unless_released(cx, |placement, cx| {
+                    if let Err(error) = placement.save_normal(window, cx) {
+                        let report = placement.report.clone();
+                        report(error, window, cx);
+                    }
+                });
+            });
         }));
     }
 

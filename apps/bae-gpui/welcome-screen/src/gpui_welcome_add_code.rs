@@ -1,5 +1,6 @@
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails, text, text_direction::TextDirection, BridgeBootstrapStatus,
     BridgeError, BridgeInviteInfo, BridgeS3Credentials,
@@ -338,7 +339,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let view = cx.weak_entity();
         let cancel: WindowAction = Rc::new(move |window, cx| {
             // A released flow has withdrawn its sheet.
-            drop(view.update(cx, |view, cx| view.escape(window, cx)));
+            view.update_unless_released(cx, |view, cx| view.escape(window, cx));
         });
         let focus = self.code.focus_handle(cx);
         let request =
@@ -365,14 +366,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let enter_code: WindowAction = Rc::new({
             let view = view.clone();
             move |window, cx| {
-                drop(view.update(cx, |view, cx| {
+                view.update_unless_released(cx, |view, cx| {
                     view.scanning = false;
                     view.sync(window, cx);
-                }));
+                });
             }
         });
         let dismiss: WindowAction = Rc::new(move |window, cx| {
-            drop(view.update(cx, |view, cx| {
+            view.update_unless_released(cx, |view, cx| {
                 // Leaving the scanner keeps a restore on its sheet.
                 if view.restore.is_some() {
                     view.scanning = false;
@@ -380,7 +381,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 } else {
                     view.close(window, cx);
                 }
-            }));
+            });
         });
         let scan = ScanCode {
             camera: self.context.computer.scanner_camera.clone(),
@@ -462,7 +463,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     ) -> WindowAction {
         let view = cx.weak_entity();
         Rc::new(move |window, cx| {
-            drop(view.update(cx, |view, cx| run(view, window, cx)));
+            view.update_unless_released(cx, |view, cx| run(view, window, cx));
         })
     }
 

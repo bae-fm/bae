@@ -1,5 +1,6 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
     BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
@@ -487,7 +488,7 @@ impl ImportListSlot {
             }
             let result =
                 cx.background_spawn(async move { preferences.set_import_order(order) }).await;
-            drop(slot.update(cx, |slot, cx| match result {
+            slot.update_unless_released(cx, |slot, cx| match result {
                 Ok(()) if slot.order != order => {
                     slot.order = order;
                     slot.change_view(cx);
@@ -495,7 +496,7 @@ impl ImportListSlot {
                 }
                 Ok(()) => {}
                 Err(error) => (slot.report)(BridgeError::config(error.to_string()), cx),
-            }));
+            });
         }));
     }
 
@@ -576,15 +577,15 @@ impl ImportListSlot {
             let opening = match planned {
                 Ok(Some(opening)) => opening,
                 Ok(None) => {
-                    drop(slot.update(cx, |slot, cx| slot.transition_ended(revealing, None, cx)));
+                    slot.update_unless_released(cx, |slot, cx| {
+                        slot.transition_ended(revealing, None, cx)
+                    });
                     return;
                 }
                 Err(error) => {
-                    drop(
-                        slot.update(cx, |slot, cx| {
-                            slot.transition_ended(revealing, Some(error), cx)
-                        }),
-                    );
+                    slot.update_unless_released(cx, |slot, cx| {
+                        slot.transition_ended(revealing, Some(error), cx)
+                    });
                     return;
                 }
             };
@@ -593,7 +594,7 @@ impl ImportListSlot {
             };
             drop(command);
             answers.await;
-            drop(slot.update(cx, |slot, cx| slot.answered(opening, cx)));
+            slot.update_unless_released(cx, |slot, cx| slot.answered(opening, cx));
         }));
     }
 

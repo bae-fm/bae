@@ -1,5 +1,6 @@
 //! The sheet *Link <catalog>…* opens over the person editor.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::SourceNamed,
     text,
@@ -189,7 +190,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             ButtonAction::Press,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(weak.update(cx, |sheet, cx| sheet.close(window, cx)));
+                weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
             },
             cx,
         );
@@ -205,7 +206,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(weak.update(cx, |sheet, cx| sheet.link(window, cx)));
+                weak.update_unless_released(cx, |sheet, cx| sheet.link(window, cx));
             },
             cx,
         );
@@ -246,10 +247,10 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
                 let pick = std::rc::Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let id = id.to_owned();
                     // A released sheet has no match to pick.
-                    drop(sheet.update(cx, |sheet, cx| {
+                    sheet.update_unless_released(cx, |sheet, cx| {
                         sheet.picked = Some(id);
                         cx.notify();
-                    }));
+                    });
                 });
                 Some(
                     GpuiCatalogMatches {

@@ -1,6 +1,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::text;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::WindowAction;
@@ -131,11 +132,11 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeCreate<H> {
         let cancel: WindowAction = Rc::new({
             let view = view.clone();
             move |_, cx| {
-                drop(view.update(cx, |view, cx| view.leave(cx)));
+                view.update_unless_released(cx, |view, cx| view.leave(cx));
             }
         });
         let confirm: WindowAction = Rc::new(move |_, cx| {
-            drop(view.update(cx, |view, cx| view.create(cx)));
+            view.update_unless_released(cx, |view, cx| view.create(cx));
         });
         let step = GpuiWelcomeNameStep {
             title: title.into(),

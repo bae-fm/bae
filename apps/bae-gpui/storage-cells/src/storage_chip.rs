@@ -2,6 +2,7 @@
 
 use std::any::Any;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, StorageActionWords, StorageWords},
     strings::Strings,
@@ -209,10 +210,10 @@ impl GpuiStorageChip {
         let chip = cx.weak_entity();
         let (current, following) = source.follow(move |value, cx| {
             // A released chip follows nothing more.
-            drop(chip.update(cx, |chip, cx| {
+            chip.update_unless_released(cx, |chip, cx| {
                 chip.fill(value.map(fraction), FastValueArrival::Pushed, cx);
                 cx.notify();
-            }));
+            });
         });
         self.following = Some(Box::new(following));
         self.fill(current.as_ref().map(fraction), FastValueArrival::Current, cx);

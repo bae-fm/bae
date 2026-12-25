@@ -2,6 +2,7 @@
 
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_save_codec_extension, bridge_save_format_default_codec, bridge_save_format_groups,
     strings::Strings,
@@ -109,7 +110,8 @@ impl<E: TrackSave> TrackSavePanel<E> {
         let panel = cx.weak_entity();
         let answer: PathAnswer = Box::new(move |result, window, cx| {
             // A cancelled sheet saves nothing.
-            drop(panel.update(cx, |panel, cx| panel.answered(chosen, result, window, cx)));
+            panel
+                .update_unless_released(cx, |panel, cx| panel.answered(chosen, result, window, cx));
         });
         match (self.choose_file)(self.folder.clone(), name, answer, window, cx) {
             Some(Ok(())) => self.dialog_open = true,
@@ -193,7 +195,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
             cancel.clone(),
             move |window, cx| {
                 // A released sheet has closed.
-                drop(panel.update(cx, |panel, cx| panel.choose_file(window, cx)));
+                panel.update_unless_released(cx, |panel, cx| panel.choose_file(window, cx));
             },
             theme,
             strings,

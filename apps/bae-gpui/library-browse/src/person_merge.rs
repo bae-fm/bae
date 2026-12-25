@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     bridge_words::{comma_line, LocalizedFailure, Title},
     diagnostics,
@@ -288,16 +289,16 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         cx.spawn(async move |sheet, cx| {
             match sent.run(write).await {
                 // A sheet or a window that has closed has nothing left to close.
-                Ok(()) => drop(window.update(cx, |_, window, cx| {
-                    sheet.update(cx, |sheet, cx| sheet.close(window, cx))
-                })),
+                Ok(()) => window.update_unless_closed(cx, |window, cx| {
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                }),
                 Err(error) => {
                     diagnostics::error_failed_call("Merge two people", &error);
                     // The sheet keeps the choice; one the person closed hears nothing.
-                    drop(sheet.update(cx, |sheet, cx| {
+                    sheet.update_unless_released(cx, |sheet, cx| {
                         sheet.merging = false;
                         cx.notify();
-                    }));
+                    });
                     cx.update(|cx| pictures.show_error(window.window_id(), &error, cx));
                 }
             }
@@ -358,7 +359,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let list = self.search.downgrade();
         let reporter = VisiblePositions::new(count, move |data, cx| {
             // A released search has no list to read.
-            drop(list.update(cx, |search, cx| {
+            list.update_unless_released(cx, |search, cx| {
                 let position = data.top_position;
                 let anchor = search.row(position, cx).map(|candidate| ListAnchor {
                     id: candidate.found.artist.person_id.clone(),
@@ -366,7 +367,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                     offset: data.top_offset,
                 });
                 search.set_visible(data.positions, anchor, cx);
-            }));
+            });
         });
         let sheet = sheet.clone();
         let rows = uniform_list("person-merge-results", count, move |positions, window, cx| {
@@ -435,7 +436,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                 let sheet = sheet.downgrade();
                 let perform: WindowAction = Rc::new(move |_, cx| {
                     // A released sheet has closed.
-                    drop(sheet.update(cx, |sheet, cx| sheet.pick(person_id.clone(), cx)));
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.pick(person_id.clone(), cx));
                 });
                 let shown = LibraryRowShown {
                     picture: LibraryRowPicture::Cover(found.image),
@@ -488,7 +489,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
                 theme,
                 move |_, cx| {
                     // A released sheet has closed.
-                    drop(sheet.update(cx, |sheet, cx| sheet.keep(other, cx)));
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.keep(other, cx));
                 },
                 cx,
             )
@@ -537,7 +538,7 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
         let sheet = sheet.downgrade();
         let perform: WindowAction = Rc::new(move |window, cx| {
             // A released sheet has closed.
-            drop(sheet.update(cx, |sheet, cx| perform(sheet, window, cx)));
+            sheet.update_unless_released(cx, |sheet, cx| perform(sheet, window, cx));
         });
         let primary = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
             confirm,

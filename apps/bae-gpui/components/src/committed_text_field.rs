@@ -1,5 +1,6 @@
 use std::{rc::Rc, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
 use bae_gpui_services::{
@@ -233,18 +234,15 @@ impl CommittedTextField {
         let timer = cx.background_executor().timer(Self::DELAY);
         self.timer = Some(cx.spawn_in(window, async move |field, cx| {
             timer.await;
-            cx.update(|window, cx| {
-                field
-                    .update(cx, |field, cx| {
-                        // The timer is executing this callback and can detach itself.
-                        if let Some(timer) = field.timer.take() {
-                            timer.detach();
-                        }
-                        field.commit(window, cx);
-                    })
-                    .ok();
-            })
-            .ok();
+            cx.window_handle().update_unless_closed(cx, |window, cx| {
+                field.update_unless_released(cx, |field, cx| {
+                    // The timer is executing this callback and can detach itself.
+                    if let Some(timer) = field.timer.take() {
+                        timer.detach();
+                    }
+                    field.commit(window, cx);
+                });
+            });
         }));
     }
 

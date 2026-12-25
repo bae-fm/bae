@@ -6,6 +6,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_form_fields::{
     BoxedField, ChipValue, EditorEvent, EditorOptions, FieldPiece, InputKind, TextEditor,
 };
@@ -144,9 +145,9 @@ impl SaveNameField {
                 *running = waiting.map(|handed| Writes { handed, waiting: None });
             }
             // A field that has gone, or whose window has closed, shows nothing.
-            drop(window.update(cx, |_, window, cx| {
-                field.update(cx, |field, cx| field.settle(window, cx))
-            }));
+            window.update_unless_closed(cx, |window, cx| {
+                field.update_unless_released(cx, |field, cx| field.settle(window, cx));
+            });
         })
         .detach();
     }

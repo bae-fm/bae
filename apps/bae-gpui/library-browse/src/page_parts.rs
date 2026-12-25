@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::ImageTurn;
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_library_kit::{GpuiLibraryRow, LibraryRowFace, LibraryRowPlace, LibraryRowPress};
@@ -53,7 +54,7 @@ pub(crate) fn follow_scroll<P: 'static>(
         // The list is in the middle of its scroll, which it has to finish before it says
         // where it is.
         window.defer(cx, move |_, cx| {
-            drop(page.update(cx, moved));
+            page.update_unless_released(cx, moved);
         });
     });
 }

@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{AdminChangeWords, DisplayError, LocalizedFailure, StatusTone},
     diagnostics::error_failed_call,
@@ -239,7 +240,7 @@ fn dismiss_button<H: LibrarySessionHandle + LibraryCalls>(
         ButtonAction::Press,
         move |_, cx| {
             // A released section has closed.
-            drop(section.update(cx, |section, cx| section.dismiss(operation, cx)));
+            section.update_unless_released(cx, |section, cx| section.dismiss(operation, cx));
         },
         cx,
     )

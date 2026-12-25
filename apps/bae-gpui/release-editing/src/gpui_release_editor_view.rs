@@ -3,6 +3,7 @@
 
 use std::{future::Future, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAlbumPick, BridgeCoverImageSource, BridgeCoverKey, BridgeError,
     BridgePressingLink, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
@@ -393,7 +394,7 @@ where
         let images = session.images()?.as_slice().into();
         let release_id = session.release_id().to_owned();
         let open = Rc::new(move |key: BridgeCoverKey, window: &mut Window, cx: &mut App| {
-            drop(view.update(cx, |view, cx| view.change_cover(Some(key), window, cx)));
+            view.update_unless_released(cx, |view, cx| view.change_cover(Some(key), window, cx));
         });
         Some(ImportImageList::Release { release_id, images, open })
     }
@@ -460,15 +461,15 @@ where
         let identify_automatically: WindowAction = {
             let view = view.clone();
             Rc::new(move |window, cx| {
-                drop(view.update(cx, |view, cx| view.identify_automatically(window, cx)));
+                view.update_unless_released(cx, |view, cx| view.identify_automatically(window, cx));
             })
         };
         let search: WindowAction = {
             let view = view.clone();
             Rc::new(move |window, cx| {
-                drop(view.update(cx, |view, cx| {
+                view.update_unless_released(cx, |view, cx| {
                     view.open_search(FindOnlineSection::Search, window, cx)
-                }));
+                });
             })
         };
         let metadata = {
@@ -513,7 +514,7 @@ where
         let view = cx.weak_entity();
         CoverWellCommands {
             open: Rc::new(move |window, cx| {
-                drop(view.update(cx, |view, cx| view.change_cover(None, window, cx)));
+                view.update_unless_released(cx, |view, cx| view.change_cover(None, window, cx));
             }),
             drop_picture: None,
         }
@@ -522,7 +523,7 @@ where
     fn table_actions(&self, cx: &mut Context<Self>) -> ReleaseTrackTableActions {
         let view = cx.weak_entity();
         let open = Rc::new(move |name, file, window: &mut Window, cx: &mut App| {
-            drop(view.update(cx, |view, cx| view.open_document(name, file, window, cx)));
+            view.update_unless_released(cx, |view, cx| view.open_document(name, file, window, cx));
         });
         let place = {
             let writer = self.writer.clone();
@@ -592,10 +593,10 @@ where
         let view = cx.weak_entity();
         let back: WindowAction = {
             let view = view.clone();
-            Rc::new(move |_, cx| drop(view.update(cx, |view, cx| view.close_search(cx))))
+            Rc::new(move |_, cx| view.update_unless_released(cx, |view, cx| view.close_search(cx)))
         };
         let pick = Rc::new(move |link: BridgePressingLink, window: &mut Window, cx: &mut App| {
-            drop(view.update(cx, |view, cx| view.pick(link, window, cx)));
+            view.update_unless_released(cx, |view, cx| view.pick(link, window, cx));
         });
         let (parts, services) = (self.parts.search.clone(), self.services.clone());
         let release = self.session.read(cx).release_id().to_owned();
@@ -663,9 +664,9 @@ where
         });
         let view = cx.weak_entity();
         let find: WindowAction = Rc::new(move |window, cx| {
-            drop(
-                view.update(cx, |view, cx| view.open_search(FindOnlineSection::Search, window, cx)),
-            );
+            view.update_unless_released(cx, |view, cx| {
+                view.open_search(FindOnlineSection::Search, window, cx)
+            });
         });
         FindRelease { find, held: Some(held) }
     }

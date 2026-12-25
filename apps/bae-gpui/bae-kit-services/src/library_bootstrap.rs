@@ -1,5 +1,6 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
     BridgeError, BridgeOpenProgress, BugReporter,
@@ -174,12 +175,12 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         let mut sent = unanswered.command();
         let operation = cx.spawn(async move |model, cx| {
             let answer = sent.run(command).await;
-            drop(model.update(cx, |model, cx| {
+            model.update_unless_released(cx, |model, cx| {
                 model.running.take();
                 model.answer = Some(answer);
                 cx.emit(BootstrapFinished);
                 cx.notify();
-            }));
+            });
             drop(sent);
         });
         self.running = Some(Running {

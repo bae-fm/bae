@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::report_bug,
@@ -302,7 +303,7 @@ where
     ) -> WindowAction {
         Rc::new(move |window, cx| {
             // A released page has closed, with its controls.
-            drop(page.update(cx, |page, cx| act(page, window, cx)));
+            page.update_unless_released(cx, |page, cx| act(page, window, cx));
         })
     }
 
@@ -535,7 +536,7 @@ where
         let page = cx.weak_entity();
         let opened: EditorOpened = Box::new(move |sheet, cx| {
             // A released page closed its overlays, which ended the editor's opening.
-            drop(page.update(cx, |page, cx| page.keep_sheet(sheet, cx)));
+            page.update_unless_released(cx, |page, cx| page.keep_sheet(sheet, cx));
         });
         self.edit = Some((self.parts.edit)(release, opened, window, cx));
     }
@@ -565,10 +566,10 @@ where
             offers_set_as_primary: head.choices.shown_release_can_become_primary,
             rating: self.parts.actions.shown_album_rating(&self.album_id, &head.head.rating, cx),
             rate: Rc::new(move |stars, window, cx| {
-                drop(rate.update(cx, |page, cx| page.rate(stars, window, cx)));
+                rate.update_unless_released(cx, |page, cx| page.rate(stars, window, cx));
             }),
             set_hearted: Rc::new(move |chosen, window, cx| {
-                drop(hearted.update(cx, |page, cx| page.set_hearted(chosen, window, cx)));
+                hearted.update_unless_released(cx, |page, cx| page.set_hearted(chosen, window, cx));
             }),
             shuffle: on_release(|page, release, window, cx| {
                 page.play(&release, true, window, cx);
@@ -630,7 +631,9 @@ where
         let select_release = {
             let (page, primary) = (page.clone(), shown.head.album.primary_release_id.clone());
             Rc::new(move |release, _: &mut Window, cx: &mut App| {
-                drop(page.update(cx, |page, cx| page.select_release(release, &primary, cx)));
+                page.update_unless_released(cx, |page, cx| {
+                    page.select_release(release, &primary, cx)
+                });
             })
         };
         let play = {

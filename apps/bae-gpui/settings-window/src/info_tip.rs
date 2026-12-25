@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -157,7 +158,8 @@ impl InfoPopover {
         let popover = cx.weak_entity();
         let hover: HoverLink = Rc::new(move |link, over, cx| {
             // A released popover has closed.
-            drop(popover.update(cx, |popover, cx| popover.hover((place, link), over, cx)));
+            popover
+                .update_unless_released(cx, |popover, cx| popover.hover((place, link), over, cx));
         });
         let hovered = self.hovered.and_then(|(at, link)| (at == place).then_some(link));
         let paragraph = paragraph.element(id, theme, hovered, hover, self.open_link(), cx);

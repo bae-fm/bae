@@ -3,6 +3,7 @@ mod selected_file_details;
 
 use std::{collections::HashMap, ops::Range, rc::Rc, time::SystemTime};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -413,7 +414,7 @@ impl GpuiStorageInspector {
                 let name = missing.clone();
                 let restore: WindowAction = Rc::new(move |window, cx| {
                     // A released pane is no longer on screen.
-                    drop(pane.update(cx, |pane, cx| pane.restore(&name, window, cx)));
+                    pane.update_unless_released(cx, |pane, cx| pane.restore(&name, window, cx));
                 });
                 let waiting =
                     FailedTransfer::UploadWaiting { release: release.clone(), missing, restore };

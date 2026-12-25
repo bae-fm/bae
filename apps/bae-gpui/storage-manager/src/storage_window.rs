@@ -5,6 +5,7 @@ mod library_content;
 
 use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -288,19 +289,20 @@ fn toolbar_handlers(cx: &mut Context<GpuiStorageWindow>) -> StorageToolbarHandle
         (view.clone(), view.clone(), view.clone(), view);
     StorageToolbarHandlers {
         choose_filter: Box::new(move |filter, window, cx| {
-            drop(filters.update(cx, |view, cx| view.choose_filter(filter, window, cx)));
+            filters.update_unless_released(cx, |view, cx| view.choose_filter(filter, window, cx));
         }),
         search: Box::new(move |search, window, cx| {
-            drop(searches.update(cx, |view, cx| view.search(search, window, cx)));
+            searches.update_unless_released(cx, |view, cx| view.search(search, window, cx));
         }),
         show_inspector: Box::new(move |shown, window, cx| {
-            drop(inspectors.update(cx, |view, cx| view.show_inspector(shown, window, cx)));
+            inspectors
+                .update_unless_released(cx, |view, cx| view.show_inspector(shown, window, cx));
         }),
         unknown_segment: Box::new(move |segment, window, cx| {
             let report = |view: &mut GpuiStorageWindow, cx: &mut Context<GpuiStorageWindow>| {
                 view.report_unknown_segment(segment, window, cx)
             };
-            drop(segments.update(cx, report));
+            segments.update_unless_released(cx, report);
         }),
     }
 }

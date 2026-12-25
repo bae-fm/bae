@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::warn_save_formats, strings::Strings, text, theme::GpuiWindowTheme, BridgeError,
     BridgeSaveChoiceRow, BridgeSavePreset,
@@ -144,7 +145,7 @@ impl SaveFormatPicker {
                 let (picker, id) = (picker.clone(), format.id.clone());
                 let item = GpuiMenuItem::new(format.name.clone(), move |_, cx| {
                     // A closed sheet has no choice to move.
-                    drop(picker.update(cx, |picker, cx| picker.select(id.clone(), cx)));
+                    picker.update_unless_released(cx, |picker, cx| picker.select(id.clone(), cx));
                 });
                 MenuEntry::Item(item.checked(index == chosen))
             });

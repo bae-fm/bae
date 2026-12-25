@@ -1,6 +1,7 @@
 //! The screens the main window shows besides the welcome and the open library.
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{text, theme::GpuiTheme};
 #[cfg(all(feature = "dev-reset", unix))]
 use bae_gpui_bae_kit_services::LibrarySetupSteps;
@@ -113,7 +114,9 @@ pub(super) fn reset<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let weak = cx.entity().downgrade();
     let choose = Rc::new(move |choice: ResetChoice, _: &mut Window, cx: &mut App| {
         // A released screen has nothing left to reset.
-        drop(weak.update(cx, |root, cx| root.reset_chosen(&library_id, prompt, choice, cx)));
+        weak.update_unless_released(cx, |root, cx| {
+            root.reset_chosen(&library_id, prompt, choice, cx)
+        });
     });
     GpuiWelcomeReset {
         prompt,

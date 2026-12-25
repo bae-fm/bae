@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::artwork::{compose, PictureTextReader, ReadLine};
 use gpui::{
@@ -112,10 +113,10 @@ impl PictureText {
                 let lines = self.zoomed.take().and_then(|zoomed| zoomed.lines);
                 let rest = cx.spawn(async move |picture, cx| {
                     cx.background_executor().timer(REST).await;
-                    drop(picture.update(cx, |picture, cx| {
+                    picture.update_unless_released(cx, |picture, cx| {
                         picture.text.rested();
                         cx.notify();
-                    }));
+                    });
                 });
                 self.zoomed =
                     Some(Zoomed { view, lines, read: ScreenRead::Resting { _rest: rest } });
@@ -175,7 +176,7 @@ impl PictureText {
             cx.background_spawn(async move { reader.read_picture_text(&compose(raster, &layers)) });
         cx.spawn(async move |picture, cx| {
             let lines = read.await;
-            drop(picture.update(cx, |picture, cx| {
+            picture.update_unless_released(cx, |picture, cx| {
                 let before = picture.text.lines().cloned().unwrap_or_default();
                 match lines {
                     Ok(lines) => keep(&mut picture.text, placed(lines, raster, of)),
@@ -195,7 +196,7 @@ impl PictureText {
                 if picture.text.lines().cloned().unwrap_or_default() != before {
                     cx.notify();
                 }
-            }));
+            });
         })
     }
 

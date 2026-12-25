@@ -1,6 +1,7 @@
 //! *New library…*, *Scan code…* and *Enter code…*: the welcome screen runs them, in the main
 //! window with no library open and in a sheet over the open library's window.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::{EntitySheet, WindowAction};
@@ -111,7 +112,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let window = self.window;
         cx.defer(move |cx| {
             // A window that closed meanwhile has no sheet.
-            drop(window.update(cx, |_, window, cx| open.sheet.withdraw(window, cx)));
+            window.update_unless_closed(cx, |window, cx| open.sheet.withdraw(window, cx));
         });
     }
 }

@@ -5,6 +5,7 @@ mod table_headings;
 
 use std::{collections::BTreeSet, ops::Range, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text_direction::TextDirection,
@@ -445,7 +446,9 @@ impl<H: ImageCore> GpuiTable<H> {
         let Some(answer) = answer else { return };
         let read = cx.spawn_in(window, async move |table, cx| {
             let answer = answer.await;
-            drop(table.update_in(cx, |table, window, cx| table.finish_step(answer, window, cx)));
+            table.update_in_unless_released(cx, |table, window, cx| {
+                table.finish_step(answer, window, cx)
+            });
         });
         self.stepping = Some(KeyStep::new(read));
     }

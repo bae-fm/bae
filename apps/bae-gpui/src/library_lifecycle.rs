@@ -2,6 +2,7 @@
 use std::io;
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::BridgeMembersView;
 use bae_gpui_bae_kit::{
@@ -249,42 +250,41 @@ impl RootView {
         #[cfg(debug_assertions)]
         let pending = TestWork::begin(cx, "Start library host", Work::Command);
         let starting = application.start_host(&background);
-        let work =
-            cx.spawn(async move |weak, cx| {
-                #[cfg(debug_assertions)]
-                let _pending = pending;
-                match starting.await {
-                    Ok(host) if wanted.strong_count() != 0 => {
-                        drop(weak.update(cx, |root, cx| {
-                            let reporter = Arc::new(root.reporter.clone());
-                            let services = application.over_host(host, reporter, cx);
-                            root.load_services(services, first, cx);
-                        }));
-                    }
-                    Ok(_) => {}
-                    Err(failure) => {
-                        let (error, category): (&(dyn std::error::Error + 'static), _) =
-                            match &failure {
-                                HostStartError::Home(error) => (error.as_ref(), None),
-                                HostStartError::Directory(error) | HostStartError::Host(error) => {
-                                    match error {
-                                        BridgeError::Diagnostic { category, .. } => {
-                                            (error, Some(category.clone()))
-                                        }
-                                        _ => (error, None),
-                                    }
+        let work = cx.spawn(async move |weak, cx| {
+            #[cfg(debug_assertions)]
+            let _pending = pending;
+            match starting.await {
+                Ok(host) if wanted.strong_count() != 0 => {
+                    weak.update_unless_released(cx, |root, cx| {
+                        let reporter = Arc::new(root.reporter.clone());
+                        let services = application.over_host(host, reporter, cx);
+                        root.load_services(services, first, cx);
+                    });
+                }
+                Ok(_) => {}
+                Err(failure) => {
+                    let (error, category): (&(dyn std::error::Error + 'static), _) = match &failure
+                    {
+                        HostStartError::Home(error) => (error.as_ref(), None),
+                        HostStartError::Directory(error) | HostStartError::Host(error) => {
+                            match error {
+                                BridgeError::Diagnostic { category, .. } => {
+                                    (error, Some(category.clone()))
                                 }
-                            };
-                        log_failure("Start the library host", error);
-                        if wanted.strong_count() != 0 {
-                            let causes = format!("{:#}", CauseChain(error));
-                            drop(weak.update(cx, |root, cx| {
-                                root.show_host_failure(category, causes, cx)
-                            }));
+                                _ => (error, None),
+                            }
                         }
+                    };
+                    log_failure("Start the library host", error);
+                    if wanted.strong_count() != 0 {
+                        let causes = format!("{:#}", CauseChain(error));
+                        weak.update_unless_released(cx, |root, cx| {
+                            root.show_host_failure(category, causes, cx)
+                        });
                     }
                 }
-            });
+            }
+        });
         self.lifecycle.operation = Some(LibraryOperation { key, work });
     }
 
@@ -565,8 +565,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let (window, root) = (self.window, cx.weak_entity());
         cx.defer(move |cx| {
             // A window that closed meanwhile has no size to limit.
-            drop(window.update(cx, |_, window, cx| {
-                root.update(cx, |root, cx| {
+            window.update_unless_closed(cx, |window, cx| {
+                root.update_unless_released(cx, |root, cx| {
                     root.follow_screen_limits(window, cx);
                     root.follow_setup_bar(window, cx);
                     root.follow_main_window(window, cx);
@@ -574,8 +574,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     if matches!(root.screen, AppScreen::Home) {
                         root.reset_copy_behind(cx);
                     }
-                })
-            }));
+                });
+            });
         });
     }
 
@@ -776,10 +776,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 // stays open to say why, and the next close quits.
                 if closing.await.is_err() && matches!(request, LibraryRequest::CloseWindow(_)) {
                     if wanted.strong_count() != 0 {
-                        drop(weak.update(cx, |root, cx| {
+                        weak.update_unless_released(cx, |root, cx| {
                             root.stop_closing_window(cx);
                             root.show_home(cx);
-                        }));
+                        });
                     }
                     return;
                 }
@@ -807,12 +807,12 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     return;
                 }
                 LibraryRequest::Close(after) => {
-                    drop(weak.update(cx, |root, cx| match after {
+                    weak.update_unless_released(cx, |root, cx| match after {
                         AfterClose::Welcome => root.show_home(cx),
                         AfterClose::Restore(library_id) => {
                             root.set_screen(AppScreen::RestoreRequired { library_id }, cx)
                         }
-                    }));
+                    });
                     return;
                 }
                 #[cfg(all(feature = "dev-reset", unix))]
@@ -821,11 +821,11 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     Self::finish_dev_reset(reset, &weak, &wanted, cx).await
                 }
                 LibraryRequest::CloseWindow(window) => {
-                    drop(window.update(cx, |_, window, cx| {
+                    window.update_unless_closed(cx, |window, cx| {
                         window.remove_window();
                         // A released view has no quit left to finish.
-                        drop(weak.update(cx, |root, cx| root.finish_app_quit(cx)));
-                    }));
+                        weak.update_unless_released(cx, |root, cx| root.finish_app_quit(cx));
+                    });
                     return;
                 }
             };
@@ -888,7 +888,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
                 Outcome::KeychainLocked => {
                     if wanted.strong_count() != 0 {
-                        drop(weak.update(cx, |root, cx| root.show_keychain_locked(id, cx)));
+                        weak.update_unless_released(cx, |root, cx| {
+                            root.show_keychain_locked(id, cx)
+                        });
                     }
                 }
                 Outcome::Superseded => {}
@@ -898,11 +900,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                         log_failure("Close the library after its open failed", cleanup);
                     }
                     if wanted.strong_count() != 0 {
-                        drop(
-                            weak.update(cx, |root, cx| {
-                                root.show_open_failure(id, error, cleanup, cx)
-                            }),
-                        );
+                        weak.update_unless_released(cx, |root, cx| {
+                            root.show_open_failure(id, error, cleanup, cx)
+                        });
                     }
                 }
             }
@@ -966,17 +966,17 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let Ok((released, closing)) = replaced else { return };
         if let Some(released) = released {
             released.await;
-            drop(weak.update(cx, |root, cx| {
+            weak.update_unless_released(cx, |root, cx| {
                 if let Some(mut service) = root.lifecycle.service.take() {
                     service.open_media(root, cx);
                     root.lifecycle.service = Some(service);
                 }
-            }));
+            });
         }
         let Some(closing) = closing else { return };
         if let Err(error) = closing.await {
             log_failure("Close the replaced library", &error);
-            drop(weak.update(cx, |root, cx| {
+            weak.update_unless_released(cx, |root, cx| {
                 let title =
                     text!(root.strings.read(cx), Core, "ui.load_error.replaced_close.title")
                         .into_owned();
@@ -984,7 +984,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     let window = root.window.window_id();
                     service.show_error(window, &error, Some(title), &root.strings, cx);
                 }
-            }));
+            });
         }
     }
 }

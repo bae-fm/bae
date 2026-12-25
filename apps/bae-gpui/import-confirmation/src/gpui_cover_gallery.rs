@@ -3,6 +3,7 @@
 
 use std::{collections::HashMap, ops::Range, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     text,
@@ -527,9 +528,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             face,
             move |_, cx| {
                 // A released gallery has closed.
-                drop(gallery.update(cx, |gallery, cx| {
+                gallery.update_unless_released(cx, |gallery, cx| {
                     gallery.covers.update(cx, |covers, cx| covers.focus(id.clone(), cx));
-                }));
+                });
             },
             self.services.lightbox.strings().read(cx),
             cx,
@@ -766,7 +767,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     let gallery = cx.weak_entity();
                     Rc::new(move |window, cx| {
                         // A released gallery has closed.
-                        drop(gallery.update(cx, |gallery, cx| gallery.step(forward, window, cx)));
+                        gallery.update_unless_released(cx, |gallery, cx| {
+                            gallery.step(forward, window, cx)
+                        });
                     })
                 };
                 let steps = (shown.neighbors.is_some() && !saving)
@@ -775,7 +778,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     let gallery = cx.weak_entity();
                     Rc::new(move |window, cx| {
                         // A released gallery has closed.
-                        drop(gallery.update(cx, |gallery, cx| gallery.use_cover(window, cx)));
+                        gallery.update_unless_released(cx, |gallery, cx| {
+                            gallery.use_cover(window, cx)
+                        });
                     })
                 });
                 let preview = GpuiCoverPreview {
@@ -860,7 +865,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let gallery = cx.weak_entity();
         Rc::new(move |window, cx| {
             // A released gallery has closed.
-            drop(gallery.update(cx, |gallery, cx| gallery.open_lightbox(window, cx)));
+            gallery.update_unless_released(cx, |gallery, cx| gallery.open_lightbox(window, cx));
         })
     }
 
@@ -874,12 +879,12 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         let gallery = cx.weak_entity();
         let show: ShowPicture = Rc::new(move |key, cx| {
             // A released gallery's lightbox went with it.
-            drop(gallery.update(cx, |gallery, cx| gallery.show(key, cx)));
+            gallery.update_unless_released(cx, |gallery, cx| gallery.show(key, cx));
         });
         let gallery = cx.weak_entity();
         let dismiss: WindowAction = Rc::new(move |window, cx| {
             // A released gallery's lightbox went with it.
-            drop(gallery.update(cx, |gallery, cx| gallery.close_lightbox(window, cx)));
+            gallery.update_unless_released(cx, |gallery, cx| gallery.close_lightbox(window, cx));
         });
         self.lightbox = Some(GpuiCoverLightbox::<H>::open(
             &stack,

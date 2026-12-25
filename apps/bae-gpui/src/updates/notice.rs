@@ -2,6 +2,7 @@
 
 use std::{borrow::Cow, error::Error};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, strings::Strings, text, theme::GpuiWindowTheme,
 };
@@ -339,7 +340,9 @@ impl Render for UpdateNotice {
                         role,
                         move |window, cx| {
                             // A released view has no window left to act in.
-                            drop(view.update(cx, |view, cx| view.press(press, window, cx)));
+                            view.update_unless_released(cx, |view, cx| {
+                                view.press(press, window, cx)
+                            });
                         },
                     )
                 })

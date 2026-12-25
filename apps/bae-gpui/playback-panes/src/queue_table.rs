@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_queue_gap,
     bridge_words::{LocalizedFailure, StatusTone},
@@ -196,8 +197,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         cx.observe(actions.strings(), |_, _, cx| cx.notify()).detach();
         clear_picks_while_shown(actions.ui(), cx);
         let closed = store.clone();
-        cx.on_release(move |_, cx| drop(closed.update(cx, |store, cx| store.close_upcoming(cx))))
-            .detach();
+        cx.on_release(move |_, cx| {
+            closed.update(cx, |store, cx| store.close_upcoming(cx));
+        })
+        .detach();
         let focus = TableFocus {
             clear_up_next: cx.focus_handle(),
             clear_playing_from: cx.focus_handle(),
@@ -422,7 +425,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let table = cx.weak_entity();
         on_next_frame(window, cx, "Move the rows under a removed row", move |window, cx| {
             // A table that has gone has no rows to move.
-            table.update(cx, |table, cx| table.step_motion(window, cx)).ok();
+            table.update_unless_released(cx, |table, cx| table.step_motion(window, cx));
         });
     }
 
@@ -933,13 +936,15 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let (moved, dropped) = (cx.weak_entity(), cx.weak_entity());
         let view = Dropped::follow_on(view, move |bounds, pointer, cx| {
             // A released table draws no line.
-            drop(moved.update(cx, |table, cx| {
+            moved.update_unless_released(cx, |table, cx| {
                 table.drag_over(None, pointer, bounds, cx);
-            }));
+            });
         });
         Dropped::take_on(view, move |what, window, cx| {
             // A released table takes no drop.
-            drop(dropped.update(cx, |table, cx| table.drop_from_elsewhere(what, window, cx)));
+            dropped.update_unless_released(cx, |table, cx| {
+                table.drop_from_elsewhere(what, window, cx)
+            });
         })
         .child(items.size_full())
     }

@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
@@ -162,7 +163,7 @@ impl<C: Cast> Render for CastButton<C> {
             ButtonAction::Press,
             move |window, cx| {
                 // A removed button opens nothing.
-                drop(button.update(cx, |button, cx| button.open(window, cx)));
+                button.update_unless_released(cx, |button, cx| button.open(window, cx));
             },
             cx,
         );
@@ -376,10 +377,11 @@ impl<C: Cast> Render for CastPicker<C> {
             connecting: self.controls.start.read(cx).connecting(),
             on_cast: Rc::new(move |receiver, _, cx| {
                 // A popover that closed starts nothing.
-                drop(casting.update(cx, |picker, cx| picker.cast(receiver.clone(), cx)));
+                casting.update_unless_released(cx, |picker, cx| picker.cast(receiver.clone(), cx));
             }),
             on_disconnect: Rc::new(move |window, cx| {
-                drop(disconnecting.update(cx, |picker, cx| picker.disconnect(window, cx)));
+                disconnecting
+                    .update_unless_released(cx, |picker, cx| picker.disconnect(window, cx));
             }),
             stack: self.controls.stack.clone(),
             details: &self.details,

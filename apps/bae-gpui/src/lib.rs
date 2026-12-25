@@ -75,6 +75,7 @@ use std::{borrow::Cow, io};
 use std::{rc::Rc, sync::Arc};
 
 use app_screen::{AppScreen, LoadingWork};
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
@@ -544,10 +545,10 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
             let wake_root = cx.weak_entity();
             let wake_observer = cx.on_system_wake(move |cx| {
-                drop(wake_root.update(cx, |view, cx| {
+                wake_root.update_unless_released(cx, |view, cx| {
                     view.retry_locked_open(cx);
                     view.refresh_device_time_zone(cx);
-                }));
+                });
             });
             let file_panels = FilePanels::new(window, cx);
             let weak = cx.weak_entity();

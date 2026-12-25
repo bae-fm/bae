@@ -9,6 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     diagnostics::report_bug,
@@ -320,10 +321,12 @@ where
                     S3SetupFields::default(),
                     Rc::new(move |config, window, cx| {
                         // A released sheet has closed.
-                        drop(set_up.update(cx, |sheet, cx| sheet.set_up_s3(config, window, cx)));
+                        set_up.update_unless_released(cx, |sheet, cx| {
+                            sheet.set_up_s3(config, window, cx)
+                        });
                     }),
                     Rc::new(move |window, cx| {
-                        drop(sheet.update(cx, |sheet, cx| sheet.cancel(window, cx)));
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.cancel(window, cx));
                     }),
                     stack.clone(),
                     theme.clone(),
@@ -575,7 +578,7 @@ where
                 theme.clone(),
                 move |code, window, cx| {
                     // A released sheet has closed.
-                    drop(sheet.update(cx, |sheet, cx| sheet.print(code, window, cx)));
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.print(code, window, cx));
                 },
                 move |error: &DisplayError, window, cx| {
                     open_error_details(
@@ -697,7 +700,7 @@ where
                     theme,
                     move |_, cx| {
                         let chosen = chosen.clone();
-                        drop(sheet.update(cx, |sheet, cx| sheet.choose(chosen, cx)));
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.choose(chosen, cx));
                     },
                     cx,
                 ))
@@ -868,7 +871,7 @@ where
                 ButtonAction::Press,
                 move |window, cx| {
                     // A released sheet has closed.
-                    drop(sheet.update(cx, |sheet, cx| sheet.cancel(window, cx)));
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.cancel(window, cx));
                 },
                 cx,
             )
@@ -893,7 +896,7 @@ where
                 theme,
                 ButtonAction::Default,
                 move |window, cx| {
-                    drop(sheet.update(cx, |sheet, cx| press(sheet, window, cx)));
+                    sheet.update_unless_released(cx, |sheet, cx| press(sheet, window, cx));
                 },
                 cx,
             )

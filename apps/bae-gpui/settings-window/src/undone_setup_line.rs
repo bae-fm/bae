@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     diagnostics::error_failed_call,
@@ -68,10 +69,10 @@ impl<S: LibrarySync> UndoneSetupLine<S> {
                     }
                 });
             }
-            drop(line.update(cx, |line, cx| {
+            line.update_unless_released(cx, |line, cx| {
                 line.dismissing = None;
                 cx.notify();
-            }));
+            });
             drop(command);
         }));
         cx.notify();
@@ -101,7 +102,7 @@ impl<S: LibrarySync> Render for UndoneSetupLine<S> {
                 .enabled(self.dismissing.is_none()),
             move |window, cx| {
                 // A released line has left the page.
-                drop(line.update(cx, |line, cx| line.dismiss(operation, window, cx)));
+                line.update_unless_released(cx, |line, cx| line.dismiss(operation, window, cx));
             },
         );
         let title: SharedString =

@@ -1,5 +1,6 @@
 use std::{any::Any, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
         transfer_throughput, BridgeText, MoveFileBytes, ShownBytesProgress, ShownFileSize,
@@ -188,10 +189,9 @@ impl GpuiTransferReadout {
         let (current, following) = source.follow(move |value, cx| {
             let reading = value.map(TransferReading::from);
             // A released readout is no longer on screen.
-            drop(
-                readout
-                    .update(cx, |readout, cx| readout.show(reading, FastValueArrival::Pushed, cx)),
-            );
+            readout.update_unless_released(cx, |readout, cx| {
+                readout.show(reading, FastValueArrival::Pushed, cx)
+            });
         });
         self.following = Some(Box::new(following));
         let reading = current.as_ref().map(TransferReading::from);

@@ -1,6 +1,7 @@
 //! The column headings: a press sorts, a drag moves or resizes a column, a double-click on a
 //! column's edge fits it, and the menu button shows and hides columns.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{
@@ -98,7 +99,7 @@ impl<H: ImageCore> GpuiTable<H> {
             let table = cx.weak_entity();
             let press = move |window: &mut Window, cx: &mut App| {
                 // A released table is no longer on screen.
-                drop(table.update(cx, |table, cx| table.sort_by(column, window, cx)));
+                table.update_unless_released(cx, |table, cx| table.sort_by(column, window, cx));
             };
             let heading = direction
                 .row(div())

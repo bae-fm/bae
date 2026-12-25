@@ -1,5 +1,6 @@
 use std::{cell::Cell, future::Future, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeError, HeldWhileWriting};
 use bae_gpui_bae_kit_store::UnansweredCommand;
 use gpui::{App, Context};
@@ -69,13 +70,13 @@ impl<P: 'static, V: Clone + PartialEq + 'static> SettingWrite<P, V> {
                 cx.update(|cx| failed(&error, cx));
             }
             // A closed pane has no choice left to release.
-            drop(pane.update(cx, |pane, cx| {
+            pane.update_unless_released(cx, |pane, cx| {
                 let stored = stored(pane, cx);
                 // The control already shows a choice that the read has answered.
                 if HeldWhileWriting::release(held(pane), &stored) {
                     cx.notify();
                 }
-            }));
+            });
             drop(sent);
         })
         .detach();

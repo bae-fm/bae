@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{bridge_reidentify_key, BridgeConfig};
 use bae_gpui_bae_kit_services::{CandidateIdentifyReads, ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, WindowAction};
@@ -120,7 +121,7 @@ impl<I: Importer, H: ImageCore> ReleaseEditorCatalogSearch<I, H> {
             let search = cx.entity().downgrade();
             let call = move |call: SearchCall, _: &mut Window, cx: &mut gpui::App| {
                 // A released search's controls are gone with it.
-                drop(search.update(cx, |search, cx| search.send(call, cx)));
+                search.update_unless_released(cx, |search, cx| search.send(call, cx));
             };
             let find_online = FindOnlineHost {
                 back: Some(host.back),

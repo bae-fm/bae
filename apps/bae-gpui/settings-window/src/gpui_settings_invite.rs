@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, diagnostics::error_failed_call, text, BridgeError,
     BridgeInviteAccess,
@@ -199,7 +200,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
                     theme,
                     ButtonAction::Press,
                     move |_, cx| {
-                        drop(sheet.update(cx, |sheet, cx| sheet.set_own_key(own, cx)));
+                        sheet.update_unless_released(cx, |sheet, cx| sheet.set_own_key(own, cx));
                     },
                     cx,
                 ))
@@ -229,7 +230,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
             theme,
             ButtonAction::Default,
             move |window, cx| {
-                drop(sheet.update(cx, |sheet, cx| sheet.create(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.create(window, cx));
             },
             cx,
         );
@@ -269,7 +270,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> Render for GpuiSettingsInvite
         self.parts.strings.clone().update(cx, |strings, cx| {
             let choose: Choose = Rc::new(move |choice, _, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.choose(choice, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.choose(choice, cx));
             });
             self.fields.element(failure, choose, strings, theme, window, cx)
         })

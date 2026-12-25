@@ -3,6 +3,7 @@
 
 use std::future::Future;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
@@ -145,10 +146,10 @@ impl<P: ShowsChanges> PageChange<P> {
         // neither that the change runs nor how it failed.
         let page = self.page.clone();
         cx.defer(move |cx| {
-            drop(page.update(cx, |page, cx| {
+            page.update_unless_released(cx, |page, cx| {
                 page.changes().start();
                 cx.notify();
-            }))
+            })
         });
         let change = self.clone();
         let mut command = self.unanswered.command();
@@ -156,10 +157,10 @@ impl<P: ShowsChanges> PageChange<P> {
             let answer = command.run(call).await;
             cx.update(|cx| match answer {
                 Ok(answer) => {
-                    drop(change.page.update(cx, |page, cx| {
+                    change.page.update_unless_released(cx, |page, cx| {
                         returned(page);
                         change_ended(page, None, cx);
-                    }));
+                    });
                     done(answer, cx);
                 }
                 Err(error) => {

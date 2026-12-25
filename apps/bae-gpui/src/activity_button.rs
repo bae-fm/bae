@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     text,
@@ -138,7 +139,7 @@ impl GpuiActivityButton {
         let button = cx.weak_entity();
         let close: WindowAction = Rc::new(move |window, cx| {
             // A released button has closed its panel.
-            drop(button.update(cx, |button, cx| button.close(window, cx)));
+            button.update_unless_released(cx, |button, cx| button.close(window, cx));
         });
         let panel = cx.new(|cx| {
             let (parts, pauses) = (self.parts.clone(), self.pauses.clone());
@@ -199,7 +200,7 @@ impl GpuiActivityButton {
             OnReturn::PassOn,
             move |window, cx| {
                 // A removed button opens nothing.
-                drop(button.update(cx, |button, cx| button.open(window, cx)));
+                button.update_unless_released(cx, |button, cx| button.open(window, cx));
             },
             cx,
         )

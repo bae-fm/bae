@@ -1,5 +1,6 @@
 //! The sheet for an AirPlay receiver's code.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_airplay_code_digits, bridge_airplay_code_fits,
     bridge_words::AirPlayCodeWords,
@@ -264,7 +265,7 @@ impl CodeSheet {
             ButtonAction::Default,
             move |_, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.pair(cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.pair(cx));
             },
             cx,
         );

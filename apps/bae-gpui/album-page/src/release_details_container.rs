@@ -5,6 +5,7 @@ use std::rc::Rc;
 use bae_gpui_album_tracks::{
     close_then_open, receive_followed, CloseCredits, CreditsParts, OpenLink, OpenWork,
 };
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
@@ -150,7 +151,7 @@ impl<H: ImageCore> Render for GpuiReleaseDetailsContainer<H> {
         let closes = cx.weak_entity();
         let done: WindowAction = Rc::new(move |_, cx| {
             // A released sheet has closed already.
-            drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
+            closes.update_unless_released(cx, |_, cx| cx.emit(CloseCredits));
         });
         let answer = self.answer.as_ref().map(|answer| {
             answer.as_ref().map_err(|error| FailedDetails {

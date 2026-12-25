@@ -3,6 +3,7 @@ use std::{
     sync::Arc,
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeCoverImageSource, BridgePictureTiles, ImageLoader};
 use gpui::{Bounds, Context, Pixels, RenderImage, Size, Task};
 
@@ -125,7 +126,7 @@ impl<H: ImageCore> PictureTileSource<H> {
         let read = self.images.read_levels(self.picture.clone());
         self.levels_read = Some(cx.spawn(async move |source, cx| {
             let result = read.await;
-            drop(source.update(cx, |source, cx| {
+            source.update_unless_released(cx, |source, cx| {
                 source.levels_read = None;
                 match result {
                     Ok(levels) => {
@@ -136,7 +137,7 @@ impl<H: ImageCore> PictureTileSource<H> {
                     }
                     Err(error) => source.fail(error.into(), cx),
                 }
-            }));
+            });
         }));
     }
 
@@ -205,7 +206,7 @@ impl<H: ImageCore> PictureTileSource<H> {
         self.next_read += 1;
         let task = cx.spawn(async move |source, cx| {
             let result = read.await;
-            drop(source.update(cx, |source, cx| {
+            source.update_unless_released(cx, |source, cx| {
                 if !source.reads.get(&key).is_some_and(|read| read.id == id) {
                     return;
                 }
@@ -217,7 +218,7 @@ impl<H: ImageCore> PictureTileSource<H> {
                     }
                     Err(error) => source.fail(error, cx),
                 }
-            }));
+            });
         });
         self.reads.insert(key, Read { id, _task: task });
     }

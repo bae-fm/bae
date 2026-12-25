@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use gpui::{Context, Task};
 
 /// How long the pointer rests on a row before the row fills.
@@ -29,11 +30,10 @@ impl PointerRest {
             self.waiting = Some(cx.spawn(async move |rest, cx| {
                 cx.background_executor().timer(HOVER_DELAY).await;
                 // A row that no frame draws any longer fills nothing.
-                rest.update(cx, |rest, cx| {
+                rest.update_unless_released(cx, |rest, cx| {
                     rest.fills = true;
                     cx.notify();
-                })
-                .ok();
+                });
             }));
         } else {
             self.waiting = None;

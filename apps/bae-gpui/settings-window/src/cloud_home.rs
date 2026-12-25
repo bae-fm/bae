@@ -2,6 +2,7 @@
 
 use std::{fmt::Display, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, StatusTone, StorageAccountWords},
     diagnostics::report_bug,
@@ -99,11 +100,11 @@ impl FolderPage {
                             Some(PageFailure::Address)
                         }
                     };
-                    drop(page.update(cx, |page, cx| {
+                    page.update_unless_released(cx, |page, cx| {
                         page.opening = None;
                         page.failure = failure;
                         cx.notify();
-                    }));
+                    });
                 }));
             }
             Err(error) => {

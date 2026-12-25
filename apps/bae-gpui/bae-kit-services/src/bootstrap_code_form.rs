@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, diagnostics::report_bug,
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
@@ -220,14 +221,14 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.routing.replace(|| {
             cx.spawn(async move |form, cx| {
                 let answer = command.run(discard).await;
-                drop(form.update(cx, |form, cx| match answer {
+                form.update_unless_released(cx, |form, cx| match answer {
                     Ok(()) => form.resume_unfinished(cx),
                     Err(error) => {
                         form.step = CodeStep::Damaged(id);
                         form.error = Some(error);
                         cx.notify();
                     }
-                }));
+                });
                 drop(command);
             })
         });
@@ -453,7 +454,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.routing.replace(|| {
             cx.spawn(async move |form, cx| {
                 let answer = command.run(read).await;
-                drop(form.update(cx, |form, cx| {
+                form.update_unless_released(cx, |form, cx| {
                     match answer {
                         Ok(value) => apply(form, value, cx),
                         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
@@ -462,7 +463,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                         Err(error) => form.show_error(error, cx),
                     }
                     cx.notify();
-                }));
+                });
                 drop(command);
             })
         });

@@ -2,6 +2,7 @@
 
 use std::rc::Weak;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeReplacedBy};
 use bae_gpui_bae_kit_services::{
     BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
@@ -51,9 +52,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
             log_failure("Reset the library from the cloud", error);
         }
         if wanted.strong_count() != 0 {
-            drop(root.update(cx, |root, cx| {
+            root.update_unless_released(cx, |root, cx| {
                 root.reset_finished(reset, offered, shown_before, answer, cx)
-            }));
+            });
         }
     }
 }

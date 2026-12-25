@@ -4,6 +4,7 @@
 use std::future::Future;
 
 use bae_gpui_album_tracks::GpuiTrackRow;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeBesideEntry, BridgeEntryPlace, BridgeError, BridgeInsertPlace, BridgePlaylistEntryRow,
 };
@@ -48,14 +49,14 @@ where
         let (followed, taken) = (cx.weak_entity(), cx.weak_entity());
         let view = Dropped::follow_on(view, move |bounds, pointer, cx| {
             // A released page marks no place.
-            drop(followed.update(cx, |page, cx| {
+            followed.update_unless_released(cx, |page, cx| {
                 let place = bounds.contains(&pointer).then(|| page.tracks_place(pointer.y, cx));
                 page.mark(place.flatten(), cx);
-            }));
+            });
         });
         Dropped::take_on(view, move |dropped, window, cx| {
             // A released page takes no drop.
-            drop(taken.update(cx, |page, cx| page.drop_tracks(dropped, window, cx)));
+            taken.update_unless_released(cx, |page, cx| page.drop_tracks(dropped, window, cx));
         })
     }
 
@@ -179,11 +180,11 @@ where
         let page = cx.weak_entity();
         self.parts.commands.write(write, window, cx, move |_, cx| {
             // A released page shows no drop.
-            drop(page.update(cx, |page, cx| {
+            page.update_unless_released(cx, |page, cx| {
                 page.pending = None;
                 page.follow_page(cx);
                 cx.notify();
-            }));
+            });
         });
         self.follow_page(cx);
         cx.notify();

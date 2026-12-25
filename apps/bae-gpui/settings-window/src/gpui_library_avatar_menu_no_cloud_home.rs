@@ -1,5 +1,6 @@
 //! The sheet that says a device or a person joins only through a cloud home.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet,
@@ -108,7 +109,7 @@ impl Render for GpuiLibraryAvatarMenuNoCloudHome {
             ButtonAction::Press,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.close(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
             },
             cx,
         );
@@ -118,7 +119,7 @@ impl Render for GpuiLibraryAvatarMenuNoCloudHome {
             theme,
             ButtonAction::Default,
             move |window, cx| {
-                drop(sheet.update(cx, |sheet, cx| sheet.set_up(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.set_up(window, cx));
             },
             cx,
         );

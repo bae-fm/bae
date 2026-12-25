@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings, text, theme::GpuiWindowTheme, theme::ThemeSpace, BridgeNameChange,
     BridgeOtherName,
@@ -223,7 +224,7 @@ impl Render for GpuiOtherNames {
                     ButtonAction::Press,
                     move |_, cx| {
                         // A released list has no row to remove.
-                        drop(names.update(cx, |names, cx| names.remove(&name, cx)));
+                        names.update_unless_released(cx, |names, cx| names.remove(&name, cx));
                     },
                     cx,
                 );
@@ -237,7 +238,7 @@ impl Render for GpuiOtherNames {
             ButtonAction::Press,
             move |window, cx| {
                 // A released list has no field to add from.
-                drop(names.update(cx, |names, cx| names.add_typed(window, cx)));
+                names.update_unless_released(cx, |names, cx| names.add_typed(window, cx));
             },
             cx,
         );

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
@@ -197,7 +198,9 @@ pub fn error_details_opener(
         let ask =
             error_details_alert(causes.clone(), title.clone(), advice.clone(), strings.read(cx));
         // A released stack's window is gone, with what opened from it.
-        drop(stack.update(cx, |stack, cx| stack.open_alert(ask, window, cx)));
+        stack.update_unless_released(cx, |stack, cx| {
+            stack.open_alert(ask, window, cx);
+        });
     }))
 }
 

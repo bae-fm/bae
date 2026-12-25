@@ -3,6 +3,7 @@
 
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::report_bug,
@@ -108,7 +109,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         let weak = sheet.downgrade();
         let cancel: WindowAction = Rc::new(move |window, cx| {
             // A released sheet has closed already.
-            drop(weak.update(cx, |sheet, cx| sheet.escape(window, cx)));
+            weak.update_unless_released(cx, |sheet, cx| sheet.escape(window, cx));
         });
         let shown = sheet.clone();
         let drawn: SheetFace = Rc::new(move |covered, window, cx| {
@@ -305,7 +306,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
                 action,
                 move |_, cx| {
                     // A released pairing's sheet has closed.
-                    drop(pairing.update(cx, |pairing, cx| pairing.decide(approve, cx)));
+                    pairing.update_unless_released(cx, |pairing, cx| pairing.decide(approve, cx));
                 },
                 cx,
             )
@@ -420,7 +421,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(weak.update(cx, |sheet, cx| sheet.close(window, cx)));
+                weak.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
             },
             cx,
         );

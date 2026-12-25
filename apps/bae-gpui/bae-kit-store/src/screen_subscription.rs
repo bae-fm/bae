@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::BridgeError;
 use gpui::{Context, Task};
 
@@ -113,7 +114,7 @@ impl ScreenSubscription {
             let Some(request) = key.upgrade() else { break };
             if matches!(&answer, Err(BridgeError::Cancelled | BridgeError::ShuttingDown)) {
                 request.end();
-                drop(weak.update(cx, |entity, _| on_end(entity)));
+                weak.update_unless_released(cx, |entity, _| on_end(entity));
                 break;
             }
             if weak

@@ -6,6 +6,7 @@ use bae_bridge_playback::{
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePreviewState, BridgeQueueEntry,
     BridgeQueueStatus, BridgeRepeatMode, BridgeSidePausePrompt, BridgeTrackBuffered,
 };
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     playback_line::{PlaybackLine, PlaybackSubject},
     BridgeError,
@@ -478,7 +479,7 @@ impl PlaybackStore {
         let answers = list.read(cx).wait_for_answers();
         let task = cx.spawn(async move |store, app| {
             answers.await;
-            drop(store.update(app, |store, cx| store.finish_opening(cx)));
+            store.update_unless_released(app, |store, cx| store.finish_opening(cx));
         });
         let changes = cx.observe(&list, |store, list, cx| {
             // A list still opening holds nothing the store's readers see.

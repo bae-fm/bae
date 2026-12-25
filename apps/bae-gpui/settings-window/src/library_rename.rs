@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{diagnostics::error_failed_call, text};
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, Sync};
 use bae_gpui_services::{
@@ -55,7 +56,7 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
         window.spawn(cx, async move |cx| {
             let name = read.run(current).await;
             // A closed window has no place for the sheet or the failure.
-            drop(cx.update(|window, cx| match name {
+            cx.window_handle().update_unless_closed(cx, |window, cx| match name {
                 Ok(name) => {
                     let sync = self.library.sync();
                     let write = move |name| sync.clone().rename_library(name);
@@ -67,7 +68,7 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
                     let (ui, strings) = (&self.parts.ui, &self.parts.strings);
                     ui_store::show_error(ui, strings, window, &error, None, cx);
                 }
-            }));
+            });
             drop(read);
         })
     }

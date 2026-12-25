@@ -1,5 +1,6 @@
 use std::{future::Future, path::Path, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeError, BridgeSaveChoiceRow, BridgeSaveFilenamePiece,
     BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite,
@@ -273,7 +274,7 @@ impl<C: OutputCalls> Outputs<C> {
         async move {
             let id = calls.add_new_save_preset(zero_digit).await?;
             // A library that has closed has no panel to hear of the format.
-            drop(owner.update(&mut app, |_, cx| cx.emit(AddedSavePreset(id.clone()))));
+            owner.update_unless_released(&mut app, |_, cx| cx.emit(AddedSavePreset(id.clone())));
             Ok(id)
         }
     }

@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     diagnostics::{error_failed_call, warn_discogs_key_missing},
@@ -165,12 +166,12 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         self.read = cx.spawn_in(window, async move |key, cx| {
             let outcome = sent.run(read).await;
             // A closed pane dropped this task, so the pane is open.
-            drop(key.update_in(cx, |key, window, cx| {
+            key.update_in_unless_released(cx, |key, window, cx| {
                 key.took_key(outcome, window, cx);
                 if then_check {
                     key.recheck(cx);
                 }
-            }));
+            });
             drop(sent);
         });
     }
@@ -216,7 +217,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
         self.check = cx.spawn(async move |key, cx| {
             let outcome = sent.run(call).await;
             // A closed pane dropped this task, so the pane is open.
-            drop(key.update(cx, |key, cx| key.rechecked(outcome, cx)));
+            key.update_unless_released(cx, |key, cx| key.rechecked(outcome, cx));
             drop(sent);
         });
         cx.notify();
@@ -358,11 +359,11 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                 error,
                 retry: std::rc::Rc::new(move |window, cx| {
                     // A released key belongs to a pane that closed.
-                    drop(key.update(cx, |key, cx| {
+                    key.update_unless_released(cx, |key, cx| {
                         key.read_error = None;
                         key.read_key(false, window, cx);
                         cx.notify();
-                    }));
+                    });
                 }),
             };
             parts.push(NestedPart::Content(notice.element(
@@ -389,7 +390,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
             ButtonAction::Press,
             move |window, cx| {
                 // The button of a closed pane is not on screen.
-                drop(key.update(cx, |key, cx| key.save(window, cx)));
+                key.update_unless_released(cx, |key, cx| key.save(window, cx));
             },
             cx,
         );
@@ -418,7 +419,7 @@ impl<S: LibrarySettings> DiscogsKey<S> {
                 Control::new("discogs-check-now", check, &self.check_focus),
                 move |_, cx| {
                     // The button of a closed pane is not on screen.
-                    drop(key.update(cx, |key, cx| key.recheck(cx)));
+                    key.update_unless_released(cx, |key, cx| key.recheck(cx));
                 },
             )
             .enabled(!self.runs()),

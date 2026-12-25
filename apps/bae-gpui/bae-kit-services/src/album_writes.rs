@@ -1,5 +1,6 @@
 use std::future::Future;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{AppHandle, BridgeError, BridgeRatingTarget, BridgeStars};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
@@ -95,7 +96,7 @@ impl PendingHeart {
         let write = writes.set_hearted(target.clone(), hearted);
         cx.spawn(async move |owner, cx| {
             let result = command.run(write).await;
-            drop(owner.update(cx, |store, cx| {
+            owner.update_unless_released(cx, |store, cx| {
                 store.choices.retain(|(key, _)| *key != target);
                 if let Err(error) = result {
                     if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
@@ -103,7 +104,7 @@ impl PendingHeart {
                     }
                 }
                 cx.notify();
-            }));
+            });
             drop(command);
         })
         .detach();

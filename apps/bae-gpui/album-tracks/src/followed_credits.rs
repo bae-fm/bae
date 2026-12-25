@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
@@ -41,12 +42,12 @@ pub fn close_then_open<V: EventEmitter<CloseCredits>>(
     let open_link: OpenLink = Rc::new({
         let closes = closes.clone();
         move |link, window, cx| {
-            drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
+            closes.update_unless_released(cx, |_, cx| cx.emit(CloseCredits));
             open_link(link, window, cx);
         }
     });
     let open_work: OpenWork = Rc::new(move |work, window, cx| {
-        drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
+        closes.update_unless_released(cx, |_, cx| cx.emit(CloseCredits));
         open_work(work, window, cx);
     });
     (open_link, open_work)

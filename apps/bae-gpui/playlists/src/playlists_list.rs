@@ -2,6 +2,7 @@
 
 use std::{collections::HashMap, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FactList, Label},
     text,
@@ -197,15 +198,15 @@ where
         let (over, appended) = (id.clone(), id);
         let item = Dropped::follow_on(item, move |bounds, pointer, cx| {
             // A released list marks no row.
-            drop(followed.update(cx, |list, cx| {
+            followed.update_unless_released(cx, |list, cx| {
                 list.drag_over(&over, bounds.contains(&pointer), cx);
-            }));
+            });
         });
         Dropped::take_on(item, move |dropped, window, cx| {
             // A released list takes no drop.
-            drop(taken.update(cx, |list, cx| {
+            taken.update_unless_released(cx, |list, cx| {
                 list.append(appended.clone(), dropped, window, cx);
-            }));
+            });
         })
         .into_any_element()
     }

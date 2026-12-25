@@ -1,5 +1,6 @@
 use std::{collections::HashMap, ops::Range, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, SourceNames},
     text,
@@ -385,7 +386,7 @@ where
             Control::new(ElementId::Name(key.into()), label, &focus),
             move |_| face,
             move |window, cx| {
-                drop(sheet.update(cx, |sheet, cx| sheet.pick(pick.clone(), window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.pick(pick.clone(), window, cx));
             },
             self.services.strings.read(cx),
             cx,

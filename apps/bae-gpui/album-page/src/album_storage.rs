@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_album_tracks::read_failure;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
@@ -356,7 +357,7 @@ impl SheetFiles {
         let table = cx.new(|cx| {
             let read_in = Rc::new(move |order, _: &mut Window, cx: &mut App| {
                 // A released sheet has closed.
-                drop(files.update(cx, |files, cx| files.read(order, cx)));
+                files.update_unless_released(cx, |files, cx| files.read(order, cx));
             });
             let (theme, strings) = (reading.theme.clone(), reading.strings.clone());
             GpuiReleaseFileTable::new(order, theme, strings, read_in, cx)
@@ -447,7 +448,7 @@ impl SheetFiles {
             strings,
             move |_, cx| {
                 // A released sheet has closed.
-                drop(files.update(cx, |files, cx| files.retry(cx)));
+                files.update_unless_released(cx, |files, cx| files.retry(cx));
             },
         );
         notice.element(theme, strings, cx)

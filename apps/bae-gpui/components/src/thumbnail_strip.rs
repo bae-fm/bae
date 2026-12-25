@@ -3,6 +3,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -603,7 +604,7 @@ where
                 cx,
                 move |window, cx| {
                     cx.stop_propagation();
-                    drop(leaf.update(cx, |leaf, cx| leaf.retry(key, window, cx)));
+                    leaf.update_unless_released(cx, |leaf, cx| leaf.retry(key, window, cx));
                 },
             );
             div().absolute().inset_0().flex().items_center().justify_center().child(tile)

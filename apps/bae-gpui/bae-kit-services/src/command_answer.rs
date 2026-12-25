@@ -1,5 +1,6 @@
 use std::future::Future;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, Task};
@@ -18,7 +19,7 @@ pub fn answer_command<T: 'static, V: 'static>(
     let mut sent = count.command();
     cx.spawn(async move |owner, cx| {
         let Some(answer) = answer_of(sent.run(command).await) else { return };
-        drop(owner.update(cx, |owner, cx| receive(owner, answer, cx)));
+        owner.update_unless_released(cx, |owner, cx| receive(owner, answer, cx));
         drop(sent);
     })
 }
@@ -94,7 +95,7 @@ pub fn counted_find<T: 'static, V: 'static>(
     cx.spawn(async move |owner, cx| match answer_of(sent.run(find).await)? {
         CommandAnswer::Returned(found) => found,
         CommandAnswer::Failed(error) => {
-            drop(owner.update(cx, |owner, cx| report(owner, error, cx)));
+            owner.update_unless_released(cx, |owner, cx| report(owner, error, cx));
             None
         }
     })

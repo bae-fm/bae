@@ -1,5 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeColor, ThemeSpace},
@@ -339,7 +340,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 if let Some(columns) = columns.filter(|_| columns != known) {
                     cx.defer(move |cx| {
                         // A released page has no columns to keep.
-                        drop(page.update(cx, |page, cx| page.measured(columns, cx)));
+                        page.update_unless_released(cx, |page, cx| page.measured(columns, cx));
                     });
                 }
             },
@@ -383,7 +384,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             let positions = VisiblePositions::new(section.shown as usize, move |data, cx| {
                 let (kind, positions) = (reported.clone(), data.positions);
                 // A released page has no list to read.
-                drop(page.update(cx, |page, cx| page.section_visible(kind, positions, cx)));
+                page.update_unless_released(cx, |page, cx| {
+                    page.section_visible(kind, positions, cx)
+                });
             });
             (kind, positions)
         });
@@ -402,11 +405,11 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let read = kind.clone();
         let positions = VisiblePositions::new(count, move |data, cx| {
             // A released page, or one that left the whole list, has nothing to read.
-            drop(page.update(cx, |page, cx| {
+            page.update_unless_released(cx, |page, cx| {
                 if let Some(index) = page.list_index(&read) {
                     page.shown.lists[index].1.set_visible(data.positions, cx);
                 }
-            }));
+            });
         });
         (kind, positions)
     }

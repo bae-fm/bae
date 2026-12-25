@@ -1,5 +1,6 @@
 use std::{future::Future, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare, CancellableTaskSlot};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
@@ -48,10 +49,10 @@ impl RestoreCodeReveal {
                     }
                     Err(error) => RestoreCodeState::Failed(error),
                 };
-                drop(owner.update(cx, |model, cx| {
+                owner.update_unless_released(cx, |model, cx| {
                     model.state = state;
                     cx.notify();
-                }));
+                });
                 drop(command);
             })
         });

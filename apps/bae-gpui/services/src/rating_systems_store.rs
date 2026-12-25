@@ -1,5 +1,6 @@
 use std::{future::Future, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeSettings,
 };
@@ -104,10 +105,10 @@ impl RatingSystemsStore {
             if let Err(error) = command.run(calls.set_rating_system(items, system)).await {
                 cx.update(|cx| on_error(error, cx));
             }
-            drop(owner.update(cx, |store, cx| {
+            owner.update_unless_released(cx, |store, cx| {
                 store.pending[slot] = None;
                 cx.notify();
-            }));
+            });
             drop(command);
         })
         .detach();

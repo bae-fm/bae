@@ -1,5 +1,6 @@
 use std::{future::Future, marker::PhantomData, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter, OpenedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, EventEmitter, Task};
@@ -108,7 +109,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         let mut command = unanswered.command();
         let task = cx.spawn(async move |form, cx| {
             let answer = command.run(host.create_library(creator, device_name, setup)).await;
-            drop(form.update(cx, |form, cx| {
+            form.update_unless_released(cx, |form, cx| {
                 form.state = match answer {
                     Ok(prepared) => {
                         cx.emit(prepared);
@@ -118,7 +119,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
                     Err(error) => CreateState::Failed(error),
                 };
                 cx.notify();
-            }));
+            });
             drop(command);
         });
         self.state = CreateState::Creating { progress, _task: task };

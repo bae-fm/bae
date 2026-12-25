@@ -2,6 +2,7 @@
 
 use std::{borrow::Cow, cell::Cell, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{comma_line, SourceNamed},
     strings::Strings,
@@ -113,7 +114,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             let editor = cx.weak_entity();
             let browse: WindowAction = Rc::new(move |window, cx| {
                 // A released editor has closed.
-                drop(editor.update(cx, |editor, cx| editor.browse_pictures(window, cx)));
+                editor.update_unless_released(cx, |editor, cx| editor.browse_pictures(window, cx));
             });
             let (pictures, stack, dialog) = (
                 services.pictures.clone(),
@@ -394,12 +395,14 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
         let open =
             Rc::new(move |record: &BridgeLinkedRecord, window: &mut Window, cx: &mut App| {
                 // A released editor has no record to open.
-                drop(editor.update(cx, |editor, cx| editor.open_record(record, window, cx)));
+                editor.update_unless_released(cx, |editor, cx| {
+                    editor.open_record(record, window, cx)
+                });
             });
         let editor = cx.weak_entity();
         let link = Rc::new(move |catalog, window: &mut Window, cx: &mut App| {
             // A released editor has no person to link.
-            drop(editor.update(cx, |editor, cx| editor.link_record(catalog, window, cx)));
+            editor.update_unless_released(cx, |editor, cx| editor.link_record(catalog, window, cx));
         });
         let strings = self.services.pictures.strings().clone();
         Some(GpuiLinkedRecords { linked, unlinked, open, link, strings, theme }.into_any_element())
@@ -491,7 +494,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             move |tag, window, cx| {
                 let language = Some(tag.to_string());
                 // A released editor has no fields to switch.
-                drop(editor.update(cx, |editor, cx| editor.show_language(language, window, cx)));
+                editor.update_unless_released(cx, |editor, cx| {
+                    editor.show_language(language, window, cx)
+                });
             },
             window,
             cx,
@@ -519,7 +524,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             ButtonAction::Press,
             move |window, cx| {
                 // A released editor has closed.
-                drop(editor.update(cx, |editor, cx| editor.close(window, cx)));
+                editor.update_unless_released(cx, |editor, cx| editor.close(window, cx));
             },
             cx,
         );
@@ -535,7 +540,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiLibraryPersonEdit<S, H> {
             ButtonAction::Default,
             move |window, cx| {
                 // A released editor has closed.
-                drop(editor.update(cx, |editor, cx| editor.save(window, cx)));
+                editor.update_unless_released(cx, |editor, cx| editor.save(window, cx));
             },
             cx,
         );

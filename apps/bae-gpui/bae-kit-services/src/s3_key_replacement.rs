@@ -1,5 +1,6 @@
 use std::{future::Future, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgeAccessKeyOutcome, BridgeCancellation, BridgeError};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
@@ -116,7 +117,7 @@ impl S3KeyReplacement {
                 }
                 Err(error) => BridgeAccessKeyOutcome::Failed { error },
             };
-            drop(owner.update(cx, |model, cx| model.finish(request, outcome, cx)));
+            owner.update_unless_released(cx, |model, cx| model.finish(request, outcome, cx));
             drop(command);
         })
         .detach();

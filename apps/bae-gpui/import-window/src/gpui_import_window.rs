@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
@@ -552,7 +553,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
         let view = cx.weak_entity();
         let dismiss: WindowAction = Rc::new(move |window, cx| {
             // A released section's lightbox went with it.
-            drop(view.update(cx, |view, cx| view.close_images(window, cx)));
+            view.update_unless_released(cx, |view, cx| view.close_images(window, cx));
         });
         let query = self.images.pictures.folder_images();
         let covers = &self.images.covers;

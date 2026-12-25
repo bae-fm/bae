@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, NameSentence},
     strings::Strings,
@@ -292,7 +293,7 @@ impl GpuiTrackCredits {
         window
             .subscribe(&credits, cx, move |_, _: &CloseCredits, window, cx| {
                 // A released stack's window is gone, with its popovers.
-                drop(stack.update(cx, |stack, cx| stack.withdraw(id, window, cx)));
+                stack.update_unless_released(cx, |stack, cx| stack.withdraw(id, window, cx));
             })
             .detach();
     }

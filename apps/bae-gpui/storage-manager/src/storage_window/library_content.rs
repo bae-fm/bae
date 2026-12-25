@@ -2,6 +2,7 @@
 
 use std::{collections::BTreeSet, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
@@ -423,28 +424,28 @@ fn table_handlers(report: ReportError, cx: &mut Context<GpuiStorageWindow>) -> T
     let (sorts, double_clicks, inspects) = (view.clone(), view.clone(), view);
     TableHandlers {
         sort: Box::new(move |sort, _, cx| {
-            drop(sorts.update(cx, |view, cx| {
+            sorts.update_unless_released(cx, |view, cx| {
                 if let Some(library) = &mut view.library {
                     library.sort(sort, cx);
                 }
-            }));
+            });
         }),
         double_click: Box::new(move |release, window, cx| {
-            drop(double_clicks.update(cx, |view, cx| {
+            double_clicks.update_unless_released(cx, |view, cx| {
                 let Some(library) = &mut view.library else { return };
                 let shown = !library.inspects(&release, cx);
                 library.inspect(release, shown, window, cx);
                 view.show_toolbar(window, cx);
                 cx.notify();
-            }));
+            });
         }),
         inspect: Box::new(move |release, window, cx| {
-            drop(inspects.update(cx, |view, cx| {
+            inspects.update_unless_released(cx, |view, cx| {
                 let Some(library) = &mut view.library else { return };
                 library.inspect(release, true, window, cx);
                 view.show_toolbar(window, cx);
                 cx.notify();
-            }));
+            });
         }),
         layout_failed: Box::new(move |error, _, cx| report(error, cx)),
     }

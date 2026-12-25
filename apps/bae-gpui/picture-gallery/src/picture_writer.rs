@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{bridge_words::DisplayError, BridgeError};
 use bae_gpui_bae_kit_services::{ImageCore, PersonWrites};
 use bae_gpui_services::file_panels::{FilePanelError, FilePanelResult};
@@ -64,7 +65,7 @@ impl<S: PersonWrites, H: ImageCore> PictureWriter<S, H> {
     ) {
         let writer = cx.weak_entity();
         let chosen: PictureChosen = Box::new(move |file, window, cx| {
-            drop(writer.update(cx, |writer, cx| writer.keep_file(file, window, cx)));
+            writer.update_unless_released(cx, |writer, cx| writer.keep_file(file, window, cx));
         });
         if let Err(error) = dialog(chosen, window, cx) {
             self.show_dialog_error(&error, window.window_handle().window_id(), cx);
@@ -106,10 +107,10 @@ impl<S: PersonWrites, H: ImageCore> PictureWriter<S, H> {
         let pending = self.services.unanswered.begin();
         self.writes.push(cx.spawn(async move |writer, cx| {
             let answer = write.await;
-            drop(writer.update(cx, |writer, cx| match answer {
+            writer.update_unless_released(cx, |writer, cx| match answer {
                 Ok(value) => done(value, cx),
                 Err(error) => writer.services.show_error(window, &error, cx),
-            }));
+            });
             drop(pending);
         }));
     }

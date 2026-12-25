@@ -7,6 +7,7 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
         FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure, StatusTone,
@@ -291,14 +292,16 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             Sheet::NewInvite(storage) => {
                 let created = move |invite_id: String, window: &mut Window, cx: &mut App| {
                     // A released page shows no code.
-                    drop(page.update(cx, |page, cx| page.open_code(invite_id, window, cx)));
+                    page.update_unless_released(cx, |page, cx| {
+                        page.open_code(invite_id, window, cx)
+                    });
                 };
                 GpuiSettingsInvite::open(parts, storage, created, window, cx);
             }
             Sheet::Code { invite_id, location } => {
                 let dismissed = move |undecided: Option<String>, _: &mut Window, cx: &mut App| {
                     // A released page reads no request.
-                    drop(page.update(cx, |page, cx| page.code_dismissed(undecided, cx)));
+                    page.update_unless_released(cx, |page, cx| page.code_dismissed(undecided, cx));
                 };
                 GpuiSettingsInviteCode::open(parts, invite_id, location, dismissed, window, cx);
             }
@@ -444,7 +447,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             Rc::new(move |window, cx| {
                 let call = library.sync().remove_member(member_id.clone());
                 // A closed page has no person's page to go back from.
-                drop(page.update(cx, |page, cx| page.close_subpage(window, cx)));
+                page.update_unless_released(cx, |page, cx| page.close_subpage(window, cx));
                 change.run("Remove a person", removal_failed, call, |(), _| (), cx);
             }),
         );
@@ -460,7 +463,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let page = cx.weak_entity();
         Rc::new(move |window, cx| {
             // A released page has closed.
-            drop(page.update(cx, |page, cx| press(page, window, cx)));
+            page.update_unless_released(cx, |page, cx| press(page, window, cx));
         })
     }
 

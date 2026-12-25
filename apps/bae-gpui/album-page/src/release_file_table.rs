@@ -2,6 +2,7 @@
 
 use std::{ops::Range, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, ShownFileSize},
     strings::Strings,
@@ -195,7 +196,7 @@ impl GpuiReleaseFileTable {
         let table = cx.weak_entity();
         let press = move |window: &mut Window, cx: &mut App| {
             // A released table is no longer on screen.
-            drop(table.update(cx, |table, cx| table.sort(sort, window, cx)));
+            table.update_unless_released(cx, |table, cx| table.sort(sort, window, cx));
         };
         cell.child(control.pressed_button(view, OnReturn::PassOn, press, cx)).into_any_element()
     }

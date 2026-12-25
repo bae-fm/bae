@@ -1,5 +1,6 @@
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::LibraryStateWords,
     strings::Strings,
@@ -439,11 +440,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             role: AlertButtonRole::Destructive,
             choose: Rc::new(move |_, cx| {
                 // A released screen has nothing left to discard from.
-                drop(view.update(cx, |view, cx| {
+                view.update_unless_released(cx, |view, cx| {
                     if let Some((flow, _)) = &view.unfinished_setup {
                         flow.update(cx, |flow, cx| flow.confirm_discard(cx));
                     }
-                }));
+                });
             }),
         };
         let cancel = AlertAnswer::cancel(Rc::new(|_, _| ()), strings);
@@ -530,7 +531,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
         let weak = cx.entity().downgrade();
         let choose = Rc::new(move |choice, window: &mut Window, cx: &mut App| {
             // A released screen has nothing left to choose on.
-            drop(weak.update(cx, |view, cx| view.choose(choice, window, cx)));
+            weak.update_unless_released(cx, |view, cx| view.choose(choice, window, cx));
         });
         let theme = context.theme.read(cx).theme();
         let slot = self.logo_slot.clone();
@@ -562,10 +563,10 @@ fn answer_removal<H: LibraryBootstrapHost>(
 ) -> WindowAction {
     Rc::new(move |_, cx| {
         // A released screen has withdrawn its question.
-        drop(view.update(cx, |view, cx| {
+        view.update_unless_released(cx, |view, cx| {
             view.removal_alert = None;
             view.removals.update(cx, answer);
-        }));
+        });
     })
 }
 

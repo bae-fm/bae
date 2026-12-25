@@ -5,6 +5,7 @@ pub use bae_bridge_playback::BridgeClockFaces;
 use gpui::{Context, Task};
 
 use crate::playback_line::PlaybackLine;
+use crate::unless_released::UpdateUnlessReleased;
 
 /// The clock a view reads a playback line against, in milliseconds since the Unix epoch.
 pub type LineNow = std::rc::Rc<dyn Fn() -> i64>;
@@ -43,7 +44,7 @@ impl LineTicker {
         let timer = cx.background_executor().timer(delay);
         self.0 = Some(cx.spawn(async move |owner, cx| {
             timer.await;
-            drop(owner.update(cx, tick));
+            owner.update_unless_released(cx, tick);
         }));
     }
 }

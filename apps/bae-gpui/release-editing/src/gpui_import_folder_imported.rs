@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
@@ -311,7 +312,7 @@ where
                 let theme = self.parts.theme.read(cx).theme();
                 let pane = cx.weak_entity();
                 let retry = Rc::new(move |window: &mut Window, cx: &mut gpui::App| {
-                    drop(pane.update(cx, |pane, cx| pane.retry(window, cx)));
+                    pane.update_unless_released(cx, |pane, cx| pane.retry(window, cx));
                 });
                 let notice = FailureNotice {
                     id: "import-imported-failure",

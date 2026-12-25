@@ -3,6 +3,7 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
 };
@@ -47,9 +48,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let (window, presentations) = (self.window, self.presentations.clone());
         cx.defer(move |cx| {
             // A window that closed meanwhile has nothing open.
-            drop(window.update(cx, |_, window, cx| {
+            window.update_unless_closed(cx, |window, cx| {
                 presentations.update(cx, |stack, cx| stack.withdraw_all_but_failures(window, cx))
-            }));
+            });
         });
     }
 
@@ -186,7 +187,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) {
         let pressed = window.window_handle().window_id();
         // A released view has no library left to fix.
-        drop(root.update(cx, |root, cx| {
+        root.update_unless_released(cx, |root, cx| {
             let service = root.lifecycle.service.as_ref();
             let Some(library_id) = service.map(|open| open.shared().library_id(cx).to_owned())
             else {
@@ -194,9 +195,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 root.report_impossible_command("Fix what stops sync", detail, pressed, cx);
                 return;
             };
-            drop(root.window.update(cx, |_, window, _| window.activate_window()));
+            root.window.update_unless_closed(cx, |window, _| window.activate_window());
             run(root, library_id, cx)
-        }));
+        });
     }
 
     /// [`Self::settings_window`] whose *Choose…* asks `choose_picture`, which a test answers in
@@ -259,7 +260,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 let root = cx.weak_entity();
                 let open_settings: WindowAction = Rc::new(move |_, cx| {
                     // A released view has no Settings to show.
-                    drop(root.update(cx, |root, cx| root.show_settings(cx)));
+                    root.update_unless_released(cx, |root, cx| root.show_settings(cx));
                 });
                 let view = self.storage_window(theme, open_settings, window, cx);
                 CompanionContent::StorageManager(view)

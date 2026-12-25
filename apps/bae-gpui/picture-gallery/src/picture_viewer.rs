@@ -1,4 +1,5 @@
 use bae_gpui_bae_kit::bridge_words::SourceNamed;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
@@ -144,7 +145,9 @@ where
             control,
             theme,
             ButtonAction::Press,
-            move |window, cx| drop(viewer.update(cx, |viewer, cx| action(viewer, window, cx))),
+            move |window, cx| {
+                viewer.update_unless_released(cx, |viewer, cx| action(viewer, window, cx))
+            },
             cx,
         )
     }

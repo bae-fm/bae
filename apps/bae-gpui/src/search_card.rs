@@ -8,6 +8,7 @@ mod track_row;
 
 use std::{cell::Cell, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{bridge_words::DisplayError, text};
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, LibraryCalls, LibraryProjectionStore};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, AnchorBounds, WindowAction};
@@ -84,7 +85,7 @@ fn pressing<H: DesktopServices + LibraryCalls + ImageCore>(
 ) -> WindowAction {
     Rc::new(move |window, cx| {
         // A released card has no result to open.
-        drop(card.update(cx, |card, cx| card.pick(pick(), window, cx)));
+        card.update_unless_released(cx, |card, cx| card.pick(pick(), window, cx));
     })
 }
 
@@ -247,7 +248,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiSearchCard<H>
             menu_titles: self.menu_titles.clone(),
             outside: Rc::new(move |outside, window, cx| {
                 // A released card has nothing to dismiss.
-                drop(this.update(cx, |card, cx| card.outside(outside, window, cx)));
+                this.update_unless_released(cx, |card, cx| card.outside(outside, window, cx));
             }),
         }
         .into_any_element()

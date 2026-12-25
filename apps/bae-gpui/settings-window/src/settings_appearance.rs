@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode, GpuiAppearancePreferences},
     strings::Strings,
@@ -177,9 +178,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             &self.parts.strings,
             move |accent, window, cx| {
                 // The pane of a picked swatch is open.
-                drop(pane.update(cx, |pane, cx| {
+                pane.update_unless_released(cx, |pane, cx| {
                     pane.change_appearance(|appearance| appearance.accent = accent, window, cx)
-                }));
+                });
             },
             window,
             cx,
@@ -203,7 +204,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
                     .find(|detail| key.as_ref() == detail_key(detail))
                     .expect("the pictures name their choices");
                 // The pane of a picked picture is open.
-                drop(pane.update(cx, |pane, cx| pane.choose_detail(detail, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.choose_detail(detail, cx));
             },
             window,
             cx,

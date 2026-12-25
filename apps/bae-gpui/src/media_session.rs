@@ -1,5 +1,6 @@
 use std::{cell::Cell, io, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{bridge_words::BridgeText, strings::Strings, text, AppHandle};
 use bae_gpui_bae_kit_services::{
     media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPlayback, MediaPublication},
@@ -61,7 +62,7 @@ pub(super) fn open(
                 .or_else(|| cx.active_window())
                 .or_else(|| cx.windows().into_iter().next());
             if let Some(window) = window {
-                drop(window.update(cx, |_, window, _| window.activate_window()));
+                window.update_unless_closed(cx, |window, _| window.activate_window());
             }
         },
         move |error, cx| {

@@ -3,6 +3,7 @@
 
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessClosed;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme, BridgeError,
     BridgeSavePreset,
@@ -115,12 +116,12 @@ impl<C: OutputCalls, E: TrackSave> TrackSaveAs<C, E> {
                 let name = command.run(name).await;
                 drop(command);
                 // A closed window has no sheet to show.
-                drop(cx.update(|window, cx| match name {
+                cx.window_handle().update_unless_closed(cx, |window, cx| match name {
                     Ok(stem) => {
                         TrackSavePanel::open(save, track, stem, unanswered, failed, window, cx)
                     }
                     Err(error) => failed(SaveFailure::Core(error), cx),
-                }));
+                });
             })
             .detach();
     }

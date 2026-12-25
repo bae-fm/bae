@@ -1,5 +1,6 @@
 //! The editor of a saved release in a sheet over its window.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -176,7 +177,7 @@ where
             theme,
             ButtonAction::Press,
             move |window, cx| {
-                drop(sheet.update(cx, |sheet, cx| sheet.close(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
             },
             cx,
         );

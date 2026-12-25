@@ -3,6 +3,7 @@
 use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackRemoval, TrackRowLead, TrackRowLift, TrackRowListed,
 };
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{BridgePlaylistEntryRow, BridgeTrackList, ImageTurn};
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, Playback, PlaylistWrites,
@@ -251,10 +252,10 @@ where
                     // The copy goes as the drag ends, dropped or not.
                     cx.on_release(move |_, cx| {
                         // A released row has nothing to set back.
-                        drop(row.update(cx, |row, cx| {
+                        row.update_unless_released(cx, |row, cx| {
                             row.lifted = false;
                             cx.notify();
-                        }));
+                        });
                     })
                     .detach();
                     let hanging = (number.clone(), GpuiPlaylistPage::NUMBER_WIDTH);

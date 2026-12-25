@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::Label, text, theme::GpuiTheme, BridgeHistorySharing, HeldWhileWriting,
 };
@@ -162,7 +163,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             Rc::new(move |sharing: &BridgeHistorySharing, window: &mut Window, cx: &mut App| {
                 let sharing = *sharing;
                 // A released page has closed.
-                drop(page.update(cx, |page, cx| page.set_sharing(sharing, window, cx)));
+                page.update_unless_released(cx, |page, cx| page.set_sharing(sharing, window, cx));
             });
         let mut row = GpuiRow::new(label);
         let presentations = self.parts.presentations.clone();

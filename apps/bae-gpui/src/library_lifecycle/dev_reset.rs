@@ -2,6 +2,7 @@
 
 use std::{future::Future, rc::Weak};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_components::GpuiProgressContainer;
@@ -50,10 +51,10 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             Err(error) => {
                 log_failure("Dev reset", &error);
                 if wanted.strong_count() != 0 {
-                    drop(root.update(cx, |root, cx| {
+                    root.update_unless_released(cx, |root, cx| {
                         root.set_load_error(LoadError::dev_reset(error), cx);
                         root.show_home(cx);
-                    }));
+                    });
                 }
                 None
             }

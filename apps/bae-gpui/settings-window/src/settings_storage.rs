@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, LocalizedFailure, ShownFileSize},
     text,
@@ -153,7 +154,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             ButtonAction::Press,
             move |_, cx| {
                 // The pane of a pressed button is open.
-                drop(pane.update(cx, |pane, cx| pane.clear_cache(cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.clear_cache(cx));
             },
             cx,
         );
@@ -218,7 +219,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         .row(
             move |asks, _, cx| {
                 // The pane of a clicked switch is open.
-                drop(pane.update(cx, |pane, cx| pane.set_ask_before_unpinning(asks, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.set_ask_before_unpinning(asks, cx));
             },
             direction,
             theme,
@@ -254,7 +255,7 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
             ButtonAction::Press,
             move |window, cx| {
                 // The pane of a pressed button is open.
-                drop(pane.update(cx, |pane, cx| pane.ask_to_delete(&size, window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.ask_to_delete(&size, window, cx));
             },
             cx,
         );

@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics, strings::Strings, text, text_direction::TextDirection, theme::GpuiWindowTheme,
 };
@@ -96,7 +97,7 @@ impl EntitySheet {
         let weak = sheet.downgrade();
         let cancel: WindowAction = Rc::new(move |window, cx| {
             // A released sheet has closed already.
-            drop(weak.update(cx, |sheet, cx| cancel(sheet, window, cx)));
+            weak.update_unless_released(cx, |sheet, cx| cancel(sheet, window, cx));
         });
         let shown = sheet.clone();
         let close = cancel.clone();
@@ -305,7 +306,7 @@ impl Presentations {
         let closed = cx.on_window_closed(move |cx, closed| {
             if closed == id {
                 // A released stack holds nothing.
-                drop(stack.update(cx, |stack, _| stack.open.clear()));
+                stack.update_unless_released(cx, |stack, _| stack.open.clear());
             }
         });
         Self {

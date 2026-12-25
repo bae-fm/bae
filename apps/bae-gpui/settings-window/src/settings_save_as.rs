@@ -3,6 +3,7 @@
 
 use std::{future::Future, pin::Pin, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     text, text_direction::TextDirection, theme::GpuiTheme, BridgeError, BridgeSaveFilenamePiece,
     BridgeSaveFolderPiece, BridgeSaveNameNote, BridgeSavePreset, HeldWhileWriting,
@@ -172,9 +173,9 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
         cx.spawn(async move |pane, cx| {
             match sent.run(write).await {
                 // A closed window or pane has nothing to open the sheet over.
-                Ok(id) => drop(window_handle.update(cx, |_, window, cx| {
-                    pane.update(cx, |pane, cx| pane.edit(id, window, cx))
-                })),
+                Ok(id) => window_handle.update_unless_closed(cx, |window, cx| {
+                    pane.update_unless_released(cx, |pane, cx| pane.edit(id, window, cx));
+                }),
                 Err(error) => cx.update(|cx| report("Add a save format", &error, cx)),
             }
             drop(sent);
@@ -208,7 +209,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                     choose: Rc::new(move |_, cx| {
                         let id = id.clone();
                         // A pane that was left deletes nothing.
-                        drop(pane.update(cx, |pane, cx| pane.delete(id, cx)));
+                        pane.update_unless_released(cx, |pane, cx| pane.delete(id, cx));
                     }),
                 },
                 cancel,
@@ -285,7 +286,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             let (pane, id) = (pane.clone(), id.clone());
             move |window: &mut Window, cx: &mut gpui::App| {
                 // A pane that was left edits nothing.
-                drop(pane.update(cx, |pane, cx| pane.edit(id.clone(), window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.edit(id.clone(), window, cx));
             }
         };
         let preset_to_delete = preset.clone();
@@ -301,9 +302,9 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                     MenuEntry::Item(
                         GpuiMenuItem::new(delete_title.clone(), move |window, cx| {
                             // A pane that was left deletes nothing.
-                            drop(
-                                pane.update(cx, |pane, cx| pane.ask_to_delete(&preset, window, cx)),
-                            );
+                            pane.update_unless_released(cx, |pane, cx| {
+                                pane.ask_to_delete(&preset, window, cx)
+                            });
                         })
                         .enabled(can_delete),
                     ),
@@ -366,7 +367,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                     control: Control::new(key, chip.name, &focus),
                     add: Rc::new(move |window: &mut Window, cx: &mut App| {
                         // A pane that was left adds nothing.
-                        drop(field.update(cx, |field, cx| field.add(index, window, cx)));
+                        field.update_unless_released(cx, |field, cx| field.add(index, window, cx));
                     }),
                 }
             })
@@ -439,7 +440,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             ButtonAction::Press,
             move |window, cx| {
                 // A pane that was left adds nothing.
-                drop(pane.update(cx, |pane, cx| pane.add_format(window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.add_format(window, cx));
             },
             cx,
         );
@@ -493,7 +494,7 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
             .row(
                 move |on, _, cx| {
                     // A pane that was left switches nothing.
-                    drop(pane.update(cx, |pane, cx| choose(pane, on, cx)));
+                    pane.update_unless_released(cx, |pane, cx| choose(pane, on, cx));
                 },
                 direction,
                 theme,

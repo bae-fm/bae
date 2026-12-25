@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{text, BridgeCoverKey, BridgeCoverSelection};
 use bae_gpui_bae_kit_services::{ImageCore, ImportAnswer};
 use bae_gpui_bae_kit_views::{EntitySheet, Presentations, WindowAction};
@@ -75,7 +76,7 @@ impl<H: ImageCore> GpuiAlbumChangeCover<H> {
             let done = cx.weak_entity();
             let done: WindowAction = Rc::new(move |window, cx| {
                 // A released sheet has closed.
-                drop(done.update(cx, |sheet: &mut Self, cx| sheet.close(window, cx)));
+                done.update_unless_released(cx, |sheet: &mut Self, cx| sheet.close(window, cx));
             });
             // The search that finds a release stands where this sheet is, so the sheet closes first.
             let find_release = find_release.map(|FindRelease { find, held }| {

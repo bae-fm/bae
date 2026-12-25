@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeCandidateStage, BridgeConfig, BridgeError, BridgeImportCandidateHead, BridgePressingLink,
 };
@@ -269,20 +270,22 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         let call = {
             let (browser, key) = (browser.clone(), key.to_vec());
             move |call: SearchCall, _: &mut Window, cx: &mut App| {
-                drop(browser.update(cx, |browser, cx| browser.send(&key, call, cx)));
+                browser.update_unless_released(cx, |browser, cx| browser.send(&key, call, cx));
             }
         };
         let pick = {
             let (browser, key) = (browser.clone(), key.to_vec());
             move |link: BridgePressingLink, window: &mut Window, cx: &mut App| {
-                drop(browser.update(cx, |browser, cx| browser.pick(&key, link, window, cx)));
+                browser
+                    .update_unless_released(cx, |browser, cx| browser.pick(&key, link, window, cx));
             }
         };
         type Answer<B> = fn(&mut B, &[u8], &mut Window, &mut Context<B>);
         let answer = |answered: Answer<Self>| -> WindowAction {
             let (browser, key) = (browser.clone(), key.to_vec());
             Rc::new(move |window, cx| {
-                drop(browser.update(cx, |browser, cx| answered(browser, &key, window, cx)));
+                browser
+                    .update_unless_released(cx, |browser, cx| answered(browser, &key, window, cx));
             })
         };
         let back = {

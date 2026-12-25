@@ -3,6 +3,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
     strings::Strings,
@@ -188,7 +189,7 @@ impl ExportPercentLabel {
         let view = cx.weak_entity();
         let (current, following) = source.follow(move |value, cx| {
             // A released label is no longer on screen.
-            drop(view.update(cx, |view, cx| view.show(value.copied(), cx)));
+            view.update_unless_released(cx, |view, cx| view.show(value.copied(), cx));
         });
         let mut view = Self {
             theme,

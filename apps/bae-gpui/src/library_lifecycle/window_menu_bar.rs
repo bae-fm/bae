@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::Presentations;
 #[cfg(any(test, feature = "test-utils"))]
@@ -50,15 +51,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 },
                 move |window, cx| {
                     // A released view has no window to add a library in.
-                    drop(run.update(cx, |root, cx| root.add_library(adding, window, cx)));
+                    run.update_unless_released(cx, |root, cx| root.add_library(adding, window, cx));
                 },
             );
         }
         handlers.open_library(move |id, _, cx| {
             // A released view has no library to switch from.
-            drop(root.update(cx, |root, cx| {
+            root.update_unless_released(cx, |root, cx| {
                 root.switch_library(id, cx).expect("a menu shows once the library host has started")
-            }));
+            });
         })
     }
 
@@ -199,6 +200,6 @@ fn on_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     let root = root.clone();
     handlers.on(command, move |window, cx| {
         // A released view has nothing left to act on.
-        drop(root.update(cx, |root, cx| act(root, window, cx)));
+        root.update_unless_released(cx, |root, cx| act(root, window, cx));
     })
 }

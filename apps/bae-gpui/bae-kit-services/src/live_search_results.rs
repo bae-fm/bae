@@ -1,6 +1,7 @@
 use std::{ops::Range, rc::Rc, time::Duration};
 
 use bae_bridge_people::BridgeArtistSearchResult;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Task};
@@ -82,7 +83,7 @@ impl<Row: 'static> LiveSearchResults<Row> {
         let pause = cx.background_executor().timer(Duration::from_millis(200));
         self.debounce = Some(cx.spawn(async move |owner, cx| {
             pause.await;
-            drop(owner.update(cx, |search, cx| search.show(text, cx)));
+            owner.update_unless_released(cx, |search, cx| search.show(text, cx));
         }));
     }
 

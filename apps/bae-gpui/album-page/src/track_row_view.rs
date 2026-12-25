@@ -1,6 +1,7 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_album_tracks::{GpuiTrackRow, TrackLeadActions};
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeTrackList};
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::Track;
@@ -126,14 +127,13 @@ where
                 let wait = at.saturating_duration_since(cx.background_executor().now());
                 cx.background_executor().timer(wait).await;
                 // A row whose list has gone fades nothing.
-                row.update(cx, |row, cx| {
+                row.update_unless_released(cx, |row, cx| {
                     match &mut row.flash {
                         Some(flash) if step > 0 => flash.opacity = strong * share,
                         _ => row.flash = None,
                     }
                     cx.notify();
-                })
-                .ok();
+                });
             }
         });
         self.flash = Some(Flash { opacity: strong, _fading: fading });

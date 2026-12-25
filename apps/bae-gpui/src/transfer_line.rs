@@ -1,5 +1,6 @@
 //! One transfer line of the Activity panel.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, UploadQueueWaitText},
     strings::Strings,
@@ -240,9 +241,9 @@ fn follow_bar(
     let (current, following) = activity.bar(line).follow(move |share, cx| {
         let fill = fill(share.copied());
         // A released line's bar is no longer on screen.
-        drop(
-            weak.update(cx, |bar, cx| bar.show(pushed.clone(), fill, FastValueArrival::Pushed, cx)),
-        );
+        weak.update_unless_released(cx, |bar, cx| {
+            bar.show(pushed.clone(), fill, FastValueArrival::Pushed, cx)
+        });
     });
     bar.update(cx, |bar, cx| bar.show(title, fill(current), FastValueArrival::Current, cx));
     following

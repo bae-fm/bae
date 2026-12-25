@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{Label, LocalizedFailure},
     text,
@@ -181,7 +182,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
             ButtonAction::Press,
             move |window, cx| {
                 // A released page has closed.
-                drop(page.update(cx, |page, cx| page.add_device(window, cx)));
+                page.update_unless_released(cx, |page, cx| page.add_device(window, cx));
             },
             cx,
         );
@@ -216,9 +217,9 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
                 let (page, name, remove) = (page.clone(), name.clone(), remove.clone());
                 vec![MenuEntry::Item(GpuiMenuItem::new(remove, move |window, cx| {
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| {
+                    page.update_unless_released(cx, |page, cx| {
                         page.ask_to_remove(device, name.clone(), window, cx)
-                    }));
+                    });
                 }))]
             });
             row.controls.push(
@@ -279,7 +280,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
                 move || children,
                 move |open, _, cx| {
                     // A released page has closed.
-                    drop(page.update(cx, |page, cx| page.set_removed_open(open, cx)));
+                    page.update_unless_released(cx, |page, cx| page.set_removed_open(open, cx));
                 },
                 window,
                 cx,

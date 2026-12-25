@@ -2,6 +2,7 @@
 
 use std::{collections::HashMap, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use gpui::{App, Context, Task};
 
 #[cfg(target_os = "linux")]
@@ -65,10 +66,10 @@ impl<A: Default + PartialEq + 'static> NetworkNamesRead<A> {
         self.reading = cx.spawn(async move |this, cx| {
             let names = read.await;
             // This value keeps the task, so it lives while the task runs.
-            drop(this.update(cx, |this, cx| {
+            this.update_unless_released(cx, |this, cx| {
                 this.names = names;
                 cx.notify();
-            }));
+            });
         });
     }
 

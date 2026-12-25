@@ -3,6 +3,7 @@
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
@@ -288,7 +289,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
         .row(
             move |enabled, window, cx| {
                 // The pane of a turned switch is open.
-                drop(pane.update(cx, |pane, cx| pane.save_typed(enabled, window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.save_typed(enabled, window, cx));
             },
             direction,
             self.parts.theme.read(cx).theme(),
@@ -308,7 +309,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             ButtonAction::Press,
             move |window, cx| {
                 // The pane of a pressed button is open.
-                drop(pane.update(cx, |pane, cx| pane.save_shown(window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.save_shown(window, cx));
             },
             cx,
         );
@@ -363,10 +364,10 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
                 let detail = server_error_detail(error).to_owned();
                 let retry: WindowAction = Rc::new(move |window, cx| {
                     // The pane of a pressed button is open.
-                    drop(pane.update(cx, |pane, cx| {
+                    pane.update_unless_released(cx, |pane, cx| {
                         let config = pane.parts.config.read(cx).mcp.clone();
                         pane.save(config.enabled, config.port, window, cx)
-                    }));
+                    });
                 });
                 let notice = StartFailedNotice {
                     id: "settings-mcp-start-failed",
@@ -388,7 +389,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
                 let status = self.status.downgrade();
                 let retry: WindowAction = Rc::new(move |_, cx| {
                     // The status is read while its pane shows.
-                    drop(status.update(cx, |status, cx| status.retry(cx)));
+                    status.update_unless_released(cx, |status, cx| status.retry(cx));
                 });
                 let notice = FailedReadNotice { id: "settings-mcp-status-failed", error, retry };
                 Some(notice.element(
@@ -458,7 +459,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             ButtonAction::Press,
             move |window, cx| {
                 // The pane of a pressed button is open.
-                drop(pane.update(cx, |pane, cx| pane.copy_token(window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.copy_token(window, cx));
             },
             cx,
         );
@@ -469,7 +470,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             ButtonAction::Press,
             move |window, cx| {
                 // The pane of a pressed button is open.
-                drop(pane.update(cx, |pane, cx| pane.rotate_token(window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.rotate_token(window, cx));
             },
             cx,
         );

@@ -2,6 +2,7 @@
 
 use std::future::Future;
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{diagnostics::error_failed_call, BridgeError};
 use bae_gpui_bae_kit_services::{send_command, CommandAnswer, ImageCore};
 use bae_gpui_picture_gallery::PictureServices;
@@ -23,14 +24,13 @@ pub(crate) fn run_sheet_write<T: 'static, S: 'static, H: ImageCore>(
     let sheet = cx.weak_entity();
     send_command(services.unanswered(), write, cx, move |answer, cx| match answer {
         // A window that has closed took its sheet with it, and a closed sheet is done.
-        CommandAnswer::Returned(()) => drop(
-            window
-                .update(cx, |_, window, cx| sheet.update(cx, |sheet, cx| done(sheet, window, cx))),
-        ),
+        CommandAnswer::Returned(()) => window.update_unless_closed(cx, |window, cx| {
+            sheet.update_unless_released(cx, |sheet, cx| done(sheet, window, cx));
+        }),
         CommandAnswer::Failed(error) => {
             error_failed_call(operation, &error);
             // A closed sheet has no button to turn back on.
-            drop(sheet.update(cx, failed));
+            sheet.update_unless_released(cx, failed);
             failures.show_error(window.window_id(), &error, cx);
         }
     });

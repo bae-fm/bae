@@ -9,6 +9,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
     line_clock::LineNow,
@@ -208,10 +209,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let wake = cx.spawn(async move |page, cx| {
             timer.await;
             // A released page drops the task with itself, so this reaches a page.
-            drop(page.update(cx, |page, cx| {
+            page.update_unless_released(cx, |page, cx| {
                 page.midnight = None;
                 cx.notify();
-            }));
+            });
         });
         self.midnight = Some((next, wake));
     }

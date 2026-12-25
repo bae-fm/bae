@@ -3,6 +3,7 @@
 use std::{collections::HashMap, rc::Rc};
 
 use bae_gpui_album_tracks::GpuiTrackRow;
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, FactList},
     text,
@@ -269,7 +270,9 @@ where
                 let (page, name) = (cx.weak_entity(), name.clone());
                 Rc::new(move |window, cx| {
                     // A released page has closed, with its menu.
-                    drop(page.update(cx, |page, cx| page.ask_to_delete(&name, window, cx)));
+                    page.update_unless_released(cx, |page, cx| {
+                        page.ask_to_delete(&name, window, cx)
+                    });
                 })
             },
         });

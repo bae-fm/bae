@@ -1,5 +1,6 @@
 //! The sheet that makes a playlist, or changes one's name and who sees it.
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, Label, LocalizedFailure, SharingWords},
     diagnostics, entered_name_is_blank, text,
@@ -247,7 +248,7 @@ impl<H: LibrarySessionHandle> PlaylistSheet<H> {
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.save(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
             },
             cx,
         );
@@ -314,10 +315,10 @@ impl<H: LibrarySessionHandle> Render for PlaylistSheet<H> {
                     .find(|(segment, _)| *segment == id.as_ref())
                     .expect("a segment is a sharing choice");
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| {
+                sheet.update_unless_released(cx, |sheet, cx| {
                     sheet.sharing = *chosen;
                     cx.notify();
-                }));
+                });
             },
             window,
             cx,

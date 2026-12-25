@@ -2,6 +2,7 @@
 
 use std::time::Instant;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::warn_slider_value,
     line_clock::LineNow,
@@ -280,24 +281,24 @@ fn follow_pointer(track: WeakEntity<GpuiSlimTrack>, hitbox: Hitbox, window: &mut
     window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
         if phase.bubble() && event.button == MouseButton::Left && hitbox.is_hovered(window) {
             let share = share_at(event.position.x, bounds);
-            drop(pressed.update(cx, |track, cx| track.press(share, cx)));
+            pressed.update_unless_released(cx, |track, cx| track.press(share, cx));
         }
     });
     let moved = track.clone();
     window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
         if phase.bubble() {
             let share = share_at(event.position.x, bounds);
-            drop(moved.update(cx, |track, cx| track.drag_to(share, cx)));
+            moved.update_unless_released(cx, |track, cx| track.drag_to(share, cx));
         }
     });
     window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
         if phase.bubble() && event.button == MouseButton::Left {
             let share = share_at(event.position.x, bounds);
-            drop(track.update(cx, |track, cx| {
+            track.update_unless_released(cx, |track, cx| {
                 if track.drag.is_some() {
                     track.release(share, cx);
                 }
-            }));
+            });
         }
     });
 }
@@ -347,17 +348,17 @@ impl Render for GpuiSlimTrack {
             .when(enabled, |view| {
                 let [more, less, set, keys] = [(); 4].map(|()| cx.weak_entity());
                 view.on_a11y_action(AccessibleAction::Increment, move |_, _, cx| {
-                    drop(more.update(cx, |track, cx| track.step(STEP, cx)));
+                    more.update_unless_released(cx, |track, cx| track.step(STEP, cx));
                 })
                 .on_a11y_action(AccessibleAction::Decrement, move |_, _, cx| {
-                    drop(less.update(cx, |track, cx| track.step(-STEP, cx)));
+                    less.update_unless_released(cx, |track, cx| track.step(-STEP, cx));
                 })
                 .on_a11y_action(AccessibleAction::SetValue, move |data, _, cx| {
                     let Some(&ActionData::NumericValue(percent)) = data else {
                         warn_slider_value(id, data);
                         return;
                     };
-                    drop(set.update(cx, |track, cx| track.set_percent(percent, cx)));
+                    set.update_unless_released(cx, |track, cx| track.set_percent(percent, cx));
                 })
                 .on_key_down(move |event, _, cx| {
                     if event.keystroke.modifiers.modified() {
@@ -368,7 +369,7 @@ impl Render for GpuiSlimTrack {
                         "left" | "down" => -STEP,
                         _ => return,
                     };
-                    drop(keys.update(cx, |track, cx| track.step(by, cx)));
+                    keys.update_unless_released(cx, |track, cx| track.step(by, cx));
                     cx.stop_propagation();
                 })
             });

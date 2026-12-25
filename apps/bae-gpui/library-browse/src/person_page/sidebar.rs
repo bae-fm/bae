@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, StatusTone},
     text,
@@ -65,7 +66,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonSidebar<S, H> {
         let url = link.url.clone();
         let open: WindowAction = Rc::new(move |window, cx| {
             // A released sidebar has left the window, and its links with it.
-            drop(sidebar.update(cx, |sidebar, cx| sidebar.open_link(&url, window, cx)));
+            sidebar.update_unless_released(cx, |sidebar, cx| sidebar.open_link(&url, window, cx));
         });
         let strings = self.services.pictures.strings().read(cx);
         let url = link.url.as_str();
@@ -134,10 +135,9 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
             let failure = failed.map(|(_, failure)| *failure);
             let open = Rc::new(move |window: &mut Window, cx: &mut App| {
                 // A released sidebar has no link to open.
-                drop(
-                    sidebar
-                        .update(cx, |sidebar, cx| sidebar.request_link(link.clone(), window, cx)),
-                );
+                sidebar.update_unless_released(cx, |sidebar, cx| {
+                    sidebar.request_link(link.clone(), window, cx)
+                });
             });
             shown.push(GpuiSiteLink { mark, name, id, open });
             if let Some(failure) = failure {
@@ -160,11 +160,11 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
                 vec![
                     MenuEntry::Item(GpuiMenuItem::new(edit.clone(), move |window, cx| {
                         // A released page has no person to edit.
-                        drop(on_edit.update(cx, |page, cx| page.edit(window, cx)));
+                        on_edit.update_unless_released(cx, |page, cx| page.edit(window, cx));
                     })),
                     MenuEntry::Item(GpuiMenuItem::new(merge.clone(), move |window, cx| {
                         // A released page has no person to merge.
-                        drop(on_merge.update(cx, |page, cx| page.merge(window, cx)));
+                        on_merge.update_unless_released(cx, |page, cx| page.merge(window, cx));
                     })),
                 ]
             }),

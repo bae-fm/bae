@@ -2,6 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::error_failed_call,
     strings::Strings,
@@ -149,7 +150,7 @@ impl Render for DevicesWindow {
             focus: self.back.clone(),
             back: Rc::new(move |_, cx| {
                 // A released window has closed.
-                drop(weak.update(cx, |window, cx| window.close_page(cx)));
+                weak.update_unless_released(cx, |window, cx| window.close_page(cx));
             }),
         });
         let title = if back.is_some() { devices } else { people };

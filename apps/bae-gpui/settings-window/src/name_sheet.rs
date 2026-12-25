@@ -2,6 +2,7 @@
 
 use std::{future::Future, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
@@ -145,9 +146,9 @@ where
         cx.spawn(async move |sheet, cx| {
             match sent.run(write).await {
                 // A window that has closed took its sheet with it.
-                Ok(()) => drop(window.update(cx, |_, window, cx| {
-                    sheet.update(cx, |sheet, cx| sheet.close(window, cx))
-                })),
+                Ok(()) => window.update_unless_closed(cx, |window, cx| {
+                    sheet.update_unless_released(cx, |sheet, cx| sheet.close(window, cx));
+                }),
                 Err(error) => {
                     error_failed_call(operation, &error);
                     let in_sheet = window
@@ -246,7 +247,7 @@ where
             ButtonAction::Default,
             move |window, cx| {
                 // A released sheet has closed.
-                drop(sheet.update(cx, |sheet, cx| sheet.save(window, cx)));
+                sheet.update_unless_released(cx, |sheet, cx| sheet.save(window, cx));
             },
             cx,
         );

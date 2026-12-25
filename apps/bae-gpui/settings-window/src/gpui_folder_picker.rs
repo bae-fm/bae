@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
@@ -310,7 +311,7 @@ impl GpuiFolderPicker {
             ButtonAction::Press,
             move |_, cx| {
                 // A released picker has closed.
-                drop(picker.update(cx, |picker, cx| picker.create_folder(cx)));
+                picker.update_unless_released(cx, |picker, cx| picker.create_folder(cx));
             },
             cx,
         );

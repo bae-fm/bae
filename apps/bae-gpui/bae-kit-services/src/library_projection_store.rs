@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc, time::Duration};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, BridgeCanCreatePlaylist, BridgeError,
     BridgeLibrarySearchSnapshot, BridgePlaylistCard, BridgePlaylistEntryRow, BridgePlaylistHead,
@@ -221,7 +222,7 @@ impl LibraryProjectionStore {
         let timer = cx.background_executor().timer(Duration::from_millis(300));
         self.search.debounce = Some(cx.spawn(async move |owner, cx| {
             timer.await;
-            drop(owner.update(cx, |store, cx| store.retarget_search(query, cx)));
+            owner.update_unless_released(cx, |store, cx| store.retarget_search(query, cx));
         }));
     }
 

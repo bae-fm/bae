@@ -1,5 +1,6 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::error_failed_call, BridgeError, BridgeSetupCancellation, BridgeStorageSetup,
     BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupRun,
@@ -163,7 +164,7 @@ impl StorageSetupRunner {
         let operation = operation(run);
         let task = cx.spawn(async move |owner, cx| {
             let answer = command.run(operation).await;
-            drop(owner.update(cx, |runner, cx| runner.ended(answer, cx)));
+            owner.update_unless_released(cx, |runner, cx| runner.ended(answer, cx));
             drop(command);
         });
         self.running = Some(Running {

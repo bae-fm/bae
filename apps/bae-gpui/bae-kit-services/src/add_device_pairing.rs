@@ -1,5 +1,6 @@
 use std::{future::Future, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
 };
@@ -172,7 +173,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
                     }
                 }
                 Err(error) => {
-                    drop(owner.update(cx, |model, cx| {
+                    owner.update_unless_released(cx, |model, cx| {
                         if model.attempt == attempt
                             && matches!(model.phase, AddDevicePhase::Starting)
                         {
@@ -184,7 +185,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
                             };
                             cx.notify();
                         }
-                    }));
+                    });
                 }
             }
             drop(command);
@@ -205,7 +206,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
         let pairing = cx.weak_entity();
         let heard = move |answer: Result<BridgeAddDeviceStatus, BridgeError>, cx: &mut App| {
             // A released pairing has ended its read.
-            drop(pairing.update(cx, |pairing, cx| pairing.hear(answer, cx)));
+            pairing.update_unless_released(cx, |pairing, cx| pairing.hear(answer, cx));
         };
         if let Err(error) =
             self.store.update(cx, |store, cx| store.follow_add_device(id, heard, cx))
@@ -262,13 +263,13 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
                 Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => Decision::Idle,
                 Err(error) => Decision::Failed(error),
             };
-            drop(owner.update(cx, |model, cx| {
+            owner.update_unless_released(cx, |model, cx| {
                 // Closing Add device drops this task, so the pairing that asked is still started.
                 if let AddDevicePhase::Started(started) = &mut model.phase {
                     started.decision = decision;
                     cx.notify();
                 }
-            }));
+            });
             drop(command);
         });
         started.decision = Decision::Running { _answer: answer };

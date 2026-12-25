@@ -1,5 +1,6 @@
 //! The Settings and Storage Manager windows, which open beside the main window.
 
+use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::{
@@ -122,7 +123,7 @@ where
         let closing = view.downgrade();
         window.on_window_should_close(cx, move |window, cx| {
             // A released view has saved its place as it closed.
-            drop(closing.update(cx, |view, cx| view.save_place(window, cx)));
+            closing.update_unless_released(cx, |view, cx| view.save_place(window, cx));
             true
         });
         view
@@ -210,7 +211,7 @@ where
                 // The window that asks may be the one that is updating now.
                 cx.defer(move |cx| {
                     // A window that closed meanwhile has nothing to bring to the front.
-                    drop(window.update(cx, |_, window, _| window.activate_window()));
+                    window.update_unless_closed(cx, |window, _| window.activate_window());
                 });
             }
             None => {

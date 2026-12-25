@@ -3,6 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::SourceNamed, strings::Strings, text, text_direction::TextDirection,
     theme::GpuiTheme, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
@@ -285,7 +286,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let row = SettingToggleRow { control, note, info, on }.row(
             move |on, window, cx| {
                 // The switch of a closed pane is not on screen.
-                drop(pane.update(cx, |pane, cx| pane.turn(setting, on, window, cx)));
+                pane.update_unless_released(cx, |pane, cx| pane.turn(setting, on, window, cx));
             },
             direction,
             theme,
@@ -436,7 +437,9 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             let select: PopUpChoose<BridgeImportDestination> =
                 Rc::new(move |&destination, _, cx| {
                     // The menu of a closed pane is not on screen.
-                    drop(pane.update(cx, |pane, cx| pane.choose_destination(destination, cx)));
+                    pane.update_unless_released(cx, |pane, cx| {
+                        pane.choose_destination(destination, cx)
+                    });
                 });
             let strings = self.parts.strings.read(cx);
             let popup = GpuiImportDestination {

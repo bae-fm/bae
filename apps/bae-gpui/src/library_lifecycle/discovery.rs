@@ -2,6 +2,7 @@
 
 use std::rc::Weak;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::LibraryStateWords, BridgeError, BridgeLibraryListing, BridgeLibraryState,
 };
@@ -28,15 +29,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let removal = match unfinished {
             Ok(removal) => removal,
             Err(error) => {
-                drop(weak.update(cx, |root, cx| root.show_list_failure(error, cx)));
+                weak.update_unless_released(cx, |root, cx| root.show_list_failure(error, cx));
                 return None;
             }
         };
         if let Some(removal) = removal {
-            drop(weak.update(cx, |root, cx| {
+            weak.update_unless_released(cx, |root, cx| {
                 root.record_unfinished_removal(removal, cx);
                 root.show_home(cx);
-            }));
+            });
             return None;
         }
         services.library_removals.update(cx, |removals, _| removals.record_unfinished(None));

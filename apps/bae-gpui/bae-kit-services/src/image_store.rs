@@ -4,6 +4,7 @@ use std::{
     sync::{Arc, Mutex, Weak},
 };
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeError, BridgePictureFit, BridgePictureSlot, BridgePictureTiles,
     BridgePictureTurn, BridgePictureTurnSignal, DecodeAdmission, ImageDecodeQueue, ImageLoader,
@@ -372,7 +373,7 @@ impl<H> ImageRequest<H> {
                 result,
                 Err(ImageFailure::Read(BridgeError::Cancelled | BridgeError::ShuttingDown))
             ) {
-                drop(leaf.update(cx, |leaf, cx| receive(leaf, result, cx)));
+                leaf.update_unless_released(cx, |leaf, cx| receive(leaf, result, cx));
             }
             drop(request);
         })

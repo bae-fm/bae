@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{diagnostics::report_bug, text, BridgeError};
 use bae_gpui_bae_kit_services::{ImageCore, ImageFailure, ImageStore, PersonSources};
 use bae_gpui_bae_kit_views::{rounded, view_work_counter::ViewWorkCounter, GpuiSpinner};
@@ -67,7 +68,9 @@ impl<S: PersonSources, H: ImageCore> RemotePicture<S, H> {
                 Err(error) => Err(error.into()),
             };
             drop(pending);
-            drop(picture.update(cx, |picture, cx| picture.answer(window, &address, answer, cx)));
+            picture.update_unless_released(cx, |picture, cx| {
+                picture.answer(window, &address, answer, cx)
+            });
         });
     }
 
