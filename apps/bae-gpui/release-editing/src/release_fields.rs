@@ -116,11 +116,12 @@ impl EntryFields for Entity<GpuiInlineField> {
     }
 }
 
-/// One entry's line: its id, what its Remove button calls it and its fields.
+/// One entry's line: its id, what its Remove button calls it, its fields and what draws them.
 struct EntryLine {
     id: String,
     removal_name: String,
-    fields: Vec<AnyElement>,
+    fields: Vec<Entity<GpuiInlineField>>,
+    drawn: Vec<AnyElement>,
 }
 
 /// The year, media, labels, barcodes, country, status, packaging and Discogs details of one
@@ -395,20 +396,32 @@ impl GpuiReleaseFields {
         self.setup.theme.read(cx).theme()
     }
 
-    /// A press that sends the change that `change` makes, after the text of the field with
-    /// the focus. A tap's click comes before the field's blur, and a change that removes a row
-    /// takes its fields, so text sent after the change would be lost.
+    /// A press that sends the change that `change` makes.
     fn sends(&self, change: impl Fn() -> ReleaseFormChange + Clone + 'static) -> WindowAction {
         let writer = self.setup.writer.clone();
-        let commands = self.setup.commands.clone();
         Rc::new(move |window, cx| {
-            let (writer, change) = (writer.clone(), change.clone());
-            // Nothing here waits for core's answer, so the text is sent and no more.
-            commands.send_active_texts(cx);
-            // The fields take the request before the deferred change is sent.
-            window.defer(cx, move |window, cx| {
-                drop(writer.send(move |_| change(), window, cx));
-            });
+            let change = change.clone();
+            drop(writer.send(move |_| change(), window, cx));
+        })
+    }
+
+    /// A press that sends the removal that `change` makes of the row with `fields`, after the
+    /// text typed in the row's field with the focus. The press takes the focus off the field
+    /// before the field hears that it was left, and the removal takes the row's fields, so text
+    /// sent after it would be lost.
+    fn removes(
+        &self,
+        fields: Vec<Entity<GpuiInlineField>>,
+        change: impl Fn() -> ReleaseFormChange + Clone + 'static,
+    ) -> WindowAction {
+        let remove = self.sends(change);
+        Rc::new(move |window, cx| {
+            // A field that was left earlier has sent its text, so this sends nothing for it.
+            for field in &fields {
+                let field = field.read(cx).field().clone();
+                field.update(cx, |field, cx| field.commit(window, cx));
+            }
+            remove(window, cx);
         })
     }
 
@@ -424,14 +437,15 @@ impl GpuiReleaseFields {
         let add = self.sends(list.add);
         let add = self.add_button(list.add_id, add_words, add, window, cx);
         let mut lines = Vec::new();
-        for (position, EntryLine { id, removal_name, fields }) in entries.into_iter().enumerate() {
-            let remove = self.sends(move || (list.remove)(id.clone()));
+        for (position, entry) in entries.into_iter().enumerate() {
+            let EntryLine { id, removal_name, fields, drawn } = entry;
+            let remove = self.removes(fields, move || (list.remove)(id.clone()));
             // The button's id is its place in the list, so the keyboard focus stays there when
             // the entry below moves up.
             let id = (list.remove_id, position);
             let remove = self.remove_button(id, removal_name, remove, cx);
             let line = div().flex().items_center().gap(ThemeSpace::COMPACT).min_w_0();
-            lines.push(line.children(fields).child(remove).into_any_element());
+            lines.push(line.children(drawn).child(remove).into_any_element());
         }
         lines.push(add);
         div().flex_1().min_w_0().flex().flex_col().gap(ThemeSpace::COMPACT).children(
@@ -517,7 +531,8 @@ impl Render for GpuiReleaseFields {
                 EntryLine {
                     id: row.id.clone(),
                     removal_name: entry.removal_name.clone(),
-                    fields: vec![name, catalog_number],
+                    fields: row.fields.all().cloned().collect(),
+                    drawn: vec![name, catalog_number],
                 }
             })
             .collect();
@@ -545,7 +560,8 @@ impl Render for GpuiReleaseFields {
             .map(|(row, entry)| EntryLine {
                 id: row.id.clone(),
                 removal_name: entry.barcode.code.clone(),
-                fields: vec![row.fields.clone().into_any_element()],
+                fields: vec![row.fields.clone()],
+                drawn: vec![row.fields.clone().into_any_element()],
             })
             .collect();
         let add_barcode = text!(strings.read(cx), Localizable, "Add barcode").into_owned();
