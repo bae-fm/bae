@@ -99,10 +99,10 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
         cx.notify();
     }
 
-    /// The button's press: opens the menu, or closes it while it is open.
-    fn press(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let open = self.open.map(|(menu, _)| menu);
-        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+    /// The button's press: sets whether the menu is open.
+    fn set_menu_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.open.map(|(menu, _)| menu);
+        if !self.stack.update(cx, |stack, cx| stack.set_open(shown, open, window, cx)) {
             return;
         }
         let in_window = window.window_handle().window_id();
@@ -216,6 +216,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiSourceFieldMenu<S, H> {
             PersonField::Links => "person-links-source",
         });
         let menu = cx.weak_entity();
+        let expanded = self.open.is_some();
         let button = PopUpButtonFace {
             control: Control::new(id, label, &self.focus),
             face: PopUpFace {
@@ -225,12 +226,12 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiSourceFieldMenu<S, H> {
                 direction: TextDirection::translated(strings),
                 theme: self.services.theme().read(cx).theme(),
             },
-            expanded: self.open.is_some(),
+            expanded,
         }
         .element(
             move |window, cx| {
                 // A released field has no menu to open.
-                drop(menu.update(cx, |menu, cx| menu.press(window, cx)));
+                drop(menu.update(cx, |menu, cx| menu.set_menu_open(!expanded, window, cx)));
             },
             cx,
         );

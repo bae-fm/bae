@@ -172,7 +172,7 @@ impl RenderOnce for GpuiFactButton {
             FactAction::Press(press) => (press, None, None),
             FactAction::Menu { lines, stack } => {
                 let opener = MenuOpener::of(&control.id, &stack, window, cx);
-                let expanded = opener.is_open(cx);
+                let expanded = opener.is_open();
                 let record = opener.anchor().record();
                 let press: WindowAction = Rc::new(move |window, cx| {
                     let lines = lines.clone();

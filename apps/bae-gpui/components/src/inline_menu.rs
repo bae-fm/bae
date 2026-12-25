@@ -27,7 +27,7 @@ pub struct GpuiInlineMenu {
 impl RenderOnce for GpuiInlineMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let expanded = opener.is_open();
         let accent = self.theme.accent();
         let style = if self.action { GpuiThemeTextStyle::BODY } else { GpuiThemeTextStyle::CELL };
         let view = self

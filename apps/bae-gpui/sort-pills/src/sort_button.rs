@@ -49,7 +49,7 @@ impl SortButton {
         let view = self
             .control
             .element(face, Role::Button, self.theme)
-            .aria_expanded(opener.is_open(cx))
+            .aria_expanded(opener.is_open())
             .help_tag(self.help, self.theme);
         let record = opener.anchor().record();
         let entries: Rc<[MenuEntry]> = entries.into();

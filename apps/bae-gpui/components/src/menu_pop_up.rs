@@ -38,7 +38,7 @@ impl RenderOnce for GpuiMenuPopUp {
         let enabled = self.enabled;
         let control = Control::new(self.id, self.label, &focus).enabled(enabled);
         let opener = MenuOpener::of(&control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let expanded = opener.is_open();
         let lit = self.lit;
         let view = control
             .element(self.face, Role::ComboBox, self.theme)

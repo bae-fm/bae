@@ -308,7 +308,7 @@ impl GpuiWelcomeLibraryList {
         let id = ElementId::from("welcome-add-library");
         let focus = kept_focus(id.clone(), window, cx);
         let opener = MenuOpener::of(&id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let expanded = opener.is_open();
         let record = opener.anchor().record();
         let (choose, strings) = (self.choose.clone(), self.strings.clone());
         let button = GpuiButton::default().element(

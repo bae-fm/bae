@@ -1,8 +1,18 @@
 //! What a screen reader reads of the fixture's window, and the control its keyboard is on.
 
+use gpui::AccessibleAction;
+
 use super::GridFixture;
 
 impl GridFixture {
+    /// Ask the control `id` for `action` as a screen reader does, which has been on since before
+    /// the window's last draw.
+    pub(crate) fn screen_reader_asks(&mut self, id: &'static str, action: AccessibleAction) {
+        let node = self.window.node_of_element(&gpui::ElementId::from(id));
+        self.window.screen_reader_asks(action, &node);
+        self.settle();
+    }
+
     /// The names of the cards the window shows as picked, which a screen
     /// reader reads.
     pub(crate) fn cards_shown_picked(&mut self) -> Vec<String> {

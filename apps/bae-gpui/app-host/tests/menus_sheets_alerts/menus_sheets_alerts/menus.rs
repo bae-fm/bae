@@ -576,6 +576,16 @@ async fn a_screen_reader_opens_and_closes_a_pop_up_button(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
+async fn two_presses_before_a_redraw_leave_a_pop_up_button_open(_cx: &mut TestAppContext) {
+    let (mut app, mut window) = open_chooser(Chooser::PopUp { native: false }, "en-US").await;
+    app.counted(WorkBudget::discrete("Press a pop-up button twice"), |_| {
+        window.click_twice_before_a_redraw("share");
+    });
+    assert!(window.visual.debug_bounds("menu-face-0").is_some());
+    close_chooser(app, window);
+}
+
+#[gpui::test]
 async fn a_screen_reader_opens_and_closes_a_submenu(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();

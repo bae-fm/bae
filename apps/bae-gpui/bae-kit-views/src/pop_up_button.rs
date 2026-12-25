@@ -50,7 +50,7 @@ impl RenderOnce for GpuiPopUpButton {
                 direction: self.stack.read(cx).direction(cx),
                 theme: self.theme,
             },
-            expanded: opener.is_open(cx),
+            expanded: opener.is_open(),
         }
         .element(
             move |window, cx| {

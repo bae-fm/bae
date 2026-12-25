@@ -536,20 +536,48 @@ impl Presentations {
         self.settle_closed(top, kept, keys, cancelled, window, cx);
     }
 
-    /// Close the menu or popover `opened` if it is still open, and say whether it was. The
-    /// control that opened it calls this when pressed: an open menu or popover takes each
-    /// pointer press and key, so only a screen reader presses the control then, to close it.
-    pub fn close_if_open(
+    /// Sets whether the menu or popover that `opened` names is open. Closes it when `open` is
+    /// false, and returns whether the caller is to open one: `open` is true and `opened` names
+    /// none that is open. A control sends the other state than the one it drew, so a second
+    /// press before the next draw asks for the same state again.
+    pub fn set_open(
         &mut self,
         opened: Option<PresentationId>,
+        open: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let Some(id) = opened.filter(|id| self.is_open(*id)) else {
-            return false;
-        };
-        self.withdraw(id, window, cx);
-        true
+        match opened.filter(|id| self.is_open(*id)) {
+            Some(id) => {
+                if !open {
+                    self.withdraw(id, window, cx);
+                }
+                false
+            }
+            None => open,
+        }
+    }
+
+    /// [`Self::set_open`] for the control `of`, one of several of which one has its menu or
+    /// popover open at a time. `opened` names the control that opened the last one, and opening
+    /// `of`'s closes another's.
+    pub fn set_open_among<K: PartialEq>(
+        &mut self,
+        opened: Option<(K, PresentationId)>,
+        of: K,
+        open: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        match opened {
+            Some((other, id)) if other != of => {
+                if open {
+                    self.set_open(Some(id), false, window, cx);
+                }
+                open
+            }
+            opened => self.set_open(opened.map(|(_, id)| id), open, window, cx),
+        }
     }
 
     /// Close each sheet, menu, popover and alert, as when what they are about

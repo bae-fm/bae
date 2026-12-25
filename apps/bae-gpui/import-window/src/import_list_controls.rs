@@ -205,14 +205,18 @@ impl ImportListControls {
         }
     }
 
-    /// A work button's press: opens its popover in place of another work's, or closes its
-    /// popover while it is open.
-    fn press_work(&mut self, work: Work, window: &mut Window, cx: &mut Context<Self>) {
-        let shown = self.details.take();
-        let closed = self
-            .stack
-            .update(cx, |stack, cx| stack.close_if_open(shown.map(|(_, id)| id), window, cx));
-        if !(closed && shown.is_some_and(|(open, _)| open == work)) {
+    /// A work button's press: sets whether its popover is open, in place of another work's.
+    fn set_work_open(
+        &mut self,
+        work: Work,
+        open: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = self.details;
+        let opens =
+            self.stack.update(cx, |stack, cx| stack.set_open_among(shown, work, open, window, cx));
+        if opens {
             self.open_details(work, window, cx);
         }
     }
@@ -245,10 +249,10 @@ impl ImportListControls {
         cx.notify();
     }
 
-    /// The list menu's button's press: opens the menu, or closes it while it is open.
-    fn press_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let open = self.open_menu;
-        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+    /// The list menu's button's press: sets whether the menu is open.
+    fn set_menu_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.open_menu;
+        if !self.stack.update(cx, |stack, cx| stack.set_open(shown, open, window, cx)) {
             return;
         }
         let Some(state) = &self.state.menu else {
@@ -321,7 +325,7 @@ impl ImportListControls {
             OnReturn::PassOn,
             move |window, cx| {
                 // The press reaches a button that the window still draws.
-                weak.update(cx, |controls, cx| controls.press_work(work, window, cx))
+                weak.update(cx, |controls, cx| controls.set_work_open(work, !expanded, window, cx))
                     .expect("a drawn button's controls live");
             },
             cx,
@@ -354,7 +358,7 @@ impl ImportListControls {
         .element(
             ButtonAction::Menu { expanded },
             move |window, cx| {
-                weak.update(cx, |controls, cx| controls.press_menu(window, cx))
+                weak.update(cx, |controls, cx| controls.set_menu_open(!expanded, window, cx))
                     .expect("a drawn button's controls live");
             },
             cx,

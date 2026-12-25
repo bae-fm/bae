@@ -341,16 +341,20 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         self.anchors.to_vec()
     }
 
-    /// A title's press: opens its menu in place of the one that is open, or closes its menu
-    /// while it is open. An open menu takes each pointer press and key, so only a screen reader
-    /// presses a title then.
-    fn press_title(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
+    /// A title's press: sets whether its menu is open, in place of the one that is open.
+    fn set_title_open(
+        &mut self,
+        menu: Menu,
+        open: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let opened = self.opened;
-        let closed = self
+        let opens = self
             .parts
             .presentations
-            .update(cx, |stack, cx| stack.close_if_open(opened.map(|(_, id)| id), window, cx));
-        if !(closed && opened.is_some_and(|(open, _)| open == menu)) {
+            .update(cx, |stack, cx| stack.set_open_among(opened, menu, open, window, cx));
+        if opens {
             self.open(menu, false, window, cx);
         }
     }
@@ -615,9 +619,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
             .map(|(menu, _)| menu.place());
         let titles = Menu::ALL.map(|menu| menu.title(strings)).into();
         let direction = TextDirection::translated(strings);
-        let press = window.listener_for(&cx.entity(), |bar, place: &usize, window, cx| {
-            bar.press_title(Menu::ALL[*place], window, cx);
-        });
+        let press =
+            window.listener_for(&cx.entity(), |bar, &(place, open): &(usize, bool), window, cx| {
+                bar.set_title_open(Menu::ALL[place], open, window, cx);
+            });
         GpuiMenuBar {
             titles,
             open,
@@ -629,8 +634,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
     }
 }
 
-/// Opens the menu at a place of the bar.
-type PressTitle = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
+/// A title's press, with the title's place and whether its menu is to be open.
+type PressTitle = Rc<dyn Fn(&(usize, bool), &mut Window, &mut App)>;
 
 /// The row of the menus' titles.
 #[derive(IntoElement)]
@@ -679,9 +684,9 @@ impl RenderOnce for GpuiMenuBar {
                     // The press leaves the keys where they are, so an *Edit* command reaches the
                     // field that had them.
                     .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                    .on_click(move |_, window, cx| press(&place, window, cx))
+                    .on_click(move |_, window, cx| press(&(place, !expanded), window, cx))
                     .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
-                        reader(&place, window, cx)
+                        reader(&(place, !expanded), window, cx)
                     })
                     .child(shown_text(title, cx))
                     .child(anchor.record());

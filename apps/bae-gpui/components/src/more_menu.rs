@@ -38,7 +38,7 @@ pub struct GpuiMoreMenu {
 impl RenderOnce for GpuiMoreMenu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let expanded = opener.is_open();
         let hidden = self.concealed && !expanded && !self.control.focus.is_focused(window);
         let look = match self.look {
             MoreMenuLook::Plain => IconButtonLook::Hover { active: false, faint: false },

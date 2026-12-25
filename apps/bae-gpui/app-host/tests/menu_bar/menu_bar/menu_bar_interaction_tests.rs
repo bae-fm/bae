@@ -110,3 +110,16 @@ async fn a_screen_reader_opens_and_closes_a_menu_of_the_bar(_cx: &mut TestAppCon
     screen_reader_opens_and_closes(&mut app, &mut menu.input, ("menu-title", 1usize));
     app.finish();
 }
+
+#[gpui::test]
+async fn two_presses_of_a_menu_title_before_a_redraw_leave_it_open(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let mut menu = open_menu_bar(&mut app, MenuHandlers::default()).await;
+
+    app.counted(WorkBudget::discrete("Press a menu title twice"), |_| {
+        menu.input.click_twice_before_a_redraw("menu-title-0");
+    });
+    assert!(shows(&mut menu, "Quit bae"));
+    app.finish();
+}

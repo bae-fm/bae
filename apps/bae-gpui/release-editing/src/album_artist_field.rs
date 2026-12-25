@@ -174,10 +174,10 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
         cx.notify();
     }
 
-    /// The field's press: opens the picker, or closes it while it is open.
-    fn press(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let open = self.open.as_ref().map(|(id, _)| *id);
-        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+    /// The field's press: sets whether the picker is open.
+    fn set_picker_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shown = self.open.as_ref().map(|(id, _)| *id);
+        if !self.stack.update(cx, |stack, cx| stack.set_open(shown, open, window, cx)) {
             return;
         }
         let field = own(&self.shown).cloned();
@@ -269,7 +269,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         let field = cx.entity().downgrade();
         let button = control.action(view, OnReturn::PassOn, move |window, cx| {
             field
-                .update(cx, |field, cx| field.press(window, cx))
+                .update(cx, |field, cx| field.set_picker_open(!is_open, window, cx))
                 .expect("the pressed field is shown");
         });
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");

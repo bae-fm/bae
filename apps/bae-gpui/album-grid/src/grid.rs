@@ -377,17 +377,28 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 );
             });
         } else {
-            self.reveal = None;
-            self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
-            // The card stays where it is on screen.
-            let at = BridgeAlbumGridAnchor::on_card(drawn.position, self.offset, drawn.row_top);
-            self.anchor = Some(KeptSlot { at, card: Some(card.clone()) });
             let open = !drawn.open;
-            self.opened = open.then(|| card.clone());
-            let album = open.then_some(card.album_id);
-            self.stores.ui.update(cx, |ui, cx| ui.select_album(album, cx));
-            cx.notify();
+            self.set_card_open(card, drawn, open, cx);
         }
+    }
+
+    /// Opens or closes the card's album and ends the picks.
+    fn set_card_open(
+        &mut self,
+        card: AlbumCard,
+        drawn: DrawnAt,
+        open: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.reveal = None;
+        self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
+        // The card stays where it is on screen.
+        let at = BridgeAlbumGridAnchor::on_card(drawn.position, self.offset, drawn.row_top);
+        self.anchor = Some(KeptSlot { at, card: Some(card.clone()) });
+        self.opened = open.then(|| card.clone());
+        let album = open.then_some(card.album_id);
+        self.stores.ui.update(cx, |ui, cx| ui.select_album(album, cx));
+        cx.notify();
     }
 
     /// The open album's card to ask core about: the one the person opened, or

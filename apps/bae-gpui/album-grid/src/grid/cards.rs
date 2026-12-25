@@ -20,9 +20,9 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{Artwork, ArtworkShadow, GpuiPlaceholderLine, PictureLoad};
 use bae_gpui_services::drag_payload::AlbumDragPayload;
 use gpui::{
-    div, point, prelude::FluentBuilder, px, size, AnyElement, AppContext, Bounds, Context,
-    ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, point, prelude::FluentBuilder, px, size, AccessibleAction, AnyElement, AppContext, Bounds,
+    Context, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Render, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use super::{
@@ -824,6 +824,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             });
         }
         let drawn = DrawnAt { position, row_top, order, picked: selected, open };
+        // A screen reader asks to expand or to collapse, which opens or closes the album
+        // whatever keys are down, where a press with Ctrl or Shift down picks.
+        let asked = if open { AccessibleAction::Collapse } else { AccessibleAction::Expand };
+        let (asked_grid, asked_card, asked_drawn) = (grid.clone(), card.clone(), drawn.clone());
+        view = view.on_a11y_action(asked, move |_, _, cx| {
+            let (card, drawn) = (asked_card.clone(), asked_drawn.clone());
+            drop(asked_grid.update(cx, |grid, cx| grid.set_card_open(card, drawn, !open, cx)));
+        });
         let element = control
             .action(view, OnReturn::PassOn, move |window, cx| {
                 let modifiers = window.modifiers();

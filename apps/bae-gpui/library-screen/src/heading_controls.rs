@@ -60,7 +60,7 @@ pub(crate) fn view_title(
         .collect();
     let entries: Rc<[MenuEntry]> = entries.into();
     let anchor = opener.anchor().clone();
-    let menu_open = opener.is_open(cx);
+    let menu_open = opener.is_open();
     bae_gpui_album_grid::GpuiLibraryViewTitle {
         control: Control::new(id, mode.display_name(words).into_owned(), focus),
         anchor,

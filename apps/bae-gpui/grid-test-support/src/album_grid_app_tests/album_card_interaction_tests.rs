@@ -1,7 +1,7 @@
 use bae_gpui_album_grid::AlbumCardCommand;
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, Modifiers, TestAppContext};
+use gpui::{px, size, AccessibleAction, Modifiers, TestAppContext};
 
 use crate::{
     grid_fixture::{
@@ -70,6 +70,27 @@ async fn a_press_opens_the_album_and_ends_the_picks(_cx: &mut TestAppContext) {
     pick(&mut fixture, ALBUM_1);
     fixture.within(opening_budget("Press a card"), |fixture| fixture.click(ALBUM_2));
     assert_eq!(fixture.open_album(), Some("album-2".into()));
+    assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
+    fixture.finish();
+}
+
+/// A card's press picks while Ctrl or Shift is down, and a screen reader's users hold both as
+/// they work it.
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_card_with_ctrl_down(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.window.activate_accessibility();
+    fixture.settle();
+    fixture.window.visual.simulate_modifiers_change(Modifiers::control());
+    fixture.within(opening_budget("Expand a card"), |fixture| {
+        fixture.screen_reader_asks(ALBUM_1, AccessibleAction::Expand);
+    });
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
+    assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
+    fixture.within(opening_budget("Collapse the open card"), |fixture| {
+        fixture.screen_reader_asks(ALBUM_1, AccessibleAction::Collapse);
+    });
+    assert_eq!(fixture.open_album(), None);
     assert_eq!(fixture.cards_shown_picked(), Vec::<String>::new());
     fixture.finish();
 }

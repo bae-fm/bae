@@ -209,7 +209,7 @@ impl<I: ImageCore> Render for GpuiAvatarButton<I> {
             .element(face, Role::Button, theme)
             .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
             .active(|style| style.bg(theme.color(GpuiThemeColor::PRESSED)))
-            .aria_expanded(opener.is_open(cx))
+            .aria_expanded(opener.is_open())
             .tooltip(help_tip(control.label.clone(), theme));
         let mut semantics = Semantics::new(shot_elements::Role::Popup, "Button");
         semantics.label = Some(label);

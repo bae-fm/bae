@@ -140,10 +140,18 @@ impl Render for SectionsFixture {
 }
 
 async fn open(app: &FakeApp) -> (ViewWorkCounter, WindowHandle<SectionsFixture>, HarnessWindow) {
-    let (counter, opening) = app.cx.update(|cx| {
+    // Counts the fixture's work apart from the app's.
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let (window, input) = open_window(app).await;
+    counter.take();
+    (counter, window, input)
+}
+
+/// The fixture's window, whose work the app counts.
+async fn open_window(app: &FakeApp) -> (WindowHandle<SectionsFixture>, HarnessWindow) {
+    let opening = app.cx.update(|cx| {
         focus::bind_keys(cx);
-        let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), |window, cx| {
+        cx.open_window(Default::default(), |window, cx| {
             cx.new(|cx| {
                 let root = cx.focus_handle();
                 window.focus(&root, cx);
@@ -162,16 +170,14 @@ async fn open(app: &FakeApp) -> (ViewWorkCounter, WindowHandle<SectionsFixture>,
                     ),
                 }
             })
-        });
-        (counter, opening)
+        })
     });
     app.cx.run_until_parked();
     let window = opening.await.unwrap();
     let mut input = HarnessWindow::new(window.into(), &app.cx);
     input.set_viewport();
     app.settle().unwrap();
-    counter.take();
-    (counter, window, input)
+    (window, input)
 }
 
 #[gpui::test]
@@ -383,7 +389,7 @@ async fn copy_button_has_an_accessible_name_before_hover(_cx: &mut TestAppContex
 #[gpui::test]
 async fn a_screen_reader_opens_and_closes_a_disclosure(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (_, _, mut input) = open(&app).await;
+    let (_, mut input) = open_window(&app).await;
 
     screen_reader_opens_and_closes(&mut app, &mut input, "advanced");
     assert!(input.visual.debug_bounds("child").is_none(), "the closed disclosure shows no child");

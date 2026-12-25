@@ -356,14 +356,23 @@ impl GpuiMenu {
         }
     }
 
-    /// A screen reader's press of a line, which closes the submenu that the line has open.
-    fn pick_for_screen_reader(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
-        if self.submenu_is_open(depth, row) {
+    /// A screen reader's press of a line. `open` is the other state than the one the line drew:
+    /// false closes the line's submenu, and true picks the line, as one that opens no submenu
+    /// always draws closed.
+    fn pick_for_screen_reader(
+        &mut self,
+        depth: usize,
+        row: usize,
+        open: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let shown = self.submenu_is_open(depth, row);
+        if open && !shown {
+            self.pick_without_pointer(depth, row, cx);
+        } else if !open && shown {
             self.hover = None;
             self.levels.truncate(depth + 1);
             cx.notify();
-        } else {
-            self.pick_without_pointer(depth, row, cx);
         }
     }
 
@@ -474,8 +483,9 @@ impl GpuiMenu {
             .map(|(row, line)| match line {
                 MenuLine::Text(element) => element,
                 MenuLine::Control { view, enabled, submenu, semantics } => {
+                    let open = !self.submenu_is_open(depth, row);
                     let reader = cx.listener(move |menu, _: &(), _, cx| {
-                        menu.pick_for_screen_reader(depth, row, cx)
+                        menu.pick_for_screen_reader(depth, row, open, cx)
                     });
                     let view = view.when(enabled, |view| {
                         view.cursor_pointer()

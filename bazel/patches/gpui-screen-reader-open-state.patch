@@ -3,7 +3,7 @@ Open and close a control that says whether it is open when a screen reader asks:
 diff --git a/src/window.rs b/src/window.rs
 --- a/src/window.rs
 +++ b/src/window.rs
-@@ -8124,6 +8124,17 @@ impl Window {
+@@ -8124,6 +8124,15 @@ impl Window {
              accesskit::Action::Blur => {
                  self.blur(cx);
              }
@@ -16,8 +16,6 @@ diff --git a/src/window.rs b/src/window.rs
 +                let click = accesskit::ActionRequest { action: accesskit::Action::Click, ..request };
 +                self.handle_a11y_action(click, cx);
 +            }
-+            // The node is as the request asks already.
-+            accesskit::Action::Expand | accesskit::Action::Collapse => {}
              _ => {
                  log::debug!(
                      "Unhandled a11y action: {:?} on {:?}",

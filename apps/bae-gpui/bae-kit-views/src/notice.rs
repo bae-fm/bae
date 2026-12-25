@@ -572,7 +572,7 @@ struct ChoiceButton {
 impl RenderOnce for ChoiceButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let opener = MenuOpener::of(&self.control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
+        let expanded = opener.is_open();
         let record = opener.anchor().record();
         let choices = self.choices;
         let button = self.button.element(

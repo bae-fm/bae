@@ -5,10 +5,12 @@ use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, Semantics, ShotPaint};
 use gpui::{
     accesskit::{ActionData, ActionRequest, NodeId, TextSelection, TreeId},
     px, AccessibleAction, AnyWindowHandle, App, Background, Bounds, KeyDownEvent, KeyUpEvent,
-    Keystroke, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext,
-    VisualTestContext, Window,
+    Keystroke, Modifiers, MouseButton, Pixels, Point, ScrollDelta, ScrollEvent, Size,
+    TestAppContext, VisualTestContext, Window,
 };
 use serde_json::Value;
+
+use crate::click;
 
 pub struct HarnessWindow {
     pub visual: VisualTestContext,
@@ -24,6 +26,18 @@ impl HarnessWindow {
         let bounds = self.visual.debug_bounds(id);
         let center = bounds.unwrap_or_else(|| panic!("The window has no control {id}")).center();
         self.visual.simulate_click(center, Modifiers::none());
+    }
+
+    /// Clicks the control `id` twice with no draw between, as two presses of a control that the
+    /// window has not drawn again since the first.
+    pub fn click_twice_before_a_redraw(&mut self, id: &'static str) {
+        let bounds = self.visual.debug_bounds(id);
+        let center = bounds.unwrap_or_else(|| panic!("The window has no control {id}")).center();
+        self.visual.update(|window, cx| {
+            for _ in 0..2 {
+                click(center, MouseButton::Left, Modifiers::none(), 1, window, cx);
+            }
+        });
     }
 
     pub fn type_text(&mut self, text: &str) {
@@ -189,28 +203,25 @@ impl HarnessWindow {
 
     /// The accessibility node of the one element `id`, in the tree as it is now.
     pub fn node_of_element(&mut self, id: &gpui::ElementId) -> Value {
-        let tree = self.tree();
         let element = format!("{id:?}");
-        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
-        let mut matching = nodes.values().filter(|node| node["element_id"] == element);
-        let node = matching.next().unwrap_or_else(|| panic!("The window has no {element}: {tree}"));
-        assert!(matching.next().is_none(), "More than one node is {element}: {tree}");
-        node.clone()
+        self.one_node(&element, |node| node["element_id"] == element)
     }
 
     /// The accessibility node of the one control with `role` and `label`, in the
     /// tree as it is now.
-    pub fn accessible_node(&mut self, role: &str, label: &str) -> serde_json::Value {
+    pub fn accessible_node(&mut self, role: &str, label: &str) -> Value {
+        self.one_node(&format!("{role} named {label}"), |node| {
+            node["aria"]["role"] == role && node["aria"]["label"] == label
+        })
+    }
+
+    /// The one node of the tree as it is now that `matches`, which a failure names `named`.
+    fn one_node(&mut self, named: &str, matches: impl Fn(&Value) -> bool) -> Value {
         let tree = self.tree();
-        let mut matching = tree["nodes"]
-            .as_object()
-            .expect("GPUI reports nodes")
-            .values()
-            .filter(|node| node["aria"]["role"] == role && node["aria"]["label"] == label);
-        let node = matching
-            .next()
-            .unwrap_or_else(|| panic!("The window has no {role} named {label}: {tree}"));
-        assert!(matching.next().is_none(), "More than one {role} is named {label}: {tree}");
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let mut matching = nodes.values().filter(|node| matches(node));
+        let node = matching.next().unwrap_or_else(|| panic!("The window has no {named}: {tree}"));
+        assert!(matching.next().is_none(), "The window has more than one {named}: {tree}");
         node.clone()
     }
 
