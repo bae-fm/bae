@@ -120,7 +120,6 @@ IGNORED = [
     "apps/bae-android/debug-symbols",
     "apps/bae-android/debug-symbols/**",
     "apps/bae-android/local.properties",
-    "apps/bae-macos/bae/Signing.local.xcconfig",
     "apps/bae-macos/bae/bae/oauth-creds.json",
     "apps/bae-ios/bae/bae/oauth-creds.json",
     "apps/bae-android/app/src/full/assets/oauth-creds.json",
