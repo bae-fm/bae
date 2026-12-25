@@ -6737,7 +6737,10 @@ library whose join waits on the device, or a join of one whose restore
 recorded itself there, is refused before anything changes ([coven
 §13.4](https://github.com/bae-fm/coven/blob/main/spec/coven.md#134-edge-cases-installing-on-the-device)),
 and the code screen goes on with the call under way instead, a join first, as
-at launch.
+at launch. The code screen does the same when a cancel came as a join's request
+was sent, so the join stays under way. When the device then lists no unfinished
+join or restore, the screen says that something went wrong, and bae reports the
+bug.
 
 Dan joins. In People, Ana taps **Invite** and enters his Dropbox email, with a
 line saying the library is shared with that Dropbox account so he can join, and

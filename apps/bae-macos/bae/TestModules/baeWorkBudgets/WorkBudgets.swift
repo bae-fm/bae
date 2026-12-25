@@ -679,6 +679,9 @@ enum Interaction: Hashable, Sendable {
     case readInvite
     /// Join asks the inviter to let this Mac in.
     case joinLibrary
+    /// Join whose request leaves no join under way says that something went
+    /// wrong.
+    case joinLeavingNoJoinUnderWay
     /// Continue on a pairing code shows the code to check.
     case readPairingCode
     /// Restore on a saved code opens its restore step.

@@ -274,6 +274,34 @@ struct WelcomeCodeInteractionTests {
 }
 
 extension WelcomeCodeInteractionTests {
+    @Test("A request that leaves no join under way says something went wrong")
+    func aRequestThatLeavesNoJoinUnderWaySaysSomethingWentWrong()
+        async throws
+    {
+        try await Self.open { welcome in
+            welcome.host.bootstrapResult.change { $0 = .joinRequestSent }
+            try await welcome.withKeyFocus {
+                try await Self.askName(welcome)
+                try await welcome.countPress(
+                    .joinLeavingNoJoinUnderWay,
+                    "Join"
+                ) {
+                    try welcome.shows("Something went wrong.")
+                }
+            }
+            #expect(
+                welcome.calls("joinWithInvite") == [
+                    "\(Codes.inviteCode), Ines"
+                ]
+            )
+            #expect(welcome.calls("unfinishedJoins") == [""])
+            #expect(welcome.calls("unfinishedRestores") == [""])
+            #expect(!welcome.app.libraryIsOpen)
+        }
+    }
+}
+
+extension WelcomeCodeInteractionTests {
     /// The field groups the code as it is typed, and Undo takes back the
     /// typing with its grouping.
     @Test("Undo and Redo change the code that Continue reads")

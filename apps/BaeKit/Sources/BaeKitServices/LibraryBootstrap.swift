@@ -28,7 +28,8 @@ public final class LibraryBootstrap {
     /// The process's host, which runs each attempt and pulls its steps.
     private let host: BridgeHost
     private let deviceName: String
-    private let bugReporter: any BridgeBugReporter
+    /// Where a bug of this attempt is reported.
+    let bugReporter: any BridgeBugReporter
     /// Makes the setup each attempt is handed and the opening of a restore
     /// over this device's copy.
     private let makeSetup: () -> BridgeLibrarySetup

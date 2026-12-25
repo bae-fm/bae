@@ -33,6 +33,25 @@ extension WorkBudgets {
         ]
     )
 
+    static let joinLeavingNoJoinUnderWayExceptions: [Exception] = exceptions(
+        of: .joinLeavingNoJoinUnderWay,
+        [
+            (
+                "the flow takes the waiting step, which runs as the join starts, as bae begins to follow it, as it ends and as the error arrives, then goes back to the name step with the error",
+                [
+                    "IosScreen": [.body: 5],
+                    "IosStep": [.body: 5],
+                    "IosWelcomeAddCode": [.body: 2],
+                    "IosWelcomeAddCodeRunning": [.body: 4],
+                    "IosWelcomeJoinWaiting": [.body: 4],
+                    "BootstrapStatusLine": [.body: 3],
+                    "IosProgressContainer": [.body: 6],
+                    "RunningLines": [.body: 3],
+                ]
+            )
+        ]
+    )
+
     static let readPairingCodeExceptions: [Exception] = exceptions(
         of: .readPairingCode,
         [

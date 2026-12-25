@@ -306,6 +306,7 @@ extension WorkBudgets {
         .addS3Key: 309,
         .readInvite: 252,
         .joinLibrary: 306,
+        .joinLeavingNoJoinUnderWay: 160,
         .readPairingCode: 377,
         .openSavedCodeRestore: 57,
         .restoreSavedCode: 205,

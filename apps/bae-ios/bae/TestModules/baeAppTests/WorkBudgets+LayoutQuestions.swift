@@ -295,6 +295,7 @@ extension WorkBudgets {
         // the code sheet laid out once more.
         .readInvite: 578,
         .joinLibrary: 231,
+        .joinLeavingNoJoinUnderWay: 205,
         // The library rows' More menus ask their confirmation in place.
         .acknowledgeEndedInvite: 271,
         .readPairingCode: 474,

@@ -218,6 +218,8 @@ enum Interaction: Hashable {
     case readInvite
     /// A tap on Join shows the code to tell the inviter.
     case joinLibrary
+    /// A tap on Join whose request leaves no join under way says that something went wrong.
+    case joinLeavingNoJoinUnderWay
     /// A tap on OK on an ended invite returns to the welcome.
     case acknowledgeEndedInvite
     /// A tap on Continue with a pairing code typed shows the code to check.
@@ -580,6 +582,7 @@ enum WorkBudgets: WorkBudgetTable {
             pairAirPlayCodeExceptions,
             readInviteExceptions,
             joinLibraryExceptions,
+            joinLeavingNoJoinUnderWayExceptions,
             readPairingCodeExceptions,
             readRestoreCodeWithoutKeyExceptions,
             addS3KeyExceptions,

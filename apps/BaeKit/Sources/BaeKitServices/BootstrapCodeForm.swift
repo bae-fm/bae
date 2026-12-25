@@ -302,8 +302,8 @@ public final class BootstrapCodeForm {
         clearReading()
     }
 
-    /// Show the diagnostic of a bug that the screen's own code hit while it
-    /// took the person's code.
+    /// Show the diagnostic of a bug that the screen's or the form's own code
+    /// hit.
     public func show(bug: BridgeError) {
         error = DisplayError(bug)
     }
@@ -593,6 +593,15 @@ extension BootstrapCodeForm {
                 try await bootstrap.resumeRestore(restore),
                 invite: nil,
                 pairing: false
+            )
+        }
+        else {
+            show(
+                bug: logger.reportBug(
+                    operation: "set up a library",
+                    detail: "The setup left no unfinished join or restore",
+                    to: bootstrap.bugReporter
+                )
             )
         }
     }

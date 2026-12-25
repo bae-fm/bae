@@ -281,3 +281,19 @@ final class WelcomeFlowTests: HostedTestCase {
         )
     }
 }
+
+extension WelcomeFlowTests {
+    @MainActor
+    func testARequestThatLeavesNoJoinUnderWaySaysSomethingWentWrong() async throws {
+        let host = Fixture.host()
+        host.bootstrapResult.change { $0 = .joinRequestSent }
+        let screen = try await codeSheet(Fixture.inviteCode, host: host)
+        try await screen.settledTap(.button("Continue"))
+        try await screen.type("Ines")
+        try await screen.untilSettled()
+        try await screen.checkWork(.joinLeavingNoJoinUnderWay, activating: .button("Join"))
+        _ = try await screen.element(.text("Something went wrong."))
+        XCTAssertTrue(host.line.calls.all.contains(RecordedCall("unfinishedJoins", "")))
+        XCTAssertTrue(host.line.calls.all.contains(RecordedCall("unfinishedRestores", "")))
+    }
+}
