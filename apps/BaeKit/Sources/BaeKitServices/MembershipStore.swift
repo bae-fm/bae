@@ -688,7 +688,11 @@ extension BridgeAddDeviceStatus {
 extension UnansweredCommand {
     /// Suspends until the current task is cancelled, and returns a command
     /// that counts from the cancel: for a task that a press cancels and that
-    /// then sends core a call.
+    /// then sends core a call. It runs on the main actor, where the caller
+    /// runs, so its cancellation handler is in place before the caller's task
+    /// first suspends: the command of a press that cancels it next counts from
+    /// that press.
+    @MainActor
     fileprivate static func atCancellation(
         counting unanswered: UnansweredCount?
     ) async -> UnansweredCommand {
