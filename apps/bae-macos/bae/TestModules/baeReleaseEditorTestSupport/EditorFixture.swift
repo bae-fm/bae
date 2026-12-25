@@ -148,18 +148,22 @@ enum EditorFixture {
 }
 
 extension EditorFixture {
+    /// Presses the artist field that shows `shown`. Returns the field and the
+    /// open dropdown's Remove button of `credit`, which is `shown` when nil.
     @MainActor
-    static func creditToRemove(in run: HarnessWindow) async throws
-        -> (LayerControl, LayerControl)
-    {
+    static func openArtistDropdown(
+        in run: HarnessWindow,
+        showing shown: String = kept[0],
+        removing credit: String? = nil
+    ) async throws -> (field: LayerControl, remove: LayerControl) {
         let field = try await run.layerControl(
-            containing: kept[0],
+            containing: shown,
             "the editor's artist field"
         )
         try run.press(field)
         let remove = try await run.layerControl(
-            named: "Remove \(removed)",
-            "the credit's Remove button"
+            named: "Remove \(credit ?? shown)",
+            "the open artist dropdown"
         )
         return (field, remove)
     }
@@ -630,16 +634,8 @@ extension EditorFixture {
         async throws
         -> LayerControl
     {
-        let field = try await run.layerControl(
-            containing: kept[0],
-            "the editor's artist field"
-        )
-        try run.press(field)
-        let remove = try await run.layerControl(
-            named: "Remove \(kept[0])",
-            "the open artist dropdown"
-        )
-        return try await typeArtist(in: remove.window, run: run, clock: clock)
+        let dropdown = try await openArtistDropdown(in: run).remove.window
+        return try await typeArtist(in: dropdown, run: run, clock: clock)
     }
 
     @MainActor

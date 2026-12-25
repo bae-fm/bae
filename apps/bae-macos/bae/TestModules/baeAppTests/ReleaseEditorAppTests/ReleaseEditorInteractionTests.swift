@@ -64,8 +64,9 @@ struct ReleaseEditorInteractionTests {
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let (field, remove) = try await EditorFixture.creditToRemove(
-                in: run
+            let (field, remove) = try await EditorFixture.openArtistDropdown(
+                in: run,
+                removing: EditorFixture.removed
             )
             #expect(field.window !== remove.window)
             let rows = try run.layerWords(in: remove.window)
@@ -163,7 +164,10 @@ extension ReleaseEditorInteractionTests {
             debounceClock: ManualClock()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
-            let (_, remove) = try await EditorFixture.creditToRemove(in: run)
+            let (_, remove) = try await EditorFixture.openArtistDropdown(
+                in: run,
+                removing: EditorFixture.removed
+            )
             try run.press(remove)
             try await run.settled()
             try #require(

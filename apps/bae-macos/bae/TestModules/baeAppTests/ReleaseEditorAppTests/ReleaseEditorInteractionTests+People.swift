@@ -183,15 +183,12 @@ extension ReleaseEditorInteractionTests {
             debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let field = try await run.layerControl(
-                containing: "Guest 10",
-                "the editor's artist field"
-            )
-            try run.press(field)
-            let remove = try await run.layerControl(
-                named: "Remove Guest 10",
-                "the open artist dropdown"
-            )
+            let remove =
+                try await EditorFixture.openArtistDropdown(
+                    in: run,
+                    showing: "Guest 10"
+                )
+                .remove
             let add = try await EditorFixture.typeArtist(
                 in: remove.window,
                 run: run,
@@ -330,15 +327,12 @@ extension ReleaseEditorInteractionTests {
         )
         try await EditorFixture.open(handle: handle) { run in
             try await EditorFixture.openEditor(in: run)
-            let field = try await run.layerControl(
-                named: "Mara Quill",
-                "the editor's artist field"
-            )
-            try run.press(field)
-            let remove = try await run.layerControl(
-                named: "Remove Mara Quill",
-                "the open artist dropdown"
-            )
+            let remove =
+                try await EditorFixture.openArtistDropdown(
+                    in: run,
+                    showing: "Mara Quill"
+                )
+                .remove
             let controls = try AccessibilityTree.layerNodes(in: remove.window)
                 .filter { $0.role == "AXButton" || $0.role == "AXTextField" }
             let names = controls.flatMap(run.names)

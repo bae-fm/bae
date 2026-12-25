@@ -66,7 +66,8 @@ struct PeoplePickerTests {
             debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let dropdown = try await openDropdown(in: run)
+            let dropdown = try await EditorFixture.openArtistDropdown(in: run)
+                .remove.window
             // Both catalog calls wait. The fake answers equal calls in their
             // arguments' order, so "Ann", typed second, is answered before
             // "Zed".
@@ -115,7 +116,8 @@ struct PeoplePickerTests {
             debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let dropdown = try await openDropdown(in: run)
+            let dropdown = try await EditorFixture.openArtistDropdown(in: run)
+                .remove.window
             let asked = run.calls("people.subscribeListView").count
             let search = try #require(dropdown.firstResponder as? NSTextView)
             for (index, letter) in words.enumerated() {
@@ -152,20 +154,6 @@ struct PeoplePickerTests {
             #expect(run.calls("subscribeCatalogPeople") == [words])
             #expect(searches().count == 1, "\(searches())")
         }
-    }
-
-    /// Opens the album artist's dropdown and returns its window.
-    private func openDropdown(in run: HarnessWindow) async throws -> NSWindow {
-        let field = try await run.layerControl(
-            containing: EditorFixture.kept[0],
-            "the editor's artist field"
-        )
-        try run.press(field)
-        let remove = try await run.layerControl(
-            named: "Remove \(EditorFixture.kept[0])",
-            "the open artist dropdown"
-        )
-        return remove.window
     }
 
     private static func found(_ name: String) -> BridgeArtistSearchResult {
