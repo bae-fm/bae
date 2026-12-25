@@ -51,6 +51,9 @@ fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
 }
 
 fn main() -> io::Result<ExitCode> {
+    // Before bae starts a thread, as the environment may only change while no other one reads it.
+    #[cfg(windows)]
+    let restarted = bae_gpui::updates::take_installer_restart();
     let arguments: Vec<_> = env::args_os().skip(1).collect();
     #[cfg(windows)]
     if bae_gpui::updates::run_installer_hook(cfg!(bae_release), &arguments)? {
@@ -61,10 +64,24 @@ fn main() -> io::Result<ExitCode> {
     let console = windows_console::attach_to_parent();
     configure_local_logging();
     let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
-    let launch = env::current_dir().map_err(LaunchError::Setup).and_then(|directory| {
-        let request = OpenRequest::from_launch(directory, arguments.iter().cloned());
-        launch(edition, request)
-    });
+    let request = env::current_dir()
+        .map(|directory| OpenRequest::from_launch(directory, arguments.iter().cloned()));
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let located =
+        bae_gpui::updates::LocatedCopy::locate(bae_gpui::updates::ReleaseBuild::from_launch(
+            cfg!(bae_release),
+            edition,
+            option_env!("BAE_VERSION"),
+            option_env!("BAE_UPDATE_PUBLIC_KEY"),
+        ));
+    // Before the election: the install ends a player that runs from the app's folder.
+    #[cfg(windows)]
+    if let Ok(request) = &request {
+        if located.hand_over_to_install(restarted, request) {
+            return Ok(ExitCode::SUCCESS);
+        }
+    }
+    let launch = request.map_err(LaunchError::Setup).and_then(|request| launch(edition, request));
     let capture = if edition == Edition::Bae && matches!(&launch, Ok(Launch::Primary(_))) {
         start_capture()
     } else {
@@ -93,13 +110,7 @@ fn main() -> io::Result<ExitCode> {
         }
     };
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let updater =
-        bae_gpui::updates::UpdateSupport::detect(bae_gpui::updates::ReleaseBuild::from_launch(
-            cfg!(bae_release),
-            edition,
-            option_env!("BAE_VERSION"),
-            option_env!("BAE_UPDATE_PUBLIC_KEY"),
-        ));
+    let updater = bae_gpui::updates::UpdateSupport::detect(located);
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let update_service = match &updater {
         bae_gpui::updates::UpdateSupport::Installed(service) => Some(service.clone()),

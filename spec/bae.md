@@ -172,7 +172,8 @@ says that another address is not a folder on this computer. While it finds,
 opens, closes or resets a library, as in the launch that names the folders, the
 folders wait, and the player takes them into the library that is then open.
 While no library is open, as at the welcome view, the app says to open one and
-takes in none of them.
+takes in none of them. During an update's install on Windows, bae does not take
+in a folder whose name isn't valid Unicode (Appendix C).
 
 Opening the macOS app while it runs, as a click on its Dock icon does, brings
 its open windows forward. When no window is open, the app opens its main window.
@@ -12535,11 +12536,17 @@ open and keeps the staged update. A launch while the installer still works
 leaves that install alone: the launch's check skips that version, shows no
 notice and does not count the install as failed. On Linux the same holds for a
 launch whose AppImage the installer replaced while that launch ran, and the next
-launch runs the new version. When a later launch finds that an attempted update
-did not install, bae downloads that version again and installs it at the next
-quit. When that install fails too, the launch after it explains where to
-download the update. Dismissing the notice silences it and skips automatic
-installation of that version. A manual check can retry the version.
+launch runs the new version. On Windows the installer closes each copy of bae
+that runs from the app's folder. A launch while the installer works therefore
+opens no window, and bae opens once the installer has ended: on the new version
+when the install succeeded, and on the old version when it did not. That bae
+takes in what the launch named, as any launch does (§1, §3.1), except a folder
+whose name isn't valid Unicode, which the person opens again. When a later
+launch finds that an attempted update did not install, bae downloads that
+version again and installs it at the next quit. When that install fails too, the
+launch after it explains where to download the update. Dismissing the notice
+silences it and skips automatic installation of that version. A manual check can
+retry the version.
 
 A check that the person asks for shows its notice in a window of its own, and
 a second request brings that window to the front. A request while a check runs

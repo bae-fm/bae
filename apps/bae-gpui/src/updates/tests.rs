@@ -32,9 +32,13 @@ use super::{
     release::{Distribution, GithubAsset, Release, Target, VerifiedFeed},
     stage::{self, Check},
     transport::ReleaseSource,
-    NoticeLook, ReleaseBuild, ReleaseCopy, UpdateError, UpdateService, UpdateSupport,
+    LocatedCopy, NoticeLook, ReleaseBuild, ReleaseCopy, UpdateError, UpdateService, UpdateSupport,
 };
-use crate::{diagnostics, instance::Edition, tests::install_test_appearance};
+use crate::{
+    diagnostics,
+    instance::{Edition, OpenRequest},
+    tests::install_test_appearance,
+};
 
 mod attempts;
 
@@ -160,6 +164,26 @@ fn installer_hooks_reserve_exact_unicode_commands() {
         );
         assert_eq!(request.arguments, [native]);
     }
+}
+
+#[test]
+fn a_reopened_bae_gets_absolute_paths() {
+    use super::reopen_arguments;
+    let mut arguments = vec![
+        OsString::from("relative"),
+        OsString::from("/absolute/folder"),
+        OsString::from("https://example.com/music"),
+    ];
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        arguments.push(OsString::from_vec(vec![0xff]));
+    }
+    let request = OpenRequest { directory: "/launched/from".into(), arguments };
+    assert_eq!(
+        reopen_arguments(&request),
+        ["/launched/from/relative", "/absolute/folder", "https://example.com/music"]
+    );
 }
 
 #[test]
@@ -886,12 +910,12 @@ fn a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download(
 fn a_release_bae_cannot_replace_opens_the_release_page() {
     let build = ReleaseBuild { edition: Edition::Bae, version: Some("0.9"), public_key: None };
     assert!(matches!(
-        UpdateSupport::detect_on(Some(build), "linux", "x86_64"),
+        UpdateSupport::detect(LocatedCopy::locate_on(Some(build), "linux", "x86_64")),
         UpdateSupport::ReleasePage(_)
     ));
     let keyed = ReleaseBuild { public_key: Some("fixture"), ..build };
     assert!(matches!(
-        UpdateSupport::detect_on(Some(keyed), "linux", "riscv64"),
+        UpdateSupport::detect(LocatedCopy::locate_on(Some(keyed), "linux", "riscv64")),
         UpdateSupport::ReleasePage(_)
     ));
     let copy = ReleaseCopy { edition: Edition::Bae, os: "windows", cpu: "x86_64" };
@@ -899,7 +923,10 @@ fn a_release_bae_cannot_replace_opens_the_release_page() {
         UpdateSupport::installed_at(copy, Ok(Location::Manual)),
         UpdateSupport::ReleasePage(_)
     ));
-    assert!(matches!(UpdateSupport::detect_on(None, "linux", "x86_64"), UpdateSupport::Off));
+    assert!(matches!(
+        UpdateSupport::detect(LocatedCopy::locate_on(None, "linux", "x86_64")),
+        UpdateSupport::Off
+    ));
 }
 
 #[test]

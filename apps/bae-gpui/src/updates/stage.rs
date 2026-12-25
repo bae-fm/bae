@@ -1,5 +1,6 @@
+#[cfg(target_os = "linux")]
+use std::ffi::OsString;
 use std::{
-    ffi::OsString,
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
@@ -17,6 +18,8 @@ use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use velopack::{bundle, sources::FileSource, UpdateCheck, UpdateManager, UpdateOptions};
 
+#[cfg(windows)]
+use super::installer;
 use super::{
     installation::{check_manifest, Installation},
     installer_lock::lock_package,
@@ -29,19 +32,22 @@ use super::{
 };
 use crate::diagnostics;
 
-const ATTEMPT: &str = "attempt.json";
+pub(super) const ATTEMPT: &str = "attempt.json";
 
-#[derive(Deserialize, Serialize)]
-struct Attempt {
-    tag: String,
-    feed: String,
-    signature: String,
+#[derive(Clone, Deserialize, Serialize)]
+pub(super) struct Attempt {
+    pub(super) tag: String,
+    pub(super) feed: String,
+    pub(super) signature: String,
     /// Whether bae started an install of this version before the one that wrote this record.
-    tried_before: bool,
-    dismissed: bool,
+    pub(super) tried_before: bool,
+    pub(super) dismissed: bool,
     /// The AppImage that the install replaces, as it was when bae started the installer.
     #[cfg(target_os = "linux")]
     replaced: AppImageStamp,
+    /// The installer that bae started; none before it has started.
+    #[cfg(windows)]
+    pub(super) installer: Option<installer::Installer>,
 }
 
 /// What differs between an AppImage's file and the file that an installer replaces it with.
@@ -89,15 +95,7 @@ impl FailedAttempt {
 
     pub(super) fn dismiss(&mut self) -> Result<(), UpdateError> {
         if !self.record.dismissed {
-            let mut dismissed = Attempt {
-                tag: self.record.tag.clone(),
-                feed: self.record.feed.clone(),
-                signature: self.record.signature.clone(),
-                tried_before: self.record.tried_before,
-                dismissed: true,
-                #[cfg(target_os = "linux")]
-                replaced: self.record.replaced,
-            };
+            let mut dismissed = Attempt { dismissed: true, ..self.record.clone() };
             replace_json_file(&self.path, &dismissed)?;
             std::mem::swap(&mut self.record, &mut dismissed);
         }
@@ -230,6 +228,14 @@ fn lock_packages(
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 fn delete_packages(packages: Vec<LockedPackage>) -> Result<(), UpdateError> {
     for package in packages {
+        #[cfg(windows)]
+        if !installer::delete_updater(&package.folder)? {
+            tracing::info!(
+                folder = %package.folder.display(),
+                "The updater of a package folder runs, so bae leaves the folder"
+            );
+            continue;
+        }
         fs::remove_dir_all(&package.folder)?;
     }
     Ok(())
@@ -320,7 +326,7 @@ pub(super) fn stage(
     #[cfg(windows)]
     {
         // Velopack extracts a new helper while staging. Keep that write off the installation.
-        let helper = packages.path().join("Update.exe");
+        let helper = packages.path().join(installer::UPDATER);
         fs::copy(&locator.UpdateExePath, &helper)?;
         locator.UpdateExePath = helper;
     }
@@ -392,6 +398,7 @@ impl StagedUpdate {
     }
 
     /// Start the installer, which opens bae again once it has installed when `restart` says so.
+    #[cfg(target_os = "linux")]
     pub(super) fn apply(
         self,
         installation: &Installation,
@@ -404,6 +411,19 @@ impl StagedUpdate {
             manager
                 .wait_exit_then_apply_updates(asset, true, restart, std::iter::empty::<OsString>())
                 .map_err(UpdateError::Spawn)
+        })
+    }
+
+    /// Start the installer, which opens bae again once it has installed when `restart` says so.
+    #[cfg(windows)]
+    pub(super) fn apply(
+        self,
+        installation: &Installation,
+        restart: bool,
+    ) -> Result<(), UpdateError> {
+        let packages = self.packages.path().to_owned();
+        self.apply_with(installation, |asset| {
+            installer::start(installation, &packages, &asset.FileName, restart)
         })
     }
 
@@ -438,6 +458,8 @@ impl StagedUpdate {
             dismissed: false,
             #[cfg(target_os = "linux")]
             replaced: AppImageStamp::read(&installation.locator.RootAppDir)?,
+            #[cfg(windows)]
+            installer: None,
         };
         replace_json_file(&installation.storage.join(ATTEMPT), &record)?;
         spawn(&verified.asset)?;

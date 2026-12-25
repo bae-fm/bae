@@ -1782,6 +1782,7 @@ tests = [
     "apps/bae-gpui/src/updates/tests.rs::a_copy_bae_cannot_replace_opens_its_release_page_and_names_the_download",
     "apps/bae-gpui/src/updates/tests.rs::a_failed_check_offers_retry_for_a_network_failure",
     "apps/bae-gpui/src/updates/tests.rs::a_release_bae_cannot_replace_opens_the_release_page",
+    "apps/bae-gpui/src/updates/tests.rs::a_reopened_bae_gets_absolute_paths",
     "apps/bae-gpui/src/updates/tests.rs::a_second_request_shows_the_same_notice_and_later_keeps_the_update",
     "apps/bae-gpui/src/updates/tests.rs::a_verified_package_that_finishes_after_quit_began_cannot_be_applied",
     "apps/bae-gpui/src/updates/tests.rs::an_update_that_changes_after_staging_never_spawns_the_helper",
@@ -2274,6 +2275,10 @@ reason = "These check how the Windows and Linux app reads the answers of the Lin
 [[one_app_folder]]
 path = "apps/bae-gpui/src/instance"
 reason = "macOS opens one copy of an app and hands it a second launch, and the Windows and Linux app does that itself."
+
+[[one_app_folder]]
+path = "apps/bae-gpui/src/updates/installer"
+reason = "These check the Windows installer of the app's own updates, and the Mac app updates through Sparkle."
 
 [[one_app_folder]]
 path = "apps/bae-gpui/src/updates/tests/attempts.rs"

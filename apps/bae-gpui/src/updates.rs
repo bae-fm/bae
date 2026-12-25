@@ -2,6 +2,8 @@
 
 mod app_updates;
 mod installation;
+#[cfg(windows)]
+mod installer;
 mod installer_lock;
 mod notice;
 mod release;
@@ -13,6 +15,8 @@ mod tests;
 
 use std::{fmt, io};
 
+#[cfg(any(windows, test))]
+use crate::instance::OpenRequest;
 use crate::{diagnostics, instance::Edition, release_stamps};
 
 pub use app_updates::AppUpdates;
@@ -78,6 +82,38 @@ impl ReleaseBuild {
     }
 }
 
+/// The copy of bae that runs and where it is installed. A launch reads this before it elects the
+/// player, and before it makes the client that checks for updates.
+pub struct LocatedCopy(Option<(ReleaseCopy, Result<Location, UpdateError>)>);
+
+impl LocatedCopy {
+    /// Locate the copy that the build stamped; a development build has none.
+    pub fn locate(build: Option<ReleaseBuild>) -> Self {
+        Self::locate_on(build, std::env::consts::OS, std::env::consts::ARCH)
+    }
+
+    fn locate_on(build: Option<ReleaseBuild>, os: &'static str, cpu: &'static str) -> Self {
+        Self(build.map(|build| {
+            let copy = ReleaseCopy { edition: build.edition, os, cpu };
+            (copy, Installation::locate(build, os, cpu))
+        }))
+    }
+
+    /// Hand a launch during an install to the updater that opens bae once the install ends. Says
+    /// whether it did, and so whether this launch ends.
+    #[cfg(windows)]
+    pub fn hand_over_to_install(&self, restarted: bool, request: &OpenRequest) -> bool {
+        match &self.0 {
+            Some((_, Ok(Location::Automatic(installation)))) => {
+                installer::hand_over(installation, restarted, request, installer::start_updater)
+            }
+            // Only an installed copy that bae updates has installs. The update controls report
+            // why a copy could not be located.
+            Some((_, Ok(Location::Manual) | Err(_))) | None => false,
+        }
+    }
+}
+
 /// What kind of copy of bae runs, which says what the update controls do.
 pub enum UpdateSupport {
     /// A development build, optimized or not: the controls are off.
@@ -129,16 +165,13 @@ impl ReleaseCopy {
 }
 
 impl UpdateSupport {
-    /// The kind of the copy that runs, from what the build stamped. A copy whose installation
-    /// fails its checks is one that the person updates by hand.
-    pub fn detect(build: Option<ReleaseBuild>) -> Self {
-        Self::detect_on(build, std::env::consts::OS, std::env::consts::ARCH)
-    }
-
-    fn detect_on(build: Option<ReleaseBuild>, os: &'static str, cpu: &'static str) -> Self {
-        let Some(build) = build else { return Self::Off };
-        let copy = ReleaseCopy { edition: build.edition, os, cpu };
-        Self::installed_at(copy, Installation::locate(build, os, cpu))
+    /// The kind of the located copy. A copy whose installation fails its checks is one that the
+    /// person updates by hand.
+    pub fn detect(located: LocatedCopy) -> Self {
+        match located.0 {
+            Some((copy, location)) => Self::installed_at(copy, location),
+            None => Self::Off,
+        }
     }
 
     fn installed_at(copy: ReleaseCopy, located: Result<Location, UpdateError>) -> Self {
@@ -215,11 +248,42 @@ fn installer_hook(release: bool, args: &[std::ffi::OsString]) -> io::Result<Opti
     Err(invalid_installer_command())
 }
 
+/// Whether an installer opened this bae as its last step. Takes the variable that says so out of
+/// the environment, so that the programs bae starts don't inherit it.
+#[cfg(windows)]
+pub fn take_installer_restart() -> bool {
+    let restarted = std::env::var_os(velopack::constants::HOOK_ENV_RESTART).is_some();
+    std::env::remove_var(velopack::constants::HOOK_ENV_RESTART);
+    restarted
+}
+
+/// What a launch names, as the arguments of a bae that opens later from another working folder.
+/// The updater that passes them on takes Unicode alone, so another name is left out.
+#[cfg(any(windows, test))]
+fn reopen_arguments(request: &OpenRequest) -> Vec<OsString> {
+    open_targets(&request.directory, &request.arguments)
+        .into_iter()
+        .filter_map(|target| match target {
+            OpenTarget::Address(address) => Some(address.into()),
+            OpenTarget::Path(path) if path.to_str().is_some() => Some(path.into_os_string()),
+            OpenTarget::Path(path) => {
+                tracing::warn!(
+                    ?path,
+                    "The updater takes Unicode arguments alone, so bae leaves a path out"
+                );
+                None
+            }
+        })
+        .collect()
+}
+
 #[cfg(any(windows, test))]
 fn invalid_installer_command() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, "Invalid Windows installer command")
 }
 
+#[cfg(any(windows, test))]
+use std::ffi::OsString;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -229,6 +293,8 @@ use std::{
     },
 };
 
+#[cfg(any(windows, test))]
+use bae_gpui_services::import_folder_entry::{open_targets, OpenTarget};
 use bae_gpui_services::web_links::open_website;
 #[cfg(all(debug_assertions, feature = "test-utils"))]
 use bae_gpui_services::web_links::OpenPage;

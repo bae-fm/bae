@@ -1749,7 +1749,6 @@ task_types = [
 # The elected release process constructs its updater before opening the window.
 "apps/bae-gpui/src/updates.rs" = [
     "UpdateSupport::detect",
-    "UpdateSupport::detect_on",
     "UpdateSupport::installed_at",
     "UpdateSupport::into_check",
     "UpdateService::new",
