@@ -128,6 +128,17 @@ import BaeKit
             .joined(separator: "\n")
     }
 
+    /// The accessory view of an alert, which has the keyboard as the alert
+    /// opens. Otherwise AppKit gives it to the accessory view's selectable
+    /// text, past the button `NSAlert` names first, which takes no keyboard.
+    /// That text then takes Return and Escape from the buttons, and AppKit
+    /// scrolls it into view, the middle of a long message with it.
+    /// It is a plain view around the hosted content, because a hosting view
+    /// that takes the keyboard passes it on to that text.
+    private final class AlertAccessoryView: NSView {
+        override var acceptsFirstResponder: Bool { true }
+    }
+
     /// One alert, from when it opens until it is answered or closed: macOS's
     /// alert, `NSAlert`, presented as a sheet on a window, with the app icon,
     /// the title, the message, the causes in its accessory view, the
@@ -266,10 +277,6 @@ import BaeKit
                     if let alert { self?.answer(response, to: alert) }
                 }
             }
-            // As the alert opens, AppKit gives the keyboard to the accessory
-            // view's selectable text, which then takes Return and Escape from
-            // the buttons. The alert's window takes it back.
-            if accessory != nil { alert.window.makeFirstResponder(nil) }
             showAlertAbove()
         }
 
@@ -316,16 +323,20 @@ import BaeKit
             if let accessory {
                 let host = NSHostingView(rootView: accessory)
                 host.frame.size = host.fittingSize
-                alert.accessoryView = host
+                host.autoresizingMask = [.width, .height]
+                let view = AlertAccessoryView(frame: host.frame)
+                view.addSubview(host)
+                alert.accessoryView = view
+                alert.window.initialFirstResponder = view
                 if informativeText == nil {
                     // NSAlert answers an accessory view wider than its narrow
                     // column with another layout, of the view's width. So it
                     // lays out its wide one around a narrow view, which then
                     // takes the wide column.
                     host.sizingOptions = []
-                    host.frame.size.width = alertAccessoryWidth
+                    view.frame.size.width = alertAccessoryWidth
                     alert.layout()
-                    host.frame.size.width = alertWideAccessoryWidth
+                    view.frame.size.width = alertWideAccessoryWidth
                 }
             }
             return alert

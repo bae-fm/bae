@@ -74,7 +74,13 @@ extension SystemAlertTests {
             // Each of the 200 lines is 16 points tall.
             #expect(document.frame.height >= 3200)
             #expect(scroll.contentView.bounds.height < document.frame.height)
-            #expect(scroll.documentVisibleRect.minY == 0, "starts at the top")
+            // Text that AppKit gives the keyboard to is scrolled into view,
+            // which would move the message's middle there.
+            try await KeyFocusScope.makeKey(alert)
+            try await SnapshotTestSupport.settle(
+                try #require(alert.contentView)
+            )
+            #expect(scroll.documentVisibleRect.minY == 0, "stays at the top")
             document.scroll(NSPoint(x: 0, y: document.frame.height))
             #expect(
                 scroll.documentVisibleRect.maxY >= document.bounds.maxY,
