@@ -1,4 +1,4 @@
-use std::{cell::RefCell, ops::Range, rc::Rc};
+use std::{ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -35,7 +35,6 @@ pub struct GpuiPickList {
     /// The found rows. The caller splices it where rows arrive and leave, so that the rows in view
     /// stay where they are, and resets it for a new search, which then shows from its first row.
     pub found: ListState,
-    found_in_view: Rc<RefCell<Range<usize>>>,
     add_focus: FocusHandle,
     on_add: WindowAction,
     _return_key: Subscription,
@@ -48,7 +47,8 @@ pub struct PickListContent {
     pub suggested: Vec<AnyElement>,
     /// Draws the row at an index of `GpuiPickList::found`. The list asks for those in view.
     pub found_row: FoundRow,
-    /// Told which found rows are in view, each time a layout changes them.
+    /// Told which found rows are in view, after each layout that has any. The row on top can
+    /// change while the range stays.
     pub found_in_view: RowsInView,
     /// What the search could not ask.
     pub note: Option<SharedString>,
@@ -92,7 +92,6 @@ impl GpuiPickList {
             // The list sizes itself to the rows it has laid out, and it lays out as many as
             // were last in view and this much more: enough to fill it after showing none.
             found: ListState::new(0, ListAlignment::Top, Self::FOUND_HEIGHT),
-            found_in_view: Rc::default(),
             add_focus: cx.focus_handle(),
             on_add,
             _return_key: return_key,
@@ -141,13 +140,11 @@ impl GpuiPickList {
         let state = self.found.clone();
         // The dropdown's width less its padding.
         let row_width = Self::WIDTH - ThemeSpace::RELATED * 2.;
-        let reported = self.found_in_view.clone();
         // Drawn after the list, so it reads where this layout put the rows.
         let in_view = canvas(
             move |_, window, cx| {
                 let rows = rows_in_view(&state);
-                if !rows.is_empty() && *reported.borrow() != rows {
-                    *reported.borrow_mut() = rows.clone();
+                if !rows.is_empty() {
                     window.defer(cx, move |_, cx| report(rows, cx));
                 }
             },

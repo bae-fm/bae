@@ -1,23 +1,32 @@
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, OnceCell},
+    rc::Rc,
+    sync::Arc,
+    time::Duration,
+};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeCreditsEdit,
-    BridgeError, BridgeErrorCategory, BridgeLookupCatalog,
+    BridgeError, BridgeErrorCategory, BridgeLookupCatalog, BridgePeopleListCount,
+    BridgePeopleListRows, BridgePeopleListView,
 };
 use bae_gpui_components::GpuiPickList;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::{credits_edit, WorkBudget};
-use gpui::{Focusable, TestAppContext};
+use gpui::{Focusable, Pixels, TestAppContext};
 
 use super::{
     host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost},
     release_editor_interaction_tests::sent,
 };
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
-use bae_gpui_app_host::credit_fixtures::{
-    catalogs_answer, catalogs_find, field_of, library_finds, picked,
+use bae_gpui_app_host::{
+    credit_fixtures::{
+        catalogs_answer, catalogs_find, field_of, found_people, library_finds, picked, search_list,
+    },
+    list_parts::scroll,
 };
 
 type Picker = GpuiPeoplePicker<FakePeople, FakeImages>;
@@ -26,6 +35,8 @@ struct Fixture {
     window: ComponentWindow<EditorHost<Picker>>,
     /// How many times the picker asked to be closed.
     closes: Rc<Cell<usize>>,
+    /// The fake core the picker reads people from.
+    people: Arc<FakePeople>,
 }
 
 /// The picker open on the album's `credits`, with the search field focused.
@@ -34,12 +45,15 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
     form.album_artists = field_of(&credits);
     let closes = Rc::new(Cell::new(0));
     let closed = closes.clone();
+    let core = Rc::new(OnceCell::new());
+    let kept = core.clone();
     let window = EditorHost::open(
         form,
         change_album_people,
         move |setup, window, cx| {
             let field = setup.form.snapshot().album_artists.clone();
-            let services = setup.people_services(fixtures, cx);
+            let (services, people) = setup.people_services_keeping(fixtures, cx);
+            assert!(kept.set(people).is_ok(), "the window builds its part once");
             let on_edit = setup.album_credits_edit();
             let on_close = Rc::new(move |_: &mut gpui::Window, _: &mut gpui::App| {
                 closed.set(closed.get() + 1)
@@ -54,7 +68,8 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
         |picker, form, _, cx| picker.set_field(form.snapshot().album_artists.clone(), cx),
     )
     .await;
-    Fixture { window, closes }
+    let people = core.get().expect("the window built the picker").clone();
+    Fixture { window, closes, people }
 }
 
 impl Fixture {
@@ -80,6 +95,18 @@ impl Fixture {
         self.window.app.settle().unwrap();
         let read = self.window.input.read_aria().into_iter();
         read.filter(|aria| aria["role"] == "Button" && aria["label"].is_null()).count()
+    }
+
+    /// Where the found row `id` draws its top.
+    fn row_top(&mut self, id: &'static str) -> Pixels {
+        self.window.input.visual.debug_bounds(id).expect("the row is drawn").origin.y
+    }
+
+    /// Scroll the found rows `by` further down, or up when it is negative, with the pointer
+    /// over the row `over`.
+    fn scroll(&mut self, over: &'static str, by: Pixels) {
+        let at = self.window.input.visual.debug_bounds(over).expect("the row is drawn").center();
+        scroll(&mut self.window.input, &mut self.window.app, at, by);
     }
 
     fn shows(&mut self, words: &str) -> bool {
@@ -285,5 +312,38 @@ async fn a_search_after_one_person_reads_the_rows_listed(_cx: &mut TestAppContex
     let next = &picker.called("subscribe_people_list_view")[read.len()..];
     assert!(next.len() == 1 && next[0].ends_with(&range), "{next:?}");
     assert!(picker.shows("Zed Arlen 11"));
+    picker.finish();
+}
+
+#[gpui::test]
+async fn a_person_who_arrives_above_leaves_the_pickers_rows_still(_cx: &mut TestAppContext) {
+    let names: Vec<_> = (0..=200).map(|n| format!("Person {n}")).collect();
+    let mut names: Vec<_> = names.iter().map(String::as_str).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Person", &names[..200]);
+    catalogs_find(&mut fixtures, "Person", &[], None);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Person");
+    picker.pause(500);
+    picker.scroll("people-found-person-2", GpuiLibraryRow::height() * 6.);
+    let before = picker.row_top("people-found-person-8");
+
+    // Person 200 arrives first among the people found. The search's count and its rows arrive
+    // from separate reads.
+    names.rotate_right(1);
+    let list = search_list("Person");
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
+    let total = names.len() as u64;
+    picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
+    picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: total, items: total }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-8"), before);
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-8"), before);
+
+    // Person 200 is among the rows above those in view.
+    picker.scroll("people-found-person-8", -GpuiLibraryRow::height() * 7.);
+    assert!(picker.window.shows("people-found-person-200"));
     picker.finish();
 }

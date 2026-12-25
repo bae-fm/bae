@@ -110,6 +110,18 @@ pub fn people_services(
     cx: &mut App,
 ) -> PeoplePickerServices<FakePeople, FakeImages> {
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
+    people_services_over(people, images, theme, strings, unanswered, cx)
+}
+
+/// What a people picker reads with, over the fake core's `people`, which a test changes.
+pub fn people_services_over(
+    people: Arc<FakePeople>,
+    images: ImageStore<FakeImages>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+    cx: &mut App,
+) -> PeoplePickerServices<FakePeople, FakeImages> {
     let alert = cx.new(AppErrorAlert::new);
     let pictures = PictureServices::new(
         people.clone(),

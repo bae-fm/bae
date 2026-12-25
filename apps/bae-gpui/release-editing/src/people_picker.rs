@@ -15,12 +15,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
-    PersonSources,
+    ListAnchor, PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, search_failure, view_work_counter::ViewWorkCounter, Presentations,
-    WindowAction,
+    focus::kept_focus, resize_run, search_failure, view_work_counter::ViewWorkCounter,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;
@@ -30,8 +30,8 @@ use bae_gpui_library_kit::{
 };
 use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
 use gpui::{
-    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, Render,
-    SharedString, Subscription, Task, WeakEntity, Window,
+    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, ListOffset,
+    Render, SharedString, Subscription, Task, WeakEntity, Window,
 };
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
@@ -158,7 +158,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             .opening_at(0..GpuiLibraryRow::covering(GpuiPickList::FOUND_HEIGHT))
         });
         let observe = [
-            cx.observe(&search, |_, _, cx| cx.notify()),
+            cx.observe(&search, |picker, _, cx| picker.follow_search(cx)),
             cx.observe(&list.query, |picker, _, cx| picker.follow_text(cx)),
             cx.observe(pictures.theme(), |_, _, cx| cx.notify()),
             cx.observe(pictures.strings(), |_, _, cx| cx.notify()),
@@ -385,6 +385,21 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         rows
     }
 
+    /// Keep the top person in place as people come and go above them, and draw what the search
+    /// found.
+    fn follow_search(&mut self, cx: &mut Context<Self>) {
+        // The last report names the top person only while a library row is on top. The splices
+        // alone keep a catalog row's place.
+        let library_on_top = self.list.found.logical_scroll_top().item_ix < self.library_rows.rows;
+        self.lay_out_found(cx);
+        let anchor = self.search.read(cx).anchor_position(cx).filter(|_| library_on_top);
+        if let Some((position, offset)) = anchor {
+            let item_ix = usize::from(self.library_rows.failed) + position;
+            self.list.found.scroll_to(ListOffset { item_ix, offset_in_item: -offset });
+        }
+        cx.notify();
+    }
+
     /// Bring `list.found` up to the rows the two searches have now.
     fn lay_out_found(&mut self, cx: &App) {
         let search = self.search.read(cx);
@@ -393,7 +408,15 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let found = search.position_count(cx).unwrap_or(0);
         let library = FoundPart { rows: found + usize::from(failed), failed };
         if library != self.library_rows {
-            self.list.found.splice(0..self.library_rows.rows, library.rows);
+            let old_failure = usize::from(self.library_rows.failed);
+            let failure = usize::from(library.failed);
+            // The failure row comes and goes at the start, and the people at the end of their
+            // run, so that the list keeps the row on top.
+            if library.failed != self.library_rows.failed {
+                self.list.found.splice(0..old_failure, failure);
+            }
+            let people = failure..failure + self.library_rows.rows - old_failure;
+            resize_run(&self.list.found, people, library.rows - failure);
             self.library_rows = library;
         }
         let (rows, failed) = if self.followed.trim().is_empty() {
@@ -564,6 +587,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
         let picker = cx.entity();
         let search = self.search.clone();
         let library = self.library_rows;
+        let found = self.list.found.clone();
         let content = PickListContent {
             picked,
             suggested,
@@ -572,12 +596,20 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
             }),
             found_in_view: Rc::new(move |rows, cx| {
                 let failure = usize::from(library.failed);
-                let found = library.rows - failure;
-                let positions =
-                    rows.start.saturating_sub(failure)..rows.end.saturating_sub(failure).min(found);
-                if !positions.is_empty() {
-                    search.update(cx, |search, cx| search.set_visible(positions, None, cx));
+                let people = library.rows - failure;
+                let positions = rows.start.saturating_sub(failure)
+                    ..rows.end.saturating_sub(failure).min(people);
+                if positions.is_empty() {
+                    return;
                 }
+                let offset = -found.logical_scroll_top().offset_in_item;
+                search.update(cx, |search, cx| {
+                    let anchor = rows.start.checked_sub(failure).and_then(|position| {
+                        let id = search.row(position, cx)?.artist.person_id.clone();
+                        Some(ListAnchor { id, position, offset })
+                    });
+                    search.set_visible(positions, anchor, cx);
+                });
             }),
             note,
             add,

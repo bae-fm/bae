@@ -29,7 +29,7 @@ use crate::{
     FakeApp,
 };
 pub(super) use bae_gpui_app_host::editor_fixtures::{
-    change_album_people, opening, people_services,
+    change_album_people, opening, people_services, people_services_over,
 };
 
 /// The album's credits, as `form`'s artist field lists them.
@@ -74,9 +74,21 @@ impl PartSetup {
         fixtures: FakePeopleFixtures,
         cx: &mut App,
     ) -> PeoplePickerServices<FakePeople, FakeImages> {
+        self.people_services_keeping(fixtures, cx).0
+    }
+
+    /// What a people picker reads with, over the fake core of `fixtures`, which the test keeps
+    /// to change.
+    pub(super) fn people_services_keeping(
+        &self,
+        fixtures: FakePeopleFixtures,
+        cx: &mut App,
+    ) -> (PeoplePickerServices<FakePeople, FakeImages>, Arc<FakePeople>) {
+        let people = Arc::new(FakePeople::new(self.line.clone(), Arc::new(fixtures)));
         let (theme, strings) = (self.theme.clone(), self.strings.clone());
-        let (line, images) = (self.line.clone(), self.images.clone());
-        people_services(line, images, theme, strings, self.unanswered.clone(), fixtures, cx)
+        let (images, unanswered) = (self.images.clone(), self.unanswered.clone());
+        let services = people_services_over(people.clone(), images, theme, strings, unanswered, cx);
+        (services, people)
     }
 }
 

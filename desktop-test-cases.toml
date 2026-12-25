@@ -5103,6 +5103,5 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::open_storage_manager_in_activity_opens_its_window",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacPickListTests.swift::aPersonWhoArrivesAboveLeavesThePickersRowsStill",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::enterCodeOverARestoreGoesBackToTheCodeField",
 ]

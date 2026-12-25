@@ -81,10 +81,14 @@ pub fn suggesting(name: &str, suggested: &str) -> BridgeArtistField {
     BridgeArtistField { standing: BridgePeopleStanding::New, credits }
 }
 
-/// The library's search for `text` finds the people named `names`.
-pub fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names: &[&str]) {
-    let key = format!("{:?}", BridgePeopleList::ArtistSearch { text: text.into() });
-    let rows: Vec<_> = names
+/// The key of the library's search for `text` among the fake's lists.
+pub fn search_list(text: &str) -> String {
+    format!("{:?}", BridgePeopleList::ArtistSearch { text: text.into() })
+}
+
+/// The library people named `names`, as a search finds them.
+pub fn found_people(names: &[&str]) -> Vec<BridgeArtistSearchResult> {
+    names
         .iter()
         .map(|name| BridgeArtistSearchResult {
             artist: person(name),
@@ -92,7 +96,13 @@ pub fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names: &[&st
             matched_other_name: None,
             says: None,
         })
-        .collect();
+        .collect()
+}
+
+/// The library's search for `text` finds the people named `names`.
+pub fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names: &[&str]) {
+    let key = search_list(text);
+    let rows = found_people(names);
     let total = rows.len() as u64;
     fixtures.lists.set(key.clone(), vec![Ok(BridgePeopleListRows::ArtistSearch { rows })]);
     fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
