@@ -4178,9 +4178,11 @@ cover with no image uses that area too. The containing button receives an
 ordinary click. The failed cover's retry control starts one new request
 without activating the containing button. A downloading tile pulses between
 full opacity and 45 percent, taking 650 milliseconds each way. Reduced motion
-and a fixed clock hold the tile still. A picture on screen stays there while bae
-decodes it again at another size or display scale, as when the person drags the
-window to a screen of another scale.
+and a fixed clock hold the tile still.
+
+On a desktop, a picture on screen stays there while bae decodes it again at
+another size or display scale, as when the person drags the window to a screen of
+another scale.
 
 The sheet lists each source's pictures in a section of its own, under a
 heading that shows the section's count and stays at the top of the list, on the

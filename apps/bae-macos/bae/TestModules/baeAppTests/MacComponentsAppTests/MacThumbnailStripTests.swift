@@ -243,6 +243,23 @@ struct MacThumbnailStripTests {
         return try #require(thumbnail).center(in: window)
     }
 
+    /// The colour `host` draws at `point`, in the window's coordinates.
+    private func colour(at point: NSPoint, in host: NSView) throws -> NSColor {
+        let middle = host.convert(point, from: nil)
+        return try SnapshotTestSupport.colour(
+            in: SnapshotTestSupport.bitmap(
+                of: host,
+                in: NSRect(
+                    x: middle.x - 2,
+                    y: middle.y - 2,
+                    width: 4,
+                    height: 4
+                )
+            ),
+            across: 0.5
+        )
+    }
+
     /// A thumbnail as the lightbox draws it.
     private func lightboxThumbnail(_ item: LightboxItem) -> Artwork {
         Artwork(
@@ -449,6 +466,73 @@ extension MacThumbnailStripTests {
                 }
             #expect(centres == centres.sorted(by: >), "\(centres)")
             #expect(abs(centres[2] - size.width / 2) < 1)
+        }
+    }
+
+    @Test("Thumbnails stay until their new scale arrives")
+    func thumbnailsStayUntilTheirNewScaleArrives() async throws {
+        let size = NSSize(width: 600, height: 90)
+        let square = try PngFixture.bytes(
+            width: 224,
+            height: 224,
+            color: CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
+        )
+        let spread = try PngFixture.bytes(
+            width: 448,
+            height: 224,
+            color: CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
+        )
+        let gate = FetchGate()
+        let asked = Counter()
+        let images = ImageStore(fetchLibraryImageBytes: { ref, slot in
+            asked.increment()
+            // The pictures of a screen of twice the scale wait at the gate.
+            if slot.pixels == 224 {
+                await gate.pass()
+            }
+            return ref.id == "Spread" ? spread : square
+        })
+        func view(scale: CGFloat) -> some View {
+            MacThumbnailStrip(
+                groups: [
+                    LightboxGroup(
+                        title: "Pictures",
+                        items: ["Shown", "Spread"].map(item)
+                    )
+                ],
+                current: "Shown",
+                onSelect: { _ in },
+                onClickBeside: {},
+                content: lightboxThumbnail
+            )
+            .environment(\.displayScale, scale)
+            .environment(images)
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            view(scale: 1),
+            size: size
+        ) { window, host in
+            try await Wait.until {
+                asked.count == 2 && images.unansweredImages == 0
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            host.rootView.content = view(scale: 2)
+            try await Wait.untilLaidOut(host) { asked.count == 4 }
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try width(of: "Shown", in: window) == 56)
+            #expect(try width(of: "Spread", in: window) == 112)
+            #expect(
+                try colour(at: try point(of: "Shown", in: window), in: host)
+                    .redComponent > 0.8
+            )
+            #expect(
+                try colour(at: try point(of: "Spread", in: window), in: host)
+                    .blueComponent > 0.8
+            )
+            await gate.open()
+            try await Wait.until { images.unansweredImages == 0 }
         }
     }
 }

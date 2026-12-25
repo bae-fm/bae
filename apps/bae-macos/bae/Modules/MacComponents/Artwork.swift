@@ -100,7 +100,9 @@ public struct Artwork: View {
     public var body: some View {
         artwork
             .contentShape(Rectangle())
-            .readTask(id: LoadRequest(content: content, attempt: attempt)) {
+            .readTask(
+                id: LoadRequest(content: content, slot: slot, attempt: attempt)
+            ) {
                 await load()
             }
             .onChange(of: turn) { _, turn in
@@ -344,9 +346,11 @@ extension Artwork: Equatable {
 }
 
 // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
-/// One load of a slot: the content, and which time of asking.
+/// One load of a slot: the content, the size and display scale it decodes
+/// for, and which time of asking.
 private struct LoadRequest: Equatable {
     let content: ImageContent?
+    let slot: ImageSlot
     let attempt: Int
 }
 

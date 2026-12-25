@@ -98,6 +98,40 @@ struct ImageTileLoadingTests {
         }
     }
 
+    @Test("a cover stays until its new scale arrives")
+    func aCoverStaysUntilItsNewScaleArrives() async throws {
+        let picture = try solidPicture(red: 1, blue: 0)
+        let gate = FetchGate()
+        let asked = Recorded([UInt32]())
+        let images = ImageStore(fetchLibraryImageBytes: { _, slot in
+            asked.change { $0.append(slot.pixels) }
+            // The picture of a screen of twice the scale waits at the gate.
+            if slot.pixels == 240 {
+                await gate.pass()
+            }
+            return picture
+        })
+        try await SnapshotTestSupport.withHostedWindow(
+            cover("kept", images, scale: 1),
+            size: Self.coverSize
+        ) { _, host in
+            try await Wait.until {
+                asked.value == [120] && images.unansweredImages == 0
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            host.rootView.content = cover("kept", images, scale: 2)
+            try await Wait.untilLaidOut(host) { asked.value == [120, 240] }
+            try await SnapshotTestSupport.settle(host)
+            #expect(try colour(of: host).redComponent > 0.8)
+
+            await gate.open()
+            try await Wait.until { images.unansweredImages == 0 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(try colour(of: host).redComponent > 0.8)
+        }
+    }
+
     @Test("a recycled cover drops the old answer")
     func recycledCoverDropsTheOldAnswer() async throws {
         let old = try solidPicture(red: 1, blue: 0)
