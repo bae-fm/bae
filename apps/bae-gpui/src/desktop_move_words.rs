@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, StorageActionWords, StorageWords},
+    bridge_words::StorageWords,
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeActivityLine, BridgeCountLabel, BridgeReleaseStorageAction,
+    BridgeCountLabel,
 };
 
 fn strings(locale: &str) -> Strings {
@@ -12,11 +12,7 @@ fn strings(locale: &str) -> Strings {
 #[test]
 fn desktop_move_words() {
     let en = strings("en-US");
-    let action = BridgeReleaseStorageAction::MoveToThisDevice;
     assert_eq!(StorageWords::destination(&en), "This computer");
-    assert_eq!(action.label(&en), "Move to This computer…");
-    assert_eq!(action.transfer_label(&en), "Moving to This computer…");
-    assert_eq!(BridgeActivityLine::MovingToThisDevice.text(&en), "Moving to This computer");
     assert_eq!(StorageWords::queued(&en), "Queued to move to This computer");
     assert_eq!(StorageWords::failed(&en), "Could not move to This computer");
     let count = |key: &str, count| BridgeCountLabel { key: key.into(), count };

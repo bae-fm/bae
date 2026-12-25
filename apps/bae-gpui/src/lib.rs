@@ -643,8 +643,5 @@ mod restore_page_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod desktop_picker_result_tests;
 
-#[cfg(test)]
-mod artwork_scan_tests;
-
 #[cfg(all(test, target_os = "linux"))]
 mod input_tests;

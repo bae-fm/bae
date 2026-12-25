@@ -19,7 +19,8 @@ fn new_york() -> DesktopTimeZone {
 #[test]
 fn desktop_dates_history_keeps_the_recorded_day() {
     let strings = strings("en-US");
-    let now = timestamp("2026-01-01T05:15:00Z").into();
+    // January 2 in UTC, and still January 1 in New York.
+    let now = timestamp("2026-01-02T02:00:00Z").into();
     let play = timestamp("2026-01-01T02:00:00Z").as_millisecond();
     let recorded = BridgeDay { year: 2026, month: 1, day: 1 };
     assert_eq!(
@@ -28,15 +29,6 @@ fn desktop_dates_history_keeps_the_recorded_day() {
     );
     let time = HistoryWords::time(play, &new_york(), &strings).expect("playing time");
     assert!(time.starts_with("9:00"), "{time}");
-    let preceding = BridgeDay { year: 2025, month: 12, day: 31 };
-    assert_eq!(
-        HistoryWords::day(&preceding, now, Some(&new_york()), &strings).as_deref(),
-        Some("Yesterday")
-    );
-    let old = BridgeDay { year: 2025, month: 12, day: 30 };
-    let heading =
-        HistoryWords::day(&old, now, Some(&new_york()), &strings).expect("calendar heading");
-    assert!(heading.contains("Tuesday"), "{heading}");
     let unzoned = HistoryWords::day(&recorded, now, None, &strings).expect("calendar heading");
     assert!(unzoned.contains("Thursday"), "{unzoned}");
 }

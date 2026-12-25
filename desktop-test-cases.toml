@@ -2137,20 +2137,6 @@ reason = "The GPUI test of a member's Library pane reads the words that the Mac 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::actionLabel",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::activityLine",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::runningLabel",
-]
-gpui = [
-    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::action_label",
-    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::activity_line",
-    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::running_label",
-    "apps/bae-gpui/src/desktop_move_words.rs::desktop_move_words",
-]
-reason = "The two apps split these cases into tests differently."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/AddDiscogsKeyButtonTests.swift::pressingItOpensImportSettings",
 ]
 gpui = [
@@ -2530,8 +2516,8 @@ tests = [
     "apps/bae-gpui/services/src/artwork_tests.rs::distinguishes_blank_and_unreadable_images",
     "apps/bae-gpui/services/src/artwork_tests.rs::filters_trimmed_lines_by_graphemes_in_reading_order",
     "apps/bae-gpui/services/src/artwork_tests.rs::shares_one_decode_between_barcode_and_text_readers",
-    "apps/bae-gpui/src/artwork_scan_tests.rs::artwork_scan_preserves_codes",
     "apps/bae-gpui/src/clipboard_tests.rs::clipboard_preserves_one_token_plain_text_round_trip",
+    "apps/bae-gpui/src/desktop_move_words.rs::desktop_move_words",
     "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_retains_the_clock_within_a_second",
     "apps/bae-gpui/src/diagnostics_tests.rs::a_release_names_the_telemetry_stamps_it_lacks",
     "apps/bae-gpui/src/diagnostics_tests.rs::a_release_of_bae_sends_telemetry",

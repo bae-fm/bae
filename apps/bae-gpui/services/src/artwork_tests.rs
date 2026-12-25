@@ -68,7 +68,14 @@ fn shares_one_decode_between_barcode_and_text_readers() {
     let analysis = GpuiArtworkAnalyzer::new().analyze(bytes.to_vec()).unwrap();
     assert_eq!(DECODES.get() - before, 1);
     assert_eq!(analysis.barcodes, ["0123456789012"]);
-    assert!(!analysis.text_lines.is_empty());
+    assert!(
+        analysis
+            .text_lines
+            .iter()
+            .flat_map(|line| line.split_whitespace())
+            .any(|word| word == "LBL-1001"),
+        "{analysis:?}"
+    );
 }
 
 #[test]
