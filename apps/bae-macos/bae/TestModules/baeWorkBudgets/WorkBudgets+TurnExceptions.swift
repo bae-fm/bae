@@ -13,6 +13,8 @@ extension WorkBudgets {
         + appLifecycleTurnExceptions
         + menuChoiceTurns + [
             openALibraryUnderRenameLibraryTurns,
+            openCodeEntryOverLibraryTurns,
+            createLibraryFromSheetTurns,
             switchToListedLibraryTurns,
             TurnException(
                 interaction: .closeLibrary,

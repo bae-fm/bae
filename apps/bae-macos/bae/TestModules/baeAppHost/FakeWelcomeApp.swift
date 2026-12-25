@@ -27,8 +27,36 @@ struct FakeWelcomeApp {
     var libraryIsOpen: Bool { delegate.hasShell }
     var libraryChange: String? { delegate.libraryChange }
 
-    /// Runs the File menu's New Library….
-    func chooseNewLibrary() { delegate.newLibrary(nil) }
+    /// Chooses the item `title` of the File menu, which runs on this app's
+    /// delegate and the window's controller.
+    func chooseInFileMenu(_ title: String) async throws {
+        try await asApplicationDelegate(delegate) {
+            let (file, index) = try Self.fileMenuItem(title)
+            try #require(file.items[index].isEnabled, "\(title) is off")
+            file.performActionForItem(at: index)
+        }
+    }
+
+    /// Whether the File menu's item `title` is on, as this app's delegate and
+    /// the window's controller validate it.
+    func isOnInFileMenu(_ title: String) async throws -> Bool {
+        var isOn = false
+        try await asApplicationDelegate(delegate) {
+            let (file, index) = try Self.fileMenuItem(title)
+            isOn = file.items[index].isEnabled
+        }
+        return isOn
+    }
+
+    private static func fileMenuItem(_ title: String) throws -> (NSMenu, Int) {
+        let file = try #require(
+            NSApp.mainMenu?.item(withTitle: "File")?.submenu
+        )
+        file.update()
+        let index = file.indexOfItem(withTitle: title)
+        try #require(index >= 0, "the File menu has no \(title) item")
+        return (file, index)
+    }
 
     /// Shows Restore this library, as after another of the person's devices
     /// replaced their keys.

@@ -74,7 +74,7 @@ extension WelcomeInteractionTests {
             try await welcome.withKeyFocus {
                 try welcome.clickLibrary(Self.library.title)
                 try await welcome.settle { welcome.app.libraryIsOpen }
-                welcome.app.chooseNewLibrary()
+                try await welcome.app.chooseInFileMenu("New Library…")
                 try await welcome.settle {
                     welcome.window.attachedSheet?.isKeyWindow == true
                 }

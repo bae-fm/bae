@@ -46,3 +46,18 @@ extension AppDelegate {
         )
     }
 }
+
+/// Runs `body` with `delegate` as the application's delegate, where the main
+/// menu's commands for the app go, and then puts the running app's delegate
+/// back. The test host's own delegate builds no application services, so its
+/// Settings command is disabled.
+@MainActor
+func asApplicationDelegate(
+    _ delegate: AppDelegate,
+    _ body: () async throws -> Void
+) async throws {
+    let running = NSApp.delegate
+    NSApp.delegate = delegate
+    defer { NSApp.delegate = running }
+    try await body()
+}

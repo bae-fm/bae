@@ -23,6 +23,7 @@ bae_swift_test_library(
         "WorkBudgets+Activity.swift",
         "WorkBudgets+AddAlbumSortCriterion.swift",
         "WorkBudgets+AddAlbumToQueue.swift",
+        "WorkBudgets+AddLibrarySheet.swift",
         "WorkBudgets+AddPersonPicture.swift",
         "WorkBudgets+AddPickedToPlaylist.swift",
         "WorkBudgets+AddPickedToQueue.swift",

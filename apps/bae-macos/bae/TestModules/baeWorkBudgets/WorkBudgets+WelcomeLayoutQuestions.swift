@@ -44,6 +44,11 @@ extension WorkBudgets {
         .createWelcomeLibrary: 1433,
         .escapeLibraryCreation: 0,
         .escapeNewLibrarySheet: 0,
+        .cancelAddLibrarySheet: 0,
+        .openCodeEntryOverLibrary: 352,
+        .openCodeEntryFromMenu: 237,
+        .createLibraryFromSheet: 810,
+        .openLibraryMenuInSheet: 29,
         .showAddLibraryMenu: 48,
         // The library window lays out the title bar and its search field together.
         .openWelcomeLibrary: 1254,
