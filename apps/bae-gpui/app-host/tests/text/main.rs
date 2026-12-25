@@ -10,6 +10,7 @@ mod screen_reader_texts;
 mod text_fields;
 mod text_width;
 mod theme_text;
+mod translated_text_direction;
 mod wrapped_text;
 
 use bae_gpui_app_host::{

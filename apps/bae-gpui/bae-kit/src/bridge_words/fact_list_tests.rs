@@ -5,7 +5,10 @@ use bae_bridge_people::BridgeCatalogSays;
 use bae_bridge_shared::{BridgeReleaseArea, BridgeReleaseName};
 
 use super::{strings, BridgeText, CatalogSaysLine, DisplayError, FactList};
-use crate::strings::{LocalePreferences, MessageBugs, Strings};
+use crate::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    text_direction::TextDirection,
+};
 
 #[test]
 fn joins_facts() {
@@ -73,7 +76,9 @@ fn catalog_says_uses_the_readers_comma() {
         begin: Some("1997".into()),
         end: None,
     };
-    assert_eq!(says.line(&strings("ar")).as_deref(), Some("String quartet، DE، 1997"));
+    let line = says.line(&strings("ar")).expect("the facts make a line");
+    assert!(line.starts_with('\u{2067}'), "{line:?}");
+    assert_eq!(TextDirection::without_isolates(&line), "String quartet، DE، 1997");
 }
 
 #[test]

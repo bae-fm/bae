@@ -1,5 +1,6 @@
 //! Localized display text for the desktop UI.
 
+mod direction;
 mod duration_clock;
 mod locales;
 mod prefix;
@@ -45,6 +46,8 @@ mod dates;
 
 #[cfg(test)]
 mod desktop_strings_tests;
+#[cfg(test)]
+mod text_direction_tests;
 
 /// One argument supplied by the generated catalog macro.
 #[doc(hidden)]
@@ -152,6 +155,8 @@ enum DynamicMessageBug {
 
 pub struct Strings {
     locales: DesktopLocales,
+    /// The direction the translation reads in.
+    direction: TextDirection,
     numbers: DecimalFormatter,
     ungrouped: DecimalFormatter,
     percent: PercentFormatter<DecimalFormatter>,
@@ -204,8 +209,10 @@ impl Strings {
             duration_formatter(duration_options).format(&Duration::default()).to_string();
         let dates = dates::DateFormats::new(locales.time.clone());
         let duration_clock = duration_clock::DurationClock::new(&locales.time);
+        let direction = TextDirection::of_language(locales.translation());
         Self {
             locales,
+            direction,
             numbers,
             ungrouped,
             percent,
@@ -254,17 +261,14 @@ impl Strings {
             .compare(left, right)
     }
 
+    /// The direction the translation reads in.
+    pub(crate) fn direction(&self) -> TextDirection {
+        self.direction
+    }
+
+    /// The formatter of a list whose names are written apart, as a run each.
     pub(crate) fn list(&self) -> &ListFormatter {
         &self.list
-    }
-
-    /// The names joined as all of them, "A, B and C".
-    pub fn names_together(&self, names: &[String]) -> String {
-        self.list.format_to_string(names.iter().map(String::as_str))
-    }
-
-    pub(crate) fn list_or(&self) -> &ListFormatter {
-        &self.list_or
     }
 
     pub(crate) fn tenths(&self, value: i128) -> String {
@@ -281,11 +285,6 @@ impl Strings {
 
     pub fn ungrouped_integer(&self, value: i128) -> String {
         self.ungrouped.format(&Decimal::from(value)).to_string()
-    }
-
-    /// The items as one list in the reader's language, joined with "and".
-    pub fn and_list<'a>(&self, items: impl Iterator<Item = &'a str> + Clone) -> String {
-        self.list.format_to_string(items)
     }
 
     /// Numbers from 0 to `up_to` that measure for the rest of them in a tabular font: one for
@@ -485,19 +484,25 @@ impl Strings {
     pub fn render(&self, message: usize, args: &[Argument<'_>]) -> Cow<'static, str> {
         let ops = &catalog::OPS[catalog::MESSAGES[message][self.locales.translation].clone()];
         if let [Op::Text(text)] = ops {
-            return Cow::Borrowed(&catalog::TEXT[text.clone()]);
+            return self.directed(Cow::Borrowed(&catalog::TEXT[text.clone()]), false);
         }
         let mut result = String::new();
-        self.append(&mut result, ops, args);
-        Cow::Owned(result)
+        let isolates = self.append(&mut result, ops, args);
+        self.directed(Cow::Owned(result), isolates)
     }
 
-    fn append(&self, result: &mut String, ops: &[Op], args: &[Argument<'_>]) {
+    /// Writes `ops` to `result` and says whether an argument among them is isolated.
+    fn append(&self, result: &mut String, ops: &[Op], args: &[Argument<'_>]) -> bool {
+        let mut isolates = false;
         for op in ops {
             match op {
                 Op::Text(text) => result.push_str(&catalog::TEXT[text.clone()]),
                 Op::Slot(slot) => match args[*slot] {
-                    Argument::Text(text) => result.push_str(text),
+                    Argument::Text(text) => {
+                        let argument = self.argument(text);
+                        isolates |= matches!(argument, Cow::Owned(_));
+                        result.push_str(&argument);
+                    }
                     Argument::Number(number) => {
                         write!(result, "{}", self.numbers.format(&Decimal::from(number)))
                             .expect("writing to a String cannot fail")
@@ -516,10 +521,11 @@ impl Strings {
                             cases.iter().find(|case| case.category == PluralCategory::Other)
                         })
                         .expect("the catalog validates the other plural case");
-                    self.append(result, &catalog::OPS[case.ops.clone()], args);
+                    isolates |= self.append(result, &catalog::OPS[case.ops.clone()], args);
                 }
             }
         }
+        isolates
     }
 }
 

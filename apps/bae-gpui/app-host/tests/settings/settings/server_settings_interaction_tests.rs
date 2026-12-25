@@ -459,6 +459,20 @@ fn assert_notes_stand_beside_their_fields(settings: &mut Settings) {
 }
 
 #[gpui::test]
+async fn the_subsonic_note_is_read_without_marks_in_hebrew(_cx: &mut TestAppContext) {
+    let mut settings = Settings::open_in(FakeLibrary::new("library-1"), "he").await;
+    settings.window.click("settings-pane-7");
+    settings.app.settle().expect("the Subsonic pane opens");
+    settings.read_aloud();
+
+    let nodes = settings.window.read_aria();
+    let note = "bae שומר את סיסמת Subsonic שלך בצרור המפתחות של המערכת.";
+    assert!(nodes.iter().any(|node| node["value"] == note), "no node reads the note: {nodes:?}");
+
+    settings.finish();
+}
+
+#[gpui::test]
 async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
     let servers = settings.app.host.libraries[0].servers.clone();

@@ -6,21 +6,10 @@
 use std::ops::Range;
 
 use bae_gpui_bae_kit::text_direction::TextDirection;
-use unicode_bidi::{
-    bidi_class, get_base_direction, BidiClass, BidiInfo, Direction, Level, LTR_LEVEL, RTL_LEVEL,
-};
+use unicode_bidi::{bidi_class, BidiClass, BidiInfo, Level, LTR_LEVEL, RTL_LEVEL};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::chips::chip_index;
-
-/// The direction the typed value of a field without chips reads in: that of its first strong
-/// letter, and from left to right when it has none.
-pub(crate) fn line_direction(line: &str) -> TextDirection {
-    match get_base_direction(line) {
-        Direction::Rtl => TextDirection::RightToLeft,
-        Direction::Ltr | Direction::Mixed => TextDirection::LeftToRight,
-    }
-}
 
 /// The level of a line that reads in `direction`.
 fn line_level(direction: TextDirection) -> Level {
@@ -89,7 +78,7 @@ impl DirectedText {
             return Self { text: line.to_owned(), skip: 0 };
         }
         let text = within_marks(line);
-        if line_direction(&text) == direction {
+        if TextDirection::of_line(&text) == direction {
             return Self { text, skip: 0 };
         }
         // The bytes of the opening mark that `TextDirection::line` puts before a text.

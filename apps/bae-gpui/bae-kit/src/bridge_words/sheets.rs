@@ -19,7 +19,7 @@ impl BridgeText for BridgeSheetBound {
                 text!(strings, Core, "ui.import.sheet.describes_nothing").into_owned()
             }
             Self::Unresolved { requested } => {
-                let names = strings.list().format_to_string(requested.iter().map(String::as_str));
+                let names = strings.and_list(requested.iter().map(String::as_str));
                 text!(strings, Core, "ui.import.sheet.asked_for", &names).into_owned()
             }
             Self::RefusedCodec { codec } => strings

@@ -20,7 +20,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::{
     chips::{self, ChipValue, FieldPiece},
     editor_layout::EditorLayout,
-    letter_order::{line_direction, LetterOrder},
+    letter_order::LetterOrder,
     text_buffer::{to_utf16, Caret, InputKind, Selection, TextBuffer},
     FieldChrome,
 };
@@ -589,7 +589,7 @@ impl TextEditor {
         } else if self.kind() == InputKind::Secret {
             LetterOrder::dots(text, self.direction(cx))
         } else {
-            LetterOrder::line(text, 0, line_direction(text))
+            LetterOrder::line(text, 0, TextDirection::of_line(text))
         };
         (0..text.len(), Cow::Owned(order))
     }

@@ -31,12 +31,9 @@ impl FactList {
         facts: impl IntoIterator<Item = Option<T>>,
         strings: &Strings,
     ) -> String {
-        facts
-            .into_iter()
-            .flatten()
-            .filter(|fact| !fact.borrow().is_empty())
-            .collect::<Vec<_>>()
-            .join(Self::separator(strings))
+        let facts: Vec<T> =
+            facts.into_iter().flatten().filter(|fact| !fact.borrow().is_empty()).collect();
+        strings.separated(facts.iter().map(Borrow::borrow), Self::separator(strings))
     }
 
     pub(super) fn texts(values: &[impl BridgeText], strings: &Strings) -> String {
@@ -107,11 +104,8 @@ impl BridgeText for BridgeEditionLabel {
 
 impl BridgeText for BridgeFactLine {
     fn text(&self, strings: &Strings) -> String {
-        self.terms
-            .iter()
-            .map(|term| term.text(strings))
-            .collect::<Vec<_>>()
-            .join(&self.separator.text(strings))
+        let terms: Vec<_> = self.terms.iter().map(|term| term.text(strings)).collect();
+        strings.separated(terms.iter().map(String::as_str), &self.separator.text(strings))
     }
 }
 
@@ -205,7 +199,7 @@ impl BridgeText for BridgeCoveredTracks {
                         ),
                     }
                 }
-                let list = strings.list().format_to_string(positions.iter().map(String::as_str));
+                let list = strings.and_list(positions.iter().map(String::as_str));
                 text!(strings, Localizable, "Tracks %@", list)
             }
         }
@@ -245,11 +239,7 @@ impl BridgeText for BridgeAudioFormat {
             facts.push(text!(strings, Core, "core.audio.bit_depth", bits).into_owned());
         }
         facts.push(channels_text(self.channels, strings));
-        facts
-            .iter()
-            .map(|fact| nonbreaking(fact))
-            .collect::<Vec<_>>()
-            .join(FactList::separator(strings))
+        FactList::joined(facts.iter().map(|fact| Some(nonbreaking(fact))), strings)
     }
 }
 
@@ -263,11 +253,7 @@ impl BridgeText for BridgeSourceAudioSummary {
     fn text(&self, strings: &Strings) -> String {
         match self {
             Self::Uniform { descriptor } => descriptor.text(strings),
-            Self::Mixed { differences } => differences
-                .iter()
-                .map(|fact| fact.text(strings))
-                .collect::<Vec<_>>()
-                .join(FactList::separator(strings)),
+            Self::Mixed { differences } => FactList::texts(differences, strings),
         }
     }
 }
@@ -312,6 +298,6 @@ impl BridgeText for BridgeSourceAudioDifference {
             }
         };
         let values: Vec<_> = values.iter().map(|value| nonbreaking(value)).collect();
-        strings.list().format_to_string(values.iter().map(String::as_str))
+        strings.and_list(values.iter().map(String::as_str))
     }
 }

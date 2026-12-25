@@ -1,7 +1,10 @@
 //! A value of a name pattern as a chip: its name in the accent on a tint of the accent. A field
 //! with chips draws each of its values as one, among its typed text.
 
-use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::shot_elements::{paint_element, Role, Semantics};
 use gpui::{
     canvas, fill, point, px, size, App, Bounds, Font, IntoElement, Pixels, Rgba, SharedString,
@@ -10,7 +13,7 @@ use gpui::{
 
 use crate::{
     field_line::{FieldLine, Places},
-    letter_order::{line_direction, LetterOrder},
+    letter_order::LetterOrder,
 };
 
 pub struct GpuiToken {
@@ -27,7 +30,7 @@ impl GpuiToken {
     /// The token of the value named `name`, in `font` at the size of body text.
     pub fn new(name: SharedString, font: Font, accent: Rgba, window: &Window) -> Self {
         let size = GpuiThemeTextStyle::BODY.size;
-        let direction = line_direction(&name);
+        let direction = TextDirection::of_line(&name);
         let line = FieldLine::shape(&name, direction, font.clone(), size, accent.into(), window);
         Self { name, font, accent, line }
     }
@@ -43,7 +46,7 @@ impl GpuiToken {
 
     /// The places of the name's letters across the chip, whose ends are at the chip's edges.
     pub(crate) fn name_places(&self) -> Places {
-        let order = LetterOrder::line(&self.name, 0, line_direction(&self.name));
+        let order = LetterOrder::line(&self.name, 0, TextDirection::of_line(&self.name));
         let mut edges = self
             .line
             .edges(order.letters(), 0)

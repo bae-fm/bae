@@ -145,7 +145,7 @@ impl BridgeText for BridgeCoverLabel {
             }
             Self::Gallery { types, .. } => {
                 let types: Vec<_> = types.iter().map(|kind| kind.text(strings)).collect();
-                strings.list().format_to_string(types.iter().map(String::as_str))
+                strings.and_list(types.iter().map(String::as_str))
             }
         }
     }
@@ -282,12 +282,12 @@ pub trait SourceNames {
 impl<T: SourceNamed> SourceNames for [T] {
     fn named(&self, strings: &Strings) -> String {
         let names: Vec<_> = self.iter().map(|source| source.name(strings)).collect();
-        strings.list_or().format_to_string(names.iter().map(AsRef::as_ref))
+        strings.or_list(names.iter().map(AsRef::as_ref))
     }
 
     fn named_together(&self, strings: &Strings) -> String {
         let names: Vec<_> = self.iter().map(|source| source.name(strings)).collect();
-        strings.list().format_to_string(names.iter().map(AsRef::as_ref))
+        strings.and_list(names.iter().map(AsRef::as_ref))
     }
 }
 

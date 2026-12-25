@@ -356,9 +356,19 @@ timelines, clocks, artwork, the PIN's boxes and a hidden restore code keep
 their physical direction. Where this document names the left or the right of a
 window's layout, it means English, and Arabic and Hebrew mirror it on Windows
 and Linux, except for what keeps its order.
-The app isolates names and paths within translated display text and preserves
-their original text for copy, editing and screen readers. The system's number
-and time locales set regional formats.
+A translated text reads in the translation's direction, whichever word it starts
+with, and so does a list that the app joins in the translation's language. A
+line of credited artists reads as a name does, except a line of linked names,
+which reads in the translation's direction. A term that a translation leaves in
+Latin letters, such as the name of a key, reads from left to right. So do a
+number with a Latin unit, such as "12 MB", and a text of digits and signs alone,
+such as "+5". Within translated display text, the app isolates each name and
+path that the text around it would reorder: one with a letter of the other
+direction, and in Arabic and Hebrew also one of digits and signs. Such a name
+keeps its own order and its punctuation. The marks that do this are not in what
+a person copies or edits, nor in what a screen reader reads. The titles that the
+system draws for a window or a file dialog and the printed page of a restore
+code keep them. The system's number and time locales set regional formats.
 Each defaults to the first valid device language, then US English.
 On Linux, `LC_ALL` takes precedence over `LC_MESSAGES`, `LC_NUMERIC` and
 `LC_TIME` for their respective categories, and each defaults to `LANG`.

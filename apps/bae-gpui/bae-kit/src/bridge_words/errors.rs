@@ -152,7 +152,7 @@ impl BridgeText for BridgeErrorCategory {
             ),
             Self::TiedMediums { sides } => {
                 let sides: Vec<_> = sides.iter().map(|side| side.text(strings)).collect();
-                let headings = strings.list().format_to_string(sides.iter().map(String::as_str));
+                let headings = strings.and_list(sides.iter().map(String::as_str));
                 strings.core(&key, &[("headings", Argument::Text(&headings))])
             }
             Self::PersonLookupFailed { person } => {

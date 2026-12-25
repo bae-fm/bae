@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use gpui::{Pixels, Styled};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
+use unicode_bidi::get_base_direction;
 use unicode_bidi::BidiInfo;
 
 use crate::strings::Strings;
@@ -14,14 +15,25 @@ pub enum TextDirection {
 
 impl TextDirection {
     pub fn translated(strings: &Strings) -> Self {
-        let language: LanguageIdentifier = strings
-            .locales()
-            .translation()
-            .parse()
-            .expect("shipped translation has a language identifier");
+        strings.direction()
+    }
+
+    /// The direction that the language of the shipped translation `tag` reads in.
+    pub(crate) fn of_language(tag: &str) -> Self {
+        let language: LanguageIdentifier =
+            tag.parse().expect("shipped translation has a language identifier");
         match LocaleDirectionality::new_extended().get(&language) {
             Some(Direction::RightToLeft) => Self::RightToLeft,
             _ => Self::LeftToRight,
+        }
+    }
+
+    /// The direction of the first strong letter of `line` outside isolates, and left to right
+    /// when it has none.
+    pub fn of_line(line: &str) -> Self {
+        match get_base_direction(line) {
+            unicode_bidi::Direction::Rtl => Self::RightToLeft,
+            unicode_bidi::Direction::Ltr | unicode_bidi::Direction::Mixed => Self::LeftToRight,
         }
     }
 

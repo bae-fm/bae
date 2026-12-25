@@ -11,7 +11,7 @@ use crate::{
     chips::ChipValue,
     editor::CARET_WIDTH,
     field_line::{FieldLine, Places},
-    letter_order::{line_direction, LetterOrder},
+    letter_order::LetterOrder,
     pin_cells, row_breaks,
     text_buffer::{Affinity, Caret, InputKind, Selection},
     TextEditor,
@@ -181,7 +181,8 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
         let hint = editor.placeholder(window).to_owned();
         // The app wrote the hint, so a right-to-left translation's reads from right to left
         // whatever its first letter is.
-        let direction = if translation.is_rtl() { translation } else { line_direction(&hint) };
+        let direction =
+            if translation.is_rtl() { translation } else { TextDirection::of_line(&hint) };
         let line = shape(&hint, direction, window);
         let order = LetterOrder::line("", 0, direction);
         // The caret of an empty field is where the translation's text starts.
@@ -209,7 +210,7 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
         let content = RowContent::Line(line.line);
         Row { left: px(0.), start, end, shown: end, words_end, places, content }
     };
-    let direction = line_direction(source);
+    let direction = TextDirection::of_line(source);
     let line = shape(source, direction, window);
     let room = editor.words_room(width, window);
     // Layout sizes a box in whole device pixels, so a value that gave the box its width

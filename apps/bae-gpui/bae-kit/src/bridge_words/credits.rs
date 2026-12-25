@@ -172,7 +172,7 @@ impl BridgeText for BridgeCreditRole {
             return role;
         }
         let qualifiers: Vec<_> = self.qualifiers.iter().map(|label| label.text(strings)).collect();
-        let qualifiers = strings.list().format_to_string(qualifiers.iter().map(String::as_str));
+        let qualifiers = strings.and_list(qualifiers.iter().map(String::as_str));
         text!(strings, Core, "core.credit.qualified", role, qualifiers).into_owned()
     }
 }

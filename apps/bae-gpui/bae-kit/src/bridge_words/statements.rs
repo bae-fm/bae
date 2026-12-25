@@ -17,8 +17,9 @@ pub struct StatedValue {
 
 impl StatedValue {
     fn new(value: String, catalogs: &[BridgeLookupCatalog], strings: &Strings) -> Self {
-        let names = catalogs.iter().map(|catalog| bridge_lookup_catalog_name(*catalog));
-        Self { value, catalogs: strings.list().format_to_string(names) }
+        let names: Vec<_> =
+            catalogs.iter().map(|catalog| bridge_lookup_catalog_name(*catalog)).collect();
+        Self { value, catalogs: strings.and_list(names.iter().map(String::as_str)) }
     }
 }
 
