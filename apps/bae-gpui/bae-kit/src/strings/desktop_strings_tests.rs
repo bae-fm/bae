@@ -255,3 +255,47 @@ fn desktop_strings_omits_hebrew_bridge_count() {
     };
     assert_eq!(strings("he").message(&hours), "שעתיים");
 }
+
+fn assert_wait(language: &str, seconds: u64, line: &str) {
+    assert_eq!(strings(language).wait_duration(seconds), line);
+}
+
+#[test]
+fn desktop_strings_hebrew_wait_zero() {
+    assert_wait("he", 0, "0 שניות");
+}
+
+#[test]
+fn desktop_strings_hebrew_wait_seconds() {
+    assert_wait("he", 5, "5 שניות");
+}
+
+#[test]
+fn desktop_strings_hebrew_wait_minute() {
+    assert_wait("he", 60, "1 דקה");
+}
+
+#[test]
+fn desktop_strings_hebrew_wait_hours() {
+    assert_wait("he", 7_200, "שעתיים");
+}
+
+#[test]
+fn desktop_strings_arabic_wait_zero() {
+    assert_wait("ar", 0, "0 ثانية");
+}
+
+#[test]
+fn desktop_strings_arabic_wait_seconds() {
+    assert_wait("ar", 5, "5 ثوان");
+}
+
+#[test]
+fn desktop_strings_arabic_wait_minute() {
+    assert_wait("ar", 60, "دقيقة");
+}
+
+#[test]
+fn desktop_strings_arabic_wait_hours() {
+    assert_wait("ar", 7_200, "ساعتان");
+}
