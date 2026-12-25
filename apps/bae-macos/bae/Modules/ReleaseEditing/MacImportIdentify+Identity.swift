@@ -38,8 +38,7 @@ extension MacImportIdentify {
             return
         }
 
-        let task = UnansweredCommand.task(counting: importer.unanswered) {
-            [weak session] in
+        let command: @MainActor () async -> Void = { [weak session] in
             guard await endEditing() == .stored else {
                 guard let session else { return }
                 importStore.metadataApplicationFailed(
@@ -70,6 +69,19 @@ extension MacImportIdentify {
                 importStore: importStore
             )
         }
+        // The files' metadata takes a turn among the pane's commands, which
+        // Import waits for. A catalog's release is read over the network,
+        // and Import waits for no such read.
+        let task =
+            switch application {
+            case .pick:
+                UnansweredCommand.task(counting: importer.unanswered, command)
+            case .fileTags:
+                importer.draftCommands.enqueue(
+                    counting: importer.unanswered,
+                    command
+                )
+            }
         session.install(task)
     }
 
@@ -90,7 +102,12 @@ extension MacImportIdentify {
                 apply: apply
             )
         case .fileTags:
-            try await importer.applyCandidateFileMetadata(key)
+            try await importer.draftWrites.perform(
+                counting: importer.unanswered,
+                refusal: .failed
+            ) {
+                try await importer.applyCandidateFileMetadata(key)
+            }
         }
     }
 

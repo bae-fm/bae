@@ -415,6 +415,42 @@
                 )
             }
 
+            public override func unlinkCandidateRelease(candidateKey: Data)
+                async throws -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .unlinkRelease,
+                    on: candidateKey,
+                    calling: "import.unlinkCandidateRelease",
+                    ""
+                )
+                return candidates.paneOutcome.value
+            }
+
+            public override func clearCandidateMetadata(candidateKey: Data)
+                async throws -> UInt64
+            {
+                try await candidates.run(
+                    .clearMetadata,
+                    on: candidateKey,
+                    calling: "import.clearCandidateMetadata",
+                    ""
+                )
+                return 1
+            }
+
+            public override func readCandidateFileTags(candidateKey: Data)
+                async throws -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .readFileTags,
+                    on: candidateKey,
+                    calling: "import.readCandidateFileTags",
+                    ""
+                )
+                return candidates.paneOutcome.value
+            }
+
             public override func startImport(candidateKey: Data) async throws
                 -> BridgePaneOutcome
             {

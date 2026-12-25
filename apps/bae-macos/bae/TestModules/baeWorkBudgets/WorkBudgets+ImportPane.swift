@@ -71,10 +71,12 @@ enum ImportPaneInteraction: Hashable {
     /// Remove on one of the album's artists, which core refuses, then Import
     /// before core's answer.
     case importDuringRefusedCreditRemoval
-    /// Import before core answers a sheet's place, a sheet's audio or a
-    /// dropped cover.
+    /// Import before core answers a sheet's place, a sheet's audio, a
+    /// dropped cover, *Unlink* or *Clear metadata*.
     case importOverPendingWrite
-    /// The same, where core refuses the write and an alert says why.
+    /// Import before core answers *Reset to file metadata*.
+    case importOverPendingReset
+    /// The same as either, where core refuses the write.
     case refuseImportOverPendingWrite
 }
 
@@ -100,6 +102,7 @@ extension WorkBudgets {
         openDraftFailureDetailsExceptions,
         openFindOnlineFailureDetailsExceptions,
         importOverTypedTitleExceptions,
+        importOverPendingResetExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
         removeLabelDuringAPauseExceptions,
@@ -378,6 +381,16 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let importOverPendingResetExceptions = exceptions(
+        of: .importPane(.importOverPendingReset),
+        [
+            (
+                "The pane's part runs as the reset ends, which turns Identify automatically back on, and as the import starts.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
 
     static let importOverTypedLabelExceptions = exceptions(
         of: .importPane(.importOverTypedLabel),

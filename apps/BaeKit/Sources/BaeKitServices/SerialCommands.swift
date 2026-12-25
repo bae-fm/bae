@@ -30,8 +30,8 @@ public final class SerialCommands {
     private let tasks = SerialTasks()
     /// What the commands that have not ended count as.
     private weak var command: UnansweredCommand?
-    /// How many of the calls of `perform` have thrown, so that what waits for
-    /// those before it can tell whether one of them failed.
+    /// How many of the calls of `perform` have failed, so that what waits for
+    /// those before it can tell whether one of them did.
     public private(set) var failures = 0
 
     public nonisolated init() {}
@@ -51,6 +51,35 @@ public final class SerialCommands {
             }
         }
         .value.get()
+    }
+
+    /// `perform` of work that core may refuse without throwing: it answers
+    /// `refusal` then. A cancel of the caller cancels the work, which then
+    /// does not count as failed.
+    public func perform<Value: Sendable & Equatable>(
+        counting unanswered: UnansweredCount?,
+        refusal: Value,
+        _ work: @escaping @MainActor () async throws -> Value
+    ) async throws -> Value {
+        let command = enqueue(counting: unanswered) {
+            () async -> Result<Value, any Error> in
+            do {
+                try Task.checkCancellation()
+                let value = try await work()
+                if value == refusal { self.failures += 1 }
+                return .success(value)
+            }
+            catch {
+                if !(error is CancellationError) { self.failures += 1 }
+                return .failure(error)
+            }
+        }
+        return try await withTaskCancellationHandler {
+            await command.value
+        } onCancel: {
+            command.cancel()
+        }
+        .get()
     }
 
     /// Run `work` after the work asked for before it has ended, counting it in

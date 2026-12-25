@@ -109,9 +109,17 @@ public enum ImportMappingFlow {
     /// stated on the pane, from what core stored. The draft stays as it is.
     @MainActor
     public static func unlink(key: Data, services: ImportMappingServices) {
-        UnansweredCommand.task(counting: services.importer.unanswered) {
+        start(services) {
             guard await services.endEditing() == .stored else { return }
-            do { _ = try await services.importer.unlinkCandidateRelease(key) }
+            do {
+                let importer = services.importer
+                _ = try await importer.draftWrites.perform(
+                    counting: importer.unanswered,
+                    refusal: .failed
+                ) {
+                    try await importer.unlinkCandidateRelease(key)
+                }
+            }
             catch is CancellationError {}
             catch { services.importStore.reportFailure(error) }
         }
@@ -122,10 +130,14 @@ public enum ImportMappingFlow {
         services: ImportMappingServices,
         operation: @escaping @MainActor () async throws -> Void
     ) {
-        UnansweredCommand.task(counting: services.importer.unanswered) {
+        start(services) {
             guard await services.endEditing() == .stored else { return }
             do {
-                try await operation()
+                let importer = services.importer
+                try await importer.draftWrites.perform(
+                    counting: importer.unanswered,
+                    operation
+                )
             }
             catch is CancellationError {}
             catch {
@@ -178,11 +190,11 @@ extension ImportMappingFlow {
         )
     }
 
-    /// Begin one of the table's decisions. The user asked for it and nothing in
-    /// the pane takes it back, so the work runs to completion on its own; the
-    /// reads it triggers are held on the candidate, where a second pick cancels
-    /// the first. It takes its turn among the pane's commands, and the importer
-    /// counts it among its unanswered commands until it ends.
+    /// Begin a command that writes the candidate. The user asked for it and
+    /// nothing in the pane takes it back, so the work runs to completion on its
+    /// own; the reads it triggers are held on the candidate, where a second
+    /// pick cancels the first. It takes its turn among the pane's commands, and
+    /// the importer counts it among its unanswered commands until it ends.
     @MainActor
     private static func start(
         _ services: ImportMappingServices,

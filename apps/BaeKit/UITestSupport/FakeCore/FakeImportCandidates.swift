@@ -49,6 +49,9 @@
             case setCover(BridgeCoverSelection)
             case setSheetPlace(String, BridgeSheetPlace)
             case setSheetBinding(String, String, String?)
+            case unlinkRelease
+            case clearMetadata
+            case readFileTags
             case startImport
         }
 
@@ -59,6 +62,9 @@
         public let write = Recorded<
             (@Sendable (Command, Candidate) throws -> Candidate)?
         >(nil)
+        /// How core answers *Unlink* and *Reset to file metadata*: `failed`
+        /// when the pane states why.
+        public let paneOutcome = Recorded<BridgePaneOutcome>(.done)
         /// The covers a candidate's picker offers for a request, from the
         /// candidate as it stands.
         public let gallery = Recorded<

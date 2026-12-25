@@ -12,18 +12,41 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// *Import* pressed while core has yet to answer a write of the folder that is
-/// not a field's text. Spec §3.6.
+/// *Import* pressed while core has yet to answer a write of the folder that a
+/// command or a drop made. Spec §3.6.
 extension ImportPaneLookupTests {
     /// A write of the pane, as the person makes it.
     enum PendingWrite: CaseIterable {
         case sheetPlace, sheetAudio, droppedCover
+        case unlink, clearMetadata, resetToFileMetadata
 
         var call: String {
             switch self {
             case .sheetPlace: "import.setSheetPlace"
             case .sheetAudio: "import.setSheetBinding"
             case .droppedCover: "import.setCandidateCover"
+            case .unlink: "import.unlinkCandidateRelease"
+            case .clearMetadata: "import.clearCandidateMetadata"
+            case .resetToFileMetadata: "import.readCandidateFileTags"
+            }
+        }
+
+        /// The work of an *Import* pressed before core answers the write.
+        fileprivate var importBudget: ImportPaneInteraction {
+            switch self {
+            case .sheetPlace, .sheetAudio, .droppedCover, .unlink,
+                .clearMetadata:
+                .importOverPendingWrite
+            case .resetToFileMetadata: .importOverPendingReset
+            }
+        }
+
+        /// Whether an alert says why core refused the write. Core states the
+        /// failure of the others on the pane.
+        var refusalShowsAnAlert: Bool {
+            switch self {
+            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata: true
+            case .unlink, .resetToFileMetadata: false
             }
         }
 
@@ -49,6 +72,35 @@ extension ImportPaneLookupTests {
                     on: try run.control("Change cover"),
                     in: run.window
                 )
+            case .unlink:
+                try HostedInput.press(run.control("Unlink"), in: run.window)
+            case .clearMetadata:
+                try await Self.confirmMetadata("Clear metadata", in: run)
+            case .resetToFileMetadata:
+                try await Self.confirmMetadata(
+                    "Reset to file metadata",
+                    in: run
+                )
+            }
+        }
+
+        /// Chooses `command` in the *Metadata* menu and confirms it.
+        @MainActor
+        private static func confirmMetadata(
+            _ command: String,
+            in run: HarnessWindow
+        ) async throws {
+            try await run.choose(
+                command,
+                fromMenuAt: run.middle(of: "Metadata", as: .popUpButton)
+            )
+            try await run.settled("\(command) to ask") {
+                run.window.attachedSheet != nil
+            }
+            let alert = try #require(run.window.attachedSheet)
+            HostedInput.press(try run.button(command, of: alert))
+            try await run.settled("the question to close") {
+                run.window.attachedSheet == nil
             }
         }
     }
@@ -131,7 +183,7 @@ extension ImportPaneLookupTests {
         try await Self.withPendingWrite(write) { run in
             let start = try run.control("Import")
             let over = try await run.overBudget(
-                .importPane(.importOverPendingWrite),
+                .importPane(write.importBudget),
                 settling: "the import to be asked for",
                 until: { run.calls("import.startImport").count == 1 }
             ) {
@@ -156,14 +208,19 @@ extension ImportPaneLookupTests {
             let over = try await run.overBudget(
                 .importPane(.refuseImportOverPendingWrite),
                 settling: "the refusal to show",
-                until: { run.window.attachedSheet != nil }
+                until: {
+                    !write.refusalShowsAnAlert
+                        || run.window.attachedSheet != nil
+                }
             ) {
                 try HostedInput.click(start, in: run.window)
                 try await run.settled()
                 #expect(run.app.line.handOnHeld(call: write.call))
             }
             #expect(run.calls("import.startImport").isEmpty)
-            try await Self.dismissAlert(in: run)
+            if write.refusalShowsAnAlert {
+                try await Self.dismissAlert(in: run)
+            }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -208,12 +265,18 @@ extension ImportPaneLookupTests {
         on fake: FakeImport,
         refusing: Bool
     ) {
+        if refusing {
+            fake.candidates.paneOutcome.change { $0 = .failed }
+        }
         fake.candidates.write.change {
             $0 = { command, candidate in
                 var after = candidate
                 switch command {
-                case .setSheetPlace, .setSheetBinding, .setCover:
+                case .setSheetPlace, .setSheetBinding, .setCover,
+                    .clearMetadata:
                     if refusing { throw ImportPaneFixture.titleRefusal }
+                case .unlinkRelease, .readFileTags:
+                    break
                 case .startImport:
                     after.head.importStatus = .importing(
                         step: ImportPaneFixture.importStep

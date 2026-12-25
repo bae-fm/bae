@@ -559,6 +559,7 @@ extension WorkBudgets {
         .importPane(.openFindOnlineFailureDetails): 8,
         .importPane(.importOverTypedTitle): 34,
         .importPane(.importOverPendingWrite): 34,
+        .importPane(.importOverPendingReset): 34,
         .importPane(.refuseImportOverPendingWrite): 0,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
