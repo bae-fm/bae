@@ -6,6 +6,7 @@ use gpui::{Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{album, columns_budget, Albums, GridFixture},
+    grid_motion_frame::FAR,
     grid_window::WIDTH,
 };
 
@@ -42,7 +43,7 @@ impl Left {
 async fn left_at_end() -> (GridFixture, Left) {
     let mut fixture = GridFixture::open(Albums::flat(61)).await;
     fixture.resize(WIDTH, SHORT);
-    fixture.scroll(100_000.);
+    fixture.scroll(FAR);
     assert!(more_than_half_past(&mut fixture, "album-card-album-58-"), "the last card is on top");
     let left = Left { offset: fixture.scroll_place().0, last_top: fixture.top_of(LAST) };
     fixture.resize(NARROW, SHORT);
@@ -154,7 +155,7 @@ async fn albums_leaving_the_end_keep_the_place(_cx: &mut TestAppContext) {
 async fn a_new_list_forgets_the_place(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(4)).await;
     fixture.resize(NARROW, SHORT);
-    fixture.scroll(100_000.);
+    fixture.scroll(FAR);
     assert!(fixture.scroll_place().0 > 0.);
     // Four columns, so that the content fits the view.
     fixture.resize(960., SHORT);

@@ -5,7 +5,10 @@ use bae_gpui_work_budgets::album_page_in_grid;
 use gpui::{px, TestAppContext};
 
 use super::stage::{page, tracks, PageStage, WINDOW_HEIGHT};
-use crate::grid_fixture::{scroll_budget, Albums, GridFixture};
+use crate::{
+    grid_fixture::{scroll_budget, Albums, GridFixture},
+    grid_motion_frame::FAR,
+};
 
 /// The height the grid's last draw scrolls over, which an open page adds its own to.
 fn content_height(fixture: &mut GridFixture) -> f64 {
@@ -18,7 +21,7 @@ async fn shows_its_tracks_within_the_budget(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(40), |_| {}).await;
     let mut open = page(40, &["release-40"], "release-40");
     open.track_list = tracks(40, 12, 13);
-    stage.grid.scroll(100_000.);
+    stage.grid.scroll(FAR);
     let mut heights = vec![content_height(&mut stage.grid)];
     stage.within(album_page_in_grid("Open an album's page", 4), |stage| {
         let card = stage.grid.card_ids[39];
@@ -37,7 +40,7 @@ async fn shows_its_tracks_within_the_budget(_cx: &mut TestAppContext) {
     // The page opens below the window and builds none of its rows.
     let (first, last) = ("album-track-track-40-1-1", "album-track-track-40-12-13");
     assert_eq!([stage.grid.bounds(first), stage.grid.bounds(last)], [None, None]);
-    stage.within(scroll_budget(), |stage| stage.grid.scroll(100_000.));
+    stage.within(scroll_budget(), |stage| stage.grid.scroll(FAR));
     assert!(stage.grid.shows_whole(last));
     let shown = stage.grid.bounds(first);
     assert!(shown.is_none_or(|row| row.bottom() <= px(0.)), "{shown:?}");
@@ -50,7 +53,7 @@ async fn reveal_builds_the_open_details_unbuilt_row(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(40), |_| {}).await;
     let mut open = page(40, &["release-40"], "release-40");
     open.track_list = tracks(40, 12, 13);
-    stage.grid.scroll(100_000.);
+    stage.grid.scroll(FAR);
     stage.open_page(40, &open);
     stage.grid.reveal("album-40", None);
     // The last track of the last disc lies below the window while the album's card stands at

@@ -9,7 +9,10 @@ use bae_gpui_work_budgets::{
 use gpui::{Bounds, Pixels, TestAppContext};
 
 use super::stage::{page, PageStage};
-use crate::grid_fixture::{height_of, Albums};
+use crate::{
+    grid_fixture::{height_of, Albums},
+    grid_motion_frame::FAR,
+};
 
 /// What the open page and the closing one cover in each frame of a motion.
 type Frames = Vec<Vec<Option<Bounds<Pixels>>>>;
@@ -106,7 +109,7 @@ async fn opens_switches_and_closes(rate: Rate) {
 /// Open the page of the library's last album, below the last row and the window.
 async fn opens_below_the_last_row(rate: Rate) {
     let mut stage = moving(&rate).await;
-    stage.grid.scroll(100_000.);
+    stage.grid.scroll(FAR);
     click_card(&mut stage, 40, Some(&only_page(40)), (rate.opening)(), 1);
     stage.finish();
 }
