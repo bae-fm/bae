@@ -111,13 +111,7 @@ struct MacMenuAccessibilityTests {
             window.close()
         }
 
-        let content = try #require(
-            NSApp.windows.compactMap(\.contentView)
-                .first { $0.accessibilityRole() == .menu }
-        )
-        let lines = try #require(
-            content.accessibilityChildren() as? [NSAccessibilityElement]
-        )
+        let lines = try #require(OpenMenu.lines())
         #expect(lines.map { $0.accessibilityLabel() } == ["First", "Second"])
         #expect(
             lines.map { $0.accessibilityHelp() }
