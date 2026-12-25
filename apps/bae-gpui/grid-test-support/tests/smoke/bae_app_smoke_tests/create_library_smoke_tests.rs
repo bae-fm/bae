@@ -76,7 +76,9 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
     assert!(watched, "the new library is open");
     received.recv().await.expect("the members read answers");
     let mut library = HarnessWindow::new(window.into(), cx);
-    settled_words(&root, &mut library, || "The new library did not open".into(), cx).await;
+    let words =
+        settled_words(&root, &mut library, || "The new library did not open".into(), cx).await;
+    assert!(words.iter().any(|word| word == "No albums"), "{words:?}");
     let button = library.visual.debug_bounds("avatar-button").expect("the person's button shows");
     let initials = library.visual.debug_bounds("avatar-initials-N").expect("the initials show");
     assert!(button.contains(&initials.center()), "the person's button draws the initials");

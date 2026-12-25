@@ -378,7 +378,7 @@ async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
         library.visual.run_until_parked();
         let painted: Vec<_> =
             library.painted_elements().into_iter().map(|(_, said, _)| said).collect();
-        if painted.iter().any(|said| said == "Now playing, Track 1 by Artist") {
+        if painted.iter().any(|said| said == "Now playing, Album 05 Track 1 by Artist") {
             break;
         }
         playback_changes.recv().await.expect("the playback store is open");

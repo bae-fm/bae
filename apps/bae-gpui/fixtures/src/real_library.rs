@@ -41,12 +41,12 @@ impl RealLibraryFixture {
     }
 
     /// A library of six albums, "Album 00" to "Album 05", each added after the
-    /// one before it.
+    /// one before it. Each album has one track, named after it: "Album 00 Track 1".
     pub async fn six_albums() -> gpui::Result<Self> {
         let albums: Vec<_> = (0..6)
             .map(|number| {
                 format!(
-                    r#"{{"title":"Album {number:02}","artists":["Artist"],"tracks":["Track 1"]}}"#
+                    r#"{{"title":"Album {number:02}","artists":["Artist"],"tracks":["Album {number:02} Track 1"]}}"#
                 )
             })
             .collect();
