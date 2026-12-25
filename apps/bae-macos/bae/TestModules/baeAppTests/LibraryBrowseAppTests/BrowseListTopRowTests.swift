@@ -15,7 +15,7 @@ import Testing
 /// above the rows on screen, though its count and its rows answer in either
 /// order. Another order's list follows no row.
 ///
-/// Spec, §2.1, *Long lists*.
+/// Spec, §9.2, *Long lists*.
 @MainActor
 @Suite("Browse list top row")
 struct BrowseListTopRowTests {

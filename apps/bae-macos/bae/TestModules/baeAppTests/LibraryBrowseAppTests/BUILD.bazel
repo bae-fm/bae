@@ -6,7 +6,6 @@ bae_swift_test_library(
         "BrowseListKeptScrollTests.swift",
         "BrowseListTopRowTests.swift",
         "HarnessWindow+People.swift",
-        "NSScrollView+Wheel.swift",
         "PeopleWindow.swift",
         "PersonEditorInteractionTests.swift",
         "PersonListInteractionTests.swift",

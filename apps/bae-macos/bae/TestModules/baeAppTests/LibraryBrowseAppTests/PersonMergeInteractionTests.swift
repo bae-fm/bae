@@ -294,7 +294,6 @@ extension PersonMergeInteractionTests {
                 // Halfway down Composer 12, so Composer 14 is in view.
                 let scrolled = 2.5 * MacLibraryRow.coveredHeight
                 try await list.wheel(to: scrolled)
-                NSLog("DBG settled %f", list.contentView.bounds.origin.y)
                 let held =
                     try await run.layerControl(
                         containing: "Composer 14",

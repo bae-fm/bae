@@ -410,19 +410,8 @@ extension ImportCandidateTablePlaceTests {
         async throws
     {
         let scrollView = try #require(table.enclosingScrollView)
-        let window = try #require(table.window)
-        let box = scrollView.convert(scrollView.bounds, to: nil)
-        let before = scrollView.contentView.bounds.minY
-        try HostedInput.sendScroll(
-            CGSize(width: 0, height: distance),
-            at: CGPoint(x: box.midX, y: box.midY),
-            in: window
+        try await scrollView.wheel(
+            to: scrollView.contentView.bounds.minY + distance
         )
-        try await Wait.until(
-            "the wheel to move the table \(distance) from \(before), now at \(scrollView.contentView.bounds.minY)",
-            notices: [.scroll(of: table)]
-        ) {
-            scrollView.contentView.bounds.minY == before + distance
-        }
     }
 }

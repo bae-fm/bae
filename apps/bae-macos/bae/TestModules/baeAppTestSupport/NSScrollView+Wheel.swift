@@ -2,7 +2,6 @@ import AppKit
 import Testing
 
 @testable import ShotsHarness
-@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 extension NSScrollView {
@@ -19,7 +18,7 @@ extension NSScrollView {
             in: try #require(window)
         )
         try await Wait.until(
-            "the list to stand at \(offset)",
+            "the view to stand at \(offset), now at \(contentView.bounds.origin.y)",
             notices: [
                 Wait.Notice(
                     NSView.boundsDidChangeNotification,
