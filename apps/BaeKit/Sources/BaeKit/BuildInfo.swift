@@ -23,4 +23,13 @@ enum BuildInfo {
         }
         return trimmed
     }
+
+    /// What a warning says of the keys in `values` that have no value.
+    static func notConfigured(
+        _ values: [(key: String, value: String?)]
+    ) -> String {
+        let missing = values.filter { $0.value == nil }.map(\.key)
+        return "not configured at build time "
+            + "(missing \(missing.joined(separator: ", ")))"
+    }
 }

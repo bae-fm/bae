@@ -63,19 +63,14 @@ public enum BaeDiagnostics {
         guard let datadogSite, let clientToken, let environment,
             let appVersion, let gitCommit
         else {
-            let missing = [
+            let missing = BuildInfo.notConfigured([
                 ("BaeDatadogSite", datadogSite),
                 ("BaeDatadogClientToken", clientToken),
                 ("BaeEnvironment", environment),
                 ("CFBundleShortVersionString", appVersion),
                 ("BaeGitCommit", gitCommit),
-            ]
-            .filter { $0.1 == nil }
-            .map(\.0)
-            warn(
-                "Telemetry disabled: not configured at build time "
-                    + "(missing \(missing.joined(separator: ", ")))."
-            )
+            ])
+            warn("Telemetry disabled: \(missing).")
             return .disabled
         }
 

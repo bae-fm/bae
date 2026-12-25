@@ -40,17 +40,14 @@ public enum BaeCrashReporting {
         warn: (String) -> Void
     ) -> CrashReportingConfig? {
         guard let dsn, let environment, let appVersion, let gitCommit else {
-            let missing = [
+            let missing = BuildInfo.notConfigured([
                 ("BaeSentryDsn", dsn),
                 ("BaeEnvironment", environment),
                 ("CFBundleShortVersionString", appVersion),
                 ("BaeGitCommit", gitCommit),
-            ]
-            .filter { $0.1 == nil }
-            .map(\.0)
+            ])
             warn(
-                "Crash reporting disabled: not configured at build time "
-                    + "(missing \(missing.joined(separator: ", "))). "
+                "Crash reporting disabled: \(missing). "
                     + "Crashes will not be reported."
             )
             return nil
