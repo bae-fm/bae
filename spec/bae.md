@@ -906,9 +906,9 @@ language bae is in. On Windows and Linux, Left and Right also move along the
 two tabs, and the bar ends with the window's Minimize, Maximize and Close
 buttons where the app draws them, faint while the window is not the active
 one. Where a Linux window manager frames the window, its title line is above
-bae's title bar, and bae's bar has no such buttons. On Windows and Linux the
-search field narrows where the window is short of room, and an Activity button
-that appears or goes leaves its width alone.
+bae's title bar, and bae's bar has no such buttons. On macOS, Windows and Linux
+the search field narrows where the window is short of room, and an Activity
+button that appears or goes leaves its width alone.
 
 On macOS, Windows and Linux the main window opens with no field holding the
 keyboard. The title bar's search field takes it when the person chooses *Search*

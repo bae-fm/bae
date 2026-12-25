@@ -15,8 +15,11 @@ extension EnvironmentValues {
 
 /// The room the bar leaves for the window's buttons, at their side.
 private let titleBarButtonsRoom: CGFloat = 80
-/// The bar's padding at its other side.
+/// The bar's padding at a side with no window buttons.
 private let titleBarEdgePadding = ThemeSpace.edge
+/// The width of the Activity button and the person's menu together, which the
+/// search field leaves for them also while the Activity button is hidden.
+private let titleBarControlsRoom = 2 * ThemeSize.hitTarget + ThemeSpace.group
 
 struct MacTitleBar: View {
     @CountsBody(MacTitleBar.self)
@@ -52,16 +55,14 @@ struct MacTitleBar: View {
     private var titleBarDirection: TitleBarDirection?
     @Environment(\.layoutDirection)
     private var layoutDirection
-    /// Whether macOS puts the window's buttons at the bar's leading end: the
-    /// title bar and bae's language can start from different sides.
-    private var buttonsLead: Bool {
-        (titleBarDirection?.layoutDirection ?? .leftToRight) == layoutDirection
-    }
-    private var leadingPadding: CGFloat {
-        buttonsLead ? titleBarButtonsRoom : titleBarEdgePadding
-    }
+    /// The padding at the bar's trailing end. macOS puts the window's buttons
+    /// at the side that the title bar starts from, which is this end where
+    /// bae's language starts from the other side. Buttons at the leading end
+    /// are in the part of the bar before the tabs, which has room for them.
     private var trailingPadding: CGFloat {
-        buttonsLead ? titleBarEdgePadding : titleBarButtonsRoom
+        let buttons = titleBarDirection?.layoutDirection ?? .leftToRight
+        return buttons == layoutDirection
+            ? titleBarEdgePadding : titleBarButtonsRoom
     }
     /// Where the field is: the buttons, the gap and the bar's padding end
     /// the bar after it. Nil until the bar has measured both.
@@ -79,16 +80,19 @@ struct MacTitleBar: View {
     }
 
     var body: some View {
-        ZStack {
-            // Outside the padding below, so the tabs are in the window's
-            // middle whichever side the buttons are at.
+        // The parts before and after the tabs are as wide as each other, which
+        // puts the tabs in the window's middle. The search field narrows where
+        // its part is short of room.
+        HStack(spacing: ThemeSpace.group) {
+            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity)
+
             MacSectionTabs(
                 selection: uiStore.activeSection,
                 onSelect: uiStore.switchSection
             )
 
             HStack(spacing: ThemeSpace.group) {
-                Spacer()
                 MacSearchField(
                     edits: TextEdits($searchText),
                     prompt: "Search",
@@ -99,7 +103,7 @@ struct MacTitleBar: View {
                     }
                 )
                 .equatable()
-                .frame(width: 300)
+                .frame(maxWidth: 300)
                 .onGeometryChange(for: CGRect.self) { geometry in
                     // The field's top and size, not its left: the left
                     // follows the window's width.
@@ -127,8 +131,11 @@ struct MacTitleBar: View {
                     trailingWidth = $0
                 }
             }
-            .padding(.leading, leadingPadding)
+            // The room of a hidden Activity button, so that the button's
+            // coming and going leaves the field's width alone.
+            .padding(.leading, max(0, titleBarControlsRoom - trailingWidth))
             .padding(.trailing, trailingPadding)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .frame(height: Self.height)
         .background { WindowDragArea() }

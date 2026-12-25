@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -26,9 +28,85 @@ struct MacTitleBarRoomTests {
         titleBar: LayoutDirection,
         layout: LayoutDirection
     ) async throws {
+        try await withBar(
+            titleBar: titleBar,
+            layout: layout,
+            moving: true
+        ) { bar in
+            let tabs = try bar.element("Library")
+                .union(bar.element("Import"))
+            // The tabs' edges are rounded to whole pixels.
+            #expect(abs(tabs.midX - bar.width / 2) <= 0.5)
+
+            // The person's menu is the last thing in the bar.
+            let menu = try bar.element("Your menu")
+            let fromTheTrailingEdge =
+                layout == .leftToRight ? bar.width - menu.maxX : menu.minX
+            let room = titleBar == layout ? ThemeSpace.edge : 80
+            #expect(fromTheTrailingEdge == room)
+
+            // The search field ends before the person's menu, and the search
+            // card hangs from where the bar says the field is.
+            let activity = try bar.element(
+                localizedCoreString("core.activity.title")
+            )
+            #expect(
+                bar.field.trailingInset
+                    == room + menu.width + activity.width + 2
+                    * ThemeSpace.group
+            )
+            // The field ends short of the tabs, whose end is this far from
+            // the window's trailing edge.
+            #expect(
+                bar.field.trailingInset + bar.field.width
+                    <= (bar.width - tabs.width) / 2
+            )
+        }
+    }
+
+    @Test("a hidden Activity button leaves the search field's width alone")
+    func theActivityButtonLeavesTheFieldsWidth() async throws {
+        var widths: [CGFloat] = []
+        for moving in [false, true] {
+            try await withBar(
+                titleBar: .leftToRight,
+                layout: .leftToRight,
+                moving: moving
+            ) { bar in
+                widths.append(bar.field.width)
+            }
+        }
+        #expect(widths[0] == widths[1])
+    }
+
+    /// What a test reads of a hosted title bar.
+    private struct HostedBar {
+        let width: CGFloat
+        /// Where the bar says its search field is.
+        let field: TrailingRegion
+        let nodes: [AccessibilityTree.Node]
+
+        func element(_ name: String) throws -> CGRect {
+            let named = nodes.filter { $0.names.contains(name) }
+            try #require(named.count == 1, "\(named.count) named \(name)")
+            return named[0].frame
+        }
+    }
+
+    /// Hosts the bar in the narrowest window, where its parts have the least
+    /// room, with bytes moving where `moving`, which shows the Activity button.
+    private func withBar(
+        titleBar: LayoutDirection,
+        layout: LayoutDirection,
+        moving: Bool,
+        _ body: (HostedBar) throws -> Void
+    ) async throws {
         let direction = TitleBarDirection()
         direction.layoutDirection = titleBar
-        let size = NSSize(width: 1_100, height: MacTitleBar.height)
+        let size = NSSize(
+            width: MainWindow.minSize.width,
+            height: MacTitleBar.height
+        )
         var fieldPlace: SearchFieldPlace?
         let bar = MacTitleBar(
             searchText: .constant(""),
@@ -40,6 +118,15 @@ struct MacTitleBarRoomTests {
         .environment(direction)
         // The person's menu ends the bar once the sync state is read.
         .environment(PreviewData.syncStatus(hasCloudHome: true))
+        .environment(
+            SyncActivityStore(
+                indicator: BridgeSyncIndicator(
+                    moving: moving,
+                    held: false,
+                    failure: nil
+                )
+            )
+        )
         .environment(\.layoutDirection, layout)
 
         try await AppHostedWindow.with(bar, in: .stores, size: size) {
@@ -51,33 +138,12 @@ struct MacTitleBarRoomTests {
                     subject: "the title bar"
                 )
                 .nodes
-            func element(_ name: String) throws -> CGRect {
-                let named = nodes.filter { $0.names.contains(name) }
-                try #require(named.count == 1, "\(named.count) named \(name)")
-                return CGRect(
-                    x: named[0].x,
-                    y: named[0].y,
-                    width: named[0].width,
-                    height: named[0].height
+            try body(
+                HostedBar(
+                    width: size.width,
+                    field: try #require(fieldPlace).field,
+                    nodes: nodes
                 )
-            }
-            let tabs = try element("Library").union(element("Import"))
-            // The tabs' edges are rounded to whole pixels.
-            #expect(abs(tabs.midX - size.width / 2) <= 0.5)
-
-            // The person's menu is the last thing in the bar.
-            let menu = try element("Your menu")
-            let fromTheTrailingEdge =
-                layout == .leftToRight ? size.width - menu.maxX : menu.minX
-            let room = titleBar == layout ? ThemeSpace.edge : 80
-            #expect(fromTheTrailingEdge == room)
-
-            // The search field ends before the person's menu, and the search
-            // card hangs from where the bar says the field is.
-            let place = try #require(fieldPlace)
-            #expect(
-                place.field.trailingInset
-                    == room + menu.width + ThemeSpace.group
             )
         }
     }
