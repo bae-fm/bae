@@ -209,17 +209,28 @@
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`: `preferred` draws in the accent and bold, `destructive` in red, and every other button in the text colour. In an alert too tall for the screen, the title, the message and the content scroll together, and the buttons stay under them; the drawing shows the alert as it opens.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons: two are side by side when the words of each fit on one line there and stacked otherwise, the second on top, and more are stacked in their order. The page lists stacked buttons in the order they show, so they read in that order. Each button is `{ label, preferred, destructive }`: `preferred` draws in the accent and bold, `destructive` in red, and every other button in the text colour. In an alert too tall for the screen, the title, the message and the content scroll together, and the buttons stay under them; the drawing shows the alert as it opens.
   function IosAlert(props) {
     var buttons = props.buttons || [];
-    var stacked = buttons.length > 2 || !!props.stacked;
+    var row = React.useRef(null), wrappedState = React.useState(false), fontsReady = React.useState(false);
+    var wrapped = wrappedState[0], stacked = buttons.length > 2 || wrapped;
+    // Measured again in the page's own fonts, from the side-by-side pair.
+    useFontsReady(function () {
+      fontsReady[1](true);
+      wrappedState[1](false);
+    });
+    // The row wraps a pair whose words don't fit side by side, and the pair then stacks with the second first.
+    React.useLayoutEffect(function () {
+      var laid = row.current.children;
+      if (!stacked && laid.length === 2 && laid[1].offsetTop > laid[0].offsetTop) wrappedState[1](true);
+    });
     return h('div', { className: 'bae-i-scrim bae-i-scrim-alert' },
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-alert' },
         h('div', { className: 'bae-i-alert-words' },
           h('div', { className: 'bae-i-alert-title' }, props.title),
           props.message ? h('div', { className: 'bae-i-alert-message' }, props.message) : null,
           props.children),
-        h('div', { className: cx('bae-i-alert-buttons', stacked && 'bae-i-alert-buttons-stacked') }, buttons.map(function (b, i) {
+        h('div', { ref: row, className: cx('bae-i-alert-buttons', stacked ? 'bae-i-alert-buttons-stacked' : 'bae-i-alert-buttons-row') }, (wrapped ? buttons.slice().reverse() : buttons).map(function (b, i) {
           return h('button', { key: i, type: 'button', className: cx('bae-i-alert-btn', b.preferred && 'bae-i-alert-btn-preferred', b.destructive && 'bae-i-alert-btn-destructive') }, b.label);
         }))));
   }

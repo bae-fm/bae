@@ -110,11 +110,13 @@
 .bae-i-alert-words { min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: var(--space-line); padding: var(--space-section) var(--space-edge) var(--space-edge); }
 .bae-i-alert-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); text-wrap: balance; }
 .bae-i-alert-message { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); text-wrap: balance; }
-.bae-i-alert-buttons { flex: none; display: flex; border-top: 1px solid var(--hairline); }
+/* The gap between two buttons shows the row's background, which is the hairline between them side by side and stacked. */
+.bae-i-alert-buttons { flex: none; display: flex; gap: var(--space-hairline); background: var(--hairline) padding-box; border-top: 1px solid var(--hairline); }
 .bae-i-alert-buttons-stacked { flex-direction: column; }
-.bae-i-alert-btn { flex: 1; min-height: 44px; border: 0; padding: 0; background: none; color: var(--text-primary); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
-.bae-i-alert-btn + .bae-i-alert-btn { border-left: 1px solid var(--hairline); }
-.bae-i-alert-buttons-stacked .bae-i-alert-btn + .bae-i-alert-btn { border-left: 0; border-top: 1px solid var(--hairline); }
+/* Two buttons each take half of the row. One whose words are wider than that wraps the row, and `IosAlert` then stacks the two. */
+.bae-i-alert-buttons-row { flex-wrap: wrap; }
+.bae-i-alert-buttons-row .bae-i-alert-btn { flex: 1 1 calc(50% - var(--space-hairline) / 2); min-width: max-content; }
+.bae-i-alert-btn { min-height: 44px; border: 0; padding: 0 var(--space-related); background: var(--elevated); color: var(--text-primary); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-alert-btn-preferred { color: var(--accent); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-alert-btn-destructive { color: var(--danger); }
 
