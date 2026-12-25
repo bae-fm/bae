@@ -1292,6 +1292,7 @@ task_types = [
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",
     "bae_gpui_bae_kit_services::storage_manager::StorageManagerStore",
+    "bae_gpui_bae_kit_services::storage_manager::OpenReads",
     "bae_gpui_bae_kit_services::storage_reads::StorageInspector",
     "bae_gpui_bae_kit_services::storage_folder_browser::StorageFolderBrowser",
     "bae_gpui_bae_kit_services::storage_setup::StorageSetupRunner",

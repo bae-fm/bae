@@ -180,6 +180,17 @@ struct ListRequests {
     asked: Option<StorageListRequest>,
 }
 
+/// What the store reads from its first request until [`StorageManagerStore::suspend`], which
+/// drops it and so stops these reads.
+struct OpenReads {
+    list: Entity<StorageList>,
+    requests: ListRequests,
+    queues: Entity<StorageQueues>,
+    _queue_reads: [ScreenSubscription; 3],
+    selection_query: StorageSelectionQuery,
+    selection_read: ScreenSubscription,
+}
+
 /// The releases the person picked last.
 struct Picked {
     /// The release picked last, which the arrow keys act from.
@@ -221,19 +232,14 @@ pub struct StorageManagerStore {
     unanswered: UnansweredCount,
     on_error: Rc<dyn Fn(BridgeError)>,
     /// None before the first request, and after [`Self::suspend`].
-    requests: Option<ListRequests>,
+    open: Option<OpenReads>,
     /// Replaced as the person asks for another list and as the list shows it: a key's read
     /// made before either answers nothing.
     request_identity: Rc<()>,
-    list: Option<Entity<StorageList>>,
-    queues: Option<Entity<StorageQueues>>,
-    queue_reads: [ScreenSubscription; 3],
     selected: BTreeSet<String>,
     picked: Option<Picked>,
     selection_identity: Rc<()>,
     answer: SelectionAnswer,
-    selection_read: ScreenSubscription,
-    selection_query: Option<StorageSelectionQuery>,
     ids_read: Option<IdsRead>,
     confirming: Option<(PendingStorageAction, ValidatedAction)>,
 }
@@ -248,17 +254,12 @@ impl StorageManagerStore {
             reads,
             unanswered,
             on_error: Rc::new(on_error),
-            requests: None,
+            open: None,
             request_identity: Rc::new(()),
-            list: None,
-            queues: None,
-            queue_reads: Default::default(),
             selected: BTreeSet::new(),
             picked: None,
             selection_identity: Rc::new(()),
             answer: SelectionAnswer::Unanswered { sole: None },
-            selection_read: ScreenSubscription::default(),
-            selection_query: None,
             ids_read: None,
             confirming: None,
         }
@@ -267,52 +268,75 @@ impl StorageManagerStore {
     /// Read the list under `request`. The rows on screen stay until the list has the new
     /// ones, and until then core is asked about the request of those rows.
     pub fn update(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
-        self.open_queues(cx);
+        let Some(open) = &mut self.open else {
+            self.open_reads(request, cx);
+            return;
+        };
         let queries = (self.reads.list)(request.clone());
-        if let Some(list) = &self.list {
-            list.update(cx, |list, cx| list.replace(queries, cx));
+        open.list.update(cx, |list, cx| list.replace(queries, cx));
+        if open.list.read(cx).has_window() {
+            open.requests.asked = Some(request);
+            self.request_identity = Rc::new(());
+            self.end_pending_actions();
+            cx.notify();
         } else {
-            let unanswered = self.unanswered.clone();
-            let on_error = self.on_error.clone();
-            let list = cx.new(|cx| {
-                let mut list = StorageList::new(
-                    queries,
-                    unanswered,
-                    |row| row.release.id.clone(),
-                    move |error| on_error(error),
-                );
-                list.open(cx);
-                list
-            });
-            cx.observe(&list, |store, list, cx| {
-                if list.read(cx).has_requested_window() {
-                    store.show_asked(cx);
-                }
-            })
-            .detach();
-            // A failed first read shows in the list's place; each later one is reported.
-            cx.subscribe(&list, |store, _, failure: &ListReadFailed, _| {
-                (store.on_error)(failure.0.clone())
-            })
-            .detach();
-            self.list = Some(list);
-        }
-        let shows_rows = self.list.as_ref().is_some_and(|list| list.read(cx).has_window());
-        match &mut self.requests {
-            Some(requests) if shows_rows => {
-                requests.asked = Some(request);
-                self.request_identity = Rc::new(());
-                self.end_pending_actions();
-                cx.notify();
-            }
             // With no rows on screen, there is nothing else to ask core about.
-            Some(_) | None => self.show_request(request, cx),
+            self.show_request(request, cx);
         }
+    }
+
+    /// Start the list, the queues' reads and the selection's read under the first request.
+    fn open_reads(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
+        let queues = cx.new(|_| StorageQueues::default());
+        let queue_reads = self.read_queues(&queues, cx);
+        let queries = (self.reads.list)(request.clone());
+        let unanswered = self.unanswered.clone();
+        let on_error = self.on_error.clone();
+        let list = cx.new(|cx| {
+            let mut list = StorageList::new(
+                queries,
+                unanswered,
+                |row| row.release.id.clone(),
+                move |error| on_error(error),
+            );
+            list.open(cx);
+            list
+        });
+        cx.observe(&list, |store, list, cx| {
+            if list.read(cx).has_requested_window() {
+                store.show_asked(cx);
+            }
+        })
+        .detach();
+        // A failed first read shows in the list's place; each later one is reported.
+        cx.subscribe(&list, |store, _, failure: &ListReadFailed, _| {
+            (store.on_error)(failure.0.clone())
+        })
+        .detach();
+        let mut selection_read = ScreenSubscription::default();
+        let selection_query = open_selection(
+            &mut selection_read,
+            &self.reads,
+            &request,
+            &self.unanswered,
+            &self.on_error,
+            cx,
+        );
+        self.open = Some(OpenReads {
+            list,
+            requests: ListRequests { shown: request, asked: None },
+            queues,
+            _queue_reads: queue_reads,
+            selection_query,
+            selection_read,
+        });
+        self.send_selection();
+        cx.notify();
     }
 
     /// The list has the rows of what the person asked for last: ask core about them.
     fn show_asked(&mut self, cx: &mut Context<Self>) {
-        if let Some(asked) = self.requests.as_mut().and_then(|requests| requests.asked.take()) {
+        if let Some(asked) = self.open.as_mut().and_then(|open| open.requests.asked.take()) {
             self.show_request(asked, cx);
         }
     }
@@ -322,8 +346,10 @@ impl StorageManagerStore {
         self.request_identity = Rc::new(());
         // The same releases stay selected, so the inspector stays on its release.
         self.invalidate_selection();
-        self.open_selection(&request, cx);
-        self.requests = Some(ListRequests { shown: request, asked: None });
+        if let Some(open) = &mut self.open {
+            open.requests = ListRequests { shown: request, asked: None };
+        }
+        self.reopen_selection(cx);
         cx.notify();
     }
 
@@ -333,34 +359,34 @@ impl StorageManagerStore {
         mut changed: impl FnMut(&mut T, &mut Context<T>) + 'static,
         cx: &mut Context<T>,
     ) -> Option<Subscription> {
-        let list = manager.read(cx).list.clone()?;
+        let list = manager.read(cx).open.as_ref()?.list.clone();
         Some(cx.observe(&list, move |view, _, cx| changed(view, cx)))
     }
 
     pub fn row<'a>(&self, position: usize, cx: &'a App) -> Option<&'a BridgeStorageRow> {
-        self.list.as_ref()?.read(cx).row(position)
+        self.open.as_ref()?.list.read(cx).row(position)
     }
 
     pub fn count<'a>(
         &self,
         cx: &'a App,
     ) -> Option<&'a LibraryListCount<BridgeTransfersListCountExtra>> {
-        self.list.as_ref()?.read(cx).count()
+        self.open.as_ref()?.list.read(cx).count()
     }
 
     pub fn position_count(&self, cx: &App) -> usize {
-        self.list.as_ref().map_or(0, |list| list.read(cx).position_count())
+        self.open.as_ref().map_or(0, |open| open.list.read(cx).position_count())
     }
 
     /// The failure of the list's first read, which leaves it nothing to show.
     pub fn initial_list_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
-        self.list.as_ref()?.read(cx).initial_error()
+        self.open.as_ref()?.list.read(cx).initial_error()
     }
 
     /// Read the list again after its first read failed.
     pub fn retry_list(&self, cx: &mut App) {
-        if let Some(list) = &self.list {
-            list.update(cx, |list, cx| list.retry(cx));
+        if let Some(open) = &self.open {
+            open.list.update(cx, |list, cx| list.retry(cx));
         }
     }
 
@@ -370,17 +396,17 @@ impl StorageManagerStore {
         anchor: Option<ListAnchor<String>>,
         cx: &mut App,
     ) {
-        if let Some(list) = &self.list {
-            list.update(cx, |list, _| list.set_visible(range, anchor));
+        if let Some(open) = &self.open {
+            open.list.update(cx, |list, _| list.set_visible(range, anchor));
         }
     }
 
     pub fn anchor_position(&self, cx: &App) -> Option<(usize, Pixels)> {
-        self.list.as_ref()?.read(cx).anchor_position()
+        self.open.as_ref()?.list.read(cx).anchor_position()
     }
 
     pub fn queues(&self) -> Option<&Entity<StorageQueues>> {
-        self.queues.as_ref()
+        self.open.as_ref().map(|open| &open.queues)
     }
 
     pub fn selected(&self) -> &BTreeSet<String> {
@@ -454,7 +480,8 @@ impl StorageManagerStore {
     }
 
     pub fn select_all(&mut self, cx: &Context<Self>) {
-        let Some(ListRequests { shown, .. }) = &self.requests else { return };
+        let Some(open) = &self.open else { return };
+        let shown = &open.requests.shown;
         let ids = (self.reads.ids)(shown.filter, shown.search.clone());
         let read = answer_command(&self.unanswered, ids, cx, |store, answer, cx| {
             store.ids_read = None;
@@ -535,8 +562,8 @@ impl StorageManagerStore {
 
     /// The request of the rows on screen. None while the list shows none.
     fn request_on_screen(&self, cx: &App) -> Option<&StorageListRequest> {
-        let shows_rows = self.list.as_ref()?.read(cx).has_window();
-        self.requests.as_ref().filter(|_| shows_rows).map(|requests| &requests.shown)
+        let open = self.open.as_ref()?;
+        open.list.read(cx).has_window().then_some(&open.requests.shown)
     }
 
     /// Run `read` of the list on screen, counted until it answers.
@@ -569,8 +596,8 @@ impl StorageManagerStore {
     /// Select the range from `anchor` to `end` once core lists it, then read the range to the
     /// release a later Shift-click reached meanwhile.
     fn read_range(&mut self, anchor: String, end: String, cx: &Context<Self>) {
-        let Some(ListRequests { shown, .. }) = &self.requests else { return };
-        let ids = (self.reads.ids_between)(shown.clone(), anchor.clone(), end);
+        let Some(open) = &self.open else { return };
+        let ids = (self.reads.ids_between)(open.requests.shown.clone(), anchor.clone(), end);
         let read = answer_command(&self.unanswered, ids, cx, move |store, answer, cx| {
             let next = match store.ids_read.take() {
                 Some(IdsRead::Range { next, .. }) => next,
@@ -643,39 +670,35 @@ impl StorageManagerStore {
         if !Rc::ptr_eq(&pending.selection, &self.selection_identity) {
             return;
         }
-        let Some(ListRequests { shown, .. }) = &self.requests else { return };
-        let request = shown.clone();
+        if self.open.is_none() {
+            return;
+        }
         self.confirming = Some((pending, Box::new(on_valid)));
-        self.open_selection(&request, cx);
+        self.reopen_selection(cx);
     }
 
     pub fn suspend(&mut self, cx: &mut Context<Self>) {
         self.invalidate_selection();
         // No read follows the selection now, so no release is known to be in a list.
         self.answer = SelectionAnswer::Unanswered { sole: None };
-        self.requests = None;
         self.request_identity = Rc::new(());
-        self.selection_query = None;
-        drop(self.selection_read.stop());
-        for read in &mut self.queue_reads {
-            drop(read.stop());
-        }
-        self.queues = None;
         // The next request starts a list of its own, so that no row of this one shows under it.
-        if let Some(list) = self.list.take() {
-            list.update(cx, |list, _| drop(list.suspend()));
+        if let Some(open) = self.open.take() {
+            open.list.update(cx, |list, _| drop(list.suspend()));
         }
         cx.notify();
     }
 
-    fn open_queues(&mut self, cx: &mut Context<Self>) {
-        if self.queues.is_some() {
-            return;
-        }
-        let queues = cx.new(|_| StorageQueues::default());
+    /// Start the reads of the three queues into `queues`.
+    fn read_queues(
+        &self,
+        queues: &Entity<StorageQueues>,
+        cx: &mut Context<Self>,
+    ) -> [ScreenSubscription; 3] {
+        let mut reads: [ScreenSubscription; 3] = Default::default();
         queues.update(cx, |_, cx| {
             open_queue(
-                &mut self.queue_reads[0],
+                &mut reads[0],
                 (self.reads.upload_queue)(),
                 &self.unanswered,
                 &self.on_error,
@@ -683,7 +706,7 @@ impl StorageManagerStore {
                 |queues| &mut queues.uploads,
             );
             open_queue(
-                &mut self.queue_reads[1],
+                &mut reads[1],
                 (self.reads.download_queue)(),
                 &self.unanswered,
                 &self.on_error,
@@ -691,7 +714,7 @@ impl StorageManagerStore {
                 |queues| &mut queues.downloads,
             );
             open_queue(
-                &mut self.queue_reads[2],
+                &mut reads[2],
                 (self.reads.output_queue)(),
                 &self.unanswered,
                 &self.on_error,
@@ -699,7 +722,7 @@ impl StorageManagerStore {
                 |queues| &mut queues.outputs,
             );
         });
-        self.queues = Some(queues);
+        reads
     }
 
     /// End what waits on the list or the selection as they are: a read of the releases to
@@ -717,31 +740,29 @@ impl StorageManagerStore {
         self.answer = SelectionAnswer::Unanswered { sole };
     }
 
-    fn open_selection(&mut self, request: &StorageListRequest, cx: &Context<Self>) {
-        drop(self.selection_read.stop());
-        let query = (self.reads.selection)(request.filter, request.search.clone());
-        let on_error = self.on_error.clone();
-        self.selection_read.start_filtered(
-            query.values.clone(),
+    /// Read the selection under the request on screen again, in place of the read that runs.
+    fn reopen_selection(&mut self, cx: &Context<Self>) {
+        let Some(open) = &mut self.open else { return };
+        open.selection_query = open_selection(
+            &mut open.selection_read,
+            &self.reads,
+            &open.requests.shown,
             &self.unanswered,
+            &self.on_error,
             cx,
-            Self::take_selection,
-            move |error| on_error(error),
         );
-        self.selection_query = Some(query);
         self.send_selection();
     }
 
     fn send_selection(&mut self) {
-        if let Some(query) = &self.selection_query {
-            match (query.set_selected)(self.selected.iter().cloned().collect()) {
-                Ok(()) => self.selection_read.expect_answer(&self.unanswered),
-                Err(error) => {
-                    drop(self.selection_read.stop());
-                    self.answer = SelectionAnswer::Unanswered { sole: None };
-                    self.confirming = None;
-                    (self.on_error)(error);
-                }
+        let Some(open) = &mut self.open else { return };
+        match (open.selection_query.set_selected)(self.selected.iter().cloned().collect()) {
+            Ok(()) => open.selection_read.expect_answer(&self.unanswered),
+            Err(error) => {
+                drop(open.selection_read.stop());
+                self.answer = SelectionAnswer::Unanswered { sole: None };
+                self.confirming = None;
+                (self.on_error)(error);
             }
         }
     }
@@ -782,6 +803,29 @@ impl StorageManagerStore {
         }
         Delivery::Changed
     }
+}
+
+/// Start `read` on core's answers about the selection under `request`, in place of the read
+/// it runs.
+fn open_selection(
+    read: &mut ScreenSubscription,
+    reads: &StorageManagerReads,
+    request: &StorageListRequest,
+    count: &UnansweredCount,
+    on_error: &Rc<dyn Fn(BridgeError)>,
+    cx: &Context<StorageManagerStore>,
+) -> StorageSelectionQuery {
+    drop(read.stop());
+    let query = (reads.selection)(request.filter, request.search.clone());
+    let on_error = on_error.clone();
+    read.start_filtered(
+        query.values.clone(),
+        count,
+        cx,
+        StorageManagerStore::take_selection,
+        move |error| on_error(error),
+    );
+    query
 }
 
 fn open_queue<V: PartialEq + 'static>(
