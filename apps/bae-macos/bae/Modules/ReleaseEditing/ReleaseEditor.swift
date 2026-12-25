@@ -226,8 +226,12 @@ public final class ReleaseEditor: Observable {
         bugReporter: any BridgeBugReporter
     ) async throws -> OpenedReleaseEdit {
         let editing = handle.editing()
+        let opened = try await editing.openReleaseEdit(releaseId: releaseId)
+        // A caller that canceled while core read the release takes no form,
+        // so it opens none of the form's live reads.
+        try Task.checkCancellation()
         let form = HeldReleaseEditForm(
-            form: try await editing.openReleaseEdit(releaseId: releaseId),
+            form: opened,
             parts: HeldReleaseEditParts(editing, unanswered: unanswered),
             editing: editing,
             bugReporter: bugReporter
