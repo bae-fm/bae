@@ -35,7 +35,9 @@ extension MacImportWindow {
             if let key = offer.rowKey { listSlot.selectOnly(key) }
             switch offer.action {
             case .combine:
-                guard await commitAndEndEditing() == .stored else { return }
+                let selected = importSelection.keys
+                guard await commitAndEndEditing(over: selected) == .stored
+                else { return }
                 await ImportCandidateCombineAction(
                     selection: importSelection,
                     uiStore: uiStore
@@ -50,8 +52,8 @@ extension MacImportWindow {
             case .identify, .cancelIdentification, .cancelImport,
                 .retryIdentification, .resetToFileMetadata, .clearMetadata,
                 .separate, .skip, .restore:
-                importSelection.start(offer.action, uiStore: uiStore) { _ in
-                    await commitAndEndEditing()
+                importSelection.start(offer.action, uiStore: uiStore) {
+                    await commitAndEndEditing(over: $0)
                 }
             }
         }

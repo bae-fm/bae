@@ -29,7 +29,9 @@ extension MacImportWindow {
             counting: importer.unanswered
         ) {
             defer { candidateMutationTasks[.candidate(key)] = nil }
-            guard await commitAndEndEditing() == .stored else { return }
+            guard await commitAndEndEditing(over: [key]) == .stored else {
+                return
+            }
             do {
                 try await importer.separateCandidate(key)
             }
@@ -50,7 +52,10 @@ extension MacImportWindow {
             counting: importer.unanswered
         ) {
             defer { candidateMutationTasks[taskKey] = nil }
-            guard await commitAndEndEditing() == .stored else { return }
+            let selected = importSelection.keys
+            guard await commitAndEndEditing(over: selected) == .stored else {
+                return
+            }
             do {
                 try await importSelection.separate()
             }
@@ -71,7 +76,9 @@ extension MacImportWindow {
             counting: importer.unanswered
         ) {
             defer { candidateMutationTasks[taskKey] = nil }
-            guard await commitAndEndEditing() == .stored else { return }
+            guard
+                await commitAndEndEditingBeforeCombiningFolder() == .stored
+            else { return }
             do {
                 let release = try await importer.combineFolder(key)
                 try Task.checkCancellation()

@@ -79,20 +79,39 @@ public struct MacImportWindow: View {
     }
 
     /// Store the field with the focus and end its editing, before a command
-    /// over several folders or another folder than the pane's. Returns once
-    /// the draft writes of every folder asked for before it have ended, so
-    /// that what the caller asks core next comes after them, and answers
-    /// `notStored` when core refused one of them.
-    func commitAndEndEditing() async -> CommitAnswer {
+    /// over the folders of `candidateKeys`. Returns once the draft writes of
+    /// those folders asked for before it have ended, so that what the caller
+    /// asks core next comes after them, and answers `notStored` when core
+    /// refused one of them.
+    func commitAndEndEditing(
+        over candidateKeys: Set<Data>
+    ) async -> CommitAnswer {
         let writes = importer.draftWrites
         let unanswered = importer.unanswered
-        let failedBefore = writes.failures
+        let failedBefore = writes.failures(of: candidateKeys)
         editingCommands.sendActiveEdits()
         endEditing()
         // In a task of its own, which runs after those of the fields' writes,
         // made above, so that their turns are taken.
+        await Task {
+            await writes.ended(of: candidateKeys, counting: unanswered)
+        }
+        .value
+        return writes.failures(of: candidateKeys) == failedBefore
+            ? .stored : .notStored
+    }
+
+    /// Store the field with the focus and end its editing, before a folder's
+    /// *Combine as one release*, whose releases core alone knows. Returns once
+    /// the draft writes of every folder asked for before it have ended, and
+    /// answers `notStored` when core refused the field's text.
+    func commitAndEndEditingBeforeCombiningFolder() async -> CommitAnswer {
+        let writes = importer.draftWrites
+        let unanswered = importer.unanswered
+        let field = editingCommands.sendActiveEdits()
+        endEditing()
         await Task { await writes.ended(counting: unanswered) }.value
-        return writes.failures == failedBefore ? .stored : .notStored
+        return await field?.value ?? .stored
     }
 
     /// Store the field with the focus and end its editing. The answer comes

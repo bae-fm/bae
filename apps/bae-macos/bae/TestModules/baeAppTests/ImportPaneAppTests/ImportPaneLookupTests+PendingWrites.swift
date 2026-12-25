@@ -707,6 +707,45 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("Skip on one folder does not wait for another folder's write")
+    func aRowActionIgnoresAnotherFoldersWrite() async throws {
+        let unlink = PendingWrite.unlink.call
+        let skip = "importList.runSelectionAction"
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            fake.candidates.paneOutcome.change { $0 = .failed }
+            Self.addSecondFolder(to: fake)
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: unlink)
+                try await PendingWrite.unlink.press(in: run)
+                try await run.settled("the write to be sent") {
+                    run.calls(unlink).count == 1
+                }
+                let table = try ImportListFixture.table(in: run)
+                let row = table.rect(ofRow: 1)
+                let point = table.convert(
+                    NSPoint(x: row.midX, y: row.midY),
+                    to: nil
+                )
+                try run.rightClick(
+                    at: CGPoint(
+                        x: point.x,
+                        y: run.window.frame.height - point.y
+                    )
+                )
+                try await OpenMenu.choose("Skip")
+                try await run.settled("the other folder to be skipped") {
+                    run.calls(skip).count == 1
+                }
+                #expect(run.app.line.handOnHeld(call: unlink))
+            }
+        }
+    }
+
     @Test("A title typed after Clear metadata is confirmed is written after it")
     func aTitleTypedAfterACommandIsWrittenAfterIt() async throws {
         try await Self.withPendingWrite(.sheetPlace) { run in
@@ -772,10 +811,12 @@ extension ImportPaneLookupTests {
     /// Lists a second folder under the fixture's, each row of which selects its
     /// own folder.
     private static func addSecondFolder(to fake: FakeImport) {
-        let rows = [
-            ImportListFixture.item(ImportPaneFixture.title),
-            ImportListFixture.item(secondTitle),
-        ]
+        var second = ImportListFixture.item(secondTitle)
+        if case .candidate(let stableKey, var row, let group) = second {
+            row.live.offers = [.fixture(.skip, count: 1, enabled: true)]
+            second = .candidate(stableKey: stableKey, row: row, group: group)
+        }
+        let rows = [ImportListFixture.item(ImportPaneFixture.title), second]
         fake.list.fixture.change {
             $0 = .init(
                 summary: .init(hasWatchedFolders: true, hasGroups: false),

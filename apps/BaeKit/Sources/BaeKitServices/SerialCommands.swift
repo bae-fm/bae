@@ -18,11 +18,6 @@ public final class KeyedSerialCommands<Key: Hashable> {
         return new
     }
 
-    /// How many of the calls of `perform` have failed, over every key.
-    public var failures: Int {
-        commands.values.reduce(0) { $0 + $1.failures }
-    }
-
     /// How many of the calls of `perform` have failed, over the keys of
     /// `keys`.
     public func failures(of keys: some Sequence<Key>) -> Int {
@@ -50,8 +45,17 @@ public final class KeyedSerialCommands<Key: Hashable> {
     /// Returns once the commands asked for before this call have ended, those
     /// of every key.
     public func ended(counting unanswered: UnansweredCount?) async {
-        let turns = commands.values.map {
-            $0.enqueue(counting: unanswered) {}
+        await ended(of: commands.keys, counting: unanswered)
+    }
+
+    /// Returns once the commands of `keys` asked for before this call have
+    /// ended.
+    public func ended(
+        of keys: some Sequence<Key>,
+        counting unanswered: UnansweredCount?
+    ) async {
+        let turns = keys.compactMap {
+            commands[$0]?.enqueue(counting: unanswered) {}
         }
         for turn in turns { await turn.value }
     }
