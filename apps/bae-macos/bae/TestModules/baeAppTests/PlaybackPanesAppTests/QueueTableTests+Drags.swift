@@ -219,26 +219,16 @@ extension QueueTableTests {
     @Test("a row removed during a move stays away", AppHost.foreground)
     func aRowRemovedDuringAMoveStaysAway() async throws {
         let calls = Calls()
-        let recorder = MotionRecorder()
         let commands = UnansweredCount()
         let items = Array(PreviewData.queueEntries.prefix(4))
         let context = Lane(items)
         context.unread = [3]
-        try await AppHostedWindow.with(
-            LaneTable(
-                lane: Lane([]),
-                context: context,
-                calls: calls,
-                recorder: recorder
-            )
-            .environment(\.commandCount, commands),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
+        try await Self.withLaneTable(
+            manual: Lane([]),
+            context: context,
+            calls: calls,
+            commands: commands
+        ) { table, host, recorder in
             let payload = try #require(
                 try Self.startDrag(of: table, row: 1)
             )
@@ -597,16 +587,9 @@ extension QueueTableTests {
                     try Self.shownEntries(of: table, rows: 1...3)
                         == items.map(\.id)
                 )
-                let alert = try #require(run.window.attachedSheet)
-                let why = try #require(DisplayError(refusal)).line
-                let words = try run.alertWords(in: alert)
-                #expect(words.contains { $0.contains(why) }, "\(words)")
-                try run.press(
-                    try await run.layerControl(named: "OK", "the alert's OK")
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(refusal)).line
                 )
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
             }
         }
     }

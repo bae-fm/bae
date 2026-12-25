@@ -74,6 +74,18 @@ extension HarnessWindow {
             .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
     }
 
+    /// Expects the alert over the window to say `words`, presses its OK and
+    /// waits for it to close.
+    func closeAlert(saying words: String) async throws {
+        let alert = try #require(window.attachedSheet)
+        let shown = try alertWords(in: alert)
+        #expect(shown.contains { $0.contains(words) }, "\(shown)")
+        try press(try await layerControl(named: "OK", "the alert's OK"))
+        try await settled("the alert to close") {
+            window.attachedSheet == nil
+        }
+    }
+
     /// The first enabled button, in a layer, for which `matches` holds of one
     /// of its names. A layer whose tree cannot be read fails the test with
     /// the read's error.

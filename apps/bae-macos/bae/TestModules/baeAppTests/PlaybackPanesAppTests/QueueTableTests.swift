@@ -371,18 +371,7 @@ extension QueueTableTests {
                     }
                 }
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                let alert = try #require(run.window.attachedSheet)
-                let words = try run.alertWords(in: alert)
-                #expect(
-                    words.contains { $0.contains(Self.readFailure) },
-                    "\(words)"
-                )
-                try run.press(
-                    try await run.layerControl(named: "OK", "the alert's OK")
-                )
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
+                try await run.closeAlert(saying: Self.readFailure)
             }
         }
     }
