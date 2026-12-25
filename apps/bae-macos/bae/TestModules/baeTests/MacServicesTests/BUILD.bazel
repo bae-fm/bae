@@ -1,4 +1,16 @@
+load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+# The pictures that the GPUI app's artwork tests read.
+apple_verbatim_resources(
+    name = "artwork_fixtures",
+    testonly = True,
+    srcs = [
+        "//apps/bae-gpui/services:artwork/fixtures/blank.png",
+        "//apps/bae-gpui/services:artwork/fixtures/duplicate-codes.png",
+        "//apps/bae-gpui/services:artwork/fixtures/oriented-code.jpg",
+    ],
+)
 
 bae_swift_test_library(
     name = "MacServicesTests",
@@ -34,7 +46,9 @@ bae_swift_test_library(
         "StatedValueTests.swift",
         "SubsonicNotRunningWordsTests.swift",
         "TrackDragPayloadTests.swift",
+        "VisionArtworkAnalyzerTests.swift",
     ],
+    data = [":artwork_fixtures"],  # keep
     module_name = "MacServicesTests",
     deps = [
         "//apps/BaeKit:FakeCore",

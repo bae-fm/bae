@@ -3236,6 +3236,12 @@ On macOS, Linux and Windows, bae reads barcodes and text from artwork on the
 device. For a candidate, bae reads the image bytes from the person's folder.
 For a library release, bae reads them through coven. bae keeps no copy of the
 image for recognition and sends no image to a recognition service.
+bae reads each picture upright, as its EXIF orientation says, and enlarges a
+picture whose long side is under 800 pixels to 800 before it reads the picture.
+From each picture bae keeps each barcode once, with all its digits, a leading
+zero included. bae removes the spaces at the ends of each line of text and keeps
+the lines that then have 3 to 80 characters, in reading order. A character is
+what a reader counts as one, such as a letter with its accent.
 When bae cannot decode or read an image, it records the cause, leaves the
 image out, and reads the other images. The next run tries the image again.
 When bae reads an image and finds no barcode or text, the image adds no clues.

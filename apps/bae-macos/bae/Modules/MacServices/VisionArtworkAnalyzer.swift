@@ -67,17 +67,9 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
         let textRequest = VNRecognizeTextRequest { request, _ in
             let observations =
                 (request.results as? [VNRecognizedTextObservation]) ?? []
-            textLines = observations.compactMap { observation in
-                guard let text = observation.topCandidates(1).first?.string
-                else { return nil }
-                let trimmed = text.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                )
-                guard trimmed.count >= 3, trimmed.count <= 80 else {
-                    return nil
-                }
-                return trimmed
-            }
+            textLines = Self.importLines(
+                observations.compactMap { $0.topCandidates(1).first?.string }
+            )
         }
         textRequest.recognitionLevel = .accurate
         textRequest.automaticallyDetectsLanguage = true
@@ -109,6 +101,16 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
         return BridgeArtworkAnalysis(barcodes: barcodes, textLines: textLines)
     }
 
+    /// The lines of 3 to 80 characters, without the spaces at their ends, in
+    /// the order read.
+    static func importLines(_ read: [String]) -> [String] {
+        read.compactMap { line in
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.count >= 3, trimmed.count <= 80 else { return nil }
+            return trimmed
+        }
+    }
+
     /// Each payload once, sorted, so two passes over one image read the same.
     private static func detectedBarcodes(
         _ observations: [VNBarcodeObservation]
@@ -118,7 +120,7 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
 
     /// The image file's bytes as ImageIO decodes them, with the orientation
     /// its EXIF names so Vision reads it upright.
-    private func decode(
+    func decode(
         data: Data
     ) -> (image: CGImage, orientation: CGImagePropertyOrientation)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -139,7 +141,7 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
     /// under `enlargedLongSide`, then unsharp-masked. Rendered after each
     /// step, as the sweep that chose these settings did, so what Vision sees
     /// is what was measured. Nothing is written to disk.
-    private func prepared(_ image: CGImage) -> CGImage? {
+    func prepared(_ image: CGImage) -> CGImage? {
         let longSide = CGFloat(max(image.width, image.height))
         var working = image
         if longSide < Self.enlargedLongSide {
