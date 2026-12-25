@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, NameSentence},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork, BridgeError, BridgeTrackCredits,
 };
@@ -127,6 +128,7 @@ impl GpuiTrackCreditsFace<'_> {
                     sentence: NameSentence::people(&credit.people, None, strings),
                     tint: None,
                     one_line: false,
+                    direction: TextDirection::translated(strings),
                     theme: self.theme,
                     open: self.open_link.clone(),
                 };
@@ -161,6 +163,7 @@ impl GpuiTrackCreditsFace<'_> {
                 sentence: NameSentence::people(&composers.people, None, strings),
                 tint: None,
                 one_line: false,
+                direction: TextDirection::translated(strings),
                 theme: self.theme,
                 open: self.open_link.clone(),
             })

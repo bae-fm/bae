@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{NameRun, NameSentence},
+    text_direction::TextDirection,
     theme::GpuiTheme,
     BridgePersonLink,
 };
@@ -18,9 +19,9 @@ use gpui::{
 pub type OpenLink = Rc<dyn Fn(BridgePersonLink, &mut Window, &mut App)>;
 
 /// The names of a row as one sentence, joined as the viewer's language joins a
-/// list, with each name linked to the person's page. The words between them
-/// take the color of the text around them, as the names do unless `tint` colors
-/// them.
+/// list, with each name linked to the person's page. The names follow each other
+/// in the translation's direction. The words between them take the color of the
+/// text around them, as the names do unless `tint` colors them.
 #[derive(IntoElement)]
 pub struct GpuiPeopleText {
     /// Tells these names' links from the page's other links.
@@ -30,6 +31,7 @@ pub struct GpuiPeopleText {
     pub tint: Option<Rgba>,
     /// Cut the sentence with an ellipsis where it would take a second line.
     pub one_line: bool,
+    pub direction: TextDirection,
     pub theme: GpuiTheme,
     pub open: OpenLink,
 }
@@ -51,7 +53,8 @@ impl RenderOnce for GpuiPeopleText {
             }
         }
         let phrases = phrases.into_iter().map(|phrase| {
-            let view = div().flex().when(self.one_line, |view| view.min_w_0().truncate());
+            let view = self.direction.row(div());
+            let view = view.when(self.one_line, |view| view.min_w_0().truncate());
             view.children(phrase.into_iter().map(|(index, run)| {
                 match run.page {
                     Some(page) => {
@@ -67,17 +70,26 @@ impl RenderOnce for GpuiPeopleText {
                     }
                     // Not `shown_text`: a shot records the sentence these words
                     // are part of, below.
-                    None => div()
-                        .id(ElementId::NamedInteger(self.id.clone(), index as u64))
-                        .role(Role::Label)
-                        .aria_value(SharedString::from(run.text.clone()))
-                        .child(run.text)
-                        .into_any_element(),
+                    None => {
+                        // Words with no letters of their own, such as a comma,
+                        // read in the translation's direction.
+                        let shown = match self.direction {
+                            TextDirection::LeftToRight => run.text.clone(),
+                            TextDirection::RightToLeft => format!("{}\u{200F}", run.text),
+                        };
+                        div()
+                            .id(ElementId::NamedInteger(self.id.clone(), index as u64))
+                            .role(Role::Label)
+                            .aria_value(SharedString::from(run.text))
+                            .child(shown)
+                            .into_any_element()
+                    }
                 }
             }))
         });
-        let view = div()
-            .flex()
+        let view = self
+            .direction
+            .row(div())
             .when(!self.one_line, |view| view.flex_wrap())
             .when(self.one_line, |view| view.min_w_0().overflow_hidden())
             .children(phrases);

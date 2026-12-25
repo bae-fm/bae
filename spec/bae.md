@@ -239,6 +239,8 @@ screens with the same layout, colours and controls, with these differences:
   before the caret in reading order. In a line with right-to-left letters, a
   tab shows as a space, and a pasted embedding, override or isolate character
   has no effect.
+- In Arabic and Hebrew, linked names on one row start at the right and follow
+  each other to the left.
 - One Undo in a field takes back a run of typing, with the completion or the
   grouping that the typing brought. A deletion, a paste, a cut, a drop, an
   added chip, a value that a screen reader or voice control sets and a move of

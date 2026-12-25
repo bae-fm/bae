@@ -30,7 +30,7 @@ use gpui::{
 use crate::{
     component_window::ComponentWindow,
     pictures::{cover, png},
-    test_strings::english,
+    test_strings::strings_in,
 };
 
 pub(super) type Details = FakeAnswers<String, Option<BridgeReleaseDetails>>;
@@ -62,11 +62,21 @@ pub(super) struct Album {
     pub(super) rating: fn() -> BridgeAlbumRating,
     /// Only the computer of another person can play the release.
     pub(super) unplayable: bool,
+    /// The language of the window's strings.
+    pub(super) language: &'static str,
+    /// The album's artists, the first of whom has the page `artist`, and each
+    /// later one the page `artist-` and its place.
+    pub(super) artists: &'static [&'static str],
 }
 
 impl Default for Album {
     fn default() -> Self {
-        Self { rating: || BridgeAlbumRating::Hidden, unplayable: false }
+        Self {
+            rating: || BridgeAlbumRating::Hidden,
+            unplayable: false,
+            language: "en-US",
+            artists: &["Mara Quill"],
+        }
     }
 }
 
@@ -84,11 +94,11 @@ impl Stage {
     /// The header of an album with two releases, whose Details opens the sheet
     /// of `release` over the answers `details`.
     pub(super) async fn open(album: Album, release: &'static str, details: Details) -> Self {
-        let window = ComponentWindow::open(|window, cx| {
+        let window = ComponentWindow::open(move |window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
             let theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(|_| english());
+            let strings = cx.new(move |_| strings_in(album.language));
             let root = cx.focus_handle();
             window.focus(&root, cx);
             let stack = cx.new(|cx| {
@@ -112,7 +122,7 @@ impl Stage {
                 view.update(cx, |host, _, cx| {
                     let alert = cx.new(AppErrorAlert::new);
                     let ui = cx.new(|cx| UiStore::new(alert, cx));
-                    let strings = cx.new(|_| english());
+                    let strings = cx.new(move |_| strings_in(album.language));
                     let pictures = FakeImages::new(line);
                     pictures.answer_image(
                         &cover("sheet-cover", "v1"),
@@ -270,13 +280,7 @@ fn header(
             delete_album: ask("delete album"),
         };
         let selected = asked.clone();
-        let artists = BridgeCreditLine {
-            names: vec![BridgeCreditedName {
-                name: "Mara Quill".into(),
-                join: None,
-                link: Some(BridgePersonLink::Artist { id: "artist".into() }),
-            }],
-        };
+        let artists = credit_line(album.artists);
         let actions = AlbumPageActions {
             release: &page.release,
             choices: &page.choices,
@@ -298,6 +302,22 @@ fn header(
         }
         .element(theme, strings, window, cx)
     }
+}
+
+/// The names of an album's artists as core gives them.
+pub(super) fn credit_line(names: &[&str]) -> BridgeCreditLine {
+    let names = names.iter().enumerate().map(|(place, name)| {
+        let id = match place {
+            0 => "artist".to_owned(),
+            _ => format!("artist-{place}"),
+        };
+        BridgeCreditedName {
+            name: (*name).into(),
+            join: None,
+            link: Some(BridgePersonLink::Artist { id }),
+        }
+    });
+    BridgeCreditLine { names: names.collect() }
 }
 
 /// The answers of one release: `details`, in order.

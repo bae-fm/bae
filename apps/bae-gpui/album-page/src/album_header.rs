@@ -130,6 +130,7 @@ pub fn head_artists(
         sentence: artists.name_sentence(strings),
         tint: Some(theme.accent()),
         one_line: true,
+        direction: TextDirection::translated(strings),
         theme,
         open,
     })

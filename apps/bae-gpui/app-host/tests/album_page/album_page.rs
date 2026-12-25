@@ -10,6 +10,7 @@ mod album_page_reading_tests;
 mod album_page_row_tests;
 mod album_page_storage_action_tests;
 mod album_page_track_menu_tests;
+mod artist_direction_tests;
 mod gpui_album_storage_tests;
 mod mac_album_header_lines_tests;
 mod release_details_tests;

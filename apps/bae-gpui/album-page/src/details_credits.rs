@@ -189,6 +189,7 @@ impl GpuiDetailsCredits<'_> {
             sentence: NameSentence::people(&credit.people, None, strings),
             tint: Some(self.theme.accent()),
             one_line: false,
+            direction: TextDirection::translated(strings),
             theme: self.theme,
             open: self.open_link.clone(),
         };
@@ -231,6 +232,7 @@ impl GpuiDetailsCredits<'_> {
                 sentence: NameSentence::people(&composers.people, Some(&by), strings),
                 tint: Some(self.theme.accent()),
                 one_line: false,
+                direction,
                 theme: self.theme,
                 open: self.open_link.clone(),
             }
