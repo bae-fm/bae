@@ -29,6 +29,33 @@ struct ImportWatchedFolderTests {
         )
     }
 
+    @Test("Reveal in Finder shows the watched folder")
+    func showInFileManagerRevealsAWatchedFolder() async throws {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                let command = "Reveal in Finder"
+                try await run.openImportMenu(showing: "Imports")
+                try OpenMenu.press("Imports")
+                try await run.settled("the watched folder commands to show") {
+                    OpenMenu.line(command) != nil
+                }
+                let calls = run.app.line.calls.all.count
+                let over = try await run.overBudget(
+                    .importList(.revealWatchedFolder),
+                    settling: "the menu to close",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try OpenMenu.press(command)
+                }
+                #expect(
+                    run.panels.revealed == [ImportListFixture.watched.path]
+                )
+                #expect(run.app.line.calls.all.count == calls)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("VoiceOver hears a folder's scan state with its line")
     func readsAFoldersScanState() async throws {
         let failure = "The volume could not be reached."

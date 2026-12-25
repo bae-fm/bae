@@ -4879,6 +4879,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::inviteWaitsForTheSetupsStorage",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::showInFileManagerRevealsAWatchedFolder",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheEndACountBeforeItsRowsKeepsTheTopRow",

@@ -27,6 +27,9 @@ struct ImportListControls: View {
     @Environment(UiStore.self)
     private var uiStore
 
+    @Environment(\.filePanels)
+    private var filePanels
+
     private var summary: BridgeImportQueueSummary? {
         importStore.summary
     }
@@ -68,9 +71,7 @@ struct ImportListControls: View {
                             listSlot.setAllGroupsExpanded(expanded)
                         },
                         onRefreshFolder: onRefreshFolder,
-                        onRevealFolder: {
-                            SystemActions.revealInFinder(folder: $0)
-                        },
+                        onRevealFolder: { filePanels.reveal(folder: $0) },
                         onRemoveFolder: onRemoveFolder
                     )
                 )

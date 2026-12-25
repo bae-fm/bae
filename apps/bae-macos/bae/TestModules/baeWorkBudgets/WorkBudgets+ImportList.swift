@@ -19,6 +19,8 @@ enum ImportListInteraction: Hashable {
     case fold(ImportListFold)
     case refreshFolder
     case removeFolder
+    /// A watched folder's *Reveal in Finder* in the list's menu.
+    case revealWatchedFolder
     case showListFailureDetails
     case retryFailedList
     case selectAll

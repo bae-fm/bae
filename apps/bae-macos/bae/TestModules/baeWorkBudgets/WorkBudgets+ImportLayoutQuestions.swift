@@ -30,6 +30,7 @@ extension WorkBudgets {
         .importList(.fold(.expandAllGroups)): 214,
         .importList(.refreshFolder): 24,
         .importList(.removeFolder): 8,
+        .importList(.revealWatchedFolder): 0,
         .importList(.showListFailureDetails): 8,
         .importList(.retryFailedList): 108,
         .importList(.selectAll): 116,
