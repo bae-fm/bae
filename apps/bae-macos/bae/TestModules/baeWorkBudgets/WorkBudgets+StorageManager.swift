@@ -9,6 +9,32 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// A click on a file in the inspector selects it and shows its details
     /// under the list.
     case selectFile
+    /// Down in the file list selects the next file.
+    case selectNextFile
+    /// Up in the file list selects the file before.
+    case selectPreviousFile
+    /// Down on the lowest file the list shows scrolls the list to the next.
+    case arrowPastShownFiles
+    /// Down on the last file does nothing.
+    case arrowAtLastFile
+    /// A click on a second file before core answers for the first shows the
+    /// second file's details alone.
+    case selectFileBeforeAnswer
+    /// A click on a release's row shows its files, one that waits to upload
+    /// and one whose move to the cloud failed.
+    case selectReleaseWithStalledFiles
+    /// A file's upload moves on, and its ring with it.
+    case takeFileShare
+    /// Cancel on a running pin ends the download.
+    case cancelPin
+    /// Cancel on an upload ends the release's move.
+    case cancelUpload
+    /// Cancel on a failed pin takes it off the queue.
+    case cancelFailedPin
+    /// Cancel upload on a failed move to the cloud ends the move.
+    case cancelFailedMove
+    /// Retry on a failed pin queues the download again.
+    case retryPin
     /// Shift-Down adds the next release to the selection.
     case extendSelectionByArrow
     /// Shift-click selects the releases up to the clicked one.
@@ -43,8 +69,8 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case sortBySize
     /// Details on a failed export's notice opens the error behind it.
     case showExportFailureDetails
-    /// Cancel this export on a failed export's notice takes the entry off the
-    /// queue.
+    /// Cancel this export, on a failed export's row or on its notice, takes the
+    /// entry off the queue.
     case cancelFailedExport
     /// Pin in a row's menu, which core refuses, shows why in an alert.
     case refusePin
@@ -69,6 +95,12 @@ extension WorkBudgets {
             turns: 6,
             reason:
                 "the window lays out as the selection changes, as core answers for it, and as the inspector opens the release and its files"
+        ),
+        TurnException(
+            interaction: .storageManager(.selectReleaseWithStalledFiles),
+            turns: 4,
+            reason:
+                "the window lays out as the selection changes, as core answers for it, and as the inspector opens the release and shows its files"
         ),
         TurnException(
             interaction: .storageManager(.selectNextRelease),
@@ -148,7 +180,43 @@ extension WorkBudgets {
                 ]
             ),
         ]
+        + [StorageManagerInteraction]([
+            .selectNextFile, .selectPreviousFile, .arrowPastShownFiles,
+        ])
+        .map { interaction in
+            exceptions(
+                of: .storageManager(interaction),
+                [
+                    (
+                        "the inspector draws again as the arrow selects the next file, as it takes down the last file's details and as the next file's read answers",
+                        ["StorageContentsInspector": [.body: 3]]
+                    )
+                ]
+            )
+        }
         + [
+            exceptions(
+                of: .storageManager(.selectReleaseWithStalledFiles),
+                [
+                    (
+                        "the inspector builds its contents once the selection is the release and again as the release's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.selectFileBeforeAnswer),
+                [
+                    (
+                        "the list draws as each of the two clicks moves its selection",
+                        ["AccentSelectionList": [.body: 2]]
+                    ),
+                    (
+                        "the inspector draws again as each click selects a file and as the second file's read answers",
+                        ["StorageContentsInspector": [.body: 3]]
+                    ),
+                ]
+            ),
             exceptions(
                 of: .storageManager(.selectFile),
                 [
