@@ -152,6 +152,18 @@ async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn escape_closes_code_entry(_cx: &mut TestAppContext) {
+    let mut app = enter_code(new_computer()).await;
+    app.interaction(
+        WorkBudget::discrete("Escape Enter code").allow_draws(3, "The focus returns"),
+        |window| window.shortcut("escape"),
+    );
+    assert!(!has(&mut app, "welcome-code-continue"));
+    assert!(has(&mut app, "welcome-enter-code"));
+    app.finish();
+}
+
+#[gpui::test]
 async fn return_under_a_checked_code_opens_nothing(_cx: &mut TestAppContext) {
     let mut app = enter_code(new_computer()).await;
     type_code(&mut app, INVITE_CODE);
@@ -175,8 +187,11 @@ async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContex
     answer_with_library(&mut app);
     type_code(&mut app, RESTORE_CODE);
     press(&mut app, "welcome-code-continue");
-    assert!(calls(&app, "restore_from_code")[0].contains("credentials=false"));
+    assert_eq!(app.host.bootstrap.submitted_codes(), [RESTORE_CODE]);
+    assert!(calls(&app, "restore_from_code")[0].contains("access_key_id=none"));
     assert!(has(&mut app, "welcome-setup-cancel"));
+    assert!(!has(&mut app, "welcome-code-continue"));
+    assert!(calls(&app, "open").is_empty());
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
     assert_eq!(calls(&app, "open").len(), 1);
@@ -206,7 +221,8 @@ async fn undo_and_redo_change_the_code(_cx: &mut TestAppContext) {
     );
     assert_eq!(code_value(&mut app), typed);
     press(&mut app, "welcome-code-continue");
-    assert!(calls(&app, "restore_from_code")[0].contains("credentials=false"));
+    assert_eq!(app.host.bootstrap.submitted_codes(), [RESTORE_CODE]);
+    assert!(calls(&app, "restore_from_code")[0].contains("access_key_id=none"));
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
     app.finish();
@@ -235,7 +251,8 @@ async fn add_on_the_s3_key_restores_with_it(_cx: &mut TestAppContext) {
     app.window.shortcut("tab");
     type_code(&mut app, "secret");
     press(&mut app, "welcome-s3-add");
-    assert!(calls(&app, "restore_from_code")[0].contains("credentials=true"));
+    assert_eq!(app.host.bootstrap.submitted_codes(), [RESTORE_CODE_WITHOUT_KEY]);
+    assert!(calls(&app, "restore_from_code")[0].contains("access_key_id=AKIAEXAMPLE"));
     app.finish();
 }
 
@@ -262,9 +279,15 @@ async fn join_shows_the_code_to_tell_the_inviter(_cx: &mut TestAppContext) {
     let mut app = name_step(host).await;
     press(&mut app, "welcome-join-confirm");
     assert!(calls(&app, "join_with_invite")[0].contains("Ines"));
+    assert_eq!(app.host.bootstrap.submitted_codes(), [INVITE_CODE]);
     waiting_for_approval(&mut app);
     assert!(shows(&mut app, "Tell Ana this code"));
     assert!(shows(&mut app, CONFIRMATION));
+    assert!(calls(&app, "open").is_empty());
+    answer_with_library(&mut app);
+    app.host.line.release("join_with_invite");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "open").len(), 1);
     app.finish();
 }
 
@@ -297,6 +320,8 @@ async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
     app.host.line.release("restore_from_code");
     app.settle().unwrap();
     assert!(has(&mut app, "welcome-code-continue"));
+    assert!(enabled(&mut app.window, "Continue"));
+    assert!(calls(&app, "open").is_empty());
     app.finish();
 }
 
@@ -356,6 +381,7 @@ async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppCon
     app.host.line.hold("join_with_pairing");
     type_code(&mut app, PAIRING_CODE);
     press(&mut app, "welcome-code-continue");
+    assert_eq!(app.host.bootstrap.submitted_codes(), [PAIRING_CODE]);
     waiting_for_approval(&mut app);
     assert!(shows(&mut app, "Check that your other device shows this code"));
     assert!(shows(&mut app, CONFIRMATION));
@@ -363,7 +389,7 @@ async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
-async fn a_pairing_that_cannot_be_cancelled_shows_no_cancel(_cx: &mut TestAppContext) {
+async fn pairing_that_cannot_be_cancelled_shows_no_cancel(_cx: &mut TestAppContext) {
     let host = new_computer();
     let status = BridgeBootstrapStatus::Connecting;
     host.bootstrap.first_state(BridgeBootstrapState { status, cancellable: false });
@@ -373,6 +399,8 @@ async fn a_pairing_that_cannot_be_cancelled_shows_no_cancel(_cx: &mut TestAppCon
 
     press(&mut app, "welcome-code-continue");
 
+    assert_eq!(app.host.bootstrap.submitted_codes(), [PAIRING_CODE]);
+    assert!(!has(&mut app, "welcome-code-continue"));
     assert!(shows(&mut app, "Connecting…"));
     assert!(!has(&mut app, "welcome-setup-cancel"));
     app.finish();
@@ -414,9 +442,28 @@ async fn scan_code_opens_scanner(_cx: &mut TestAppContext) {
     assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
     app.settle().unwrap();
     assert!(shows(&mut app, "Scan a code"));
+    assert!(shows(&mut app, "No camera available."));
+    assert!(enabled(&mut app.window, "Cancel"));
     assert!(has(&mut app, "qr-scanner-enter-code"));
     press(&mut app, "qr-scanner-enter-code");
     assert!(has(&mut app, "welcome-code-continue"));
+    assert!(calls(&app, "restore_from_code").is_empty());
+    assert!(calls(&app, "join_with_invite").is_empty());
+    assert!(calls(&app, "join_with_pairing").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_closes_a_scanner_with_no_camera(_cx: &mut TestAppContext) {
+    let mut app = scanner(new_computer()).await;
+    assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
+    app.settle().unwrap();
+    app.interaction(
+        WorkBudget::discrete("Close the scanner with no camera")
+            .allow_draws(3, "The focus returns"),
+        |window| window.click("qr-scanner-cancel"),
+    );
+    assert!(!has(&mut app, "qr-scanner-cancel"));
     app.finish();
 }
 
@@ -438,11 +485,20 @@ async fn scanned_code_starts_restore(_cx: &mut TestAppContext) {
     let host = new_computer();
     host.line.hold("restore_from_code");
     let mut app = scanner(host).await;
-    assert!(app.camera.send(0, Ok(CameraFrame::new(code_picture(RESTORE_CODE)))));
-    app.settle().unwrap();
+    app.counted(
+        WorkBudget::discrete("Scan a restore code")
+            .allow_draws(8, "The scanner closes and the restore's progress takes over"),
+        |app| assert!(app.camera.send(0, Ok(CameraFrame::new(code_picture(RESTORE_CODE))))),
+    );
+    assert_eq!(app.host.bootstrap.submitted_codes(), [RESTORE_CODE]);
     assert_eq!(calls(&app, "restore_from_code").len(), 1);
     assert_eq!(app.camera.running(), 0);
     assert!(has(&mut app, "welcome-setup-cancel"));
+    assert!(calls(&app, "open").is_empty());
+    answer_with_library(&mut app);
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "open").len(), 1);
     app.finish();
 }
 

@@ -6,7 +6,7 @@ use std::{
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
     BridgeCloudProvider, BridgeCodeInfo, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeInviteInfo,
+    BridgeInviteInfo, BridgeS3Credentials,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
@@ -15,6 +15,11 @@ use bae_gpui_bae_kit_services::{
 use crate::{FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers};
 
 type Outcome = Result<BootstrapOutcome<FakePreparedLibrary>, BridgeError>;
+
+/// How a call's record names the S3 key it got: by its access key ID, without the secret.
+fn access_key_id(credentials: Option<&BridgeS3Credentials>) -> &str {
+    credentials.map_or("none", |key| &key.access_key_id)
+}
 
 #[derive(Default)]
 pub struct FakeBootstrap {
@@ -212,10 +217,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 self.bootstrap.submitted.lock().unwrap().push(code);
                 (
                     "join_with_pairing",
-                    format!(
-                        "{device_name}, access_key_id={}",
-                        credentials.as_ref().map_or("none", |key| &key.access_key_id)
-                    ),
+                    format!("{device_name}, access_key_id={}", access_key_id(credentials.as_ref())),
                 )
             }
             JoinLibrary::Resume(join) => ("resume_join", join.metadata.library_id),
@@ -235,12 +237,12 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 self.bootstrap.submitted.lock().unwrap().push(code);
                 (
                     "restore_from_code",
-                    format!("{device_name}, credentials={}", credentials.is_some()),
+                    format!("{device_name}, access_key_id={}", access_key_id(credentials.as_ref())),
                 )
             }
             RestoreLibrary::Replace { library_id, credentials, .. } => (
                 "restore_replacing_device",
-                format!("{library_id}, credentials={}", credentials.is_some()),
+                format!("{library_id}, access_key_id={}", access_key_id(credentials.as_ref())),
             ),
             RestoreLibrary::Resume(id) => ("resume_restore", id),
             RestoreLibrary::ResumeReplacement { library_id } => {

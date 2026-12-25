@@ -239,6 +239,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
         app.host.line.release("confirm_reset_signed_in");
     });
     assert!(!has(&mut app, "reset-sign-in"));
+    assert_eq!(calls(&app, "open"), 1);
     app.finish();
 }
 

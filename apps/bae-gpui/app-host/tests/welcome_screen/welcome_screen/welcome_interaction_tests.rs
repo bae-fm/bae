@@ -1,9 +1,9 @@
 use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeClosingProgress, BridgeClosingStep, BridgeError, BridgeErrorCategory,
-    BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError, BridgeStandingState,
-    BridgeStorageLocation,
+    restore_preference::GpuiRestorePreference, BridgeClosingProgress, BridgeClosingStep,
+    BridgeError, BridgeErrorCategory, BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError,
+    BridgeStandingState, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -12,6 +12,7 @@ use bae_gpui_fixtures::welcome_screen::invite;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
 
+use bae_gpui_app_host::component_window::enabled;
 use bae_gpui_app_test_support::HarnessWindow;
 
 use crate::FakeApp;
@@ -22,6 +23,16 @@ fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
 
 async fn welcome(host: FakeBridgeHost) -> FakeApp {
     let app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app
+}
+
+/// [`welcome`] on a computer with Restore on launch on.
+async fn restoring_welcome(host: FakeBridgeHost) -> FakeApp {
+    let app = FakeApp::open_prepared(host, |folder| {
+        GpuiRestorePreference::open(folder).set(true).expect("the choice saves");
+    })
+    .await;
     app.settle().unwrap();
     app
 }
@@ -39,9 +50,17 @@ fn unreadable_then(library: FakeLibrary) -> FakeBridgeHost {
     host
 }
 
+/// The arguments of each call of `name`.
 fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls();
-    calls.iter().filter(|call| call.name == name).map(|call| format!("{call:?}")).collect()
+    let calls = app.host.line.calls().into_iter();
+    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+}
+
+/// What the open alert says.
+fn alert_message(app: &mut FakeApp) -> Option<String> {
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    app.window.alert_message()
 }
 
 fn texts(app: &mut FakeApp) -> Vec<String> {
@@ -109,6 +128,9 @@ async fn typing_a_name_turns_on_create(_cx: &mut TestAppContext) {
             .allow_draws(3, "The field draws the character and Create turns on"),
         |window| window.type_text("N"),
     );
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    assert!(app.window.read_aria().iter().any(|aria| aria["value"] == "N"));
     app.window.click("welcome-create-confirm");
     app.settle().unwrap();
     assert_eq!(calls(&app, "create_library").len(), 1);
@@ -119,7 +141,7 @@ async fn typing_a_name_turns_on_create(_cx: &mut TestAppContext) {
 async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::empty_device();
     host.queue_creation(Ok(Arc::new(FakeLibrary::new("new-library"))));
-    let mut app = welcome(host).await;
+    let mut app = restoring_welcome(host).await;
     open_name_step(&mut app);
     app.interaction(
         WorkBudget::discrete("Type the creator's name")
@@ -134,8 +156,10 @@ async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
         |window| window.click("welcome-create-confirm"),
     );
     assert!(calls(&app, "create_library")[0].contains("Nora, Test computer"));
+    assert_eq!(calls(&app, "open"), ["true"]);
     assert!(app.window.visual.debug_bounds("welcome-create-title").is_none());
     assert!(app.window.visual.debug_bounds("welcome-create").is_none());
+    assert!(shows(&mut app, "No albums"), "{:?}", texts(&mut app));
     app.finish();
 }
 
@@ -171,7 +195,7 @@ async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
     let library = home_library();
     let error = diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked");
     *library.first_open.lock().unwrap() = Some(BridgeOpenError::KeychainLocked { error });
-    let mut app = welcome(unreadable_then(library)).await;
+    let mut app = restoring_welcome(unreadable_then(library)).await;
     app.interaction(
         WorkBudget::discrete("Open a library while the keychain is locked")
             .allow_draws(8, "The open shows its steps before the locked screen"),
@@ -183,8 +207,9 @@ async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
             .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("retry-library"),
     );
-    assert_eq!(calls(&app, "open_library").len(), 2);
+    assert_eq!(calls(&app, "open_library"), ["library-2, true", "library-2, true"]);
     assert!(!shows(&mut app, "Library locked"));
+    assert!(shows(&mut app, "No albums"), "{:?}", texts(&mut app));
     app.finish();
 }
 
@@ -192,11 +217,11 @@ async fn trying_again_opens_the_locked_library(_cx: &mut TestAppContext) {
 async fn resize_builds_no_content(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(home_library())).await;
     let reads = app.host.line.calls().len();
-    for width in [660., 630.] {
+    for (width, height) in [(660., 600.), (630., 600.), (630., 560.), (630., 520.)] {
         app.interaction(
             WorkBudget::discrete("Resize the welcome window")
                 .allow_draws(1, "GPUI handles one resize notice"),
-            |window| window.resize(size(px(width), px(600.))),
+            |window| window.resize(size(px(width), px(height))),
         );
     }
     assert_eq!(app.host.line.calls().len(), reads);
@@ -241,11 +266,19 @@ async fn failed_open_details_names_the_damaged_object(_cx: &mut TestAppContext) 
         error: diagnostic(BridgeErrorCategory::Database, "object 12ab is damaged"),
     });
     let mut app = welcome(FakeBridgeHost::with_library(library)).await;
+    assert!(shows(&mut app, "Could not open"), "{:?}", texts(&mut app));
+    let opens = calls(&app, "open_library").len();
     app.interaction(
         WorkBudget::discrete("Show why the library did not open")
             .allow_draws(3, "The alert draws its bundled icon when the image decoder delivers it"),
         |window| window.click("library-details"),
     );
+    let texts = texts(&mut app);
+    assert!(texts.iter().any(|text| text.contains("object 12ab is\u{a0}damaged")), "{texts:?}");
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    app.window.accessible_node("DefaultButton", "OK");
+    assert_eq!(calls(&app, "open_library").len(), opens);
     app.window.click("alert-copy");
     let copied = app.window.visual.read_from_clipboard().and_then(|item| item.text());
     assert!(copied.is_some_and(|text| text.contains("object 12ab is damaged")));
@@ -254,18 +287,20 @@ async fn failed_open_details_names_the_damaged_object(_cx: &mut TestAppContext) 
 
 #[gpui::test]
 async fn retrying_opens_the_busy_library(_cx: &mut TestAppContext) {
-    let mut library = FakeLibrary::new("busy-library");
-    library.open = Err(BridgeOpenError::Failed {
-        error: diagnostic(BridgeErrorCategory::Network, "The fixture is busy"),
-    });
-    let mut app = welcome(FakeBridgeHost::with_library(library)).await;
+    let library = FakeLibrary::new("busy-library");
+    let error = diagnostic(BridgeErrorCategory::Network, "The fixture is busy");
+    *library.first_open.lock().unwrap() = Some(BridgeOpenError::Failed { error });
+    let mut app = restoring_welcome(FakeBridgeHost::with_library(library)).await;
+    assert!(shows(&mut app, "Could not open"), "{:?}", texts(&mut app));
+    assert!(app.window.visual.debug_bounds("reset-library").is_none());
     app.interaction(
         WorkBudget::discrete("Retry opening a library")
-            .allow_draws(8, "The app shows finding and opening before the retry result"),
+            .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("retry-library"),
     );
-    assert_eq!(calls(&app, "open_library").len(), 2);
-    assert!(app.window.visual.debug_bounds("retry-library").is_some());
+    assert_eq!(calls(&app, "open_library"), ["busy-library, true", "busy-library, true"]);
+    assert!(app.window.visual.debug_bounds("retry-library").is_none());
+    assert!(shows(&mut app, "No albums"), "{:?}", texts(&mut app));
     app.finish();
 }
 
@@ -320,13 +355,15 @@ fn ask_to_remove(app: &mut FakeApp, title: &'static str) {
 #[gpui::test]
 async fn add_library_shows_three_actions(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(home_library())).await;
+    app.window.activate_accessibility();
     app.interaction(
         WorkBudget::discrete("Open Add library").allow_draws(3, "The menu opens over it"),
         |window| window.click("welcome-add-library"),
     );
-    for title in ["Create new library…", "Scan code…", "Enter code…"] {
-        assert!(shows(&mut app, title), "{title}");
-    }
+    let nodes = app.window.read_in_order();
+    let menu = nodes.iter().find(|node| node["aria"]["role"] == "Menu").expect("the menu is open");
+    let lines = app.window.menu_lines_below(menu);
+    assert_eq!(lines, ["Create new library…", "Scan code…", "Enter code…"]);
     app.finish();
 }
 
@@ -348,7 +385,7 @@ async fn details_shows_standing_and_storage(_cx: &mut TestAppContext) {
     for text in ["Unsent changes", "2 hours ago", "household-music", "us-west-2"] {
         assert!(shows(&mut app, text), "{text}: {:?}", texts(&mut app));
     }
-    assert_eq!(calls(&app, "library_standing").len(), 1);
+    assert_eq!(calls(&app, "library_standing"), ["library-2"]);
     assert!(calls(&app, "open_library").is_empty());
     app.finish();
 }
@@ -363,7 +400,11 @@ async fn remove_asks_before_removing(_cx: &mut TestAppContext) {
         texts(&mut app)
     );
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_some());
-    assert_eq!(calls(&app, "unsent_before_removal").len(), 1);
+    assert_eq!(
+        alert_message(&mut app).as_deref(),
+        Some("The library will remain in the cloud and on your other devices.")
+    );
+    assert_eq!(calls(&app, "unsent_before_removal"), ["library-2"]);
     assert!(calls(&app, "remove_library").is_empty());
     app.finish();
 }
@@ -384,7 +425,7 @@ async fn a_join_that_resumes_closes_the_removals_question(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn leaving_the_screen_stops_the_removals_read(_cx: &mut TestAppContext) {
+async fn leaving_the_screen_stops_the_removal_read(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(synced_library())).await;
     app.host.line.hold("unsent_before_removal");
     open_row_menu(&mut app);
@@ -402,6 +443,7 @@ async fn leaving_the_screen_stops_the_removals_read(_cx: &mut TestAppContext) {
     app.host.line.release("unsent_before_removal");
     assert!(!app.host.line.hand_on_next(), "the count has nothing to answer");
     assert!(app.window.visual.debug_bounds("alert-answer-0").is_none());
+    assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
     app.finish();
 }
 
@@ -426,7 +468,11 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
         step: BridgeClosingStep::DeletingFiles,
         key: "core.library.closing_step.deleting_files".into(),
     }];
-    let mut app = welcome(unreadable_then(library)).await;
+    let mut other = FakeLibrary::new("library-3");
+    other.library.name = Some("Other library".into());
+    let mut host = unreadable_then(library);
+    host.libraries.push(Arc::new(other));
+    let mut app = restoring_welcome(host).await;
     ask_to_remove(&mut app, "Remove…");
     app.host.line.hold("remove_library");
     app.interaction(
@@ -435,7 +481,9 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
         |window| window.click("alert-answer-0"),
     );
     assert!(shows(&mut app, "Deleting this device’s files…"), "{:?}", texts(&mut app));
-    // The other rows and Add library wait, and the row that runs has no menu.
+    // The other rows and Add library wait, and the row that runs stays and has no menu.
+    assert!(shows(&mut app, "Home library"), "{:?}", texts(&mut app));
+    assert!(!enabled(&mut app.window, "Other library"));
     assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
     app.window.click("welcome-add-library");
     app.cx.executor().run_until_parked();
@@ -443,7 +491,9 @@ async fn confirming_removal_shows_progress_and_removes_the_library(_cx: &mut Tes
     app.host.line.release("remove_library");
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
-    assert_eq!(calls(&app, "remove_library").len(), 1);
+    assert!(enabled(&mut app.window, "Other library"));
+    assert_eq!(calls(&app, "open_library"), ["library-2, false"]);
+    assert_eq!(calls(&app, "remove_library"), ["library-2"]);
     assert_eq!(calls(&app, "list_libraries").len(), 4);
     app.finish();
 }
@@ -453,14 +503,21 @@ async fn delete_asks_before_deleting(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(home_library())).await;
     ask_to_remove(&mut app, "Delete…");
     assert!(shows(&mut app, "Delete Home\u{a0}library?"), "{:?}", texts(&mut app));
-    assert_eq!(calls(&app, "unsent_before_removal").len(), 1);
+    assert_eq!(
+        alert_message(&mut app).as_deref(),
+        Some(
+            "You have not synced this library. bae will delete it for good. Your audio files \
+             stay in their folders."
+        )
+    );
+    assert_eq!(calls(&app, "unsent_before_removal"), ["library-2"]);
     assert!(calls(&app, "remove_library").is_empty());
     app.finish();
 }
 
 #[gpui::test]
 async fn confirming_delete_takes_the_library_out_of_the_list(_cx: &mut TestAppContext) {
-    let mut app = welcome(unreadable_then(home_library())).await;
+    let mut app = restoring_welcome(unreadable_then(home_library())).await;
     ask_to_remove(&mut app, "Delete…");
     app.interaction(
         WorkBudget::discrete("Delete a library")
@@ -468,19 +525,33 @@ async fn confirming_delete_takes_the_library_out_of_the_list(_cx: &mut TestAppCo
         |window| window.click("alert-answer-0"),
     );
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
-    assert_eq!(calls(&app, "remove_library").len(), 1);
+    assert_eq!(calls(&app, "open_library"), ["library-2, false"]);
+    assert_eq!(calls(&app, "remove_library"), ["library-2"]);
     app.finish();
 }
 
-#[gpui::test]
-async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppContext) {
+/// [`home_library`] when it can't be opened.
+fn unopenable_library() -> FakeLibrary {
     let mut library = home_library();
     library.library.state = BridgeLibraryState::Unreadable {
         error: diagnostic(BridgeErrorCategory::Database, "Unreadable settings"),
     };
-    let mut app = welcome(unreadable_then(library)).await;
+    library
+}
+
+#[gpui::test]
+async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppContext) {
+    let mut app = welcome(unreadable_then(unopenable_library())).await;
     ask_to_remove(&mut app, "Remove…");
     assert!(shows(&mut app, "Remove Home library from this\u{a0}computer?"));
+    assert_eq!(
+        alert_message(&mut app).as_deref(),
+        Some(
+            "bae cannot open this library, so you will lose any changes on this computer that \
+             it has not sent. bae deletes the copy on this computer. A library kept in the \
+             cloud stays there."
+        )
+    );
     assert!(calls(&app, "unsent_before_removal").is_empty());
     assert!(calls(&app, "remove_unopenable_library").is_empty());
     app.finish();
@@ -488,20 +559,58 @@ async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppCont
 
 #[gpui::test]
 async fn confirming_unopenable_removal_takes_the_library_out_of_the_list(_cx: &mut TestAppContext) {
-    let mut library = home_library();
-    library.library.state = BridgeLibraryState::Unreadable {
-        error: diagnostic(BridgeErrorCategory::Database, "Unreadable settings"),
-    };
+    let mut library = unopenable_library();
+    let steps = [
+        (BridgeClosingStep::LeavingLibrary, "core.library.closing_step.leaving_library"),
+        (BridgeClosingStep::DeletingFiles, "core.library.closing_step.deleting_files"),
+    ];
+    library.closing_steps =
+        steps.map(|(step, key)| BridgeClosingProgress { step, key: key.into() }).into();
     let mut app = welcome(unreadable_then(library)).await;
     ask_to_remove(&mut app, "Remove…");
-    app.interaction(
+    app.host.line.hold("remove_unopenable_library");
+    // What the window says, and whether the row has its menu, after each answer of the removal.
+    let mut drawn = Vec::new();
+    app.counted(
         WorkBudget::discrete("Remove a library that can't open")
+            .allow_draws(8, "The alert closes and the row shows the removal's steps"),
+        |app| {
+            app.window.click("alert-answer-0");
+            drawn = app.host.line.drawn_at_each_answer(|| {
+                app.cx.run_until_parked();
+                let menu = app.window.visual.debug_bounds("library-more-library-2");
+                (app.window.painted_words(), menu.is_some())
+            });
+        },
+    );
+    let first_saying = |words: &str| {
+        let step = drawn.iter().position(|(texts, _)| texts.iter().any(|text| text == words));
+        step.unwrap_or_else(|| panic!("The row never says {words}: {drawn:?}"))
+    };
+    let leaving = first_saying("Leaving the library…");
+    assert!(leaving < first_saying("Deleting this device’s files…"), "{drawn:?}");
+    assert!(drawn[leaving..].iter().all(|(_, menu)| !menu), "{drawn:?}");
+    app.host.line.release("remove_unopenable_library");
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
+    assert_eq!(calls(&app, "remove_unopenable_library"), ["library-2"]);
+    assert!(calls(&app, "remove_library").is_empty());
+    assert!(calls(&app, "open_library").is_empty());
+    app.finish();
+}
+
+#[gpui::test]
+async fn removing_the_only_library_brings_back_the_first_screens_choices(_cx: &mut TestAppContext) {
+    let mut host = FakeBridgeHost::empty_device();
+    host.libraries = vec![Arc::new(unopenable_library())];
+    let mut app = welcome(host).await;
+    ask_to_remove(&mut app, "Remove…");
+    app.interaction(
+        WorkBudget::discrete("Remove the only library")
             .allow_draws(8, "The removal shows its steps and the list is read again"),
         |window| window.click("alert-answer-0"),
     );
-    assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
-    assert_eq!(calls(&app, "remove_unopenable_library").len(), 1);
-    assert!(calls(&app, "open_library").is_empty());
+    assert!(app.window.visual.debug_bounds("welcome-create").is_some());
     app.finish();
 }
 

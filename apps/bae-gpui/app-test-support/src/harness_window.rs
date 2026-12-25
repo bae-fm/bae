@@ -76,13 +76,13 @@ impl HarnessWindow {
     /// The names of the lines the open menus offer, from the top. The window's accessibility
     /// tree is active.
     pub fn menu_lines(&mut self) -> Vec<String> {
-        let nodes = self.read_in_order();
-        let lines = nodes.iter().filter(|node| {
-            node["aria"]["role"].as_str().is_some_and(|role| role.starts_with("MenuItem"))
-        });
-        lines
-            .map(|node| node["aria"]["label"].as_str().expect("a line has a name").into())
-            .collect()
+        line_names(&self.read_in_order())
+    }
+
+    /// The names of the lines that the menu `menu` offers, from the top, in a window whose menu
+    /// bar has items of its own. The window's accessibility tree is active.
+    pub fn menu_lines_below(&mut self, menu: &Value) -> Vec<String> {
+        line_names(&self.read_below(menu))
     }
 
     /// The node with the keyboard, while an element has it. The window's accessibility tree is
@@ -279,6 +279,14 @@ fn painted_semantics(window: &mut Window, cx: &mut App) -> Vec<(Semantics, Bound
     window.draw(cx).clear(cx);
     cx.remove_global::<ShotPaint>();
     painted.take()
+}
+
+/// The name of each menu item among `nodes`, in their order.
+fn line_names(nodes: &[Value]) -> Vec<String> {
+    let lines = nodes.iter().filter(|node| {
+        node["aria"]["role"].as_str().is_some_and(|role| role.starts_with("MenuItem"))
+    });
+    lines.map(|node| node["aria"]["label"].as_str().expect("a line has a name").into()).collect()
 }
 
 /// Each node of `tree` below `node`, each node before its own children. A text run is a part
