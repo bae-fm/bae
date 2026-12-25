@@ -38,10 +38,16 @@ pub(super) fn library_taking_a_picture() -> FakeLibrary {
 pub(super) struct SettingsPeople {
     pub(super) app: FakeApp,
     pub(super) window: HarnessWindow,
-    /// The answer that the open image picker waits for, none while no picker is open.
-    picker: Rc<RefCell<Option<PictureAnswer>>>,
-    /// This computer's preferences, where the test made their folder.
-    _preferences: Option<tempfile::TempDir>,
+    /// The image picker of a window from [`Self::open`], none in the app's own window.
+    picker: Option<TestPicker>,
+}
+
+/// An image picker that the test answers, for a window over the test's own preferences.
+struct TestPicker {
+    /// The answer that the open picker waits for, none while no picker is open.
+    answer: Rc<RefCell<Option<PictureAnswer>>>,
+    /// This computer's preferences.
+    _preferences: tempfile::TempDir,
 }
 
 impl SettingsPeople {
@@ -53,14 +59,15 @@ impl SettingsPeople {
         let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
-        let picker = Rc::new(RefCell::new(None));
-        let asked = picker.clone();
+        let answer = Rc::new(RefCell::new(None));
+        let asked = answer.clone();
         let choose_picture: ChoosePicture = Rc::new(move |answer, _| {
             asked.replace(Some(answer));
             Some(Ok(()))
         });
         let window = app.open_settings_choosing(preferences.path(), choose_picture).await;
-        Self { app, window, picker, _preferences: Some(preferences) }.on_people()
+        let picker = TestPicker { answer, _preferences: preferences };
+        Self { app, window, picker: Some(picker) }.on_people()
     }
 
     /// People and devices on the computer `host`, in the app's own Settings window, which
@@ -69,7 +76,7 @@ impl SettingsPeople {
         let mut app = FakeApp::open(host).await;
         app.settle().expect("the library opens");
         let window = app.open_companion(RootView::show_settings);
-        Self { app, window, picker: Default::default(), _preferences: None }.on_people()
+        Self { app, window, picker: None }.on_people()
     }
 
     /// Shows People and devices.
@@ -89,14 +96,19 @@ impl SettingsPeople {
         people
     }
 
+    /// The answer that the test's picker waits for.
+    fn picker_answer(&self) -> &RefCell<Option<PictureAnswer>> {
+        &self.picker.as_ref().expect("the window asks the test's picker").answer
+    }
+
     /// Whether *Choose…* has a picker open that no test has answered.
     pub(super) fn picker_is_open(&self) -> bool {
-        self.picker.borrow().is_some()
+        self.picker_answer().borrow().is_some()
     }
 
     /// Answers the open picker as the system's does, without waiting for what follows.
     pub(super) fn answer_picker(&mut self, picked: FilePanelResult<Vec<u8>>) {
-        let answer = self.picker.borrow_mut().take().expect("a picker is open");
+        let answer = self.picker_answer().borrow_mut().take().expect("a picker is open");
         self.window.visual.update(|window, cx| answer(picked, window, cx));
     }
 
