@@ -24,8 +24,8 @@ use gpui::{
 };
 
 use crate::{
-    close_then_open, read_failure, receive_followed, CloseCredits, CreditsParts, GpuiCreditSection,
-    GpuiPeopleText, OpenLink,
+    close_then_open, credit_section::at_start, read_failure, receive_followed, CloseCredits,
+    CreditsParts, GpuiCreditSection, GpuiPeopleText, OpenLink,
 };
 
 /// Opens the page of the work with this id.
@@ -50,16 +50,17 @@ impl GpuiTrackCreditsFace<'_> {
         let secondary = self.theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let number =
             text!(strings, Localizable, "Track %@", &self.credits.position_text).into_owned();
+        let direction = TextDirection::translated(strings);
         let head = div()
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .child(
-                GpuiThemeTextStyle::HEADING
-                    .styled_div(true)
-                    .child(shown_text(self.credits.title.clone(), cx)),
-            )
-            .child(div().text_color(secondary).child(shown_text(number, cx)));
+            .child(at_start(
+                direction,
+                GpuiThemeTextStyle::HEADING.styled_div(true),
+                shown_text(self.credits.title.clone(), cx),
+            ))
+            .child(at_start(direction, div().text_color(secondary), shown_text(number, cx)));
         let sections: Vec<AnyElement> = self
             .credits
             .sections
@@ -104,6 +105,7 @@ impl GpuiTrackCreditsFace<'_> {
             id: ElementId::NamedInteger("track-credits-section".into(), index as u64),
             title: GpuiCreditSection::heading(section, strings),
             rows,
+            direction: TextDirection::translated(strings),
         }
         .into_any_element()
     }
@@ -118,6 +120,7 @@ impl GpuiTrackCreditsFace<'_> {
         window: &Window,
         cx: &App,
     ) -> Vec<AnyElement> {
+        let direction = TextDirection::translated(strings);
         credits
             .iter()
             .enumerate()
@@ -128,12 +131,12 @@ impl GpuiTrackCreditsFace<'_> {
                     sentence: NameSentence::people(&credit.people, None, strings),
                     tint: None,
                     one_line: false,
-                    direction: TextDirection::translated(strings),
+                    direction,
                     theme: self.theme,
                     open: self.open_link.clone(),
                 };
-                let role = div().child(shown_text(credit.role.text(strings), cx));
-                self.row(id, 0, names.into_any_element(), role.into_any_element(), window)
+                let role = shown_text(credit.role.text(strings), cx);
+                self.row(id, 0, names.into_any_element(), role, direction, window)
             })
             .collect()
     }
@@ -147,6 +150,7 @@ impl GpuiTrackCreditsFace<'_> {
         strings: &Strings,
         window: &Window,
     ) -> AnyElement {
+        let direction = TextDirection::translated(strings);
         let id: SharedString = format!("track-credit-{section}-{row}").into();
         let page = work.page_work_id.clone();
         let open = self.open_work.clone();
@@ -163,13 +167,19 @@ impl GpuiTrackCreditsFace<'_> {
                 sentence: NameSentence::people(&composers.people, None, strings),
                 tint: None,
                 one_line: false,
-                direction: TextDirection::translated(strings),
+                direction,
                 theme: self.theme,
                 open: self.open_link.clone(),
             })
         });
-        let title = div().flex().child(title);
-        self.row(id, work.depth, title.into_any_element(), composers.into_any_element(), window)
+        self.row(
+            id,
+            work.depth,
+            title.into_any_element(),
+            composers.into_any_element(),
+            direction,
+            window,
+        )
     }
 
     /// One row under a hairline: the name, then the role beside it.
@@ -179,8 +189,17 @@ impl GpuiTrackCreditsFace<'_> {
         depth: u32,
         name: AnyElement,
         role: AnyElement,
+        direction: TextDirection,
         window: &Window,
     ) -> AnyElement {
+        // A part stands in from the work it belongs to.
+        let name_column = direction.pad(
+            div().flex_none().w(NAME_COLUMN),
+            ThemeSpace::EDGE * depth as f32,
+            px(0.),
+        );
+        let role_column =
+            div().flex_1().min_w_0().text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY));
         div()
             .id(ElementId::Name(id))
             .role(Role::Group)
@@ -188,26 +207,13 @@ impl GpuiTrackCreditsFace<'_> {
             .flex_col()
             .child(GpuiDivider::horizontal().element(self.theme, window))
             .child(
-                div()
-                    .flex()
+                direction
+                    .row(div())
                     .items_start()
                     .gap(ThemeSpace::GROUP)
                     .py(ThemeSpace::COMPACT)
-                    .child(
-                        div()
-                            .flex_none()
-                            .w(NAME_COLUMN)
-                            // A part stands in from the work it belongs to.
-                            .pl(ThemeSpace::EDGE * depth as f32)
-                            .child(name),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(role),
-                    ),
+                    .child(at_start(direction, name_column, name))
+                    .child(at_start(direction, role_column, role)),
             )
             .into_any_element()
     }

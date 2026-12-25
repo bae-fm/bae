@@ -3,14 +3,21 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeTextStyle, ThemeSpace},
     BridgeCreditsSection, BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_views::shot_elements::{observed, shown_text, Role as ShotRole, Semantics};
 use gpui::{
-    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
+    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
+
+/// `view` with `content` at the side where the translation's text starts.
+pub(crate) fn at_start(direction: TextDirection, view: Div, content: impl IntoElement) -> Div {
+    let words = div().min_w_0().when(direction.is_rtl(), Styled::text_right);
+    direction.row(view).child(words.child(content))
+}
 
 /// A section of an album's Details or of a track's Credits, which a screen
 /// reader reads as a group named by its heading.
@@ -19,6 +26,7 @@ pub struct GpuiCreditSection {
     pub id: ElementId,
     pub title: SharedString,
     pub rows: Vec<AnyElement>,
+    pub direction: TextDirection,
 }
 
 impl GpuiCreditSection {
@@ -49,12 +57,11 @@ impl RenderOnce for GpuiCreditSection {
             .aria_label(self.title.clone())
             .flex()
             .flex_col()
-            .child(
-                GpuiThemeTextStyle::HEADING
-                    .styled_div(true)
-                    .pb(ThemeSpace::RELATED)
-                    .child(shown_text(self.title, cx)),
-            )
+            .child(at_start(
+                self.direction,
+                GpuiThemeTextStyle::HEADING.styled_div(true).pb(ThemeSpace::RELATED),
+                shown_text(self.title, cx),
+            ))
             .children(self.rows);
         observed(section, semantics, cx)
     }
