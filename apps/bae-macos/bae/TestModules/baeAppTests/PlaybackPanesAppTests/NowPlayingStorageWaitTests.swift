@@ -63,7 +63,26 @@ struct NowPlayingStorageWaitTests {
         }
     }
 
-    private func bar(held: [BridgeTrackSpan]) -> some View {
+    @Test("a track that waits on no storage shows no arc")
+    func aTrackThatDoesNotWaitShowsNoArc() async throws {
+        let size = NSSize(width: 1_100, height: 120)
+        try await AppHostedWindow.with(
+            bar(held: [], waits: false)
+                .frame(width: size.width, height: size.height),
+            in: .stores,
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let arc = try #require(
+                SnapshotTestSupport.descendants(of: host)
+                    .compactMap { $0 as? StorageWaitArcNSView }.first
+            )
+            #expect(arc.isHidden)
+            #expect(!arc.isTurning)
+        }
+    }
+
+    private func bar(held: [BridgeTrackSpan], waits: Bool = true) -> some View {
         NowPlayingBarFixture.make(
             settings: PlaybackSettings(
                 volume: 0.7,
@@ -76,7 +95,7 @@ struct NowPlayingStorageWaitTests {
                     durationMs: 200_000
                 ),
                 held: held,
-                waitsOnStorage: true
+                waitsOnStorage: waits
             )
         )
     }

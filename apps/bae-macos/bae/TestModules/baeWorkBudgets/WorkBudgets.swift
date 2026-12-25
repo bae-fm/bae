@@ -556,6 +556,12 @@ enum Interaction: Hashable, Sendable {
     case repeatOff
     /// Click the playing track in the now playing bar.
     case goToNowPlaying
+    /// Right click the playing track in the now playing bar.
+    case openNowPlayingMenu
+    /// Click the first time of the now playing bar's seek bar.
+    case toggleRemainingTime
+    /// Drop albums from the grid on the now playing bar's Queue button.
+    case dropAlbumsOnQueueButton
     /// Press Play on in the now playing bar.
     case openPlayOn
     /// Pair on the pairing sheet's PIN, after which the receiver asks for a

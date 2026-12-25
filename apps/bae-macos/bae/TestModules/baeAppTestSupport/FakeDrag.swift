@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import ShotsHarness
 @testable import baeTestSupport
 
 /// A drag of strings over a point of a window, which a view's drop methods
@@ -93,4 +94,23 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
         searchOptions _: [NSPasteboard.ReadingOptionKey: Any],
         using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
     ) {}
+}
+
+extension FakeDrag {
+    /// Drags `payload`, a string, to the middle of `target` and drops it on
+    /// the view there that takes drops.
+    @MainActor
+    static func drop(
+        _ payload: String,
+        on target: AccessibilityTree.Node,
+        in window: NSWindow
+    ) throws {
+        try FakeDrag(
+            payload: payload,
+            type: .string,
+            operations: [.copy, .generic],
+            at: HostedInput.point(of: target, in: window, xOffset: 0)
+        )
+        .drop(in: window)
+    }
 }

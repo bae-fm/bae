@@ -198,6 +198,7 @@ reason = "bae draws the frame and the window buttons of its Windows and Linux wi
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/now_playing_bar_order_tests.rs::the_keyboard_reaches_the_bar_in_reading_order",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::the_keyboard_reaches_each_transport_control_in_order",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::toolbar_controls_have_names_and_roles_in_tab_order",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_first_screen_names_its_actions_in_tab_order",
 ]
@@ -3411,6 +3412,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/NowPlayingBarTests.swift::aFailedVolumeWriteIsReportedAndShown",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_volume_write_is_reported_and_shown",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_failed_volume_write_shows_the_stored_level",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::dropReorders",
@@ -4740,25 +4751,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::menu_keeps_current_row_visible",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::type_to_select_forgets_its_prefix_after_a_pause",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_read_of_the_queue_status_keeps_the_playing_track",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_volume_write_is_reported_and_shown",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_new_playback_line_renders_no_part_of_the_bar_but_the_seek_bar",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_right_click_opens_the_playing_tracks_menu",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_screen_reader_hears_the_badge_until_it_is_on_its_way_out",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::albums_picked_in_reverse_drop_in_the_librarys_order",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::an_ended_side_shows_the_artist_until_its_prompt_closes",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::casting_off_in_settings_leaves_no_play_on_control",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_badge_starts_again_on_a_new_number_and_goes_after_the_last",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_queues_badge_is_at_its_left_corner_in_hebrew",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_queues_badge_is_at_its_right_corner_in_english",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_seek_bar_keeps_its_order_in_hebrew",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_interaction_tests.rs::a_press_on_a_removed_track_does_nothing",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_failed_volume_write_shows_the_stored_level",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::the_keyboard_reaches_each_transport_control_in_order",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_storage_wait_tests.rs::a_track_that_does_not_wait_shows_no_arc",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playback_progress_view_tests.rs::a_part_of_another_track_changes_no_part",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playback_progress_view_tests.rs::click_on_the_first_clock_sends_the_other_choice",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playback_progress_view_tests.rs::screen_reader_reads_and_steps_the_bar",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::a_blank_name_creates_nothing",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::a_cancelled_create_does_not_open_the_playlist",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::a_failed_create_stays_in_the_sheet",

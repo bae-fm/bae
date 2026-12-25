@@ -153,6 +153,12 @@
             }
         #endif
 
+        public override func setShowRemainingTime(enabled: Bool) async throws {
+            try await line.write("setShowRemainingTime", "\(enabled)") {
+                changeConfig { $0.showRemainingTime = enabled }
+            }
+        }
+
         public override func setPauseBetweenSides(enabled: Bool) async throws {
             try await line.write("setPauseBetweenSides", "\(enabled)") {
                 changeConfig { $0.pauseBetweenSides = enabled }

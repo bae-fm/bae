@@ -36,7 +36,7 @@ private func line(
 
 /// The lines core's timeline names, which a hosted bar reads from its store.
 @MainActor
-private func timeline(
+func timeline(
     _ positionMs: Int64,
     of durationMs: UInt64? = 180_000,
     on clock: ManualLineClock,
@@ -60,7 +60,7 @@ private let noLines = BridgePlaybackTimeline(library: nil, preview: nil)
 
 /// The now-playing bar's progress view over the store's line, as its
 /// container draws it.
-private struct StoreProgressView: View {
+struct StoreProgressView: View {
     let store: PlaybackStore
     var buffered: LatestSource<BridgeTrackBuffered>? =
         LatestStream.trackBuffered().source(for: "track")
@@ -80,7 +80,7 @@ private struct StoreProgressView: View {
 
 /// The parts of a hosted seek bar a test reads.
 @MainActor
-private struct HostedBar {
+struct HostedBar {
     let bar: SeekBarNSView
     let slider: SeekSlider
     let labels: [NSTextField]

@@ -21,21 +21,22 @@ public struct QueueAddBadge: View {
     private var countsBody
 
     private let events: AnyPublisher<Int, Never>
-    private let scheduler: RunLoop
     private let style: QueueAddBadgeStyle
+
+    @Environment(\.debounceClock)
+    private var clock
 
     @State
     private var displayedCount: Int?
+    /// How many adds the badge has heard of; each one starts its time again.
     @State
-    private var hideCancellable: AnyCancellable?
+    private var adds = 0
 
     public init(
         events: AnyPublisher<Int, Never>,
-        scheduler: RunLoop,
         style: QueueAddBadgeStyle
     ) {
         self.events = events
-        self.scheduler = scheduler
         self.style = style
     }
 
@@ -46,21 +47,21 @@ public struct QueueAddBadge: View {
             .offset(style.offset)
             .allowsHitTesting(false)
             .onReceive(events) { count in
-                show(count: count)
+                displayedCount = count
+                adds += 1
             }
-            .onDisappear {
-                hideCancellable?.cancel()
-                hideCancellable = nil
+            .task(id: adds) {
+                guard displayedCount != nil else { return }
+                do {
+                    try await clock.sleep(for: .milliseconds(1400))
+                }
+                catch {
+                    // A newer add, or the badge leaving the window, ended
+                    // the wait.
+                    return
+                }
+                displayedCount = nil
             }
-    }
-
-    private func show(count: Int) {
-        hideCancellable?.cancel()
-        displayedCount = count
-        hideCancellable =
-            Just(())
-            .delay(for: .milliseconds(1400), scheduler: scheduler)
-            .sink { _ in displayedCount = nil }
     }
 }
 

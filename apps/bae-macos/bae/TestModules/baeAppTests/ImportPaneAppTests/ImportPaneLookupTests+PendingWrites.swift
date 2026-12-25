@@ -100,7 +100,7 @@ extension ImportPaneLookupTests {
                     fromMenuAt: run.middle(of: "Audio file", as: .popUpButton)
                 )
             case .droppedCover:
-                try drop(
+                try FakeDrag.drop(
                     "cover.jpg",
                     on: try run.control("Change cover"),
                     in: run.window
@@ -407,22 +407,6 @@ extension ImportPaneLookupTests {
                 )
             }
         }
-    }
-
-    /// Drops the folder's image `fileId` on `target`, as a drag from the
-    /// pane's gallery does.
-    private static func drop(
-        _ fileId: String,
-        on target: AccessibilityTree.Node,
-        in window: NSWindow
-    ) throws {
-        let drag = FakeDrag(
-            payload: fileId,
-            type: .string,
-            operations: [.copy, .generic],
-            at: HostedInput.point(of: target, in: window, xOffset: 0)
-        )
-        try drag.drop(in: window)
     }
 
     @Test(

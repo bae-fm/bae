@@ -21,6 +21,7 @@ enum NowPlayingBarFixture {
         settings: PlaybackSettings?,
         receiverWithoutVolume: String? = nil,
         castControl: AnyView = AnyView(EmptyView()),
+        queueAdds: AnyPublisher<Int, Never> = Empty().eraseToAnyPublisher(),
         track: Track = Track(
             playbackStore: PreviewData.playbackStore(
                 positionMs: 102_000,
@@ -54,7 +55,7 @@ enum NowPlayingBarFixture {
             onSetRepeatMode: { _ in },
             onDropToQueue: { _ in },
             onNavigateToAlbum: {},
-            queueAddPublisher: Empty().eraseToAnyPublisher(),
+            queueAddPublisher: queueAdds,
             castControl: castControl
         )
     }

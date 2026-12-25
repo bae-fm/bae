@@ -20,6 +20,8 @@
         public var upcoming: [BridgeQueueEntry] = []
         /// Why core refuses each reorder, once a test sets it.
         public var reorderRefusal: (any Error)?
+        /// What a write of the volume throws, when a test sets it.
+        public let volumeWriteFailure = Recorded<BridgeError?>(nil)
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
@@ -198,7 +200,9 @@
         }
 
         public override func setVolume(volume: Float) async throws {
-            try await line.write(.setVolume, "\(volume)") {}
+            try await line.write(.setVolume, "\(volume)") {
+                if let failure = volumeWriteFailure.value { throw failure }
+            }
         }
 
         public override func setRepeatMode(mode: BridgeRepeatMode) async throws

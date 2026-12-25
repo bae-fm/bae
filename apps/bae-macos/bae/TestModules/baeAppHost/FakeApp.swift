@@ -28,6 +28,8 @@ final class FakeApp {
     let service: bae.AppService
     /// The stack that the windows' alerts and layers sit on.
     let modalWindows: ModalWindows
+    /// The bugs that the app reported, which the test reads.
+    let reportedBugs: RecordingBugReporter
 
     private init(
         handle: FakeAppHandle,
@@ -37,7 +39,8 @@ final class FakeApp {
     ) {
         self.handle = handle
         host = FakeBridgeHost(line: handle.line)
-        let bugReports = BugReports.recording()
+        reportedBugs = RecordingBugReporter()
+        let bugReports = BugReports(reportedBugs)
         modalWindows = ModalWindows(bugReporter: bugReports)
         service = bae.AppService(
             appHandle: handle,

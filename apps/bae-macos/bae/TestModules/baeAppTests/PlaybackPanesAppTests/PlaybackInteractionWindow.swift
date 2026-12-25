@@ -249,22 +249,45 @@ extension FakePlayback {
         muted: Bool
     ) {
         let track = BridgeNowPlayingTrack(
-            track: BridgePlayingTrack(
-                trackId: listed.trackId,
-                durationMs: listed.durationMs
-            ),
-            display: .library(track: listed)
+            listed,
+            shows: .library(track: listed)
         )
+        oweState(
+            playing
+                ? .playing(track: track)
+                : .paused(track: track, reason: .manual),
+            volume: volume,
+            muted: muted
+        )
+    }
+
+    /// Owes a playback value of `state` on this device.
+    func oweState(
+        _ state: BridgePlaybackValueState,
+        volume: Float = 0.25,
+        muted: Bool = false
+    ) {
         owePlaybackValues(
             BridgePlaybackValues(
-                state: playing
-                    ? .playing(track: track)
-                    : .paused(track: track, reason: .manual),
+                state: state,
                 volume: volume,
                 isMuted: muted,
                 remote: .local,
                 failure: nil
             )
+        )
+    }
+}
+
+extension BridgeNowPlayingTrack {
+    /// The playing track `listed`, of which the library shows `shows`.
+    init(_ listed: BridgeListedTrack, shows: BridgeNowPlayingDisplay) {
+        self.init(
+            track: BridgePlayingTrack(
+                trackId: listed.trackId,
+                durationMs: listed.durationMs
+            ),
+            display: shows
         )
     }
 }

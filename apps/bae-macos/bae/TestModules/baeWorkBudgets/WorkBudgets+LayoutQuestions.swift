@@ -385,6 +385,10 @@ extension WorkBudgets {
         .repeatTrack: 0,
         .repeatOff: 0,
         .goToNowPlaying: 0,
+        // The menu's rows, their dividers and the panel's face.
+        .openNowPlayingMenu: 49,
+        .toggleRemainingTime: 0,
+        .dropAlbumsOnQueueButton: 0,
         // The picker's words, and the popover's face, backdrop and shadow.
         .openPlayOn: 47,
         .pairAirPlayPinThenPassword: 193,

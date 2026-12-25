@@ -283,7 +283,6 @@ private struct NowPlayingQueueButtonContainer: View {
         .overlay(alignment: .topTrailing) {
             QueueAddBadge(
                 events: added,
-                scheduler: .main,
                 style: QueueAddBadgeStyle(
                     fill: Theme.accent,
                     offset: CGSize(
