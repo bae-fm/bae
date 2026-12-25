@@ -84,11 +84,17 @@ impl HarnessWindow {
             .collect()
     }
 
+    /// The node with the keyboard, while an element has it. The window's accessibility tree is
+    /// active.
+    pub fn node_with_keys(&mut self) -> Option<Value> {
+        let mut tree = self.tree();
+        let focused = tree["gpui_focus"].as_str()?.to_owned();
+        Some(tree["nodes"][focused].take())
+    }
+
     /// The node with the keyboard. The window's accessibility tree is active.
     pub fn focused_node(&mut self) -> Value {
-        let mut tree = self.tree();
-        let focused = tree["gpui_focus"].as_str().expect("an element has the keyboard").to_owned();
-        tree["nodes"][focused].take()
+        self.node_with_keys().expect("an element has the keyboard")
     }
 
     /// The `aria` of the node with the keyboard. The window's accessibility tree is active.

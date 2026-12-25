@@ -22,10 +22,8 @@ use crate::main_window::app_stage::{
 fn field_has_keys(app: &mut FakeApp) -> bool {
     app.window.activate_accessibility();
     redraw(app);
-    let tree = app.window.tree();
     // No element has the keys until the person gives them to one.
-    let focused = tree["gpui_focus"].as_str();
-    focused.is_some_and(|focused| tree["nodes"][focused]["aria"]["label"] == "Search")
+    app.window.node_with_keys().is_some_and(|node| node["aria"]["label"] == "Search")
 }
 
 /// Whether no card the grid draws stands above the card of album `number`.
