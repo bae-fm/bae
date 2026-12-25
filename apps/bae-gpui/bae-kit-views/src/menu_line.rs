@@ -289,13 +289,7 @@ fn row(index: usize, on: bool, look: &LineLook<'_>) -> Stateful<gpui::Div> {
 
 /// What ends a line, clear of its words.
 fn trail(direction: TextDirection) -> gpui::Div {
-    div().map(|view| {
-        if direction.is_rtl() {
-            view.mr_auto().pr(ThemeSpace::EDGE)
-        } else {
-            view.ml_auto().pl(ThemeSpace::EDGE)
-        }
-    })
+    direction.margin_leading_auto(direction.pad(div(), ThemeSpace::EDGE, px(0.)))
 }
 
 fn mark(checked: bool, color: gpui::Rgba) -> gpui::Div {

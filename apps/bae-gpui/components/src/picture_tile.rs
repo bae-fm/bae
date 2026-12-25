@@ -112,7 +112,6 @@ impl PictureTile {
                         (theme.color(GpuiThemeColor::SCRIM), theme.color(GpuiThemeColor::ON_FILL))
                     }
                 };
-                let rtl = TextDirection::translated(strings).is_rtl();
                 let style = GpuiThemeTextStyle::CHIP;
                 tile.child(
                     style
@@ -120,8 +119,10 @@ impl PictureTile {
                         .font(style.font_for(strings.locales().translation()))
                         .absolute()
                         .bottom(ThemeSpace::COMPACT)
-                        .when(rtl, |chip| chip.right(ThemeSpace::COMPACT))
-                        .when(!rtl, |chip| chip.left(ThemeSpace::COMPACT))
+                        .map(|view| {
+                            TextDirection::translated(strings)
+                                .inset_leading(view, ThemeSpace::COMPACT)
+                        })
                         .rounded(ThemeRadius::CHIP)
                         .px(ThemeSpace::COMPACT)
                         .py(ThemeSpace::LINE)
