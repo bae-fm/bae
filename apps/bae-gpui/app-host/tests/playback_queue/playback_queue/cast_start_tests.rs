@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRequest, BridgeCastReceiver,
-    BridgeError, BridgeErrorCategory, BridgeRendererKind,
+    BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRefused, BridgeAirPlayCodeRequest,
+    BridgeCastReceiver, BridgeError, BridgeErrorCategory, BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::{cast_start::Attempt, CastStart};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -91,6 +91,9 @@ fn newer_cast_calls_off_older(cx: &mut TestAppContext) {
     test.settle(cx);
     let second = test.cast("Kitchen", cx);
     test.settle(cx);
+    test.start.read_with(cx, |start, _| {
+        assert_eq!(start.connecting().unwrap().receiver.name, "Kitchen");
+    });
     test.line.release("receiver_decision");
     test.settle(cx);
     assert!(!test.did_start(first, cx));
@@ -106,7 +109,11 @@ fn receiver_holding_cast_for_owner(cx: &mut TestAppContext) {
     let attempt = test.cast("Kitchen", cx);
     test.settle(cx);
     test.start.read_with(cx, |start, _| assert!(start.connecting().unwrap().owner_deciding));
+    test.line.hold("cast_answer");
     test.line.release("receiver_decision");
+    test.settle(cx);
+    test.start.read_with(cx, |start, _| assert!(!start.connecting().unwrap().owner_deciding));
+    test.line.release("cast_answer");
     test.settle(cx);
     assert!(test.did_start(attempt, cx));
 }
@@ -114,7 +121,11 @@ fn receiver_holding_cast_for_owner(cx: &mut TestAppContext) {
 #[gpui::test]
 fn only_the_asker_sees_it_start(cx: &mut TestAppContext) {
     let test = Fixture::new(|_| {}, cx);
+    test.line.hold("cast_answer");
     let first = test.cast("Desk", cx);
+    test.settle(cx);
+    assert!(!test.did_start(first, cx));
+    test.line.release("cast_answer");
     test.settle(cx);
     let second = test.cast("Kitchen", cx);
     test.settle(cx);
@@ -126,7 +137,13 @@ fn only_the_asker_sees_it_start(cx: &mut TestAppContext) {
 #[gpui::test]
 fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
     let FakeCode { request, entered: code, .. } = pin_asked();
-    let test = Fixture::new(|fake| fake.expects_codes = vec![pin_asked()], cx);
+    let test = Fixture::new(
+        |fake| {
+            let refused = Some(BridgeAirPlayCodeRefused::WrongCode);
+            fake.expects_codes = vec![FakeCode { refuses_first: refused, ..pin_asked() }];
+        },
+        cx,
+    );
     let attempt = test.cast("Desk", cx);
     test.settle(cx);
     test.start.read_with(cx, |start, _| {
@@ -136,9 +153,16 @@ fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
         assert!(!sheet.pairing);
     });
     test.start.update(cx, |start, cx| {
-        start.pair(code, cx);
+        start.pair(code.clone(), cx);
         assert!(start.code_sheet().unwrap().pairing);
     });
+    test.settle(cx);
+    test.start.read_with(cx, |start, _| {
+        let sheet = start.code_sheet().unwrap();
+        assert_eq!(sheet.request.last_try, Some(BridgeAirPlayCodeRefused::WrongCode));
+        assert!(!sheet.pairing);
+    });
+    test.start.update(cx, |start, cx| start.pair(code, cx));
     test.settle(cx);
     test.start.read_with(cx, |start, _| assert!(start.code_sheet().is_none()));
     assert!(test.did_start(attempt, cx));
@@ -149,7 +173,11 @@ fn cancel_calls_the_cast_off(cx: &mut TestAppContext) {
     let test = Fixture::new(|fake| fake.expects_codes = vec![pin_asked()], cx);
     let attempt = test.cast("Desk", cx);
     test.settle(cx);
-    test.start.update(cx, |start, cx| start.cancel_code(cx));
+    test.start.update(cx, |start, cx| {
+        start.cancel_code(cx);
+        assert!(start.connecting().is_none());
+        assert!(start.code_sheet().is_none());
+    });
     test.settle(cx);
     test.start.read_with(cx, |start, _| {
         assert!(start.connecting().is_none());

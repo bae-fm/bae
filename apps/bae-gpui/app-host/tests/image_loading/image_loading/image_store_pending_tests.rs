@@ -32,7 +32,7 @@ fn unanswered_images_counts_loads_under_way(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn an_ask_counts_before_its_load_runs(cx: &mut TestAppContext) {
+async fn an_ask_counts_before_its_load_runs(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
     f.fake.answer_image(&image, 112, BridgePictureFit::Cover, Ok(Some(png())));
@@ -40,7 +40,12 @@ fn an_ask_counts_before_its_load_runs(cx: &mut TestAppContext) {
     let request = f.store.request(image, 112, BridgePictureFit::Cover, ImageTurn::Visible);
     assert_eq!(f.store.unanswered_images(), 1);
     assert!(f.line.calls().is_empty());
+    cx.run_until_parked();
+    assert!(f.line.hand_on_next());
+    assert!(request.result().await.unwrap().is_some());
+    assert_eq!(f.store.unanswered_images(), 1);
     drop(request);
+    assert_eq!(f.store.unanswered_images(), 0);
     f.settle(cx);
 }
 

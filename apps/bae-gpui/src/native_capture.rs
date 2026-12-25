@@ -20,7 +20,7 @@ type Init = unsafe extern "C" fn(
 type Capture = unsafe extern "C" fn(*const c_char, *const c_char, *const usize, usize) -> c_int;
 type Close = unsafe extern "C" fn() -> c_int;
 
-const LIBRARY: &str =
+pub(crate) const LIBRARY: &str =
     if cfg!(windows) { "bae_crash_capture.dll" } else { "libbae_crash_capture.so" };
 const HANDLER: &str = if cfg!(windows) { "crashpad_handler.exe" } else { "crashpad_handler" };
 

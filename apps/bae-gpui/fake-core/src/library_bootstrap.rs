@@ -212,7 +212,10 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 self.bootstrap.submitted.lock().unwrap().push(code);
                 (
                     "join_with_pairing",
-                    format!("{device_name}, credentials={}", credentials.is_some()),
+                    format!(
+                        "{device_name}, access_key_id={}",
+                        credentials.as_ref().map_or("none", |key| &key.access_key_id)
+                    ),
                 )
             }
             JoinLibrary::Resume(join) => ("resume_join", join.metadata.library_id),
@@ -240,7 +243,9 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 format!("{library_id}, credentials={}", credentials.is_some()),
             ),
             RestoreLibrary::Resume(id) => ("resume_restore", id),
-            RestoreLibrary::ResumeReplacement { library_id } => ("resume_replacement", library_id),
+            RestoreLibrary::ResumeReplacement { library_id } => {
+                ("resume_replacement", format!("{library_id}, by=restore"))
+            }
         };
         let outcome = self.bootstrap.run(&self.line, op, &arguments).await;
         // A cancelled restore ends as cancelled, whatever answer it was owed.
@@ -267,17 +272,19 @@ impl LibraryBootstrapHost for FakeBridgeHost {
                 cancellable: true,
             });
         }
-        let (op, id) = match request {
+        let (op, arguments) = match request {
             ResetLibrary::Confirm { library_id, device_name } => {
                 ("confirm_reset", self.prepare_device_reset(library_id, &device_name))
             }
             ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
                 ("confirm_reset_signed_in", self.prepare_device_reset(library_id, &device_name))
             }
-            ResetLibrary::Resume { library_id } => ("resume_replacement", library_id),
+            ResetLibrary::Resume { library_id } => {
+                ("resume_replacement", format!("{library_id}, by=reset"))
+            }
             ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),
         };
-        let outcome = self.bootstrap.run(&self.line, op, &id).await;
+        let outcome = self.bootstrap.run(&self.line, op, &arguments).await;
         // A cancelled sign-in ends as cancelled, whatever answer it was owed.
         if *cancelled.borrow() {
             return Err(BridgeError::Cancelled);

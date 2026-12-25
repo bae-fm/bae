@@ -189,6 +189,26 @@ fn closing_while_starting_stays_closed(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn closing_while_starting_counts_until_the_end_is_made(cx: &mut TestAppContext) {
+    let test = PairingTest::new(cx);
+    test.line.hold("add_device");
+    test.open(cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+    test.close(cx);
+    test.line.release("add_device");
+    assert!(test.line.hand_on_next());
+    let end = RecordedCall::new("end_add_device", PAIRING);
+    // Read the count after each task: a read after the settle would miss a moment at which
+    // nothing counts and core has yet to be asked to end the pairing.
+    while cx.executor().tick() {
+        assert!(test.count.value() > 0 || test.line.calls().contains(&end));
+    }
+    test.wait(cx);
+    assert!(test.line.calls().contains(&end));
+    test.check("Count a close while core makes the code until the pairing is ended");
+}
+
+#[gpui::test]
 fn counts_from_the_press(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     test.open(cx);
@@ -219,7 +239,7 @@ fn request_face(device_name: &str, confirmation: &str) -> AddDeviceFace {
 }
 
 #[gpui::test]
-fn a_request_to_one_pairing_leaves_the_others_code(cx: &mut TestAppContext) {
+fn request_shows_in_its_own_pairing(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     test.open(cx);
     test.wait(cx);
@@ -237,7 +257,7 @@ fn a_request_to_one_pairing_leaves_the_others_code(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn add_answers_the_request_of_its_own_pairing(cx: &mut TestAppContext) {
+fn add_answers_its_own_request(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     test.open(cx);
     test.wait(cx);

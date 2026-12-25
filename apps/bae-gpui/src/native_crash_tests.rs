@@ -45,10 +45,18 @@ fn native_crash_matches_the_module() {
 
 #[test]
 #[expect(clippy::disallowed_methods, reason = "Crashpad needs its own temporary database")]
-fn native_report_flushes_once_with_its_stack() {
+fn a_panics_event_has_its_stack() {
     const DETAIL: &str = "The synthetic index entry was invalid";
     if let Some(mut session) = child_session() {
-        let stack = [crash as *const () as usize, child_session as *const () as usize];
+        let path = env::current_exe().unwrap().with_file_name(native_capture::LIBRARY);
+        // SAFETY: The session loaded this library, and the symbol is read for its address alone.
+        let close = unsafe {
+            let library = libloading::Library::new(path).unwrap();
+            let close = library.get::<unsafe extern "C" fn() -> i32>(b"bae_crash_close\0");
+            *close.unwrap() as *const () as usize
+        };
+        // Innermost first, as a panic's stack is: the program, then a library that called it.
+        let stack = [crash as *const () as usize, close];
         session.capture("Read an index", DETAIL, &stack).unwrap();
         session.close().unwrap();
         return;
@@ -56,8 +64,7 @@ fn native_report_flushes_once_with_its_stack() {
 
     let database = tempfile::tempdir().unwrap();
     let receiver = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut child =
-        test_child("native_report_flushes_once_with_its_stack", database.path(), &receiver);
+    let mut child = test_child("a_panics_event_has_its_stack", database.path(), &receiver);
     let (body, _) = receive_post(&receiver, "POST /api/1/envelope/");
     assert!(child.wait().unwrap().success());
     let envelope = String::from_utf8(body).unwrap();
@@ -74,14 +81,15 @@ fn native_report_flushes_once_with_its_stack() {
     assert_eq!(frames.len(), 2, "{event}");
     let images = event["debug_meta"]["images"].as_array().unwrap();
     let executable = env::current_exe().unwrap();
-    let name = executable.file_name().unwrap().to_str().unwrap();
-    let image = images
-        .iter()
-        .find(|image| image["code_file"].as_str().is_some_and(|file| file.ends_with(name)))
-        .unwrap_or_else(|| panic!("the test program is not among the modules: {event}"));
-    let start = address(&image["image_addr"]);
-    let end = start + image["image_size"].as_u64().unwrap();
-    for frame in frames {
+    let program = executable.file_name().unwrap().to_str().unwrap();
+    // The event lists the frames outermost first.
+    for (frame, module) in frames.iter().zip([native_capture::LIBRARY, program]) {
+        let image = images
+            .iter()
+            .find(|image| image["code_file"].as_str().is_some_and(|file| file.ends_with(module)))
+            .unwrap_or_else(|| panic!("{module} is not among the modules: {event}"));
+        let start = address(&image["image_addr"]);
+        let end = start + image["image_size"].as_u64().unwrap();
         assert!((start..end).contains(&address(&frame["instruction_addr"])), "{event}");
     }
 }

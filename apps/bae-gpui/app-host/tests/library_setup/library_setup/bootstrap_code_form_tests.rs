@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeS3Credentials, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap,
+    BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap, RunningCode,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -165,6 +165,7 @@ fn an_invites_code_asks_the_name(cx: &mut TestAppContext) {
     test.form.read_with(cx, |form, _| {
         let CodeStep::Name(invite) = form.step() else { panic!("The form asks for a name") };
         assert_eq!(invite.library_name, "Low Tide Hours");
+        assert_eq!(invite.inviter, "Mara Quill");
     });
     assert!(test.arguments("join_with_invite").is_empty());
 }
@@ -279,7 +280,7 @@ fn finishing_a_restore_begins_at_once(cx: &mut TestAppContext) {
         assert!(matches!(form.step(), CodeStep::Running(_)));
     });
     test.settle(cx);
-    assert_eq!(test.arguments("resume_replacement"), ["library-1"]);
+    assert_eq!(test.arguments("resume_replacement"), ["library-1, by=restore"]);
 }
 
 #[gpui::test]
@@ -287,7 +288,14 @@ fn resuming_a_restore_begins_at_once(cx: &mut TestAppContext) {
     let test = CodeTest::restore(cx, true);
     test.cancelled_answer();
     test.host.bootstrap.unfinished_restore("library-1".into());
+    test.host.line.hold("resume_restore");
     test.edit(cx, Form::resume_unfinished);
+    // The form reads what is unfinished, and then core works on the restore it found.
+    test.host.line.drawn_at_each_answer(|| cx.run_until_parked());
+    test.form.read_with(cx, |form, _| {
+        assert!(matches!(form.step(), CodeStep::Running(RunningCode::Restore)));
+    });
+    test.host.line.release("resume_restore");
     test.settle(cx);
     assert_eq!(test.arguments("resume_restore"), ["library-1"]);
 }
@@ -331,6 +339,7 @@ fn a_declined_resumed_join_ends(cx: &mut TestAppContext) {
     test.form.read_with(cx, |form, _| {
         let CodeStep::InviteEnded(invite) = form.step() else { panic!("The resumed invite ended") };
         assert_eq!(invite.library_name, "Low Tide Hours");
+        assert_eq!(invite.inviter, "Mara Quill");
     });
 }
 
@@ -339,8 +348,9 @@ fn scanned_pairing_code_starts_the_pairing(cx: &mut TestAppContext) {
     let test = CodeTest::pair(cx, true);
     test.cancelled_answer();
     test.scan(cx);
+    test.form.read_with(cx, |form, _| assert!(matches!(form.step(), CodeStep::Running(_))));
     test.settle(cx);
-    assert_eq!(test.arguments("join_with_pairing"), ["Test computer, credentials=false"]);
+    assert_eq!(test.arguments("join_with_pairing"), ["Test computer, access_key_id=none"]);
     assert_eq!(test.host.bootstrap.submitted_codes(), [CODE]);
 }
 
@@ -358,7 +368,8 @@ fn typed_pairing_code_waits_for_the_key(cx: &mut TestAppContext) {
         )
     });
     test.settle(cx);
-    assert_eq!(test.arguments("join_with_pairing"), ["Test computer, credentials=true"]);
+    assert_eq!(test.arguments("join_with_pairing"), ["Test computer, access_key_id=key"]);
+    assert_eq!(test.host.bootstrap.submitted_codes(), [CODE]);
 }
 
 #[gpui::test]

@@ -247,6 +247,11 @@ async fn continue_on_an_invite_asks_the_name(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "You are invited to Home music"));
     assert!(has(&mut app, "welcome-join-confirm"));
     assert!(!has(&mut app, "welcome-code-continue"));
+    assert!(!enabled(&mut app.window, "Join"));
+    type_code(&mut app, "  ");
+    assert!(!enabled(&mut app.window, "Join"));
+    type_code(&mut app, "Ines");
+    assert!(enabled(&mut app.window, "Join"));
     app.finish();
 }
 

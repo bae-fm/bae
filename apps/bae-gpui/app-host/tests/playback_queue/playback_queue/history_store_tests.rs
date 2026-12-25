@@ -125,7 +125,15 @@ fn the_last_plays_stay_until_the_new_read_answers(cx: &mut TestAppContext) {
     test.owe_count(1, ben.clone());
     test.owe_rows(1, "play-2", "Ben");
     test.settle(cx);
-    test.assert_shown("play-2", ben, cx);
+    test.assert_shown("play-2", ben.clone(), cx);
+
+    cx.update(|cx| test.store.deactivate(&test.list, cx));
+    test.assert_shown("play-2", ben.clone(), cx);
+    test.show(Some("Ben"), cx);
+    test.assert_shown("play-2", ben.clone(), cx);
+    test.owe_count(2, ben);
+    test.owe_rows(2, "play-2", "Ben");
+    test.settle(cx);
 }
 
 #[gpui::test]
