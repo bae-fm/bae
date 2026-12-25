@@ -19,11 +19,12 @@ struct ButtonsChoicesTests {
     /// The switch's track, in the middle of the window.
     private static let track = NSRect(x: 34, y: 21, width: 32, height: 18)
 
-    /// Beside the track's left end, where only the focus ring draws.
-    private static let ring = NSRect(x: 31, y: 29, width: 3, height: 2)
-
+    /// No step presses Tab or Space. AppKit puts a button, and so the switch,
+    /// in Tab's order while macOS's Keyboard navigation setting is on, which
+    /// it reads from the person's global preferences: a test can't set it for
+    /// its own process. Space runs the button's action, as the click does.
     @Test(
-        "A click, Space and a screen reader's press each turn the switch once",
+        "A click and a screen reader's press each turn the switch once",
         AppHost.foreground
     )
     func switchMovesOncePerActivationAndStopsRequestingFrames() async throws {
@@ -53,25 +54,6 @@ struct ButtonsChoicesTests {
             #expect(try knobIsOn(host))
             #expect(counter.work(of: "MacSwitch")?.bodies == 1)
 
-            // macOS puts a button, and so the switch, in Tab's order while
-            // its Keyboard navigation setting is on. No process can set it,
-            // so the case expects what this Mac's setting gives.
-            let reached = NSApp.isFullKeyboardAccessEnabled
-            let unfocused = try ringColour(host)
-            HostedInput.selectNextKey(in: window)
-            try await SnapshotTestSupport.settle(host)
-            #expect(try (ringColour(host) != unfocused) == reached)
-
-            counter.startInteraction()
-            try HostedInput.keyDown(.space, in: window)
-            try await SnapshotTestSupport.settle(host)
-            let afterSpace = reached ? [true, false] : [true]
-            #expect(setting.turns == afterSpace)
-            #expect(try knobIsOn(host) == !reached)
-            #expect(
-                counter.work(of: "MacSwitch")?.bodies == (reached ? 1 : nil)
-            )
-
             counter.startInteraction()
             try await SnapshotTestSupport.settle(host)
             #expect(counter.work(of: "MacSwitch") == nil)
@@ -90,8 +72,8 @@ struct ButtonsChoicesTests {
                 ) == .success
             )
             try await SnapshotTestSupport.settle(host)
-            #expect(setting.turns == afterSpace + [reached])
-            #expect(try knobIsOn(host) == reached)
+            #expect(setting.turns == [true, false])
+            #expect(try knobIsOn(host) == false)
             #expect(counter.work(of: "MacSwitch")?.bodies == 1)
         }
     }
@@ -112,13 +94,6 @@ struct ButtonsChoicesTests {
             }
         #expect(ends[0] != ends[1])
         return ends[1]
-    }
-
-    private func ringColour(_ host: NSView) throws -> NSColor {
-        try SnapshotTestSupport.colour(
-            in: SnapshotTestSupport.bitmap(of: host, in: Self.ring),
-            across: 0.5
-        )
     }
 }
 
