@@ -17,7 +17,7 @@ extension SystemAlertTests {
         @Bindable
         var answers: Answers
         var message = "Could not reach the cloud."
-        var details: MacAlertWords.Details? = nil
+        var details: MacAlertWords.Details?
         let buttons: [(String, MacAlertButton.Role)]
 
         var body: some View {

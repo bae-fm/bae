@@ -95,6 +95,9 @@ import BaeKit
     /// body text, as wide as the wide alert's column, and selectable, as the
     /// causes are.
     private struct AlertMessageText: View {
+        @CountsBody(AlertMessageText.self)
+        private var countsBody
+
         let message: String
 
         var body: some View {
@@ -106,6 +109,7 @@ import BaeKit
                 .selectableAsOneText(message)
                 .frame(width: alertWideAccessoryWidth, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
+                .countsLayout(countsBody)
         }
     }
 
