@@ -7,15 +7,13 @@ import XCTest
 @testable import baeAppTestSupport
 
 final class IosAlertTests: HostedTestCase {
+    private let saveFailure = "The playlist could not be saved."
+
     @MainActor
     func testALongErrorKeepsTheButtonsOnScreen() async throws {
-        let line = "The playlist could not be saved."
-        let screen = try await HostedScreen.viewOnFakeHost(
-            longFailure(line),
-            for: self
-        )
+        let screen = try await HostedScreen.viewOnFakeHost(longFailure(), for: self)
 
-        try await assertOnScreen(screen, title: line, buttons: ["Cancel", "Retry"])
+        try await assertOnScreen(screen, title: saveFailure, buttons: ["Cancel", "Retry"])
         let scrolls = screen.views(of: UIScrollView.self)
         XCTAssertEqual(scrolls.count, 1)
         let words = try XCTUnwrap(scrolls.first)
@@ -31,13 +29,12 @@ final class IosAlertTests: HostedTestCase {
     /// the larger one.
     @MainActor
     func testALongErrorStaysAboveATallerFootInset() async throws {
-        let line = "The playlist could not be saved."
-        let screen = try await HostedScreen.viewOnFakeHost(longFailure(line), for: self)
+        let screen = try await HostedScreen.viewOnFakeHost(longFailure(), for: self)
         let root = try XCTUnwrap(screen.window.rootViewController)
         root.additionalSafeAreaInsets.bottom = 34
         try await screen.untilSettled("the alert to clear the foot inset")
 
-        try await assertOnScreen(screen, title: line, buttons: ["Cancel", "Retry"])
+        try await assertOnScreen(screen, title: saveFailure, buttons: ["Cancel", "Retry"])
     }
 
     @MainActor
@@ -111,10 +108,9 @@ final class IosAlertTests: HostedTestCase {
 
     @MainActor
     func testAnAlertThatFitsDoesNotScroll() async throws {
-        let title = "The playlist could not be saved."
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
-                Text(verbatim: title),
+                Text(verbatim: saveFailure),
                 message: Text(verbatim: "Try again."),
                 isPresented: .constant(true),
                 buttons: [IosAlertButton(Text(verbatim: "OK"), preferred: true)]
@@ -122,17 +118,18 @@ final class IosAlertTests: HostedTestCase {
             for: self
         )
 
-        try await assertOnScreen(screen, title: title, buttons: ["OK"])
+        try await assertOnScreen(screen, title: saveFailure, buttons: ["OK"])
         XCTAssertEqual(screen.views(of: UIScrollView.self), [])
     }
 
     /// An error with more causes than a screen holds, which offers *Retry*.
-    private func longFailure(_ line: String) -> FailureAlert {
+    @MainActor
+    private func longFailure() -> FailureAlert {
         let detail = (1...200)
             .map { "cause \($0): the disk refused the write" }
             .joined(separator: "\n")
         return FailureAlert(
-            DisplayError(line: line, detail: detail),
+            DisplayError(line: saveFailure, detail: detail),
             retry: {},
             isPresented: .constant(true)
         )
