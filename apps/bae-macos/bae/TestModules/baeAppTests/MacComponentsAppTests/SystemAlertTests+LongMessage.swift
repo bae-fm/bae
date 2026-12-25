@@ -18,11 +18,9 @@ extension SystemAlertTests {
         .joined(separator: "\n")
 
     private func scrollView(in alert: NSWindow) -> NSScrollView? {
-        func find(_ view: NSView) -> NSScrollView? {
-            if let scroll = view as? NSScrollView { return scroll }
-            return view.subviews.lazy.compactMap(find).first
+        autoreleasepool {
+            alert.contentView?.firstDescendant(ofType: NSScrollView.self)
         }
-        return autoreleasepool { alert.contentView.flatMap(find) }
     }
 
     @Test(
@@ -59,11 +57,7 @@ extension SystemAlertTests {
             let scroll = try #require(scrollView(in: alert))
             // The message's column is the wide alert's: from the title's left
             // edge to 20 points from the right one.
-            let title = try #require(
-                autoreleasepool {
-                    alert.contentView.flatMap { field("Error", under: $0) }
-                }
-            )
+            let title = try #require(field("Error", in: alert))
             let column = scroll.convert(scroll.bounds, to: nil)
             let titleEdge = try #require(title.superview)
                 .convert(title.alignmentRect(forFrame: title.frame), to: nil)
@@ -142,21 +136,19 @@ extension SystemAlertTests {
             let alert = try #require(autoreleasepool { window.attachedSheet })
             // The alert joins the message's last two words with a no-break
             // space.
-            let words = autoreleasepool {
-                alert.contentView.flatMap {
-                    field("Its files will be\u{00a0}deleted.", under: $0)
-                }
-            }
+            let words = field("Its files will be\u{00a0}deleted.", in: alert)
             #expect(words != nil, "NSAlert draws the message")
             #expect(scrollView(in: alert) == nil)
         }
     }
 
-    /// The text field under `view` that shows `words`.
-    private func field(_ words: String, under view: NSView) -> NSTextField? {
-        if let field = view as? NSTextField, field.stringValue == words {
-            return field
+    /// The alert's text field that shows `words`.
+    private func field(_ words: String, in alert: NSWindow) -> NSTextField? {
+        autoreleasepool {
+            alert.contentView.map(SnapshotTestSupport.descendants(of:))?
+                .lazy
+                .compactMap { $0 as? NSTextField }
+                .first { $0.stringValue == words }
         }
-        return view.subviews.lazy.compactMap { field(words, under: $0) }.first
     }
 }
