@@ -532,7 +532,7 @@ async fn the_record_row_stands_close_under_its_divider(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn saves_release_artist(_cx: &mut TestAppContext) {
+async fn saves_an_added_release_artist(_cx: &mut TestAppContext) {
     let added = "Guest Four";
     let mut people = FakePeopleFixtures::default();
     library_finds(&mut people, added, &[]);

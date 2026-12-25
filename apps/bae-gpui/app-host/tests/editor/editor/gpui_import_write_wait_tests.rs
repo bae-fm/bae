@@ -308,33 +308,37 @@ async fn leaving_a_folder_whose_cover_is_owed() -> FolderStage {
     stage
 }
 
-#[gpui::test]
-async fn an_import_ignores_another_folders_write(_cx: &mut TestAppContext) {
-    let mut stage = leaving_a_folder_whose_cover_is_owed().await;
+mod an_import_ignores_another_folders_write {
+    use super::*;
 
-    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    #[gpui::test]
+    async fn owed_cover(_cx: &mut TestAppContext) {
+        let mut stage = leaving_a_folder_whose_cover_is_owed().await;
 
-    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
-    answer_owed_write(&mut stage, "set_candidate_cover");
-    stage.finish();
-}
+        stage.window.input("Import", |input| input.click("release-editor-identify-import"));
 
-#[gpui::test]
-async fn an_import_ignores_another_folders_refused_unlink(_cx: &mut TestAppContext) {
-    let mut stage = linked().await;
-    stage.importer.outcomes.lock().unwrap().push_back(Ok(BridgePaneOutcome::Failed));
-    stage.window.app.host.line.hold("unlink_candidate_release");
-    unlink(&mut stage);
-    stage.select(SECOND);
-    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
-    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
-    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+        assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+        answer_owed_write(&mut stage, "set_candidate_cover");
+        stage.finish();
+    }
 
-    answer_owed_write(&mut stage, "unlink_candidate_release");
+    #[gpui::test]
+    async fn refused_unlink(_cx: &mut TestAppContext) {
+        let mut stage = linked().await;
+        stage.importer.outcomes.lock().unwrap().push_back(Ok(BridgePaneOutcome::Failed));
+        stage.window.app.host.line.hold("unlink_candidate_release");
+        unlink(&mut stage);
+        stage.select(SECOND);
+        stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+        stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+        assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
 
-    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
-    assert!(stage.errors.borrow().is_empty());
-    stage.finish();
+        answer_owed_write(&mut stage, "unlink_candidate_release");
+
+        assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+        assert!(stage.errors.borrow().is_empty());
+        stage.finish();
+    }
 }
 
 #[gpui::test]

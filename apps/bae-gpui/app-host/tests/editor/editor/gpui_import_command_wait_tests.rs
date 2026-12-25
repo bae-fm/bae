@@ -161,7 +161,7 @@ async fn a_clear_goes_after_the_field_and_the_import_after_both(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn a_refused_field_keeps_the_clear_from_core(_cx: &mut TestAppContext) {
+async fn clearing_with_a_field_that_is_not_stored_sends_nothing(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.refuse_next(FIELD, unreadable());
     import_while_owed(&mut stage, FIELD, |stage| {

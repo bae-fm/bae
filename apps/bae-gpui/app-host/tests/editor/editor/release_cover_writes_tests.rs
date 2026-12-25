@@ -12,7 +12,7 @@ fn picture(id: &str) -> BridgeCoverSelection {
 }
 
 #[gpui::test]
-async fn cover_picks_keep_their_order(_cx: &mut TestAppContext) {
+async fn later_cover_picks_wait_for_the_first(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let line = app.host.line.clone();
     let writes = {

@@ -112,6 +112,10 @@ reason = "The Windows and Linux app reads the reduced-motion setting for its pro
 tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_chips_value_ends_by_the_chips_left_edge_in_hebrew",
     "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::the_title_chips_name_and_fields_run_from_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/editor/editor/cover_tile_tests.rs::a_cover_tiles_name_starts_at_its_right_edge_in_hebrew",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_columns_tests.rs::the_track_table_starts_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::an_album_artist_fields_words_start_at_the_columns_right_edge_in_hebrew",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::an_inline_fields_words_start_at_the_columns_right_edge_in_hebrew",
 ]
 reason = "SwiftUI mirrors these views from right to left itself, and the GPUI app builds with patches to GPUI that mirror a layout."
 
@@ -132,6 +136,71 @@ tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/identifier_band_tests.rs::a_screen_reader_still_reads_each_chip_after_an_answer",
 ]
 reason = "SwiftUI keeps the accessibility elements of the views that an update leaves as they are, and the GPUI app builds with a patch to GPUI that keeps them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_picture_dragged_from_another_candidate_sends_no_call",
+]
+reason = "The Mac sends core each picture dropped on the cover, and core refuses one of another folder. The GPUI app refuses such a drop itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_search_after_one_person_reads_the_rows_listed",
+]
+reason = "SwiftUI tells the Mac's dropdown which rows appear, and the GPUI app computes which rows its dropdown will list."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_cut_tests.rs::a_fitted_title_is_cut_short_of_the_room_for_its_caret",
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_cut_tests.rs::an_inline_field_value_is_cut_where_its_board_cuts_it",
+]
+reason = "AppKit cuts the text of a Mac field, and the GPUI app cuts a field's text itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_writes_tests.rs::a_stored_update_that_arrives_as_the_focus_leaves_keeps_the_unsent_text",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::a_tap_on_remove_follows_the_text_typed_into_its_row",
+]
+reason = "GPUI tells a field that it lost the focus at the next draw, and AppKit ends a field's editing as the focus moves."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::a_screen_reader_opens_and_closes_the_album_artist_picker",
+]
+reason = "Screen readers on Windows and Linux ask a control to expand and collapse, and VoiceOver presses it."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::a_row_added_while_the_fields_are_off_is_off",
+]
+reason = "SwiftUI turns off each view inside one that is off, and the GPUI app turns off each field itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::a_card_that_grows_moves_the_table_down",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::an_album_that_arrives_or_goes_shows_in_the_row",
+]
+reason = "The GPUI editor keeps the drawn card and says itself when the card changed, and SwiftUI updates the Mac's card and lays it out again."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::an_open_editor_takes_a_new_language",
+]
+reason = "The Windows and Linux app changes its words while it runs, and macOS gives an app its language at launch."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_files_tests.rs::a_long_list_of_files_builds_the_rows_near_the_viewport::narrow",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_files_tests.rs::a_long_list_of_files_builds_the_rows_near_the_viewport::wide",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_files_tests.rs::a_row_with_a_play_button_keeps_its_own_height",
+]
+reason = "The Mac's list of a release's files draws each row and SwiftUI measures it. The GPUI app builds the rows near the viewport and computes their heights itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/editor/editor/ui_store_document_tests.rs::a_document_read_ending_after_the_store_closed_shows_nothing",
+]
+reason = "GPUI releases a store at its next flush, so a read can end between the last handle's drop and the release. A Mac read keeps its store until the read ends."
 
 [[one_app]]
 tests = [
@@ -1213,10 +1282,41 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+Cover.swift::usesPictureAsCover",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_click_on_the_cover_opens_its_sheet_for_the_candidate",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests_cover.rs::uses_picture_as_cover",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LabelRows.swift::aTypedNameStaysWithItsLabel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::an_edit_behind_a_remove_stays_with_its_row",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::a_typed_name_stays_with_its_label",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LaterEdits.swift::aSecondRemovalKeepsTheFirst",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_second_removal_keeps_the_first",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::two_removes_before_the_form_answers_keep_both",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+PendingWrites.swift::aCommandIsWrittenAfterTheTitleTypedBeforeIt",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_field_and_the_import_after_both",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_goes_after_the_field",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_sheet_placement_goes_after_the_field_and_the_import_after_both",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
@@ -1611,6 +1711,36 @@ reason = "GPUI draws a view again when a resize moves it, so each row is drawn o
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Cue.swift::changesCueAudioFile",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Cue.swift::refusesShortCueAudioFile",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::commitsAlbumYear",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::commitsPressingYear",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::commitsTrackTitle",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::creditsTrackArtist",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::picksExistingAlbum",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::picksNewAlbum",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::addsReleaseArtist",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::commitsAlbumTitle",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::removesReleaseArtist",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::adds_release_artist",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::commits_album_title",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::removes_release_artist",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_cue.rs::changes_cue_audio_file",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_cue.rs::refuses_short_cue_audio_file",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::commits_album_year",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::commits_pressing_year",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::commits_track_title",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::credits_track_artist",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::picks_existing_album",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::picks_new_album",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::edits_of_the_card_and_the_tracks_save_nothing",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests+Form.swift::confirmsDroppingTrackData",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::asksBeforeDroppingTrackData",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::saveAsksBeforeDeletingTrackData",
@@ -1619,6 +1749,36 @@ gpui = [
     "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::save_asks_before_deleting_track_data",
 ]
 reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::savesReleaseArtist",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::saves_an_added_release_artist",
+    "apps/bae-gpui/grid-test-support/src/main_window/release_editor_tests.rs::saves_release_artist",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::changesReachCoreInOrder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_writes_tests.rs::an_answer_that_is_late_holds_the_edit_after_it",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::changes_reach_core_in_order",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests+Leaving.swift::coverPicksKeepTheirOrder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_cover_writes_tests.rs::later_cover_picks_wait_for_the_first",
+    "apps/bae-gpui/grid-test-support/src/main_window/release_editor_leaving_tests.rs::cover_picks_keep_their_order",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1649,6 +1809,42 @@ gpui = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_pinch_zooms_about_the_pointer",
 ]
 reason = "AppKit zooms the Mac's picture about the pointer, which the GPUI app does in its own code and checks in a test of its own."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::addsDiscogsDetail",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::addsMedium",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::addsReleaseBarcode",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::addsReleaseLabel",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::changesReleaseCountry",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::changesReleasePackaging",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::choosesReleaseStatus",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::commitsReleaseBarcode",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::commitsReleaseLabel",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::increasesMediumCount",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::removesDiscogsDetail",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::removesMedium",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::removesReleaseBarcode",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests.swift::removesReleaseLabel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::adds_discogs_detail",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::adds_medium",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::adds_release_barcode",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::adds_release_label",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::changes_release_country",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::changes_release_packaging",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::chooses_release_status",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::commits_release_barcode",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::commits_release_label",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::increases_medium_count",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::removes_discogs_detail",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::removes_medium",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::removes_release_barcode",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::removes_release_label",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::pressing_edits_save_nothing",
+]
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -1937,6 +2133,26 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/InvalidCandidateSelectionTests.swift::aFolderThatFailsAgainIsDrawnAgain",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs::a_folder_that_leaves_the_list_clears_the_pane",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/invalid_candidate_selection_tests.rs::a_folder_that_fails_again_is_drawn_again",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/InvalidCandidateSelectionTests.swift::aNewFolderShowsOnceAllReadsReturned",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs::the_earlier_folder_stays_until_the_next_one_answers_whole",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/invalid_candidate_selection_tests.rs::a_new_folder_shows_once_all_reads_returned",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/ReleaseSelectionFailureTests.swift::retryReplacesFailure",
     "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/ReleaseSelectionFailureTests.swift::rowOwnsFailureAndRetry",
 ]
@@ -2084,6 +2300,61 @@ tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::the_form_says_it_reads_the_artwork_except_for_a_barcode",
     "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::what_was_typed_is_kept_when_the_form_goes",
     "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::a_late_refusal_of_an_older_pick_shows_no_failure",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_album_picker_tests.rs::a_failed_search_opens_its_details",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_album_picker_tests.rs::a_search_that_answers_after_a_failure_shows_its_albums",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_dropped_cover",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_made_while_a_reset_is_owed_reaches_core",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_pick_that_core_then_refuses",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs::a_folder_file_plays_and_its_documents_and_pictures_open",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs::the_pane_names_its_controls_in_order",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_picture_dragged_onto_the_cover_becomes_it",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_refused_cover_is_told_after_the_person_leaves_the_folder",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_return_to_the_shown_folder_shows_its_new_tracks",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::a_second_candidates_partial_answers_show_no_row_of_both",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::the_folder_button_shows_each_folder_core_lists",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::the_pane_names_its_controls_in_order",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_identify_tests.rs::find_online_has_a_card_of_its_own",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::a_change_after_returning_to_a_folder_follows_the_one_core_owes",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_pressed_while_the_shown_folder_is_read_again_runs",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_a_change_of_a_folder_left_and_shown_again",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::an_import_waits_for_the_cover_of_a_folder_left_and_shown_again",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::leaving_the_folder_while_the_field_is_stored_imports_nothing",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs::text_typed_after_a_sheet_placement_does_not_hold_it_back",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_catalog_out_of_reach_keeps_the_librarys_rows",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_late_answer_changes_no_row",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::each_search_asks_once_for_the_settled_text",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::a_listed_length_is_described",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::a_new_answer_keeps_the_focus_the_selection_and_the_top_row",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::a_preview_edge_renders_its_row_alone",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::a_table_that_takes_no_change_plays_no_double_click",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::each_row_names_its_controls_in_the_columns_order",
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_writes_tests.rs::a_commit_of_the_focused_field_sends_its_text_once",
+    "apps/bae-gpui/app-host/tests/editor/editor/inline_field_writes_tests.rs::an_older_answer_leaves_the_newer_text_in_its_field",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::a_long_picker_keeps_its_add_row",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::credits_a_catalog_person",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::credits_a_found_library_person",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::credits_a_suggested_person_in_place_of_a_new_one",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::one_new_artist_badge_shows_the_accent",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::several_new_artists_badge_shows_the_accent",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::the_field_and_its_picker_name_their_controls",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::the_header_names_its_controls_in_the_boards_order",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs::picks_the_releases_album_again",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_media.rs::a_failed_document_read_says_why",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_media.rs::escape_closes_release_document",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::a_failed_removal_keeps_typed_text_with_its_entry",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs::the_controls_are_one_group_in_the_boards_order",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::a_refused_field_text_stops_the_save",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs::an_answer_for_the_tracks_leaves_the_card_as_it_was",
+    "apps/bae-gpui/app-host/tests/editor/editor/release_files_tests.rs::plays_and_stops_a_folder_file",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::a_refused_save_with_permission_keeps_the_draft",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::escape_closes_edit_release",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::search_opens_on_the_searches_already_done",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::the_record_row_stands_close_under_its_divider",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::unlink_describes_what_it_does",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::a_running_apply_turns_find_release_off",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::closing_the_editor_stops_an_apply",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::finding_a_release_from_the_cover_keeps_an_open_search",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_sheet_tests.rs::a_sheets_menus_describe_what_their_values_leave_out",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::a_cropped_picture_is_asked_for_once_with_its_fit",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::decodes_upright_bgra",
     "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::a_question_sends_no_call_until_its_answer",
@@ -2177,7 +2448,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::menuActions",
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MainMenuItemsTests.swift::standardMenus",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::aTrackEditAnswersOnceCoreStoredIt",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::clearingWithAFieldThatIsNotStoredSendsNothing",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LabelRows.swift::aNameSentAfterARefusedRemovalKeepsBothRows",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LabelRows.swift::aRefusedRemovalLeavesEachRowItsText",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LabelRows.swift::aSecondAddKeepsTheFirstAddedRow",
@@ -2526,208 +2796,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/cover_tile_tests.rs"
-tests = [
-    "a_cover_tiles_name_starts_at_its_right_edge_in_hebrew",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_album_picker_tests.rs"
-tests = [
-    "a_failed_search_opens_its_details",
-    "a_search_that_answers_after_a_failure_shows_its_albums",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs"
-tests = [
-    "a_clear_goes_after_the_dropped_cover",
-    "a_pick_goes_after_the_field",
-    "a_pick_made_while_a_reset_is_owed_reaches_core",
-    "a_refused_field_keeps_the_clear_from_core",
-    "an_import_waits_for_a_pick_that_core_then_refuses",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs"
-tests = [
-    "a_folder_file_plays_and_its_documents_and_pictures_open",
-    "a_folder_that_leaves_the_list_clears_the_pane",
-    "the_earlier_folder_stays_until_the_next_one_answers_whole",
-    "the_pane_names_its_controls_in_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs"
-tests = [
-    "a_click_on_the_cover_opens_its_sheet_for_the_candidate",
-    "a_picture_dragged_from_another_candidate_sends_no_call",
-    "a_picture_dragged_onto_the_cover_becomes_it",
-    "a_refused_cover_is_told_after_the_person_leaves_the_folder",
-    "a_return_to_the_shown_folder_shows_its_new_tracks",
-    "a_second_candidates_partial_answers_show_no_row_of_both",
-    "the_folder_button_shows_each_folder_core_lists",
-    "the_pane_names_its_controls_in_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_identify_tests.rs"
-tests = [
-    "find_online_has_a_card_of_its_own",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_write_wait_tests.rs"
-tests = [
-    "a_change_after_returning_to_a_folder_follows_the_one_core_owes",
-    "an_import_ignores_another_folders_refused_unlink",
-    "an_import_pressed_while_the_shown_folder_is_read_again_runs",
-    "an_import_waits_for_a_change_of_a_folder_left_and_shown_again",
-    "an_import_waits_for_the_cover_of_a_folder_left_and_shown_again",
-    "leaving_the_folder_while_the_field_is_stored_imports_nothing",
-    "text_typed_after_a_sheet_placement_does_not_hold_it_back",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs"
-tests = [
-    "a_catalog_out_of_reach_keeps_the_librarys_rows",
-    "a_late_answer_changes_no_row",
-    "a_search_after_one_person_reads_the_rows_listed",
-    "each_search_asks_once_for_the_settled_text",
-    "two_removes_before_the_form_answers_keep_both",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_columns_tests.rs"
-tests = [
-    "the_track_table_starts_at_the_right_in_hebrew",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs"
-tests = [
-    "a_listed_length_is_described",
-    "a_new_answer_keeps_the_focus_the_selection_and_the_top_row",
-    "a_preview_edge_renders_its_row_alone",
-    "a_table_that_takes_no_change_plays_no_double_click",
-    "an_album_artist_fields_words_start_at_the_columns_right_edge_in_hebrew",
-    "an_inline_fields_words_start_at_the_columns_right_edge_in_hebrew",
-    "each_row_names_its_controls_in_the_columns_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/inline_field_cut_tests.rs"
-tests = [
-    "a_fitted_title_is_cut_short_of_the_room_for_its_caret",
-    "an_inline_field_value_is_cut_where_its_board_cuts_it",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/inline_field_writes_tests.rs"
-tests = [
-    "a_commit_of_the_focused_field_sends_its_text_once",
-    "a_stored_update_that_arrives_as_the_focus_leaves_keeps_the_unsent_text",
-    "an_answer_that_is_late_holds_the_edit_after_it",
-    "an_older_answer_leaves_the_newer_text_in_its_field",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_cover_writes_tests.rs"
-tests = [
-    "cover_picks_keep_their_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs"
-tests = [
-    "a_long_picker_keeps_its_add_row",
-    "a_screen_reader_opens_and_closes_the_album_artist_picker",
-    "credits_a_catalog_person",
-    "credits_a_found_library_person",
-    "credits_a_suggested_person_in_place_of_a_new_one",
-    "one_new_artist_badge_shows_the_accent",
-    "several_new_artists_badge_shows_the_accent",
-    "the_field_and_its_picker_name_their_controls",
-    "the_header_names_its_controls_in_the_boards_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_form.rs"
-tests = [
-    "picks_the_releases_album_again",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_media.rs"
-tests = [
-    "a_failed_document_read_says_why",
-    "escape_closes_release_document",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests_pressing.rs"
-tests = [
-    "a_failed_removal_keeps_typed_text_with_its_entry",
-    "a_row_added_while_the_fields_are_off_is_off",
-    "a_tap_on_remove_follows_the_text_typed_into_its_row",
-    "an_edit_behind_a_remove_stays_with_its_row",
-    "the_controls_are_one_group_in_the_boards_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_editor_tests.rs"
-tests = [
-    "a_card_that_grows_moves_the_table_down",
-    "a_refused_field_text_stops_the_save",
-    "an_album_that_arrives_or_goes_shows_in_the_row",
-    "an_answer_for_the_tracks_leaves_the_card_as_it_was",
-    "an_open_editor_takes_a_new_language",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/release_files_tests.rs"
-tests = [
-    "a_long_list_of_files_builds_the_rows_near_the_viewport::narrow",
-    "a_long_list_of_files_builds_the_rows_near_the_viewport::wide",
-    "a_row_with_a_play_button_keeps_its_own_height",
-    "plays_and_stops_a_folder_file",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs"
-tests = [
-    "a_refused_save_with_permission_keeps_the_draft",
-    "edits_of_the_card_and_the_tracks_save_nothing",
-    "escape_closes_edit_release",
-    "pressing_edits_save_nothing",
-    "saves_release_artist",
-    "search_opens_on_the_searches_already_done",
-    "the_record_row_stands_close_under_its_divider",
-    "unlink_describes_what_it_does",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs"
-tests = [
-    "a_running_apply_turns_find_release_off",
-    "closing_the_editor_stops_an_apply",
-    "finding_a_release_from_the_cover_keeps_an_open_search",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/saved_release_sheet_tests.rs"
-tests = [
-    "a_sheets_menus_describe_what_their_values_leave_out",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/editor/editor/ui_store_document_tests.rs"
-tests = [
-    "a_document_read_ending_after_the_store_closed_shows_nothing",
 ]
 
 [[uncompared]]
