@@ -199,6 +199,58 @@ async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext
     assert!(!stage.shows("album-card-album-40-"));
 
     stage.within(columns_budget(), |stage| resize(stage, 1200., 900.));
+    eprintln!(
+        "PROBE back {:?} view {:?}",
+        stage.window.visual.debug_bounds(on_top),
+        stage.bounds("grid-view")
+    );
+    assert_eq!(top_of(&mut stage, on_top), left);
+    stage.close();
+}
+
+/// The grid stops short of the card on top as the window grows wider and higher, under an open
+/// album with one release, which shows below that card and which the person then deletes from its
+/// page. The album goes with its release, and the delete answers before core says where the cards
+/// stand.
+#[gpui::test]
+async fn deleting_the_open_albums_only_release_keeps_the_way_back(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    let ui = stage.browse.ui.clone();
+    stage.window.visual.update(|_, cx| {
+        ui.update(cx, |ui, cx| ui.select_album(Some("album-8".into()), cx));
+    });
+    stage.answer_album_page(8);
+    // Far enough above the end that the card on top keeps its place without the album's detail.
+    stage.wheel(-1000.);
+    stage.wheel(30.);
+    let view_top = stage.bounds("grid-view").origin.y;
+    let on_top = card_on_top(40, view_top, |id| stage.window.visual.debug_bounds(id));
+    let left = top_of(&mut stage, on_top);
+    resize(&mut stage, 1600., 2000.);
+    assert_ne!(top_of(&mut stage, on_top), left, "the larger window reached the card on top");
+
+    stage.click("album-header-options");
+    stage.click_named("Delete release");
+    stage.browse.line.hold("subscribe_album_place");
+    let leaves = stage.album_leaves(8);
+    stage.browse.line.change_on_next_write("delete_release", leaves);
+    stage.within(library_press("Delete the open album's only release", 7), |stage| {
+        stage.window.click("alert-answer-0");
+        stage.window.visual.run_until_parked();
+        // The delete makes its change, and answers after the page's reads.
+        assert!(stage.browse.line.hand_on("delete_release"), "the delete was not asked for");
+        stage.window.visual.run_until_parked();
+        hand_on_page_answers(stage, |stage| stage.window.visual.run_until_parked());
+        assert!(stage.browse.line.hand_on("delete_release"), "the delete owes no answer");
+        stage.window.visual.run_until_parked();
+        assert_eq!(stage.open_album(), None);
+        stage.browse.line.release("subscribe_album_place");
+        stage.settle();
+    });
+    assert_eq!(stage.calls("delete_release"), ["release-of-album-8"]);
+    assert!(!stage.shows("album-card-album-8-"));
+
+    stage.within(columns_budget(), |stage| resize(stage, 1200., 900.));
     assert_eq!(top_of(&mut stage, on_top), left);
     stage.close();
 }

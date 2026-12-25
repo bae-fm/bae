@@ -4796,6 +4796,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::select_all_drops_the_arrow_on_its_way",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::selection_answer_for_rows_no_longer_selected_offers_no_action",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
+    "apps/bae-gpui/grid-test-support/src/library_view/delete_album_interaction_tests.rs::deleting_the_open_albums_only_release_keeps_the_way_back",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
