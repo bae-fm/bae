@@ -46,7 +46,7 @@ impl RenderOnce for GpuiInlineMenu {
         let (entries, record) = (self.entries, opener.anchor().record());
         let button = self.control.action(view, OnReturn::PassOn, move |window, cx| {
             let entries = entries.clone();
-            opener.open(
+            opener.press(
                 |button, cx| MenuRequest {
                     entries: entries(cx),
                     kind: MenuKind::Menu,

@@ -117,8 +117,13 @@ impl<I: Importer> ImportCombinedSourceView<I> {
         }
     }
 
-    /// Opens the menu of the folders, each line of which shows its folder.
-    fn open_folders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The folders' button's press: opens the menu of the folders, each line of which shows its
+    /// folder, or closes it while it is open.
+    fn press_folders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let open = self.menu;
+        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+            return;
+        }
         let shown = self.shown.as_ref().expect("the folders' button is a combined release's");
         let entries = shown
             .parts
@@ -168,7 +173,7 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
             theme,
             ButtonAction::Menu { expanded },
             move |window, cx| {
-                view.update(cx, |view, cx| view.open_folders(window, cx))
+                view.update(cx, |view, cx| view.press_folders(window, cx))
                     .expect("a drawn button's view lives");
             },
             cx,

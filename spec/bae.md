@@ -361,12 +361,14 @@ switch shows its new state on the input frame. A stepper accepts counts from
 Screen readers announce each control's name and state, including whether
 it can act. When one part of a window redraws, a screen reader still finds and
 presses the controls of the other parts. A menu button reports whether its
-menu is open. A glyph button offers help and a screen reader skips a
-decorative glyph within its control. On Windows and Linux, a screen reader
-reads the texts a window shows, in the order the window shows them. The screen
-reader reads a button, link, tab, menu item, field, picture or heading by its
-name and value, and an import row by a name that lists the row's words, and
-does not read the words drawn inside these a second time. On Windows and Linux,
+menu is open. On Windows and Linux, a screen reader opens and closes a menu, a
+pop-up button and each other control that says whether it is open. A glyph
+button offers help and a screen reader skips a decorative glyph within its
+control. On Windows and Linux, a screen reader reads the texts a window shows,
+in the order the window shows them. The screen reader reads a button, link,
+tab, menu item, field, picture or heading by its name and value, and an import
+row by a name that lists the row's words, and does not read the words drawn
+inside these a second time. On Windows and Linux,
 a screen reader reads a text field's text by character, by word and by line, and
 reads where the caret and the selection are. Punctuation is a word of its own.
 There, a screen reader, a braille display or voice control also moves a field's

@@ -1,6 +1,8 @@
 //! What a screen reader reads of a person's editor and its Link sheet.
 
-use gpui::TestAppContext;
+use bae_gpui_app_host::screen_reader::OPENS_AND_CLOSES;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{ElementId, TestAppContext};
 use serde_json::Value;
 
 use super::{
@@ -102,5 +104,24 @@ fn a_screen_reader_reads_the_link_sheet_from_its_name_field(cx: &mut TestAppCont
         ("DefaultButton", "Link"),
     ];
     assert_eq!(read, named(&sheet), "{read:?}");
+    stage.close();
+}
+
+#[gpui::test]
+fn a_screen_reader_opens_and_closes_a_source_menu(cx: &mut TestAppContext) {
+    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    open_editor(&mut stage, cx);
+    stage.window.activate_accessibility();
+    stage.settle(cx);
+
+    let id = ElementId::from("person-name-source");
+    for (request, action, open) in OPENS_AND_CLOSES {
+        stage.work.take();
+        let node = stage.window.node_of_element(&id);
+        stage.window.screen_reader_asks(action, &node);
+        stage.settle(cx);
+        WorkBudget::discrete(request).check(&stage.work.take()).unwrap();
+        assert_eq!(stage.window.node_of_element(&id)["aria"]["expanded"], open, "{request}");
+    }
     stage.close();
 }

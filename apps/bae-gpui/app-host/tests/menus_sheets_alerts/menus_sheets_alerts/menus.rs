@@ -1,5 +1,6 @@
 use std::{rc::Rc, time::Duration};
 
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace};
 use bae_gpui_bae_kit_views::{
@@ -565,6 +566,28 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_some());
     close_chooser(app, window);
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_pop_up_button(_cx: &mut TestAppContext) {
+    let (mut app, mut window) = open_chooser(Chooser::PopUp { native: false }, "en-US").await;
+    screen_reader_opens_and_closes(&mut app, &mut window, "share");
+    close_chooser(app, window);
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_submenu(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(vec![
+        answering("First", &answers),
+        submenu("More", vec![answering("Inside", &answers)]),
+    ]);
+    let component = &mut stage.layers.component;
+
+    screen_reader_opens_and_closes(&mut component.app, &mut component.input, ("menu-line", 1usize));
+    assert!(stage.is_open(id), "closing the submenu leaves the menu open");
+    stage.finish();
 }
 
 /// Open a pop-up's menu in `language` and check that it reaches `out` points

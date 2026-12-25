@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, ThemeOpacity},
     BridgeCandidateEditField, BridgeCreditPlace, BridgeCredited, BridgeCreditsEdit,
@@ -323,5 +324,15 @@ async fn the_header_names_its_controls_in_the_boards_order(_cx: &mut TestAppCont
     let expected: Vec<_> = identity.into_iter().chain(fields).collect();
     assert_named_in_order(&mut window, &expected);
     assert_focus_order(&mut window, &expected);
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_the_album_artist_picker(_cx: &mut TestAppContext) {
+    let mut window = open(vec![typed("Guest One")], FakePeopleFixtures::default()).await;
+    window.input.shortcut("escape");
+    window.app.settle().unwrap();
+
+    screen_reader_opens_and_closes(&mut window.app, &mut window.input, "album-artist-field");
     window.finish();
 }

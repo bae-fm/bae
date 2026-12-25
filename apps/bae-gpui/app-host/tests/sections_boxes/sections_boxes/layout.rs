@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
@@ -375,6 +376,17 @@ async fn copy_button_has_an_accessible_name_before_hover(_cx: &mut TestAppContex
     WorkBudget::discrete("Click Copy with accessibility active").check(&counter.take()).unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().writes.get()), 1);
     assert_eq!(input.visual.debug_bounds("copy-address"), Some(address));
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_disclosure(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (_, _, mut input) = open(&app).await;
+
+    screen_reader_opens_and_closes(&mut app, &mut input, "advanced");
+    assert!(input.visual.debug_bounds("child").is_none(), "the closed disclosure shows no child");
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }

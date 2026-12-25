@@ -536,6 +536,22 @@ impl Presentations {
         self.settle_closed(top, kept, keys, cancelled, window, cx);
     }
 
+    /// Close the menu or popover `opened` if it is still open, and say whether it was. The
+    /// control that opened it calls this when pressed: an open menu or popover takes each
+    /// pointer press and key, so only a screen reader presses the control then, to close it.
+    pub fn close_if_open(
+        &mut self,
+        opened: Option<PresentationId>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(id) = opened.filter(|id| self.is_open(*id)) else {
+            return false;
+        };
+        self.withdraw(id, window, cx);
+        true
+    }
+
     /// Close each sheet, menu, popover and alert, as when what they are about
     /// goes away. An alert that states no failure answers as cancelled, and one
     /// that states a failure stays, with the keys that the lowest entry that

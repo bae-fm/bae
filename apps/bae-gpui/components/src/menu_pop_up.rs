@@ -59,7 +59,7 @@ impl RenderOnce for GpuiMenuPopUp {
         let (entries, record) = (self.entries, opener.anchor().record());
         let button = control.action(view, OnReturn::PassOn, move |window, cx| {
             let lines = entries(cx);
-            opener.open(
+            opener.press(
                 |button, _| MenuRequest {
                     entries: lines,
                     kind: MenuKind::Menu,

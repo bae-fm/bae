@@ -1,6 +1,7 @@
 //! F10 opens the bar, the arrows move across its menus and Escape gives the keys back.
 
 use bae_gpui::{MenuCommand, MenuHandlers};
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
@@ -97,5 +98,15 @@ async fn check_for_updates_runs_by_press_and_keyboard(_cx: &mut TestAppContext) 
         menu.input.visual.simulate_click(line, Modifiers::none())
     });
     assert_eq!(*handled.borrow(), ["check", "check"]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_menu_of_the_bar(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let mut menu = open_menu_bar(&mut app, MenuHandlers::default()).await;
+
+    screen_reader_opens_and_closes(&mut app, &mut menu.input, ("menu-title", 1usize));
     app.finish();
 }

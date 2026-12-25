@@ -341,6 +341,20 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
         self.anchors.to_vec()
     }
 
+    /// A title's press: opens its menu in place of the one that is open, or closes its menu
+    /// while it is open. An open menu takes each pointer press and key, so only a screen reader
+    /// presses a title then.
+    fn press_title(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
+        let opened = self.opened;
+        let closed = self
+            .parts
+            .presentations
+            .update(cx, |stack, cx| stack.close_if_open(opened.map(|(_, id)| id), window, cx));
+        if !(closed && opened.is_some_and(|(open, _)| open == menu)) {
+            self.open(menu, false, window, cx);
+        }
+    }
+
     /// Open `menu` under its title, with the highlight on its first line when a key opened it.
     fn open(&mut self, menu: Menu, by_key: bool, window: &mut Window, cx: &mut Context<Self>) {
         let entries = self.entries(menu, window, cx);
@@ -602,7 +616,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
         let titles = Menu::ALL.map(|menu| menu.title(strings)).into();
         let direction = TextDirection::translated(strings);
         let press = window.listener_for(&cx.entity(), |bar, place: &usize, window, cx| {
-            bar.open(Menu::ALL[*place], false, window, cx);
+            bar.press_title(Menu::ALL[*place], window, cx);
         });
         GpuiMenuBar {
             titles,

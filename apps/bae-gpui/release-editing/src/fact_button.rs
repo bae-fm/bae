@@ -176,7 +176,7 @@ impl RenderOnce for GpuiFactButton {
                 let record = opener.anchor().record();
                 let press: WindowAction = Rc::new(move |window, cx| {
                     let lines = lines.clone();
-                    opener.open(
+                    opener.press(
                         |button, cx| MenuRequest {
                             entries: lines(cx),
                             kind: MenuKind::Menu,

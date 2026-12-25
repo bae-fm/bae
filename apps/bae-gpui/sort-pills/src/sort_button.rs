@@ -54,7 +54,7 @@ impl SortButton {
         let record = opener.anchor().record();
         let entries: Rc<[MenuEntry]> = entries.into();
         let button = self.control.action(view, OnReturn::PassOn, move |window, cx| {
-            opener.open(
+            opener.press(
                 |button, _| MenuRequest {
                     entries: entries.to_vec(),
                     kind: MenuKind::Menu,

@@ -7,6 +7,7 @@ use std::{
 };
 
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::{
     path_bytes, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCandidateImages,
     BridgeCandidateImportStatus, BridgeError, BridgeErrorCategory, BridgeImportStep,
@@ -418,5 +419,15 @@ async fn reads_and_tabs_through_the_list_and_then_the_pane(_cx: &mut TestAppCont
         tabbed.extend(role_and_name(&stage.window.focused_aria()));
     }
     assert_in_order(&tabbed, &controls);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_the_source_folders(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    stage.answer(combined_draft());
+
+    screen_reader_opens_and_closes(&mut stage.app, &mut stage.window, "import-combined-folders");
     stage.finish();
 }

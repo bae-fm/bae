@@ -1,0 +1,42 @@
+Open and close a control that says whether it is open when a screen reader asks: Windows' UI Automation asks it to expand or to collapse, which a press does.
+
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -8124,6 +8124,17 @@ impl Window {
+             accesskit::Action::Blur => {
+                 self.blur(cx);
+             }
++            // Windows' UI Automation asks a node that reports an open state to expand or to
++            // collapse, and asks it for no click. A node with no listener for that takes a
++            // click, which opens what is closed and closes what is open.
++            accesskit::Action::Expand | accesskit::Action::Collapse
++                if self.a11y.changes_open_state(&request) =>
++            {
++                let click = accesskit::ActionRequest { action: accesskit::Action::Click, ..request };
++                self.handle_a11y_action(click, cx);
++            }
++            // The node is as the request asks already.
++            accesskit::Action::Expand | accesskit::Action::Collapse => {}
+             _ => {
+                 log::debug!(
+                     "Unhandled a11y action: {:?} on {:?}",
+diff --git a/src/window/a11y.rs b/src/window/a11y.rs
+--- a/src/window/a11y.rs
++++ b/src/window/a11y.rs
+@@ -365,6 +365,15 @@ impl A11y {
+         }
+     }
+ 
++    /// Whether `request`, to expand or to collapse, asks its node for the other open state
++    /// than the one the node reports in the last tree.
++    pub(crate) fn changes_open_state(&self, request: &accesskit::ActionRequest) -> bool {
++        let open = request.action == Action::Expand;
++        self.last_nodes
++            .iter()
++            .any(|(id, node)| *id == request.target_node && node.is_expanded() == Some(!open))
++    }
++
+     /// Move the last frame's state to [`Self::rendered`] and push the root node
+     /// to start a new frame.
+     pub(crate) fn begin_frame(&mut self) {

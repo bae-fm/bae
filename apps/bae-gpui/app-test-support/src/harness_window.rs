@@ -179,13 +179,23 @@ impl HarnessWindow {
         data: Option<ActionData>,
     ) -> ActionRequest {
         let node = self.accessible_node(role, label);
-        let id = node["accesskit_id"].as_str().expect("GPUI reports each node's ID");
-        ActionRequest {
-            action,
-            target_tree: TreeId::ROOT,
-            target_node: NodeId(id.parse().expect("a node's ID is a number")),
-            data,
-        }
+        node_request(&node, action, data)
+    }
+
+    /// Asks the node `node` of the tree for `action` as a screen reader does.
+    pub fn screen_reader_asks(&mut self, action: AccessibleAction, node: &Value) {
+        self.visual.simulate_accessibility_action(node_request(node, action, None));
+    }
+
+    /// The accessibility node of the one element `id`, in the tree as it is now.
+    pub fn node_of_element(&mut self, id: &gpui::ElementId) -> Value {
+        let tree = self.tree();
+        let element = format!("{id:?}");
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let mut matching = nodes.values().filter(|node| node["element_id"] == element);
+        let node = matching.next().unwrap_or_else(|| panic!("The window has no {element}: {tree}"));
+        assert!(matching.next().is_none(), "More than one node is {element}: {tree}");
+        node.clone()
     }
 
     /// The accessibility node of the one control with `role` and `label`, in the
@@ -315,6 +325,18 @@ fn painted_semantics(window: &mut Window, cx: &mut App) -> Vec<(Semantics, Bound
     window.draw(cx).clear(cx);
     cx.remove_global::<ShotPaint>();
     painted.take()
+}
+
+/// The request for `action` with `data` that a screen reader's adapter makes of the node
+/// `node` of the tree.
+fn node_request(node: &Value, action: AccessibleAction, data: Option<ActionData>) -> ActionRequest {
+    let id = node["accesskit_id"].as_str().expect("GPUI reports each node's ID");
+    ActionRequest {
+        action,
+        target_tree: TreeId::ROOT,
+        target_node: NodeId(id.parse().expect("a node's ID is a number")),
+        data,
+    }
 }
 
 /// The name of each menu item among `nodes`, in their order.

@@ -105,7 +105,7 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         let has_cloud_home =
             status.expect("the button shows once the status is read").has_cloud_home;
         let entries = self.menu(has_cloud_home, cx).entries(self.strings.read(cx));
-        opener.open(
+        opener.press(
             |button, _| MenuRequest {
                 entries,
                 kind: MenuKind::Menu,

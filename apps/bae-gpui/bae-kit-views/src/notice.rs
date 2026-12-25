@@ -581,7 +581,7 @@ impl RenderOnce for ChoiceButton {
             ButtonAction::Menu { expanded },
             move |window, cx| {
                 let entries = choices.iter().cloned().map(MenuEntry::Item).collect();
-                opener.open(
+                opener.press(
                     |anchor, _| MenuRequest {
                         entries,
                         kind: MenuKind::Menu,

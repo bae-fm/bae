@@ -1,5 +1,6 @@
 //! The buttons for the work that runs, and their popovers.
 
+use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_bae_kit::BridgeFolderScans;
 use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::WorkBudget;
@@ -161,5 +162,23 @@ async fn the_buttons_are_named_and_reached_in_order(_cx: &mut TestAppContext) {
         stage.keys("tab");
         assert_eq!(stage.focused(), name);
     }
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_the_list_menu(_cx: &mut TestAppContext) {
+    let mut stage = controls(menu_state(entries(0), complete())).await;
+    let component = &mut stage.layers.component;
+
+    screen_reader_opens_and_closes(&mut component.app, &mut component.input, "import-list-menu");
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_screen_reader_opens_and_closes_a_work_popover(_cx: &mut TestAppContext) {
+    let mut stage = controls(running(0, 0, 2)).await;
+    let component = &mut stage.layers.component;
+
+    screen_reader_opens_and_closes(&mut component.app, &mut component.input, "import-importing");
     stage.close();
 }

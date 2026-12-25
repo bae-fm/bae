@@ -60,7 +60,7 @@ impl RenderOnce for GpuiMoreMenu {
             ButtonAction::Menu { expanded },
             move |window, cx| {
                 let entries = entries.clone();
-                opener.open(
+                opener.press(
                     |button, cx| MenuRequest {
                         entries: entries(cx),
                         kind: MenuKind::Menu,

@@ -317,7 +317,7 @@ impl GpuiWelcomeLibraryList {
             ButtonAction::Menu { expanded },
             move |window, cx| {
                 let entries = add_library_entries(&choose, strings.read(cx));
-                opener.open(
+                opener.press(
                     |button, _| MenuRequest {
                         entries,
                         kind: MenuKind::Menu,

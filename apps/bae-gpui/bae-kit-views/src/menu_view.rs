@@ -348,11 +348,22 @@ impl GpuiMenu {
     }
 
     /// Pick a line as Return, Space and a screen reader's press do, which also move into the
-    /// submenu that they open.
+    /// submenu that they open. A screen reader's press closes an open submenu instead.
     fn pick_without_pointer(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
         self.pick(depth, row, cx);
         if self.submenu_is_open(depth, row) {
             self.highlight_first(depth + 1);
+        }
+    }
+
+    /// A screen reader's press of a line, which closes the submenu that the line has open.
+    fn pick_for_screen_reader(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
+        if self.submenu_is_open(depth, row) {
+            self.hover = None;
+            self.levels.truncate(depth + 1);
+            cx.notify();
+        } else {
+            self.pick_without_pointer(depth, row, cx);
         }
     }
 
@@ -464,7 +475,7 @@ impl GpuiMenu {
                 MenuLine::Text(element) => element,
                 MenuLine::Control { view, enabled, submenu, semantics } => {
                     let reader = cx.listener(move |menu, _: &(), _, cx| {
-                        menu.pick_without_pointer(depth, row, cx)
+                        menu.pick_for_screen_reader(depth, row, cx)
                     });
                     let view = view.when(enabled, |view| {
                         view.cursor_pointer()

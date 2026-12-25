@@ -55,7 +55,7 @@ impl RenderOnce for GpuiPopUpButton {
         .element(
             move |window, cx| {
                 let entries = entries.clone();
-                opener.open(
+                opener.press(
                     |anchor, cx| {
                         let entries = entries(cx);
                         let chosen = entries.iter().position(

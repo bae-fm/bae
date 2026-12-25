@@ -66,7 +66,7 @@ pub(crate) fn view_title(
         anchor,
         menu_open,
         open_menu: Box::new(move |window, cx| {
-            opener.open(
+            opener.press(
                 |button, _| MenuRequest {
                     entries: entries.to_vec(),
                     kind: MenuKind::Menu,

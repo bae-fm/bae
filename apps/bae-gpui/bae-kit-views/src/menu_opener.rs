@@ -37,13 +37,18 @@ impl MenuOpener {
         self.open.read(cx).is_some_and(|id| self.stack.read(cx).is_open(id))
     }
 
-    /// Open the menu that `request` builds from the button's bounds.
-    pub fn open(
+    /// The button's press: opens the menu that `request` builds from the button's bounds, or
+    /// closes the button's menu while it is open.
+    pub fn press(
         &self,
         request: impl FnOnce(gpui::Bounds<gpui::Pixels>, &mut App) -> MenuRequest,
         window: &mut Window,
         cx: &mut App,
     ) {
+        let open = *self.open.read(cx);
+        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+            return;
+        }
         let request = request(self.anchor.get(), cx);
         let id = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
         self.open.update(cx, |open, cx| {

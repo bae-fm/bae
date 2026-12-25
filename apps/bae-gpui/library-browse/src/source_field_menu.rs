@@ -99,7 +99,12 @@ impl<S: PersonSources, H: ImageCore> GpuiSourceFieldMenu<S, H> {
         cx.notify();
     }
 
-    fn open_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The button's press: opens the menu, or closes it while it is open.
+    fn press(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let open = self.open.map(|(menu, _)| menu);
+        if self.stack.update(cx, |stack, cx| stack.close_if_open(open, window, cx)) {
+            return;
+        }
         let in_window = window.window_handle().window_id();
         self.read_sources(in_window, cx);
         let request = MenuRequest {
@@ -225,7 +230,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiSourceFieldMenu<S, H> {
         .element(
             move |window, cx| {
                 // A released field has no menu to open.
-                drop(menu.update(cx, |menu, cx| menu.open_menu(window, cx)));
+                drop(menu.update(cx, |menu, cx| menu.press(window, cx)));
             },
             cx,
         );

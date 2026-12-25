@@ -70,6 +70,9 @@ pub mod release_details_fixtures;
 pub mod release_gallery;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod screen_reader;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod selection_observation;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
