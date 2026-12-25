@@ -95,42 +95,14 @@ struct QueueInteractionTests {
             #expect(
                 try run.element(named: "Remove from queue", as: .button) == nil
             )
-            try enterQueueRow(at: point, in: run)
+            let location = run.inWindow(point)
+            let row = try #require(
+                run.view(under: location, as: QueueRowHostingView.self)
+            )
+            try HostedInput.hover(at: location, in: row, of: run.window)
             try await run.settled()
             let remove = try run.middle(of: "Remove from queue")
             try await run.pressAndRelease(at: remove)
-        }
-    }
-
-    /// AppKit creates tracking-area enter events from the system pointer.
-    /// Give the row under the point that event without moving the system pointer.
-    private func enterQueueRow(at point: CGPoint, in run: HarnessWindow) throws
-    {
-        let location = run.inWindow(point)
-        let row = try #require(
-            run.view(under: location, as: QueueRowHostingView.self)
-        )
-        try #require(
-            row.trackingAreas.contains {
-                ($0.owner as? QueueRowHostingView) === row
-                    && $0.options.contains(.mouseEnteredAndExited)
-            }
-        )
-        try autoreleasepool {
-            let entered = try #require(
-                NSEvent.enterExitEvent(
-                    with: .mouseEntered,
-                    location: location,
-                    modifierFlags: [],
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: run.window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    trackingNumber: 0,
-                    userData: nil
-                )
-            )
-            row.mouseEntered(with: entered)
         }
     }
 

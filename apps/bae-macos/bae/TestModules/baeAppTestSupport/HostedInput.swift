@@ -527,29 +527,39 @@ extension HostedInput {
     ) throws {
         let pointed = try #require(window as? PointerOutsideWindow)
         pointed.pointer = point
+        let areas = view.trackingAreas.filter {
+            $0.options.contains(.mouseEnteredAndExited)
+        }
+        try #require(!areas.isEmpty, "\(view) tracks no pointer")
         try autoreleasepool {
-            for area in view.trackingAreas
-            where area.options.contains(.mouseEnteredAndExited) {
-                // AppKit reads the event's tracking area, which SwiftUI
-                // needs, from a tracking number that is the area's address.
+            for area in areas {
+                // SwiftUI reads the event's tracking area. AppKit documents
+                // no way to make an enter event of a tracking area:
+                // `enterExitEvent` takes only a tracking number. AppKit finds
+                // the area when the number is the area's address, which is
+                // undocumented, and moving the system pointer instead would
+                // move it on the Mac of the person who runs the tests.
                 let number = Int(
                     bitPattern: Unmanaged.passUnretained(area).toOpaque()
                 )
-                view.mouseEntered(
-                    with: try #require(
-                        NSEvent.enterExitEvent(
-                            with: .mouseEntered,
-                            location: point,
-                            modifierFlags: [],
-                            timestamp: ProcessInfo.processInfo.systemUptime,
-                            windowNumber: window.windowNumber,
-                            context: nil,
-                            eventNumber: 0,
-                            trackingNumber: number,
-                            userData: nil
-                        )
+                let entered = try #require(
+                    NSEvent.enterExitEvent(
+                        with: .mouseEntered,
+                        location: point,
+                        modifierFlags: [],
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: window.windowNumber,
+                        context: nil,
+                        eventNumber: 0,
+                        trackingNumber: number,
+                        userData: nil
                     )
                 )
+                try #require(
+                    entered.trackingArea === area,
+                    "AppKit no longer finds a tracking area by its address"
+                )
+                view.mouseEntered(with: entered)
             }
         }
     }
