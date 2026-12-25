@@ -23,12 +23,24 @@ enum SystemPanel {
         }
     }
 
+    /// A panel that stays open until the test answers it.
+    struct OpenPanel {
+        let panel: NSSavePanel
+        fileprivate let answered:
+            CheckedContinuation<NSApplication.ModalResponse, Never>
+    }
+
     /// The panels the window asked to show.
     @MainActor
     final class Asked: FilePanelPresenter {
         private(set) var shown: Shown?
         /// How the panels answer: cancelled, unless a test goes on past one.
         var answer: NSApplication.ModalResponse = .cancel
+        /// Whether a panel that begins stays open until `answerOpen`, for a
+        /// test that acts in it.
+        var staysOpen = false
+        /// The panel that stays open.
+        private(set) var open: OpenPanel?
 
         func runModal(_ panel: NSSavePanel) -> NSApplication.ModalResponse {
             shown = Shown(panel)
@@ -37,7 +49,16 @@ enum SystemPanel {
 
         func begin(_ panel: NSSavePanel) async -> NSApplication.ModalResponse {
             shown = Shown(panel)
-            return answer
+            guard staysOpen else { return answer }
+            return await withCheckedContinuation {
+                open = OpenPanel(panel: panel, answered: $0)
+            }
+        }
+
+        /// Answers the panel that stays open with `answer`.
+        func answerOpen() {
+            open?.answered.resume(returning: answer)
+            open = nil
         }
     }
 }

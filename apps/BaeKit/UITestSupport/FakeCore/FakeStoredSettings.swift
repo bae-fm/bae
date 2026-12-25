@@ -208,6 +208,11 @@
     }
 
     extension FakeStoredSettings {
+        /// Gives the save settings that later reads answer with.
+        public func startWith(_ settings: BridgeSaving) {
+            saving.change { $0.state = settings }
+        }
+
         /// Store `preset` when the preset `id` switches to `format`, as core
         /// answers that switch.
         public func answerFormatChange(

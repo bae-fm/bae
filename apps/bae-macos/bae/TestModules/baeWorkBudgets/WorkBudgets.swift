@@ -405,6 +405,14 @@ enum Interaction: Hashable, Sendable {
     case openFromTrackCredits
     /// Save as… in a track's menu opens the save panel.
     case saveTrackAs
+    /// Save as… in a track's menu, whose name core fails to read, shows why
+    /// in an alert.
+    case refuseTrackSaveName
+    /// Save on a track's save panel, which core refuses, shows why in an
+    /// alert.
+    case refuseTrackSave
+    /// Another format in a track's save panel changes the name's extension.
+    case changeSavePanelFormat
     /// Save as… in the album's menu opens the folder panel.
     case saveAlbumAs
     /// Export… in the album's menu opens the folder panel.

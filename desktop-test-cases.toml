@@ -3355,15 +3355,12 @@ file = "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs
 tests = [
     "a_cancelled_sheet_saves_nothing",
     "a_failed_dialog_leaves_the_sheet",
-    "a_failed_name_read_shows_no_sheet",
-    "a_failed_write_is_reported",
     "a_name_without_the_extension_is_asked_again",
     "a_second_press_leaves_the_sheets_dialog",
     "another_formats_extension_gives_way",
     "another_sheets_dialog_is_reported",
     "continue_asks_again_after_its_library_session_ended",
     "other_dots_stay_in_the_name",
-    "save_keeps_stem_through_preset_change",
 ]
 
 [[uncompared]]

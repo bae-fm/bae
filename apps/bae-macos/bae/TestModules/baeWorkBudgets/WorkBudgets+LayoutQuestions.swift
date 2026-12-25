@@ -781,6 +781,10 @@ extension WorkBudgets {
         .pickTrackRange: 0,
         .saveAlbumAs: 78,
         .saveTrackAs: 55,
+        // The menu's panel answers the questions, and the alert adds none.
+        .refuseTrackSaveName: 39,
+        .refuseTrackSave: 39,
+        .changeSavePanelFormat: 0,
         // a ceiling: some runs draw the popover's credits a second time
         .showTrackCredits: 213,
         // Repeats count up to 520; the window's own part varies by 12.

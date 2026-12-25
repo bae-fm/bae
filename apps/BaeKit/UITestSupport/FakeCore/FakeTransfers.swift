@@ -45,6 +45,9 @@
         #if os(macOS)
             /// What saving a track fails with, when a test sets it.
             public let saveTrackError = Recorded<BridgeError?>(nil)
+            /// What reading a track's suggested name fails with, when a test
+            /// sets it.
+            public let suggestedNameError = Recorded<BridgeError?>(nil)
         #endif
         private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
@@ -443,6 +446,7 @@
                 async throws -> String
             {
                 try await line.call("saveTrackSuggestedName", trackId) {
+                    if let error = suggestedNameError.value { throw error }
                     guard let name = suggestedNames[trackId] else {
                         throw line.fail(
                             "The test supplied no suggested name for \(trackId)."
