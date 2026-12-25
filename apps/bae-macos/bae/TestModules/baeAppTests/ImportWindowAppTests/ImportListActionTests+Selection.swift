@@ -124,9 +124,7 @@ extension ImportListActionTests {
             run in
             try await selectBothRows(in: run)
             let button = try run.control(selected.control)
-            let request = try #require(
-                run.handle.fakeImport.list.countRequests.all.last
-            )
+            let request = try run.importRequest()
             let over = try await run.overBudget(
                 .importList(selected.interaction),
                 settling: "\(selected.control) to run on both rows",
@@ -209,9 +207,7 @@ extension ImportListActionTests {
                 #expect(run.calls("importList.runSelectionAction").isEmpty)
                 #expect(table.selectedRowIndexes.isEmpty)
                 let alert = try #require(run.window.attachedSheet)
-                let request = try #require(
-                    run.handle.fakeImport.list.countRequests.all.last
-                )
+                let request = try run.importRequest()
                 let ran = try await run.overBudget(
                     .importList(.clearRowMetadata),
                     settling: "the folder's metadata to be cleared",
@@ -282,9 +278,7 @@ extension ImportListActionTests {
                         coordinator.actions.menuOffers(row).offers.first
                     )
                 }
-            let request = try #require(
-                run.handle.fakeImport.list.countRequests.all.last
-            )
+            let request = try run.importRequest()
             let over = try await run.overBudget(
                 .importList(.skipTwoRows),
                 settling: "one action to run",
@@ -460,7 +454,7 @@ extension ImportListActionTests {
         refusingTitle: Bool = false,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        let handle = ImportPaneFixture.handle(
+        try await ImportPaneFixture.openInMainWindow(
             offers: actions.map { .fixture($0, count: 1, enabled: true) }
         ) { fake in
             ImportPaneFixture.storeTitleAndImport(
@@ -471,17 +465,7 @@ extension ImportListActionTests {
                 $0 = [ImportPaneFixture.key: [folders[0]]]
             }
             fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
-        }
-        try await GridWindow.openFake(
-            .landscape,
-            handle: handle,
-            minimumCardRows: 0,
-            // Never advanced, so a command asks for the write, not a pause.
-            debounceClock: ManualClock()
-        ) { run in
-            run.target.uiStore.navigateToImport()
-            try await run.settled()
-            try await ImportPaneFixture.selectFolder(in: run)
+        } _: { run in
             try await body(run)
         }
     }

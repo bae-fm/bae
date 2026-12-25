@@ -37,7 +37,8 @@ extension ImportPaneLookupTests {
         let first = PendingWrite.sheetPlace
         let later = PendingWrite.sheetAudio
         let action = Self.selectionCall
-        try await Self.openInMainWindow(candidate: first.candidate) { fake in
+        try await ImportPaneFixture.openInMainWindow(candidate: first.candidate)
+        { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.addSecondFolder(to: fake)
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
@@ -107,7 +108,7 @@ extension ImportPaneLookupTests {
             .displayError?
             .line
         )
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -158,7 +159,7 @@ extension ImportPaneLookupTests {
         let refusal = try #require(
             DisplayError(ImportPaneFixture.titleRefusal)
         )
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -210,7 +211,7 @@ extension ImportPaneLookupTests {
             DisplayError(ImportPaneFixture.titleRefusal)
         )
         let command = BridgeCandidateAction.clearMetadata
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -270,7 +271,7 @@ extension ImportPaneLookupTests {
     func aStoppedSelectionCommandSaysSo() async throws {
         let command = BridgeCandidateAction.clearMetadata
         let unlink = PendingWrite.unlink.call
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -326,7 +327,7 @@ extension ImportPaneLookupTests {
     )
     func refusedChangesToTwoFoldersShowBoth() async throws {
         let unlink = PendingWrite.unlink.call
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -375,7 +376,7 @@ extension ImportPaneLookupTests {
     @Test("A cancelled selection's Skip leaves the rows selected")
     func aCancelledSkipLeavesTheSelection() async throws {
         let unlink = PendingWrite.unlink.call
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(
@@ -419,7 +420,7 @@ extension ImportPaneLookupTests {
     func combineTakesTheRowsSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
         let combine = "importList.combineSelection"
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
@@ -482,7 +483,9 @@ extension ImportPaneLookupTests {
     func separateTakesTheReleaseSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
         let separate = "importList.separateSelection"
-        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.combinedCandidate
+        ) {
             fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.addSecondFolder(to: fake)
@@ -534,7 +537,9 @@ extension ImportPaneLookupTests {
     func separateDoesNothingOnceAnotherFolderIsPicked() async throws {
         let separate = "importList.separateSelection"
         let summary = "ImportSelectionSubscription"
-        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.combinedCandidate
+        ) {
             fake in
             Self.addSecondFolder(to: fake)
             fake.list.separation.change {
@@ -574,7 +579,9 @@ extension ImportPaneLookupTests {
     func separatingAReleaseNoLongerSelectedCallsNothing() async throws {
         let separate = "importList.separateSelection"
         let summary = "ImportSelectionSubscription"
-        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.combinedCandidate
+        ) {
             fake in
             let found = ImportPaneFixture.answer(
                 rows: [ImportListFixture.item(ImportPaneFixture.title)]
@@ -624,7 +631,7 @@ extension ImportPaneLookupTests {
 
     @Test("Import does not wait for another folder's write, nor its refusal")
     func anImportIgnoresAnotherFoldersWrite() async throws {
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
@@ -668,7 +675,7 @@ extension ImportPaneLookupTests {
     @Test("Skip on one folder does not wait for another folder's write")
     func aRowActionIgnoresAnotherFoldersWrite() async throws {
         let unlink = PendingWrite.unlink.call
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)

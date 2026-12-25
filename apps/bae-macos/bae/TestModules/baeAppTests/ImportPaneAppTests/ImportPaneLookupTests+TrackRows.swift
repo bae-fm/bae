@@ -56,7 +56,7 @@ extension ImportPaneLookupTests {
             MappingFixtures.pairedRow(1), MappingFixtures.pairedRow(2),
         ]
         let clock = ManualClock()
-        try await openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: candidate(rows),
             debounceClock: clock
         ) { fake in
@@ -104,7 +104,7 @@ extension ImportPaneLookupTests {
             rows: MappingFixtures.pairedRow(1).rows
         )
         let below = MappingFixtures.pairedRow(2)
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidate([sheet, below])
         ) { fake in
             Self.takeTrackChanges(on: fake)

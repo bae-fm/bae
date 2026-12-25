@@ -120,7 +120,7 @@ extension ImportPaneLookupTests {
     func aTitleRetypedDuringAListActionIsWrittenAfterIt() async throws {
         let write = "import.setCandidateEditField"
         let command = ListAction.clearMetadata
-        try await Self.openInMainWindow { fake in
+        try await ImportPaneFixture.openInMainWindow { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.offer(command.action, in: fake)
             fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
@@ -223,7 +223,7 @@ extension ImportPaneLookupTests {
         beforeCommand: (HarnessWindow) throws -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await openInMainWindow { fake in
+        try await ImportPaneFixture.openInMainWindow { fake in
             answerPendingWrites(on: fake, refusing: false)
             offer(command.action, in: fake)
             let failures =

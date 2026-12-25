@@ -11,6 +11,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The import window over one Found folder, drafted from the release it is
@@ -55,6 +56,37 @@ enum ImportPaneFixture {
             ImportListFixture.window
         } _: { run in
             // The main window shows the Import screen on the Import section.
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await selectFolder(in: run)
+            try await body(run)
+        }
+    }
+
+    /// Opens the pane in the main window, which shows the app's alerts, with
+    /// `offers` in the folder's row menu and `prepare`'s answers on the fake.
+    /// A pause in typing ends only when a caller advances `debounceClock`;
+    /// until then a field sends its text only when a command or a focus change
+    /// asks.
+    static func openInMainWindow(
+        candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
+        offers: [BridgeSelectionOffer] = [],
+        people: FakePeopleState? = nil,
+        debounceClock: ManualClock = ManualClock(),
+        prepare: (FakeImport) -> Void,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle(
+                candidate: candidate,
+                offers: offers,
+                people: people,
+                prepare: prepare
+            ),
+            minimumCardRows: 0,
+            debounceClock: debounceClock
+        ) { run in
             run.target.uiStore.navigateToImport()
             try await run.settled()
             try await selectFolder(in: run)

@@ -99,7 +99,8 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         let clock = ManualClock()
-        try await Self.openInMainWindow(debounceClock: clock) { fake in
+        try await ImportPaneFixture.openInMainWindow(debounceClock: clock) {
+            fake in
             Self.storeLabels(labels, on: fake)
         } _: { run in
             try await run.withKeyFocus {
@@ -526,7 +527,8 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         let clock = ManualClock()
-        try await Self.openInMainWindow(debounceClock: clock) { fake in
+        try await ImportPaneFixture.openInMainWindow(debounceClock: clock) {
+            fake in
             Self.storeLabels(labels, on: fake)
         } _: { run in
             try await run.withKeyFocus {
@@ -718,7 +720,7 @@ extension ImportPaneLookupTests {
         refusing refusals: Int = 0,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await openInMainWindow { fake in
+        try await ImportPaneFixture.openInMainWindow { fake in
             storeLabels(labels, on: fake, refusing: refusals)
         } _: { run in
             try await run.withKeyFocus { try await body(run) }

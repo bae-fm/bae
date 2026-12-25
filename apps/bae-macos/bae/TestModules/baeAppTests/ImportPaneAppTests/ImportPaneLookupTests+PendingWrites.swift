@@ -235,7 +235,8 @@ extension ImportPaneLookupTests {
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         let first = PendingWrite.sheetPlace
-        try await openInMainWindow(candidate: first.candidate) { fake in
+        try await ImportPaneFixture.openInMainWindow(candidate: first.candidate)
+        { fake in
             answerPendingWrites(
                 on: fake,
                 refusing: false,
@@ -332,7 +333,8 @@ extension ImportPaneLookupTests {
     @Test("Import follows a pick made while it waits for one")
     func anImportFollowsAPickMadeWhileItWaits() async throws {
         let pick = PendingWrite.pickedPressing
-        try await Self.openInMainWindow(candidate: pick.candidate) { fake in
+        try await ImportPaneFixture.openInMainWindow(candidate: pick.candidate)
+        { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             // A picker with no linked release offers to find one.
             Self.offerUnlinkedCovers(in: fake)
@@ -542,7 +544,7 @@ extension ImportPaneLookupTests {
     @Test("Import waits for the pick that replaced a refused one")
     func anImportWaitsForThePickThatReplacedARefusedOne() async throws {
         let call = PendingWrite.pickedPressing.call
-        try await Self.openInMainWindow { fake in
+        try await ImportPaneFixture.openInMainWindow { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.refuseFirstPick(on: fake)
         } _: { run in
@@ -635,7 +637,7 @@ extension ImportPaneLookupTests {
 
     @Test("Unlink is written after the title typed before it")
     func aCommandIsWrittenAfterTheTitleTypedBeforeIt() async throws {
-        try await Self.openInMainWindow(
+        try await ImportPaneFixture.openInMainWindow(
             candidate: Self.candidateWithAnUnboundSheet
         ) { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
@@ -692,7 +694,8 @@ extension ImportPaneLookupTests {
         refusing: Bool = false,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await openInMainWindow(candidate: write.candidate) { fake in
+        try await ImportPaneFixture.openInMainWindow(candidate: write.candidate)
+        { fake in
             answerPendingWrites(on: fake, refusing: refusing)
         } _: { run in
             try await run.withKeyFocus {

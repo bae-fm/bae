@@ -247,7 +247,7 @@ extension ImportPaneLookupTests {
         }
         // The main window shows the alert that states a refusal.
         if refusingCredits {
-            try await openInMainWindow(
+            try await ImportPaneFixture.openInMainWindow(
                 candidate: candidate,
                 people: people,
                 prepare: prepare,
