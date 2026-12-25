@@ -180,7 +180,7 @@ final class AlbumPageTests: HostedTestCase {
     func testDeleteAlbumAsksBeforeRemovingTheAlbum() async throws {
         let (library, screen) = try await albumScreen()
         try await screen.tap(Self.options)
-        try await screen.checkWork(.askToDeleteAlbumOnIphone) {
+        try await screen.checkWork(.albumDelete(.ask)) {
             try await screen.tap(.button("Delete album…"))
         }
         XCTAssertNotNil(screen.find(.text("Delete this album?")))
@@ -193,7 +193,7 @@ final class AlbumPageTests: HostedTestCase {
         try await screen.tap(Self.options)
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
-        try await screen.checkWork(.deleteAlbumOnIphone) {
+        try await screen.checkWork(.albumDelete(.confirm)) {
             try await screen.activate(confirm)
         }
         XCTAssertNotNil(screen.find(.text("No albums yet")))
@@ -210,7 +210,7 @@ final class AlbumPageTests: HostedTestCase {
         try await screen.tap(Self.options)
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
-        try await screen.checkWork(.reportAlbumDeleteFailure) {
+        try await screen.checkWork(.albumDelete(.reportFailure)) {
             try await screen.activate(confirm)
         }
         XCTAssertNotNil(screen.find(.any(starting: "Album not deleted")))
@@ -297,7 +297,7 @@ extension AlbumPageTests {
             }
         }
         let over = try await screen.performing(
-            .finishAlbumDeleteUnderArtistPage,
+            .albumDelete(.finishUnderArtistPage),
             settling: "the album page to close with the artist page over it"
         ) {
             XCTAssertTrue(library.line.handOnHeld(call: "deleteAlbum"))

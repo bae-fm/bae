@@ -136,13 +136,13 @@ extension WorkBudgets {
         .retryAlbumPin: 51,
         .openAlbumReleaseChoices: 52,
         .pickAlbumRelease: 101,
-        .askToDeleteAlbumOnIphone: 227,
+        .albumDelete(.ask): 227,
         // The More button carries the delete question, so that its popover
         // points at the button, and SwiftUI asks 5 more questions with it
         // there.
-        .deleteAlbumOnIphone: 302,
-        .reportAlbumDeleteFailure: 172,
-        .finishAlbumDeleteUnderArtistPage: 27,
+        .albumDelete(.confirm): 302,
+        .albumDelete(.reportFailure): 172,
+        .albumDelete(.finishUnderArtistPage): 27,
         .leftLibrary(.openAlbum): 12,
         .leftLibrary(.openPerson): 17,
         .leftLibrary(.openWork): 16,

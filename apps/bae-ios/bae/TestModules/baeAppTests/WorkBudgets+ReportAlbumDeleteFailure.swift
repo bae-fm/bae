@@ -1,6 +1,6 @@
 extension WorkBudgets {
     static let reportAlbumDeleteFailureExceptions = exceptions(
-        of: .reportAlbumDeleteFailure,
+        of: .albumDelete(.reportFailure),
         [
             (
                 "The confirmation dismisses and the failed write inserts a notice under the bar.",

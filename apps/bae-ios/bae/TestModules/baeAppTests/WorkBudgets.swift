@@ -365,15 +365,8 @@ enum Interaction: Hashable {
     case openAlbumReleaseChoices
     /// Choosing a release shows that release’s tracks.
     case pickAlbumRelease
-    /// Choosing Delete album asks before removing the album.
-    case askToDeleteAlbumOnIphone
-    /// Confirming Delete removes the album and returns to the grid.
-    case deleteAlbumOnIphone
-    /// Confirming a refused delete keeps the album open and shows Retry.
-    case reportAlbumDeleteFailure
-    /// An album delete that ends after the artist page opened over the album
-    /// closes the album's page and the artist page.
-    case finishAlbumDeleteUnderArtistPage
+    /// An interaction that deletes an album from its page.
+    case albumDelete(AlbumDeleteInteraction)
     /// A change on another device takes what a screen shows from the library.
     case leftLibrary(LeftLibraryInteraction)
     /// Tapping Show where it is names the device with the release.
