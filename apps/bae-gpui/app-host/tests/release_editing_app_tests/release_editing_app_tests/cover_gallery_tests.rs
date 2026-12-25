@@ -5,9 +5,9 @@ use std::rc::Rc;
 use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
     BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
-    BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverShown, BridgeError, BridgeErrorCategory,
-    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgePictureName,
-    BridgeReleaseGallery,
+    BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverKey, BridgeCoverShown, BridgeError,
+    BridgeErrorCategory, BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure,
+    BridgePictureName, BridgeReleaseGallery,
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
 use bae_gpui_import_confirmation::CoverSheetParts;
@@ -372,6 +372,31 @@ async fn arrows_browse_without_saving(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
+/// From right to left, Left shows the picture after the one in view and Right the one before it.
+#[gpui::test]
+async fn left_shows_the_next_cover_in_hebrew(_cx: &mut TestAppContext) {
+    let back = discogs("Back", BridgeCoverImageType::Back);
+    let booklet = discogs("Booklet", BridgeCoverImageType::Booklet);
+    // The arrows wrap around the ends, so two pictures would not tell them apart.
+    let samples = vec![file("front", true), back.clone(), booklet];
+    let mut sheet = CoverSheet::open_in("he", samples.clone()).await;
+    let asked = |key: &BridgeCoverKey| format!("{:?}", request(Some(key.clone())));
+    let front = &samples[0].picture.key;
+
+    let next = cover_browse("left_arrow_shows_the_back_from_right_to_left");
+    sheet.browse(next, "left", back.picture.key.clone());
+    assert_eq!(sheet.gallery_requests().last(), Some(&asked(&back.picture.key)));
+    let previous = cover_browse("right_arrow_shows_the_front_from_right_to_left");
+    sheet.browse(previous, "right", front.clone());
+    assert_eq!(sheet.gallery_requests().last(), Some(&asked(front)));
+    let again = cover_browse("left_arrow_shows_the_back_again_from_right_to_left");
+    sheet.browse(again, "left", back.picture.key.clone());
+
+    sheet.save(cover_save("return_saves_the_picture_left_showed"), "enter");
+    assert_eq!(sheet.saved.borrow()[..], [selects(&back)]);
+    sheet.finish();
+}
+
 /// A picture from the audio's tags says under its name how many files have it.
 #[gpui::test]
 async fn a_tile_describes_its_count_line(_cx: &mut TestAppContext) {
@@ -435,7 +460,7 @@ async fn follows_a_cover_change(_cx: &mut TestAppContext) {
         save: Rc::new(|_| unreachable!("Use as cover is off on the folder's cover")),
     };
     let images = ["front", "back"].map(|id| file(id, false).picture.image).to_vec();
-    let mut window = open_sheet(&mut app, images, parts).await.window;
+    let mut window = open_sheet(&mut app, "en-US", images, parts).await.window;
     window.activate_accessibility();
     reads.answer(asked.clone(), Some(folder_gallery("front")));
     app.settle().expect("the gallery shows");

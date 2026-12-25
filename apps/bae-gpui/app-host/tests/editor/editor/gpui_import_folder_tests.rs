@@ -395,6 +395,32 @@ async fn title_typed_in_a_row_that_goes_is_refused(
 }
 
 #[gpui::test]
+async fn a_title_being_typed_keeps_its_field_when_a_run_above_goes(_cx: &mut TestAppContext) {
+    let above = BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] };
+    let below = track_row(2);
+    let runs = vec![above, BridgeTrackTableRun::Track { row: below.clone() }];
+    let mut stage = over(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs }]).await;
+    stage.window.input("Focus the second title", |input| input.click("track-title-track-2"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("Hidden Track");
+
+    answer_tracks(&mut stage, one_side(vec![below.clone()]));
+
+    assert!(!stage.fills("Track Title 1"));
+    assert_eq!(stage.window.input.focused_aria()["value"], "Hidden Track");
+    assert!(stage.calls(TRACK).is_empty());
+
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+
+    let calls = stage.calls(TRACK);
+    assert_eq!(calls.len(), 1);
+    let (id, file) = (&below.track.id, &below.track.file);
+    let change = BridgeTrackChange::Title { title: "Hidden Track".into() };
+    assert_eq!(calls[0].arguments, format!("{FIRST:?}, {id:?}, {file:?}, {change:?}"));
+    stage.finish();
+}
+
+#[gpui::test]
 async fn files_and_containers_give_track_rows(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1), track_row(2)])).await;
     assert!(stage.fills("Track Title 1"));

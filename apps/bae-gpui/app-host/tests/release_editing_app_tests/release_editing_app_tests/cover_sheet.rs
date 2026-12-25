@@ -32,7 +32,7 @@ use gpui::{
 use crate::{
     pictures::png,
     stage::{close, stacked, theme},
-    test_strings::english,
+    test_strings::{english, strings_in},
     FakeApp,
 };
 
@@ -75,10 +75,11 @@ pub(super) struct OpenSheet {
     pub(super) images: Arc<FakeImages>,
 }
 
-/// The sheet of `parts` in a window of its own, over `app`'s fake core, which answers each of
-/// `pictures`.
+/// The sheet of `parts` in `language`, in a window of its own, over `app`'s fake core, which
+/// answers each of `pictures`.
 pub(super) async fn open_sheet(
     app: &mut FakeApp,
+    language: &str,
     pictures: Vec<BridgeCoverImageSource>,
     parts: CoverSheetParts,
 ) -> OpenSheet {
@@ -102,7 +103,7 @@ pub(super) async fn open_sheet(
         let services = CoverServices::new(
             images,
             cx.new(|cx| UiStore::new(alert.clone(), cx)),
-            english().into_entity(cx),
+            strings_in(language).into_entity(cx),
             GpuiWindowTheme::fixed(theme(), cx),
             UnansweredCount::default(),
             Rc::new(|error| panic!("A read did not cancel: {error}")),
@@ -133,7 +134,13 @@ impl CoverSheet {
     /// The sheet over `samples`, showing the first, once its gallery and pictures arrived and
     /// its lookup answered.
     pub(super) async fn open(samples: Vec<Sample>) -> Self {
-        let mut sheet = Self::open_looking_up(samples).await;
+        Self::open_in("en-US", samples).await
+    }
+
+    /// [`Self::open`] in `language`.
+    pub(super) async fn open_in(language: &str, samples: Vec<Sample>) -> Self {
+        let mut sheet = Self::start_in(language, samples, None).await;
+        sheet.answer(None);
         sheet.answer_lookup();
         sheet
     }
@@ -153,6 +160,10 @@ impl CoverSheet {
     /// The sheet asked to open on the picture `focus` names, with the lightbox up, with its
     /// first read of the gallery and its lookup still running.
     pub(super) async fn start(samples: Vec<Sample>, focus: Option<BridgeCoverKey>) -> Self {
+        Self::start_in("en-US", samples, focus).await
+    }
+
+    async fn start_in(language: &str, samples: Vec<Sample>, focus: Option<BridgeCoverKey>) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let reads = Rc::new(FakeDetailAnswers::default());
@@ -182,7 +193,7 @@ impl CoverSheet {
             save: Rc::new(save),
         };
         let images = samples.iter().map(|sample| sample.picture.image.clone()).collect();
-        let opened = open_sheet(&mut app, images, parts).await;
+        let opened = open_sheet(&mut app, language, images, parts).await;
         Self { app, opened, reads, samples, saved, lookups, saves }
     }
 
