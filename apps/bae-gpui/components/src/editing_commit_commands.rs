@@ -3,6 +3,8 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_services::commit_fields::Stored;
 use gpui::{App, AppContext, Entity, EventEmitter, Task};
 
+use crate::write_queue::all_stored;
+
 /// One request to finish the active field edits of a form. Each field that takes it adds the
 /// wait for its writes, and each [`WriteQueue`](crate::WriteQueue) that follows the form adds
 /// the waits for its writes that have not answered.
@@ -47,11 +49,7 @@ impl EditingCommitCommands {
         // The fields and queues take the request before this task first runs.
         cx.spawn(async move |_| {
             let writes = std::mem::take(&mut *request.writes.borrow_mut());
-            let mut stored = Ok(());
-            for write in writes {
-                stored = stored.and(write.await);
-            }
-            stored
+            all_stored(writes).await
         })
     }
 }

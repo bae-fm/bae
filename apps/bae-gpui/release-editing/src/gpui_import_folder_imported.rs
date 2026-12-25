@@ -253,8 +253,7 @@ where
     fn pictures(&self, cx: &Context<Self>) -> Option<ImportImageList> {
         let reads = &self.shown.as_ref()?.reads;
         let images = reads.images.read(cx).as_ref()?;
-        let writer = ImportMappingFlow::writer(reads.key.clone(), &self.parts.mapping);
-        let actions = ImportMappingFlow::actions(reads.key.clone(), writer, &self.parts.mapping);
+        let actions = ImportMappingFlow::reading_actions(reads.key.clone(), &self.parts.mapping);
         Some(ImportImageList::Folder {
             key: reads.key.clone(),
             images: images.images.clone().into(),

@@ -7,6 +7,17 @@ use gpui::{App, Context, Task, Window};
 
 use crate::EditingCommitCommands;
 
+/// Answers once each of `writes` has, in their order: whether core stored each.
+pub(crate) async fn all_stored(
+    writes: impl IntoIterator<Item = impl Future<Output = Stored>>,
+) -> Stored {
+    let mut stored = Ok(());
+    for write in writes {
+        stored = stored.and(write.await);
+    }
+    stored
+}
+
 /// Writes that leave one at a time, in the order they were asked for. Clones share the order.
 #[derive(Clone, Default)]
 pub struct WriteQueue {
@@ -77,14 +88,7 @@ impl WriteQueue {
     /// Answers once core has answered the writes that have not answered now: whether it stored
     /// each.
     pub fn drain(&self) -> impl Future<Output = Stored> + 'static {
-        let ahead = self.unanswered();
-        async move {
-            let mut stored = Ok(());
-            for write in ahead {
-                stored = stored.and(write.await);
-            }
-            stored
-        }
+        all_stored(self.unanswered())
     }
 
     /// The writes that have not answered, in their order.

@@ -319,8 +319,17 @@ impl ImportMappingFlow {
         FolderChanges { writer: Self::writer(key, services), covers: WriteQueue::default() }
     }
 
+    /// The editor's actions on the candidate at `key`, for a pane that sends no change and so
+    /// keeps no queue of the folder's changes.
+    pub(crate) fn reading_actions<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> ImportMappingActions {
+        Self::actions(key.clone(), Self::writer(key, services), services)
+    }
+
     /// A writer of changes to the candidate at `key`.
-    pub(crate) fn writer<I: Importer, P: PreviewAudio>(
+    fn writer<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
     ) -> ReleaseFieldWriter {

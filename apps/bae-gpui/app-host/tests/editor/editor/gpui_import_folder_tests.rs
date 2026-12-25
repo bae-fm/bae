@@ -136,7 +136,7 @@ fn sheet_sides() -> Vec<BridgeTrackTableSide> {
 }
 
 /// The pane over a draft whose table is `sides`.
-pub(super) async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
+async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
