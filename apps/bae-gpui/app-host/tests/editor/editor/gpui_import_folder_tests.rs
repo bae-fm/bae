@@ -1,13 +1,13 @@
 //! What a person does in a found folder's pane, over a fake core.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeCandidateImportStatus, BridgeCandidateStage,
-    BridgeCandidateTracks, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
-    BridgeDurationClock, BridgeError, BridgeErrorCategory, BridgeImportCandidateHead,
-    BridgeMappingImage, BridgeMetadataPresentation, BridgePaneCommand, BridgePaneFailure,
-    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeTrackChange,
-    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    bridge_words::LocalizedFailure, BridgeCandidateImages, BridgeCandidateImportStatus,
+    BridgeCandidateStage, BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch,
+    BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDurationClock, BridgeError,
+    BridgeErrorCategory, BridgeImportCandidateHead, BridgeMappingImage, BridgeMetadataPresentation,
+    BridgePaneCommand, BridgePaneFailure, BridgeSheetBindingOffer, BridgeSheetGroup,
+    BridgeSheetPlace, BridgeTrackChange, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
@@ -35,6 +35,29 @@ pub(super) async fn searching() -> FolderStage {
     stage.select(FIRST);
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline));
     stage
+}
+
+#[gpui::test]
+async fn a_folder_with_no_pictures_has_no_images_heading(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    reads.images = Some(BridgeCandidateImages { images: Vec::new() });
+    stage.answer(reads);
+
+    assert!(!stage.window.paints("Images"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_folder_with_no_other_files_has_no_files_heading(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    let none = BridgeCandidateUnplayedFiles { rows: Vec::new() };
+    stage.candidates.files.answer(FIRST.to_vec(), Some(none));
+    stage.window.app.settle().unwrap();
+
+    assert!(!stage.window.paints("Files"));
+    stage.finish();
 }
 
 #[gpui::test]

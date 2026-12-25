@@ -248,10 +248,12 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseEditor<S, H> {
             Some(search) => search.clone().into_any_element(),
             None => self.card(cx),
         };
-        let images = self.images.clone().map(|images| {
+        let pictured = self.images.clone().filter(|images| !images.is_empty());
+        let images = pictured.map(|images| {
             GpuiImportImages::new(images, self.setup.images.clone(), self.strings.clone(), theme)
         });
-        let files = self.files.clone().map(|rows| GpuiReleaseFiles {
+        let listed = self.files.clone().filter(|rows| !rows.is_empty());
+        let files = listed.map(|rows| GpuiReleaseFiles {
             list: ReleaseFileList::Release {
                 rows,
                 sheets: self.table_setup.actions().sheet_caption.clone(),

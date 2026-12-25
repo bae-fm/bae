@@ -73,6 +73,14 @@ struct Picture {
 }
 
 impl ImportImageList {
+    /// Whether the list has no picture, so no section is drawn for it.
+    pub(crate) fn is_empty(&self) -> bool {
+        match self {
+            Self::Folder { images, .. } => images.is_empty(),
+            Self::Release { images, .. } => images.is_empty(),
+        }
+    }
+
     fn origin(&self) -> PictureOrigin {
         match self {
             Self::Folder { key, .. } => PictureOrigin::Folder(key.clone()),
