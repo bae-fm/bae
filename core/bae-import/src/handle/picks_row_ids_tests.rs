@@ -65,10 +65,16 @@ async fn a_removal_of_a_renamed_label_leaves_the_label_a_pick_restores() {
     let id = pressing(&handle, &key).await.labels[0].id.clone();
 
     let name = crate::LabelChange::Name { id: id.clone(), name: "Other Label".to_string() };
-    edit(&handle, &key, crate::DraftFieldEdit::LabelChanges(vec![name])).await;
+    edit(&handle, &key, crate::DraftFieldEdit::Pressing(crate::PressingChange::Labels(vec![name])))
+        .await;
     pick_release(&handle, &key).await;
     let removal = crate::LabelChange::Remove { id };
-    edit(&handle, &key, crate::DraftFieldEdit::LabelChanges(vec![removal])).await;
+    edit(
+        &handle,
+        &key,
+        crate::DraftFieldEdit::Pressing(crate::PressingChange::Labels(vec![removal])),
+    )
+    .await;
 
     let labels = pressing(&handle, &key).await.labels;
     shut_down(handle).await;
@@ -81,10 +87,20 @@ async fn a_removal_of_a_retyped_barcode_leaves_the_barcode_a_pick_restores() {
     let id = pressing(&handle, &key).await.barcodes[0].id.clone();
 
     let code = crate::BarcodeChange::Code { id: id.clone(), code: "4 006381 333931".to_string() };
-    edit(&handle, &key, crate::DraftFieldEdit::BarcodeChanges(vec![code])).await;
+    edit(
+        &handle,
+        &key,
+        crate::DraftFieldEdit::Pressing(crate::PressingChange::Barcodes(vec![code])),
+    )
+    .await;
     pick_release(&handle, &key).await;
     let removal = crate::BarcodeChange::Remove { id };
-    edit(&handle, &key, crate::DraftFieldEdit::BarcodeChanges(vec![removal])).await;
+    edit(
+        &handle,
+        &key,
+        crate::DraftFieldEdit::Pressing(crate::PressingChange::Barcodes(vec![removal])),
+    )
+    .await;
 
     let barcodes = pressing(&handle, &key).await.barcodes;
     shut_down(handle).await;

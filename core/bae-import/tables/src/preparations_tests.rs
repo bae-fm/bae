@@ -371,7 +371,9 @@ async fn a_verdict_gives_the_label_it_restores_over_a_rename_a_new_id() {
             &pane_candidate_key(),
             &hash,
             0,
-            bae_import_base::DraftFieldEdit::LabelChanges(vec![rename]),
+            bae_import_base::DraftFieldEdit::Pressing(bae_import_base::PressingChange::Labels(
+                vec![rename],
+            )),
             std::sync::Arc::new(coven::UuidIds),
         )
         .await

@@ -92,9 +92,9 @@ impl BridgeReleaseEditForm {
         &self,
         changes: Vec<bae_bridge_shared::BridgeLabelChange>,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
-        let edit = bae_import::DraftFieldEdit::LabelChanges(
+        let edit = bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Labels(
             changes.into_iter().map(bae_bridge_shared::BridgeLabelChange::into_core).collect(),
-        );
+        ));
         self.changing_rows(edit)
     }
 
@@ -104,9 +104,9 @@ impl BridgeReleaseEditForm {
         &self,
         changes: Vec<bae_bridge_shared::BridgeBarcodeChange>,
     ) -> Result<std::sync::Arc<Self>, BridgeError> {
-        let edit = bae_import::DraftFieldEdit::BarcodeChanges(
+        let edit = bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Barcodes(
             changes.into_iter().map(bae_bridge_shared::BridgeBarcodeChange::into_core).collect(),
-        );
+        ));
         self.changing_rows(edit)
     }
 

@@ -212,7 +212,9 @@ impl Automation {
         self.import
             .set_candidate_edit_field(
                 &key,
-                bae_import::DraftFieldEdit::LabelChanges(vec![change.into_core()]),
+                bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Labels(vec![
+                    change.into_core(),
+                ])),
             )
             .await?;
         Ok(EmptyResponse {})
@@ -243,7 +245,9 @@ impl Automation {
         self.import
             .set_candidate_edit_field(
                 &key,
-                bae_import::DraftFieldEdit::BarcodeChanges(vec![change.into_core()]),
+                bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Barcodes(vec![
+                    change.into_core(),
+                ])),
             )
             .await?;
         Ok(EmptyResponse {})
@@ -259,7 +263,9 @@ impl Automation {
         self.import
             .set_candidate_edit_field(
                 &key,
-                bae_import::DraftFieldEdit::PressingFact(fact.into_core()),
+                bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Fact(
+                    fact.into_core(),
+                )),
             )
             .await?;
         Ok(EmptyResponse {})

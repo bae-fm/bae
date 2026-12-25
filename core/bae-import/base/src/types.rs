@@ -9,7 +9,9 @@ pub use import_run::{
 mod progress;
 pub use progress::*;
 mod candidate_edit_field;
-pub use candidate_edit_field::{CandidateEditField, DraftFieldEdit, PressingFactEdit};
+pub use candidate_edit_field::{
+    CandidateEditField, DraftFieldEdit, PressingChange, PressingFactEdit,
+};
 mod list_change;
 use list_change::stated_row_id;
 pub use list_change::{BarcodeChange, LabelChange, PressingRowGone, RawBarcodeEdit};

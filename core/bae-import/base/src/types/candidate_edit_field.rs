@@ -45,19 +45,44 @@ pub enum PressingFactEdit {
 }
 
 /// One edit of the metadata form's album-level fields: text typed into a
-/// field, changes to the label or barcode rows, or a choice of what the
-/// pressing is.
+/// field, or a change to what the pressing lists and is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DraftFieldEdit {
-    Text {
-        field: CandidateEditField,
-        value: String,
-    },
+    Text { field: CandidateEditField, value: String },
+    Pressing(PressingChange),
+}
+
+/// Changes to the pressing's label or barcode rows, or a choice of what the
+/// pressing is, which a draft and a form take alike.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PressingChange {
     /// Changes to the label rows, in the order they are made.
-    LabelChanges(Vec<super::LabelChange>),
+    Labels(Vec<super::LabelChange>),
     /// Changes to the barcode rows, in the order they are made.
-    BarcodeChanges(Vec<super::BarcodeChange>),
-    PressingFact(PressingFactEdit),
+    Barcodes(Vec<super::BarcodeChange>),
+    Fact(PressingFactEdit),
+}
+
+impl super::RawPressingEdit {
+    /// Make `change` to the pressing; `new_id` names an added row. At a
+    /// refused change of the label or barcode rows, the caller drops the
+    /// pressing.
+    pub fn apply(
+        &mut self,
+        change: PressingChange,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), super::PressingRowGone> {
+        match change {
+            PressingChange::Labels(changes) => {
+                super::LabelChange::apply_all(changes, &mut self.labels, new_id)?
+            }
+            PressingChange::Barcodes(changes) => {
+                super::BarcodeChange::apply_all(changes, &mut self.barcodes, new_id)?
+            }
+            PressingChange::Fact(choice) => choice.apply(&mut self.facts),
+        }
+        Ok(())
+    }
 }
 
 impl DraftFieldEdit {
@@ -70,13 +95,7 @@ impl DraftFieldEdit {
     ) -> Result<(), super::PressingRowGone> {
         match self {
             Self::Text { field, value } => field.set(draft, &value),
-            Self::LabelChanges(changes) => {
-                super::LabelChange::apply_all(changes, &mut draft.pressing.labels, new_id)?
-            }
-            Self::BarcodeChanges(changes) => {
-                super::BarcodeChange::apply_all(changes, &mut draft.pressing.barcodes, new_id)?
-            }
-            Self::PressingFact(choice) => choice.apply(&mut draft.pressing.facts),
+            Self::Pressing(change) => draft.pressing.apply(change, new_id)?,
         }
         Ok(())
     }

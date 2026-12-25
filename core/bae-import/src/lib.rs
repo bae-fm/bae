@@ -283,10 +283,10 @@ pub use bae_import_base::types::{
     CandidateEditField, CandidateTrack, CreditPlace, Credited, CreditsEdit, DraftAlbum,
     DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LabelChange, LibraryDraft,
     LibraryTrack, ListRow, MetadataProvenance, PeopleStanding, PersonAssignment, PersonStanding,
-    PressingFactEdit, PressingOffers, RawBarcodeEdit, RawLabelEdit, RawPressingEdit,
-    RawReleaseEdit, RawTrackEdit, ReleaseDraft, ReleaseEditLoadError, ReleaseEditTrackContext,
-    ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit, SuggestedPerson, TrackBinding,
-    TrackChange, TrackPersonAssignments, TrackUserEdit,
+    PressingChange, PressingFactEdit, PressingOffers, RawBarcodeEdit, RawLabelEdit,
+    RawPressingEdit, RawReleaseEdit, RawTrackEdit, ReleaseDraft, ReleaseEditLoadError,
+    ReleaseEditTrackContext, ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit, SuggestedPerson,
+    TrackBinding, TrackChange, TrackPersonAssignments, TrackUserEdit,
 };
 pub use bae_import_base::types::{
     AppliedCatalog, CoverKey, FormTrackRefusal, PressingRowGone, ReleaseEditDisplayContext,

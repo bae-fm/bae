@@ -287,7 +287,7 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
     .unwrap();
     let label_row = form.pressing.labels[0].id.clone();
     form.set_field(
-        DraftFieldEdit::LabelChanges(vec![
+        DraftFieldEdit::Pressing(PressingChange::Labels(vec![
             crate::LabelChange::CatalogNumber {
                 id: label_row,
                 catalog_number: "CAT-2".to_string(),
@@ -296,7 +296,7 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
                 name: "Other Label".to_string(),
                 catalog_number: String::new(),
             },
-        ]),
+        ])),
         &mut || "added".to_string(),
     )
     .unwrap();

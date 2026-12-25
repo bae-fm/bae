@@ -66,13 +66,7 @@ impl RawReleaseEdit {
     ) -> Result<(), PressingRowGone> {
         match edit {
             DraftFieldEdit::Text { field, value } => self.set_text(field, value),
-            DraftFieldEdit::LabelChanges(changes) => {
-                LabelChange::apply_all(changes, &mut self.pressing.labels, new_id)?
-            }
-            DraftFieldEdit::BarcodeChanges(changes) => {
-                BarcodeChange::apply_all(changes, &mut self.pressing.barcodes, new_id)?
-            }
-            DraftFieldEdit::PressingFact(choice) => choice.apply(&mut self.pressing.facts),
+            DraftFieldEdit::Pressing(change) => self.pressing.apply(change, new_id)?,
         }
         Ok(())
     }

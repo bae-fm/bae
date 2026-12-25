@@ -308,12 +308,11 @@ forward! {
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
-                    bae_import::DraftFieldEdit::LabelChanges(
+                    bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Labels(
                         changes
                             .into_iter()
                             .map(bae_bridge_shared::BridgeLabelChange::into_core)
-                            .collect(),
-                    ),
+                            .collect())),
                 )
                 .await?)
         }
@@ -328,12 +327,11 @@ forward! {
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
-                    bae_import::DraftFieldEdit::BarcodeChanges(
+                    bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Barcodes(
                         changes
                             .into_iter()
                             .map(bae_bridge_shared::BridgeBarcodeChange::into_core)
-                            .collect(),
-                    ),
+                            .collect())),
                 )
                 .await?)
         }
@@ -347,7 +345,7 @@ forward! {
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
-                    bae_import::DraftFieldEdit::PressingFact(fact.into_core()),
+                    bae_import::DraftFieldEdit::Pressing(bae_import::PressingChange::Fact(fact.into_core())),
                 )
                 .await?)
         }

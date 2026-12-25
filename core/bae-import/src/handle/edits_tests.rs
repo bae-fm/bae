@@ -8,7 +8,7 @@ use crate::list::{FollowedImportList, ImportListRead};
 use crate::selection::SingleSelection;
 use crate::{
     BarcodeChange, CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView,
-    LabelChange, PendingFilter, PersonAssignment, PressingFactEdit,
+    LabelChange, PendingFilter, PersonAssignment, PressingChange, PressingFactEdit,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -108,7 +108,10 @@ async fn the_draft_keeps_its_barcode_rows_as_typed() {
         let key = fixture.key.clone();
         async move {
             handle
-                .set_candidate_edit_field(&key, DraftFieldEdit::BarcodeChanges(changes))
+                .set_candidate_edit_field(
+                    &key,
+                    DraftFieldEdit::Pressing(PressingChange::Barcodes(changes)),
+                )
                 .await
                 .unwrap();
         }
@@ -139,7 +142,10 @@ async fn the_draft_keeps_its_label_rows_as_typed() {
         let key = fixture.key.clone();
         async move {
             handle
-                .set_candidate_edit_field(&key, DraftFieldEdit::LabelChanges(changes))
+                .set_candidate_edit_field(
+                    &key,
+                    DraftFieldEdit::Pressing(PressingChange::Labels(changes)),
+                )
                 .await
                 .unwrap();
         }
@@ -170,14 +176,14 @@ async fn the_draft_keeps_its_label_rows_as_typed() {
 async fn a_refused_label_change_leaves_the_stored_labels() {
     let (fixture, hash) = three_track_draft().await;
     let added = LabelChange::Add { name: "Label One".to_string(), catalog_number: String::new() };
-    let labels = DraftFieldEdit::LabelChanges(vec![added]);
+    let labels = DraftFieldEdit::Pressing(PressingChange::Labels(vec![added]));
     fixture.handle.set_candidate_edit_field(&fixture.key, labels).await.unwrap();
     let stored = stored_draft(&fixture.handle, &hash).await.pressing.labels;
 
-    let changes = DraftFieldEdit::LabelChanges(vec![
+    let changes = DraftFieldEdit::Pressing(PressingChange::Labels(vec![
         LabelChange::Name { id: stored[0].id.clone(), name: "Label Two".to_string() },
         LabelChange::Name { id: "gone".to_string(), name: "Typed".to_string() },
-    ]);
+    ]));
     let refused = fixture.handle.set_candidate_edit_field(&fixture.key, changes).await;
 
     assert!(matches!(refused, Err(crate::ImportError::PressingRowGone(_))), "{refused:?}");
@@ -216,16 +222,16 @@ fn field_edits() -> Vec<DraftFieldEdit> {
         DraftFieldEdit::Text { field: CandidateEditField::PressingYear, value: "1997".to_string() },
         DraftFieldEdit::Text { field: CandidateEditField::PressingYear, value: "1998".to_string() },
         DraftFieldEdit::Text { field: CandidateEditField::AlbumYear, value: "1995".to_string() },
-        DraftFieldEdit::LabelChanges(vec![LabelChange::Add {
+        DraftFieldEdit::Pressing(PressingChange::Labels(vec![LabelChange::Add {
             name: "Label Name".to_string(),
             catalog_number: "CAT-2".to_string(),
-        }]),
-        DraftFieldEdit::BarcodeChanges(vec![BarcodeChange::Add {
+        }])),
+        DraftFieldEdit::Pressing(PressingChange::Barcodes(vec![BarcodeChange::Add {
             code: "0123456789012".to_string(),
-        }]),
-        DraftFieldEdit::PressingFact(PressingFactEdit::Status(Some(
+        }])),
+        DraftFieldEdit::Pressing(PressingChange::Fact(PressingFactEdit::Status(Some(
             bae_types::pressing::ReleaseStatus::Promotion,
-        ))),
+        )))),
     ]
 }
 
