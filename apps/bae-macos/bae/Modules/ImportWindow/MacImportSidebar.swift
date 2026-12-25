@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitViews
-import FormFields
 import MacServices
 import SwiftUI
 
@@ -20,7 +19,11 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
     let onSelectTab: (BridgeTriageTab) -> Void
     /// The list whose count holds every tab's count.
     let listSlot: ImportListSlot
-    let filterText: TextEdits
+    /// Reads the text the person typed in the filter field; the field reads
+    /// it, so a new text redraws only the field.
+    let filterText: () -> String
+    /// Filter the list by the text the person leaves in the field.
+    let onEditFilterText: (String) -> Void
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
     /// filter. The filter field reads it, so a new count redraws only the
@@ -50,6 +53,7 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
 
                 MacImportFilterRow(
                     filterText: filterText,
+                    onEditFilterText: onEditFilterText,
                     narrowed: narrowed,
                     trailing: trailing
                 )

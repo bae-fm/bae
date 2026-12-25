@@ -10,7 +10,10 @@ struct ImportListFilterField: View {
     @CountsBody(ImportListFilterField.self)
     private var countsBody
 
-    let text: TextEdits
+    /// Reads the typed text.
+    let text: () -> String
+    /// Filter the list by the text the person leaves in the field.
+    let onEdit: (String) -> Void
     var focused: FocusState<Bool>.Binding
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
@@ -22,7 +25,9 @@ struct ImportListFilterField: View {
         HStack(spacing: ThemeSpace.related) {
             MacSearchField(
                 kind: .inline,
-                edits: text,
+                // `Binding` reads its text as it is made, so the view that
+                // makes it redraws with each new text.
+                edits: TextEdits(Binding(get: text, set: onEdit)),
                 prompt: "Filter",
                 focused: focused
             )
@@ -33,9 +38,9 @@ struct ImportListFilterField: View {
                     total: narrowed.total.formatted()
                 )
             }
-            if !text.binding.wrappedValue.isEmpty {
+            if !text().isEmpty {
                 Button {
-                    text.binding.wrappedValue = ""
+                    onEdit("")
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .themeIcon(ImportFilterBarLayout.glyph)

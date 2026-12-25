@@ -4,7 +4,6 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import Combine
-import FormFields
 import MacComponents
 import MacServices
 import SwiftUI
@@ -110,16 +109,9 @@ struct MacImportSidebarContainer: View {
     @State
     private var reveals = PassthroughSubject<Int, Never>()
 
-    private var filterText: TextEdits {
-        TextEdits(
-            Binding(
-                get: { uiStore.importCandidateFilterText },
-                set: {
-                    cancelReveal()
-                    listSlot.setFilterText($0)
-                }
-            )
-        )
+    private func setFilterText(_ text: String) {
+        cancelReveal()
+        listSlot.setFilterText(text)
     }
 
     private func setTab(_ tab: BridgeTriageTab) {
@@ -142,7 +134,8 @@ struct MacImportSidebarContainer: View {
             activeTab: { uiStore.importCandidateTab },
             onSelectTab: setTab,
             listSlot: listSlot,
-            filterText: filterText,
+            filterText: { uiStore.importCandidateFilterText },
+            onEditFilterText: setFilterText,
             narrowed: { listSlot.narrowedCount(under: shownNarrowing) }
         ) {
             ImportListControls(

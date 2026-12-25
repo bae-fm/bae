@@ -455,16 +455,8 @@ extension WorkBudgets {
         of: .importList(.search),
         [
             (
-                "The sidebar redraws as the typed text changes and as the narrowed count and rows arrive.",
-                [
-                    "CandidateListMenu": [.body: 2],
-                    "IdentificationProgressSlot": [.body: 2],
-                    "ImportCandidateListSwitch": [.body: 2],
-                    "ImportListControls": [.body: 2],
-                    "ImportListFilterField": [.body: 2],
-                    "MacImportFilterRow": [.body: 2],
-                    "MacImportTabs": [.body: 2],
-                ]
+                "The filter field shows the typed text, and then the narrowed count as it arrives.",
+                ["ImportListFilterField": [.body: 2]]
             )
         ]
     )
@@ -473,32 +465,8 @@ extension WorkBudgets {
         of: .importList(.clearFilter),
         [
             (
-                "The filter field and the tabs update as the text goes and as the whole list's count and rows arrive.",
-                [
-                    "ImportListFilterField": [.body: 2],
-                    "MacImportTabs": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let revealImportCandidateExceptions = exceptions(
-        of: .importList(.revealCandidate),
-        [
-            (
-                "A reveal reads a new list at the row and shows it in place of the one on screen, so the sidebar and its controls, which read the list, update, and again as the row is selected.",
-                [
-                    "CandidateListMenu": [.body: 2],
-                    "IdentificationProgressSlot": [.body: 2],
-                    "ImportCandidateListSwitch": [.body: 3],
-                    "ImportListControls": [.body: 2],
-                    "ImportListFilterField": [.body: 3],
-                    "ImportSidebarList": [.body: 2],
-                    "MacImportFilterRow": [.body: 2],
-                    "MacImportSidebar": [.body: 2],
-                    "MacImportSidebarContainer": [.body: 2],
-                    "MacImportTabs": [.body: 3],
-                ]
+                "The filter field updates as the text goes and as the whole list's count arrives.",
+                ["ImportListFilterField": [.body: 2]]
             )
         ]
     )

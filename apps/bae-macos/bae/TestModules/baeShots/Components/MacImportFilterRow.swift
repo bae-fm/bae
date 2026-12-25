@@ -1,5 +1,4 @@
 import BaeKit
-import FormFields
 import SwiftUI
 
 @testable import Fixtures
@@ -58,7 +57,8 @@ extension ShotScene {
         component(id, width: 420, height: 52) {
             importStores(
                 MacImportFilterRow(
-                    filterText: TextEdits(.constant(state.typed)),
+                    filterText: { state.typed },
+                    onEditFilterText: { _ in },
                     narrowed: { state.narrowed },
                     trailing: { filterControls(state) }
                 )
