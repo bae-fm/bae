@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "SaveAsSettingsInteractionTests.swift",
         "SaveAsSettingsInteractionTests+Patterns.swift",
+        "SaveNameFieldDirectionTests.swift",
         "SaveNameFieldTests.swift",
     ],
     module_name = "SaveAsSettingsAppTests",

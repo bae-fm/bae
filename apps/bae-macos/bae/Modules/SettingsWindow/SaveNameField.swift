@@ -79,6 +79,9 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         coordinator.setFocused = { focused = $0 }
         field.isEditable = context.environment.isEnabled
         field.isSelectable = context.environment.isEnabled
+        field.direction =
+            context.environment.layoutDirection == .rightToLeft
+            ? .rightToLeft : .leftToRight
         coordinator.accent = accent
         coordinator.stored(pieces)
     }
@@ -109,7 +112,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         field.textContainer?.widthTracksTextView = true
         field.isHorizontallyResizable = false
         field.isVerticallyResizable = false
-        field.typingAttributes = SaveNameFieldView.textAttributes
+        field.typingAttributes = field.textAttributes
         field.colourSelectionAndCaret(in: coordinator.accent)
         field.delegate = coordinator
         field.chip = { [weak coordinator] id in coordinator?.chip(dragId: id) }
@@ -137,7 +140,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
                 guard accent != oldValue, let field else { return }
                 field.colourSelectionAndCaret(in: accent)
                 let pieces = pieces(in: field)
-                field.storage.setAttributedString(text(for: pieces))
+                field.storage.setAttributedString(text(for: pieces, in: field))
             }
         }
 
@@ -174,7 +177,9 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         private func settle() {
             guard let field, !field.isEditing, writes == nil else { return }
             guard pieces(in: field) != storedPieces else { return }
-            field.storage.setAttributedString(text(for: storedPieces))
+            field.storage.setAttributedString(
+                text(for: storedPieces, in: field)
+            )
             // Undo's edits are of the text that was here, and one that
             // reaches past the end of the new text crashes the app.
             field.undoManager?.removeAllActions(withTarget: field.storage)
@@ -213,9 +218,12 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
             return pieces
         }
 
-        /// `pieces` as the field's text: each value a chip, each typed text
-        /// as typed.
-        func text(for pieces: [Piece]) -> NSAttributedString {
+        /// `pieces` as the text of `field`: each value a chip, each typed
+        /// text as typed.
+        func text(
+            for pieces: [Piece],
+            in field: SaveNameFieldView
+        ) -> NSAttributedString {
             let text = NSMutableAttributedString()
             for piece in pieces {
                 switch piece.content {
@@ -229,11 +237,12 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
                     text.append(
                         NSAttributedString(
                             string: typed,
-                            attributes: SaveNameFieldView.textAttributes
+                            attributes: field.textAttributes
                         )
                     )
                 }
             }
+            field.setDirection(of: text)
             return text
         }
 
@@ -257,7 +266,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
             // Ends the typing, which hands what is typed to the store.
             field.window?.makeFirstResponder(nil)
             let pieces = pieces(in: field) + [Piece(value: value)]
-            field.storage.setAttributedString(text(for: pieces))
+            field.storage.setAttributedString(text(for: pieces, in: field))
             submit(pieces)
         }
 
@@ -324,11 +333,39 @@ final class SaveNameFieldView: NSTextView {
         "fm.bae.save-name-chip"
     )
 
+    /// The direction of the window's layout, in which the field's chips and
+    /// text read and start.
+    var direction = NSWritingDirection.leftToRight {
+        didSet {
+            guard direction != oldValue else { return }
+            setDirection(of: storage)
+            typingAttributes = textAttributes
+        }
+    }
+
+    private var paragraphStyle: NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.baseWritingDirection = direction
+        return style
+    }
+
+    /// Has `text`, the field's text or text that goes into it, read in the
+    /// field's direction. A chip takes it too, since a paragraph takes the
+    /// style of its first character.
+    func setDirection(of text: NSMutableAttributedString) {
+        text.addAttribute(
+            .paragraphStyle,
+            value: paragraphStyle,
+            range: NSRange(location: 0, length: text.length)
+        )
+    }
+
     /// How typed text looks in the field.
-    static var textAttributes: [NSAttributedString.Key: Any] {
+    var textAttributes: [NSAttributedString.Key: Any] {
         [
             .font: ThemeText.body.nsFont,
             .foregroundColor: NSColor(Theme.textPrimary),
+            .paragraphStyle: paragraphStyle,
         ]
     }
 
@@ -492,18 +529,19 @@ final class SaveNameFieldView: NSTextView {
         from pasteboard: NSPasteboard,
         type: NSPasteboard.PasteboardType
     ) -> Bool {
-        let replacement: NSAttributedString
+        let replacement: NSMutableAttributedString
         if type == Self.chipType,
             let chip = pasteboard.string(forType: Self.chipType)
                 .flatMap(self.chip)
         {
-            replacement = NSAttributedString(attachment: chip)
+            replacement = NSMutableAttributedString(attachment: chip)
+            setDirection(of: replacement)
         }
         else if let text = pasteboard.string(forType: .string) {
-            replacement = NSAttributedString(
+            replacement = NSMutableAttributedString(
                 string: text.components(separatedBy: .newlines)
                     .joined(separator: " "),
-                attributes: SaveNameFieldView.textAttributes
+                attributes: textAttributes
             )
         }
         else {
