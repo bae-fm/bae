@@ -91,6 +91,17 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case showHeldInviteDetails
     /// Retry under a failed read of the people reads them again.
     case retryPeopleRead
+    /// Choose… in the Picture row opens the file panel, and the picked file
+    /// becomes the person's picture.
+    case choosePicture
+    /// Remove in the Picture row clears the person's picture.
+    case removePicture
+    /// Decline on a new device's request refuses it and closes the sheet.
+    case declineDevice
+    /// The row of an invite whose request the person closed opens it again.
+    case openClosedRequest
+    /// Try again on the alert of a refused cut-off asks core again.
+    case retryCutOffConfirmation
 }
 
 extension WorkBudgets {
@@ -303,6 +314,84 @@ extension WorkBudgets {
                         "MacRow": [.body: 2],
                         "MacSection": [.body: 2],
                         "SettingsFormSection": [.body: 11],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.choosePicture),
+            [
+                (
+                    "\(pageReruns); the page is busy until the write's answer comes, and the picture and its Remove show once the people are read again; in one of seven runs the page's sections drew once less",
+                    [
+                        "MacBoxRows": [.body: 6],
+                        "MacButton": [.body: 11],
+                        "MacPopUpButton": [.body: 3],
+                        "MacRow": [.body: 15],
+                        "MacSection": [.body: 6],
+                        "MacSettingsPeople": [.body: 3],
+                        "MacSheetFooter": [.body: 3],
+                        "PageLinkRow": [.body: 6],
+                        "PictureRow": [.body: 3],
+                        "SettingsFormSection": [.body: 6],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.removePicture),
+            [
+                (
+                    "\(pageReruns); the page is busy until the write's answer comes, and its failure then shows above the lists, which move down",
+                    [
+                        "MacBoxRows": [.body: 5],
+                        "MacButton": [.body: 11],
+                        "MacPopUpButton": [.body: 3],
+                        "MacRow": [.body: 10],
+                        "MacSection": [.body: 5],
+                        "MacSettingsPeople": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "PageLinkRow": [.body: 4],
+                        "PictureRow": [.body: 2],
+                        "SettingsFormSection": [.body: 5],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.openClosedRequest),
+            [
+                (
+                    "\(pageReruns); the page draws again as it forgets that the request was closed, and the request's sheet opens once the read answers",
+                    [
+                        "InviteRow": [.body: 2],
+                        "MacBoxRows": [.body: 4],
+                        "MacButton": [.body: 9],
+                        "MacPopUpButton": [.body: 2],
+                        "MacRow": [.body: 12],
+                        "MacSection": [.body: 4],
+                        "MacSettingsPeople": [.body: 2],
+                        "MacSheetFooter": [.body: 3],
+                        "PageLinkRow": [.body: 6],
+                        "PictureRow": [.body: 2],
+                        "SettingsFormSection": [.body: 4],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.retryCutOffConfirmation),
+            [
+                (
+                    "the alert closes, the page is busy until the answer comes, and the next refusal's alert then shows",
+                    [
+                        "CutOffQuestionAlert": [.body: 2],
+                        "MacBoxRows": [.body: 4],
+                        "MacButton": [.body: 2],
+                        "MacSection": [.body: 2],
+                        "MacSettingsPeople": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "SettingsFormSection": [.body: 4],
                     ]
                 )
             ]

@@ -243,6 +243,11 @@ extension WorkBudgets {
         // move down and answer again.
         .peoplePage(.openInviteWithNoStorage): 170,
         .peoplePage(.retryPeopleRead): 150,
+        .peoplePage(.choosePicture): 47,
+        .peoplePage(.removePicture): 208,
+        .peoplePage(.declineDevice): 134,
+        .peoplePage(.openClosedRequest): 135,
+        .peoplePage(.retryCutOffConfirmation): 0,
         .peoplePage(.openPerson): 115,
         .peoplePage(.openDevices): 81,
         .peoplePage(.openRemovedDevices): 16,
@@ -297,6 +302,7 @@ extension WorkBudgets {
         .leaving(.answerPictureChangesInTurn): 9,
         .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
         .leaving(.removeADeviceAfterLeavingThePeoplePane): 0,
+        .leaving(.failADeviceRemovalAfterLeavingThePeoplePane): 0,
         .leaving(.failAPersonSaveAfterClosingTheEditor): 0,
         .leaving(.submitALibraryRename): 0,
         // The release list and its table are counted views of their own, so

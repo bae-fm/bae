@@ -133,6 +133,28 @@ struct PeoplePageInteractionTests {
         }
     }
 
+    @Test("This Mac is first in Your devices and has no menu to remove it")
+    func thisComputerIsFirstAndHasNoRemoval() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            let nodes = try settings.nodes()
+            let words = nodes.compactMap(\.textWords)
+            let own = try #require(words.firstIndex(of: "This Mac"))
+            let marked = try #require(words.firstIndex(of: "This device"))
+            let other = try #require(words.firstIndex(of: "Phone"))
+            #expect(own < marked && marked < other, "\(words)")
+
+            // The one menu is on the other device's row.
+            let menus = nodes.filter { $0.controlName == "More" }
+            #expect(menus.count == 1)
+            let menu = try #require(menus.first).center(in: settings.window)
+            let phone = try #require(nodes.first { $0.textWords == "Phone" })
+                .center(in: settings.window)
+            let mac = try #require(nodes.first { $0.textWords == "This Mac" })
+                .center(in: settings.window)
+            #expect(abs(menu.y - phone.y) < abs(menu.y - mac.y))
+        }
+    }
+
     @Test("The Devices row opens the person's devices")
     func devicesRowOpensTheDevices() async throws {
         try await PeoplePageWindow.open { settings in
@@ -502,6 +524,135 @@ extension PeoplePageInteractionTests {
                 } check: {
                     #expect(settings.window.attachedSheet == nil)
                 }
+            }
+        }
+    }
+
+    /// Delivers a new device's request to the first pairing and returns once
+    /// `sheet` shows it.
+    private static func showRequest(
+        _ settings: SettingsInteractionWindow,
+        on sheet: NSWindow
+    ) async throws {
+        settings.app.handle.fakeSettings.deliverAddDeviceStatus(
+            request(from: "Tablet", confirmation: "041 778"),
+            to: "1"
+        )
+        try await settings.settled("the sheet to show the request") {
+            try settings.nodes(in: sheet).contains { $0.controlName == "Add" }
+        }
+    }
+
+    @Test("Decline on a new device's request closes the sheet")
+    func aDeclineClosesTheSheet() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                try await Self.showRequest(settings, on: sheet)
+                let decline = try settings.control(
+                    "Decline",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .peoplePage(.declineDevice),
+                    calls: [
+                        RecordedCall("declineAddDevice", "1"), Self.pairingEnd,
+                    ]
+                ) {
+                    try settings.click(decline, in: sheet)
+                    try await settings.settled("the sheet to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                }
+            }
+        }
+    }
+
+    @Test("Decline does nothing while an approval of the request runs")
+    func aDeclineWhileAnApprovalRunsSendsNothing() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                try await Self.showRequest(settings, on: sheet)
+                settings.app.line.hold(call: "approveAddDevice")
+                try settings.click(
+                    settings.control("Add", role: kAXButtonRole, in: sheet),
+                    in: sheet
+                )
+                try await settings.settled("the approval to be asked for") {
+                    !settings.screen.calls("approveAddDevice").isEmpty
+                }
+                let decline = try settings.control(
+                    "Decline",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try settings.click(decline, in: sheet)
+                try await settings.settled()
+                #expect(
+                    settings.app.line.handOnHeld(call: "approveAddDevice")
+                )
+                try await settings.settled("the sheet to add the device") {
+                    try settings.nodes(in: sheet)
+                        .contains { $0.textWords == "Adding Tablet…" }
+                }
+                #expect(settings.screen.calls("declineAddDevice").isEmpty)
+            }
+        }
+    }
+
+    @Test("Closing Settings with Add a device open ends the pairing once")
+    func closingTheWindowEndsThePairing() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                _ = try await Self.openAddDevice(settings)
+            }
+            // The app lets a closed window go, and its views with it.
+            settings.window.close()
+            settings.window.contentViewController = nil
+            try await Wait.until {
+                !settings.screen.calls("endAddDevice").isEmpty
+            }
+            #expect(settings.screen.calls("endAddDevice") == ["1"])
+        }
+    }
+
+    @Test("Add device… after a code ended shows a new code")
+    func theNextSheetStartsWithTheCode() async throws {
+        let ended = "This code has ended"
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                settings.app.handle.fakeSettings.deliverAddDeviceStatus(
+                    .ended(end: .expired),
+                    to: "1"
+                )
+                try await settings.settled("the code to end") {
+                    try settings.nodes(in: sheet)
+                        .contains { $0.textWords == ended }
+                }
+                try settings.click(
+                    settings.control("Done", role: kAXButtonRole, in: sheet),
+                    in: sheet
+                )
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+
+                let next = try await Self.openAddDevice(settings)
+
+                #expect(
+                    try !settings.nodes(in: next)
+                        .contains { $0.textWords == ended }
+                )
+                _ = try settings.control(
+                    "Copy code",
+                    role: kAXButtonRole,
+                    in: next
+                )
             }
         }
     }

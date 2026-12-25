@@ -107,7 +107,9 @@ extension PeoplePageLeavingTests {
             )
             members.deviceCutOff = .deviceNotGone
             try await settings.withKeyFocus {
-                let confirm = try await Self.removeDeviceToItsStep(settings)
+                let confirm = try await PeoplePageWindow.removeDeviceToItsStep(
+                    settings
+                )
                 settings.app.line.hold(call: "confirmDeviceCutOff")
                 HostedInput.press(confirm)
                 try await settings.settled("the cut-off to be asked for") {
@@ -204,7 +206,9 @@ extension PeoplePageLeavingTests {
                 )
             try await settings.withKeyFocus {
                 settings.app.line.hold(call: "removeDevice")
-                HostedInput.press(try await Self.askToRemoveDevice(settings))
+                HostedInput.press(
+                    try await PeoplePageWindow.askToRemoveDevice(settings)
+                )
                 try await settings.settled("the removal to be asked for") {
                     settings.window.attachedSheet == nil
                         && !settings.screen.calls("removeDevice").isEmpty
@@ -231,36 +235,61 @@ extension PeoplePageLeavingTests {
         }
     }
 
-    /// Asks to remove the other device on Your devices, and returns the
-    /// question's Remove button.
-    private static func askToRemoveDevice(
-        _ settings: SettingsInteractionWindow
-    ) async throws -> NSButton {
-        try settings.click(
-            settings.control("More", role: kAXPopUpButtonRole)
-        )
-        try OpenMenu.press("Remove…")
-        try await settings.settled("the question to show") {
-            settings.window.attachedSheet != nil
+    @Test("A removal that fails after the pane closes shows on an alert")
+    func aRemovalFailingAfterThePaneClosesShowsInTheAlert() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            settings.app.handle.fakeSettings.removeDeviceError.change {
+                $0 = Self.refusal
+            }
+            try await settings.withKeyFocus {
+                settings.app.line.hold(call: "removeDevice")
+                HostedInput.press(
+                    try await PeoplePageWindow.askToRemoveDevice(settings)
+                )
+                try await settings.settled("the removal to be asked for") {
+                    settings.window.attachedSheet == nil
+                        && !settings.screen.calls("removeDevice").isEmpty
+                }
+                try await Self.goBack(to: "People and devices", settings)
+                try await Self.goBack(to: "Library", settings)
+                try await settings.interact(
+                    .leaving(.failADeviceRemovalAfterLeavingThePeoplePane)
+                ) {
+                    #expect(
+                        settings.app.line.handOnHeld(call: "removeDevice")
+                    )
+                } check: {
+                    try Self.expectRefusalAlert(settings)
+                    let alert = try #require(settings.window.attachedSheet)
+                    try settings.expectLabel(
+                        containing: "Removal failed",
+                        in: alert
+                    )
+                }
+            }
         }
-        let question = try #require(settings.window.attachedSheet)
-        return try settings.screen.button("Remove", of: question)
     }
 
-    /// Removes the other device from Your devices, and returns the button of
-    /// the step that shows which confirms that it was cut off.
-    private static func removeDeviceToItsStep(
-        _ settings: SettingsInteractionWindow
-    ) async throws -> NSButton {
-        HostedInput.press(try await askToRemoveDevice(settings))
-        try await settings.settled("the step to show") {
-            try settings.window.attachedSheet.map {
-                try settings.nodes(in: $0)
-                    .contains { $0.controlName == "I cut off this device" }
-            } ?? false
+    @Test("A removal that fails on its page says so there, with Details")
+    func aRemovalThatFailsOnThePageShowsThere() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            settings.app.handle.fakeSettings.removeDeviceError.change {
+                $0 = Self.refusal
+            }
+            try await settings.withKeyFocus {
+                let line = try #require(DisplayError(Self.refusal)).line
+                HostedInput.press(
+                    try await PeoplePageWindow.askToRemoveDevice(settings)
+                )
+                try await settings.settled("the page to say why") {
+                    try settings.window.attachedSheet == nil
+                        && settings.nodes().contains { $0.textWords == line }
+                }
+                _ = try settings.control("Details", role: kAXButtonRole)
+                try settings.expectText("Phone")
+                #expect(settings.screen.calls("removeDevice") == ["6"])
+            }
         }
-        let step = try #require(settings.window.attachedSheet)
-        return try settings.screen.button("I cut off this device", of: step)
     }
 
     /// Presses the page's back button, which names the page it goes to, and

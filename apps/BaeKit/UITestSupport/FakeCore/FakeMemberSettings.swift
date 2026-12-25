@@ -30,6 +30,13 @@
         /// What a read of the people made from now on fails with, when a
         /// test sets it.
         public let peopleReadError = Recorded<BridgeError?>(nil)
+        /// What removing a device fails with, when a test sets it.
+        public let removeDeviceError = Recorded<BridgeError?>(nil)
+
+        /// The invite whose join request waits, which a read of the waiting
+        /// request owes as its first value unless it leaves the invite out,
+        /// when a test sets it.
+        public let waitingInvite = Recorded<BridgeInvite?>(nil)
 
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
@@ -98,6 +105,7 @@
             -> OpenInviteSubscription
         {
             let read = FakeOpenInvite(line: line, arguments: .of("\(closed)"))
+            oweWaitingInvite(to: read, leavingOut: closed)
             waitingReads.record((closed.sorted(), read))
             return read
         }
@@ -134,6 +142,7 @@
             -> BridgeDeviceRemoval
         {
             try await line.write("removeDevice", "\(device)") {
+                if let error = removeDeviceError.value { throw error }
                 dropDevice(device)
                 return removalState.value
             }
@@ -147,7 +156,8 @@
             }
         }
 
-        /// The fake's people have no picture bytes.
+        /// The fake's people have no picture bytes, so a person with a picture
+        /// shows their initials.
         public override func avatar(member: String) async throws -> Data? {
             try await line.read(
                 OwedAnswers.ImageFetch.avatar.rawValue,
@@ -166,10 +176,9 @@
             let picture = bytes == nil ? "none" : "picture"
             let removes = bytes == nil
             try await write("setAvatar", picture, failing: avatarError) {
-                if removes {
-                    changePeople { view in
-                        view.own?.profile?.avatarVersion = nil
-                    }
+                changePeople { view in
+                    view.own?.profile?.avatarVersion =
+                        removes ? nil : "picture-1"
                 }
             }
         }
@@ -383,6 +392,15 @@
 
         /// A new read of the invite with the id `invite`, or `inviteReadError`
         /// when a test sets it.
+        private func oweWaitingInvite(
+            to read: FakeOpenInvite,
+            leavingOut closed: [String]
+        ) {
+            if let invite = waitingInvite.value {
+                read.values.owe(closed.contains(invite.id) ? nil : invite)
+            }
+        }
+
         private func inviteRead(_ invite: String) throws -> FakeOpenInvite {
             if let error = inviteReadError.value { throw error }
             let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))

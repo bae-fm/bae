@@ -20,27 +20,16 @@ import Testing
 @MainActor
 @Suite("Changes on the People and devices page", .serialized)
 struct PeoplePageChangeTests {
+    static let ownId = "4a1f2c3d-0000-4000-8000-000000000001"
     private static let benId = "4a1f2c3d-0000-4000-8000-000000000002"
 
     @Test("Save in the rename sheet renames the person")
     func saveRenamesThePerson() async throws {
         try await PeoplePageWindow.open { settings in
             try await settings.withKeyFocus {
-                try settings.click(
-                    settings.control("Change…", role: kAXButtonRole)
-                )
-                try await settings.settled("the sheet to open") {
-                    settings.window.attachedSheet != nil
-                }
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.type(
-                    "Ana Lee",
-                    into: settings.control(
-                        "Name",
-                        role: kAXTextFieldRole,
-                        in: sheet
-                    ),
-                    in: sheet
+                let sheet = try await Self.openRenameSheet(
+                    settings,
+                    typing: "Ana Lee"
                 )
                 let save = try settings.control(
                     "Save",
@@ -73,52 +62,6 @@ struct PeoplePageChangeTests {
                     .peoplePage(.changeHistorySharing),
                     calls: [RecordedCall("setHistorySharing", "household")]
                 )
-            }
-        }
-    }
-
-    @Test("Remove… in a device's menu asks before it removes the device")
-    func removeDeviceAsksFirst() async throws {
-        try await PeoplePageWindow.openDevices { settings in
-            try await settings.withKeyFocus {
-                let more = try Self.moreMenu(settings)
-                try await settings.interact(.peoplePage(.askToRemoveDevice)) {
-                    try settings.click(more)
-                    try OpenMenu.press("Remove…")
-                    try await settings.settled("the question to show") {
-                        settings.window.attachedSheet != nil
-                    }
-                } check: {
-                    let question = try #require(settings.window.attachedSheet)
-                    try settings.expectText("Remove Phone?", in: question)
-                }
-            }
-        }
-    }
-
-    @Test("Remove on the question removes the device from the list")
-    func removeOnTheQuestionRemovesTheDevice() async throws {
-        try await PeoplePageWindow.openDevices { settings in
-            try await settings.withKeyFocus {
-                try settings.click(Self.moreMenu(settings))
-                try OpenMenu.press("Remove…")
-                try await settings.settled("the question to show") {
-                    settings.window.attachedSheet != nil
-                }
-                let question = try #require(settings.window.attachedSheet)
-                let remove = try settings.screen.button("Remove", of: question)
-                try await settings.interact(
-                    .peoplePage(.removeDevice),
-                    calls: [RecordedCall("removeDevice", "6")]
-                ) {
-                    HostedInput.press(remove)
-                    try await settings.settled("the question to close") {
-                        settings.window.attachedSheet == nil
-                    }
-                } check: {
-                    let nodes = try settings.nodes()
-                    #expect(!nodes.contains { $0.textWords == "Phone" })
-                }
             }
         }
     }
@@ -254,10 +197,52 @@ struct PeoplePageChangeTests {
         }
     }
 
-    /// The menu button of Your devices' one device that can go.
-    private static func moreMenu(_ settings: SettingsInteractionWindow) throws
-        -> AccessibilityTree.Node
-    {
-        try settings.control("More", role: kAXPopUpButtonRole)
+    @Test(
+        "A person page open as this person stops being an admin takes no change"
+    )
+    func aLostAdminRoleTakesThePersonPagesChanges() async throws {
+        try await PeoplePageWindow.openBen { settings in
+            var people = PreviewData.members(
+                reaching: PreviewData.previewStorage
+            )
+            people.own?.membership.role = .member
+            people.others[0].membership.canRemove = false
+            people.others[0].membership.roleChange?.enabled = false
+            settings.app.handle.fakeSettings.owePeople(people)
+            try await settings.settled("Remove from library… to leave") {
+                try settings.screen.element(
+                    startingWith: "Remove from library",
+                    as: .button
+                ) == nil
+            }
+
+            let make = try settings.control("Make admin", role: kAXButtonRole)
+            #expect(!make.enabled)
+            try settings.click(make)
+            try await settings.settled()
+
+            #expect(settings.screen.calls("setMemberRole").isEmpty)
+        }
+    }
+
+    /// Opens the rename sheet from the Name row and types `name` into its
+    /// field.
+    static func openRenameSheet(
+        _ settings: SettingsInteractionWindow,
+        typing name: String
+    ) async throws -> NSWindow {
+        try settings.click(
+            settings.control("Change…", role: kAXButtonRole)
+        )
+        try await settings.settled("the sheet to open") {
+            settings.window.attachedSheet != nil
+        }
+        let sheet = try #require(settings.window.attachedSheet)
+        try settings.type(
+            name,
+            into: settings.control("Name", role: kAXTextFieldRole, in: sheet),
+            in: sheet
+        )
+        return sheet
     }
 }

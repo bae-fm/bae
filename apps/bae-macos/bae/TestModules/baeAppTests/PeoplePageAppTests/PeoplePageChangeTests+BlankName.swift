@@ -12,21 +12,9 @@ extension PeoplePageChangeTests {
     func aBlankNameKeepsSaveOff() async throws {
         try await PeoplePageWindow.open { settings in
             try await settings.withKeyFocus {
-                try settings.click(
-                    settings.control("Change…", role: kAXButtonRole)
-                )
-                try await settings.settled("the sheet to open") {
-                    settings.window.attachedSheet != nil
-                }
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.type(
-                    "  ",
-                    into: settings.control(
-                        "Name",
-                        role: kAXTextFieldRole,
-                        in: sheet
-                    ),
-                    in: sheet
+                let sheet = try await Self.openRenameSheet(
+                    settings,
+                    typing: "  "
                 )
                 try await settings.settled()
                 #expect(

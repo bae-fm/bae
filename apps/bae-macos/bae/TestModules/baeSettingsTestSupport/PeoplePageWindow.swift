@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -175,6 +176,38 @@ enum PeoplePageWindow {
             }
             try await body(settings)
         }
+    }
+
+    /// Asks to remove the other device on Your devices, and returns the
+    /// question's Remove button.
+    static func askToRemoveDevice(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSButton {
+        try settings.click(
+            settings.control("More", role: kAXPopUpButtonRole)
+        )
+        try OpenMenu.press("Remove…")
+        try await settings.settled("the question to show") {
+            settings.window.attachedSheet != nil
+        }
+        let question = try #require(settings.window.attachedSheet)
+        return try settings.screen.button("Remove", of: question)
+    }
+
+    /// Removes the other device from Your devices, and returns the button of
+    /// the step that shows which confirms that it was cut off.
+    static func removeDeviceToItsStep(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSButton {
+        HostedInput.press(try await askToRemoveDevice(settings))
+        try await settings.settled("the step to show") {
+            try settings.window.attachedSheet.map {
+                try settings.nodes(in: $0)
+                    .contains { $0.controlName == "I cut off this device" }
+            } ?? false
+        }
+        let step = try #require(settings.window.attachedSheet)
+        return try settings.screen.button("I cut off this device", of: step)
     }
 
     /// Ben's page's Remove from library… row.

@@ -49,6 +49,9 @@ enum LeavingInteraction: Hashable, Sendable {
     /// A device's removal ends once the person who asked for it went back to
     /// the Library page.
     case removeADeviceAfterLeavingThePeoplePane
+    /// Core refuses a device's removal once the person who asked for it went
+    /// back to the Library page.
+    case failADeviceRemovalAfterLeavingThePeoplePane
     /// Core refuses a person's save once Cancel closed the editor.
     case failAPersonSaveAfterClosingTheEditor
     /// **Rename** in Rename Library.
