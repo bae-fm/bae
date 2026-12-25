@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import BaeKit
 import OSLog
+import Testing
 
 @testable import ShotsHarness
 
@@ -48,6 +49,37 @@ extension AccessibilityTree {
             return value == 1
         }
         .compactMap(\.controlName)
+    }
+
+    /// The first element of `role` in `window`'s tree that a screen reader
+    /// names or reads as `words`.
+    @MainActor
+    static func element(
+        of window: NSWindow,
+        role: String,
+        saying words: String,
+        subject: String
+    ) throws -> AXUIElement {
+        let found = try elements(of: window, roles: [role], subject: subject)
+            .first { element in
+                try [kAXDescriptionAttribute, kAXValueAttribute]
+                    .contains { try Reader.string(element, $0) == words }
+            }
+        return try #require(found, "\(subject) has no \(role) \(words)")
+    }
+
+    /// The words of the help tag of `element(of:role:saying:subject:)`.
+    @MainActor
+    static func helpTag(
+        of window: NSWindow,
+        role: String,
+        saying words: String,
+        subject: String
+    ) throws -> String? {
+        try Reader.string(
+            element(of: window, role: role, saying: words, subject: subject),
+            kAXHelpAttribute
+        )
     }
 
     /// The elements of a tree's `nodes` that the one at `index` holds at any

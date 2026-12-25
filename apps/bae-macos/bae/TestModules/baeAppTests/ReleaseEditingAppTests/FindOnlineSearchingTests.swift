@@ -5,6 +5,7 @@ import Testing
 
 @testable import MacServices
 @testable import ReleaseEditing
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -20,7 +21,58 @@ struct FindOnlineSearchingTests {
         #expect(try await spinners(PreviewData.manualSearchRun) == 0)
     }
 
+    /// A catalog that failed a search says why in the help tag of its name.
+    @Test
+    func aFailedCatalogDescribesWhy() async throws {
+        let failed = search(
+            status: .noMatches,
+            sources: [
+                BridgeSourceSearchEntry(
+                    source: .musicBrainz,
+                    state: .failed(failure: .network)
+                )
+            ]
+        )
+        try await withResults(failed) { window, _ in
+            let help = try AccessibilityTree.helpTag(
+                of: window,
+                role: kAXStaticTextRole,
+                saying: "MusicBrainz",
+                subject: "the results"
+            )
+            #expect(help == "Could not reach the metadata provider")
+        }
+    }
+
+    private func search(
+        status: BridgeSearchStatus,
+        sources: [BridgeSourceSearchEntry],
+        groups: [BridgeReleaseGroup] = []
+    ) -> TypedSearch {
+        TypedSearch(
+            head: BridgeTypedSearchHead(
+                query: .general(artist: "Mara Quill", album: "Low Tide Hours"),
+                unusableBarcode: nil,
+                status: status
+            ),
+            sources: sources,
+            groups: groups
+        )
+    }
+
     private func spinners(_ search: TypedSearch) async throws -> Int {
+        try await withResults(search) { _, host in
+            SnapshotTestSupport.descendants(of: host)
+                .filter { $0 is NSProgressIndicator }
+                .count
+        }
+    }
+
+    /// `search`'s results hosted and settled, for the length of `body`.
+    private func withResults<Value>(
+        _ search: TypedSearch,
+        _ body: (NSWindow, NSView) throws -> Value
+    ) async throws -> Value {
         let size = NSSize(width: 660, height: 460)
         return try await AppHostedWindow.with(
             FindOnlineSearchResults(
@@ -33,11 +85,9 @@ struct FindOnlineSearchingTests {
             .frame(width: size.width, height: size.height),
             in: .mainWindow,
             size: size
-        ) { _, host in
+        ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            return SnapshotTestSupport.descendants(of: host)
-                .filter { $0 is NSProgressIndicator }
-                .count
+            return try body(window, host)
         }
     }
 }

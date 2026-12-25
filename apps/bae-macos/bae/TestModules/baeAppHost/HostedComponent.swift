@@ -68,6 +68,12 @@ struct HostedComponent {
         )
     }
 
+    /// How many instances of the views of type `view` ran their body in the
+    /// last interaction.
+    func bodiesRun(of view: String) -> Int {
+        viewWork.allWork[view]?.instances ?? 0
+    }
+
     /// Performs `interaction` with `input`, waits until the screen has
     /// settled, and checks that the views stayed within their work budgets
     /// and that core took exactly `expected` calls.
@@ -140,6 +146,27 @@ struct HostedComponent {
             "\(found.count) elements are named \(name): \(all.map { "\($0.role) \($0.names) \($0.valueWords ?? "")" })"
         )
         return found[0]
+    }
+
+    /// The first text field named `name`.
+    func textField(_ name: String) throws -> AccessibilityTree.Node {
+        try #require(
+            try elements()
+                .first {
+                    $0.role == NSAccessibility.Role.textField.rawValue
+                        && $0.names.contains(name)
+                },
+            "no text field is named \(name)"
+        )
+    }
+
+    /// Clicks the text field named `name` and waits until a field takes the
+    /// keys.
+    func focusTextField(_ name: String) async throws {
+        try HostedInput.click(try textField(name), in: window)
+        try await settle("the \(name) field to take the keys") {
+            window.firstResponder is NSTextView
+        }
     }
 
     /// Clicks the middle of the element named `name`, which is in `sheet`

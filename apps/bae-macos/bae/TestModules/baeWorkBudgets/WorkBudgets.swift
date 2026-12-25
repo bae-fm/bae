@@ -384,6 +384,8 @@ enum Interaction: Hashable, Sendable {
     /// the Library.
     case openSearchAlbumFromImport
     case importList(ImportListInteraction)
+    case identifierBand(IdentifierBandInteraction)
+    case searchForm(SearchFormInteraction)
     case importPane(ImportPaneInteraction)
     case importSettings(ImportSettingsInteraction)
     /// A click on *Import to* while it is off opens no menu.
