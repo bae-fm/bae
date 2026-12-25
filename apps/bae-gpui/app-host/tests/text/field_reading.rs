@@ -16,6 +16,7 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, painted_caret, ComponentWindow},
+    right_to_left_fields::boxes,
     test_strings::strings_in,
 };
 
@@ -46,6 +47,39 @@ async fn a_field_at_the_right_reads_where_it_shows(_cx: &mut TestAppContext) {
     // The value ends at the field's right edge, 400 wide with 16 of padding.
     assert!((painted[0].right() - px(384.)).abs() < px(0.01), "{painted:?}");
     assert_boxes_match(&read, &painted);
+}
+
+#[gpui::test]
+async fn an_empty_field_at_the_right_reads_its_caret_where_it_shows(_cx: &mut TestAppContext) {
+    let mut field = Field::open_in("he", InputKind::Text, "").await;
+    reads_the_caret_where_it_shows(&mut field);
+}
+
+#[gpui::test]
+async fn an_empty_pin_at_the_right_reads_its_caret_at_the_first_box(_cx: &mut TestAppContext) {
+    let mut field = Field::open_in("he", InputKind::Digits(4), "").await;
+    let editor = field.editor.clone();
+    field.base.input.visual.update(|_, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.set_pin_cells();
+            cx.notify();
+        })
+    });
+    field.base.app.settle().unwrap();
+    reads_the_caret_where_it_shows(&mut field);
+}
+
+/// Checks that a screen reader reads the caret of `field`, which is empty, at the left edge of
+/// what the field reports for it.
+fn reads_the_caret_where_it_shows(field: &mut Field) {
+    let shown = boxes(field, 0..0)[0].left();
+    let tree = field.base.input.reader_tree();
+    let notes = reader_field(&tree, "Notes");
+    let read = notes.text_selection().expect("a caret").bounding_boxes();
+    assert_eq!(read.len(), 1, "{read:?}");
+    let scale = field.base.input.visual.update(|window, _| window.scale_factor());
+    let expected = f64::from(shown) * f64::from(scale);
+    assert!((read[0].x0 - expected).abs() < 0.01, "{} for {expected}", read[0].x0);
 }
 
 /// The boxes a screen reader reads are those the field reports, at the window's scale of 2.

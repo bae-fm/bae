@@ -6,7 +6,7 @@ use std::{cell::OnceCell, cmp::Ordering, ops::Range};
 
 use gpui::{
     accesskit::{Node, NodeId, Rect, Role, TextDirection, TextPosition, TextSelection},
-    px, A11ySubtreeBuilder, Pixels,
+    A11ySubtreeBuilder, Pixels,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -285,10 +285,15 @@ impl EditorLayout {
 
     /// The node of one run of the row at `row`.
     fn run_node(&self, row: usize, characters: &[Character], scale: f32) -> Node {
+        // A run without characters is the caret of an empty field or PIN.
+        let caret = || match self.pin {
+            Some(pin) => pin.box_left(0),
+            None => self.rows[row].x_for(self.rows[row].start),
+        };
         let lefts = characters.iter().map(|character| character.left);
-        let left = lefts.reduce(Pixels::min).unwrap_or(px(0.));
+        let left = lefts.reduce(Pixels::min).unwrap_or_else(caret);
         let rights = characters.iter().map(|character| character.right);
-        let right = rights.reduce(Pixels::max).unwrap_or(px(0.));
+        let right = rights.reduce(Pixels::max).unwrap_or_else(caret);
         let right_to_left = characters.first().is_some_and(|character| character.level % 2 == 1);
         let (origin, height) = match self.pin {
             Some(_) => (self.bounds.origin, pin_cells::CELL_HEIGHT),
