@@ -11356,8 +11356,10 @@ work before the capture proceeds. A picture that a scene's fake core never
 answers stays loading, and the wait finishes around it.
 The harness then refreshes the window and records visible elements from the
 final paint. The renderer reads pixels from that same draw. The shot saves
-the picture at 2× and reports element positions and scroll clips in logical
-window points. The harness attempts each selected scene. For a scene whose draw
+the picture at 2× and reports, in logical window points, element positions,
+scroll clips and the box of each stand-in the app drew. A stand-in is the box
+that a component's preview draws in place of content that another component
+draws. The harness attempts each selected scene. For a scene whose draw
 or write fails or panics, the harness writes the reason into
 `<name>@gpui.failed` beside the shots, and after the last scene the test fails
 and names each failed scene.
