@@ -15,6 +15,7 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.session.LibraryListing
+import fm.bae.app.ui.CalendarDay
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
@@ -45,7 +46,6 @@ import uniffi.bae_bridge_shared.BridgeMemberRef
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.util.TimeZone
 
 /**
  * The shots of the person's menu and the ⋮ menu over the library, and of the Libraries, Playlists and History screens,
@@ -165,8 +165,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
                 count = boardPlays.size,
                 rowAt = boardPlays::get,
                 track = track,
-                today = BOARD_TODAY,
-                zone = TimeZone.getTimeZone("UTC"),
+                day = remember { mutableStateOf(CalendarDay(BOARD_TODAY, ZoneOffset.UTC)) },
                 listState = rememberLazyListState(),
             )
         }

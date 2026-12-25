@@ -38,7 +38,7 @@ import fm.bae.app.R
 import fm.bae.app.data.HistoryOf
 import fm.bae.app.data.HistoryPageStore
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.LocalNowMs
+import fm.bae.app.ui.CalendarDay
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -50,6 +50,7 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.listedTrackRow
+import fm.bae.app.ui.rememberCalendarDay
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.tracks.TrackActions
 import fm.bae.app.ui.tracks.rememberTrackActions
@@ -58,8 +59,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import uniffi.bae_bridge.BridgeHistoryPlay
 import uniffi.bae_bridge.BridgeHistoryShown
 import uniffi.bae_bridge.BridgeListCountExtra
-import java.time.Instant
-import java.time.LocalDate
 import java.util.TimeZone
 
 /**
@@ -77,10 +76,8 @@ fun AndroidHistoryPage(
     val page = rememberHistoryPage(session, HistoryOf(person))
     val menuOpen = remember { mutableStateOf(false) }
     val track = rememberTrackActions(session)
-    // Read once here, so every row agrees on today and on the zone the times show in.
-    val nowMs = LocalNowMs.current
-    val zone = remember { TimeZone.getDefault() }
-    val today = remember { Instant.ofEpochMilli(nowMs()).atZone(zone.toZoneId()).toLocalDate() }
+    // One value for the whole list, so every row agrees on today and on the zone the times show in.
+    val day = rememberCalendarDay()
     AndroidScreen(
         title = stringResource(R.string.history),
         onBack = onBack,
@@ -101,7 +98,7 @@ fun AndroidHistoryPage(
             }
         },
     ) {
-        HistoryContent(session, page, track, today, zone, rememberLazyListState())
+        HistoryContent(session, page, track, day, rememberLazyListState())
     }
 }
 
@@ -189,8 +186,7 @@ private fun HistoryContent(
     session: OpenLibrary,
     page: HistoryPageStore,
     track: TrackActions,
-    today: LocalDate,
-    zone: TimeZone,
+    day: State<CalendarDay>,
     listState: LazyListState,
 ) {
     // Only one person's name changes the empty line, so the list opening its reads and everyone's plays answering
@@ -211,7 +207,7 @@ private fun HistoryContent(
                 (visible.firstOrNull()?.index ?: 0) to (visible.lastOrNull()?.index ?: 0)
             }.distinctUntilChanged().collect { (first, last) -> page.reportVisibleRange(first, last) }
         }
-        HistoryPlays(page.totalCount, page::rowAt, track, today, zone, listState)
+        HistoryPlays(page.totalCount, page::rowAt, track, day, listState)
     }
 }
 
@@ -221,14 +217,13 @@ fun HistoryPlays(
     count: Int,
     rowAt: (Int) -> BridgeHistoryPlay?,
     track: TrackActions,
-    today: LocalDate,
-    zone: TimeZone,
+    day: State<CalendarDay>,
     listState: LazyListState,
 ) {
     val context = LocalContext.current
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("HistoryPlays")) {
         items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
-            rowAt(index)?.let { play -> PlayRow(context, play, track, today, zone) }
+            rowAt(index)?.let { play -> PlayRow(context, play, track, day) }
         }
     }
 }
@@ -238,9 +233,9 @@ private fun PlayRow(
     context: Context,
     play: BridgeHistoryPlay,
     track: TrackActions,
-    today: LocalDate,
-    zone: TimeZone,
+    day: State<CalendarDay>,
 ) {
+    val (today, zone) = day.value
     Column(modifier = Modifier.countsLayout("PlayRow")) {
         if (play.opensDay) {
             // The list's rows have no gap between them, so the heading takes the related gap above and below here.
@@ -254,7 +249,7 @@ private fun PlayRow(
                 context.listedTrackRow(
                     play.track,
                     current = null,
-                    lead = TrackLead.Time(timeOf(context, play.startedAt, zone)),
+                    lead = TrackLead.Time(timeOf(context, play.startedAt, TimeZone.getTimeZone(zone))),
                     who = play.member.face(),
                 ),
             menu = track.menu(play.track, onPlay = { track.playRelease(play.track) }),

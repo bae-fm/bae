@@ -5,6 +5,7 @@ kt_jvm_library(
     srcs = [
         "AppProblem.kt",
         "BaeTheme.kt",
+        "CalendarDay.kt",
         "Countdown.kt",
         "LocalNowMs.kt",
         "PreviewData.kt",

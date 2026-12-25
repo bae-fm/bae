@@ -635,6 +635,12 @@ enum class Interaction(
     /** Choosing History in the person's menu opens History, which holds a play. */
     OPEN_HISTORY_WITH_A_PLAY,
 
+    /** The calendar day changes while History is open, and History words its day headings again. */
+    CHANGE_DAY_UNDER_HISTORY,
+
+    /** The time zone changes while History is open, and History words its times and day headings again. */
+    CHANGE_TIME_ZONE_UNDER_HISTORY,
+
     /** A tap on a play opens the album of its track. */
     OPEN_PLAY_ALBUM,
 

@@ -6054,11 +6054,12 @@ when it opened the library. A play that begins before the app told core a zone,
 or after it gave one that is no offset, is a bug that bae reports, and it
 records no row. History groups plays by that stored day,
 so a play stays under the day it was played on wherever it is read.
-GPUI shows each play's time in the viewer's time zone. The Mac app, the iPhone
-app and GPUI label the recorded day *Today* or *Yesterday* when the date matches
-the viewer's calendar day or the preceding day. Older headings show the weekday
-and date. In those three apps an open History words its headings again as the
-viewer's calendar day changes, and after the device wakes on a later day.
+GPUI and the Android app show each play's time in the viewer's time zone, and an
+open History in the Android app shows its times in the new zone when the viewer's
+time zone changes. Each app labels the recorded day *Today* or *Yesterday* when
+the date matches the viewer's calendar day or the preceding day. Older headings
+show the weekday and date. In each app an open History words its headings again
+as the viewer's calendar day changes, and after the device wakes on a later day.
 GPUI reads the device's time zone before opening its playback reads and
 refreshes the zone when the app becomes active or the device wakes. Playback
 continues if the device's time zone lookup fails, and History then shows no
