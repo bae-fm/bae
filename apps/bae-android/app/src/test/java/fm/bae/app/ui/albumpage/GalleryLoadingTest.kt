@@ -14,7 +14,6 @@ import fm.bae.app.data.ImageStore
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.shots.boardGallery
-import fm.bae.app.shots.lowercaseTypeKey
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
 import kotlinx.coroutines.awaitCancellation
@@ -51,7 +50,6 @@ class GalleryLoadingTest {
                         releaseId = "rel-1",
                         cover = PreviewData.imageRef(),
                         gallery = GalleryAccess(read = { LiveValue.Current(boardGallery("Your files:front.jpg")) }, focus = {}),
-                        typeKey = ::lowercaseTypeKey,
                         onDismiss = {},
                     )
                 }

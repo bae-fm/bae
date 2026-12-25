@@ -144,9 +144,6 @@ internal fun galleryStore(
     dispatcher = Dispatchers.Unconfined,
 )
 
-/** The catalog key of an image type, as core's `bridgeCoverImageTypeKey` gives it. */
-internal fun lowercaseTypeKey(type: BridgeCoverImageType) = "core.cover.image_type.${type.name.lowercase()}"
-
 /** The gallery on the screen, reading [store], in the state [read] says core's read of the pictures is in. */
 @Composable
 internal fun GalleryScene(
@@ -167,7 +164,6 @@ internal fun GalleryScene(
             cover = PreviewData.imageRef(GALLERY_ALBUM),
             gallery = GalleryAccess(read = { read }, focus = onFocus),
             onDismiss = onDismiss,
-            typeKey = ::lowercaseTypeKey,
         )
     }
 }

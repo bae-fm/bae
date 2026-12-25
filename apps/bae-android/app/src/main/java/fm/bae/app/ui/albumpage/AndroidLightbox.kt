@@ -78,13 +78,11 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_albums.BridgePictureName
 import uniffi.bae_bridge_albums.BridgeReleaseShown
-import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgePictureFit
 import uniffi.bae_bridge_shared.BridgePictureTurn
-import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
 private const val DISMISS_THRESHOLD_DP = 150f
 private const val DRAG_FADE_DISTANCE_MULTIPLIER = 2f
@@ -99,7 +97,6 @@ fun AndroidAlbumLightbox(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
-    typeKey: (BridgeCoverImageType) -> String = ::bridgeCoverImageTypeKey,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -112,7 +109,7 @@ fun AndroidAlbumLightbox(
             ),
     ) {
         FullDisplayDialogWindow()
-        AndroidLightbox(releaseId, cover, gallery, onDismiss, typeKey)
+        AndroidLightbox(releaseId, cover, gallery, onDismiss)
     }
 }
 
@@ -126,7 +123,6 @@ fun AndroidLightbox(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
-    typeKey: (BridgeCoverImageType) -> String,
 ) {
     val scope = rememberScreenScope()
     var offsetY by remember { mutableFloatStateOf(0f) }
@@ -172,7 +168,7 @@ fun AndroidLightbox(
                     },
         ) {
             Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
-                GalleryContent(releaseId, cover, gallery, onDismiss, typeKey)
+                GalleryContent(releaseId, cover, gallery, onDismiss)
             }
         }
     }
@@ -187,17 +183,16 @@ private fun GalleryContent(
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
     onDismiss: () -> Unit,
-    typeKey: (BridgeCoverImageType) -> String,
 ) {
     val context = LocalContext.current
     val result = gallery.read()
     val value = (result as? LiveValue.Current)?.value
     val bugs = LocalBugReports.current
-    val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey, bugs) } }
+    val pictures = remember(value) { value?.let { context.galleryPictures(it, bugs) } }
     val shown = value?.shown
     val named =
         shown?.let {
-            val name = context.pictureNameText(it.picture.name, typeKey)
+            val name = context.pictureNameText(it.picture.name)
             Modifier.semantics { contentDescription = name }
         } ?: Modifier
     Box(modifier = Modifier.fillMaxSize().then(named)) {
@@ -213,7 +208,7 @@ private fun GalleryContent(
             }
 
             value != null && shown != null && pictures != null -> {
-                GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
+                GalleryPager(value.showsStrip, shown, pictures, onFocus = gallery.focus)
             }
 
             result is LiveValue.Current -> {
@@ -230,7 +225,7 @@ private fun GalleryContent(
                     ) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
                 GalleryImage(
                     content = content,
-                    label = context.pictureNameText(BridgePictureName.Cover, typeKey),
+                    label = context.pictureNameText(BridgePictureName.Cover),
                     turn = { BridgePictureTurn.FOCUSED },
                 )
             }
@@ -248,7 +243,6 @@ private fun BoxScope.GalleryPager(
     showsStrip: Boolean,
     shown: BridgeReleaseShown,
     pictures: GalleryPictures,
-    typeKey: (BridgeCoverImageType) -> String,
     onFocus: (BridgeCoverKey) -> Unit,
 ) {
     val scope = rememberScreenScope()
@@ -259,7 +253,7 @@ private fun BoxScope.GalleryPager(
         snapshotFlow { pagerState.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
     }
     // The caption names the picture as the viewer is named.
-    val shownName = LocalContext.current.pictureNameText(shown.picture.name, typeKey)
+    val shownName = LocalContext.current.pictureNameText(shown.picture.name)
     HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
         val picture = pictures.pictures[page]
         val content = picture.content

@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.shots.boardGallery
-import fm.bae.app.shots.lowercaseTypeKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +20,7 @@ class GalleryPicturesTest {
 
     @Test
     fun theGroupsComeInCoresOrderUnderTheirSourcesNames() {
-        val pictures = context.galleryPictures(boardGallery(), ::lowercaseTypeKey, BugReports())
+        val pictures = context.galleryPictures(boardGallery(), BugReports())
 
         assertEquals(
             listOf("Your files", "Embedded"),
@@ -39,7 +38,7 @@ class GalleryPicturesTest {
         val remote = BridgeCoverImageSource.Remote(BridgeRemoteImageSet(url = "https://example.test/a.jpg", downscaled = emptyList()))
         val broken = gallery.copy(groups = listOf(first.copy(pictures = listOf(first.pictures.first().copy(image = remote)))))
 
-        val pictures = context.galleryPictures(broken, ::lowercaseTypeKey, BugReports()).pictures
+        val pictures = context.galleryPictures(broken, BugReports()).pictures
 
         assertEquals(listOf(null), pictures.map { it.content })
         assertEquals(listOf("front.jpg"), pictures.map { it.name })

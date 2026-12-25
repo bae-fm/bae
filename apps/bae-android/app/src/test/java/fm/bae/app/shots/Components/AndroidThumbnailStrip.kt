@@ -34,7 +34,7 @@ private fun Strip(
     downloading: Set<String> = emptySet(),
 ) {
     val gallery = boardGallery(groups, cover = shown)
-    val pictures = LocalContext.current.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
+    val pictures = LocalContext.current.galleryPictures(gallery, BugReports())
     CompositionLocalProvider(LocalImageStore provides galleryStore(shown, downloading)) {
         Box(modifier = Modifier.fillMaxWidth().background(BaeTheme.colors.backdrop)) {
             AndroidThumbnailStrip(

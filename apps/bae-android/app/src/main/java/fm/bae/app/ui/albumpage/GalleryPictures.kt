@@ -9,9 +9,9 @@ import uniffi.bae_bridge_albums.BridgePictureName
 import uniffi.bae_bridge_albums.BridgeReleaseGallery
 import uniffi.bae_bridge_albums.BridgeReleasePicture
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
-import uniffi.bae_bridge_shared.BridgeCoverImageType
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
+import uniffi.bae_bridge_shared.bridgeCoverImageTypeKey
 
 /** One picture the gallery draws: [key] identifies it among the gallery's pictures, [name] says what it shows, and
  *  [content] says where its bytes come from, none when it has none to draw. */
@@ -40,14 +40,13 @@ class GalleryPictures(
  */
 fun Context.galleryPictures(
     gallery: BridgeReleaseGallery,
-    typeKey: (BridgeCoverImageType) -> String,
     bugs: BugReports,
 ): GalleryPictures {
     val groups =
         gallery.groups.map { group ->
             GalleryGroup(
                 name = groupName(group.kind),
-                pictures = group.pictures.map { picture(it, typeKey, bugs) },
+                pictures = group.pictures.map { picture(it, bugs) },
             )
         }
     return GalleryPictures(groups)
@@ -55,7 +54,6 @@ fun Context.galleryPictures(
 
 private fun Context.picture(
     picture: BridgeReleasePicture,
-    typeKey: (BridgeCoverImageType) -> String,
     bugs: BugReports,
 ): GalleryPicture {
     // A phone downloads no catalog picture, so core gives it release images only: another is core's bug, which is
@@ -68,7 +66,7 @@ private fun Context.picture(
         )
     }
     val content = image?.let { ImageContent.ReleaseImage(it.releaseId, it.source) }
-    return GalleryPicture(picture.key, pictureNameText(picture.name, typeKey), content)
+    return GalleryPicture(picture.key, pictureNameText(picture.name), content)
 }
 
 private fun Context.groupName(kind: BridgeGalleryGroupKind): String =
@@ -88,12 +86,9 @@ private fun Context.groupName(kind: BridgeGalleryGroupKind): String =
 
 /** What a picture shows, in the app's language: the cover, an image file by its filename or an embedded picture by
  *  its type. The group above it names the source, so no name carries one. */
-internal fun Context.pictureNameText(
-    name: BridgePictureName,
-    typeKey: (BridgeCoverImageType) -> String,
-): String =
+internal fun Context.pictureNameText(name: BridgePictureName): String =
     when (name) {
         BridgePictureName.Cover -> coreString("core.gallery.cover")
         is BridgePictureName.File -> name.name
-        is BridgePictureName.Embedded -> coreString(typeKey(name.pictureType))
+        is BridgePictureName.Embedded -> coreString(bridgeCoverImageTypeKey(name.pictureType))
     }
