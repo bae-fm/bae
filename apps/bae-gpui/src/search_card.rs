@@ -100,6 +100,8 @@ pub(crate) struct GpuiSearchCard<H: DesktopServices + LibraryCalls + ImageCore> 
     menu_titles: Vec<AnchorBounds>,
     /// The query of the answer that the search has to show.
     answered: Option<String>,
+    /// Whether the search's results answer the field's text.
+    answers_text: bool,
     /// The failure of the search that the window's alert last said.
     failure: Option<DisplayError>,
     _subscriptions: [Subscription; 3],
@@ -134,6 +136,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
             shown: None,
             menu_titles: Vec::new(),
             answered: None,
+            answers_text: false,
             failure: None,
             _subscriptions: subscriptions,
         }
@@ -144,10 +147,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         self.menu_titles = titles;
     }
 
-    /// Show the results as the answer for new text arrives, in the card that is up or while the
-    /// field has the keys, hide the card as the answer goes, and say a failure.
+    /// Show a hidden card as the results come to answer the field's text while the field has
+    /// the keys, give a card that is up each new answer, hide the card as the answer goes, and
+    /// say a failure.
     fn follow_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let search = self.parts.projections.read(cx).search();
+        let projections = self.parts.projections.read(cx);
+        let answers_text = projections.search_answers_text();
+        let search = projections.search();
         let failure = search.and_then(|search| search.error()).cloned();
         let answered = search
             .filter(|search| search.error().is_none())
@@ -162,18 +168,20 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         if answered.is_none() {
             self.hide(cx);
         } else if answered != self.answered {
-            // Each query's answer is a list of its own, with its own picks and place. A late
-            // answer leaves a dismissed card hidden until the field takes the keys back. A
-            // card that is still up takes the answer wherever the keys are, as on one of its
-            // results.
-            let was_up = self.shown.take().is_some();
-            if was_up || self.parts.field_focus(cx).is_focused(window) {
+            // Each query's answer is a list of its own, with its own picks and place. A card
+            // that is up takes it wherever the keys are, as on one of its results.
+            if self.shown.take().is_some() {
                 self.show(cx);
             }
         } else if let Some(results) = &self.shown {
             results.update(cx, |results, cx| results.follow_answer(cx));
         }
+        // A late answer leaves a dismissed card hidden until the field takes the keys back.
+        if answers_text && !self.answers_text && self.parts.field_focus(cx).is_focused(window) {
+            self.show(cx);
+        }
         self.answered = answered;
+        self.answers_text = answers_text;
     }
 
     fn report_failure(&self, error: DisplayError, window: &Window, cx: &mut Context<Self>) {

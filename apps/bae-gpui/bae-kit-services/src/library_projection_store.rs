@@ -162,6 +162,14 @@ impl LibraryProjectionStore {
         self.search.visible.then_some(&self.search.state)
     }
 
+    /// Whether the results `search` has answer the field's text.
+    pub fn search_answers_text(&self) -> bool {
+        self.search()
+            .filter(|search| search.error().is_none())
+            .and_then(|search| search.answer().flatten())
+            .is_some_and(|answer| Some(&answer.query) == self.search.query.as_ref())
+    }
+
     pub fn activate_search<H: LibrarySessionHandle + LibraryCalls>(
         &mut self,
         raw_query: &str,
@@ -174,6 +182,7 @@ impl LibraryProjectionStore {
             return;
         }
         self.search.debounce.take();
+        let answered_text = self.search_answers_text();
         self.search.query = query.clone();
 
         if query.is_none() {
@@ -185,6 +194,10 @@ impl LibraryProjectionStore {
                 self.retarget_search(None, cx);
             }
             return;
+        }
+        // The text can leave what the results answer, or come back to it, with no new answer.
+        if self.search_answers_text() != answered_text {
+            cx.notify();
         }
 
         if self.search.live.is_none() || !self.search.read.is_running() {

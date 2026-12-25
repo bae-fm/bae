@@ -94,6 +94,42 @@ async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
+async fn typing_back_to_the_answered_text_shows_the_hidden_card(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, album_found().results());
+    app.counted(dismiss_search(), |app| app.window.wheel(IN_GRID, point(0., -2.)));
+    app.counted(search_typed(1), |app| app.window.type_text("0"));
+    assert!(!draws(&mut app, ROW), "the results do not answer the text");
+    app.counted(search_typed(1), |app| app.window.shortcut("backspace"));
+    assert!(draws(&mut app, ROW));
+    app.counted(search_typed(0), pause_typing);
+    assert!(draws(&mut app, ROW), "core delivers nothing for the query it already reads");
+    assert_eq!(searches(&app), [QUERY, QUERY]);
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_answer_for_other_text_shows_no_card_until_the_text_is_its_own(
+    _cx: &mut TestAppContext,
+) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, album_found().results());
+    app.counted(dismiss_search(), |app| app.window.wheel(IN_GRID, point(0., -2.)));
+    app.counted(search_typed(1), |app| app.window.type_text("0"));
+    app.counted(search_typed(1), |app| {
+        pause_typing(app);
+        app.window.type_text("1");
+        let found = Found { albums: vec![album(39)], ..Found::default() };
+        app.host.opened_library().search().answer("Album 400", 2, found.results());
+    });
+    assert!(!draws(&mut app, "search-album-album-39"));
+    app.counted(search_typed(1), |app| app.window.shortcut("backspace"));
+    assert!(draws(&mut app, "search-album-album-39"));
+    app.counted(search_typed(0), pause_typing);
+    app.finish();
+}
+
+#[gpui::test]
 async fn typing_on_keeps_the_results_until_the_new_ones_arrive(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     search(&mut app, QUERY, album_found().results());
