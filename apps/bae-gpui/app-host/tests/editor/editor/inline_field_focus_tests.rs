@@ -8,7 +8,7 @@ use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
 use bae_gpui_services::serial_commands::SerialCommands;
 use gpui::{
-    div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
+    div, px, App, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Task, TestAppContext,
     Window,
 };
@@ -26,38 +26,48 @@ impl FittedField {
         ComponentWindow::open(move |window, cx| {
             let root = cx.focus_handle();
             root.focus(window, cx);
-            let field = cx.new(|cx| {
-                let editor = EditorOptions {
-                    id: "label".into(),
-                    label: "Label".into(),
-                    placeholder: "\u{2014}".into(),
-                    input: InputKind::Text,
-                };
-                let options = InlineFieldOptions {
-                    editor,
-                    large: false,
-                    quiet: false,
-                    fits_value: true,
-                    empty_mark: false,
-                };
-                let writes = SerialCommands::default();
-                let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
-                GpuiInlineField::new(
-                    options,
-                    value.into(),
-                    theme,
-                    &EditingCommitCommands::new(cx),
-                    move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),
-                    window,
-                    cx,
-                )
-            });
+            let field = inline_field(value, true, window, cx);
             let editor = field.read(cx).field().read(cx).editor().clone();
             editor.update(cx, |editor, _| editor.freeze_caret());
             Self { field, root }
         })
         .await
     }
+}
+
+/// An inline field with `value`, whose writes succeed.
+pub(super) fn inline_field(
+    value: &'static str,
+    fits_value: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<GpuiInlineField> {
+    cx.new(|cx| {
+        let editor = EditorOptions {
+            id: "label".into(),
+            label: "Label".into(),
+            placeholder: "\u{2014}".into(),
+            input: InputKind::Text,
+        };
+        let options = InlineFieldOptions {
+            editor,
+            large: false,
+            quiet: false,
+            fits_value,
+            empty_mark: false,
+        };
+        let writes = SerialCommands::default();
+        let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
+        GpuiInlineField::new(
+            options,
+            value.into(),
+            theme,
+            &EditingCommitCommands::new(cx),
+            move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),
+            window,
+            cx,
+        )
+    })
 }
 
 impl Render for FittedField {

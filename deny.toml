@@ -434,6 +434,7 @@ deny = [
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
+        "bae-gpui-app-host", # Grid card text tests.
     ] },
     { crate = "bae-gpui-library-kit", wrappers = [
         "bae-gpui-page-heading",

@@ -7,7 +7,8 @@ a layout's pixels by a fractional scale could give a text a hair less than the w
 and a text that ends in an ellipsis was cut by the sum of its letters' widths, which kerning makes
 too large. That sum also broke a clamped text's lines at other words than the lines GPUI paints, and
 GPUI removed the spaces and punctuation before the ellipsis of a one-line text, which Chrome keeps.
-This patch cuts a text that ends in an ellipsis from its shaped lines.
+This patch cuts a text that ends in an ellipsis from its shaped lines, with
+`LineWrapper::truncate_shaped_lines`, which the app's views that shape their own lines call too.
 
 diff --git a/src/elements/text.rs b/src/elements/text.rs
 --- a/src/elements/text.rs
@@ -43,30 +44,16 @@ diff --git a/src/elements/text.rs b/src/elements/text.rs
              {
                  // The truncation decision below sums per-character advances,
                  // which overestimates the shaped width (no kerning), truncating
-@@ -737,6 +730,38 @@
+@@ -737,6 +730,24 @@
                  // comes from the line layout cache when the same text was
                  // already measured untruncated this frame.
                  (text.clone(), Cow::Borrowed(runs.as_slice()))
 +            } else if truncate_from == TruncateFrom::End {
-+                // Text with no clamp is cut on one line.
-+                let (max_lines, line_width) = clamp.unwrap_or((1, truncate_width));
-+                // A text that fails to shape keeps its words, and fails again below.
-+                let shaped = window
-+                    .text_system()
-+                    .shape_text(
-+                        text.clone(),
-+                        font_size,
-+                        &runs,
-+                        clamp.map(|(_, wrap_width)| wrap_width),
-+                        None,
-+                    )
-+                    .log_err()
-+                    .unwrap_or_default();
 +                line_wrapper.truncate_shaped_lines(
++                    window.text_system(),
 +                    text.clone(),
-+                    &shaped,
 +                    line_width,
-+                    max_lines,
++                    clamp.map(|(max_lines, _)| max_lines),
 +                    &truncation_affix,
 +                    &runs,
 +                )
@@ -82,7 +69,7 @@ diff --git a/src/elements/text.rs b/src/elements/text.rs
              } else {
                  line_wrapper.truncate_line(
                      text.clone(),
-@@ -769,7 +794,7 @@
+@@ -769,7 +780,7 @@
          for line in &lines {
              let line_size = line.size(line_height);
              size.height += line_size.height;
@@ -139,35 +126,43 @@ diff --git a/src/taffy.rs b/src/taffy.rs
 diff --git a/src/text_system/line_wrapper.rs b/src/text_system/line_wrapper.rs
 --- a/src/text_system/line_wrapper.rs
 +++ b/src/text_system/line_wrapper.rs
-@@ -1,4 +1,4 @@
+@@ -1,5 +1,5 @@
 -use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, px};
-+use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WrapBoundary, WrappedLine, px};
- use gpui_util::collections::FxHashMap;
+-use gpui_util::collections::FxHashMap;
++use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WindowTextSystem, WrapBoundary, px};
++use gpui_util::{ResultExt, collections::FxHashMap};
  use std::{borrow::Cow, iter, ops::Range, sync::Arc};
  use unicode_segmentation::UnicodeSegmentation;
-@@ -511,6 +511,64 @@
+ 
+@@ -511,6 +511,70 @@
          (text, Cow::Borrowed(runs))
      }
  
-+    /// Cut `text` to the first `max_lines` of the lines that `shaped` lays it out in, as a
-+    /// browser cuts a `line-clamp` or a label of one line: the lines break as they do uncut, and
-+    /// the last one loses graphemes from its end until the affix fits after it.
++    /// Cut `text` as a browser cuts a `line-clamp` or a label of one line: the lines break as
++    /// they do uncut, and the last one that the cut keeps loses graphemes from its end until the
++    /// affix fits after it. `clamp` is the number of lines a clamped text keeps, which wrap at
++    /// `width`. A text with no clamp is one line `width` wide.
 +    pub fn truncate_shaped_lines<'a>(
 +        &mut self,
++        text_system: &WindowTextSystem,
 +        text: SharedString,
-+        shaped: &[WrappedLine],
 +        width: Pixels,
-+        max_lines: usize,
++        clamp: Option<usize>,
 +        truncation_affix: &str,
 +        runs: &'a [TextRun],
 +    ) -> (SharedString, Cow<'a, [TextRun]>) {
++        // A text that fails to shape keeps its words.
++        let shaped = text_system
++            .shape_text(text.clone(), self.font_size, runs, clamp.map(|_| width), None)
++            .log_err()
++            .unwrap_or_default();
 +        let affix_width: Pixels = truncation_affix
 +            .chars()
 +            .map(|c| self.width_for_char(c))
 +            .sum();
 +        let mut paragraph_start = 0;
-+        let mut lines_left = max_lines;
-+        for paragraph in shaped {
++        let mut lines_left = clamp.unwrap_or(1);
++        for paragraph in &shaped {
 +            let boundaries = paragraph.wrap_boundaries();
 +            if lines_left > boundaries.len() + 1 {
 +                lines_left -= boundaries.len() + 1;

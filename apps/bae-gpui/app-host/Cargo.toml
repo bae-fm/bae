@@ -53,6 +53,7 @@ gpui_renderer_wgpu = { workspace = true }
 image = { workspace = true }
 
 [dev-dependencies]
+bae-gpui-album-grid = { workspace = true }
 qrcode = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }

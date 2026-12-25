@@ -18,6 +18,7 @@ mod import_mapping_tracks_layout_tests;
 mod import_mapping_tracks_layout_tests_sheet_assignments;
 mod import_metadata_source_tests;
 mod import_online_browser_tests;
+mod inline_field_cut_tests;
 mod inline_field_focus_tests;
 mod inline_field_height_tests;
 mod inline_field_width_tests;

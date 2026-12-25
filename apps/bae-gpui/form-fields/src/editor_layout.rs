@@ -3,7 +3,7 @@ use std::ops::Range;
 use bae_gpui_bae_kit::theme::GpuiThemeColor;
 use gpui::{
     fill, point, px, size, App, Bounds, ContentMask, Pixels, Point, ShapedLine, TextAlign, TextRun,
-    TruncateFrom, Window,
+    Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -169,7 +169,14 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
             let (cut, cut_runs) = window
                 .text_system()
                 .line_wrapper(editor.font(), editor.style.size)
-                .truncate_line(display.into(), width, "\u{2026}", &runs, TruncateFrom::End);
+                .truncate_shaped_lines(
+                    window.text_system(),
+                    display.into(),
+                    width,
+                    None,
+                    "\u{2026}",
+                    &runs,
+                );
             line = window.text_system().shape_line(cut, editor.style.size, &cut_runs, None);
         }
         if multiline && !placeholder && line.width() > width {

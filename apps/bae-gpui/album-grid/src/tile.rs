@@ -12,7 +12,7 @@ use bae_gpui_components::{Artwork, ArtworkShadow, GpuiMoreMenu, MoreMenuLook};
 use gpui::{
     canvas, div, fill, point, size, AnyElement, App, Bounds, ContentMask, Entity, IntoElement,
     ParentElement, Pixels, RenderImage, ShapedLine, SharedString, Styled, TextAlign, TextRun,
-    TextStyle, TruncateFrom, Window,
+    TextStyle, Window,
 };
 
 #[derive(Clone)]
@@ -119,13 +119,10 @@ impl TileLine {
             color: color.into(),
             ..TextRun::default()
         }];
-        let (text, runs) = cx.text_system().line_wrapper(font, typography.size).truncate_line(
-            text,
-            width,
-            "…",
-            &runs,
-            TruncateFrom::End,
-        );
+        let (text, runs) = cx
+            .text_system()
+            .line_wrapper(font, typography.size)
+            .truncate_shaped_lines(window.text_system(), text, width, None, "…", &runs);
         let shaped = window.text_system().shape_line(text, typography.size, &runs, None);
         Some(Self { shaped, text_style, label: label.clone() })
     }

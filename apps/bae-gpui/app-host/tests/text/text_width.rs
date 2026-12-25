@@ -3,17 +3,21 @@
 
 use std::cell::Cell;
 
+use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
     fonts::MONOSPACE_FAMILY,
-    theme::{GpuiThemeTextStyle, ThemeSpace},
+    theme::{AccentChoice, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{shaped_width, view_work_counter::ViewWorkCounter};
 use gpui::{
-    black, div, font, px, size, AppContext, Context, Div, IntoElement, ParentElement, Pixels,
-    Render, Styled, Window,
+    black, div, font, px, size, App, AppContext, Context, Div, Entity, IntoElement, ParentElement,
+    Pixels, Render, Styled, Window,
 };
 
-use crate::painted_scene::{Painter, SCALE};
+use crate::{
+    component_window::dark_theme,
+    painted_scene::{Painter, SCALE},
+};
 
 /// Texts side by side at the window's leading edge, each in a black box.
 struct Row {
@@ -109,14 +113,19 @@ fn assert_one_line_cut(
     width: impl Fn(&mut Window) -> Pixels,
     cut: &'static str,
 ) {
-    let paint = |words| {
-        Painter::new()
-            .paint(|window, cx| {
-                let width = width(window);
-                cx.new(|_| OneLine { words, width })
-            })
-            .sprites
-    };
+    assert_same_glyphs(words, cut, |words, window, cx| {
+        let width = width(window);
+        cx.new(|_| OneLine { words, width })
+    });
+}
+
+/// Check that the view `view` makes of `words` paints the glyphs of the one it makes of `cut`.
+fn assert_same_glyphs<V: Render>(
+    words: &'static str,
+    cut: &'static str,
+    view: impl Fn(&'static str, &mut Window, &mut App) -> Entity<V>,
+) {
+    let paint = |words| Painter::new().paint(|window, cx| view(words, window, cx)).sprites;
     assert_eq!(paint(words), paint(cut), "{words:?} is cut to {cut:?}");
 }
 
@@ -147,6 +156,40 @@ fn a_one_line_text_keeps_the_punctuation_before_its_ellipsis() {
 fn a_one_line_text_is_cut_by_the_width_of_its_kerned_letters() {
     // The kerning of the letters makes them narrower together than one at a time.
     assert_one_line_cut("AVAVAVAVAVAVAVAV", just_wide_enough("AVAVAVAVA…"), "AVAVAVAVA…");
+}
+
+/// A grid card with no cover.
+struct Card {
+    title: &'static str,
+    width: Pixels,
+}
+
+impl Render for Card {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let tile = GpuiAlbumTile {
+            title: self.title.into(),
+            artist: None,
+            year: None,
+            cover: None,
+            open: false,
+            selected: false,
+            unplayable: false,
+        };
+        tile.element(self.width, dark_theme(AccentChoice::Orchid), "en".into(), None)
+    }
+}
+
+#[test]
+fn a_grid_card_title_is_cut_where_its_board_cuts_it() {
+    const CUT: &str = "Harbor Hall,…";
+    assert_same_glyphs("Harbor Hall, Second Night", CUT, |title, window, cx| {
+        let style = GpuiThemeTextStyle::ROW_TITLE;
+        let line = shaped_width(CUT.into(), style.font_for("en"), style.size, window);
+        // The card's title is as wide as its cover, inside the card's inset.
+        let width = line.ceil() + px(1.) + ThemeSpace::COMPACT * 2.;
+        cx.new(|_| Card { title, width })
+    });
 }
 
 /// The letters' size at which the glyphs of "a b" are 52.800003 points wide. That is 66 pixels at
