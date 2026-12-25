@@ -74,23 +74,19 @@ struct MacMenuKeysTests {
         defer { window.close() }
         var answers: [String] = []
         let answer = { (title: String) in
-            MacMenuEntry.item(
-                MacMenuItem(verbatim: title) { answers.append(title) }
-            )
+            MacMenuItem(verbatim: title) { answers.append(title) }
         }
         let session = try #require(
             MacMenuTestWindow.present(
                 over: window,
-                [
-                    answer("First"),
-                    .item(
-                        MacMenuItem(verbatim: "Off", disabled: true) {
-                            answers.append("Off")
-                        }
-                    ),
-                    .divider,
-                    .submenu("More", [answer("Inside")], nil),
-                ]
+                MacMenuTestWindow.lines {
+                    answer("First")
+                    MacMenuItem(verbatim: "Off", disabled: true) {
+                        answers.append("Off")
+                    }
+                    MacMenuItem.divider
+                    MacMenuSubmenu(verbatim: "More") { answer("Inside") }
+                }
             )
         )
         defer { session.close(.byOpener) }
@@ -196,14 +192,12 @@ extension MacMenuKeysTests {
         let session = try #require(
             MacMenuTestWindow.present(
                 over: window,
-                [
-                    .submenu(
-                        "More",
-                        [.item(MacMenuItem(verbatim: "Inside") {})],
-                        nil
-                    ),
-                    .item(MacMenuItem(verbatim: "Other") {}),
-                ],
+                MacMenuTestWindow.lines {
+                    MacMenuSubmenu(verbatim: "More") {
+                        MacMenuItem(verbatim: "Inside") {}
+                    }
+                    MacMenuItem(verbatim: "Other") {}
+                },
                 clock: clock
             )
         )
@@ -262,19 +256,13 @@ extension MacMenuKeysTests {
         let session = try #require(
             MacMenuTestWindow.present(
                 over: window,
-                [
-                    .submenu(
-                        "More",
-                        [
-                            .item(
-                                MacMenuItem(verbatim: "Inside") {
-                                    answers.append("Inside")
-                                }
-                            )
-                        ],
-                        nil
-                    )
-                ],
+                MacMenuTestWindow.lines {
+                    MacMenuSubmenu(verbatim: "More") {
+                        MacMenuItem(verbatim: "Inside") {
+                            answers.append("Inside")
+                        }
+                    }
+                },
                 clock: clock
             )
         )

@@ -31,6 +31,13 @@ enum MacMenuTestWindow {
         return window
     }
 
+    /// The lines of a menu, as its builder lists them.
+    static func lines(
+        @MacMenuBuilder _ lines: () -> [MacMenuEntry]
+    ) -> [MacMenuEntry] {
+        lines()
+    }
+
     /// Opens a menu of `entries`, two one-line items unless given, over
     /// `window`, at a point in the window unless `placement` says where.
     static func present(

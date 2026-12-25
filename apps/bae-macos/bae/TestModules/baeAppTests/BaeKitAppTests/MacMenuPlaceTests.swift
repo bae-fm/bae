@@ -102,16 +102,15 @@ struct MacMenuPlaceTests {
         defer { window.close() }
         let visible = try LeasedDisplay.area()
         let count = Int(visible.height / MacMenuMetrics.itemHeight) + 2
-        let long = (0..<count)
-            .map { line in
-                MacMenuEntry.item(
-                    MacMenuItem(verbatim: "Add to the playlist \(line)") {}
-                )
+        let long = MacMenuSubmenu(verbatim: "More") {
+            for line in 0..<count {
+                MacMenuItem(verbatim: "Add to the playlist \(line)") {}
             }
+        }
         let session = try #require(
             MacMenuTestWindow.present(
                 over: window,
-                [.submenu("More", long, nil)],
+                long.entries,
                 placement: .at(
                     NSPoint(x: visible.maxX - 2, y: visible.minY + 2)
                 )
