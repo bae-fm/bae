@@ -377,7 +377,8 @@ extension WorkBudgets {
         // The person's menu closes and the invite form's sheet opens.
         .openInviteFromPersonMenu: 446,
         // The person's menu closes and the list of providers' sheet opens.
-        .openCloudHomeSetupFromPersonMenu: 363,
+        // MacRadioRows counts each provider's row beside the row's own views.
+        .openCloudHomeSetupFromPersonMenu: 419,
         .askForCloudHomeFromPersonMenu: 140,
         // The main window shows only the person's menu: Settings opens in a
         // window of its own.
@@ -469,7 +470,9 @@ extension WorkBudgets {
         // questions as it lays out the pane.
         .openAutomationSettings: 171,
         .openImportSettings: 317,
-        .openPlaybackSettings: 187,
+        // MacRadioRows counts each loudness choice's row beside the row's own
+        // views.
+        .openPlaybackSettings: 202,
         // The rows are the one format and its Add button, the file and folder
         // name fields, each with its preview, and the three extras.
         .openSaveAsSettings: 194,
@@ -795,7 +798,8 @@ extension WorkBudgets {
         // The other library's shell lays out in place of the first one's,
         // with its one album.
         .switchToListedLibrary: 880,
-        .openCloudHomeSetup: 317,
+        // MacRadioRows counts each provider's row beside the row's own views.
+        .openCloudHomeSetup: 373,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,
         // Repeats count from 404 to 456.
