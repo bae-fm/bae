@@ -389,10 +389,7 @@ extension WelcomeWindow {
     /// the screen under it may have a button of the same title, else the
     /// window's.
     private func reachableNodes() throws -> [AccessibilityTree.Node] {
-        let all = try nodes()
-        guard window.attachedSheet != nil else { return all }
-        let sheet = try #require(all.firstIndex { $0.role == "AXSheet" })
-        return AccessibilityTree.nodes(under: sheet, in: all)
+        try AccessibilityTree.layerNodes(in: window.attachedSheet ?? window)
     }
 
     private func nodes(in layer: NSWindow? = nil) throws -> [AccessibilityTree
