@@ -70,12 +70,14 @@ struct MacStepTests {
         var line: (left: Int, right: Int)?
         // One row past the last, which is blank and ends the last line.
         for y in 0...bitmap.pixelsHigh {
-            let inked = (0..<bitmap.pixelsWide)
-                .filter {
-                    y < bitmap.pixelsHigh
-                        && (bitmap.colorAt(x: $0, y: y)?.alphaComponent ?? 0)
-                            > 0
-                }
+            let inked =
+                try y < bitmap.pixelsHigh
+                ? (0..<bitmap.pixelsWide)
+                    .filter { x in
+                        try #require(bitmap.colorAt(x: x, y: y))
+                            .alphaComponent > 0
+                    }
+                : []
             if let first = inked.first, let last = inked.last {
                 line = (
                     min(first, line?.left ?? first),

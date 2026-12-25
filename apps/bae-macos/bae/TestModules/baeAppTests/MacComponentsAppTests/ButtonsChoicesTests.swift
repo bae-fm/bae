@@ -87,6 +87,14 @@ struct ButtonsChoicesTests {
             x: (size.width - BoxedIconButtonStyle.Size.control.side) / 2 + 3,
             y: size.height / 2
         )
+        // What `host` draws at the sample, which lies at half its height.
+        @MainActor
+        func fill(of host: NSView) throws -> NSColor {
+            try SnapshotTestSupport.colour(
+                in: SnapshotTestSupport.bitmap(of: host),
+                across: sample.x / size.width
+            )
+        }
         // The fill with 15 percent of the text colour over it.
         let mixed = try await SnapshotTestSupport.withHostedWindow(
             Rectangle()
@@ -97,7 +105,7 @@ struct ButtonsChoicesTests {
         ) { window, host in
             window.appearance = NSAppearance(named: .aqua)
             try await SnapshotTestSupport.settle(host)
-            return try colour(of: host, at: sample)
+            return try fill(of: host)
         }
 
         let counter = ViewWorkCounter()
@@ -114,7 +122,7 @@ struct ButtonsChoicesTests {
         ) { window, host in
             window.appearance = NSAppearance(named: .aqua)
             try await SnapshotTestSupport.settle(host)
-            #expect(try colour(of: host, at: sample) != mixed)
+            #expect(try fill(of: host) != mixed)
 
             counter.startInteraction()
             try HostedInput.hover(
@@ -124,7 +132,7 @@ struct ButtonsChoicesTests {
             )
             try await SnapshotTestSupport.settle(host)
 
-            #expect(try colour(of: host, at: sample) == mixed)
+            #expect(try fill(of: host) == mixed)
             #expect(counter.bodyRuns == ["BoxedIconFace": 1])
         }
     }
@@ -162,23 +170,15 @@ struct ButtonsChoicesTests {
         }
     }
 
-    @Test("named choice groups expose one selected child")
-    func namedChoiceGroupsExposeOneSelectedChild() async throws {
+    @Test(
+        "named choice groups expose one selected child",
+        arguments: ChoiceGroup.allCases
+    )
+    func namedChoiceGroupsExposeOneSelectedChild(
+        _ choices: ChoiceGroup
+    ) async throws {
         let tree = try await SnapshotTestSupport.withHostedWindow(
-            VStack(alignment: .leading) {
-                MacPictureChoice(
-                    label: "Detail",
-                    values: [false, true],
-                    selected: true,
-                    title: { $0 ? "More detail" : "Less detail" },
-                    onSelect: { _ in },
-                    picture: { _ in
-                        Color.gray.frame(width: 40, height: 40)
-                    }
-                )
-                MacAccentPicker(selected: .mint, onSelect: { _ in })
-            }
-            .padding(),
+            choices.view.padding(),
             size: NSSize(width: 480, height: 200)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
@@ -188,30 +188,22 @@ struct ButtonsChoicesTests {
             )
         }
 
-        for (name, chosen) in [
-            ("Detail", "More detail"),
-            ("Accent", AccentChoice.mint.title),
-        ] {
-            let group = try #require(
-                tree.nodes.firstIndex {
-                    $0.role == NSAccessibility.Role.radioGroup.rawValue
-                        && $0.names.contains(name)
-                },
-                "\(tree.nodes.map { "\($0.role) \($0.names)" })"
-            )
-            let selected =
-                AccessibilityTree.nodes(
-                    under: group,
-                    in: tree.nodes
-                )
-                .filter { $0.selected == true }
-            #expect(selected.count == 1, "\(name): \(selected)")
-            #expect(
-                selected.first?.role
-                    == NSAccessibility.Role.radioButton.rawValue
-            )
-            #expect(selected.first?.names.contains(chosen) == true)
-        }
+        let group = try #require(
+            tree.nodes.firstIndex {
+                $0.role == NSAccessibility.Role.radioGroup.rawValue
+                    && $0.names.contains(choices.name)
+            },
+            "\(tree.nodes.map { "\($0.role) \($0.names)" })"
+        )
+        let selected =
+            AccessibilityTree.nodes(under: group, in: tree.nodes)
+            .filter { $0.selected == true }
+        #expect(selected.count == 1, "\(selected)")
+        #expect(
+            selected.first?.role
+                == NSAccessibility.Role.radioButton.rawValue
+        )
+        #expect(selected.first?.names.contains(choices.chosen) == true)
     }
 
     /// Whether the white knob is at the track's right end, the end that is
@@ -371,18 +363,48 @@ struct ButtonsChoicesTests {
             try await body(window, host)
         }
     }
+}
 
-    /// What `host` draws at `point`, from its top left.
-    private func colour(of host: NSView, at point: CGPoint) throws -> NSColor {
-        let bitmap = try SnapshotTestSupport.bitmap(of: host)
-        let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
-        return try #require(
-            bitmap.colorAt(
-                x: Int(point.x * scale),
-                y: Int(point.y * scale)
-            )?
-            .usingColorSpace(.sRGB)
-        )
+/// A named group of choices with one of them selected.
+enum ChoiceGroup: CaseIterable {
+    case detail
+    case accent
+
+    /// The name a screen reader reads the group by.
+    var name: String {
+        switch self {
+        case .detail: "Detail"
+        case .accent: "Accent"
+        }
+    }
+
+    /// The name of the selected choice.
+    @MainActor
+    var chosen: String {
+        switch self {
+        case .detail: "More detail"
+        case .accent: AccentChoice.mint.title
+        }
+    }
+
+    @MainActor
+    @ViewBuilder
+    var view: some View {
+        switch self {
+        case .detail:
+            MacPictureChoice(
+                label: name,
+                values: [false, true],
+                selected: true,
+                title: { $0 ? chosen : "Less detail" },
+                onSelect: { _ in },
+                picture: { _ in
+                    Color.gray.frame(width: 40, height: 40)
+                }
+            )
+        case .accent:
+            MacAccentPicker(selected: .mint, onSelect: { _ in })
+        }
     }
 }
 

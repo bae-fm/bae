@@ -151,13 +151,15 @@ struct MacCopyTextTests {
             "01 Example Track… From the original import folder disc 2.flac"
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
+        let counter = ViewWorkCounter()
         try await hosting(
             MacImportFolderLine(
                 tab: nil,
                 folderName: name,
                 folderPaths: [],
                 onNavigateToPlacement: {}
-            )
+            ),
+            counter: counter
         ) { window, host in
             let text = try node(named: name, in: window)
             // The line is narrower than its name, which is therefore cut.
@@ -166,6 +168,7 @@ struct MacCopyTextTests {
                     .font: ThemeText.heading.nsFont
                 ])
             #expect(text.width < whole.width)
+            counter.startInteraction()
             try HostedInput.click(text, in: window)
             try await SnapshotTestSupport.settle(host)
             try HostedInput.selectAll(in: window)
@@ -180,6 +183,8 @@ struct MacCopyTextTests {
             )
 
             #expect(pasteboard.string(forType: .string) == name)
+            try await SnapshotTestSupport.settle(host)
+            #expect(counter.bodyRuns == [:])
         }
     }
 
