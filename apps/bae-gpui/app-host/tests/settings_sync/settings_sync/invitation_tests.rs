@@ -490,6 +490,7 @@ async fn a_sheet_closed_and_opened_again_reads_again(_cx: &mut TestAppContext) {
     sheets.press("invite-done", 0);
     assert!(!sheets.sheet_is_open());
     sheets.assert_held(1, 1);
+    assert_eq!(sheets.calls("subscribe_invite.cancel").len(), 1);
 
     sheets.press("open-invite-row", 1);
 
@@ -499,6 +500,7 @@ async fn a_sheet_closed_and_opened_again_reads_again(_cx: &mut TestAppContext) {
     sheets.app.settle().unwrap();
     assert!(!sheets.sheet_is_open());
     sheets.assert_held(2, 2);
+    assert_eq!(sheets.calls("subscribe_invite.cancel").len(), 2);
     assert_eq!(sheets.dismissed(), [None, None]);
     sheets.finish();
 }
@@ -658,7 +660,7 @@ async fn a_failed_read_shows_in_the_sheet(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_held_invitation_keeps_its_cause_behind_details(_cx: &mut TestAppContext) {
+async fn held_invite_opens_its_error_behind_details(_cx: &mut TestAppContext) {
     let mut sheets = Sheets::show().await;
     let cause = "the fixture's storage refused the request";
     let reason = BridgePendingReason {

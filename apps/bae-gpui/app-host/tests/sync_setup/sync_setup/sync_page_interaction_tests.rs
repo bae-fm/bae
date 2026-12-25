@@ -288,7 +288,7 @@ async fn reset_from_cloud_closes_the_library_before_it_resets(_cx: &mut TestAppC
 }
 
 #[gpui::test]
-async fn reset_from_cloud_after_damaged_data_says_the_data_is_damaged(_cx: &mut TestAppContext) {
+async fn reset_screen_says_why_sync_stopped(_cx: &mut TestAppContext) {
     let mut page = Page::open(fixture::damaged_data()).await;
 
     let calls = page.press(budgets::sync_page_reset_screen(), "sync-fix");
@@ -407,12 +407,13 @@ fn report_setting_up(page: &mut Page) {
 }
 
 #[gpui::test]
-async fn a_sign_in_runs_on_when_its_fix_leaves(_cx: &mut TestAppContext) {
+async fn sign_in_runs_through_its_setup(_cx: &mut TestAppContext) {
     let mut page = Page::open(fixture::signed_out_dropbox()).await;
     report_a_connecting_setup(&mut page);
     page.app.host.line.hold("sign_in_again");
     let before = page.app.host.line.calls().len();
     page.click("sync-fix");
+    assert!(!enabled(&mut page.window, "Sign in to Dropbox…"));
 
     report_setting_up(&mut page);
 

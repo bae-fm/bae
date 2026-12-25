@@ -252,17 +252,17 @@ async fn focus_a_name_field(field: &'static str, label: &str) {
 }
 
 #[gpui::test]
-async fn focusing_the_file_name_field_settles_layout(_cx: &mut TestAppContext) {
+async fn focusing_a_name_field_settles_layout_file(_cx: &mut TestAppContext) {
     focus_a_name_field("save-name-file", "File name").await;
 }
 
 #[gpui::test]
-async fn focusing_the_folder_name_field_settles_layout(_cx: &mut TestAppContext) {
+async fn focusing_a_name_field_settles_layout_folder(_cx: &mut TestAppContext) {
     focus_a_name_field("save-name-folder", "Folder name").await;
 }
 
 #[gpui::test]
-async fn a_refused_pattern_write_shows_why_and_the_stored_pattern(_cx: &mut TestAppContext) {
+async fn a_refused_write_is_not_kept(_cx: &mut TestAppContext) {
     // The fake refuses a pattern that the test gives it no answer for.
     let mut settings =
         open_names(FakeLibrary::new("library-1"), vec![typed_file("Copy ")], "Copy .flac").await;

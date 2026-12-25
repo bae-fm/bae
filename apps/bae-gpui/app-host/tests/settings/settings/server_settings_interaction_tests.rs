@@ -147,15 +147,15 @@ async fn turned_mcp_switch_draws_the_choice_once(chosen: bool, budget: WorkBudge
 }
 
 #[gpui::test]
-async fn turning_mcp_on_draws_the_choice_once(_cx: &mut TestAppContext) {
-    let budget = WorkBudget::discrete("turning_mcp_on_draws_the_choice_once")
+async fn a_turned_mcp_switch_draws_the_choice_once_on(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_on")
         .allow_draws(6, "the press, the release, the save's answers and the new status");
     turned_mcp_switch_draws_the_choice_once(true, budget).await;
 }
 
 #[gpui::test]
-async fn turning_mcp_off_draws_the_choice_once(_cx: &mut TestAppContext) {
-    let budget = WorkBudget::discrete("turning_mcp_off_draws_the_choice_once")
+async fn a_turned_mcp_switch_draws_the_choice_once_off(_cx: &mut TestAppContext) {
+    let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_off")
         .allow_draws(6, "the press, the release, the save's answers and the new status");
     turned_mcp_switch_draws_the_choice_once(false, budget).await;
 }
@@ -594,7 +594,7 @@ async fn submitting_password_shows_the_saved_marker(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_half_typed_password_is_not_saved(_cx: &mut TestAppContext) {
+async fn a_pause_in_the_password_saves_nothing(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
     type_into(&mut settings, "settings-subsonic-password", "fixture-pass");
 
@@ -602,6 +602,13 @@ async fn a_half_typed_password_is_not_saved(_cx: &mut TestAppContext) {
     settings.app.settle().expect("the pause passes");
 
     assert!(settings.writes("set_subsonic_password").is_empty());
+
+    // The field still has the typed text, so Enter sends the whole password.
+    settings.window.type_text("word");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the save returns");
+
+    assert_eq!(settings.writes("set_subsonic_password"), ["fixture-password"]);
     settings.finish();
 }
 

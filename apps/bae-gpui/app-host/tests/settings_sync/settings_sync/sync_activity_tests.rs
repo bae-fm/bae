@@ -30,6 +30,13 @@ struct ActivityTest {
 
 impl ActivityTest {
     fn new(cx: &mut TestAppContext) -> Self {
+        let test = Self::before_the_first_answers(cx);
+        test.settle(cx);
+        test
+    }
+
+    /// The stores of an open library, before their reads hand on a value.
+    fn before_the_first_answers(cx: &mut TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let fake = FakeSync::open(&line);
         let count = UnansweredCount::default();
@@ -49,9 +56,7 @@ impl ActivityTest {
             (followed, settling, work)
         });
         let activity = followed.stores.sync_activity.clone();
-        let test = Self { fake, followed, activity, failures, count, settling, work };
-        test.settle(cx);
-        test
+        Self { fake, followed, activity, failures, count, settling, work }
     }
 
     fn settle(&self, cx: &TestAppContext) {
@@ -122,12 +127,14 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn each_pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
-    let test = ActivityTest::new(cx);
+fn pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
+    let test = ActivityTest::before_the_first_answers(cx);
     let moving = |cx: &TestAppContext| {
         test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().moving)
     };
     let indicator = |moving| BridgeSyncIndicator { moving, held: false, failure: None };
+    assert!(test.activity.indicator().read_with(cx, |read, _| read.is_none()));
+    test.settle(cx);
 
     test.fake.indicator.owe(Ok(indicator(true)));
     test.settle(cx);
@@ -140,11 +147,12 @@ fn each_pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn no_uploading_line_clears_the_last_one(cx: &mut TestAppContext) {
+fn pulled_uploading_line_reaches_the_store(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let total = |cx: &TestAppContext| {
         test.activity.uploads().read_with(cx, |read, _| Some(read.as_ref()?.batch.total))
     };
+    assert_eq!(total(cx), None);
 
     test.fake.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
         batch: BridgeTransferBatch { done: 0, total: 2 },

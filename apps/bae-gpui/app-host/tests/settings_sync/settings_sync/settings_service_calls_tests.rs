@@ -244,7 +244,7 @@ fn library_rename_reaches_the_name(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn library_name_is_read_while_followed(cx: &mut TestAppContext) {
+fn name_is_read_while_followed(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
     let names = cx.new(|_| LibraryNameStore::new(test.handle.library_name_calls()));
     let count = UnansweredCount::default();
@@ -288,7 +288,7 @@ fn library_name_is_kept_after_a_failed_read(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn opening_a_library_reads_no_library_name(_cx: &mut TestAppContext) {
+async fn common_subscriptions_read_no_name(_cx: &mut TestAppContext) {
     let app = crate::FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().unwrap();
     let calls = app.host.line.calls();

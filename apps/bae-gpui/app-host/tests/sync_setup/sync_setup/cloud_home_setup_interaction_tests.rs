@@ -215,11 +215,11 @@ async fn cancel_on_a_providers_screen_goes_back(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn clicking_a_providers_row_selects_it(_cx: &mut TestAppContext) {
+async fn clicking_a_provider_selects_it(_cx: &mut TestAppContext) {
     let mut setup = Setup::open().await;
 
     let calls =
-        setup.press(budgets::person_press("clicking_a_providers_row_selects_it"), "sync-setup-s3");
+        setup.press(budgets::person_press("clicking_a_provider_selects_it"), "sync-setup-s3");
 
     assert_eq!(calls, []);
     assert!(setup.sheet_open());

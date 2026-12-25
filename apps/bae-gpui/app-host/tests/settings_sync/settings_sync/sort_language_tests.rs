@@ -68,7 +68,7 @@ impl Core {
 }
 
 #[gpui::test]
-fn the_first_preferred_language_is_told_at_launch_and_after_a_change(cx: &mut TestAppContext) {
+fn tells_core_at_launch_and_on_change(cx: &mut TestAppContext) {
     let mut core = Core::new("sv-SE", "en", cx);
     core.apply(cx);
     core.answer(Ok(()), cx);
@@ -80,7 +80,7 @@ fn the_first_preferred_language_is_told_at_launch_and_after_a_change(cx: &mut Te
 }
 
 #[gpui::test]
-fn no_preferred_language_is_the_root_order(cx: &mut TestAppContext) {
+fn root_order_when_none_is_preferred(cx: &mut TestAppContext) {
     let mut core = Core::new("sv", "en", cx);
     core.change_to(&[], cx);
     core.apply(cx);
@@ -89,7 +89,7 @@ fn no_preferred_language_is_the_root_order(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_refusal_is_shown_and_the_same_language_can_be_written_again(cx: &mut TestAppContext) {
+fn shows_a_refusal(cx: &mut TestAppContext) {
     let mut core = Core::new("sv", "en", cx);
     let refusal = BridgeError::internal("Core refused the language");
     core.apply(cx);

@@ -126,13 +126,15 @@ fn dropbox(folder_label: Option<BridgeFolderLabel>) -> BridgeStorageLocation {
 }
 
 #[gpui::test]
-fn each_recorded_storage_value_brings_its_location(cx: &mut TestAppContext) {
+fn recorded_storage_values_bring_the_storage_location(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     test.settle(cx);
     assert_eq!(test.storage(cx), None);
+    assert!(!cx.read(|cx| test.followed.stores.config.syncs(cx)));
 
     test.connect(dropbox(None), cx);
     assert_eq!(test.storage(cx), Some(dropbox(None)));
+    assert!(cx.read(|cx| test.followed.stores.config.syncs(cx)));
 
     let renamed = dropbox(Some(BridgeFolderLabel {
         name: "Renamed Music".into(),
@@ -144,7 +146,7 @@ fn each_recorded_storage_value_brings_its_location(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_config_value_does_not_change_the_state(cx: &mut TestAppContext) {
+fn config_values_do_not_publish_the_state(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     test.settle(cx);
     test.sync.status.owe(Ok(synced_snapshot()));
@@ -177,7 +179,7 @@ fn the_state_is_absent_until_the_status_is_read(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_failed_read_withdraws_the_state_until_a_read_succeeds(cx: &mut TestAppContext) {
+fn a_failed_read_withdraws_the_state(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     assert_eq!(test.shown(cx), None);
     test.settle(cx);

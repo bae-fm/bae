@@ -48,6 +48,23 @@ async fn reads_the_message_of_an_empty_list(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn choosing_a_dropbox_folder(_cx: &mut TestAppContext) {
+    let mut picker = FolderPickerWindow::open_dropbox(vec![dropbox("Music")]).await;
+    activate(&mut picker);
+    let tree = picker.window.component.input.read_aria();
+    assert_eq!(buttons(&tree), ["Music"], "{tree:?}");
+
+    picker.window.component.input("Choose Music", |window| {
+        window.screen_reader_click("Button", "Music");
+    });
+    assert_eq!(picker.chosen().as_deref(), Some("Music"));
+    let tree = picker.window.component.input.read_aria();
+    let music = tree.iter().find(|node| node["label"] == "Music" && node["role"] == "Button");
+    assert_eq!(music.expect("the folder is a button")["selected"], true, "{tree:?}");
+    picker.finish();
+}
+
+#[gpui::test]
 async fn choosing_and_opening_the_folder(_cx: &mut TestAppContext) {
     let mut picker = FolderPickerWindow::open_one_drive(vec![one_drive("Music")]).await;
     let inside = one_drive("Music").location;

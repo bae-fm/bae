@@ -170,7 +170,7 @@ fn refused_invites_reach_the_store(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_invites_are_read_while_a_screen_shows_them(cx: &mut TestAppContext) {
+fn shown_reads_follow_the_screen(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     test.update(cx, |store, cx| store.start(cx));
     assert_eq!(test.calls("subscribe_members").len(), 1);
@@ -265,6 +265,28 @@ fn retry_reads_again_and_clears_the_failure(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn retry_reads_what_the_pages_show(cx: &mut TestAppContext) {
+    let test = StoreTest::shown(cx);
+    let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
+    test.update(cx, |store, cx| {
+        store.show_person("member-1".into(), cx);
+        store.show_waiting_request(BTreeSet::from(["12".to_owned()]), cx);
+        store.show_invite(sheet, "11".into(), cx);
+        store.show_admin_changes(BridgeAdminChangePlace::Library, cx);
+        let member = BridgeAdminChangePlace::Member { member: "member-1".into() };
+        store.show_admin_changes(member, cx);
+    });
+
+    test.update(cx, |store, cx| store.retry(cx));
+
+    assert_eq!(test.calls("subscribe_member"), [r#""member-1""#; 2]);
+    assert_eq!(test.calls("subscribe_waiting_join_request"), [r#"["12"]"#; 2]);
+    assert_eq!(test.calls("subscribe_invite"), [r#""11""#; 2]);
+    let places = ["Library", r#"Member { member: "member-1" }"#];
+    assert_eq!(test.calls("subscribe_admin_changes"), [places, places].concat());
+}
+
+#[gpui::test]
 fn a_failed_people_read_shows_until_the_people_are_read_again(cx: &mut TestAppContext) {
     let host = FakeBridgeHost::device_with_a_library();
     let library = host.libraries[0].clone();
@@ -302,7 +324,7 @@ fn a_person_page_reads_its_person(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn the_waiting_request_leaves_out_the_closed_invites(cx: &mut TestAppContext) {
+fn waiting_request_follows_the_closed_invites(cx: &mut TestAppContext) {
     let test = StoreTest::shown(cx);
     let shown = |test: &StoreTest, cx: &mut TestAppContext| {
         test.store.read_with(cx, |store, cx| {
@@ -328,7 +350,7 @@ fn the_waiting_request_leaves_out_the_closed_invites(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn an_invite_sheet_reads_its_invite(cx: &mut TestAppContext) {
+fn shown_invite_follows_its_read(cx: &mut TestAppContext) {
     let test = StoreTest::shown(cx);
     let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
     let shown = |test: &StoreTest, cx: &mut TestAppContext| {
@@ -342,6 +364,10 @@ fn an_invite_sheet_reads_its_invite(cx: &mut TestAppContext) {
         store.show_invite(sheet, "11".into(), cx);
     });
     assert_eq!(shown(&test, cx), Some(("11".into(), Some("11".into()))));
+    assert_eq!(test.calls("subscribe_invite").len(), 1);
+    test.members.end_invite("11").unwrap();
+    test.settle(cx);
+    assert_eq!(shown(&test, cx), Some(("11".into(), None)));
     test.update(cx, |store, cx| store.hide_invite(sheet, cx));
     assert_eq!(shown(&test, cx), None);
 }
