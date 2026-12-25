@@ -76,6 +76,52 @@ extension GridWindow {
         )
     }
 
+    /// Runs `change`, which closes the open album on springs, with the
+    /// window's clock held (`holdingMotion`), and steps through the whole
+    /// spring, so that the recording has a sample at each step however late
+    /// the display link calls. Then waits until the app has settled with no
+    /// detail drawn.
+    func closingDetailOnHeldClock(
+        _ change: () throws -> Void
+    ) async throws -> RecordedChange {
+        try await recorded(pictures: false) {
+            try await holdingMotion { clock in
+                try change()
+                try await Wait.until("the detail to start closing") {
+                    recording.passes().last?.motion == true
+                }
+                let spring = try #require(
+                    recording.passes().last?.spring,
+                    "the closing pass has no spring"
+                )
+                CATransaction.flush()
+                clock.startMotions()
+                // The last step stops short of the spring's end, so that
+                // each step's sample shows a motion.
+                let step = 0.03
+                let steps = Int(
+                    (spring.spring.settlingDuration - 0.02) / step
+                )
+                for number in 1...steps {
+                    clock.advance(by: step)
+                    CATransaction.flush()
+                    let advanced = CACurrentMediaTime()
+                    try await Wait.until(
+                        "a sample of the close at step \(number) of \(steps)"
+                    ) {
+                        guard let sample = recording.samples().last else {
+                            return false
+                        }
+                        return sample.motion && sample.time > advanced
+                    }
+                }
+            }
+            try await settled("the detail to close; \(detailState())") {
+                showsDetail(of: nil)
+            }
+        }
+    }
+
     /// Hands on the owed answer of the fake's first read named `name` alone,
     /// and waits until the app has taken it and stands still.
     func handOn(read name: String) async throws {

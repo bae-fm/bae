@@ -61,7 +61,7 @@ struct LibraryHeadingMotionTests {
                 )
             #expect(
                 found.isEmpty,
-                "\(found.count) samples: \(found.prefix(6).joined(separator: " / "))"
+                "\(found.count) problems: \(found.prefix(6).joined(separator: " / "))"
             )
         }
     }
@@ -174,7 +174,7 @@ extension GridWindow {
             "the open album's card is out of view"
         )
         try #require(card.height > 20, "too little of the card shows: \(card)")
-        let change = try await closingDetail {
+        let change = try await closingDetailOnHeldClock {
             try click(at: CGPoint(x: card.midX, y: card.midY))
         }
         return ScrolledDetailClose(change: change, below: below)
