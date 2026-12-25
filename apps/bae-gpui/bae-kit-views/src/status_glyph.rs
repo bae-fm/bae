@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, SharedString, Styled};
 
-use crate::{control::symbol, shot_elements::labelled_image};
+use crate::{control::symbol, shot_elements::described_image};
 
 pub struct StatusGlyph {
     pub tone: StatusTone,
@@ -25,6 +25,26 @@ impl StatusGlyph {
     }
 
     pub fn element(self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
+        self.image(None, theme, cx)
+    }
+
+    /// The [`element`](Self::element) of a glyph with a label whose help tag says `description`,
+    /// which a screen reader reads after that label.
+    pub fn described_element(
+        self,
+        description: SharedString,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> Option<AnyElement> {
+        self.image(Some(description), theme, cx)
+    }
+
+    fn image(
+        self,
+        description: Option<SharedString>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> Option<AnyElement> {
         let path = Self::symbol_path(self.tone)?;
         let color = match self.tone {
             StatusTone::Neutral | StatusTone::Accent => return None,
@@ -40,7 +60,7 @@ impl StatusGlyph {
             color,
         ));
         Some(match self.label {
-            Some(label) => labelled_image("status-glyph", label, graphic, cx),
+            Some(label) => described_image("status-glyph", label, description, graphic, cx),
             None => graphic.into_any_element(),
         })
     }

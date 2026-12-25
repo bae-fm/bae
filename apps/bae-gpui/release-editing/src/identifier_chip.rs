@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
-    shot_elements::{described_image, shot_text},
+    shot_elements::shot_text,
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiPopover, KeptMeasure, PopoverPlacement, PopoverRequest, StatusGlyph,
@@ -223,18 +223,13 @@ impl ChipTrailing {
                     tone: StatusTone::Warning,
                     icon: GpuiThemeIcon::SMALL,
                     muted: false,
-                    label: None,
+                    label: Some(text!(strings, Localizable, "Failed").into_owned().into()),
                 };
-                let failed: SharedString =
-                    text!(strings, Localizable, "Failed").into_owned().into();
                 let line = SharedString::from(failure.badge_line(strings));
-                let glyph = glyph.element(theme, cx).map(|glyph| {
-                    described_image("status-glyph", failed, Some(line.clone()), glyph, cx)
-                });
                 let warning = div()
                     .id(SharedString::from(format!("{id}-warning")))
-                    .tooltip(help_tip(line, theme))
-                    .children(glyph);
+                    .tooltip(help_tip(line.clone(), theme))
+                    .children(glyph.described_element(line, theme, cx));
                 let label: SharedString = text!(strings, Localizable, "Retry").into_owned().into();
                 let control =
                     Control::new(SharedString::from(format!("{id}-retry")), label.clone(), focus)

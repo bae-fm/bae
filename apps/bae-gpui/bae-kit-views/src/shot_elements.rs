@@ -104,7 +104,7 @@ pub fn labelled_image(
 
 /// A [`labelled_image`] whose help tag says more than its label, which a screen reader reads as
 /// its description.
-pub fn described_image(
+pub(crate) fn described_image(
     id: impl Into<ElementId>,
     label: SharedString,
     description: Option<SharedString>,
