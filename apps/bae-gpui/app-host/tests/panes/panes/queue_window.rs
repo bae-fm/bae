@@ -268,6 +268,15 @@ impl QueueWindow {
         queue
     }
 
+    /// The first and last places of the window that the latest call of `name`
+    /// asked for: its last two arguments.
+    pub(super) fn asked(&self, name: &str) -> (usize, usize) {
+        let arguments = self.window.calls(name).pop().expect("a window was asked for");
+        let mut places = arguments.rsplit(", ").map(|place| place.parse().expect("a place"));
+        let last = places.next().expect("a window's last place");
+        (places.next().expect("a window's first place"), last)
+    }
+
     /// Core says Up next holds `up_next`, and whether a context plays.
     pub(super) fn status(&mut self, up_next: Vec<BridgeQueueEntry>, has_context: bool) {
         let store = self.store.clone();

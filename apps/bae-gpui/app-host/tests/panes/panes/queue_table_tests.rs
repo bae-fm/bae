@@ -49,15 +49,6 @@ async fn remove_leaves_at_once(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
-/// The first and last places of the upcoming list's window that the latest call
-/// of `name` asked for: its last two arguments.
-fn asked(queue: &QueueWindow, name: &str) -> (usize, usize) {
-    let arguments = queue.window.calls(name).pop().expect("a window was asked for");
-    let mut places = arguments.rsplit(", ").map(|place| place.parse().expect("a place"));
-    let last = places.next().expect("a window's last place");
-    (places.next().expect("a window's first place"), last)
-}
-
 #[gpui::test]
 async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
     let upcoming = (0..5_000).map(|index| entry(&index.to_string())).collect();
@@ -74,7 +65,7 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
     assert!(reads.iter().all(|last| *last < 600), "{reads:?}");
     // A scroll lets go of the rows that leave the view and asks for those that
     // come. An entry's title has its place in the list.
-    let before = asked(&queue, "upcoming.set_visible");
+    let before = queue.asked("upcoming.set_visible");
     let at = queue.row(1).center();
     scroll_down(&mut queue, at, 60);
     let shown: Vec<usize> = queue
@@ -82,7 +73,7 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
         .iter()
         .map(|title| title["Track ".len()..].parse().expect("a place"))
         .collect();
-    let scrolled = asked(&queue, "upcoming.set_visible");
+    let scrolled = queue.asked("upcoming.set_visible");
     assert!(scrolled.0 > before.1, "{before:?} {scrolled:?}");
     // The view's top cuts the first row asked for, whose title is above the view.
     assert_eq!(Some(&(scrolled.0 + 1)), shown.first());
@@ -95,7 +86,7 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
         .cx
         .update(|cx| store.update(cx, |store, cx| answer(store, Vec::new(), true, true, cx)));
     queue.settle();
-    assert_eq!(asked(&queue, "subscribe_list_view"), scrolled);
+    assert_eq!(queue.asked("subscribe_list_view"), scrolled);
     queue.finish();
 }
 

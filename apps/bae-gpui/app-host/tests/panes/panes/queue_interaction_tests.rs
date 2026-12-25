@@ -230,11 +230,8 @@ async fn drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap(_cx: &m
     let at = queue.drag(1, 2);
     // The list reads a screen of rows above the ones on screen.
     let past_the_read_rows = |queue: &QueueWindow| {
-        queue.window.calls("upcoming.set_visible").last().is_some_and(|window| {
-            let rows = window.split(", ").map(|row| row.parse::<usize>().expect("a row number"));
-            let rows: Vec<_> = rows.collect();
-            rows[0] > rows[1] - rows[0] + 1
-        })
+        let (first, last) = queue.asked("upcoming.set_visible");
+        first > last - first + 1
     };
     let mut turns = 0;
     while turns < 30 && !past_the_read_rows(&queue) {
