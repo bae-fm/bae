@@ -192,27 +192,20 @@ impl Stage {
         .await;
         let line = layer.component.app.host.line.clone();
         let fake = Arc::new(FakeImages::new(line.clone()));
-        for id in ids {
-            for side in [STAGE, THUMBNAIL] {
-                let pixels = ImageStore::<FakeImages>::pixel_width(side, 1.);
-                fake.answer_image(
-                    &cover(id, "1"),
-                    pixels,
-                    BridgePictureFit::Contain,
-                    Ok(Some(picture(64, 64))),
-                );
-            }
-        }
         let images = ImageStore::new(fake.clone(), layer.component.app.cx.executor());
         let settling = layer.component.app.cx.update(|cx| Settling::install(cx, line));
         let shown = images.clone();
         layer.component.app.cx.update(|cx| {
             layer.view.update(cx, |fixture, _| fixture.images = Some(shown));
         });
-        let stage_answer = stage;
         let this = Self { layer, fake, images, settling };
-        if let Some(answer) = stage_answer {
-            this.answer(ids[0], answer);
+        for id in ids {
+            for side in [STAGE, THUMBNAIL] {
+                this.answer(id, side, Ok(picture(64, 64)));
+            }
+        }
+        if let Some(answer) = stage {
+            this.answer(ids[0], STAGE, answer);
         }
         this
     }
@@ -229,8 +222,9 @@ impl Stage {
         stage
     }
 
-    fn answer(&self, id: &str, answer: Answer) {
-        let pixels = ImageStore::<FakeImages>::pixel_width(STAGE, 1.);
+    /// What the library answers for the copy of `id`'s picture drawn `side` points wide.
+    fn answer(&self, id: &str, side: f32, answer: Answer) {
+        let pixels = ImageStore::<FakeImages>::pixel_width(side, 1.);
         self.fake.answer_image(
             &cover(id, "1"),
             pixels,
@@ -260,12 +254,6 @@ impl Stage {
         let asked = self.layer.component.app.host.line.calls().into_iter();
         let asked = asked.filter(|call| call.arguments.contains(&slot)).count();
         (shown.expect("the input runs"), asked)
-    }
-
-    /// What the library answers for the first picture in the widened window.
-    fn answer_wider(&self, id: &str, bytes: Vec<u8>) {
-        let pixels = ImageStore::<FakeImages>::pixel_width(WIDER, 1.);
-        self.fake.answer_image(&cover(id, "1"), pixels, BridgePictureFit::Contain, Ok(Some(bytes)));
     }
 
     fn settle(&self) {
@@ -543,7 +531,7 @@ async fn a_click_beside_the_thumbnails_closes_the_lightbox_once(_cx: &mut TestAp
 async fn a_larger_window_keeps_the_picture_until_its_new_size_arrives(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
     // A copy of another shape, so that the picture's place tells which copy is drawn.
-    stage.answer_wider("front", picture(128, 64));
+    stage.answer("front", WIDER, Ok(picture(128, 64)));
 
     let (waiting, asked) = stage.widen(|window| {
         let drawn = window.visual.debug_bounds("lightbox-drawn");
@@ -612,7 +600,7 @@ async fn other_errors_are_bugs(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
     let mut stage = Stage::failing(Err(busy())).await;
-    stage.answer("front", Ok(picture(64, 64)));
+    stage.answer("front", STAGE, Ok(picture(64, 64)));
     stage.input("Press Retry", 3, "the spinner and then the picture", |window| {
         window.click("lightbox-retry");
     });

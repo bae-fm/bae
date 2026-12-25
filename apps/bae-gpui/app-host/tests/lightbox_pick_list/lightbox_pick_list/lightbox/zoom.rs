@@ -3,7 +3,7 @@
 use bae_gpui_bae_kit_services::{ImageContent, PictureTileKey};
 use gpui::{point, px, Modifiers, MouseButton, PinchEvent, TestAppContext, TouchPhase};
 
-use super::{beside_the_picture, presses, Stage, PAIR, PIXELS};
+use super::{beside_the_picture, presses, Stage, PAIR, PIXELS, WIDER};
 use crate::{
     component_window::{apart, off_middle},
     lightbox_pick_list::picture,
@@ -258,7 +258,7 @@ async fn a_zoomed_picture_keeps_its_zoom_and_place_when_its_new_size_arrives(
 ) {
     let mut stage = Stage::open(&["front"]).await;
     stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
-    stage.answer_wider("front", picture(128, 128));
+    stage.answer("front", WIDER, Ok(picture(128, 128)));
     let middle = stage.bounds("lightbox-picture").center();
     stage.double_click(middle);
     stage.drag(middle, middle + point(px(-40.), px(-30.)));
