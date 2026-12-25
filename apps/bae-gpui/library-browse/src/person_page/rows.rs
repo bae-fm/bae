@@ -178,9 +178,24 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let direction = TextDirection::translated(self.services.pictures.strings().read(cx));
         let main = width - GpuiLibraryPage::INSET * 2. - SIDEBAR - ThemeSpace::PAGE;
         let heading = self.heading(kind, "held-heading", theme, cx);
+        // The card clips its content with square corners, so the surface rounds the card's
+        // corner that it covers. GPUI limits a corner's radius to half its quad's shorter side:
+        // the paint is at least two radii tall, and the surface clips it to `height`.
+        let paint = div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .w_full()
+            .h(height.max(ThemeRadius::PANEL * 2.))
+            .bg(theme.surfaces().surface);
+        let paint = match direction {
+            TextDirection::LeftToRight => paint.rounded_tl(ThemeRadius::PANEL),
+            TextDirection::RightToLeft => paint.rounded_tr(ThemeRadius::PANEL),
+        };
         let surface = div()
             .id("person-held-heading")
             .debug_selector(|| "person-held-heading".into())
+            .relative()
             .w(main + GpuiLibraryPage::INSET)
             .h(height)
             .flex()
@@ -188,18 +203,12 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             .justify_end()
             .overflow_hidden()
             .occlude()
-            .bg(theme.surfaces().surface)
+            .child(paint)
             .child(
                 direction
                     .pad(div().pb(ThemeSpace::GROUP), GpuiLibraryPage::INSET, px(0.))
                     .child(heading),
             );
-        // The card clips its content with square corners, so the surface rounds the card's
-        // corner that it covers.
-        let surface = match direction {
-            TextDirection::LeftToRight => surface.rounded_tl(ThemeRadius::PANEL),
-            TextDirection::RightToLeft => surface.rounded_tr(ThemeRadius::PANEL),
-        };
         direction.row(div()).w(width).tab_group().tab_index(1).child(surface).into_any_element()
     }
 

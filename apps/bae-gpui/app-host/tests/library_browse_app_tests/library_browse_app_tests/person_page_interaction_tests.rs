@@ -8,9 +8,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{person_press, person_renamed, person_scroll, person_see_all};
-use gpui::{point, px, TestAppContext};
+use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
 use super::person_stage::{
     add_person, albums, fixtures, head, list_key, section, works, Asked, PersonStage, PERSON,
@@ -255,25 +256,70 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     let see_all = stage.control(Role::Link, "See all");
     assert!(held.y < natural.y, "{held:?} {natural:?}");
     assert!(see_all.y > held.y - px(8.), "{see_all:?} {held:?}");
-    let surface = stage.window.visual.debug_bounds("person-held-heading");
-    let surface = surface.expect("a heading is held");
-    stage.window.visual.update(|window, _| {
-        let factor = window.scale_factor();
-        let surface = surface.scale(factor);
-        // GPUI paints a rounded quad in parts, each inside its own content mask.
-        let quads = window.painted_quads();
-        let corner = quads.iter().find(|quad| {
-            quad.bounds == surface && quad.content_mask.bounds.origin == surface.origin
-        });
-        let corner = corner.expect("the held heading paints its corner");
-        assert_eq!(corner.corner_radii.top_left, ThemeRadius::PANEL.scale(factor));
-    });
+    held_surface_rounds_the_card_corner(&mut stage);
     stage.window.activate_accessibility();
     stage.settle(cx);
     stage.window.shortcut("tab tab tab");
     stage.settle(cx);
     assert_eq!(stage.window.focused_aria()["label"], "See all");
     stage.close();
+}
+
+/// The next section's heading pushes the held one until its surface is shorter than twice the
+/// card's corner, and the surface still rounds the whole corner.
+#[gpui::test]
+fn a_heading_that_the_next_one_pushes_stays_inside_the_cards_corner(cx: &mut TestAppContext) {
+    let works_kind = BridgePersonSectionKind::Works;
+    let albums_kind = BridgePersonSectionKind::Albums;
+    let sections = vec![section(works_kind.clone(), 3, 3), section(albums_kind.clone(), 40, 40)];
+    let mut fixtures = fixtures(sections, Vec::new());
+    fixtures.lists.set(list_key(works_kind), vec![Ok(works(3, false))]);
+    fixtures.lists.set(list_key(albums_kind), vec![Ok(albums(40))]);
+    let mut stage = PersonStage::open(fixtures, cx);
+    stage.window.wheel(point(px(400.), px(400.)), point(0., -12.));
+    stage.settle(cx);
+    let held = stage.control(Role::Text, "Works");
+    let next = stage.control(Role::Text, "Albums");
+    let surface = held_surface_rounds_the_card_corner(&mut stage);
+    // The held heading's text is the card's inset further below the card's top than a heading's
+    // text is below the top of its row, so this scroll brings the next heading's row to `pushed`
+    // below the card's top.
+    let pushed = ThemeRadius::PANEL * 1.5;
+    let by = next.y - held.y + GpuiLibraryPage::INSET - pushed;
+    stage.window.visual.simulate_event(ScrollEvent {
+        position: point(px(400.), px(400.)),
+        delta: ScrollDelta::Pixels(point(px(0.), -by)),
+        ..Default::default()
+    });
+    stage.settle(cx);
+    let pushed_surface = held_surface_rounds_the_card_corner(&mut stage);
+    assert_eq!(pushed_surface.origin, surface.origin);
+    assert!(pushed_surface.size.height < ThemeRadius::PANEL * 2., "{pushed_surface:?}");
+    assert!(stage.control(Role::Text, "Works").y < held.y);
+    stage.close();
+}
+
+/// Checks that the held heading's surface paints the card's rounded corner, down to the
+/// surface's own height, and answers the surface's bounds.
+fn held_surface_rounds_the_card_corner(stage: &mut PersonStage) -> Bounds<Pixels> {
+    let surface = stage.window.visual.debug_bounds("person-held-heading");
+    let surface = surface.expect("a heading is held");
+    stage.window.visual.update(|window, _| {
+        let factor = window.scale_factor();
+        let scaled = surface.scale(factor);
+        // GPUI paints a rounded quad in parts, each inside its own content mask.
+        let quads = window.painted_quads();
+        let corner = quads.iter().find(|quad| {
+            quad.bounds.origin == scaled.origin
+                && quad.bounds.size.width == scaled.size.width
+                && quad.content_mask.bounds.origin == scaled.origin
+        });
+        let corner = corner.expect("the held heading paints its corner");
+        assert_eq!(corner.corner_radii.top_left, ThemeRadius::PANEL.scale(factor));
+        let painted = corner.bounds.intersect(&corner.content_mask.bounds);
+        assert!(painted.bottom() <= scaled.bottom(), "{painted:?} {scaled:?}");
+    });
+    surface
 }
 
 /// Presses the control of `role` that paints `name` within its budget, and answers the names of
