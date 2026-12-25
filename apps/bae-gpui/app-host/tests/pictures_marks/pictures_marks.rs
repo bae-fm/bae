@@ -262,7 +262,9 @@ async fn a_cover_stays_until_its_new_scale_arrives(_cx: &mut TestAppContext) {
     fixture.input.scale(2.);
     fixture.app.cx.run_until_parked();
 
-    assert!(fixture.line.is_held(CALL), "the new size is yet to arrive");
+    let owed = fixture.line.snapshot().pending_calls;
+    let owed: Vec<_> = owed.iter().map(|call| call.name.as_str()).collect();
+    assert_eq!(owed, [CALL], "the cover of the new size is yet to arrive");
     assert_eq!(fixture.painted_widths(), [120]);
     fixture.fake.answer_image(&source, 240, BridgePictureFit::Cover, answer(240));
     fixture.line.release(CALL);

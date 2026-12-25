@@ -458,7 +458,11 @@ async fn a_source_picture_stays_until_its_new_scale_arrives(_cx: &mut TestAppCon
     );
     gallery.app.counted(budget, |_| window.scale(1.25));
 
-    assert!(gallery.app.host.line.is_held("source_picture_bytes"), "the new size is yet to arrive");
+    assert_eq!(
+        gallery.app.host.line.snapshot().pending_calls,
+        [COMMONS, DISCOGS].map(|url| RecordedCall::new("source_picture_bytes", url)),
+        "both pictures of the new size are yet to arrive"
+    );
     assert!(paints(&mut gallery));
     gallery.app.host.line.release("source_picture_bytes");
     gallery.app.settle().expect("the pictures of the new size arrive");

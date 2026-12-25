@@ -315,7 +315,9 @@ async fn thumbnails_stay_until_their_new_scale_arrives(_cx: &mut TestAppContext)
 
     strip.component.input("Move to a screen of twice the scale", |input| input.scale(2.));
 
-    assert!(strip.component.app.host.line.is_held(CALL), "the new size is yet to arrive");
+    let owed = strip.component.app.host.line.snapshot().pending_calls;
+    let owed: Vec<_> = owed.iter().map(|call| call.name.as_str()).collect();
+    assert_eq!(owed, [CALL, CALL], "both pictures of the new size are yet to arrive");
     assert_eq!(strip.component.input.painted_pictures().len(), 2);
     assert_eq!(strip.thumbnail("thumbnail-2").size, size(px(112.), px(56.)));
     let pixels = ImageStore::<FakeImages>::pixel_width(112., 2.);
