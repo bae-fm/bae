@@ -338,7 +338,7 @@ extension MacTrackRow {
         self.init(
             lead: lead,
             title: track.display.title,
-            subtitle: track.display.listedLine,
+            subtitle: track.creditAndAlbumLine,
             duration: track.durationLabel,
             place: .listed(
                 Listed(
@@ -436,16 +436,5 @@ extension MacTrackRow {
             return AnyShapeStyle(Theme.accentSoft)
         }
         return AnyShapeStyle(hover ? Theme.hover : .clear)
-    }
-}
-
-extension BridgeTrackDisplay {
-    /// The credit line and the album joined by a comma, the line under a
-    /// title in every Mac track list but the album page.
-    var listedLine: String {
-        [artistLine?.text, albumTitle]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: localizedCoreString("core.label.list_separator"))
     }
 }
