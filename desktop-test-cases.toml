@@ -4916,6 +4916,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumLeavingWithItsDetailOnTopKeepsTheRowOnTop",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumThePageFindsGoneKeepsTheWayBack",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::inviteWaitsForTheSetupsStorage",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",

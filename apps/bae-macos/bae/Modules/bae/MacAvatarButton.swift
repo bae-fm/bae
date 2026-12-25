@@ -9,7 +9,8 @@ import SwiftUI
 /// The person's picture at the end of the title bar, which opens their menu
 /// (`MacLibraryAvatarMenu`). A library with no cloud home yet starts the menu with
 /// Set up a cloud home…, and Add device and Invite someone each open a sheet
-/// that says the cloud home comes first. The sheets the menu opens are the
+/// that says the cloud home comes first. While a setup that has recorded no
+/// storage runs, Invite someone… is disabled. The sheets the menu opens are the
 /// window's. While the person has no profile, a plain tile stands in the
 /// picture, so the menu stays reachable. The button draws nothing until the
 /// sync state has been read, because the menu's first items come from it.
@@ -124,25 +125,29 @@ struct MacAvatarButton: View {
     }
 
     private func items(hasCloudHome: Bool) -> [MacMenuEntry] {
-        MacLibraryAvatarMenu(
+        let invitation = invitation(hasCloudHome: hasCloudHome)
+        return MacLibraryAvatarMenu(
             hasCloudHome: hasCloudHome,
             isAdmin: membership.selfIsAdmin,
+            canInvite: invitation != nil,
             onSetUpCloudHome: { sheet = .cloudHomeSetup },
             onAddDevice: {
                 sheet = hasCloudHome ? .addDevice : .cloudHomeFirst(.addDevice)
             },
-            onInvite: {
-                // The invite goes to the recorded storage, and a library
-                // with none yet has no cloud home to invite anyone to.
-                sheet =
-                    configStore.storage.map { .invite(InviteStorage($0)) }
-                    ?? .cloudHomeFirst(.invite)
-            },
+            onInvite: { sheet = invitation },
             onPlaylists: { uiStore.openSidePane(.playlists) },
             onHistory: { uiStore.openSidePane(.history) },
             onSettings: { openSettings() }
         )
         .entries
+    }
+
+    /// The sheet Invite someone… opens: the form for the library's storage, or
+    /// the one that says the cloud home comes first. A setup that still runs
+    /// has recorded no storage to invite to, so it opens none.
+    private func invitation(hasCloudHome: Bool) -> PersonMenuSheet? {
+        guard hasCloudHome else { return .cloudHomeFirst(.invite) }
+        return configStore.storage.map { .invite(InviteStorage($0)) }
     }
 }
 

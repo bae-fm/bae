@@ -84,6 +84,7 @@ extension ShotScene {
                         MacLibraryAvatarMenu(
                             hasCloudHome: hasCloudHome,
                             isAdmin: true,
+                            canInvite: true,
                             onSetUpCloudHome: {},
                             onAddDevice: {},
                             onInvite: {},

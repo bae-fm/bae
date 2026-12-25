@@ -3,10 +3,12 @@ import BaeKitViews
 
 /// The items of the person's menu: Set up a cloud home… first while the
 /// library has none, Add device… and, for an admin, Invite someone…, then
-/// Playlists and History, then Settings….
+/// Playlists and History, then Settings…. Invite someone… is disabled unless
+/// `canInvite`.
 struct MacLibraryAvatarMenu: MacMenuPart {
     let hasCloudHome: Bool
     let isAdmin: Bool
+    let canInvite: Bool
     let onSetUpCloudHome: () -> Void
     let onAddDevice: () -> Void
     let onInvite: () -> Void
@@ -23,7 +25,11 @@ struct MacLibraryAvatarMenu: MacMenuPart {
         }
         MacMenuItem("Add device…", action: onAddDevice)
         if isAdmin {
-            MacMenuItem("Invite someone…", action: onInvite)
+            MacMenuItem(
+                "Invite someone…",
+                disabled: !canInvite,
+                action: onInvite
+            )
         }
         MacMenuItem.divider
         MacMenuItem("Playlists", action: onPlaylists)

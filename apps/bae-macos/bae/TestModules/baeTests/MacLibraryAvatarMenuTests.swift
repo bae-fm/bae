@@ -11,6 +11,7 @@ struct MacLibraryAvatarMenuTests {
         MacLibraryAvatarMenu(
             hasCloudHome: hasCloudHome,
             isAdmin: isAdmin,
+            canInvite: true,
             onSetUpCloudHome: {},
             onAddDevice: {},
             onInvite: {},

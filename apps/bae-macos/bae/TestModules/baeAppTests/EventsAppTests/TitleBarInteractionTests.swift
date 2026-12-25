@@ -215,6 +215,7 @@ struct TitleBarInteractionTests {
     /// none.
     private static func open(
         hasCloudHome: Bool = true,
+        setupRuns: Bool = false,
         layoutDirection: LayoutDirection = .leftToRight,
         _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
@@ -223,13 +224,15 @@ struct TitleBarInteractionTests {
             albums: albums,
             people: .runLibrary(albums: albums),
             cover: FakeAlbumPage.runCover,
-            recordedStorage: hasCloudHome ? .fakeS3() : nil,
+            // A setup records the storage as it ends.
+            recordedStorage: hasCloudHome && !setupRuns ? .fakeS3() : nil,
             config: .fake(),
             playlists: .household(),
             playAnswer: .fake(.stopped)
         ) { app in
             var status = BridgeSyncStatusSnapshot.fakeSynced()
             status.hasCloudHome = hasCloudHome
+            status.setupRunning = setupRuns
             app.handle.deliverSyncStatus(status)
             try await GridWindow.open(
                 .landscape,
@@ -326,6 +329,31 @@ extension TitleBarInteractionTests {
                 counting: .openInviteFromPersonMenu,
                 opensSheetShowing: "Invite a person"
             )
+        }
+    }
+
+    @Test("Invite someone… waits for the storage that a running setup records")
+    func inviteWaitsForTheSetupsStorage() async throws {
+        try await Self.open(setupRuns: true) { app, run in
+            try await Self.give(.admin, on: app, run)
+            try await run.withKeyFocus {
+                try run.click(
+                    at: run.middle(of: "Your menu", as: .popUpButton)
+                )
+                try await Wait.until("the menu to open") {
+                    OpenMenu.lines() != nil
+                }
+                let invite = try #require(
+                    OpenMenu.line("Invite someone…"),
+                    "\(OpenMenu.titles())"
+                )
+                #expect(!invite.isAccessibilityEnabled())
+                #expect(OpenMenu.line("Set up a cloud home…") == nil)
+                try run.key(.escape)
+                try await run.settled("the menu to close") {
+                    OpenMenu.lines() == nil
+                }
+            }
         }
     }
 

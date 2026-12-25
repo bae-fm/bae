@@ -1416,7 +1416,10 @@ Add device and Invite someone each open a sheet, titled *Add a device* or
 up a cloud home first. Your library and music stay on this Mac until you do."
 (an invite says "To invite someone, …"), with
 *Cancel* and *Set up a cloud home…*. On Windows and Linux, these sheets say
-*this computer* in place of *this Mac*. On macOS, Windows and Linux, Playlists
+*this computer* in place of *this Mac*. While a setup of a cloud home runs, the
+library counts as having one, so the menu offers no *Set up a cloud home…*, and
+*Invite someone…* is disabled until the setup records where the library is
+stored, as it ends. On macOS, Windows and Linux, Playlists
 and History open in the pane that switches between *Queue*, *Playlists* and
 *History*.
 On Android and iOS each opens its own screen with a back control.
