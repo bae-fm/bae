@@ -35,7 +35,7 @@ extension ShotScene {
             shot.library = Library(
                 librarySearch: {
                     LibrarySearch(
-                        setQuery: { _ in },
+                        setQuery: { _ in 1 },
                         values: PulledValues(read: {
                             try await Task.sleep(for: .seconds(3600))
                             throw CancellationError()
@@ -68,7 +68,7 @@ extension ShotScene {
                 })
             )
             shot.library = Library(
-                librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) }
+                librarySearch: { LibrarySearch(setQuery: { _ in 1 }, values: values) }
             )
             return searchScreen(shot, text: "low tide")
         },
@@ -89,13 +89,13 @@ extension ShotScene {
             // Found results read the person's playlists for the track menu.
             let canCreate = shot.awaited(PulledValues.fixed(true))
             shot.library = Library(
-                librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) },
+                librarySearch: { LibrarySearch(setQuery: { _ in 1 }, values: values) },
                 playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
             )
         }
         else {
             shot.library = Library(
-                librarySearch: { LibrarySearch(setQuery: { _ in }, values: values) }
+                librarySearch: { LibrarySearch(setQuery: { _ in 1 }, values: values) }
             )
         }
         return searchScreen(shot, text: text)

@@ -32,6 +32,23 @@ extension WorkBudgets {
             )
         ] + searchCardShownAgain
     )
+    static let deleteTypedSearchAfterWheelExceptions = exceptions(
+        of: .deleteTypedSearchAfterWheel,
+        [
+            (
+                "the search field and title bar draw for the text, the result and the open card",
+                [
+                    "MacTitleBar": [.body: 4]
+                ]
+            ),
+            (
+                "the card draws the track's row while it measures and shows the results",
+                [
+                    "SearchTrackRow": [.body: 3]
+                ]
+            ),
+        ] + searchCardShownAgain
+    )
     static let focusSearchWithResultsExceptions = exceptions(
         of: .focusSearchWithResults,
         searchCardShownAgain

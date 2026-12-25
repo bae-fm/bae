@@ -283,6 +283,9 @@ enum Interaction: Hashable, Sendable {
     /// Typing on after a turn of the wheel hid the results shows the new
     /// text's results.
     case typeSearchAfterWheel
+    /// Deleting a letter typed after a turn of the wheel hid the results, before
+    /// the search's pause ends, shows the earlier text's results again.
+    case deleteTypedSearchAfterWheel
     /// *Search* takes the keyboard back to a field whose results are hidden,
     /// and shows them.
     case focusSearchWithResults
@@ -900,6 +903,7 @@ extension WorkBudgets {
         switchAlbumDetailToAnotherRowExceptions,
         typeSearchExceptions,
         typeSearchAfterWheelExceptions,
+        deleteTypedSearchAfterWheelExceptions,
         focusSearchWithResultsExceptions,
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,

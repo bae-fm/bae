@@ -80,7 +80,7 @@ struct IosSearchResults: View {
     /// failed search.
     private func ask(_ search: LibrarySearch, _ text: String) {
         do {
-            try search.setQuery(text)
+            _ = try search.setQuery(text)
         }
         catch {
             logger.error("search for \(text) refused: \(String(reflecting: error))")

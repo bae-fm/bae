@@ -136,6 +136,10 @@ public final class LibraryProjectionStore {
     private let searchDebounce = CancellableTaskSlot()
     @ObservationIgnored
     private var searchQuery: String?
+    /// The last value the live search delivered, whether or not the field
+    /// still had its text then, until the search fails.
+    @ObservationIgnored
+    private var searchAnswer: BridgeLibrarySearchSnapshot?
 
     /// The clock the wait out of typing is measured on.
     @ObservationIgnored
@@ -201,6 +205,7 @@ public final class LibraryProjectionStore {
     }
 
     private func applySearch(_ snapshot: BridgeLibrarySearchSnapshot) {
+        searchAnswer = snapshot
         guard let answered = snapshot.query, searchQuery == answered else {
             return
         }
@@ -214,12 +219,19 @@ public final class LibraryProjectionStore {
     }
 
     private func searchFailed(_ error: any Error) {
+        searchAnswer = nil
         search = search.failed(error)
     }
 
+    /// Moves the live search to `query`. The search delivers nothing when it
+    /// already reads that query, as when the text returns to it before the
+    /// pause ends, so the value it delivered for that revision shows again.
     private func setSearchQuery(_ query: String?, on live: LibrarySearch) {
         do {
-            try live.setQuery(query)
+            let revision = try live.setQuery(query)
+            if let searchAnswer, searchAnswer.requestRevision == revision {
+                applySearch(searchAnswer)
+            }
         }
         catch {
             search = LibraryProjectionState(error: DisplayError(error))
@@ -237,6 +249,7 @@ public final class LibraryProjectionStore {
         searchDeliveries?.stop()
         searchDeliveries = nil
         searchQuery = nil
+        searchAnswer = nil
         liveSearch = nil
     }
 }

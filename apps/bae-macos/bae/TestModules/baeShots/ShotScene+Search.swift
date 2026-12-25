@@ -156,7 +156,7 @@ extension ShotScene {
             uiStore: uiStore,
             librarySearch: {
                 LibrarySearch(
-                    setQuery: { _ in },
+                    setQuery: { _ in 1 },
                     values: .fixed(
                         BridgeLibrarySearchSnapshot(
                             query: query,

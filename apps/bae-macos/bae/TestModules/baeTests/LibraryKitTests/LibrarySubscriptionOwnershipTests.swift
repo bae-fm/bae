@@ -62,7 +62,8 @@ private final class AlbumListProbe: @unchecked Sendable {
 }
 
 /// Stands in for the live library search: records each query it is pointed
-/// at and each time it is opened, and answers with whatever a test emits.
+/// at and each time it is opened, keeps the revision of a query set again, and
+/// delivers what a test emits as the answer to its first query.
 private final class SearchProbe: @unchecked Sendable {
     private let lock = NSLock()
     private let recordedQueries = CallLog<String?>()
@@ -71,12 +72,19 @@ private final class SearchProbe: @unchecked Sendable {
     private var pending: [Result<BridgeLibrarySearchSnapshot, BridgeError>] = []
     private var waiter:
         CheckedContinuation<BridgeLibrarySearchSnapshot, any Error>?
+    private var standing: (query: String?, revision: UInt64) = (nil, 0)
 
     func open() -> LibrarySearch {
         opens.increment()
         return LibrarySearch(
             setQuery: { [self] query in
                 recordedQueries.record(query)
+                return lock.withLock {
+                    if query != standing.query {
+                        standing = (query, standing.revision + 1)
+                    }
+                    return standing.revision
+                }
             },
             values: PulledValues(read: { [self] in try await nextValue() })
         )
@@ -225,6 +233,35 @@ extension LibraryProjectionStoreSearchTests {
         try await Wait.until { probe.lastQuery == "query" }
 
         #expect(probe.queries == ["query"])
+    }
+
+    @MainActor
+    @Test(
+        "an answer that arrives while the text differs shows when the text returns to it"
+    )
+    func returningToTheStandingQueryShowsItsAnswer() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            clock: clock
+        )
+
+        store.activateSearch("query")
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+        store.activateSearch("query-b")
+        await clock.untilSleeps(begun: 2)
+        probe.emitValue(query: "query")
+        try await Wait.until { probe.asks >= 2 }
+        #expect(store.search.value == nil)
+
+        store.activateSearch("query")
+        await clock.untilSleeps(begun: 3)
+        clock.advance(by: .milliseconds(300))
+
+        try await Wait.until { store.search.value?.query == "query" }
     }
 
     @MainActor

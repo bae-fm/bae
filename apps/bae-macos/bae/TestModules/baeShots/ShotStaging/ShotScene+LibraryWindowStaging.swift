@@ -216,7 +216,7 @@ extension ShotScene {
     /// the shot shows the field and no results.
     static let unansweringSearch: @Sendable () -> LibrarySearch = {
         LibrarySearch(
-            setQuery: { _ in },
+            setQuery: { _ in 1 },
             values: PulledValues(read: {
                 try await Task.sleep(for: .seconds(86_400))
                 throw StubError.notImplemented

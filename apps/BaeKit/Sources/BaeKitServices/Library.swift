@@ -440,13 +440,14 @@ public struct AlbumSelectionQuery: Sendable {
 
 /// A live library search whose query changes in place: set the text, or
 /// `nil` for no search, and take each value it delivers, which names the query
-/// it answers.
+/// it answers. Setting the text returns the revision its values carry; setting
+/// the text the search already reads keeps that revision and delivers nothing.
 public struct LibrarySearch: Sendable {
-    public let setQuery: @Sendable (String?) throws -> Void
+    public let setQuery: @Sendable (String?) throws -> UInt64
     public let values: PulledValues<BridgeLibrarySearchSnapshot>
 
     public init(
-        setQuery: @escaping @Sendable (String?) throws -> Void,
+        setQuery: @escaping @Sendable (String?) throws -> UInt64,
         values: PulledValues<BridgeLibrarySearchSnapshot>
     ) {
         self.setQuery = setQuery
@@ -458,7 +459,7 @@ public struct LibrarySearch: Sendable {
         unanswered: UnansweredCount?
     ) {
         self.init(
-            setQuery: { _ = try subscription.setQuery(query: $0) },
+            setQuery: { try subscription.setQuery(query: $0) },
             values: PulledValues(subscription, unanswered: unanswered)
         )
     }

@@ -325,6 +325,53 @@ extension SearchInteractionTests {
     }
 
     @Test(
+        "Typing a letter and deleting it shows the hidden results again"
+    )
+    func deletingATypedLetterShowsTheHiddenResultsAgain() async throws {
+        let (query, typed) = ("Album 0", "0")
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                try turnWheelOutsideTheResults(run)
+                try await run.settled("the card to hide") {
+                    !run.target.uiStore.showSearchPopover
+                }
+                #expect(try !listsFarAlbumResult(run))
+                try run.type(typed)
+                await clock.untilSleeps(begun: 2)
+                try await run.settled("the search to wait for the pause")
+
+                let over = try await run.overBudget(
+                    .deleteTypedSearchAfterWheel,
+                    settling: "the results of \(query) to show",
+                    until: { showsResults(for: query, in: run) }
+                ) {
+                    try run.key(.delete)
+                    try await endPause(in: run, clock: clock, sleeps: 3)
+                }
+
+                #expect(
+                    searchCalls(line)
+                        == callsForQuery(query)
+                        + [.init("librarySearch.setQuery", query)]
+                )
+                #expect(try listsFarAlbumResult(run))
+                #expect(try run.lists("Albums"))
+                #expect(try run.lists("Tracks"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
         "Results that arrive after the field lost the keyboard stay hidden until it takes it back"
     )
     func lateResultsWaitForTheKeyboard() async throws {
@@ -408,6 +455,16 @@ extension SearchInteractionTests {
         sleeps: Int = 1
     ) async throws {
         try run.type(text)
+        try await endPause(in: run, clock: clock, sleeps: sleeps)
+    }
+
+    /// Ends the pause the search waits for after a key: the `sleeps`th the
+    /// test's keys have begun.
+    fileprivate func endPause(
+        in run: GridWindow,
+        clock: ManualClock,
+        sleeps: Int
+    ) async throws {
         await clock.untilSleeps(begun: sleeps)
         try await run.settled("the search subscription to open")
         clock.advance(by: .milliseconds(300))

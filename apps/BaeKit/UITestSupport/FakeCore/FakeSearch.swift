@@ -57,6 +57,7 @@
         private let values: PullQueue<BridgeLibrarySearchSnapshot>
         private let lock = NSLock()
         private var revision: UInt64?
+        private var standingQuery: String?
 
         init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
             self.line = line
@@ -79,6 +80,10 @@
         override func setQuery(query: String?) throws -> UInt64 {
             lock.withLock {
                 line.record("librarySearch.setQuery", query ?? "")
+                // As in core, repeating the standing query keeps its revision
+                // and owes no answer.
+                guard query != standingQuery else { return revision ?? 0 }
+                standingQuery = query
                 values.reads(query ?? "", awaitsFirstAnswer: false)
                 let result =
                     query.map { query in
