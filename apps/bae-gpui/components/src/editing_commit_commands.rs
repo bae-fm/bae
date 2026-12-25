@@ -33,8 +33,8 @@ impl EditingCommitCommands {
 
     /// Sends the text of the field with the focus, and answers once the fields' writes have
     /// answered and the followed [`SerialCommands`] have no unanswered write,
-    /// the writes asked for while this waits included: whether core stored each, as
-    /// [`CommittedTextField::drain`](crate::CommittedTextField::drain) counts a field's.
+    /// the writes asked for while this waits included: whether core stored each. A field whose
+    /// write a later one replaces during the wait counts the later one.
     pub fn commit_active_edits(&self, cx: &mut App) -> Task<Stored> {
         let request = self.ask(CommitRequest::default(), cx);
         cx.spawn(async move |_| request.answered().await)

@@ -10,7 +10,9 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{focus, line_width, view_work_counter::ViewWorkCounter};
-use bae_gpui_components::{CommittedTextField, FieldNote, GpuiPortField, GpuiTextField};
+use bae_gpui_components::{
+    CommittedTextField, EditingCommitCommands, FieldNote, GpuiPortField, GpuiTextField,
+};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use bae_gpui_work_budgets::WorkBudget;
@@ -32,6 +34,7 @@ mod theme_tests;
 struct FieldWindow {
     root: FocusHandle,
     field: Entity<CommittedTextField>,
+    commands: EditingCommitCommands,
     note: Option<SharedString>,
     theme: GpuiTheme,
 }
@@ -119,7 +122,9 @@ impl Fixture {
                 )
             });
             field.read(cx).editor().clone().update(cx, |editor, _| editor.freeze_caret());
-            FieldWindow { root, field, note, theme }
+            let commands = EditingCommitCommands::new(cx);
+            field.update(cx, |field, cx| field.follow(&commands, window, cx));
+            FieldWindow { root, field, commands, note, theme }
         })
         .await;
         Self { base, commits }
@@ -148,14 +153,12 @@ impl Fixture {
         self.app.settle().unwrap();
     }
 
-    fn drain(&mut self) -> Task<Stored> {
+    fn commit_edits(&mut self) -> Task<Stored> {
         let done = self
             .app
             .cx
             .update(|cx| {
-                self.window.update(cx, |view, window, cx| {
-                    view.field.update(cx, |field, cx| field.drain(window, cx))
-                })
+                self.window.update(cx, |view, _, cx| view.commands.commit_active_edits(cx))
             })
             .unwrap();
         self.app.settle().unwrap();
@@ -221,11 +224,11 @@ async fn clearing_a_field_is_an_edit(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn pending_edit_drains_once_before_blur(_cx: &mut TestAppContext) {
+async fn a_commit_request_sends_a_pending_edit_once_before_blur(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.input("Edit the name", |window| window.type_text("A"));
-    fixture.drain().await.expect("the name is stored");
+    fixture.commit_edits().await.expect("the name is stored");
     fixture.blur();
     fixture.advance(400);
     assert_eq!(&*fixture.commits.borrow(), &[fixture.text()]);
@@ -443,7 +446,7 @@ async fn turning_off_sends_what_was_typed_in_a_secret_field(_cx: &mut TestAppCon
     assert_turning_a_field_off_sends_what_was_typed(InputKind::Secret).await;
 }
 
-async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
+async fn assert_a_commit_request_waits_for_a_turned_off_field(input: InputKind) {
     let (answer, held) = async_channel::bounded(1);
     let mut fixture =
         Fixture::open_saving("".into(), None, AccentChoice::Mint, input, Some(held)).await;
@@ -452,24 +455,24 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
     fixture.turn("Turn the field off", false);
     assert_eq!(&*fixture.commits.borrow(), &["A"]);
 
-    let drain = fixture.drain();
-    let drained = answer_of(drain, &fixture.app.cx);
+    let commit = fixture.commit_edits();
+    let committed = answer_of(commit, &fixture.app.cx);
     fixture.app.settle().unwrap();
-    assert!(drained.get().is_none(), "the drain ended before the write was answered");
+    assert!(committed.get().is_none(), "the request was answered before its write was");
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
-    assert!(matches!(drained.get(), Some(Ok(()))));
+    assert!(matches!(committed.get(), Some(Ok(()))));
     fixture.finish();
 }
 
 #[gpui::test]
 async fn a_commit_request_waits_for_a_turned_off_field_of_text(_cx: &mut TestAppContext) {
-    assert_a_drain_waits_for_a_turned_off_field(InputKind::Text).await;
+    assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Text).await;
 }
 
 #[gpui::test]
 async fn a_commit_request_waits_for_a_turned_off_field_of_a_secret(_cx: &mut TestAppContext) {
-    assert_a_drain_waits_for_a_turned_off_field(InputKind::Secret).await;
+    assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Secret).await;
 }
 
 /// Waits out the pause after an edit, and shows the field what the store then has.
@@ -548,12 +551,12 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
     fixture.update_stored("changed");
     assert_eq!(fixture.text(), "typed");
 
-    let drain = fixture.drain();
-    let drained = answer_of(drain, &fixture.app.cx);
+    let commit = fixture.commit_edits();
+    let committed = answer_of(commit, &fixture.app.cx);
     fixture.app.settle().unwrap();
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
-    assert!(matches!(drained.get(), Some(Ok(()))));
+    assert!(matches!(committed.get(), Some(Ok(()))));
     assert_eq!(&*fixture.commits.borrow(), &["typed", "typed"]);
     fixture.finish();
 }
@@ -567,7 +570,7 @@ async fn a_dropped_request_leaves_the_write_running(_cx: &mut TestAppContext) {
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.type_keys("Type a name", "typed");
 
-    drop(fixture.drain());
+    drop(fixture.commit_edits());
     fixture.app.settle().unwrap();
     // The field shows a stored value only once its write has answered.
     fixture.update_stored("stored");
@@ -586,8 +589,8 @@ async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppC
             .await;
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.type_keys("Type a name", "typed");
-    let drain = fixture.drain();
-    let drained = answer_of(drain, &fixture.app.cx);
+    let commit = fixture.commit_edits();
+    let committed = answer_of(commit, &fixture.app.cx);
     fixture.app.settle().unwrap();
 
     fixture.input("Focus the name field again", |window| window.click("name"));
@@ -596,10 +599,10 @@ async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppC
     fixture.input("Press Return", |window| window.shortcut("enter"));
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
-    assert!(drained.get().is_none(), "the drain ended before the later write was answered");
+    assert!(committed.get().is_none(), "the request was answered before the later write was");
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
-    assert!(matches!(drained.get(), Some(Ok(()))));
+    assert!(matches!(committed.get(), Some(Ok(()))));
     assert_eq!(&*fixture.commits.borrow(), &["typed", "typed again"]);
     fixture.finish();
 }

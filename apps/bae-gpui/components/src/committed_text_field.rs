@@ -152,14 +152,6 @@ impl CommittedTextField {
     }
 
     /// Sends what was typed, and again a refused text that the field still shows, takes the
-    /// focus, and answers whether core stored the write that the field waits on, or the latest
-    /// write that replaced it during the wait, so that what follows the answer acts on the text
-    /// the person reads.
-    pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<Stored> {
-        self.send_unanswered(window, cx).unwrap_or_else(|| Task::ready(Ok(())))
-    }
-
-    /// Sends what was typed, and again a refused text that the field still shows, takes the
     /// focus, and answers the latest write if core has not answered it.
     fn send_typed(
         &mut self,
@@ -180,7 +172,10 @@ impl CommittedTextField {
         answer
     }
 
-    /// Does what [`Self::drain`] does, and answers `None` when the field waits on no write.
+    /// Does what [`Self::send_typed`] does, and answers whether core stored the write that the
+    /// field waits on, or the latest write that replaced it during the wait, so that what
+    /// follows the answer acts on the text the person reads. It answers `None` when the field
+    /// waits on no write.
     fn send_unanswered(
         &mut self,
         window: &mut Window,
