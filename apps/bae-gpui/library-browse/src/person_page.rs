@@ -479,10 +479,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             move |bounds, window, cx| {
                 let top =
                     bounds.top() + GpuiLibraryPage::INSET + list.scroll_px_offset_for_scrollbar().y;
-                let left = match direction {
-                    TextDirection::LeftToRight => bounds.right() - GpuiLibraryPage::INSET - SIDEBAR,
-                    TextDirection::RightToLeft => bounds.left() + GpuiLibraryPage::INSET,
-                };
+                let left = direction.left_from_trailing(bounds, GpuiLibraryPage::INSET, SIDEBAR);
                 let style = StyleRefinement::default().w(SIDEBAR).h(bounds.size.height);
                 let mut element = sidebar.cached(style).into_any_element();
                 let space = size(
