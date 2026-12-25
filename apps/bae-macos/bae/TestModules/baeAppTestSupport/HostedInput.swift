@@ -287,14 +287,37 @@ enum HostedInput {
         try sendKey(key.characters, code: key.code, in: window, at: timestamp)
     }
 
-    /// Sends a key through AppKit's application-level routing.
-    static func dispatch(_ key: Key, in window: NSWindow) throws {
-        let timestamp = ProcessInfo.processInfo.systemUptime
+    /// Sends a key through AppKit's application-level routing, as pressed at
+    /// `timestamp`.
+    static func dispatch(
+        _ key: Key,
+        in window: NSWindow,
+        at timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) throws {
         try autoreleasepool {
             NSApp.sendEvent(
                 try keyEvent(
                     key.characters,
                     code: key.code,
+                    in: window,
+                    at: timestamp
+                )
+            )
+        }
+    }
+
+    /// Sends `character`, typed at `timestamp`, through AppKit's
+    /// application-level routing.
+    static func dispatch(
+        typing character: Character,
+        in window: NSWindow,
+        at timestamp: TimeInterval
+    ) throws {
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(
+                    String(character),
+                    code: 0,
                     in: window,
                     at: timestamp
                 )

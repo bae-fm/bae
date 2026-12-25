@@ -346,6 +346,11 @@ screens with the same layout, colours and controls, with these differences:
   could not select the folder. bae also says when the folder is no longer
   there, and when the system could not show it.
 
+In a menu of the Mac app, typing highlights the first line that starts with the
+typed letters, and a pause longer than a second starts the letters again.
+Return chooses the highlighted line, and so does Space when no letters are
+typed.
+
 In Arabic and Hebrew, the Mac app's controls and its AppKit views put their
 leading content on the right. A menu that the Mac app opens under a button puts
 its leading edge on the button's, a right-click menu opens with its top leading

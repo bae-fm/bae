@@ -136,7 +136,8 @@ import BaeKitConcurrency
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
         private var typed = ""
-        private var typedAt = Date.distantPast
+        /// When the last of `typed` was pressed, as its key event says.
+        private var typedAt: TimeInterval = 0
         private let hoverTask = CancellableTaskSlot()
         /// For each open submenu, the line of its parent that opened it.
         private var openSubmenuRows: [Int] = []
@@ -617,6 +618,8 @@ import BaeKitConcurrency
             let rightToLeft = layoutDirection == .rightToLeft
             let openKey: UInt16 = rightToLeft ? 123 : 124
             let closeKey: UInt16 = rightToLeft ? 124 : 123
+            // A pause longer than a second ends the typed letters.
+            if event.timestamp - typedAt > 1 { typed = "" }
             defer { reveal(level: levels.count - 1) }
             switch event.keyCode {
             case 126: move(model, by: -1)
@@ -639,6 +642,7 @@ import BaeKitConcurrency
                 if let characters = event.characters, !characters.isEmpty,
                     !event.modifierFlags.contains(.control)
                 {
+                    typedAt = event.timestamp
                     typeToSelect(characters, in: model)
                 }
             }
@@ -729,8 +733,6 @@ import BaeKitConcurrency
 
         private func typeToSelect(_ characters: String, in model: MacMenuLevel)
         {
-            if Date().timeIntervalSince(typedAt) > 1 { typed = "" }
-            typedAt = Date()
             typed += characters.lowercased()
             let match = model.entries.indices.first { index in
                 model.entries[index].isChoosable

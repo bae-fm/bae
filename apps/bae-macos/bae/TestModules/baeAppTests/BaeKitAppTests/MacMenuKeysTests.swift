@@ -121,6 +121,46 @@ struct MacMenuKeysTests {
     }
 
     @Test(
+        "typed letters highlight a line, and a pause longer than a second starts them again",
+        AppHost.foreground
+    )
+    func typeToSelectForgetsItsPrefixAfterAPause() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var answers: [String] = []
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                ["Add", "Remove", "Rename"]
+                    .map { title in
+                        .item(
+                            MacMenuItem(verbatim: title) {
+                                answers.append(title)
+                            }
+                        )
+                    }
+            )
+        )
+        defer { session.close(.byOpener) }
+        var time = ProcessInfo.processInfo.systemUptime
+
+        for letter in "ren" {
+            try HostedInput.dispatch(typing: letter, in: window, at: time)
+        }
+        #expect(MacMenuTestWindow.highlighted() == ["Rename"])
+
+        time += 1.001
+        try HostedInput.dispatch(typing: "a", in: window, at: time)
+        #expect(MacMenuTestWindow.highlighted() == ["Add"])
+        try HostedInput.dispatch(.space, in: window, at: time)
+        #expect(answers.isEmpty, "a space within the letters types a space")
+
+        time += 1.001
+        try HostedInput.dispatch(.space, in: window, at: time)
+        #expect(answers == ["Add"])
+    }
+
+    @Test(
         "closing a menu that is closed already changes nothing",
         AppHost.foreground
     )
