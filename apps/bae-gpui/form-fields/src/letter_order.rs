@@ -30,21 +30,28 @@ fn line_level(direction: TextDirection) -> Level {
     }
 }
 
+/// Whether `class` is that of a mark that opens or closes an embedding, an override or an
+/// isolate.
+fn opens_or_closes_a_direction(class: BidiClass) -> bool {
+    matches!(
+        class,
+        BidiClass::LRE
+            | BidiClass::RLE
+            | BidiClass::LRO
+            | BidiClass::RLO
+            | BidiClass::PDF
+            | BidiClass::LRI
+            | BidiClass::RLI
+            | BidiClass::FSI
+            | BidiClass::PDI
+    )
+}
+
 fn shows_nothing(character: char) -> bool {
+    let class = bidi_class(character);
     matches!(character, '\u{61C}' | '\u{200E}' | '\u{200F}')
-        || matches!(
-            bidi_class(character),
-            BidiClass::BN
-                | BidiClass::LRE
-                | BidiClass::RLE
-                | BidiClass::LRO
-                | BidiClass::RLO
-                | BidiClass::PDF
-                | BidiClass::LRI
-                | BidiClass::RLI
-                | BidiClass::FSI
-                | BidiClass::PDI
-        )
+        || class == BidiClass::BN
+        || opens_or_closes_a_direction(class)
 }
 
 /// `line` as a field reads it inside the marks of one direction: a character that would take the
@@ -59,15 +66,7 @@ fn within_marks(line: &str) -> String {
                 2 => '\u{A0}',
                 _ => '\u{2002}',
             },
-            BidiClass::LRE
-            | BidiClass::RLE
-            | BidiClass::LRO
-            | BidiClass::RLO
-            | BidiClass::PDF
-            | BidiClass::LRI
-            | BidiClass::RLI
-            | BidiClass::FSI
-            | BidiClass::PDI => '\u{200B}',
+            class if opens_or_closes_a_direction(class) => '\u{200B}',
             _ => character,
         })
         .collect()
