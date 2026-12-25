@@ -23,48 +23,47 @@ struct MacSearchCardContainer: View {
     let place: SearchFieldPlace?
 
     var body: some View {
-        Group {
-            if uiStore.showSearchPopover,
-                let results = libraryProjections.search.value,
-                let place
-            {
-                // Hangs under the title bar, 4 points below it, with its
-                // trailing edge on the field's; the monitor behind it dismisses
-                // it on an interaction outside and lets the click through.
-                MacSearchCard(
-                    results: results,
-                    onSelectAlbum: selectAlbum,
-                    onSelectTrack: selectTrack,
-                    onSelectArtist: selectPerson,
-                    onSelectComposer: selectPerson,
-                    onSelectWork: selectWork
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if uiStore.showSearchPopover,
+            let results = libraryProjections.search.value,
+            let place
+        {
+            // Hangs under the title bar, 4 points below it, with its
+            // trailing edge on the field's; the monitor behind it dismisses
+            // it on an interaction outside and lets the click through.
+            MacSearchCard(
+                results: results,
+                onSelectAlbum: selectAlbum,
+                onSelectTrack: selectTrack,
+                onSelectArtist: selectPerson,
+                onSelectComposer: selectPerson,
+                onSelectWork: selectWork
+            )
+            // VoiceOver reads the card after the window it hangs over,
+            // with results and with none.
+            .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(-1)
+            .background(
+                SearchDismissMonitor(
+                    searchField: place.fieldFromCard,
+                    onClickAway: {
+                        uiStore.showSearchPopover = false
+                        NSApp.keyWindow?.makeFirstResponder(nil)
+                    },
+                    onScrollAway: {
+                        uiStore.showSearchPopover = false
+                    }
                 )
-                // VoiceOver reads the card after the window it hangs over,
-                // with results and with none.
-                .accessibilityElement(children: .contain)
-                .accessibilitySortPriority(-1)
-                .background(
-                    SearchDismissMonitor(
-                        searchField: place.fieldFromCard,
-                        onClickAway: {
-                            uiStore.showSearchPopover = false
-                            NSApp.keyWindow?.makeFirstResponder(nil)
-                        },
-                        onScrollAway: {
-                            uiStore.showSearchPopover = false
-                        }
-                    )
-                )
-                .padding(.trailing, place.field.trailingInset)
-                .padding(.top, place.cardTop)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topTrailing
-                )
-            }
+            )
+            .padding(.trailing, place.field.trailingInset)
+            .padding(.top, place.cardTop)
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .topTrailing
+            )
         }
-        .countsLayout(countsBody)
     }
 
     private func selectAlbum(_ albumId: String) {

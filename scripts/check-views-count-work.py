@@ -114,6 +114,9 @@ BODY_ONLY = {
         "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}ImportWindow/ImportListSplit.swift:SplitRoot": HOSTED_ROOT,
+    f"{APP}bae/MacSearchCardContainer.swift:MacSearchCardContainer": (
+        ONE_COUNTED_VIEW
+    ),
     f"{APP}ReleaseEditing/MacReleaseEditor.swift:ReleaseEditorActionControls": (
         ONE_COUNTED_VIEW
     ),

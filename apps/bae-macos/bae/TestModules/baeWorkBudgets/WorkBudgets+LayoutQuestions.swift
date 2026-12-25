@@ -508,13 +508,13 @@ extension WorkBudgets {
         // Repeats count 92 or 104: in some, the field lays out once more as it takes the keyboard.
         .focusSearchByClick: 104,
         // SwiftUI repeats layout as the results card measures its content.
-        .typeSearch: 114,
-        .typeSearchWithNoMatches: 22,
-        .typeSearchAfterWheel: 77,
+        .typeSearch: 102,
+        .typeSearchWithNoMatches: 16,
+        .typeSearchAfterWheel: 68,
         .replaceSearchWithSpace: 0,
         // The card shows a track's row beside the album's.
-        .deleteTypedSearchAfterWheel: 111,
-        .focusSearchWithResults: 77,
+        .deleteTypedSearchAfterWheel: 102,
+        .focusSearchWithResults: 68,
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 917,
