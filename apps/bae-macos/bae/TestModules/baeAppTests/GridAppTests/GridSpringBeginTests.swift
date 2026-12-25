@@ -147,6 +147,7 @@ struct GridSpringBeginTests {
 /// required, so a macOS update that drops one fails the test by its name.
 @MainActor
 private final class WindowServerFence {
+    private static let invalidate = NSSelectorFromString("invalidate")
     private let context: NSObject
     private var handle: NSObject?
 
@@ -167,10 +168,17 @@ private final class WindowServerFence {
             type.responds(to: make),
             "CAFenceHandle has no newFenceFromDefaultServer"
         )
-        handle = try #require(
+        let fence = try #require(
             type.perform(make)?.takeRetainedValue() as? NSObject,
             "the window server gave no fence"
         )
+        // Checked here, before the fence holds a commit back, because
+        // `resolve` cannot throw.
+        try #require(
+            fence.responds(to: Self.invalidate),
+            "CAFenceHandle has no invalidate"
+        )
+        handle = fence
     }
 
     /// Adds the fence to the context.
@@ -184,13 +192,7 @@ private final class WindowServerFence {
     /// Resolves the fence, so that Core Animation makes the commits it held
     /// back. Does nothing once the fence has resolved.
     func resolve() {
-        let invalidate = NSSelectorFromString("invalidate")
-        guard let handle else { return }
-        #expect(
-            handle.responds(to: invalidate),
-            "CAFenceHandle has no invalidate"
-        )
-        handle.perform(invalidate)
-        self.handle = nil
+        _ = handle?.perform(Self.invalidate)
+        handle = nil
     }
 }
