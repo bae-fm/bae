@@ -29,7 +29,8 @@ pub struct GpuiPeopleText {
     pub sentence: NameSentence,
     /// The names' color.
     pub tint: Option<Rgba>,
-    /// Cut the sentence with an ellipsis where it would take a second line.
+    /// Keep the sentence to one line and cut it at its end, where a name cut
+    /// short ends with an ellipsis.
     pub one_line: bool,
     pub direction: TextDirection,
     pub theme: GpuiTheme,
@@ -52,21 +53,28 @@ impl RenderOnce for GpuiPeopleText {
                 None => phrases.push(vec![run]),
             }
         }
-        let phrases = phrases.into_iter().map(|phrase| {
-            let view = self.direction.row(div());
-            let view = view.when(self.one_line, |view| view.min_w_0().truncate());
+        let phrases = phrases.into_iter().enumerate().map(|(place, phrase)| {
+            let mut view = self.direction.row(div());
+            if self.one_line {
+                view = view.min_w_0().truncate();
+                view.style().flex_shrink = Some(shrink_weight(place));
+            }
             view.children(phrase.into_iter().map(|(index, run)| {
                 match run.page {
                     Some(page) => {
                         let open = self.open.clone();
-                        GpuiLinkText {
+                        let link = GpuiLinkText {
                             id: ElementId::NamedInteger(self.id.clone(), index as u64),
                             text: run.text.into(),
                             tint: self.tint,
                             theme: self.theme,
                             open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
-                        }
-                        .into_any_element()
+                        };
+                        // A name narrower than its letters ends with an ellipsis.
+                        div()
+                            .when(self.one_line, |view| view.min_w_0())
+                            .child(link)
+                            .into_any_element()
                     }
                     // Not `shown_text`: a shot records the sentence these words
                     // are part of, below.
@@ -99,4 +107,11 @@ impl RenderOnce for GpuiPeopleText {
             None => view.into_any_element(),
         }
     }
+}
+
+/// How readily the phrase at `place` of a one-line sentence gives up width: far
+/// more readily than the phrase before it, so the line is cut at its end.
+fn shrink_weight(place: usize) -> f32 {
+    // Past this place the weight would pass what layout can multiply by a width.
+    10_000_f32.powi(place.min(8) as i32)
 }

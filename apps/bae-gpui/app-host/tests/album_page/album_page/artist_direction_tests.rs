@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::release_details_open;
 use gpui::{
-    AppContext, Bounds, Context, Hsla, IntoElement, ParentElement, Pixels, Render, ScaledPixels,
-    Styled, TestAppContext, Window,
+    px, AppContext, Bounds, Context, Hsla, IntoElement, ParentElement, Pixels, Render,
+    ScaledPixels, Styled, TestAppContext, Window,
 };
 
 use super::stage::{answering, credit_line, Album, Details, Stage};
@@ -159,4 +159,79 @@ async fn hebrew_credit_names_that_wrap_start_each_line_at_the_right(_cx: &mut Te
     }
     assert!(lines > 1, "{boxes:?}");
     stage.finish();
+}
+
+/// Three names of ten like letters each, which together take two lines of [`CutArtists`].
+const LONG: &[&str] = &["oooooooooo", "nnnnnnnnnn", "uuuuuuuuuu"];
+
+/// The header's artists [`LONG`] in a language, in a line too narrow for them.
+struct CutArtists(&'static str);
+
+impl Render for CutArtists {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let artists = head_artists(
+            &credit_line(LONG),
+            Rc::new(|_, _, _| {}),
+            stage::theme(),
+            &strings_in(self.0),
+        );
+        GpuiThemeTextStyle::HEADING
+            .styled_div(true)
+            .whitespace_nowrap()
+            .w(px(160.))
+            .flex()
+            .child(artists)
+    }
+}
+
+/// What a line of [`CutArtists`] paints of the names, from left to right.
+struct CutLine {
+    /// The names' letters and ellipses.
+    marks: Vec<Bounds<ScaledPixels>>,
+    /// The comma after the first name.
+    comma: Bounds<ScaledPixels>,
+}
+
+impl CutLine {
+    fn paint(language: &'static str) -> Self {
+        let painted = Painter::new().paint(|_, cx| cx.new(|_| CutArtists(language)));
+        let of_color = |color: Hsla| {
+            let sprites = painted.sprites.iter().filter(move |sprite| sprite.color == color);
+            sprites.map(|sprite| sprite.bounds)
+        };
+        let mut marks: Vec<_> = of_color(Hsla::from(stage::theme().accent())).collect();
+        marks.sort_by(|a, b| a.left().partial_cmp(&b.left()).expect("finite places"));
+        let primary = Hsla::from(stage::theme().color(GpuiThemeColor::TEXT_PRIMARY));
+        let comma = of_color(primary).next().expect("the comma is painted");
+        Self { marks, comma }
+    }
+}
+
+/// Whether `mark` is a letter: an ellipsis is much lower than `letter`, one of them.
+fn is_letter(mark: &Bounds<ScaledPixels>, letter: Bounds<ScaledPixels>) -> bool {
+    mark.size.height > letter.size.height / 2.
+}
+
+/// The first name keeps its ten letters before the comma, and the line ends with
+/// an ellipsis.
+#[test]
+fn a_cut_line_of_artists_ends_with_an_ellipsis() {
+    let CutLine { marks, comma } = CutLine::paint("en-US");
+    let letter = marks[0];
+    let first = marks.iter().filter(|mark| mark.right() <= comma.left());
+    assert_eq!(first.filter(|mark| is_letter(mark, letter)).count(), 10, "{marks:?}");
+    assert!(!is_letter(marks.last().expect("the names are painted"), letter), "{marks:?}");
+}
+
+/// In Hebrew the first name is whole at the right and the cut is at its left.
+#[test]
+fn a_cut_line_of_artists_in_hebrew_keeps_the_first_name_at_the_right() {
+    let CutLine { marks, comma } = CutLine::paint("he");
+    let letter = *marks.last().expect("the names are painted");
+    let (first, rest): (Vec<_>, Vec<_>) =
+        marks.iter().partition(|mark| mark.left() >= comma.right());
+    assert_eq!(first.iter().filter(|mark| is_letter(mark, letter)).count(), 10, "{marks:?}");
+    assert!(rest.iter().any(|mark| !is_letter(mark, letter)), "{marks:?}");
+    assert!(rest.iter().filter(|mark| is_letter(mark, letter)).count() < 10, "{marks:?}");
 }
