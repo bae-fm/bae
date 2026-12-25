@@ -956,8 +956,9 @@ heading has scrolled past stays at the top of the grid until the next artist's
 heading pushes it off. The grid keeps a slot on top as the Mac grid does (*How
 the album grid moves*) through a change of columns, a new order, grouping turned
 on or off, and albums coming or going above it. It keeps drawing the old order
-until core has placed that album in the new one and the rows at that place have
-loaded, and until the new order's reads have also placed the open album's card.
+until core has placed that album in the new one and the rows on screen at that
+place have loaded, and until the new order's reads have also placed the open
+album's card.
 The list's rows say which of them is the open album's card, and the grid draws
 the detail under that row. They say the same of the card of the album on top,
 which is how the grid knows where that card stands. While the rows, their count and core's place for the
@@ -1112,8 +1113,9 @@ turns grouping by artist on or off, the grid keeps the album on top where it
 stands on screen. Grouped by artist, the grid keeps that album's card in the
 same artist's group, or else its first card. When the open album's detail is on
 top, the grid keeps the detail where it stands. The grid keeps drawing the old
-order until it can draw the new one this way, and then draws the new order in
-one frame. When the new order doesn't hold the album on top, the grid stays at
+order until it can draw the new one this way with the rows on screen read, and
+then draws the new order in one frame.
+When the new order doesn't hold the album on top, the grid stays at
 the same scroll offset. When core can't place the album on top in the new order,
 the grid shows the failure and keeps that album's place in the list. When albums
 come or go above the album on top, the grid keeps that album's card where it

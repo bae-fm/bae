@@ -331,8 +331,8 @@ pub(crate) const FAR: f32 = 100_000.;
 
 /// Make the change that `ask` asks for within `budget`, with the grid's motions running. Gives
 /// the frame before it and each frame of it: those drawn as core's answers arrive, and those of
-/// any motion after them. Each frame of it scrolls inside its content and draws no card over
-/// another.
+/// any motion after them. Each frame of it shows the old grid or the new one, scrolls inside its
+/// content and draws no card over another.
 pub(crate) fn change_list(
     fixture: &mut GridFixture,
     budget: WorkBudget,
@@ -348,20 +348,18 @@ pub(crate) fn change_list(
     });
     holds(frame_checks::scroll_inside_content(&frames));
     holds(frame_checks::cards_in_own_rows(&frames));
+    let landed = frames.last().expect("a change has frames");
+    holds(frame_checks::regroup_shows_one_grid(&frames, &before, landed));
     (before, frames)
 }
 
-/// Turn grouping by artist on or off, as [`change_list`] does. Each frame shows the old grid or
-/// the new one.
+/// Turn grouping by artist on or off, as [`change_list`] does.
 pub(crate) fn regroup(
     fixture: &mut GridFixture,
     grouped: bool,
     budget: WorkBudget,
 ) -> (BridgeAlbumGridFrame, Vec<BridgeAlbumGridFrame>) {
-    let (before, frames) = change_list(fixture, budget, |fixture| fixture.ask_to_group(grouped));
-    let landed = frames.last().expect("a change has frames");
-    holds(frame_checks::regroup_shows_one_grid(&frames, &before, landed));
-    (before, frames)
+    change_list(fixture, budget, |fixture| fixture.ask_to_group(grouped))
 }
 
 /// Each of `frames` draws the album of the card `before` draws as `card` at the height it has

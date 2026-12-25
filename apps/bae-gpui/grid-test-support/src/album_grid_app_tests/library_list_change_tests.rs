@@ -160,6 +160,14 @@ async fn sorts_in_the_middle(size: (f32, f32)) {
     fixture.finish();
 }
 
+/// Sixty albums are few enough that the card on top lands among the rows that the new order's
+/// list reads as it opens, and the rows on screen end past them.
+async fn sorts_a_shorter_list_in_the_middle(size: (f32, f32)) {
+    let mut fixture = scrolled_to_the_middle(Albums::flat(60), size).await;
+    resorts_keeping_the_card(&mut fixture, BridgeSortDirection::Ascending);
+    fixture.finish();
+}
+
 async fn sorts_in_the_middle_with_a_detail_open(size: (f32, f32)) {
     let mut fixture = scrolled_to_the_middle(Albums::flat(90), size).await;
     let row = fixture.rows().swap_remove(0);
@@ -189,6 +197,7 @@ in_both_windows! {
     grouping_in_the_middle_with_a_detail_open: groups_in_the_middle_with_a_detail_open();
     sorting_at_the_top: sorts_at_the_top();
     sorting_in_the_middle: sorts_in_the_middle();
+    sorting_a_shorter_list_in_the_middle: sorts_a_shorter_list_in_the_middle();
     sorting_in_the_middle_with_a_detail_open: sorts_in_the_middle_with_a_detail_open();
 }
 

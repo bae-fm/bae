@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
     BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
     BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
-    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridSlot,
+    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Window};
@@ -358,10 +358,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.stores.list.update(cx, |list, _| list.set_marks(details, kept));
     }
 
-    /// Carry the anchor into the rows of `listed`, which have the detail cards
-    /// at `details`, and say whether the grid can draw them.
+    /// Where the anchor goes in the rows of `listed`, which have the detail
+    /// cards at `details`, and whether the grid can draw them.
     fn carry_anchor(
-        &mut self,
+        &self,
         listed: &Listed,
         rows: &BridgeAlbumGridRows,
         change: BridgeAlbumGridChange,
@@ -374,19 +374,55 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         };
         let list = self.stores.list.read(cx);
         let mark = list.window_mark(card);
-        let card_at = |position: usize| loaded_card(list, position).map(|(card, _)| card);
         let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
-        let place = BridgeAlbumGridKeptPlace::of(placed, mark);
-        let carried = at.carry(change, rows, place);
+        at.carry(change, rows, BridgeAlbumGridKeptPlace::of(placed, mark))
+    }
+
+    /// Put the anchor where `carried` takes it in the rows about to be drawn.
+    fn move_anchor(&mut self, carried: BridgeAlbumGridCarry, cx: &Context<Self>) {
         match carried {
             BridgeAlbumGridCarry::Move(at) => {
-                let moved = KeptSlot::reading(at, &card_at, Some(card));
-                self.anchor = Some(moved);
+                let list = self.stores.list.read(cx);
+                let card_at = |position: usize| loaded_card(list, position).map(|(card, _)| card);
+                let card = self.anchor.as_ref().and_then(|kept| kept.card.as_ref());
+                self.anchor = Some(KeptSlot::reading(at, &card_at, card));
             }
             BridgeAlbumGridCarry::Release => self.anchor = None,
             BridgeAlbumGridCarry::Keep | BridgeAlbumGridCarry::Wait { .. } => {}
         }
-        carried
+    }
+
+    /// The positions the view in `area` is to show of `rows`, in another order
+    /// than the drawn ones, with the anchor where `carried` takes it, while
+    /// the list's window lacks one of their rows. None once it has them all,
+    /// or while a read of the list has failed and hasn't answered since.
+    fn unread_rows(
+        &self,
+        rows: &BridgeAlbumGridRows,
+        carried: BridgeAlbumGridCarry,
+        area: BridgeAlbumGridArea,
+        cx: &gpui::App,
+    ) -> Option<Range<usize>> {
+        let list = self.stores.list.read(cx);
+        if list.read_error().is_some() {
+            return None;
+        }
+        let at = match carried {
+            BridgeAlbumGridCarry::Move(at) => Some(at),
+            BridgeAlbumGridCarry::Keep => self.anchor.as_ref().map(|kept| kept.at),
+            BridgeAlbumGridCarry::Release | BridgeAlbumGridCarry::Wait { .. } => None,
+        };
+        // `rows` have no detail yet, and a detail on top stands at the same
+        // offset as its card moved down past it.
+        let target = at.and_then(|at| at.off_detail(rows)?.offset(rows)).unwrap_or(self.offset);
+        let stand = area.settle(target, rows.content_height());
+        let height = area.visible_height(stand.collapse);
+        let detail_card = at.and_then(|at| match at.slot {
+            BridgeAlbumGridSlot::Card(_) => None,
+            BridgeAlbumGridSlot::Detail(position) => Some(position as usize),
+        });
+        let shown = shown_positions(rows, stand.offset, height, detail_card)?;
+        shown.clone().any(|position| list.row(position).is_none()).then_some(shown)
     }
 
     /// Whether the rows of the list's window and the artists' groups `rows`
@@ -404,9 +440,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// Lay the rows out in an `area` `width` points wide: draw the list's new rows once the
-    /// anchor has its place in them and keep the offset on the anchor. Gives
-    /// the open detail, and what [`Self::ask_for_rows`] asks the list for,
-    /// none while there is nothing to ask.
+    /// anchor has its place in them, and those of another order once the window has the ones
+    /// the view is to show, and keep the offset on the anchor. Gives the open detail, and what
+    /// [`Self::ask_for_rows`] asks the list for, none while there is nothing to ask.
     pub(super) fn lay(
         &mut self,
         width: f64,
@@ -477,17 +513,29 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 BridgeAlbumGridCarry::Keep
                 | BridgeAlbumGridCarry::Move(_)
                 | BridgeAlbumGridCarry::Release => {
-                    let cards = BTreeMap::new();
-                    let side_pane_open = self.stores.side_pane.is_open();
-                    self.frame = Some(Frame {
-                        listed,
-                        rows,
-                        area,
-                        collapse: 0.,
-                        side_pane_open,
-                        cards,
-                        open_section: None,
-                    });
+                    // The list of a new order reads from its top, so the rows on screen at
+                    // the anchor's place can end past its window.
+                    let unread = match change {
+                        BridgeAlbumGridChange::Order => self.unread_rows(&rows, carried, area, cx),
+                        BridgeAlbumGridChange::Same | BridgeAlbumGridChange::Albums => None,
+                    };
+                    if unread.is_some() {
+                        self.waiting = true;
+                        wanted_rows = unread;
+                    } else {
+                        self.move_anchor(carried, cx);
+                        let cards = BTreeMap::new();
+                        let side_pane_open = self.stores.side_pane.is_open();
+                        self.frame = Some(Frame {
+                            listed,
+                            rows,
+                            area,
+                            collapse: 0.,
+                            side_pane_open,
+                            cards,
+                            open_section: None,
+                        });
+                    }
                 }
                 BridgeAlbumGridCarry::Wait { position } => {
                     self.waiting = true;
@@ -527,15 +575,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         frame.open_section = open_section;
         frame.side_pane_open = self.stores.side_pane.is_open();
         let visible = wanted_rows.or_else(|| {
-            let visible = frame.rows.visible_positions(self.offset..self.offset + height);
-            // The grid follows a detail on top by its card, whose row stays
-            // loaded though it is above the view.
-            match self.anchor.as_ref().and_then(KeptSlot::detail_card_position) {
-                Some(card) => {
-                    Some(visible.map_or(card..card + 1, |rows| card.min(rows.start)..rows.end))
-                }
-                None => visible,
-            }
+            let detail_card = self.anchor.as_ref().and_then(KeptSlot::detail_card_position);
+            shown_positions(&frame.rows, self.offset, height, detail_card)
         });
         // While a detail waits for its place, the list keeps the rows it reads.
         // No answer the wait is for depends on them, and asking for the drawn
@@ -627,6 +668,22 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
 /// The height `rows` show in once the grid has settled at `offset` in `area`.
 fn view_height_at(area: BridgeAlbumGridArea, rows: &BridgeAlbumGridRows, offset: f64) -> f64 {
     area.visible_height(area.settle(offset, rows.content_height()).collapse)
+}
+
+/// The positions of the rows a view of `height` shows at `offset`, and of
+/// `detail_card`, the card under a detail on top: the grid follows the detail
+/// by that card, whose row stays loaded though it is above the view.
+fn shown_positions(
+    rows: &BridgeAlbumGridRows,
+    offset: f64,
+    height: f64,
+    detail_card: Option<usize>,
+) -> Option<Range<usize>> {
+    let visible = rows.visible_positions(offset..offset + height);
+    match detail_card {
+        Some(card) => Some(visible.map_or(card..card + 1, |rows| card.min(rows.start)..rows.end)),
+        None => visible,
+    }
 }
 
 /// The positions of the rows a view of `height` shows around `position`.
