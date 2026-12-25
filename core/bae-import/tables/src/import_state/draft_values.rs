@@ -9,6 +9,7 @@ use bae_catalogs::credits::{ArtistCredit, CreditedRole};
 use bae_catalogs::works::{GraphWork, WorkCredit, WorkGraph, WorkPart};
 use bae_import_base::Credited;
 use bae_import_base::PersonAssignment;
+use bae_import_base::RawBarcodeEdit;
 use bae_import_base::RawLabelEdit;
 use bae_import_base::RawReleaseEdit;
 use bae_store::DbError;
@@ -44,6 +45,7 @@ coven::write!(
     InsertDraftLabel(
         content_hash: &'p str,
         position: i64,
+        row_id: &'p str,
         name: &'p str,
         catalog_number: &'p str,
         musicbrainz_label_id: Option<&'p str>,
@@ -51,18 +53,19 @@ coven::write!(
     ),
     r#"
     INSERT INTO import_candidate_edit_label
-        (content_hash, position, name, catalog_number, musicbrainz_label_id, discogs_label_id)
-    VALUES (:content_hash, :position, :name, :catalog_number, :musicbrainz_label_id,
+        (content_hash, position, row_id, name, catalog_number, musicbrainz_label_id,
+        discogs_label_id)
+    VALUES (:content_hash, :position, :row_id, :name, :catalog_number, :musicbrainz_label_id,
         :discogs_label_id)
 "#
 );
 
 coven::write!(
-    InsertDraftBarcode(content_hash: &'p str, position: i64, barcode: &'p str),
+    InsertDraftBarcode(content_hash: &'p str, position: i64, row_id: &'p str, barcode: &'p str),
     r#"
     INSERT INTO import_candidate_edit_barcode
-        (content_hash, position, barcode)
-    VALUES (:content_hash, :position, :barcode)
+        (content_hash, position, row_id, barcode)
+    VALUES (:content_hash, :position, :row_id, :barcode)
 "#
 );
 
@@ -268,6 +271,7 @@ pub(crate) fn insert_label_rows(
         sql.run(&InsertDraftLabelParams {
             content_hash,
             position: position as i64,
+            row_id: &label.id,
             name: &label.name,
             catalog_number: &label.catalog_number,
             musicbrainz_label_id: label.musicbrainz_label_id.as_deref(),
@@ -282,10 +286,15 @@ pub(crate) fn insert_label_rows(
 pub(crate) fn insert_barcode_rows(
     sql: &WriteContext<'_>,
     content_hash: &str,
-    barcodes: &[String],
+    barcodes: &[RawBarcodeEdit],
 ) -> Result<(), DbError> {
-    for (position, barcode) in barcodes.iter().enumerate() {
-        sql.run(&InsertDraftBarcodeParams { content_hash, position: position as i64, barcode })?;
+    for (position, row) in barcodes.iter().enumerate() {
+        sql.run(&InsertDraftBarcodeParams {
+            content_hash,
+            position: position as i64,
+            row_id: &row.id,
+            barcode: &row.code,
+        })?;
     }
     Ok(())
 }

@@ -426,11 +426,11 @@ impl ImportMappingFlow {
                 ReleaseFormChange::Field { field, value } => {
                     importer.set_candidate_edit_field(key, field, value).await
                 }
-                ReleaseFormChange::Labels(labels) => {
-                    importer.set_candidate_labels(key, labels).await
+                ReleaseFormChange::Labels(changes) => {
+                    importer.change_candidate_labels(key, changes).await
                 }
-                ReleaseFormChange::Barcodes(barcodes) => {
-                    importer.set_candidate_barcodes(key, barcodes).await
+                ReleaseFormChange::Barcodes(changes) => {
+                    importer.change_candidate_barcodes(key, changes).await
                 }
                 ReleaseFormChange::PressingFact(fact) => {
                     importer.set_candidate_pressing_fact(key, fact).await

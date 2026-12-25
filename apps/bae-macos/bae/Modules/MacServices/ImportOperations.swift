@@ -69,9 +69,10 @@ struct ImportOperations: Sendable {
     let setCandidateEditField:
         @Sendable (Data, BridgeCandidateEditField, String) async throws ->
             Void
-    let setCandidateLabels:
-        @Sendable (Data, [BridgeRawLabelEdit]) async throws -> Void
-    let setCandidateBarcodes: @Sendable (Data, [String]) async throws -> Void
+    let changeCandidateLabels:
+        @Sendable (Data, [BridgeLabelChange]) async throws -> Void
+    let changeCandidateBarcodes:
+        @Sendable (Data, [BridgeBarcodeChange]) async throws -> Void
     let setCandidateAlbum:
         @Sendable (Data, BridgeAlbumPick) async throws -> Void
     let readCandidateDocument: @Sendable (Data, String) async throws -> String
@@ -262,18 +263,18 @@ extension ImportOperations {
                         value: $2
                     )
             },
-            setCandidateLabels: {
+            changeCandidateLabels: {
                 try await handle.import()
-                    .setCandidateLabels(
+                    .changeCandidateLabels(
                         candidateKey: $0,
-                        labels: $1
+                        changes: $1
                     )
             },
-            setCandidateBarcodes: {
+            changeCandidateBarcodes: {
                 try await handle.import()
-                    .setCandidateBarcodes(
+                    .changeCandidateBarcodes(
                         candidateKey: $0,
-                        barcodes: $1
+                        changes: $1
                     )
             },
             setCandidateAlbum: {

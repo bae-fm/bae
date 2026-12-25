@@ -488,11 +488,7 @@ impl ReleaseEditor {
                 draft.album_title = edit.album_title.clone();
                 draft.album_person_assignments = edit.album_person_assignments.clone();
                 draft.album_year = edit.album_year.clone();
-                // The editor sends each label's name and number alone; a
-                // label keeping the name the catalog gave it keeps its ids.
-                let labels =
-                    RawLabelEdit::kept_ids(edit.pressing.labels.clone(), &draft.pressing.labels);
-                draft.pressing = RawPressingEdit { labels, ..edit.pressing.clone() };
+                draft.pressing = edit.pressing.clone();
                 for (track, edited) in draft.tracks.iter_mut().zip(&edit.tracks) {
                     track.edit.title = edited.title.clone();
                     track.edit.person_assignments = edited.person_assignments.clone();

@@ -566,7 +566,13 @@ impl PaneControls {
     ) -> Result<u64, bae_import_base::ImportError> {
         let read = self.read(content_hash).await;
         self.preparations
-            .set_field_prepared(&self.key, content_hash, read.file_edit_revision, edit)
+            .set_field_prepared(
+                &self.key,
+                content_hash,
+                read.file_edit_revision,
+                edit,
+                std::sync::Arc::new(coven::SequentialIds::new()),
+            )
             .await
     }
 

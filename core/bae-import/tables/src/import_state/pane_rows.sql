@@ -41,26 +41,32 @@ CREATE TABLE IF NOT EXISTS import_candidate_edit (
 
 -- The draft's label rows as the form holds them, in order, each field as
 -- typed, empty meaning unset: a row the person added and has not filled yet
--- is blank. A row keeps the ids the catalog that stated it knows its label
--- by while it keeps the name it stated.
+-- is blank. `row_id` is the id a change to the row names it by. A row keeps
+-- the ids the catalog that stated it knows its label by while it keeps the
+-- name it stated.
 CREATE TABLE IF NOT EXISTS import_candidate_edit_label (
     content_hash   TEXT NOT NULL,
     position       INTEGER NOT NULL CHECK (position >= 0),
+    row_id         TEXT NOT NULL CHECK (row_id <> ''),
     name           TEXT NOT NULL,
     catalog_number TEXT NOT NULL,
     musicbrainz_label_id TEXT CHECK (musicbrainz_label_id IS NULL OR musicbrainz_label_id <> ''),
     discogs_label_id     TEXT CHECK (discogs_label_id IS NULL OR discogs_label_id <> ''),
     PRIMARY KEY (content_hash, position),
+    UNIQUE (content_hash, row_id),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_edit (content_hash) ON DELETE CASCADE
 ) STRICT;
 
 -- The draft's barcode rows as the form holds them, in order, each as typed:
--- a row the person added and has not filled yet is blank.
+-- a row the person added and has not filled yet is blank. `row_id` is the id a
+-- change to the row names it by.
 CREATE TABLE IF NOT EXISTS import_candidate_edit_barcode (
     content_hash TEXT NOT NULL,
     position     INTEGER NOT NULL CHECK (position >= 0),
+    row_id       TEXT NOT NULL CHECK (row_id <> ''),
     barcode      TEXT NOT NULL,
     PRIMARY KEY (content_hash, position),
+    UNIQUE (content_hash, row_id),
     FOREIGN KEY (content_hash) REFERENCES import_candidate_edit (content_hash) ON DELETE CASCADE
 ) STRICT;
 

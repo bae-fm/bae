@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeCandidateEditField, BridgePressingFactEdit, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawPressingEdit,
+    BridgeBarcodeChange, BridgeCandidateEditField, BridgeLabelChange, BridgePressingFactEdit,
+    BridgePressingOffers, BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, Presentations, WindowAction};
@@ -57,79 +57,52 @@ struct LabelFields {
     catalog_number: Entity<GpuiInlineField>,
 }
 
-/// One list of the pressing, which a change to it sends whole.
-struct PressingList<Entry> {
+/// One list of the pressing. Each of its changes is sent on its own and names its row by
+/// its id, so that core makes it to that row whatever else wrote the list.
+#[derive(Clone, Copy)]
+struct PressingList {
     /// What a log calls the list.
     name: &'static str,
-    entries: fn(&BridgeRawPressingEdit) -> Vec<Entry>,
-    change: fn(Vec<Entry>) -> ReleaseFormChange,
-    blank: fn() -> Entry,
+    add: fn() -> ReleaseFormChange,
+    remove: fn(String) -> ReleaseFormChange,
     add_id: &'static str,
     remove_id: &'static str,
 }
 
-// A list is functions and ids, so it copies whatever its entries are.
-impl<Entry> Clone for PressingList<Entry> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<Entry> Copy for PressingList<Entry> {}
-
-const LABELS: PressingList<BridgeRawLabelEdit> = PressingList {
+const LABELS: PressingList = PressingList {
     name: "labels",
-    entries: labels,
-    change: ReleaseFormChange::Labels,
-    blank: || BridgeRawLabelEdit { name: String::new(), catalog_number: String::new() },
+    add: || ReleaseFormChange::Labels(vec![BridgeLabelChange::Add]),
+    remove: |id| ReleaseFormChange::Labels(vec![BridgeLabelChange::Remove { id }]),
     add_id: "add-label",
     remove_id: "remove-label",
 };
 
-const BARCODES: PressingList<String> = PressingList {
+const BARCODES: PressingList = PressingList {
     name: "barcodes",
-    entries: barcodes,
-    change: ReleaseFormChange::Barcodes,
-    blank: String::new,
+    add: || ReleaseFormChange::Barcodes(vec![BridgeBarcodeChange::Add]),
+    remove: |id| ReleaseFormChange::Barcodes(vec![BridgeBarcodeChange::Remove { id }]),
     add_id: "add-barcode",
     remove_id: "remove-barcode",
 };
 
-/// The fields of each entry of one list of the pressing, in the list's order. A removal takes
-/// out its own entry's fields, so the field a person is typing in stays with its entry.
+/// The fields of each entry of one list of the pressing, in the list's order. An entry keeps
+/// its fields by its id, so the field a person is typing in stays with its entry.
 struct ListRows<Fields> {
     rows: Vec<ListRow<Fields>>,
-    /// The key of the next row made. A row keeps its key for as long as the list has its entry.
+    /// The key of the next row made. A row's fields and buttons are named by its key.
     next_key: usize,
-    /// The row whose removal is on its way to the form.
-    leaving: Option<usize>,
 }
 
 struct ListRow<Fields> {
     key: usize,
+    /// The id of the entry.
+    id: String,
     fields: Fields,
 }
 
 impl<Fields> ListRows<Fields> {
     fn empty() -> Self {
-        Self { rows: Vec::new(), next_key: 0, leaving: None }
-    }
-
-    fn position(&self, key: usize) -> Option<usize> {
-        self.rows.iter().position(|row| row.key == key)
-    }
-
-    /// Drops the rows that a list of `count` entries no longer has, the removed entry's or
-    /// else the last ones, and returns them.
-    fn keep(&mut self, count: usize) -> Vec<ListRow<Fields>> {
-        let mut dropped = Vec::new();
-        if count + 1 == self.rows.len() {
-            if let Some(position) = self.leaving.take().and_then(|key| self.position(key)) {
-                dropped.push(self.rows.remove(position));
-            }
-        }
-        dropped.extend(self.rows.drain(count.min(self.rows.len())..));
-        dropped
+        Self { rows: Vec::new(), next_key: 0 }
     }
 }
 
@@ -150,9 +123,9 @@ impl EntryFields for Entity<GpuiInlineField> {
     }
 }
 
-/// One entry's line: its row's key, what its Remove button calls it and its fields.
+/// One entry's line: its id, what its Remove button calls it and its fields.
 struct EntryLine {
-    key: usize,
+    id: String,
     removal_name: String,
     fields: Vec<AnyElement>,
 }
@@ -161,8 +134,7 @@ struct EntryLine {
 /// pressing, each of which a person edits where it stands.
 pub struct GpuiReleaseFields {
     setup: ReleaseFieldsSetup,
-    /// The pressing the fields show. A change to a list is made from it when its turn to be
-    /// sent comes, so it builds on the form that the change before it returned.
+    /// The pressing the fields show.
     shown: Entity<BridgeRawPressingEdit>,
     offers: BridgePressingOffers,
     enabled: bool,
@@ -278,17 +250,24 @@ impl GpuiReleaseFields {
                 .update(cx, |field, cx| field.set_value(label.catalog_number, window, cx));
         };
         let rows = self.labels.clone();
-        self.show_list((&rows, LABELS.name), labels, show_label, Self::label_fields, window, cx);
+        self.show_list(
+            (&rows, LABELS.name),
+            (labels, |label| &label.id),
+            show_label,
+            Self::label_fields,
+            window,
+            cx,
+        );
         let show_barcode = |field: &Entity<GpuiInlineField>,
-                            barcode: String,
+                            barcode: BridgeRawBarcodeEdit,
                             window: &mut Window,
                             cx: &mut Context<Self>| {
-            field.update(cx, |field, cx| field.set_value(barcode, window, cx));
+            field.update(cx, |field, cx| field.set_value(barcode.code, window, cx));
         };
         let rows = self.barcodes.clone();
         self.show_list(
             (&rows, BARCODES.name),
-            barcodes,
+            (barcodes, |barcode| &barcode.id),
             show_barcode,
             Self::barcode_field,
             window,
@@ -296,34 +275,41 @@ impl GpuiReleaseFields {
         );
     }
 
-    /// Shows one list's `entries` in its rows, and makes the fields of each entry past them.
+    /// Shows one list's `entries` in its rows, each in the fields of the entry with its id,
+    /// and makes the fields of each new one.
     fn show_list<Entry, Fields: EntryFields + Clone + 'static>(
         &self,
         (rows, list): (&Entity<ListRows<Fields>>, &'static str),
-        entries: Vec<Entry>,
+        (entries, id_of): (Vec<Entry>, fn(&Entry) -> &String),
         show: impl Fn(&Fields, Entry, &mut Window, &mut Context<Self>),
         make: fn(&Self, usize, Entry, &mut Window, &mut Context<Self>) -> Fields,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        for row in rows.update(cx, |rows, _| rows.keep(entries.len())) {
+        let mut before = rows.update(cx, |rows, _| std::mem::take(&mut rows.rows));
+        for entry in entries {
+            let id = id_of(&entry).clone();
+            let row = match before.iter().position(|row| row.id == id) {
+                Some(position) => {
+                    let row = before.remove(position);
+                    show(&row.fields, entry, window, cx);
+                    row
+                }
+                None => {
+                    let key = rows.update(cx, |rows, _| {
+                        rows.next_key += 1;
+                        rows.next_key - 1
+                    });
+                    ListRow { key, id, fields: make(self, key, entry, window, cx) }
+                }
+            };
+            rows.update(cx, |rows, _| rows.rows.push(row));
+        }
+        for row in before {
             // A field that leaves with its row takes the text it has not sent with it.
             let mut fields = row.fields.all();
             if fields.any(|field| field.read(cx).field().read(cx).has_unsent_text(cx)) {
                 warn_gone_row(list, row.key);
-            }
-        }
-        for (position, entry) in entries.into_iter().enumerate() {
-            match rows.read(cx).rows.get(position).map(|row| row.fields.clone()) {
-                Some(fields) => show(&fields, entry, window, cx),
-                None => {
-                    let key = rows.read(cx).next_key;
-                    let fields = make(self, key, entry, window, cx);
-                    rows.update(cx, |rows, _| {
-                        rows.next_key += 1;
-                        rows.rows.push(ListRow { key, fields });
-                    });
-                }
             }
         }
     }
@@ -339,18 +325,19 @@ impl GpuiReleaseFields {
         let name = text!(strings, Localizable, "Label").into_owned();
         let catalog = text!(strings, Localizable, "Catalog number").into_owned();
         let name = self.entry_field(
-            LABELS,
-            (&self.labels, key),
+            (key, label.id.clone()),
             ("label-name", name, label.name),
-            |label, value| label.name = value,
+            |id, name| ReleaseFormChange::Labels(vec![BridgeLabelChange::Name { id, name }]),
             window,
             cx,
         );
         let catalog_number = self.entry_field(
-            LABELS,
-            (&self.labels, key),
+            (key, label.id),
             ("label-catalog-number", catalog, label.catalog_number),
-            |label, value| label.catalog_number = value,
+            |id, catalog_number| {
+                let change = BridgeLabelChange::CatalogNumber { id, catalog_number };
+                ReleaseFormChange::Labels(vec![change])
+            },
             window,
             cx,
         );
@@ -360,47 +347,35 @@ impl GpuiReleaseFields {
     fn barcode_field(
         &self,
         key: usize,
-        barcode: String,
+        barcode: BridgeRawBarcodeEdit,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<GpuiInlineField> {
         let name = text!(self.setup.strings.read(cx), Localizable, "Barcode").into_owned();
         self.entry_field(
-            BARCODES,
-            (&self.barcodes, key),
-            ("barcode", name, barcode),
-            |barcode, value| *barcode = value,
+            (key, barcode.id),
+            ("barcode", name, barcode.code),
+            |id, code| ReleaseFormChange::Barcodes(vec![BridgeBarcodeChange::Code { id, code }]),
             window,
             cx,
         )
     }
 
-    /// The field of one part of the entry whose row is `key`, which `set` writes into that
-    /// entry, with its id, the name a screen reader calls it and its value. The field is off
-    /// while the others are.
-    fn entry_field<Entry: 'static, Fields: 'static>(
+    /// The field of one part of the entry `entry`, in the row whose key is `key`, with its id,
+    /// the name a screen reader calls it and its value. `change` is what its text sends. The
+    /// field is off while the others are.
+    fn entry_field(
         &self,
-        list: PressingList<Entry>,
-        (rows, key): (&Entity<ListRows<Fields>>, usize),
+        (key, entry): (usize, String),
         (id, name, value): (&'static str, String, String),
-        set: fn(&mut Entry, String),
+        change: fn(String, String) -> ReleaseFormChange,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<GpuiInlineField> {
-        let (writer, shown, rows) = (self.setup.writer.clone(), self.shown.clone(), rows.clone());
+        let writer = self.setup.writer.clone();
         let save = move |value, window: &mut Window, cx: &mut App| {
-            let (shown, rows) = (shown.clone(), rows.clone());
-            let change = move |cx: &mut App| {
-                let mut entries = (list.entries)(shown.read(cx));
-                // The entry can go before this text's turn comes: a person removes it and goes
-                // on typing in its field, or the form loses it.
-                match rows.read(cx).position(key) {
-                    Some(position) => set(&mut entries[position], value),
-                    None => warn_gone_row(list.name, key),
-                }
-                (list.change)(entries)
-            };
-            writer.send(change, window, cx)
+            let entry = entry.clone();
+            writer.send(move |_| change(entry, value), window, cx)
         };
         let id = format!("{id}-{key}").into();
         let field = field(&self.setup, id, name, value, save, window, cx);
@@ -426,68 +401,37 @@ impl GpuiReleaseFields {
         self.setup.theme.read(cx).theme()
     }
 
-    /// A press that sends the change that `change` makes when its turn comes, after the text
-    /// of the field with the focus. A tap's click comes before the field's blur, and a change
-    /// that removes a row takes its fields, so text sent after the change would be lost.
-    /// `answered` runs once the form has answered the change.
-    fn sends(
-        &self,
-        change: impl Fn(&mut App) -> ReleaseFormChange + Clone + 'static,
-        answered: impl Fn(&mut App) + Clone + 'static,
-    ) -> WindowAction {
+    /// A press that sends the change that `change` makes, after the text of the field with
+    /// the focus. A tap's click comes before the field's blur, and a change that removes a row
+    /// takes its fields, so text sent after the change would be lost.
+    fn sends(&self, change: impl Fn() -> ReleaseFormChange + Clone + 'static) -> WindowAction {
         let writer = self.setup.writer.clone();
         let commands = self.setup.commands.clone();
         Rc::new(move |window, cx| {
-            let (writer, change, answered) = (writer.clone(), change.clone(), answered.clone());
+            let (writer, change) = (writer.clone(), change.clone());
             commands.commit_active_edits(cx).detach();
             // The fields take the request before the deferred change is sent.
             window.defer(cx, move |window, cx| {
-                drop(writer.send_then(change, answered, window, cx));
+                drop(writer.send(move |_| change(), window, cx));
             });
         })
     }
 
     /// The value of one list's row of the grid: a line for each entry with its fields and its
     /// Remove button, then Add, which says `add_words`.
-    fn list_lines<Entry: 'static, Fields: 'static>(
+    fn list_lines(
         &self,
-        list: PressingList<Entry>,
-        rows: &Entity<ListRows<Fields>>,
+        list: PressingList,
         (entries, add_words): (Vec<EntryLine>, String),
         direction: TextDirection,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
-        let shown = self.shown.clone();
-        let add = self.sends(
-            move |cx| {
-                let mut entries = (list.entries)(shown.read(cx));
-                entries.push((list.blank)());
-                (list.change)(entries)
-            },
-            |_| {},
-        );
+        let add = self.sends(list.add);
         let add = self.add_button(list.add_id, add_words, add, window, cx);
         let mut lines = Vec::new();
-        for (position, EntryLine { key, removal_name, fields }) in entries.into_iter().enumerate() {
-            let (shown, rows) = (self.shown.clone(), rows.clone());
-            let answered = rows.clone();
-            let remove = self.sends(
-                move |cx| {
-                    let mut entries = (list.entries)(shown.read(cx));
-                    // A second press on one Remove finds its entry already gone.
-                    match rows.read(cx).position(key) {
-                        Some(position) => {
-                            entries.remove(position);
-                            rows.update(cx, |rows, _| rows.leaving = Some(key));
-                        }
-                        None => warn_gone_row(list.name, key),
-                    }
-                    (list.change)(entries)
-                },
-                // The form has taken the removal by now, or it never will.
-                move |cx| answered.update(cx, |rows, _| rows.leaving = None),
-            );
+        for (position, EntryLine { id, removal_name, fields }) in entries.into_iter().enumerate() {
+            let remove = self.sends(move || (list.remove)(id.clone()));
             // The button's id is its place in the list, so the keyboard focus stays there when
             // the entry below moves up.
             let id = (list.remove_id, position);
@@ -577,21 +521,15 @@ impl Render for GpuiReleaseFields {
                     .child(row.fields.catalog_number.clone())
                     .into_any_element();
                 EntryLine {
-                    key: row.key,
+                    id: row.id.clone(),
                     removal_name: entry.removal_name.clone(),
                     fields: vec![name, catalog_number],
                 }
             })
             .collect();
         let add_label = text!(strings.read(cx), Localizable, "Add label").into_owned();
-        let label_lines = self.list_lines(
-            LABELS,
-            &self.labels.clone(),
-            (label_lines, add_label),
-            grid.direction,
-            window,
-            cx,
-        );
+        let label_lines =
+            self.list_lines(LABELS, (label_lines, add_label), grid.direction, window, cx);
         let label_name = text!(strings.read(cx), Localizable, "Label").into_owned();
         let labels = grid.row(label_name, label_lines, cx);
         let country_name = text!(strings.read(cx), Localizable, "Country").into_owned();
@@ -612,20 +550,14 @@ impl Render for GpuiReleaseFields {
             .iter()
             .zip(&pressing.barcodes)
             .map(|(row, entry)| EntryLine {
-                key: row.key,
-                removal_name: entry.barcode.clone(),
+                id: row.id.clone(),
+                removal_name: entry.barcode.code.clone(),
                 fields: vec![row.fields.clone().into_any_element()],
             })
             .collect();
         let add_barcode = text!(strings.read(cx), Localizable, "Add barcode").into_owned();
-        let barcode_lines = self.list_lines(
-            BARCODES,
-            &self.barcodes.clone(),
-            (barcode_lines, add_barcode),
-            grid.direction,
-            window,
-            cx,
-        );
+        let barcode_lines =
+            self.list_lines(BARCODES, (barcode_lines, add_barcode), grid.direction, window, cx);
         let barcode_name = text!(strings.read(cx), Localizable, "Barcode").into_owned();
         let barcodes = grid.row(barcode_name, barcode_lines, cx);
         let status_name = text!(strings.read(cx), Localizable, "Status").into_owned();
@@ -715,7 +647,7 @@ fn labels(pressing: &BridgeRawPressingEdit) -> Vec<BridgeRawLabelEdit> {
     pressing.labels.iter().map(|row| row.label.clone()).collect()
 }
 
-fn barcodes(pressing: &BridgeRawPressingEdit) -> Vec<String> {
+fn barcodes(pressing: &BridgeRawPressingEdit) -> Vec<BridgeRawBarcodeEdit> {
     pressing.barcodes.iter().map(|row| row.barcode.clone()).collect()
 }
 

@@ -242,8 +242,8 @@
             case albumPeople(BridgeCreditsEdit)
             case field(BridgeCandidateEditField, String)
             case pressing(BridgePressingFactEdit)
-            case labels([BridgeRawLabelEdit])
-            case barcodes([String])
+            case labels([BridgeLabelChange])
+            case barcodes([BridgeBarcodeChange])
             case album(BridgeAlbumPick)
             case unlink
             case catalog(BridgePressingLink)
@@ -312,16 +312,16 @@
             replacing("withPressingFact", "\(fact)", .pressing(fact))
         }
 
-        public override func withLabels(labels: [BridgeRawLabelEdit])
+        public override func withLabelChanges(changes: [BridgeLabelChange])
             -> BridgeReleaseEditForm
         {
-            replacing("withLabels", "\(labels)", .labels(labels))
+            replacing("withLabelChanges", "\(changes)", .labels(changes))
         }
 
-        public override func withBarcodes(barcodes: [String])
-            -> BridgeReleaseEditForm
-        {
-            replacing("withBarcodes", "\(barcodes)", .barcodes(barcodes))
+        public override func withBarcodeChanges(
+            changes: [BridgeBarcodeChange]
+        ) -> BridgeReleaseEditForm {
+            replacing("withBarcodeChanges", "\(changes)", .barcodes(changes))
         }
 
         public override func withAlbum(pick: BridgeAlbumPick)

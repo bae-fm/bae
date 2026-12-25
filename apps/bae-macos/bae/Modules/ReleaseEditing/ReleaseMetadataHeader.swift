@@ -10,12 +10,13 @@ import SwiftUI
 public struct ReleaseFieldWriter {
     let setField:
         @MainActor (BridgeCandidateEditField, String) async -> CommitAnswer
-    /// Every label row, after one is typed into, added or removed.
-    let setLabels: @MainActor ([BridgeRawLabelEdit]) async -> CommitAnswer
-    /// Every barcode row, after one is typed into, added or removed.
-    let setBarcodes: @MainActor ([String]) async -> CommitAnswer
-    /// The queue in which each change to the rows takes its turn. `setLabels`
-    /// and `setBarcodes` run in that turn, so they take none of their own.
+    /// What typing into, adding or removing a label row changes.
+    let changeLabels: @MainActor ([BridgeLabelChange]) async -> CommitAnswer
+    /// What typing into, adding or removing a barcode row changes.
+    let changeBarcodes: @MainActor ([BridgeBarcodeChange]) async -> CommitAnswer
+    /// The queue in which each change to the rows takes its turn.
+    /// `changeLabels` and `changeBarcodes` run in that turn, so they take none
+    /// of their own.
     let listWrites: SerialCommands
     /// The pressing as the form or the read behind the fields has it now, which
     /// a list is made from at its turn; nil once nothing reads it.
@@ -33,13 +34,13 @@ public struct ReleaseFieldWriter {
             @escaping @MainActor (
                 BridgeCandidateEditField, String
             ) async -> CommitAnswer,
-        setLabels:
+        changeLabels:
             @escaping @MainActor (
-                [BridgeRawLabelEdit]
+                [BridgeLabelChange]
             ) async -> CommitAnswer,
-        setBarcodes:
+        changeBarcodes:
             @escaping @MainActor (
-                [String]
+                [BridgeBarcodeChange]
             ) async -> CommitAnswer,
         listWrites: SerialCommands,
         pressing: @escaping @MainActor () -> BridgeRawPressingEdit?,
@@ -55,8 +56,8 @@ public struct ReleaseFieldWriter {
             ) async -> Void = { _ in }
     ) {
         self.setField = setField
-        self.setLabels = setLabels
-        self.setBarcodes = setBarcodes
+        self.changeLabels = changeLabels
+        self.changeBarcodes = changeBarcodes
         self.listWrites = listWrites
         self.pressing = pressing
         self.listChanging = listChanging

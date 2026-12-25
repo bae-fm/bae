@@ -212,9 +212,7 @@ impl Automation {
         self.import
             .set_candidate_edit_field(
                 &key,
-                bae_import::DraftFieldEdit::Labels(
-                    labels.into_iter().map(AutomationLabelRow::into_core).collect(),
-                ),
+                bae_import::DraftFieldEdit::Labels(AutomationLabelRow::rows(labels)),
             )
             .await?;
         Ok(EmptyResponse {})

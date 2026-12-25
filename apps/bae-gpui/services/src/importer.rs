@@ -4,11 +4,11 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField, BridgeCatalogApply,
-    BridgeCoverSelection, BridgeCreditsEdit, BridgeError, BridgeFolderReleaseDecisionKey,
-    BridgeImport, BridgeImportDestination, BridgeLookupCatalog, BridgeLookupChoiceEdit,
-    BridgePaneOutcome, BridgePressingFactEdit, BridgePressingLink, BridgeRawLabelEdit,
-    BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackChange,
+    BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
+    BridgeCatalogApply, BridgeCoverSelection, BridgeCreditsEdit, BridgeError,
+    BridgeFolderReleaseDecisionKey, BridgeImport, BridgeImportDestination, BridgeLabelChange,
+    BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome, BridgePressingFactEdit,
+    BridgePressingLink, BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackChange,
     BridgeTrackPersonAssignments,
 };
 use bae_gpui_bae_kit_services::CatalogApply;
@@ -112,10 +112,10 @@ importer! {
         field: BridgeCandidateEditField,
         value: String
     ) -> () = import.set_candidate_edit_field;
-    fn set_candidate_labels(candidate_key: Vec<u8>, labels: Vec<BridgeRawLabelEdit>) -> () =
-        import.set_candidate_labels;
-    fn set_candidate_barcodes(candidate_key: Vec<u8>, barcodes: Vec<String>) -> () =
-        import.set_candidate_barcodes;
+    fn change_candidate_labels(candidate_key: Vec<u8>, changes: Vec<BridgeLabelChange>) -> () =
+        import.change_candidate_labels;
+    fn change_candidate_barcodes(candidate_key: Vec<u8>, changes: Vec<BridgeBarcodeChange>) -> () =
+        import.change_candidate_barcodes;
     fn set_candidate_pressing_fact(candidate_key: Vec<u8>, fact: BridgePressingFactEdit) -> () =
         import.set_candidate_pressing_fact;
     fn set_candidate_album(candidate_key: Vec<u8>, pick: BridgeAlbumPick) -> () =

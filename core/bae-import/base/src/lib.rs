@@ -96,14 +96,14 @@ pub use triage::{
 pub use types::ImportCommand;
 pub use types::ReleaseLink;
 pub use types::{
-    credited_line, AlbumLine, AlbumPick, ArtistField, AudioFile, CandidateDraft,
+    credited_line, AlbumLine, AlbumPick, ArtistField, AudioFile, BarcodeChange, CandidateDraft,
     CandidateEditField, CandidateTrack, CreditPlace, Credited, CreditsEdit, DraftAlbum,
-    DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LibraryDraft, LibraryTrack,
-    ListRow, MetadataProvenance, PeopleStanding, PersonAssignment, PersonStanding,
-    PressingFactEdit, PressingOffers, RawLabelEdit, RawPressingEdit, RawReleaseEdit, RawTrackEdit,
-    ReleaseDraft, ReleaseEditLoadError, ReleaseEditTrackContext, ReleaseMetadataEdit,
-    ReleaseUserEdit, StandingCredit, SuggestedPerson, TrackBinding, TrackChange,
-    TrackPersonAssignments, TrackUserEdit,
+    DraftFieldEdit, DraftReleaseLines, DraftTrack, EditValidationError, LabelChange, LibraryDraft,
+    LibraryTrack, ListRow, MetadataProvenance, PeopleStanding, PersonAssignment, PersonStanding,
+    PressingFactEdit, PressingOffers, RawBarcodeEdit, RawLabelEdit, RawPressingEdit,
+    RawReleaseEdit, RawTrackEdit, ReleaseDraft, ReleaseEditLoadError, ReleaseEditTrackContext,
+    ReleaseMetadataEdit, ReleaseUserEdit, StandingCredit, SuggestedPerson, TrackBinding,
+    TrackChange, TrackPersonAssignments, TrackUserEdit,
 };
 pub use types::{
     AppliedCatalog, CoverKey, FormTrackRefusal, ReleaseEditDisplayContext, ReleaseEditForm,

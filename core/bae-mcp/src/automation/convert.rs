@@ -256,15 +256,16 @@ mirror_enum! {
     },
 }
 
-/// A label row as an agent types it: a name and a number. The core gives the
-/// row back the ids of the row it was, while it keeps that row's name.
+/// The label rows as an agent types them, each a name and a number. The core
+/// gives each row the catalog ids of the draft's row that has its name.
 impl AutomationLabelRow {
-    pub(crate) fn into_core(self) -> bae_import::RawLabelEdit {
-        bae_import::RawLabelEdit {
-            name: self.name,
-            catalog_number: self.catalog_number,
-            ..Default::default()
-        }
+    pub(crate) fn rows(rows: Vec<Self>) -> Vec<bae_import::RawLabelEdit> {
+        rows.into_iter()
+            .enumerate()
+            .map(|(position, row)| {
+                bae_import::RawLabelEdit::stated(position, row.name, row.catalog_number)
+            })
+            .collect()
     }
 }
 

@@ -55,8 +55,8 @@ struct ReleaseEditorWaitTests {
         let values = release.values
         let held = ReleaseEditFormCommands(
             setField: { _, _ in values },
-            setLabels: { _ in values },
-            setBarcodes: { _ in values },
+            changeLabels: { _ in values },
+            changeBarcodes: { _ in values },
             setPressingFact: { _ in values },
             editAlbumPeople: { _ in values },
             changeTrack: { _, _ in values },

@@ -6,9 +6,9 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow, BridgeDiscogsDetail, BridgeError,
     BridgeLabelRow, BridgeListPlace, BridgeListRows, BridgeMediaCount, BridgeMedium,
-    BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit, BridgeRawPressingEdit,
-    BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    RecordingBugReporter,
+    BridgePressingFacts, BridgePressingOffers, BridgeRawBarcodeEdit, BridgeRawLabelEdit,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageStore, ImportAnswer, PersonReads};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -34,7 +34,11 @@ use gpui::{App, AppContext, Entity};
 /// and packaging nobody stated.
 pub fn opening() -> FakeReleaseEditSnapshot {
     let label = |name: &str, catalog_number: &str, labelled, adds_row| BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        label: BridgeRawLabelEdit {
+            id: format!("label-{name}"),
+            name: name.into(),
+            catalog_number: catalog_number.into(),
+        },
         place: BridgeListPlace { labelled, adds_row },
         removal_name: name.into(),
     };
@@ -48,7 +52,10 @@ pub fn opening() -> FakeReleaseEditSnapshot {
                 label("Label B", "CL 719", false, true),
             ],
             barcodes: vec![BridgeBarcodeRow {
-                barcode: "000000000000".into(),
+                barcode: BridgeRawBarcodeEdit {
+                    id: "barcode-1".into(),
+                    code: "000000000000".into(),
+                },
                 place: BridgeListPlace { labelled: true, adds_row: true },
             }],
             facts: BridgePressingFacts {

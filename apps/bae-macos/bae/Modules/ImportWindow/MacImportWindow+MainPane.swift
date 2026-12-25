@@ -175,14 +175,14 @@ extension MacImportWindow {
                     try await importer.setCandidateEditField(key, field, value)
                 }
             },
-            setLabels: { labels in
+            changeLabels: { changes in
                 await saveCandidateList {
-                    try await importer.setCandidateLabels(key, labels)
+                    try await importer.changeCandidateLabels(key, changes)
                 }
             },
-            setBarcodes: { barcodes in
+            changeBarcodes: { changes in
                 await saveCandidateList {
-                    try await importer.setCandidateBarcodes(key, barcodes)
+                    try await importer.changeCandidateBarcodes(key, changes)
                 }
             },
             listWrites: importer.draftWrites[key],

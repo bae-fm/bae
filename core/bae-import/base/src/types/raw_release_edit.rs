@@ -36,7 +36,7 @@ impl RawReleaseEdit {
             && self.album_year.trim().is_empty()
             && self.pressing.year.trim().is_empty()
             && self.pressing.labels.iter().all(RawLabelEdit::is_blank)
-            && self.pressing.barcodes.iter().all(|barcode| barcode.trim().is_empty())
+            && self.pressing.barcodes.iter().all(|row| row.code.trim().is_empty())
             && self.pressing.facts.is_empty()
             && self.tracks.iter().all(|track| {
                 track.title.trim().is_empty()
@@ -46,11 +46,9 @@ impl RawReleaseEdit {
 }
 
 impl RawReleaseEdit {
-    /// Put one album-level field edit in the form: text typed into a field,
-    /// the label or barcode rows as the person left them, or a choice of
-    /// what the pressing is. A label row keeps the ids of the form's row with
-    /// its name ([`RawLabelEdit::kept_ids`]), as a draft's does.
-    pub fn set_field(&mut self, edit: DraftFieldEdit) {
+    /// Put one album-level field edit in the form, as a draft takes it
+    /// ([`DraftFieldEdit`]).
+    pub fn set_field(&mut self, edit: DraftFieldEdit, new_id: &mut dyn FnMut() -> String) {
         match edit {
             DraftFieldEdit::Text { field, value } => {
                 let slot = match field {
@@ -63,7 +61,19 @@ impl RawReleaseEdit {
             DraftFieldEdit::Labels(labels) => {
                 self.pressing.labels = RawLabelEdit::kept_ids(labels, &self.pressing.labels);
             }
-            DraftFieldEdit::Barcodes(barcodes) => self.pressing.barcodes = barcodes,
+            DraftFieldEdit::Barcodes(barcodes) => {
+                self.pressing.barcodes = stated_barcodes(barcodes);
+            }
+            DraftFieldEdit::LabelChanges(changes) => {
+                for change in changes {
+                    change.apply(&mut self.pressing.labels, new_id);
+                }
+            }
+            DraftFieldEdit::BarcodeChanges(changes) => {
+                for change in changes {
+                    change.apply(&mut self.pressing.barcodes, new_id);
+                }
+            }
             DraftFieldEdit::PressingFact(choice) => choice.apply(&mut self.pressing.facts),
         }
     }
@@ -97,7 +107,7 @@ pub struct RawPressingEdit {
     pub labels: Vec<RawLabelEdit>,
     /// One row per barcode, as typed; shaping leaves out a blank row and a
     /// repeated one.
-    pub barcodes: Vec<String>,
+    pub barcodes: Vec<RawBarcodeEdit>,
     pub facts: bae_types::pressing::PressingFacts,
 }
 
@@ -136,9 +146,9 @@ impl ListRow<RawLabelEdit> {
     }
 }
 
-impl ListRow<String> {
+impl ListRow<RawBarcodeEdit> {
     /// The rows the editor draws of the stored barcode rows `barcodes`.
-    pub fn of_barcodes(barcodes: &[String]) -> Vec<Self> {
+    pub fn of_barcodes(barcodes: &[RawBarcodeEdit]) -> Vec<Self> {
         Self::list(barcodes)
     }
 }
@@ -150,19 +160,20 @@ impl RawPressingEdit {
     }
 
     /// The barcode rows the editor draws.
-    pub fn barcode_rows(&self) -> Vec<ListRow<String>> {
+    pub fn barcode_rows(&self) -> Vec<ListRow<RawBarcodeEdit>> {
         ListRow::of_barcodes(&self.barcodes)
     }
 }
 
 /// One label row of the form, each field as typed, empty meaning "not set",
 /// with the ids the catalog that stated the row knows its label by. The ids
-/// belong to the name they came with: the editors show and send the name and
-/// number alone, and [`RawLabelEdit::kept_ids`] gives a row back the ids of
-/// the row it was, while it keeps that row's name.
-#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+/// belong to the name they came with: the editors show and change the name and
+/// number alone, and a row renamed takes the ids of the row of the list that
+/// has its new name, else none.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawLabelEdit {
+    pub id: String,
     pub name: String,
     pub catalog_number: String,
     pub musicbrainz_label_id: Option<String>,
@@ -170,17 +181,33 @@ pub struct RawLabelEdit {
 }
 
 impl RawLabelEdit {
+    /// The row a source states at `position`, reading `name` and
+    /// `catalog_number`, without catalog ids.
+    pub fn stated(position: usize, name: String, catalog_number: String) -> Self {
+        Self {
+            id: stated_row_id("label", position, &[&name, &catalog_number]),
+            name,
+            catalog_number,
+            musicbrainz_label_id: None,
+            discogs_label_id: None,
+        }
+    }
+
+    /// A blank row added under `id`.
+    pub fn added(id: String) -> Self {
+        Self { id, ..Self::stated(0, String::new(), String::new()) }
+    }
+
     /// Whether the row states nothing.
     pub fn is_blank(&self) -> bool {
         self.name.trim().is_empty() && self.catalog_number.trim().is_empty()
     }
 
-    /// `rows` as an editor left them, each with the ids of the row of
-    /// `stated` that has its name: the row at its own place where that one
-    /// has it, else the first. A row whose name no stated row has, typed or
-    /// changed, carries no ids, so a label the person names is found by its
-    /// name.
-    pub fn kept_ids(rows: Vec<Self>, stated: &[Self]) -> Vec<Self> {
+    /// `rows` as an automation states the whole list, each with the catalog
+    /// ids of the row of `stated` that has its name: the row at its own place
+    /// where that one has it, else the first. A row whose name no stated row
+    /// has carries none, so a label it names is found by its name.
+    pub(super) fn kept_ids(rows: Vec<Self>, stated: &[Self]) -> Vec<Self> {
         rows.into_iter()
             .enumerate()
             .map(|(position, row)| {
@@ -190,6 +217,7 @@ impl RawLabelEdit {
                     .filter(same_name)
                     .or_else(|| stated.iter().find(same_name));
                 Self {
+                    id: stated_row_id("label", position, &[&row.name, &row.catalog_number]),
                     musicbrainz_label_id: source
                         .and_then(|source| source.musicbrainz_label_id.clone()),
                     discogs_label_id: source.and_then(|source| source.discogs_label_id.clone()),
@@ -198,6 +226,15 @@ impl RawLabelEdit {
             })
             .collect()
     }
+}
+
+/// The barcode rows a source states as `codes`, in its order.
+pub(super) fn stated_barcodes(codes: Vec<String>) -> Vec<RawBarcodeEdit> {
+    codes
+        .into_iter()
+        .enumerate()
+        .map(|(position, code)| RawBarcodeEdit::stated(position, code))
+        .collect()
 }
 
 /// One raw track row from the editor. `id` is the editor's stable row
@@ -414,7 +451,7 @@ impl RawPressingEdit {
     fn shape(&self) -> Result<bae_types::pressing::Pressing, EditValidationError> {
         let year = parse_optional_year(&self.year)?;
         let mut barcodes: Vec<String> = Vec::new();
-        for barcode in self.barcodes.iter().filter_map(|row| trim_to_option(row)) {
+        for barcode in self.barcodes.iter().filter_map(|row| trim_to_option(&row.code)) {
             if !barcodes.contains(&barcode) {
                 barcodes.push(barcode);
             }
@@ -438,14 +475,18 @@ impl RawPressingEdit {
                 .typed
                 .labels
                 .iter()
-                .map(|label| RawLabelEdit {
-                    name: label.name().unwrap_or_default().to_string(),
-                    catalog_number: label.catalog_number().unwrap_or_default().to_string(),
+                .enumerate()
+                .map(|(position, label)| RawLabelEdit {
                     musicbrainz_label_id: label.musicbrainz_label_id().map(str::to_string),
                     discogs_label_id: label.discogs_label_id().map(str::to_string),
+                    ..RawLabelEdit::stated(
+                        position,
+                        label.name().unwrap_or_default().to_string(),
+                        label.catalog_number().unwrap_or_default().to_string(),
+                    )
                 })
                 .collect(),
-            barcodes: pressing.typed.barcodes.clone(),
+            barcodes: stated_barcodes(pressing.typed.barcodes.clone()),
             facts: pressing.facts.clone(),
         }
     }

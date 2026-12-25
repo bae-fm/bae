@@ -60,12 +60,12 @@ enum ImportPaneInteraction: Hashable {
     case importDuringRefusedRemoval
     /// Add label twice, before core's answers.
     case addLabelTwice
+    /// Add label while a title's write waits, then another write replaces
+    /// the labels.
+    case addLabelOverAnotherWrite
     /// Add label twice before core's answers, while another write to the
     /// draft removes a label.
     case addLabelsOverAnotherRemoval
-    /// Add label twice before core's answers, while another write to the
-    /// draft adds a label.
-    case addLabelsOverAnotherAdd
     /// Import over the text of a label that another write removes before
     /// core can take it.
     case importOverTextOfARemovedLabel
@@ -193,6 +193,7 @@ extension WorkBudgets {
         importOverTextOfARemovedLabelExceptions,
         removeLabelAboveATypedOneExceptions,
         importAfterRemovingATypedLabelExceptions,
+        addLabelOverAnotherWriteExceptions,
         removeTwoAlbumArtistsExceptions,
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
@@ -546,8 +547,20 @@ extension WorkBudgets {
         of: .importPane(.importOverTypedLabel),
         [
             (
-                "The catalog number's field runs as Import takes its focus and as the stored label arrives.",
-                ["CommittedTextField": [.body: 4]]
+                "The pane is drawn once as the typed number is stored and once as the refused name, which Import sends again, is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 7],
+                    "MacIconButton": [.body: 2],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 6],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
             )
         ]
     )
@@ -674,6 +687,28 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 11],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let addLabelOverAnotherWriteExceptions = exceptions(
+        of: .importPane(.addLabelOverAnotherWrite),
+        [
+            (
+                "The pane is drawn once as the other write's label arrives and once as the added row is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 10],
                     "MacIconButton": [.body: 3],
                     "MacImportFolder": [.body: 2],
                     "MacInlineField": [.body: 8],

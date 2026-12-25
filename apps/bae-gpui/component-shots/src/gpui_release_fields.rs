@@ -1,7 +1,8 @@
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeBarcodeRow, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace,
     BridgeMediaCount, BridgeMedium, BridgePackaging, BridgePressingFacts, BridgePressingOffers,
-    BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeReleaseArea, BridgeReleaseStatus,
+    BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeReleaseArea,
+    BridgeReleaseStatus,
 };
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, MenuKind};
 use bae_gpui_components::EditingCommitCommands;
@@ -83,12 +84,16 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 
 fn pressing(row: Row) -> BridgeRawPressingEdit {
     let labels = row.label.into_iter().map(|(name, catalog_number)| BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        label: BridgeRawLabelEdit {
+            id: "label-1".into(),
+            name: name.into(),
+            catalog_number: catalog_number.into(),
+        },
         place: BridgeListPlace { labelled: true, adds_row: true },
         removal_name: name.into(),
     });
     let barcodes = row.barcode.into_iter().map(|barcode| BridgeBarcodeRow {
-        barcode: barcode.into(),
+        barcode: BridgeRawBarcodeEdit { id: "barcode-1".into(), code: barcode.into() },
         place: BridgeListPlace { labelled: true, adds_row: true },
     });
     let media = row.cd.then_some(BridgeMediaCount { medium: BridgeMedium::Cd, count: 1 });

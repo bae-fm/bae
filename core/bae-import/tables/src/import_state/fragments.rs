@@ -144,13 +144,14 @@ coven::fragment!(
     WITH statement(draft_hash, album_title, album_year, year, country, region, media, status, packaging, discogs_details, labels, barcodes, album_assignments, mediums, tracks, release_roles, works, draft_parts) AS (
             SELECT edit.content_hash, album_title, album_year, year, country, region, media, status,
                 packaging, discogs_details,(
-            SELECT json_group_array(json_object('name', label.name, 'catalog_number',
+            SELECT json_group_array(json_object('id', label.row_id, 'name', label.name, 'catalog_number',
                 label.catalog_number, 'musicbrainz_label_id', label.musicbrainz_label_id,
                 'discogs_label_id', label.discogs_label_id) ORDER BY label.position)
             FROM import_candidate_edit_label AS label
             WHERE label.content_hash = edit.content_hash
             ) AS labels,(
-            SELECT json_group_array(barcode.barcode ORDER BY barcode.position)
+            SELECT json_group_array(json_object('id', barcode.row_id, 'code', barcode.barcode)
+                ORDER BY barcode.position)
             FROM import_candidate_edit_barcode AS barcode
             WHERE barcode.content_hash = edit.content_hash
             ) AS barcodes,(

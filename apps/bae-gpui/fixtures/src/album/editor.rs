@@ -12,14 +12,15 @@ use bae_gpui_bae_kit::{
     BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
     BridgeMediumSide, BridgePeopleStanding, BridgePersonAssignment, BridgePersonStanding,
     BridgePictureFit, BridgePictureName, BridgePressingFacts, BridgePressingOffers,
-    BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
-    BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseGallery,
-    BridgeReleaseImage, BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseRecord,
-    BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
-    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgePreviewTarget, BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit,
+    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
+    BridgeReleaseGallery, BridgeReleaseImage, BridgeReleasePicture, BridgeReleasePictureGroup,
+    BridgeReleaseRecord, BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
+    BridgeSheetSideChoice, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
+    BridgeSourceAudioSummary, BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
+    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
+    BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakeReleaseEditSnapshot};
@@ -59,7 +60,7 @@ fn northbound() -> FakeLibrary {
     ]);
     let pressing = &mut snapshot.values.pressing;
     pressing.barcodes = vec![BridgeBarcodeRow {
-        barcode: "0 41234 56789 2".into(),
+        barcode: BridgeRawBarcodeEdit { id: "barcode-1".into(), code: "0 41234 56789 2".into() },
         place: BridgeListPlace { labelled: true, adds_row: true },
     }];
     pressing.facts.discogs_details =
@@ -253,7 +254,11 @@ fn snapshot(labels: Vec<BridgeLabelRow>) -> FakeReleaseEditSnapshot {
 
 fn label(name: &str, catalog_number: &str, place: BridgeListPlace) -> BridgeLabelRow {
     BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        label: BridgeRawLabelEdit {
+            id: format!("label-{name}"),
+            name: name.into(),
+            catalog_number: catalog_number.into(),
+        },
         place,
         removal_name: name.into(),
     }

@@ -6,8 +6,13 @@ fn label(name: &str, catalog_number: &str) -> RawLabelEdit {
     RawLabelEdit {
         name: name.to_string(),
         catalog_number: catalog_number.to_string(),
-        ..Default::default()
+        ..RawLabelEdit::stated(0, String::new(), String::new())
     }
+}
+
+/// What each label row reads.
+fn read(labels: &[RawLabelEdit]) -> Vec<(&str, &str)> {
+    labels.iter().map(|row| (row.name.as_str(), row.catalog_number.as_str())).collect()
 }
 
 fn row(title: &str, catalog_number: &str, tracks: &[&str]) -> RawReleaseEdit {
@@ -67,7 +72,7 @@ fn draft() -> CandidateDraft {
         pressing: RawPressingEdit {
             year: "2005".to_string(),
             labels: vec![label("label from tags", "TAG-1")],
-            barcodes: vec!["0123456789012".to_string()],
+            barcodes: vec![RawBarcodeEdit::stated(0, "0123456789012".to_string())],
             facts: PressingFacts {
                 area: Some(bae_types::pressing::ReleaseArea::Country(
                     bae_types::pressing::Country::from_code("DE").expect("a country"),
@@ -113,7 +118,7 @@ fn a_draft_that_leaves_audio_out_takes_each_track_by_its_audios_position() {
     let mut current = draft();
     current.tracks.remove(0);
     let rows = vec![row("Album Title", "ABC-100", &["First Song", "Second Song"])];
-    let shared = shared_draft(&current, &units(), &offered(rows), None);
+    let shared = shared_draft(&current, &units(), &offered(rows), None, &mut || "new".to_string());
     assert_eq!(
         shared.tracks.iter().map(|track| track.edit.title.as_str()).collect::<Vec<_>>(),
         ["Second Song"]
@@ -131,6 +136,7 @@ fn what_the_pressings_agree_on_is_taken_as_the_top_row_spells_it() {
             row("ALBUM TITLE", "ABC-200", &["first song", "Second Song"]),
         ]),
         None,
+        &mut || "new".to_string(),
     );
     assert_eq!(shared.album_title, "Album Title");
     assert_eq!(
@@ -143,8 +149,8 @@ fn what_the_pressings_agree_on_is_taken_as_the_top_row_spells_it() {
         ["First Song", "Second Song (Remastered)"]
     );
     assert_eq!(
-        shared.pressing.labels,
-        vec![label("Label Name", "TAG-1")],
+        read(&shared.pressing.labels),
+        [("Label Name", "TAG-1")],
         "the label is shared; which number the copy carries is not"
     );
 }
@@ -159,12 +165,13 @@ fn what_the_pressings_disagree_on_or_leave_unstated_stays_as_the_draft_has_it() 
         &units(),
         &offered(vec![row("Album Title", "ABC-100", &["First Song", "Second Song"]), unstated]),
         None,
+        &mut || "new".to_string(),
     );
     assert_eq!(shared.album_year, current.album_year, "never blanked");
     assert_eq!(shared.pressing.year, current.pressing.year);
     assert_eq!(shared.pressing.barcodes, current.pressing.barcodes);
     assert_eq!(shared.pressing.facts.area, current.pressing.facts.area);
-    assert_eq!(shared.pressing.labels, vec![label("Label Name", "ABC-100")]);
+    assert_eq!(read(&shared.pressing.labels), [("Label Name", "ABC-100")]);
 }
 
 #[test]
@@ -177,8 +184,9 @@ fn catalog_numbers_agree_only_as_one_number() {
             row("Album Title", "abc 100", &["First Song", "Second Song"]),
         ]),
         None,
+        &mut || "new".to_string(),
     );
-    assert_eq!(shared.pressing.labels, vec![label("Label Name", "ABC-100")]);
+    assert_eq!(read(&shared.pressing.labels), [("Label Name", "ABC-100")]);
 }
 
 #[test]
@@ -192,6 +200,7 @@ fn tracks_agree_only_when_every_pressing_lists_the_folders_count() {
             row("Album Title", "ABC-200", &["First Song", "Second Song", "Bonus"]),
         ]),
         None,
+        &mut || "new".to_string(),
     );
     assert_eq!(shared.tracks, current.tracks);
     assert_eq!(shared.album_title, "Album Title");
@@ -208,7 +217,10 @@ fn media_every_pressing_states_alike_are_taken() {
         },
         ..first.clone()
     };
-    let shared = shared_draft(&draft(), &units(), &offered(vec![first.clone(), second]), None);
+    let shared =
+        shared_draft(&draft(), &units(), &offered(vec![first.clone(), second]), None, &mut || {
+            "new".to_string()
+        });
     assert_eq!(shared.pressing.facts.media, first.pressing.facts.media);
 }
 
@@ -220,10 +232,20 @@ fn a_year_the_pressings_do_not_share_is_the_folder_s() {
     first.pressing.year = "2005".to_string();
     let mut second = row("Album Title", "ABC-200", &["First Song", "Second Song"]);
     second.pressing.year = "2010".to_string();
-    let shared =
-        shared_draft(&draft(), &units(), &offered(vec![first.clone(), second]), Some(1986));
+    let shared = shared_draft(
+        &draft(),
+        &units(),
+        &offered(vec![first.clone(), second]),
+        Some(1986),
+        &mut || "new".to_string(),
+    );
     assert_eq!(shared.pressing.year, "1986");
-    let agreeing =
-        shared_draft(&draft(), &units(), &offered(vec![first.clone(), first.clone()]), Some(1986));
+    let agreeing = shared_draft(
+        &draft(),
+        &units(),
+        &offered(vec![first.clone(), first.clone()]),
+        Some(1986),
+        &mut || "new".to_string(),
+    );
     assert_eq!(agreeing.pressing.year, "2005");
 }

@@ -5,11 +5,11 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeAudioFile, BridgeCandidateEditField, BridgeCatalogApply,
-    BridgeCatalogApplyStep, BridgeCoverSelection, BridgeCreditsEdit, BridgeError,
-    BridgeFolderReleaseDecisionKey, BridgeImportDestination, BridgeLookupCatalog,
-    BridgeLookupChoiceEdit, BridgePaneOutcome, BridgePressingFactEdit, BridgePressingLink,
-    BridgeRawLabelEdit, BridgeSearchQuery, BridgeSheetPlace, BridgeTrackChange,
+    BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
+    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCoverSelection, BridgeCreditsEdit,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportDestination, BridgeLabelChange,
+    BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome, BridgePressingFactEdit,
+    BridgePressingLink, BridgeSearchQuery, BridgeSheetPlace, BridgeTrackChange,
     BridgeTrackPersonAssignments,
 };
 use bae_gpui_bae_kit_services::CatalogApply;
@@ -217,8 +217,8 @@ impl Importer for FakeImporter {
             field: BridgeCandidateEditField,
             value: String
         );
-        set_candidate_labels(candidate_key: Vec<u8>, labels: Vec<BridgeRawLabelEdit>);
-        set_candidate_barcodes(candidate_key: Vec<u8>, barcodes: Vec<String>);
+        change_candidate_labels(candidate_key: Vec<u8>, changes: Vec<BridgeLabelChange>);
+        change_candidate_barcodes(candidate_key: Vec<u8>, changes: Vec<BridgeBarcodeChange>);
         set_candidate_pressing_fact(candidate_key: Vec<u8>, fact: BridgePressingFactEdit);
         set_candidate_album(candidate_key: Vec<u8>, pick: BridgeAlbumPick);
         edit_candidate_album_people(candidate_key: Vec<u8>, edit: BridgeCreditsEdit);

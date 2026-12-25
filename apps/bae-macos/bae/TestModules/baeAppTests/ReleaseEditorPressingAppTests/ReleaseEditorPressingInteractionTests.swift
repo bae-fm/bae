@@ -4,6 +4,7 @@ import BaeKitViews
 import FakeCore
 import Testing
 
+@testable import Fixtures
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
@@ -21,6 +22,17 @@ import Testing
 @MainActor
 @Suite("Edit a library release's pressing", .serialized)
 struct ReleaseEditorPressingInteractionTests {
+    /// The rows `EditorFixture.opening` has.
+    private static let labelA = BridgeRawLabelEdit(
+        name: "Label A",
+        catalogNumber: "AB 100"
+    )
+    private static let labelB = BridgeRawLabelEdit(
+        name: "Label B",
+        catalogNumber: "CL 719"
+    )
+    private static let barcode = BridgeRawBarcodeEdit(code: "000000000000")
+
     @Test("The medium stepper increases the existing carrier count")
     func increasesMediumCount() async throws {
         let count = BridgePressingFactEdit.mediumCount(
@@ -98,14 +110,11 @@ struct ReleaseEditorPressingInteractionTests {
     @Test("Add label keeps the existing labels and opens a blank row")
     func addsReleaseLabel() async throws {
         let opening = EditorFixture.opening
-        let labels =
-            opening.values.pressing.labels.map(\.label) + [
-                BridgeRawLabelEdit(name: "", catalogNumber: "")
-            ]
+        let added: [BridgeLabelChange] = [.add]
         try await changesPressingRows(
             "Add label",
             as: .releaseEditor(.addReleaseLabel),
-            call: RecordedCall("releaseEdit.withLabels", "\(labels)"),
+            call: RecordedCall("releaseEdit.withLabelChanges", "\(added)"),
             shows: "Remove Label B",
             fields: ("Label", 3),
             opening: opening
@@ -114,13 +123,13 @@ struct ReleaseEditorPressingInteractionTests {
 
     @Test("Removing a label keeps the other label")
     func removesReleaseLabel() async throws {
-        let labels = [
-            BridgeRawLabelEdit(name: "Label A", catalogNumber: "AB 100")
+        let removed: [BridgeLabelChange] = [
+            .remove(id: Self.labelB.id)
         ]
         try await changesPressingRows(
             "Remove Label B",
             as: .releaseEditor(.removeReleaseLabel),
-            call: RecordedCall("releaseEdit.withLabels", "\(labels)"),
+            call: RecordedCall("releaseEdit.withLabelChanges", "\(removed)"),
             shows: "Remove Label A",
             hides: "Remove Label B",
             fields: ("Label", 1)
@@ -129,11 +138,11 @@ struct ReleaseEditorPressingInteractionTests {
 
     @Test("Add barcode keeps the current barcode and opens a blank row")
     func addsReleaseBarcode() async throws {
-        let barcodes = ["000000000000", ""]
+        let added: [BridgeBarcodeChange] = [.add]
         try await changesPressingRows(
             "Add barcode",
             as: .releaseEditor(.addReleaseBarcode),
-            call: RecordedCall("releaseEdit.withBarcodes", "\(barcodes)"),
+            call: RecordedCall("releaseEdit.withBarcodeChanges", "\(added)"),
             shows: "Remove 000000000000",
             fields: ("Barcode", 2)
         )
@@ -141,10 +150,16 @@ struct ReleaseEditorPressingInteractionTests {
 
     @Test("Removing the barcode leaves its Add control")
     func removesReleaseBarcode() async throws {
+        let removed: [BridgeBarcodeChange] = [
+            .remove(id: Self.barcode.id)
+        ]
         try await changesPressingRows(
             "Remove 000000000000",
             as: .releaseEditor(.removeReleaseBarcode),
-            call: RecordedCall("releaseEdit.withBarcodes", "\([String]())"),
+            call: RecordedCall(
+                "releaseEdit.withBarcodeChanges",
+                "\(removed)"
+            ),
             shows: "Add barcode",
             hides: "Remove 000000000000",
             fields: ("Barcode", 0)
@@ -253,14 +268,13 @@ extension ReleaseEditorPressingInteractionTests {
     @Test("Committing a label preserves the other pressing fields")
     func commitsReleaseLabel() async throws {
         let name = "New Imprint"
-        let labels = [
-            BridgeRawLabelEdit(name: name, catalogNumber: "AB 100"),
-            BridgeRawLabelEdit(name: "Label B", catalogNumber: "CL 719"),
+        let typed: [BridgeLabelChange] = [
+            .name(id: Self.labelA.id, name: name)
         ]
         try await commitsPressingText(
             name,
             replacing: "Label A",
-            with: RecordedCall("releaseEdit.withLabels", "\(labels)"),
+            with: RecordedCall("releaseEdit.withLabelChanges", "\(typed)"),
             as: .releaseEditor(.editReleaseLabel)
         )
     }
@@ -268,10 +282,13 @@ extension ReleaseEditorPressingInteractionTests {
     @Test("Return commits the pressing barcode")
     func commitsReleaseBarcode() async throws {
         let barcode = "001234567890"
+        let typed: [BridgeBarcodeChange] = [
+            .code(id: Self.barcode.id, code: barcode)
+        ]
         try await commitsPressingText(
             barcode,
             replacing: "000000000000",
-            with: RecordedCall("releaseEdit.withBarcodes", "\([barcode])"),
+            with: RecordedCall("releaseEdit.withBarcodeChanges", "\(typed)"),
             as: .releaseEditor(.editReleaseBarcode)
         )
     }

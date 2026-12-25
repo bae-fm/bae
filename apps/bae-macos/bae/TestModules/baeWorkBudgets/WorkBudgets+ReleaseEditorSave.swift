@@ -179,18 +179,18 @@ extension WorkBudgets {
         interaction: .releaseEditor(.saveAfterARefusedLabelList),
         turns: 4,
         reason:
-            "The window lays out the save's start, the refusal, the second list's row and the save's end."
+            "The window lays out the save's start, the refusal, the second change's rows and the save's end."
     )
 
     static let saveAfterARefusedLabelListExceptions = exceptions(
         of: .releaseEditor(.saveAfterARefusedLabelList),
         [
             (
-                "The editor turns its controls off as the save starts and on again as it stops, the refusal shows under the action row and the second list adds a row. Whether the refusal and that row arrive in one run-loop turn or two varies from run to run.",
+                "The editor turns its controls off as the save starts and on again as it stops, the refusal shows under the action row and the second change adds two rows: its own, and the first change's, which the form took before its reads failed. Whether the refusal and those rows arrive in one run-loop turn or two varies from run to run.",
                 [
-                    "IconHoverButtonStyle.Hovering": [.body: 10],
+                    "IconHoverButtonStyle.Hovering": [.body: 12],
                     "MacButton": [.body: 15],
-                    "MacInlineField": [.body: 30],
+                    "MacInlineField": [.body: 34],
                     "ReleaseEditControls": [.body: 6],
                     "SaveRowControls": [.body: 6],
                     "SaveRowNotices": [.body: 3],

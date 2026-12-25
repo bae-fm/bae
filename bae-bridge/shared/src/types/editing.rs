@@ -120,6 +120,68 @@ pub enum BridgeTrackChange {
     Artists { edit: BridgeCreditsEdit },
 }
 
+/// What the person does to the label rows. Mirror of
+/// `bae_import::LabelChange`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeLabelChange {
+    /// Put a blank label after the rows.
+    Add,
+    /// Type a row's label name.
+    Name { id: String, name: String },
+    /// Type a row's catalog number.
+    CatalogNumber { id: String, catalog_number: String },
+    /// Take a row out.
+    Remove { id: String },
+}
+
+/// What the person does to the barcode rows. Mirror of
+/// `bae_import::BarcodeChange`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeBarcodeChange {
+    /// Put a blank barcode after the rows.
+    Add,
+    /// Type a row's barcode.
+    Code { id: String, code: String },
+    /// Take a row out.
+    Remove { id: String },
+}
+
+/// An id for a row a fake of core adds.
+#[cfg(all(desktop, feature = "test-hooks"))]
+fn new_row_id() -> String {
+    coven::IdSource::new_id(&coven::UuidIds).to_string()
+}
+
+/// `labels` with `changes` made to them, as core makes them to the rows it
+/// stores. An app's fake of core answers a change with this.
+#[cfg(all(desktop, feature = "test-hooks"))]
+#[uniffi::export]
+pub fn bridge_labels_after(
+    labels: Vec<BridgeRawLabelEdit>,
+    changes: Vec<BridgeLabelChange>,
+) -> Vec<BridgeRawLabelEdit> {
+    let mut labels: Vec<_> = labels.into_iter().map(BridgeRawLabelEdit::into_core).collect();
+    for change in changes {
+        change.into_core().apply(&mut labels, &mut new_row_id);
+    }
+    labels.into_iter().map(BridgeRawLabelEdit::from_core).collect()
+}
+
+/// `barcodes` with `changes` made to them, as `bridge_labels_after` answers
+/// for the labels.
+#[cfg(all(desktop, feature = "test-hooks"))]
+#[uniffi::export]
+pub fn bridge_barcodes_after(
+    barcodes: Vec<BridgeRawBarcodeEdit>,
+    changes: Vec<BridgeBarcodeChange>,
+) -> Vec<BridgeRawBarcodeEdit> {
+    let mut barcodes: Vec<_> = barcodes.into_iter().map(BridgeRawBarcodeEdit::into_core).collect();
+    for change in changes {
+        change.into_core().apply(&mut barcodes, &mut new_row_id);
+    }
+    barcodes.into_iter().map(BridgeRawBarcodeEdit::from_core).collect()
+}
+
 /// `credits` with `edit` made to them, as core makes it to the credits it
 /// stores. An app's fake of core answers an edit with this.
 #[cfg(all(desktop, feature = "test-hooks"))]
@@ -345,14 +407,24 @@ pub struct BridgeLabelRow {
 /// One barcode row the editor draws.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeBarcodeRow {
-    pub barcode: String,
+    pub barcode: BridgeRawBarcodeEdit,
     pub place: BridgeListPlace,
 }
 
-/// One label row of the editor, as the editor writes it. Mirrors
-/// `bae_import::RawLabelEdit`.
+/// One barcode row of the editor. Mirrors `bae_import::RawBarcodeEdit`.
+/// `id` names the row in a change to it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeRawBarcodeEdit {
+    pub id: String,
+    pub code: String,
+}
+
+/// One label row of the editor. Mirrors `bae_import::RawLabelEdit` but for
+/// the catalog ids, which stay in the core. `id` names the row in a change to
+/// it.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRawLabelEdit {
+    pub id: String,
     pub name: String,
     pub catalog_number: String,
 }

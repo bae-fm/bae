@@ -110,7 +110,13 @@ impl ImportServiceHandle {
         let _commit = self.services.folder_state_commit.lock("edit a field").await;
         self.services
             .tables
-            .set_field_prepared(&candidate.key(), &hash, candidate.file_edit_revision, edit)
+            .set_field_prepared(
+                &candidate.key(),
+                &hash,
+                candidate.file_edit_revision,
+                edit,
+                self.services.ids.clone(),
+            )
             .await?;
         Ok(())
     }

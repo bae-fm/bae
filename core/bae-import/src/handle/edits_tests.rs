@@ -115,14 +115,15 @@ async fn the_draft_keeps_its_barcode_rows_as_typed() {
         }
     };
 
+    let stored = || async {
+        let barcodes = stored_draft(&fixture.handle, &hash).await.pressing.barcodes;
+        barcodes.into_iter().map(|row| row.code).collect::<Vec<_>>()
+    };
     set(&["0123456789012", "", "5012345678900"]).await;
-    assert_eq!(
-        stored_draft(&fixture.handle, &hash).await.pressing.barcodes,
-        ["0123456789012", "", "5012345678900"]
-    );
+    assert_eq!(stored().await, ["0123456789012", "", "5012345678900"]);
 
     set(&["5012345678900"]).await;
-    assert_eq!(stored_draft(&fixture.handle, &hash).await.pressing.barcodes, ["5012345678900"]);
+    assert_eq!(stored().await, ["5012345678900"]);
 }
 
 /// The draft keeps its label rows as the form holds them, in order, each field
@@ -134,10 +135,9 @@ async fn the_draft_keeps_its_label_rows_as_typed() {
     let rows = |labels: &[(&str, &str)]| -> Vec<crate::RawLabelEdit> {
         labels
             .iter()
-            .map(|(name, catalog_number)| crate::RawLabelEdit {
-                name: name.to_string(),
-                catalog_number: catalog_number.to_string(),
-                ..Default::default()
+            .enumerate()
+            .map(|(position, (name, number))| {
+                crate::RawLabelEdit::stated(position, name.to_string(), number.to_string())
             })
             .collect()
     };
@@ -196,7 +196,7 @@ fn field_edits() -> Vec<DraftFieldEdit> {
         DraftFieldEdit::Labels(vec![RawLabelEdit {
             name: "Label Name".to_string(),
             catalog_number: "CAT-2".to_string(),
-            ..Default::default()
+            ..RawLabelEdit::stated(0, String::new(), String::new())
         }]),
         DraftFieldEdit::Barcodes(vec!["0123456789012".to_string()]),
         DraftFieldEdit::PressingFact(PressingFactEdit::Status(Some(

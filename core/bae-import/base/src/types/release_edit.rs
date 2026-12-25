@@ -245,6 +245,9 @@ pub struct ReleaseEditForm {
     /// the audio file each plays whole. The draft's statements work out which
     /// tracks a save adds, and ignore a title for a file that gets none.
     pub added_titles: std::collections::BTreeMap<String, String>,
+    /// How many label and barcode rows the person added to the form, which
+    /// names the next one.
+    added_rows: u32,
 }
 
 impl ReleaseEditForm {
@@ -261,7 +264,18 @@ impl ReleaseEditForm {
             sheet_places: std::collections::BTreeMap::new(),
             sheet_files: Vec::new(),
             added_titles: std::collections::BTreeMap::new(),
+            added_rows: 0,
         }
+    }
+
+    /// Put one album-level field edit in the form ([`RawReleaseEdit::set_field`]),
+    /// naming an added row by its count among the form's added rows.
+    pub fn set_field(&mut self, edit: crate::DraftFieldEdit) {
+        let added = &mut self.added_rows;
+        self.edit.set_field(edit, &mut || {
+            *added += 1;
+            format!("added-{added}")
+        });
     }
 
     /// Whether a save would write anything the editor did not open on.

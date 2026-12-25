@@ -72,7 +72,7 @@ bae_swift_library(
         "MacSourcedValue.swift",
         "MediaCountsEditor.swift",
         "OptionalFactPicker.swift",
-        "PressingListRows.swift",
+        "PressingListChanges.swift",
         "PressingTableLayout.swift",
         "ReleaseAreaPicker.swift",
         "ReleaseEditControls.swift",

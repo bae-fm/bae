@@ -894,17 +894,14 @@ async fn a_pick_replaces_typed_fields_with_the_catalog_metadata() {
     let pane = pane(&handle, &key).await;
     shut_down(handle).await;
 
+    let labels = &pane.draft().unwrap().metadata_draft.pressing.labels;
     assert_eq!(
-        pane.draft().unwrap().metadata_draft.pressing.labels,
-        vec![crate::RawLabelEdit {
-            name: "Label Name".to_string(),
-            catalog_number: "CAT-1".to_string(),
-            ..Default::default()
-        }]
+        labels.iter().map(|row| (&*row.name, &*row.catalog_number)).collect::<Vec<_>>(),
+        [("Label Name", "CAT-1")]
     );
     assert_eq!(
         pane.draft().unwrap().metadata_draft.pressing.barcodes,
-        Vec::<String>::new(),
+        [],
         "explicit application replaces typed values, including with absent metadata"
     );
 }
@@ -949,11 +946,14 @@ async fn applying_a_release_with_two_barcodes_keeps_both() {
     shut_down(handle).await;
 
     let both = ["5 012345 678900", "0 12345 67890 5"];
-    assert_eq!(pane.draft().unwrap().metadata_draft.pressing.barcodes, both);
+    let codes = |rows: &[crate::RawBarcodeEdit]| {
+        rows.iter().map(|row| row.code.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(codes(&pane.draft().unwrap().metadata_draft.pressing.barcodes), both);
     let shaped = pane.draft().unwrap().metadata_draft.shape().expect("the applied draft shapes");
     assert_eq!(shaped.pressing().typed.barcodes, both);
     assert_eq!(
-        crate::RawPressingEdit::from_pressing(&shaped.pressing()).barcodes,
+        codes(&crate::RawPressingEdit::from_pressing(&shaped.pressing()).barcodes),
         both,
         "the editor's rows read both back"
     );

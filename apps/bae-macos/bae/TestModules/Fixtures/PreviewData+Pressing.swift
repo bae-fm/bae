@@ -97,4 +97,21 @@ extension BridgeRawPressingEdit {
             discogsDetailsAreEmpty: facts.discogsDetails.isEmpty
         )
     }
+
+    /// Make `changes` to the label rows as core makes them.
+    mutating func apply(_ changes: [BridgeLabelChange]) {
+        labels = BridgeLabelRow.rows(
+            bridgeLabelsAfter(labels: labels.map(\.label), changes: changes)
+        )
+    }
+
+    /// Make `changes` to the barcode rows as core makes them.
+    mutating func apply(_ changes: [BridgeBarcodeChange]) {
+        barcodes = BridgeBarcodeRow.rows(
+            bridgeBarcodesAfter(
+                barcodes: barcodes.map(\.barcode),
+                changes: changes
+            )
+        )
+    }
 }

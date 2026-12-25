@@ -45,8 +45,8 @@ pub enum PressingFactEdit {
 }
 
 /// One edit of the metadata form's album-level fields: text typed into a
-/// field, the label or barcode rows as the person left them, or a choice of
-/// what the pressing is.
+/// field, every label or barcode row as an automation states them, a
+/// person's changes to those rows, or a choice of what the pressing is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DraftFieldEdit {
     Text {
@@ -55,21 +55,37 @@ pub enum DraftFieldEdit {
     },
     /// Every label row, in order.
     Labels(Vec<super::RawLabelEdit>),
-    /// Every barcode row, in order.
+    /// Every barcode, in order.
     Barcodes(Vec<String>),
+    /// Changes to the label rows, in the order they are made.
+    LabelChanges(Vec<super::LabelChange>),
+    /// Changes to the barcode rows, in the order they are made.
+    BarcodeChanges(Vec<super::BarcodeChange>),
     PressingFact(PressingFactEdit),
 }
 
 impl DraftFieldEdit {
-    /// Put this edit in the draft.
-    pub fn apply(self, draft: &mut CandidateDraft) {
+    /// Put this edit in the draft; `new_id` names an added row.
+    pub fn apply(self, draft: &mut CandidateDraft, new_id: &mut dyn FnMut() -> String) {
         match self {
             Self::Text { field, value } => field.set(draft, &value),
             Self::Labels(labels) => {
                 draft.pressing.labels =
                     super::RawLabelEdit::kept_ids(labels, &draft.pressing.labels);
             }
-            Self::Barcodes(barcodes) => draft.pressing.barcodes = barcodes,
+            Self::Barcodes(barcodes) => {
+                draft.pressing.barcodes = super::raw_release_edit::stated_barcodes(barcodes);
+            }
+            Self::LabelChanges(changes) => {
+                for change in changes {
+                    change.apply(&mut draft.pressing.labels, new_id);
+                }
+            }
+            Self::BarcodeChanges(changes) => {
+                for change in changes {
+                    change.apply(&mut draft.pressing.barcodes, new_id);
+                }
+            }
             Self::PressingFact(choice) => choice.apply(&mut draft.pressing.facts),
         }
     }

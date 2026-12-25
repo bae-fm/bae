@@ -11,7 +11,9 @@
 //! audio among the folder's. The tracks agree only where every row lists as
 //! many as the folder has.
 
-use crate::{CandidateDraft, Credited, RawLabelEdit, RawReleaseEdit, TrackPersonAssignments};
+use crate::{
+    CandidateDraft, Credited, RawBarcodeEdit, RawLabelEdit, RawReleaseEdit, TrackPersonAssignments,
+};
 use bae_types::text_match;
 
 /// What picking one offered row reads onto the folder: its editable fields,
@@ -41,12 +43,13 @@ impl OfferedReading {
 /// folder names the pressing by, when it names one. The mediums and track
 /// places are taken only as a whole: when every row lays the folder's audio,
 /// `units`, on the same mediums at the same places, and the draft leaves none
-/// of that audio out.
+/// of that audio out. `new_id` names a label row the draft did not have.
 pub(crate) fn shared_draft(
     current: &CandidateDraft,
     units: &[crate::AudioFile],
     readings: &[OfferedReading],
     folder_year: Option<i32>,
+    new_id: &mut dyn FnMut() -> String,
 ) -> CandidateDraft {
     let offered: Vec<RawReleaseEdit> =
         readings.iter().map(|reading| reading.edit.clone()).collect();
@@ -75,7 +78,7 @@ pub(crate) fn shared_draft(
             }
         }
     }
-    draft.pressing.labels = shared_labels(&current.pressing.labels, offered);
+    draft.pressing.labels = shared_labels(&current.pressing.labels, offered, new_id);
     if let Some((_, barcodes)) = agreed(
         offered,
         |row| {
@@ -86,8 +89,8 @@ pub(crate) fn shared_draft(
     ) {
         draft.pressing.barcodes = barcodes
             .iter()
-            .map(|barcode| barcode.trim().to_string())
-            .filter(|barcode| !barcode.is_empty())
+            .filter(|row| !row.code.trim().is_empty())
+            .map(|row| RawBarcodeEdit { code: row.code.trim().to_string(), ..row.clone() })
             .collect();
     }
     let facts = &mut draft.pressing.facts;
@@ -173,11 +176,9 @@ fn agreed<'a, T>(
 /// comparison keys (see [`bae_types::barcode::comparison_key`]): two readings
 /// agree on their barcodes when they name the same products, however each
 /// prints them.
-fn barcode_keys(barcodes: &[String]) -> Vec<String> {
-    let mut keys: Vec<String> = barcodes
-        .iter()
-        .filter_map(|barcode| bae_types::barcode::comparison_key(barcode).ok())
-        .collect();
+fn barcode_keys(rows: &[RawBarcodeEdit]) -> Vec<String> {
+    let mut keys: Vec<String> =
+        rows.iter().filter_map(|row| bae_types::barcode::comparison_key(&row.code).ok()).collect();
     keys.sort();
     keys.dedup();
     keys
@@ -225,7 +226,11 @@ fn same_track_people(a: &TrackPersonAssignments, b: &TrackPersonAssignments) -> 
 /// The draft's label rows with each name and catalog number the rows agree
 /// on in its place. Rows that list different numbers of labels agree on none
 /// of them, so the draft's stand.
-fn shared_labels(current: &[RawLabelEdit], offered: &[RawReleaseEdit]) -> Vec<RawLabelEdit> {
+fn shared_labels(
+    current: &[RawLabelEdit],
+    offered: &[RawReleaseEdit],
+    new_id: &mut dyn FnMut() -> String,
+) -> Vec<RawLabelEdit> {
     let listed = |row: &RawReleaseEdit| {
         row.pressing.labels.iter().filter(|label| !label.is_blank()).cloned().collect::<Vec<_>>()
     };
@@ -238,7 +243,7 @@ fn shared_labels(current: &[RawLabelEdit], offered: &[RawReleaseEdit]) -> Vec<Ra
     }
     let mut labels = current.to_vec();
     if labels.len() < count {
-        labels.resize(count, RawLabelEdit::default());
+        labels.resize_with(count, || RawLabelEdit::added(new_id()));
     }
     for (position, label) in labels.iter_mut().enumerate().take(count) {
         let names = lists.iter().map(|list| stated(&list[position].name));

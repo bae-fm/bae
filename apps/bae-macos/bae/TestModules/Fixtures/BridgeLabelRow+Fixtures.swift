@@ -1,5 +1,16 @@
 import BaeKit
 
+extension BridgeRawLabelEdit {
+    /// A fixture's label row, whose id names what it opened with.
+    init(name: String, catalogNumber: String) {
+        self.init(
+            id: "label \(name) \(catalogNumber)",
+            name: name,
+            catalogNumber: catalogNumber
+        )
+    }
+}
+
 extension BridgeLabelRow {
     /// The only label row of a pressing.
     static func alone(name: String, catalogNumber: String) -> BridgeLabelRow {

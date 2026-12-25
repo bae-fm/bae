@@ -305,22 +305,43 @@ extension ReleaseEditorTests {
             releaseId: "release-test",
             release: release
         )
-        let label = BridgeRawLabelEdit(name: "Label C", catalogNumber: "C 1")
         let barcodes = ["123456789012", ""]
 
-        await session.fieldWriter.setLabels([label])
-        await session.fieldWriter.setBarcodes(barcodes)
+        await session.fieldWriter.changeLabels(
+            session.values.pressing.labels.map { .remove(id: $0.label.id) }
+                + [.add]
+        )
+        let label = try #require(session.values.pressing.labels.first).label.id
+        await session.fieldWriter.changeLabels([
+            .name(id: label, name: "Label C"),
+            .catalogNumber(id: label, catalogNumber: "C 1"),
+        ])
+        await session.fieldWriter.changeBarcodes(
+            session.values.pressing.barcodes.map {
+                .remove(id: $0.barcode.id)
+            } + barcodes.map { _ in .add }
+        )
+        let added = session.values.pressing.barcodes.map(\.barcode.id)
+        await session.fieldWriter.changeBarcodes(
+            zip(added, barcodes).map { .code(id: $0, code: $1) }
+        )
 
         #expect(
             session.values.pressing.labels == [
                 BridgeLabelRow(
-                    label: label,
+                    label: BridgeRawLabelEdit(
+                        id: label,
+                        name: "Label C",
+                        catalogNumber: "C 1"
+                    ),
                     place: .filledAlone,
                     removalName: "Label C"
                 )
             ]
         )
-        #expect(session.values.pressing.barcodes.map(\.barcode) == barcodes)
+        #expect(
+            session.values.pressing.barcodes.map(\.barcode.code) == barcodes
+        )
         #expect(
             session.values.pressing.barcodes.map(\.place) == [.first, .last]
         )
@@ -379,8 +400,8 @@ extension ReleaseEditorTests {
                 parts: core.parts(),
                 form: ReleaseEditFormCommands(
                     setField: preview.setField,
-                    setLabels: preview.setLabels,
-                    setBarcodes: preview.setBarcodes,
+                    changeLabels: preview.changeLabels,
+                    changeBarcodes: preview.changeBarcodes,
                     setPressingFact: preview.setPressingFact,
                     editAlbumPeople: preview.editAlbumPeople,
                     changeTrack: preview.changeTrack,
@@ -543,8 +564,8 @@ extension ReleaseEditorTests {
                 parts: core.parts(),
                 form: ReleaseEditFormCommands(
                     setField: { _, value in try await setTitle(value) },
-                    setLabels: preview.setLabels,
-                    setBarcodes: preview.setBarcodes,
+                    changeLabels: preview.changeLabels,
+                    changeBarcodes: preview.changeBarcodes,
                     setPressingFact: preview.setPressingFact,
                     editAlbumPeople: preview.editAlbumPeople,
                     changeTrack: preview.changeTrack,

@@ -184,7 +184,11 @@ fn pictures(window: &mut Window, cx: &mut App) -> ImageStore<FakeImages> {
 
 fn label(name: &str, catalog_number: &str, adds_row: bool) -> BridgeLabelRow {
     BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() },
+        label: BridgeRawLabelEdit {
+            id: format!("label-{name}"),
+            name: name.into(),
+            catalog_number: catalog_number.into(),
+        },
         place: BridgeListPlace { labelled: !adds_row, adds_row },
         removal_name: name.into(),
     }

@@ -612,7 +612,7 @@ pub(super) fn titled(
     mut form: bae_import::ReleaseEditForm,
     title: &str,
 ) -> bae_import::ReleaseEditForm {
-    form.edit.set_field(bae_import::DraftFieldEdit::Text {
+    form.set_field(bae_import::DraftFieldEdit::Text {
         field: bae_import::CandidateEditField::AlbumTitle,
         value: title.to_string(),
     });
@@ -668,7 +668,7 @@ async fn a_form_holds_each_change_until_its_save() {
     assert!(form.changed());
     assert_eq!(library_titles(manager).await, stored, "the library holds no change yet");
 
-    form.edit.set_field(bae_import::DraftFieldEdit::Text {
+    form.set_field(bae_import::DraftFieldEdit::Text {
         field: bae_import::CandidateEditField::AlbumTitle,
         value: "  ".to_string(),
     });

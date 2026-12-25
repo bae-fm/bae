@@ -14,12 +14,12 @@ use bae_gpui_bae_kit::{
     BridgeMappingImage, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
     BridgeMetadataPresentation, BridgeMetadataProvenance, BridgeNeedsYouReason, BridgePackaging,
     BridgePeopleStanding, BridgePersonStanding, BridgePressingFacts, BridgePressingLink,
-    BridgePressingOffers, BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit,
-    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
-    BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSheetGroup,
-    BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
-    BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgePressingOffers, BridgePreviewTarget, BridgeRawBarcodeEdit, BridgeRawLabelEdit,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea,
+    BridgeReleaseEditHead, BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus,
+    BridgeSheetGroup, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
+    BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_fake_core::{FakeCandidate, FakeDraft, FakeInvalidFolder, FakeReleaseEditSnapshot};
 
@@ -98,15 +98,17 @@ impl Pressing {
         let place = BridgeListPlace { labelled: true, adds_row: true };
         let label = BridgeLabelRow {
             label: BridgeRawLabelEdit {
+                id: "label-1".into(),
                 name: self.label.into(),
                 catalog_number: self.catalog_number.into(),
             },
             place: place.clone(),
             removal_name: self.label.into(),
         };
-        let barcodes = self
-            .barcode
-            .map(|barcode| BridgeBarcodeRow { barcode: barcode.into(), place: place.clone() });
+        let barcodes = self.barcode.map(|barcode| BridgeBarcodeRow {
+            barcode: BridgeRawBarcodeEdit { id: "barcode-1".into(), code: barcode.into() },
+            place: place.clone(),
+        });
         BridgeRawPressingEdit {
             year: self.year.into(),
             labels: vec![label],

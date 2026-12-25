@@ -10,6 +10,9 @@ mod progress;
 pub use progress::*;
 mod candidate_edit_field;
 pub use candidate_edit_field::{CandidateEditField, DraftFieldEdit, PressingFactEdit};
+mod list_change;
+use list_change::stated_row_id;
+pub use list_change::{BarcodeChange, LabelChange, RawBarcodeEdit};
 mod person_assignment;
 pub use person_assignment::{
     credited_line, ArtistField, CreditPlace, Credited, CreditsEdit, PeopleStanding,

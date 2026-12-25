@@ -338,15 +338,15 @@
                 )
             }
 
-            public override func setCandidateLabels(
+            public override func changeCandidateLabels(
                 candidateKey: Data,
-                labels: [BridgeRawLabelEdit]
+                changes: [BridgeLabelChange]
             ) async throws {
                 try await candidates.run(
-                    .setLabels(labels),
+                    .changeLabels(changes),
                     on: candidateKey,
-                    calling: "import.setCandidateLabels",
-                    ", \(labels)"
+                    calling: "import.changeCandidateLabels",
+                    ", \(changes)"
                 )
             }
 

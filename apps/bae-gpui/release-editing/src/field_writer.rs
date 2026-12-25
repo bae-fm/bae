@@ -45,7 +45,8 @@ impl ReleaseFieldWriter {
         window: &Window,
         cx: &App,
     ) -> Shared<Task<Stored>> {
-        self.send_then(change, |_| {}, window, cx)
+        let apply = self.apply.clone();
+        self.writes.push(move |window, cx| apply(change(cx), window, cx), window, cx)
     }
 
     /// Runs a command on the form once the changes sent before it have answered, and sends the
@@ -65,30 +66,5 @@ impl ReleaseFieldWriter {
         let apply = self.apply.clone();
         let step = move |window: &mut Window, cx: &mut App| apply(change, window, cx);
         drop(self.writes.push_if_stored(step, window, cx));
-    }
-
-    /// Sends a change as `send` does, and calls `answered` once the form has answered it and
-    /// before the next change's turn comes.
-    pub(crate) fn send_then(
-        &self,
-        change: impl FnOnce(&mut App) -> ReleaseFormChange + 'static,
-        answered: impl FnOnce(&mut App) + 'static,
-        window: &Window,
-        cx: &App,
-    ) -> Shared<Task<Stored>> {
-        let apply = self.apply.clone();
-        self.writes.push(
-            move |window, cx| {
-                let change = change(cx);
-                let applied = apply(change, window, cx);
-                cx.spawn(async move |cx| {
-                    let stored = applied.await;
-                    cx.update(answered);
-                    stored
-                })
-            },
-            window,
-            cx,
-        )
     }
 }

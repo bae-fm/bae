@@ -31,6 +31,7 @@ use bae_import_base::AudioFile;
 use bae_import_base::CandidateDraft;
 use bae_import_base::CandidateTrack;
 use bae_import_base::MetadataAuthor;
+use bae_import_base::RawBarcodeEdit;
 use bae_import_base::RawLabelEdit;
 use bae_import_base::RawPressingEdit;
 use bae_import_base::RawTrackEdit;
@@ -369,7 +370,7 @@ pub struct StoredDraftRow {
     album_year: String,
     year: String,
     labels: Vec<RawLabelEdit>,
-    barcodes: Vec<String>,
+    barcodes: Vec<RawBarcodeEdit>,
     facts: bae_types::pressing::PressingFacts,
     album_assignments: String,
     mediums: String,

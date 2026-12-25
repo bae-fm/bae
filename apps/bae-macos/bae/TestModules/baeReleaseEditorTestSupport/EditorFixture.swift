@@ -182,10 +182,10 @@ extension EditorFixture {
             after.values.pressing.year = value
         case .pressing(let fact):
             throw ScriptError("No pressing is stated for \(fact).")
-        case .labels(let labels):
-            after.values.pressing.labels = BridgeLabelRow.rows(labels)
-        case .barcodes(let barcodes):
-            after.values.pressing.barcodes = BridgeBarcodeRow.rows(barcodes)
+        case .labels(let changes):
+            after.values.pressing.apply(changes)
+        case .barcodes(let changes):
+            after.values.pressing.apply(changes)
         case .album(.album(let id)):
             after.filedAlbum = .picked(
                 albumId: id,

@@ -69,25 +69,30 @@ impl BridgeReleaseEditForm {
         value: String,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::Text { field: field.into_core(), value };
-        self.changing(|form| form.edit.set_field(edit))
+        self.changing(|form| form.set_field(edit))
     }
 
-    /// The form with its label rows as the person left them; a label that
-    /// keeps the name it had keeps its catalog ids.
-    pub fn with_labels(
+    /// The form with `changes` made to its label rows, in order; a label
+    /// that keeps the name it had keeps its catalog ids.
+    pub fn with_label_changes(
         &self,
-        labels: Vec<bae_bridge_shared::BridgeRawLabelEdit>,
+        changes: Vec<bae_bridge_shared::BridgeLabelChange>,
     ) -> std::sync::Arc<Self> {
-        let edit = bae_import::DraftFieldEdit::Labels(
-            labels.into_iter().map(bae_bridge_shared::BridgeRawLabelEdit::into_core).collect(),
+        let edit = bae_import::DraftFieldEdit::LabelChanges(
+            changes.into_iter().map(bae_bridge_shared::BridgeLabelChange::into_core).collect(),
         );
-        self.changing(|form| form.edit.set_field(edit))
+        self.changing(|form| form.set_field(edit))
     }
 
-    /// The form with its barcode rows as the person left them.
-    pub fn with_barcodes(&self, barcodes: Vec<String>) -> std::sync::Arc<Self> {
-        let edit = bae_import::DraftFieldEdit::Barcodes(barcodes);
-        self.changing(|form| form.edit.set_field(edit))
+    /// The form with `changes` made to its barcode rows, in order.
+    pub fn with_barcode_changes(
+        &self,
+        changes: Vec<bae_bridge_shared::BridgeBarcodeChange>,
+    ) -> std::sync::Arc<Self> {
+        let edit = bae_import::DraftFieldEdit::BarcodeChanges(
+            changes.into_iter().map(bae_bridge_shared::BridgeBarcodeChange::into_core).collect(),
+        );
+        self.changing(|form| form.set_field(edit))
     }
 
     /// The form with one choice of what the pressing is.
@@ -96,7 +101,7 @@ impl BridgeReleaseEditForm {
         fact: bae_bridge_shared::BridgePressingFactEdit,
     ) -> std::sync::Arc<Self> {
         let edit = bae_import::DraftFieldEdit::PressingFact(fact.into_core());
-        self.changing(|form| form.edit.set_field(edit))
+        self.changing(|form| form.set_field(edit))
     }
 
     /// The form with `edit` made to its ordered album credits.

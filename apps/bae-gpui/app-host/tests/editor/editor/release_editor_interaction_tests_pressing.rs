@@ -4,7 +4,8 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use bae_gpui_bae_kit::{
-    BridgeBarcodeRow, BridgeCandidateEditField, BridgeDiscogsDetail, BridgeLabelRow,
+    bridge_barcodes_after, bridge_labels_after, BridgeBarcodeChange, BridgeBarcodeRow,
+    BridgeCandidateEditField, BridgeDiscogsDetail, BridgeLabelChange, BridgeLabelRow,
     BridgeListPlace, BridgeMediaCount, BridgeMedium, BridgePackaging, BridgePressingFactEdit,
     BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeReleaseArea, BridgeReleaseStatus,
 };
@@ -32,20 +33,30 @@ fn build(
     GpuiReleaseFields::new(setup, values.pressing, offers, window, cx)
 }
 
-/// What a change to the labels or barcodes makes of the form, as core makes its rows.
+/// Puts `labels` in the form's rows, as core makes its rows.
+fn set_labels(form: &mut FakeReleaseEditSnapshot, labels: &[BridgeRawLabelEdit]) {
+    let rows = labels.iter().enumerate().map(|(index, label)| BridgeLabelRow {
+        label: label.clone(),
+        place: place(index, labels.len()),
+        removal_name: label.name.clone(),
+    });
+    form.values.pressing.labels = rows.collect();
+}
+
+fn place(index: usize, count: usize) -> BridgeListPlace {
+    BridgeListPlace { labelled: index == 0, adds_row: index + 1 == count }
+}
+
+/// What a change to the labels or barcodes makes of the form, as core makes it.
 fn change_rows(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
-    let place =
-        |index, count| BridgeListPlace { labelled: index == 0, adds_row: index + 1 == count };
     match change {
-        ReleaseFormChange::Labels(labels) => {
-            let rows = labels.iter().enumerate().map(|(index, label)| BridgeLabelRow {
-                label: label.clone(),
-                place: place(index, labels.len()),
-                removal_name: label.name.clone(),
-            });
-            form.values.pressing.labels = rows.collect();
+        ReleaseFormChange::Labels(changes) => {
+            let rows = form.values.pressing.labels.iter().map(|row| row.label.clone()).collect();
+            set_labels(form, &bridge_labels_after(rows, changes.clone()));
         }
-        ReleaseFormChange::Barcodes(barcodes) => {
+        ReleaseFormChange::Barcodes(changes) => {
+            let rows = form.values.pressing.barcodes.iter().map(|row| row.barcode.clone());
+            let barcodes = bridge_barcodes_after(rows.collect(), changes.clone());
             let rows = barcodes.iter().enumerate().map(|(index, barcode)| BridgeBarcodeRow {
                 barcode: barcode.clone(),
                 place: place(index, barcodes.len()),
@@ -220,24 +231,40 @@ async fn removes_discogs_detail(_cx: &mut TestAppContext) {
 }
 
 fn label(name: &str, catalog_number: &str) -> BridgeRawLabelEdit {
-    BridgeRawLabelEdit { name: name.into(), catalog_number: catalog_number.into() }
+    let (id, name) = (format!("label-{name}"), name.into());
+    BridgeRawLabelEdit { id, name, catalog_number: catalog_number.into() }
 }
 
-fn sent_labels(labels: Vec<BridgeRawLabelEdit>) -> String {
-    format!("{:?}", ReleaseFormChange::Labels(labels))
+fn sent_labels(change: BridgeLabelChange) -> String {
+    format!("{:?}", ReleaseFormChange::Labels(vec![change]))
 }
 
-fn sent_barcodes(barcodes: &[&str]) -> String {
-    let barcodes = barcodes.iter().map(|barcode| barcode.to_string()).collect();
-    format!("{:?}", ReleaseFormChange::Barcodes(barcodes))
+fn added_label() -> String {
+    sent_labels(BridgeLabelChange::Add)
+}
+
+fn removed_label(label: &BridgeRawLabelEdit) -> String {
+    sent_labels(BridgeLabelChange::Remove { id: label.id.clone() })
+}
+
+fn typed_label_name(label: &BridgeRawLabelEdit, name: &str) -> String {
+    sent_labels(BridgeLabelChange::Name { id: label.id.clone(), name: name.into() })
+}
+
+fn sent_barcodes(change: BridgeBarcodeChange) -> String {
+    format!("{:?}", ReleaseFormChange::Barcodes(vec![change]))
+}
+
+/// The id of the one barcode `opening` has.
+fn first_barcode() -> String {
+    "barcode-1".to_string()
 }
 
 #[gpui::test]
 async fn adds_release_label(_cx: &mut TestAppContext) {
     let mut fields = open().await;
     press(&mut fields, "Add a label", "add-label");
-    let labels = vec![label("Label A", "AB 100"), label("Label B", "CL 719"), label("", "")];
-    assert_eq!(changes(&fields), [sent_labels(labels)]);
+    assert_eq!(changes(&fields), [added_label()]);
     assert!(names(&mut fields).iter().any(|name| name == "Remove Label B"));
     assert!(fields.input.visual.debug_bounds("label-name-2").is_some());
     assert!(fields.input.visual.debug_bounds("label-name-3").is_none());
@@ -248,7 +275,7 @@ async fn adds_release_label(_cx: &mut TestAppContext) {
 async fn removes_release_label(_cx: &mut TestAppContext) {
     let mut fields = open().await;
     press_remove(&mut fields, "Remove a label", "remove-label-1");
-    assert_eq!(changes(&fields), [sent_labels(vec![label("Label A", "AB 100")])]);
+    assert_eq!(changes(&fields), [removed_label(&label("Label B", "CL 719"))]);
     let names = names(&mut fields);
     assert!(names.iter().any(|name| name == "Remove Label A"));
     assert!(!names.iter().any(|name| name == "Remove Label B"));
@@ -285,9 +312,9 @@ async fn a_tap_on_remove_follows_the_text_typed_into_its_row(_cx: &mut TestAppCo
             window.dispatch_event(PlatformInput::MouseUp(up), cx);
         })
     });
-    let typed = vec![label("C", "AB 100"), label("Label B", "CL 719")];
-    let removed = vec![label("Label B", "CL 719")];
-    assert_eq!(changes(&fields), [sent_labels(typed), sent_labels(removed)]);
+    let typed = typed_label_name(&label("Label A", "AB 100"), "C");
+    let removed = removed_label(&label("Label A", "AB 100"));
+    assert_eq!(changes(&fields), [typed, removed]);
     fields.finish();
 }
 
@@ -302,9 +329,9 @@ async fn an_edit_behind_a_remove_stays_with_its_row(_cx: &mut TestAppContext) {
     fields.input("Press Return", |window| window.shortcut("enter"));
     answer(&mut fields, &removal);
     answer(&mut fields, &edit);
-    let removed = vec![label("Label B", "CL 719")];
-    let typed = vec![label("C", "CL 719")];
-    assert_eq!(changes(&fields), [sent_labels(removed), sent_labels(typed)]);
+    let removed = removed_label(&label("Label A", "AB 100"));
+    let typed = typed_label_name(&label("Label B", "CL 719"), "C");
+    assert_eq!(changes(&fields), [removed, typed]);
     assert!(field_values(&mut fields).iter().any(|shown| shown == "C"));
     fields.finish();
 }
@@ -313,7 +340,7 @@ async fn an_edit_behind_a_remove_stays_with_its_row(_cx: &mut TestAppContext) {
 async fn a_failed_removal_keeps_typed_text_with_its_entry(_cx: &mut TestAppContext) {
     let entries = [label("Label A", "AB 100"), label("Label B", "CL 719"), label("Label C", "D 3")];
     let mut start = opening();
-    change_rows(&mut start, &ReleaseFormChange::Labels(entries.to_vec()));
+    set_labels(&mut start, &entries);
     // The form does not take the first change, as when core refuses a removal.
     let refused = AtomicBool::new(false);
     let change = move |form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange| {
@@ -342,9 +369,9 @@ async fn a_failed_removal_keeps_typed_text_with_its_entry(_cx: &mut TestAppConte
     });
     fields.input("Press Return", |window| window.shortcut("enter"));
 
-    let removed = entries[1..].to_vec();
-    let typed = vec![entries[0].clone(), label("X", "CL 719")];
-    assert_eq!(changes(&fields), [sent_labels(removed), sent_labels(typed)]);
+    let removed = removed_label(&entries[0]);
+    let typed = typed_label_name(&entries[1], "X");
+    assert_eq!(changes(&fields), [removed, typed]);
     fields.finish();
 }
 
@@ -375,7 +402,8 @@ async fn a_row_added_while_the_fields_are_off_is_off(_cx: &mut TestAppContext) {
 async fn adds_release_barcode(_cx: &mut TestAppContext) {
     let mut fields = open().await;
     press(&mut fields, "Add a barcode", "add-barcode");
-    assert_eq!(changes(&fields), [sent_barcodes(&["000000000000", ""])]);
+    let added = sent_barcodes(BridgeBarcodeChange::Add);
+    assert_eq!(changes(&fields), [added]);
     assert!(names(&mut fields).iter().any(|name| name == "Remove 000000000000"));
     assert!(fields.input.visual.debug_bounds("barcode-1").is_some());
     fields.finish();
@@ -385,7 +413,8 @@ async fn adds_release_barcode(_cx: &mut TestAppContext) {
 async fn removes_release_barcode(_cx: &mut TestAppContext) {
     let mut fields = open().await;
     press_remove(&mut fields, "Remove the barcode", "remove-barcode-0");
-    assert_eq!(changes(&fields), [sent_barcodes(&[])]);
+    let removed = sent_barcodes(BridgeBarcodeChange::Remove { id: first_barcode() });
+    assert_eq!(changes(&fields), [removed]);
     assert!(words(&mut fields).iter().any(|word| word == "Add barcode"));
     assert!(!names(&mut fields).iter().any(|name| name == "Remove 000000000000"));
     assert!(fields.input.visual.debug_bounds("barcode-0").is_none());
@@ -466,13 +495,15 @@ async fn adds_discogs_detail(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn commits_release_label(_cx: &mut TestAppContext) {
-    let labels = vec![label("New Imprint", "AB 100"), label("Label B", "CL 719")];
-    commits_text("label-name-0", "New Imprint", sent_labels(labels)).await;
+    let typed = typed_label_name(&label("Label A", "AB 100"), "New Imprint");
+    commits_text("label-name-0", "New Imprint", typed).await;
 }
 
 #[gpui::test]
 async fn commits_release_barcode(_cx: &mut TestAppContext) {
-    commits_text("barcode-0", "001234567890", sent_barcodes(&["001234567890"])).await;
+    let code = "001234567890".to_string();
+    let typed = sent_barcodes(BridgeBarcodeChange::Code { id: first_barcode(), code });
+    commits_text("barcode-0", "001234567890", typed).await;
 }
 
 #[gpui::test]

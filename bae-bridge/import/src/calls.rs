@@ -298,32 +298,42 @@ forward! {
                 .await?)
         }
 
-        /// Record the candidate's label rows as the user left them.
-        fn set_candidate_labels(
+        /// Make `changes` to the candidate's label rows, in order, as core
+        /// has the rows then.
+        fn change_candidate_labels(
             candidate_key: Vec<u8>,
-            labels: Vec<bae_bridge_shared::BridgeRawLabelEdit>,
+            changes: Vec<bae_bridge_shared::BridgeLabelChange>,
         ) -> () {
             Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
-                    bae_import::DraftFieldEdit::Labels(
-                        labels
+                    bae_import::DraftFieldEdit::LabelChanges(
+                        changes
                             .into_iter()
-                            .map(bae_bridge_shared::BridgeRawLabelEdit::into_core)
+                            .map(bae_bridge_shared::BridgeLabelChange::into_core)
                             .collect(),
                     ),
                 )
                 .await?)
         }
 
-        /// Record the candidate's barcode rows as the user left them.
-        fn set_candidate_barcodes(candidate_key: Vec<u8>, barcodes: Vec<String>) -> () {
+        /// Make `changes` to the candidate's barcode rows, in order, as core
+        /// has the rows then.
+        fn change_candidate_barcodes(
+            candidate_key: Vec<u8>,
+            changes: Vec<bae_bridge_shared::BridgeBarcodeChange>,
+        ) -> () {
             Ok(this.library
                 .import()
                 .set_candidate_edit_field(
                     &candidate_key.into(),
-                    bae_import::DraftFieldEdit::Barcodes(barcodes),
+                    bae_import::DraftFieldEdit::BarcodeChanges(
+                        changes
+                            .into_iter()
+                            .map(bae_bridge_shared::BridgeBarcodeChange::into_core)
+                            .collect(),
+                    ),
                 )
                 .await?)
         }

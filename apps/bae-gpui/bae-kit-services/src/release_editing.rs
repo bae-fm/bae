@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumPick, BridgeArtistField, BridgeAudioFile, BridgeCandidateEditField,
-    BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCreditsEdit, BridgeDraftAlbum, BridgeEditing,
-    BridgeError, BridgeMappingFileRow, BridgePressingFactEdit, BridgePressingLink,
-    BridgePressingOffers, BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeReleaseEditForm,
-    BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace, BridgeTrackChange,
-    BridgeTrackTableSide, BridgeValidationReason,
+    BridgeAlbumPick, BridgeArtistField, BridgeAudioFile, BridgeBarcodeChange,
+    BridgeCandidateEditField, BridgeCatalogApply, BridgeCatalogApplyStep, BridgeCreditsEdit,
+    BridgeDraftAlbum, BridgeEditing, BridgeError, BridgeLabelChange, BridgeMappingFileRow,
+    BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawReleaseEdit,
+    BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace,
+    BridgeTrackChange, BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
@@ -19,8 +19,11 @@ pub enum ReleaseFormChange {
         field: BridgeCandidateEditField,
         value: String,
     },
-    Labels(Vec<BridgeRawLabelEdit>),
-    Barcodes(Vec<String>),
+    /// Changes to the label rows, in order, made to the rows as core has them
+    /// then.
+    Labels(Vec<BridgeLabelChange>),
+    /// Changes to the barcode rows, as those to the labels.
+    Barcodes(Vec<BridgeBarcodeChange>),
     PressingFact(BridgePressingFactEdit),
     AlbumPeople(BridgeCreditsEdit),
     /// A change to the track row `id`, which played `file` where the person
@@ -81,8 +84,8 @@ impl ReleaseEditForm for Arc<BridgeReleaseEditForm> {
     fn changing(&self, change: ReleaseFormChange) -> Result<Self, BridgeError> {
         Ok(match change {
             ReleaseFormChange::Field { field, value } => self.with_field(field, value),
-            ReleaseFormChange::Labels(labels) => self.with_labels(labels),
-            ReleaseFormChange::Barcodes(barcodes) => self.with_barcodes(barcodes),
+            ReleaseFormChange::Labels(changes) => self.with_label_changes(changes),
+            ReleaseFormChange::Barcodes(changes) => self.with_barcode_changes(changes),
             ReleaseFormChange::PressingFact(fact) => self.with_pressing_fact(fact),
             ReleaseFormChange::AlbumPeople(edit) => self.with_album_people_edit(edit),
             ReleaseFormChange::Track { id, file: _, change } => {

@@ -93,6 +93,7 @@ impl ImportServiceHandle {
             &crate::audio_layout::audio_units(&candidate.files),
             &offered,
             bae_identify::row_facts::folder_pressing_year(&text, &records),
+            &mut || self.services.ids.new_id().to_string(),
         );
         let _commit = self.services.folder_state_commit.lock("link the album").await;
         self.services

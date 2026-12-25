@@ -4284,10 +4284,12 @@ and no Files list without files.
 person typed when they press Return, leave it or stop typing for 400
 milliseconds. An undo or a redo changes what the form has, as typing does.
 Changes reach the form in the order the person made them. Adding, replacing or
-removing a credit and typing a track's title each reach core as that one change,
-which core makes to the draft or the form as core has it then. So a second change
-to an artist field or a track keeps the first, also when the person makes it
-before the screen shows the first. A save, an import and applying metadata first
+removing a credit, typing a track's title and adding, changing or removing a
+label or a barcode each reach core as that one change, which core makes to the
+draft or the form as core has it then. So a second change to an artist field, a
+track, the labels or the barcodes keeps the first, also when the person makes it
+before the screen shows the first, and a label added while a pick from Find
+online loads joins the labels that the pick read. A save, an import and applying metadata first
 take the text of the field that has the focus. They also wait for the changes
 that core has not answered (on the Mac, those to the labels and barcodes, and in
 the Import window also those to the fields, the pressing's facts, the album, the
@@ -4327,6 +4329,12 @@ Two credits of a library artist match when they name the same artist, even after
 a rename, and two plain credits match when they have the same name. When the
 library no longer holds a picked artist, the field shows a plain credit, and
 core matches that credit to the picked credit at the same place.
+
+**Finding a label or a barcode.** Each label row and barcode row has an id, and
+a change or a removal names its row by that id. A change to a label's name sets
+the name alone, and one to its catalog number sets the number alone. A change or
+a removal of a row that the list no longer has, because the person removed the
+row or a pick or a reset replaced the list, changes nothing.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,
@@ -11779,7 +11787,7 @@ Keyed by the candidate's content hash.
 | Table | Holds |
 |---|---|
 | `import_candidate_state`, `import_candidate_folder` | the candidate, its revisions, and where it was found, with an index on the candidates a file decision was made for, and one on the folders they were found in |
-| `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_person_assignment`, `import_candidate_track`, `import_candidate_track_person_assignment` | the draft's editable fields, its label and barcode rows as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
+| `import_candidate_edit`, `import_candidate_edit_label`, `import_candidate_edit_barcode`, `import_candidate_album_person_assignment`, `import_candidate_track`, `import_candidate_track_person_assignment` | the draft's editable fields, its label and barcode rows, each with its id, as typed (a label row with the catalog ids its applied release gave it), each track's place and listed length (§3.6). Each draft row also holds whether the draft is blank and whether it would import. Every state of a folder this device did not import holds a draft row: the scan writes the blank one, and the write that deletes this device's release of the folder writes it again, from the folder's stored audio units; an imported one holds no draft, which the import deleted with its source, cover and link (§3.7) |
 | `import_candidate_medium` | the draft's mediums |
 | `import_candidate_track_role`, `import_candidate_release_role`, `import_candidate_work`, `import_candidate_work_credit`, `import_candidate_work_part`, `import_candidate_track_work` | the draft's roles and works, as values, each credit with its role, qualifiers and the name its catalog printed |
 | `import_candidate_sheet_place`, `import_candidate_sheet_reference` | the person's CUE decisions |

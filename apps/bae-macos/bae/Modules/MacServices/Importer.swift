@@ -129,11 +129,11 @@ public final class Importer: Sendable, Observable {
         setCandidateEditField:
             @escaping @Sendable (Data, BridgeCandidateEditField, String)
             async throws -> Void = { _, _, _ in },
-        setCandidateLabels:
-            @escaping @Sendable (Data, [BridgeRawLabelEdit]) async throws
+        changeCandidateLabels:
+            @escaping @Sendable (Data, [BridgeLabelChange]) async throws
             -> Void = { _, _ in },
-        setCandidateBarcodes:
-            @escaping @Sendable (Data, [String]) async throws
+        changeCandidateBarcodes:
+            @escaping @Sendable (Data, [BridgeBarcodeChange]) async throws
             -> Void = { _, _ in },
         setCandidateAlbum:
             @escaping @Sendable (Data, BridgeAlbumPick) async throws
@@ -208,8 +208,8 @@ public final class Importer: Sendable, Observable {
             identifyAutomatically: identifyAutomatically,
             setCandidateCover: setCandidateCover,
             setCandidateEditField: setCandidateEditField,
-            setCandidateLabels: setCandidateLabels,
-            setCandidateBarcodes: setCandidateBarcodes,
+            changeCandidateLabels: changeCandidateLabels,
+            changeCandidateBarcodes: changeCandidateBarcodes,
             setCandidateAlbum: setCandidateAlbum,
             readCandidateDocument: readCandidateDocument,
             setCandidatePressingFact: setCandidatePressingFact,
@@ -528,12 +528,12 @@ extension Importer {
         try await operations.setCandidateEditField(candidateKey, field, value)
     }
 
-    /// Record this candidate's label rows as the user left them.
-    public func setCandidateLabels(
+    /// Make `changes` to this candidate's label rows.
+    public func changeCandidateLabels(
         _ candidateKey: Data,
-        _ labels: [BridgeRawLabelEdit]
+        _ changes: [BridgeLabelChange]
     ) async throws {
-        try await operations.setCandidateLabels(candidateKey, labels)
+        try await operations.changeCandidateLabels(candidateKey, changes)
     }
 
     /// Record what the person picked for the album this candidate files
@@ -553,12 +553,12 @@ extension Importer {
         try await operations.readCandidateDocument(candidateKey, fileId)
     }
 
-    /// Record this candidate's barcode rows as the person left them.
-    public func setCandidateBarcodes(
+    /// Make `changes` to this candidate's barcode rows.
+    public func changeCandidateBarcodes(
         _ candidateKey: Data,
-        _ barcodes: [String]
+        _ changes: [BridgeBarcodeChange]
     ) async throws {
-        try await operations.setCandidateBarcodes(candidateKey, barcodes)
+        try await operations.changeCandidateBarcodes(candidateKey, changes)
     }
 
     /// Record one choice of what this candidate's pressing is.

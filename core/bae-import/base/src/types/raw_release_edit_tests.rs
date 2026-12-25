@@ -27,13 +27,13 @@ fn valid_form() -> RawReleaseEdit {
             labels: vec![RawLabelEdit {
                 name: "Label Name".to_string(),
                 catalog_number: "CAT-123".to_string(),
-                ..Default::default()
+                ..RawLabelEdit::stated(0, String::new(), String::new())
             }],
             facts: bae_types::pressing::PressingFacts {
                 area: Some(bae_types::pressing::area("US")),
                 ..bae_types::pressing::made_of(bae_types::pressing::Medium::Vinyl, 2)
             },
-            barcodes: vec!["0123456789".to_string()],
+            barcodes: vec![RawBarcodeEdit::stated(0, "0123456789".to_string())],
         },
         tracks: vec![RawTrackEdit {
             id: "track-0".to_string(),
@@ -125,7 +125,7 @@ fn empty_pressing_fields_map_to_none() {
     let mut form = valid_form();
     form.pressing = RawPressingEdit {
         year: "".to_string(),
-        labels: vec![RawLabelEdit::default()],
+        labels: vec![RawLabelEdit::stated(1, String::new(), String::new())],
         facts: Default::default(),
         barcodes: Vec::new(),
     };
@@ -151,7 +151,7 @@ fn a_label_row_keeps_its_ids_while_it_keeps_its_name() {
     let row = |name: &str, catalog_number: &str| RawLabelEdit {
         name: name.to_string(),
         catalog_number: catalog_number.to_string(),
-        ..Default::default()
+        ..RawLabelEdit::stated(0, String::new(), String::new())
     };
     let stated = vec![
         RawLabelEdit { discogs_label_id: Some("7190".to_string()), ..row("Label Name", "R2 1") },
@@ -182,7 +182,7 @@ fn every_label_row_shapes_with_its_own_number() {
     let row = |name: &str, catalog_number: &str| RawLabelEdit {
         name: name.to_string(),
         catalog_number: catalog_number.to_string(),
-        ..Default::default()
+        ..RawLabelEdit::stated(0, String::new(), String::new())
     };
     form.pressing.labels = vec![
         row("Label A", "AB 100"),
@@ -282,11 +282,7 @@ fn from_user_edit_round_trips_through_shape() {
     assert_eq!(raw.album_year, "1987");
     assert_eq!(
         raw.pressing.labels,
-        vec![RawLabelEdit {
-            name: String::new(),
-            catalog_number: "CAT-123".to_string(),
-            ..Default::default()
-        }]
+        vec![RawLabelEdit::stated(0, String::new(), "CAT-123".to_string())]
     );
 
     assert_eq!(raw.shape().expect("re-shapes"), original);
@@ -301,14 +297,26 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
     form.pressing.labels[0].musicbrainz_label_id = Some("mb-label".to_string());
     form.tracks[0].file = Some(AudioFile::Standalone { file_id: "01.flac".to_string() });
 
-    form.set_field(DraftFieldEdit::Text {
-        field: CandidateEditField::PressingYear,
-        value: " 2001 ".to_string(),
-    });
-    form.set_field(DraftFieldEdit::Labels(vec![
-        RawLabelEdit { name: "Label Name".to_string(), ..Default::default() },
-        RawLabelEdit { name: "Other Label".to_string(), ..Default::default() },
-    ]));
+    form.set_field(
+        DraftFieldEdit::Text {
+            field: CandidateEditField::PressingYear,
+            value: " 2001 ".to_string(),
+        },
+        &mut || "added".to_string(),
+    );
+    form.set_field(
+        DraftFieldEdit::Labels(vec![
+            RawLabelEdit {
+                name: "Label Name".to_string(),
+                ..RawLabelEdit::stated(0, String::new(), String::new())
+            },
+            RawLabelEdit {
+                name: "Other Label".to_string(),
+                ..RawLabelEdit::stated(0, String::new(), String::new())
+            },
+        ]),
+        &mut || "added".to_string(),
+    );
     let renamed = || TrackChange::Title("Renamed".to_string());
     assert!(form.change_track("track-0", renamed()));
     let artists_before_the_add = form.tracks[0].person_assignments.clone();
@@ -352,13 +360,13 @@ fn release_lines_state_the_year_the_labels_once_and_the_tracks_length() {
         RawLabelEdit {
             name: "Harbor Records".to_string(),
             catalog_number: "HR-0412".to_string(),
-            ..Default::default()
+            ..RawLabelEdit::stated(0, String::new(), String::new())
         },
-        RawLabelEdit::default(),
+        RawLabelEdit::stated(1, String::new(), String::new()),
         RawLabelEdit {
             name: "Harbor Records".to_string(),
             catalog_number: "HR-0412".to_string(),
-            ..Default::default()
+            ..RawLabelEdit::stated(0, String::new(), String::new())
         },
     ];
 
@@ -416,7 +424,7 @@ fn a_list_draws_no_row_when_it_holds_none() {
 #[test]
 fn a_list_marks_its_first_row_and_its_last_row() {
     let mut pressing = valid_form().pressing;
-    pressing.barcodes = vec!["0123".to_string(), String::new(), "4567".to_string()];
+    pressing.barcodes = stated_barcodes(["0123", "", "4567"].map(str::to_string).to_vec());
 
     let rows = pressing.barcode_rows();
 
@@ -424,10 +432,11 @@ fn a_list_marks_its_first_row_and_its_last_row() {
         rows.iter().map(|row| (row.labelled, row.adds_row)).collect::<Vec<_>>(),
         [(true, false), (false, false), (false, true)]
     );
-    pressing.barcodes = vec![" ".to_string()];
+    let blank = RawBarcodeEdit::stated(0, " ".to_string());
+    pressing.barcodes = vec![blank.clone()];
     assert_eq!(
         pressing.barcode_rows(),
-        [ListRow { row: " ".to_string(), labelled: true, adds_row: true }],
+        [ListRow { row: blank, labelled: true, adds_row: true }],
         "a blank row the person added is a row"
     );
 }

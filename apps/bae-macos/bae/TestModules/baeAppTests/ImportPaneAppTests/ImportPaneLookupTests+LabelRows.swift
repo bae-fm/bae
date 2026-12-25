@@ -16,8 +16,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The pane's label rows, each of whose fields sends the whole list: what
-/// typing and removing send, core's refusals included. Spec §3.6.
+/// The pane's label rows: what typing, adding and removing send, core's
+/// refusals included. Spec §3.6.
 extension ImportPaneLookupTests {
     private nonisolated static let labelRefusal = BridgeError.Diagnostic(
         category: .databaseBusy,
@@ -46,13 +46,16 @@ extension ImportPaneLookupTests {
             }
             #expect(try Self.field("Label", shows: "Label New", in: run))
             #expect(try Self.field("Catalog number", shows: "CAT-NEW", in: run))
-            let stored = BridgeRawLabelEdit(
-                name: "Label New",
-                catalogNumber: "CAT-NEW"
-            )
+            // Import takes the focused number first, then sends the
+            // refused name again.
+            let sent: [BridgeLabelChange] = [
+                .catalogNumber(id: labels[0].id, catalogNumber: "CAT-NEW"),
+                .name(id: labels[0].id, name: "Label New"),
+            ]
+            let calls = run.calls("import.changeCandidateLabels").suffix(2)
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([stored])") == true
+                zip(calls, sent).allSatisfy { $0.hasSuffix("\([$1])") },
+                "\(calls)"
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -69,7 +72,7 @@ extension ImportPaneLookupTests {
             let over = try await run.overBudget(
                 .importPane(.removeLabelWithRefusedText),
                 settling: "the removal to be asked for",
-                until: { run.calls("import.setCandidateLabels").count == 2 }
+                until: { run.calls("import.changeCandidateLabels").count == 2 }
             ) {
                 try HostedInput.click(remove, in: run.window)
             }
@@ -83,7 +86,7 @@ extension ImportPaneLookupTests {
             try await run.settled("the import to be asked for") {
                 run.calls("import.startImport").count == 1
             }
-            #expect(run.calls("import.setCandidateLabels").count == 2)
+            #expect(run.calls("import.changeCandidateLabels").count == 2)
         }
     }
 
@@ -109,24 +112,24 @@ extension ImportPaneLookupTests {
                     .importPane(.removeLabelDuringAPause),
                     settling: "the typed name to be sent after the removal",
                     until: {
-                        run.calls("import.setCandidateLabels").count == 2
+                        run.calls("import.changeCandidateLabels").count == 2
                     }
                 ) {
                     try HostedInput.click(remove, in: run.window)
                     try await run.settled("the removal to be asked for") {
-                        run.calls("import.setCandidateLabels").count == 1
+                        run.calls("import.changeCandidateLabels").count == 1
                     }
                     clock.advance(by: CommittedTextField.commitDelay)
                 }
                 #expect(try Self.field("Label", shows: "Label New", in: run))
                 #expect(try !Self.field("Label", shows: "Label One", in: run))
-                let stored = BridgeRawLabelEdit(
-                    name: "Label New",
-                    catalogNumber: "CAT-2"
-                )
+                // The removal left the row first, and the name names it still.
+                let sent = [
+                    BridgeLabelChange.name(id: labels[1].id, name: "Label New")
+                ]
                 #expect(
-                    run.calls("import.setCandidateLabels").last?
-                        .hasSuffix("\([stored])") == true
+                    run.calls("import.changeCandidateLabels").last?
+                        .hasSuffix("\(sent)") == true
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -167,16 +170,16 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         try await Self.withRefusedLabelName(labels, refusals: 2) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let remove = try run.control("Remove Label One")
             let over = try await run.overBudget(
                 .importPane(.typeDuringRefusedRemoval),
                 settling: "the typed name to be stored",
-                until: { run.calls("import.setCandidateLabels").count == 3 }
+                until: { run.calls("import.changeCandidateLabels").count == 3 }
             ) {
                 try HostedInput.click(remove, in: run.window)
                 try await run.settled("the removal to be asked for") {
-                    run.calls("import.setCandidateLabels").count == 2
+                    run.calls("import.changeCandidateLabels").count == 2
                 }
                 try await Self.type(
                     "Label Newer",
@@ -192,19 +195,15 @@ extension ImportPaneLookupTests {
                 try await Self.refuseHeldRemoval(in: run)
             }
             #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                run.app.line.handOnHeld(call: "import.changeCandidateLabels")
             )
             try await run.settled()
-            let stored = [
-                BridgeRawLabelEdit(name: "Label New", catalogNumber: "CAT-1"),
-                BridgeRawLabelEdit(
-                    name: "Label Newer",
-                    catalogNumber: "CAT-2"
-                ),
+            let sent = [
+                BridgeLabelChange.name(id: labels[1].id, name: "Label Newer")
             ]
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\(stored)") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\(sent)") == true
             )
             #expect(try Self.field("Label", shows: "Label New", in: run))
             #expect(try Self.field("Label", shows: "Label Newer", in: run))
@@ -219,24 +218,25 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         try await Self.openWithKeyFocus(labels, refusing: 1) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.removeDuringRefusedRemoval),
                 settling: "the second removal to be asked for",
-                until: { run.calls("import.setCandidateLabels").count == 2 }
+                until: { run.calls("import.changeCandidateLabels").count == 2 }
             ) {
                 try await Self.removeBoth(in: run)
                 try await Self.refuseHeldRemoval(in: run)
             }
             #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                run.app.line.handOnHeld(call: "import.changeCandidateLabels")
             )
             try await run.settled("the second label to leave") {
                 try !Self.field("Catalog number", shows: "CAT-2", in: run)
             }
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([labels[0]])") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([Self.removal(of: labels[1])])")
+                    == true
             )
             #expect(try Self.field("Label", shows: "Label One", in: run))
             #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
@@ -251,7 +251,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         try await Self.openWithKeyFocus(labels) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.importDuringRemovals),
                 settling: "the import to be asked for",
@@ -265,19 +265,24 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 #expect(run.calls("import.startImport").isEmpty)
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
                 try await run.settled("the second removal to be asked for") {
-                    run.calls("import.setCandidateLabels").count == 2
+                    run.calls("import.changeCandidateLabels").count == 2
                 }
                 #expect(run.calls("import.startImport").isEmpty)
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
             }
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([BridgeRawLabelEdit]())") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([Self.removal(of: labels[1])])")
+                    == true
             )
             #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
             #expect(try !Self.field("Catalog number", shows: "CAT-2", in: run))
@@ -291,7 +296,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
         ]
         try await Self.openWithKeyFocus(labels, refusing: 1) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.importDuringRefusedRemoval),
                 settling: "the refusal to show",
@@ -302,7 +307,7 @@ extension ImportPaneLookupTests {
                     in: run.window
                 )
                 try await run.settled("the removal to be asked for") {
-                    run.calls("import.setCandidateLabels").count == 1
+                    run.calls("import.changeCandidateLabels").count == 1
                 }
                 try HostedInput.click(
                     try run.control("Import"),
@@ -310,7 +315,9 @@ extension ImportPaneLookupTests {
                 )
                 try await run.settled()
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
             }
             try await Self.dismissAlert(in: run)
@@ -326,44 +333,45 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
         ]
         try await Self.openWithKeyFocus(labels) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.addLabelTwice),
                 settling: "the second row to be asked for",
-                until: { run.calls("import.setCandidateLabels").count == 2 }
+                until: { run.calls("import.changeCandidateLabels").count == 2 }
             ) {
                 try await Self.addTwice(in: run)
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
             }
             #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                run.app.line.handOnHeld(call: "import.changeCandidateLabels")
             )
             try await run.settled()
-            let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([labels[0], blank, blank])") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([BridgeLabelChange.add])") == true
             )
             #expect(try Self.labelFieldCount(in: run) == 3)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
-    @Test("A waiting list keeps each label when another write removes one")
-    func aWaitingListKeepsEachLabelAfterAnotherRemoval() async throws {
+    @Test("A waiting add leaves out the label another write removed")
+    func aWaitingAddKeepsAnotherWritesRemoval() async throws {
         let labels = [
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
             BridgeRawLabelEdit(name: "Label Three", catalogNumber: "CAT-3"),
         ]
         try await Self.openWithKeyFocus(labels) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.addLabelsOverAnotherRemoval),
                 settling: "the second row to be asked for",
-                until: { run.calls("import.setCandidateLabels").count == 2 }
+                until: { run.calls("import.changeCandidateLabels").count == 2 }
             ) {
                 try await Self.addTwice(in: run)
                 // Another write to the draft removes the second label.
@@ -372,56 +380,75 @@ extension ImportPaneLookupTests {
                     try !Self.field("Catalog number", shows: "CAT-2", in: run)
                 }
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
             }
             #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                run.app.line.handOnHeld(call: "import.changeCandidateLabels")
             )
             try await run.settled()
-            let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\(labels + [blank, blank])") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([BridgeLabelChange.add])") == true
             )
             #expect(try Self.field("Catalog number", shows: "CAT-3", in: run))
+            #expect(try !Self.field("Catalog number", shows: "CAT-2", in: run))
+            #expect(try Self.labelFieldCount(in: run) == 4)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
-    @Test("A waiting list keeps a label another write added")
-    func aWaitingListKeepsAnAddedLabel() async throws {
+    @Test("A label added while a write waits joins the labels another left")
+    func anAddedLabelJoinsTheLabelsAnotherWriteLeft() async throws {
         let labels = [
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1")
         ]
-        let added = BridgeRawLabelEdit(
-            name: "Label Other",
+        let picked = BridgeRawLabelEdit(
+            name: "Label Picked",
             catalogNumber: "CAT-9"
         )
-        let adds: AnotherWrite = { $0 + [added] }
-        try await Self.openWithKeyFocus(labels, alongsideFirst: adds) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+        try await Self.openWithKeyFocus(labels) { run in
+            try await ImportPaneFixture.typeAlbumTitle(
+                "Edited Album Title",
+                in: run
+            )
+            run.app.line.hold(call: "import.setCandidateEditField")
+            try run.key(.return)
+            try await run.settled("the title to be sent") {
+                run.calls("import.setCandidateEditField").count == 1
+            }
             let over = try await run.overBudget(
-                .importPane(.addLabelsOverAnotherAdd),
-                settling: "the second row to be asked for",
-                until: { run.calls("import.setCandidateLabels").count == 2 }
+                .importPane(.addLabelOverAnotherWrite),
+                settling: "the added label to be stored",
+                until: { (try? Self.labelFieldCount(in: run)) == 2 }
             ) {
-                try await Self.addTwice(in: run)
+                try HostedInput.click(
+                    try run.control("Add label"),
+                    in: run.window
+                )
+                // Another write to the draft replaces the labels, as a pick
+                // from Find online does.
+                try Self.deliverLabels([picked], in: run)
+                try await run.settled("the other label to show") {
+                    try Self.field("Label", shows: "Label Picked", in: run)
+                }
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    )
                 )
             }
-            #expect(
-                run.app.line.handOnHeld(call: "import.setCandidateLabels")
-            )
             try await run.settled()
-            let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([labels[0], blank, added, blank])") == true
+                run.calls("import.changeCandidateLabels")
+                    .map {
+                        $0.hasSuffix("\([BridgeLabelChange.add])")
+                    } == [true]
             )
-            #expect(try Self.field("Catalog number", shows: "CAT-9", in: run))
-            #expect(try Self.labelFieldCount(in: run) == 4)
+            #expect(try Self.field("Label", shows: "Label Picked", in: run))
+            #expect(try !Self.field("Label", shows: "Label One", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -432,12 +459,8 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
-        let removes: AnotherWrite = {
-            $0.filter { $0.catalogNumber != "CAT-2" }
-        }
-        try await Self.openWithKeyFocus(labels, alongsideFirst: removes) {
-            run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+        try await Self.openWithKeyFocus(labels) { run in
+            run.app.line.hold(call: "import.changeCandidateLabels")
             let over = try await run.overBudget(
                 .importPane(.importOverTextOfARemovedLabel),
                 settling: "the removed label to leave",
@@ -450,7 +473,7 @@ extension ImportPaneLookupTests {
                     in: run.window
                 )
                 try await run.settled("the row to be asked for") {
-                    run.calls("import.setCandidateLabels").count == 1
+                    run.calls("import.changeCandidateLabels").count == 1
                 }
                 try await Self.type(
                     "Label New",
@@ -469,7 +492,9 @@ extension ImportPaneLookupTests {
                     try !Self.field("Catalog number", shows: "CAT-2", in: run)
                 }
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
                 try await run.settled("the reason to show") {
                     run.window.attachedSheet != nil
@@ -483,7 +508,7 @@ extension ImportPaneLookupTests {
                     )
             )
             try await Self.dismissAlert(in: run)
-            #expect(run.calls("import.setCandidateLabels").count == 1)
+            #expect(run.calls("import.changeCandidateLabels").count == 1)
             #expect(run.calls("import.startImport").isEmpty)
             #expect(try !Self.field("Label", shows: "Label New", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -507,7 +532,7 @@ extension ImportPaneLookupTests {
             let over = try await run.overBudget(
                 .importPane(.removeLabelAboveATypedOne),
                 settling: "the typed name to be sent",
-                until: { run.calls("import.setCandidateLabels").count == 1 }
+                until: { run.calls("import.changeCandidateLabels").count == 1 }
             ) {
                 // Another write to the draft removes the second label.
                 try Self.deliverLabels([labels[0], labels[2]], in: run)
@@ -519,13 +544,13 @@ extension ImportPaneLookupTests {
                     in: run.window
                 )
             }
-            let stored = [
-                labels[0],
-                BridgeRawLabelEdit(name: "Label New", catalogNumber: "CAT-3"),
-            ]
+            let named = BridgeLabelChange.name(
+                id: labels[2].id,
+                name: "Label New"
+            )
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\(stored)") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([named])") == true
             )
             #expect(try Self.field("Label", shows: "Label New", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -539,7 +564,7 @@ extension ImportPaneLookupTests {
             BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
         ]
         try await Self.openWithKeyFocus(labels) { run in
-            run.app.line.hold(call: "import.setCandidateLabels")
+            run.app.line.hold(call: "import.changeCandidateLabels")
             try await Self.type(
                 "Label New",
                 over: "Label One",
@@ -556,7 +581,7 @@ extension ImportPaneLookupTests {
                     in: run.window
                 )
                 try await run.settled("the removal to be asked for") {
-                    run.calls("import.setCandidateLabels").count == 1
+                    run.calls("import.changeCandidateLabels").count == 1
                 }
                 try HostedInput.click(
                     try run.control("Import"),
@@ -564,18 +589,26 @@ extension ImportPaneLookupTests {
                 )
                 try await run.settled()
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
-                try await run.settled("the typed name's list") {
-                    run.calls("import.setCandidateLabels").count == 2
+                try await run.settled("the typed name to be sent") {
+                    run.calls("import.changeCandidateLabels").count == 2
                 }
                 #expect(
-                    run.app.line.handOnHeld(call: "import.setCandidateLabels")
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
                 )
             }
+            let named = BridgeLabelChange.name(
+                id: labels[0].id,
+                name: "Label New"
+            )
             #expect(
-                run.calls("import.setCandidateLabels").last?
-                    .hasSuffix("\([labels[1]])") == true
+                run.calls("import.changeCandidateLabels").last?
+                    .hasSuffix("\([named])") == true
             )
             #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -586,7 +619,7 @@ extension ImportPaneLookupTests {
     private static func addTwice(in run: HarnessWindow) async throws {
         try HostedInput.click(try run.control("Add label"), in: run.window)
         try await run.settled("the first row to be asked for") {
-            run.calls("import.setCandidateLabels").count == 1
+            run.calls("import.changeCandidateLabels").count == 1
         }
         try HostedInput.click(try run.control("Add label"), in: run.window)
         try await run.settled()
@@ -615,21 +648,14 @@ extension ImportPaneLookupTests {
     }
 
     /// Opens the pane on a draft with `labels` in a window with the key focus,
-    /// then runs `body`. Core refuses the first `refusals` lists, and stores
-    /// the first other one as `alongsideFirst` changes it.
+    /// then runs `body`. Core refuses the first `refusals` changes.
     private static func openWithKeyFocus(
         _ labels: [BridgeRawLabelEdit],
         refusing refusals: Int = 0,
-        alongsideFirst: @escaping AnotherWrite = { $0 },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await openInMainWindow { fake in
-            storeLabels(
-                labels,
-                on: fake,
-                refusing: refusals,
-                alongsideFirst: alongsideFirst
-            )
+            storeLabels(labels, on: fake, refusing: refusals)
         } _: { run in
             try await run.withKeyFocus { try await body(run) }
         }
@@ -643,7 +669,7 @@ extension ImportPaneLookupTests {
             in: run.window
         )
         try await run.settled("the removal to be asked for") {
-            run.calls("import.setCandidateLabels").count == 1
+            run.calls("import.changeCandidateLabels").count == 1
         }
         try HostedInput.click(
             try run.control("Remove Label Two"),
@@ -656,46 +682,49 @@ extension ImportPaneLookupTests {
     private static func refuseHeldRemoval(
         in run: HarnessWindow
     ) async throws {
-        #expect(run.app.line.handOnHeld(call: "import.setCandidateLabels"))
+        #expect(run.app.line.handOnHeld(call: "import.changeCandidateLabels"))
         try await run.settled("the refusal to show") {
             run.window.attachedSheet != nil
         }
         try await dismissAlert(in: run)
     }
 
-    /// What another write to the draft makes of the labels as core stores
-    /// them.
-    private typealias AnotherWrite =
-        @Sendable ([BridgeRawLabelEdit]) -> [BridgeRawLabelEdit]
+    private static func removal(
+        of label: BridgeRawLabelEdit
+    ) -> BridgeLabelChange {
+        .remove(id: label.id)
+    }
 
-    /// Core's answer to each write of the labels: it stores the list.
+    /// Core's answer to each change of the labels: it makes it.
     private static func storeLabels(
         _ labels: [BridgeRawLabelEdit],
         on fake: FakeImport,
-        refusing refusals: Int = 0,
-        alongsideFirst: @escaping AnotherWrite = { $0 }
+        refusing refusals: Int = 0
     ) {
         fake.candidates.candidates.change {
             $0[ImportPaneFixture.key]?.summary?.metadataDraft.pressing
                 .labels = BridgeLabelRow.rows(labels)
         }
         let refused = Recorded(0)
-        let stored = Recorded(0)
         fake.candidates.write.change {
             $0 = { command, candidate in
                 var after = candidate
                 switch command {
-                case .setLabels(let next):
+                case .changeLabels(let changes):
                     guard refused.value == refusals else {
                         refused.change { $0 += 1 }
                         throw labelRefusal
                     }
+                    let summary = try #require(after.summary)
+                    let rows = summary.metadataDraft.pressing.labels
                     after.summary?.metadataDraft.pressing.labels =
                         BridgeLabelRow.rows(
-                            stored.value == 0 ? alongsideFirst(next) : next
+                            bridgeLabelsAfter(
+                                labels: rows.map(\.label),
+                                changes: changes
+                            )
                         )
-                    stored.change { $0 += 1 }
-                case .startImport:
+                case .setEditField, .startImport:
                     break
                 default:
                     throw ImportPaneFixture.unexpected(command)
@@ -708,7 +737,7 @@ extension ImportPaneLookupTests {
     /// Opens the pane on a draft with `labels`, types "Label New" over the
     /// first label's name, leaves the field, and dismisses the alert that
     /// says core refused it, then runs `body`. Core refuses the first
-    /// `refusals` lists and stores each later one.
+    /// `refusals` changes and stores each later one.
     private static func withRefusedLabelName(
         _ labels: [BridgeRawLabelEdit],
         refusals: Int = 1,

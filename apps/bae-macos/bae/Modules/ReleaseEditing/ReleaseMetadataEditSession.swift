@@ -19,9 +19,10 @@ struct ReleaseEditFormCommands: Sendable {
     let setField:
         @Sendable (BridgeCandidateEditField, String) async throws ->
             BridgeRawReleaseEdit
-    let setLabels:
-        @Sendable ([BridgeRawLabelEdit]) async throws -> BridgeRawReleaseEdit
-    let setBarcodes: @Sendable ([String]) async throws -> BridgeRawReleaseEdit
+    let changeLabels:
+        @Sendable ([BridgeLabelChange]) async throws -> BridgeRawReleaseEdit
+    let changeBarcodes:
+        @Sendable ([BridgeBarcodeChange]) async throws -> BridgeRawReleaseEdit
     let setPressingFact:
         @Sendable (BridgePressingFactEdit) async throws -> BridgeRawReleaseEdit
     let editAlbumPeople:
@@ -434,16 +435,16 @@ extension ReleaseMetadataEditSession {
                 guard let self else { return .notStored }
                 return await write { try await $0.setField(field, value) }
             },
-            // A list is sent at its turn, which can come after core refused
-            // the list before it, so its failure clears as the person makes
-            // the change (`listChanging`), not as it is sent.
-            setLabels: { [weak self] labels in
+            // A list change is sent at its turn, which can come after core
+            // refused the one before it, so its failure clears as the person
+            // makes the change (`listChanging`), not as it is sent.
+            changeLabels: { [weak self] changes in
                 guard let self else { return .notStored }
-                return await send { try await $0.setLabels(labels) }
+                return await send { try await $0.changeLabels(changes) }
             },
-            setBarcodes: { [weak self] barcodes in
+            changeBarcodes: { [weak self] changes in
                 guard let self else { return .notStored }
-                return await send { try await $0.setBarcodes(barcodes) }
+                return await send { try await $0.changeBarcodes(changes) }
             },
             listWrites: listWrites,
             pressing: { [weak self] in self?.values.pressing },

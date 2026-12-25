@@ -438,17 +438,11 @@ public actor PreviewReleaseLibrary {
                     }
                 }
             },
-            setLabels: { labels in
-                await session.change {
-                    $0.values.pressing.labels = BridgeLabelRow.rows(labels)
-                }
+            changeLabels: { changes in
+                await session.change { $0.values.pressing.apply(changes) }
             },
-            setBarcodes: { barcodes in
-                await session.change {
-                    $0.values.pressing.barcodes = BridgeBarcodeRow.rows(
-                        barcodes
-                    )
-                }
+            changeBarcodes: { changes in
+                await session.change { $0.values.pressing.apply(changes) }
             },
             setPressingFact: { fact in
                 await session.change { Self.apply(fact, to: &$0) }

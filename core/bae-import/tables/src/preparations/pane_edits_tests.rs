@@ -34,6 +34,7 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
                     field: CandidateEditField::PressingYear,
                     value: "1991".to_string(),
                 },
+                std::sync::Arc::new(coven::SequentialIds::new()),
             )
             .await
             .expect_err("a field with nothing picked"),

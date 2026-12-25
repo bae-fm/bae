@@ -190,16 +190,20 @@ async fn removes_a_label_and_imports() -> SectionStage {
     stage.select(&[FIRST]);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
     reads.summary = Some(labelled_draft(vec![BridgeLabelRow {
-        label: BridgeRawLabelEdit { name: "Label A".into(), catalog_number: "AB 100".into() },
+        label: BridgeRawLabelEdit {
+            id: "label-1".into(),
+            name: "Label A".into(),
+            catalog_number: "AB 100".into(),
+        },
         place: BridgeListPlace { labelled: true, adds_row: true },
         removal_name: "Label A".into(),
     }]));
     stage.answer(reads);
 
-    stage.app.host.line.hold("set_candidate_labels");
+    stage.app.host.line.hold("change_candidate_labels");
     stage.click("Remove a label", "remove-label-0", 0);
     stage.click("Import", "release-editor-identify-import", 0);
-    assert_eq!(stage.calls("set_candidate_labels").len(), 1);
+    assert_eq!(stage.calls("change_candidate_labels").len(), 1);
     assert_eq!(stage.calls("start_import"), Vec::<String>::new());
     stage
 }
@@ -208,11 +212,11 @@ async fn removes_a_label_and_imports() -> SectionStage {
 async fn import_waits_for_a_removal(_cx: &mut TestAppContext) {
     let mut stage = removes_a_label_and_imports().await;
     let candidates = stage.candidates.clone();
-    stage.app.host.line.change_on_next_write("set_candidate_labels", move || {
+    stage.app.host.line.change_on_next_write("change_candidate_labels", move || {
         candidates.summary.answer(FIRST.to_vec(), Some(labelled_draft(Vec::new())));
     });
 
-    stage.app.host.line.release("set_candidate_labels");
+    stage.app.host.line.release("change_candidate_labels");
     stage.settle();
 
     assert_eq!(stage.calls("start_import"), [key()]);
@@ -224,9 +228,9 @@ async fn import_waits_for_a_removal(_cx: &mut TestAppContext) {
 async fn import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
     let mut stage = removes_a_label_and_imports().await;
     let refusal = BridgeError::config("The disk is full");
-    stage.app.host.line.refuse_next("set_candidate_labels", refusal);
+    stage.app.host.line.refuse_next("change_candidate_labels", refusal);
 
-    stage.app.host.line.release("set_candidate_labels");
+    stage.app.host.line.release("change_candidate_labels");
     stage.settle();
 
     assert_eq!(stage.calls("start_import"), Vec::<String>::new());

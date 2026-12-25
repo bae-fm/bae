@@ -209,7 +209,7 @@ pub use bae_bridge_import::{
 };
 pub use bae_bridge_search::BridgeAlbumSearchResult;
 #[cfg(feature = "test-utils")]
-pub use bae_bridge_shared::bridge_credits_after;
+pub use bae_bridge_shared::{bridge_barcodes_after, bridge_credits_after, bridge_labels_after};
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
 pub use bae_bridge_shared::{
     BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
@@ -232,6 +232,7 @@ pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
 pub use bae_bridge_shared::{
     BridgeAudioDamage, BridgeFileAudition, BridgeMappingFile, BridgeMappingRole,
 };
+pub use bae_bridge_shared::{BridgeBarcodeChange, BridgeLabelChange, BridgeRawBarcodeEdit};
 pub use bae_bridge_shared::{
     BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgePackaging,
     BridgePressingFacts, BridgeRawPressingEdit, BridgeReleaseStatus,

@@ -20,7 +20,7 @@ extension WorkBudgets {
         .releaseEditor(.editReleaseAlbumTitle): 0,
         .releaseEditor(.closeReleaseEditorWhileSaving): 0,
         .releaseEditor(.saveOverAReplacedLabelList): 254,
-        .releaseEditor(.saveAfterARefusedLabelList): 614,
+        .releaseEditor(.saveAfterARefusedLabelList): 712,
         .releaseEditor(.closeCoverPickerWhileSaving): 18,
         // The preview's spinner, which shows that the pick saves.
         .releaseEditor(.pickCoverWhileAnEarlierPickSaves): 28,
@@ -603,7 +603,7 @@ extension WorkBudgets {
         .importPane(.importDuringRefusedRemoval): 0,
         .importPane(.addLabelTwice): 149,
         .importPane(.addLabelsOverAnotherRemoval): 367,
-        .importPane(.addLabelsOverAnotherAdd): 245,
+        .importPane(.addLabelOverAnotherWrite): 367,
         .importPane(.importOverTextOfARemovedLabel): 228,
         .importPane(.removeLabelAboveATypedOne): 44,
         .importPane(.importAfterRemovingATypedLabel): 44,

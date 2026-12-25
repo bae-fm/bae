@@ -76,7 +76,7 @@ async fn resetting_to_the_tags_drops_what_was_typed() {
             crate::DraftFieldEdit::Labels(vec![crate::RawLabelEdit {
                 name: "Typed Label".to_string(),
                 catalog_number: String::new(),
-                ..Default::default()
+                ..crate::RawLabelEdit::stated(0, String::new(), String::new())
             }]),
         )
         .await

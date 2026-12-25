@@ -36,6 +36,7 @@ impl ImportTables {
         content_hash: &str,
         expected_file_edit_revision: u64,
         edit: bae_import_base::DraftFieldEdit,
+        ids: coven::IdSourceRef,
     ) -> Result<u64, bae_import_base::ImportError> {
         self.edit_candidate(
             candidate_path,
@@ -43,7 +44,7 @@ impl ImportTables {
             expected_file_edit_revision,
             None,
             move |prep| {
-                edit.apply(&mut prep.metadata.draft);
+                edit.apply(&mut prep.metadata.draft, &mut || ids.new_id().to_string());
                 Ok(())
             },
         )

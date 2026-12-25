@@ -12,12 +12,14 @@ extension ReleaseEditFormCommands {
                     $0.withField(field: field, value: value)
                 }
             },
-            setLabels: { labels in
-                try await form.change { $0.withLabels(labels: labels) }
-            },
-            setBarcodes: { barcodes in
+            changeLabels: { changes in
                 try await form.change {
-                    $0.withBarcodes(barcodes: barcodes)
+                    $0.withLabelChanges(changes: changes)
+                }
+            },
+            changeBarcodes: { changes in
+                try await form.change {
+                    $0.withBarcodeChanges(changes: changes)
                 }
             },
             setPressingFact: { fact in
