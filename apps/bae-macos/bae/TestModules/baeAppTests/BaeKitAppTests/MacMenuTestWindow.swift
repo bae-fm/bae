@@ -41,6 +41,7 @@ enum MacMenuTestWindow {
         ],
         placement: MacMenuPlacement? = nil,
         layoutDirection: LayoutDirection = .leftToRight,
+        clock: any Clock<Duration> = ContinuousClock(),
         onClose: @escaping @MainActor () -> Void = {}
     ) -> MacMenuSession? {
         MacMenuSession.present(
@@ -59,6 +60,7 @@ enum MacMenuTestWindow {
                     accent: .standard
                 ),
                 layoutDirection: layoutDirection,
+                clock: DebounceClock(clock),
                 hosting: { $0 }
             ),
             kind: .menu,

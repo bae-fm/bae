@@ -86,6 +86,8 @@ import BaeKit
         )
         @Environment(\.layoutDirection)
         private var layoutDirection
+        @Environment(\.debounceClock)
+        private var clock
         private var hostedWork = HostedWork()
 
         init(
@@ -133,6 +135,7 @@ import BaeKit
                 origin: MacMenuOrigin(
                     appearance: appearance,
                     layoutDirection: layoutDirection,
+                    clock: clock,
                     hosting: hostedWork.install
                 ),
                 kind: .menu
@@ -178,6 +181,8 @@ import BaeKit
         private var openUnder
         @Environment(\.layoutDirection)
         private var layoutDirection
+        @Environment(\.debounceClock)
+        private var clock
         @Environment(BugReports.self)
         private var bugReports
         /// Why the menu didn't open, until the person dismisses it.
@@ -358,6 +363,7 @@ import BaeKit
                 origin: MacMenuOrigin(
                     appearance: appearance,
                     layoutDirection: layoutDirection,
+                    clock: clock,
                     hosting: hostedWork.install
                 ),
                 kind: kind
@@ -424,6 +430,8 @@ import BaeKit
         )
         @Environment(\.layoutDirection)
         private var layoutDirection
+        @Environment(\.debounceClock)
+        private var clock
         private var hostedWork = HostedWork()
 
         func body(content: Content) -> some View {
@@ -437,6 +445,7 @@ import BaeKit
                             origin: MacMenuOrigin(
                                 appearance: appearance,
                                 layoutDirection: layoutDirection,
+                                clock: clock,
                                 hosting: hostedWork.install
                             ),
                             kind: .menu
@@ -524,6 +533,7 @@ import BaeKit
                     origin: MacMenuOrigin(
                         appearance: appearance,
                         layoutDirection: layoutDirection,
+                        clock: DebounceClock(ContinuousClock()),
                         hosting: { $0 }
                     ),
                     kind: .menu

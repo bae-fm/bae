@@ -1,4 +1,5 @@
 import AppKit
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -158,6 +159,61 @@ struct MacMenuKeysTests {
         time += 1.001
         try HostedInput.dispatch(.space, in: window, at: time)
         #expect(answers == ["Add"])
+    }
+
+    @Test(
+        "a submenu opens after the pointer rests on its line for 180 ms, and not when it leaves sooner",
+        AppHost.foreground
+    )
+    func aSubmenuOpensAfterThePointerRestsOnIt() async throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        let clock = ManualClock()
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                [
+                    .submenu(
+                        "More",
+                        [.item(MacMenuItem(verbatim: "Inside") {})],
+                        nil
+                    ),
+                    .item(MacMenuItem(verbatim: "Other") {}),
+                ],
+                clock: clock
+            )
+        )
+        defer { session.close(.byOpener) }
+        // The pointer's place is the system's, so the test says which line
+        // the menu hears it on: "More", line 0, and "Other", line 1.
+        session.hovered(0, inside: true, level: 0)
+        await clock.untilSleeps(begun: 1)
+        session.hovered(0, inside: false, level: 0)
+        session.hovered(1, inside: true, level: 0)
+        clock.advance(by: .milliseconds(180))
+        await session.hoverTask.latest?.value
+        #expect(!OpenMenu.titles().contains("Inside"), "on another line")
+
+        session.hovered(1, inside: false, level: 0)
+        session.hovered(0, inside: true, level: 0)
+        await clock.untilSleeps(begun: 2)
+        session.hovered(0, inside: false, level: 0)
+        clock.advance(by: .milliseconds(180))
+        await session.hoverTask.latest?.value
+        #expect(!OpenMenu.titles().contains("Inside"), "off the menu")
+
+        session.hovered(0, inside: true, level: 0)
+        await clock.untilSleeps(begun: 3)
+        clock.advance(by: .milliseconds(179))
+        #expect(clock.sleepsWaiting == 1, "the line still waits")
+        clock.advance(by: .milliseconds(1))
+        await session.hoverTask.latest?.value
+        let parent = try MacMenuTestWindow.face(listing: "More")
+        let submenu = try MacMenuTestWindow.face(listing: "Inside")
+        #expect(
+            submenu.minX >= parent.maxX - 8,
+            "\(submenu) beside \(parent)"
+        )
     }
 
     @Test(

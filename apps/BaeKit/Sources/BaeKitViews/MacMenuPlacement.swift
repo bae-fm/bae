@@ -45,21 +45,25 @@ import BaeKit
     }
 
     /// What a menu takes from where it opens: the tone and accent it draws
-    /// in, its layout direction, and what the view that opens it installs on
-    /// its content (`HostedWork`). Code that draws with AppKit opens a menu
-    /// from no SwiftUI view, and its menus install nothing.
+    /// in, its layout direction, the clock it measures the pointer's rest on,
+    /// and what the view that opens it installs on its content (`HostedWork`).
+    /// Code that draws with AppKit opens a menu from no SwiftUI view, and its
+    /// menus install nothing and measure on the device's clock.
     struct MacMenuOrigin {
         let appearance: HostedAppearance
         let layoutDirection: LayoutDirection
+        let clock: DebounceClock
         let hosting: @MainActor (AnyView) -> AnyView
 
         init(
             appearance: HostedAppearance,
             layoutDirection: LayoutDirection,
+            clock: DebounceClock,
             hosting: @escaping @MainActor (AnyView) -> AnyView
         ) {
             self.appearance = appearance
             self.layoutDirection = layoutDirection
+            self.clock = clock
             self.hosting = hosting
         }
     }

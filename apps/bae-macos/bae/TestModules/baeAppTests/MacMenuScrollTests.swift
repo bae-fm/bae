@@ -268,6 +268,7 @@ struct MacMenuScrollTests {
                         accent: .standard
                     ),
                     layoutDirection: .leftToRight,
+                    clock: DebounceClock(ContinuousClock()),
                     hosting: {
                         AnyView($0.environment(\.viewWorkCounter, counter))
                     }

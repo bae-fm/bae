@@ -107,6 +107,8 @@ import BaeKitConcurrency
         private let fallbackScreen: NSScreen
         private let appearance: HostedAppearance
         private let layoutDirection: LayoutDirection
+        /// Measures how long the pointer rests on a submenu's line.
+        private let clock: DebounceClock
         /// Installs what the content takes from the view that opened the
         /// menu: its window's work counter (`HostedWork`).
         private let hosting: @MainActor (AnyView) -> AnyView
@@ -118,7 +120,8 @@ import BaeKitConcurrency
         private var typed = ""
         /// When the last of `typed` was pressed, as its key event says.
         private var typedAt: TimeInterval = 0
-        private let hoverTask = CancellableTaskSlot()
+        /// The wait that opens the submenu of the line the pointer rests on.
+        let hoverTask = CancellableTaskSlot()
         /// For each open submenu, the line of its parent that opened it.
         private var openSubmenuRows: [Int] = []
         private let onClose: @MainActor () -> Void
@@ -167,6 +170,7 @@ import BaeKitConcurrency
             self.fallbackScreen = screen
             self.appearance = origin.appearance
             self.layoutDirection = origin.layoutDirection
+            self.clock = origin.clock
             self.hosting = origin.hosting
             self.kind = kind
             self.onClose = onClose
@@ -738,7 +742,8 @@ import BaeKitConcurrency
             }
         }
 
-        private func hovered(_ row: Int, inside: Bool, level: Int) {
+        /// The pointer came onto line `row` of level `level`, or left it.
+        func hovered(_ row: Int, inside: Bool, level: Int) {
             guard level < levels.count else { return }
             let model = levels[level].model
             guard inside else {
@@ -752,9 +757,11 @@ import BaeKitConcurrency
             hoverTask.cancel()
             if case .submenu = model.entries[row] {
                 if !isOpenSubmenu(row, of: level) {
-                    hoverTask.replace { [weak self] in
-                        try? await Task.sleep(for: .milliseconds(180))
-                        guard !Task.isCancelled else { return }
+                    hoverTask.replace { [weak self, weak model, clock] in
+                        try? await clock.sleep(for: .milliseconds(180))
+                        // The pointer may have left the line during the wait.
+                        guard !Task.isCancelled, model?.highlighted == row
+                        else { return }
                         self?.openSubmenu(row, level: level)
                     }
                 }
