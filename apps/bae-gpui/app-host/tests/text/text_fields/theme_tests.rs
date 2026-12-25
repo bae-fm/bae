@@ -6,11 +6,14 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
-    div, px, size, AppContext, BorrowAppContext, Context, Entity, Focusable, IntoElement,
-    ParentElement, Render, Styled, Window,
+    div, px, size, AppContext, Background, BorrowAppContext, Context, Entity, Focusable,
+    IntoElement, ParentElement, Render, Styled, Window,
 };
 
-use crate::painted_scene::{Painted, Painter};
+use crate::{
+    component_window::dark_theme,
+    painted_scene::{Painted, Painter},
+};
 
 /// One field in a window. The view does not observe the theme, so the window redraws only when
 /// the field hears the change itself.
@@ -22,9 +25,9 @@ impl Render for OneField {
     }
 }
 
-/// What a focused boxed field, which shows its caret, paints in a window that opened in `from`
-/// and then took `to`.
-fn painted(from: GpuiAppearance, to: GpuiAppearance) -> Painted {
+/// What a focused boxed field paints in a window that opened in `from` and then took `to`. The
+/// field shows its caret, or with `selected` its whole text selected.
+fn painted(from: GpuiAppearance, to: GpuiAppearance, selected: bool) -> Painted {
     let settings = crate::settings_directory();
     let mut preferences = GpuiAppearancePreferences::open(settings.path());
     preferences.change(|appearance| *appearance = from).unwrap();
@@ -43,6 +46,9 @@ fn painted(from: GpuiAppearance, to: GpuiAppearance) -> Painted {
             let editor = BoxedField::editor(options, "Home music".into(), theme, window, cx);
             editor.update(cx, |editor, _| editor.freeze_caret());
             editor.focus_handle(cx).focus(window, cx);
+            if selected {
+                editor.update(cx, |editor, cx| editor.focus_and_select(window, cx));
+            }
             cx.new(|_| OneField(editor))
         },
         |cx| {
@@ -61,7 +67,11 @@ fn an_open_field_follows_the_theme() {
         accent: AccentChoice::Orchid,
         ..GpuiAppearance::default()
     };
-    let fresh = painted(dark_orchid, dark_orchid);
-    assert_ne!(painted(light, light), fresh, "the two themes paint the field alike");
-    assert_eq!(painted(light, dark_orchid), fresh);
+    let selection = Background::from(dark_theme(AccentChoice::Orchid).text_selection());
+    for selected in [false, true] {
+        let fresh = painted(dark_orchid, dark_orchid, selected);
+        assert_eq!(fresh.quads.iter().any(|quad| quad.background == selection), selected);
+        assert_ne!(painted(light, light, selected), fresh, "the two themes paint the field alike");
+        assert_eq!(painted(light, dark_orchid, selected), fresh);
+    }
 }

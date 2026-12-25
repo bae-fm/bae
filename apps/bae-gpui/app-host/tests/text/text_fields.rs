@@ -7,22 +7,24 @@ use std::{
 
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity},
 };
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
-use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField};
+use bae_gpui_bae_kit_views::{focus, line_width, view_work_counter::ViewWorkCounter};
+use bae_gpui_components::{CommittedTextField, FieldNote, GpuiPortField, GpuiTextField};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, SharedString, Styled, Task, TestAppContext, Window, WindowAppearance,
+    div, prelude::FluentBuilder, px, AnyView, App, AppContext, Bounds, Context, Entity,
+    FocusHandle, IntoElement, ParentElement, Render, Rgba, ScaledPixels, SharedString, Styled,
+    Task, TestAppContext, Window, WindowAppearance,
 };
 
 use crate::{
     answer::answer_of,
     component_window::{dark_theme, ComponentWindow},
     painted_scene::Painter,
+    test_strings,
 };
 
 mod theme_tests;
@@ -267,19 +269,110 @@ async fn field_left_unfocused(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// Where the window paints a field's caret, which is in `accent`.
+fn painted_accent_caret(window: &mut Window, accent: Rgba) -> Option<Bounds<ScaledPixels>> {
+    let mut quads = window.painted_quads().into_iter();
+    quads.find(|quad| quad.background == accent.into()).map(|quad| quad.bounds)
+}
+
 #[gpui::test]
 async fn field_editor_takes_the_accent(_cx: &mut TestAppContext) {
     for accent in [AccentChoice::Orchid, AccentChoice::Mint] {
         let mut fixture = Fixture::open("Home music".into(), None, accent).await;
         fixture.input("Focus the name field", |window| window.click("name"));
+        let theme = fixture.app.cx.read(|cx| fixture.window.read(cx).unwrap().theme);
+        fixture.input.visual.update(|window, _| {
+            assert!(painted_accent_caret(window, theme.accent()).is_some());
+        });
         fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
-        let selection =
-            fixture.app.cx.read(|cx| fixture.window.read(cx).unwrap().theme.text_selection());
+        let selection = theme.text_selection();
         fixture.input.visual.update(|window, _| {
             assert!(window.painted_quads().iter().any(|quad| quad.background == selection.into()));
         });
         fixture.finish();
     }
+}
+
+/// When a port field's text reaches its caller.
+#[derive(Clone, Copy)]
+enum PortSave {
+    Stored,
+    Draft,
+}
+
+struct PortWindow {
+    root: FocusHandle,
+    field: AnyView,
+}
+
+impl Render for PortWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let field = GpuiPortField::element(self.field.clone(), window);
+        ViewWorkCounter::root(focus::window_root(div().p_4(), &self.root).child(field), cx)
+    }
+}
+
+/// Puts the caret after five narrow digits and after five wide ones, in the port field that
+/// `save` makes, and checks that it stands in one place.
+async fn assert_port_digits_are_tabular(save: PortSave) {
+    let theme = dark_theme(AccentChoice::Mint);
+    let style = GpuiThemeTextStyle::BODY;
+    let mut proportional_widths = Vec::new();
+    let mut carets = Vec::new();
+    for digits in ["11111", "44444"] {
+        let mut port = ComponentWindow::open(move |window, cx| {
+            let root = cx.focus_handle();
+            root.focus(window, cx);
+            let window_theme = GpuiWindowTheme::fixed(theme, cx);
+            let strings = cx.new(|_| test_strings::english());
+            let value = digits.to_owned();
+            let (field, editor) = match save {
+                PortSave::Stored => {
+                    let field = GpuiPortField::stored(
+                        "port",
+                        value,
+                        window_theme,
+                        &strings,
+                        |_, _, _| Task::ready(Ok(())),
+                        window,
+                        cx,
+                    );
+                    let editor = field.read(cx).editor().clone();
+                    (AnyView::from(field), editor)
+                }
+                PortSave::Draft => {
+                    let editor =
+                        GpuiPortField::draft("port", value, window_theme, &strings, window, cx);
+                    (AnyView::from(editor.clone()), editor)
+                }
+            };
+            editor.update(cx, |editor, _| editor.freeze_caret());
+            PortWindow { root, field }
+        })
+        .await;
+        port.input("Focus the port field", |window| window.click("port"));
+        port.input("Move to the end of the port", |window| window.shortcut("end"));
+        port.input.visual.update(|window, _| {
+            let width = line_width(digits.into(), style.font(), style.size, window);
+            proportional_widths.push(width);
+            let caret = painted_accent_caret(window, theme.accent());
+            carets.push(caret.expect("the field paints its caret"));
+        });
+        port.finish();
+    }
+    assert_ne!(proportional_widths[0], proportional_widths[1], "the font's digits differ");
+    assert_eq!(carets[0], carets[1]);
+}
+
+#[gpui::test]
+async fn digits_are_tabular(_cx: &mut TestAppContext) {
+    assert_port_digits_are_tabular(PortSave::Stored).await;
+}
+
+#[gpui::test]
+async fn digits_of_a_draft_are_tabular(_cx: &mut TestAppContext) {
+    assert_port_digits_are_tabular(PortSave::Draft).await;
 }
 
 #[gpui::test]
