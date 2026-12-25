@@ -96,5 +96,5 @@ fn desktop_dates_subsecond_sync_reads_as_elapsed() {
         fix: None,
         last_synced: Some(now - Duration::from_millis(250)),
     };
-    assert_eq!(shown.last_synced_line(now, &strings("en-US")).as_deref(), Some("0 seconds ago"));
+    assert_eq!(shown.last_synced_line(now, &strings("en-US")).as_deref(), Some("1 second ago"));
 }

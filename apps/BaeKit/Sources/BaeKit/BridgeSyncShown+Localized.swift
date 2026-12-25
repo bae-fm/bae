@@ -41,10 +41,15 @@ extension Date {
     /// style and "2 hr. ago" in the abbreviated one.
     public func agoLine(
         now: Date,
-        style: RelativeDateTimeFormatter.UnitsStyle = .full
+        style: RelativeDateTimeFormatter.UnitsStyle = .full,
+        locale: Locale = .current
     ) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = style
-        return formatter.localizedString(for: self, relativeTo: now)
+        formatter.locale = locale
+        // The formatter words an age under one second as a time to come.
+        let age = now.timeIntervalSince(self)
+        let moment = (0..<1).contains(age) ? now - 1 : self
+        return formatter.localizedString(for: moment, relativeTo: now)
     }
 }

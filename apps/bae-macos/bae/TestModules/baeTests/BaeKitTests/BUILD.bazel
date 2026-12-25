@@ -20,6 +20,7 @@ bae_swift_test_library(
         "CreateLibraryFormTests.swift",
         "CreditLineTextTests.swift",
         "CreditRoleTextTests.swift",
+        "DesktopDatesTests.swift",
         "DirectionNeutralSymbolsTests.swift",
         "DisplayErrorTests.swift",
         "DownloadStoreTests.swift",

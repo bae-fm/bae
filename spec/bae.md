@@ -7500,8 +7500,10 @@ control opens Sync. The Sync page shows
 *Status*, the state in words, what happened, what to do, and the button
 that does it, in that order. The page leaves out anything the state does
 not have. For states listed below under waits or failures, *Last synced*
-follows the status and any action. The library's storage settings (§6.2)
-follow the status.
+follows the status and any action. The line says how long ago sync last
+finished, such as *2 hours ago*. On macOS, iOS, Windows and Linux it says
+*1 second ago* when sync finished less than a second ago. The library's storage
+settings (§6.2) follow the status.
 coven gives the state
 ([coven §19.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#191-what-the-app-sees)),
 and when several hold the first of these shows: Not synced, Removed from the

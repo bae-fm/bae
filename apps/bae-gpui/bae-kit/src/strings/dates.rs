@@ -105,12 +105,9 @@ impl RelativeFormats {
             _ => (86400, &self.days),
         };
         let amount = i128::from(seconds / divisor);
-        let value = match (elapsed, amount) {
-            (true, 0) => "-0".parse().expect("ICU accepts signed zero"),
-            (true, amount) => Decimal::from(-amount),
-            (false, amount) => Decimal::from(amount),
-        };
-        formatter.format(value).to_string()
+        // An age under one second reads as one second.
+        let value = if elapsed { -amount.max(1) } else { amount };
+        formatter.format(Decimal::from(value)).to_string()
     }
 }
 
