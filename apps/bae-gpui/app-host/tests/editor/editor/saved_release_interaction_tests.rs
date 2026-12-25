@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    bridge_credits_after, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
-    BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
+    bridge_credits_after, theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
     BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
     BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState, BridgeTypedSearchHead,
     BridgeValidationReason,
@@ -27,6 +27,17 @@ use super::{
 
 pub(super) const SEARCH: &str = "release-editor-identify-search";
 pub(super) const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
+
+/// The saved release with one catalog record linked.
+fn linked_form() -> FakeReleaseEditSnapshot {
+    let mut linked = form();
+    let record = BridgeReleaseRecord {
+        catalog: BridgeCatalog::MusicBrainz,
+        url: "https://example.com/release".parse().expect("a valid address"),
+    };
+    linked.head.as_mut().expect("a saved release has a head").records = Some(vec![record]);
+    linked
+}
 
 fn form() -> FakeReleaseEditSnapshot {
     saved(one_side(vec![track_row(1)]))
@@ -348,13 +359,7 @@ async fn opens_change_cover(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn unlinks_records(_cx: &mut TestAppContext) {
-    let mut linked = form();
-    let record = BridgeReleaseRecord {
-        catalog: BridgeCatalog::MusicBrainz,
-        url: "https://example.com/release".parse().expect("a valid address"),
-    };
-    linked.head.as_mut().expect("a saved release has a head").records = Some(vec![record]);
-    let mut editor = SavedEditor::open(linked, |before, edit| {
+    let mut editor = SavedEditor::open(linked_form(), |before, edit| {
         assert!(matches!(edit, FakeReleaseEdit::Change(ReleaseFormChange::Unlinked)), "{edit:?}");
         let mut after = before.clone();
         after.head.as_mut().expect("the release has a head").records = None;
@@ -368,6 +373,25 @@ async fn unlinks_records(_cx: &mut TestAppContext) {
     assert!(!editor.window.shows("release-editor-unlink"));
     assert!(editor.field_reads("Northern Sound"));
     assert!(editor.calls("save_release_edit").is_empty());
+    editor.finish();
+}
+
+/// The Mac's card and the board put the record's row a divider's line and a related space under
+/// the divider's top.
+#[gpui::test]
+async fn the_record_row_stands_close_under_its_divider(_cx: &mut TestAppContext) {
+    let mut editor =
+        SavedEditor::open(linked_form(), |_, edit| panic!("nothing is edited: {edit:?}")).await;
+    let unlink = editor.window.input.visual.debug_bounds("release-editor-unlink");
+    let row_top = unlink.expect("the record's row shows").top();
+    let divider_top = row_top - ThemeSpace::RELATED - ThemeSpace::HAIRLINE;
+    let divided = editor.window.input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let (top, line) = (divider_top.scale(scale), ThemeSpace::HAIRLINE.scale(scale));
+        let quads = window.painted_quads();
+        quads.iter().any(|quad| quad.bounds.origin.y == top && quad.bounds.size.height == line)
+    });
+    assert!(divided, "no divider at {divider_top}");
     editor.finish();
 }
 
