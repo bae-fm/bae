@@ -108,6 +108,80 @@ extension SystemAlertTests {
         }
     }
 
+    /// A window's content, which comes once the window has its identifier: the
+    /// app gives a window its identifier before the window shows.
+    private struct Opening: View {
+        @Bindable
+        var answers: Answers
+        let uiStore: UiStore
+
+        var body: some View {
+            Color.clear.overlay {
+                if answers.holdsRaiser {
+                    Color.clear.errorAlert(uiStore, in: .main)
+                }
+            }
+        }
+    }
+
+    @Test(
+        "an error with no window open shows in the next window that opens",
+        AppHost.foreground
+    )
+    func anErrorWaitsForAWindow() async throws {
+        try await HostedInApp.withUiStore { uiStore in
+            uiStore.showError(
+                DisplayError(line: "Could not reach the cloud."),
+                in: .settings
+            )
+            #expect(uiStore.error(in: .settings) == nil)
+            let answers = Answers()
+            answers.holdsRaiser = false
+            try await SnapshotTestSupport.withHostedWindow(
+                Opening(answers: answers, uiStore: uiStore)
+                    .modalWindows(modals),
+                size: NSSize(width: 600, height: 400)
+            ) { window, _ in
+                window.identifier = ErrorAlertWindow.main.identifier
+                answers.holdsRaiser = true
+                try await answerAlert(
+                    saying: "Could not reach the cloud.",
+                    on: window
+                )
+                try await SnapshotTestSupport.untilSheet(
+                    on: window,
+                    attached: false
+                )
+            }
+        }
+    }
+
+    @Test(
+        "an error of a library that closed shows in the open window",
+        AppHost.foreground
+    )
+    func anErrorOfAClosedLibraryShows() async throws {
+        try await HostedInApp.withUiStore { closed in
+            let open = UiStore(after: closed)
+            try await SnapshotTestSupport.withHostedWindow(
+                Color.clear.errorAlert(open, in: .main)
+                    .modalWindows(modals),
+                size: NSSize(width: 600, height: 400)
+            ) { window, _ in
+                window.identifier = ErrorAlertWindow.main.identifier
+                closed.showError("Could not reach the cloud.")
+                try await answerAlert(
+                    saying: "Could not reach the cloud.",
+                    on: window
+                )
+                try await SnapshotTestSupport.untilSheet(
+                    on: window,
+                    attached: false
+                )
+            }
+        }
+    }
+
     private func untilAlert(saying message: String, on window: NSWindow)
         async throws
     {

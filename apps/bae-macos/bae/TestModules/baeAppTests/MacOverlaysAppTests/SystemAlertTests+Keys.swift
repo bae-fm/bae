@@ -8,8 +8,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// Return and Escape answer an alert whose accessory view holds text that can
-/// be selected, which would take the keyboard from the alert as it opens.
+/// What Return and Escape do on an alert. An alert with causes has an accessory
+/// view whose text can be selected, which would take the keyboard from the alert
+/// as it opens.
 extension SystemAlertTests {
     /// A view that shows an alert of `message`, `details` and `buttons` while
     /// `answers.isPresented`, and records the button pressed.
@@ -38,10 +39,11 @@ extension SystemAlertTests {
         }
     }
 
-    /// Presses `key` on the alert that `view` raises, made the key window as
-    /// an alert is when the person sees it, and expects the alert to close.
+    /// Presses `keys` in turn on the alert that `view` raises, made the key
+    /// window as an alert is when the person sees it, and expects the alert to
+    /// close.
     func press(
-        _ key: HostedInput.Key,
+        _ keys: HostedInput.Key...,
         onTheAlertOf view: Telling
     ) async throws {
         try await SnapshotTestSupport.withHostedWindow(
@@ -52,12 +54,14 @@ extension SystemAlertTests {
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let alert = try #require(autoreleasepool { window.attachedSheet })
             try await KeyFocusScope.makeKey(alert)
-            try HostedInput.dispatch(key, in: alert)
+            for key in keys {
+                try HostedInput.dispatch(key, in: alert)
+            }
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     window.attachedSheet == nil
                 },
-                "the key answers the alert"
+                "the keys answer the alert"
             )
         }
     }
@@ -96,6 +100,26 @@ extension SystemAlertTests {
                 answers: answers,
                 details: Self.causes,
                 buttons: [("OK", .regular), ("Cancel", .cancel)]
+            )
+        )
+        #expect(answers.pressed == ["Cancel"])
+    }
+
+    @Test(
+        "Return does not answer an alert whose first button deletes, and Escape cancels it",
+        AppHost.foreground
+    )
+    func destructiveDefaultDoesNotAnswerOnReturn() async throws {
+        let answers = Answers()
+        try await press(
+            .return,
+            .escape,
+            onTheAlertOf: Telling(
+                answers: answers,
+                buttons: [
+                    ("Remove from this computer", .destructive),
+                    ("Cancel", .cancel),
+                ]
             )
         )
         #expect(answers.pressed == ["Cancel"])
