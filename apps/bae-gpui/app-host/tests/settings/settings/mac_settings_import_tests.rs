@@ -89,7 +89,7 @@ async fn saving_a_refused_key_shows_invalid_key(_cx: &mut TestAppContext) {
         core_answers,
     );
     assert!(settings.texts().contains(&"Invalid key".to_string()));
-    assert_eq!(settings.writes("save_discogs_token").len(), 1);
+    assert_eq!(settings.writes("save_discogs_token"), ["refused-key"]);
     settings.finish();
 }
 
@@ -111,7 +111,7 @@ async fn saving_a_valid_key_shows_it_was_saved(_cx: &mut TestAppContext) {
         a_saved_key_answers,
     );
     assert!(settings.texts().contains(&"Key saved".to_string()));
-    assert_eq!(settings.writes("save_discogs_token").len(), 1);
+    assert_eq!(settings.writes("save_discogs_token"), ["fixture-key"]);
     settings.finish();
 }
 
@@ -155,6 +155,7 @@ async fn disabling_music_brainz_keeps_discogs_enabled(_cx: &mut TestAppContext) 
     let budget = writes_once("disabling_music_brainz_keeps_discogs_enabled");
     settings.interaction(budget, |window| window.click("settings-search-musicbrainz"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["MusicBrainz, false"]);
+    assert!(!is_on(&mut settings, "Search MusicBrainz"));
     assert!(is_on(&mut settings, "Search Discogs"));
     assert!(!enabled(&mut settings.window, "Search Discogs"));
     settings.finish();
@@ -167,6 +168,7 @@ async fn disabling_discogs_without_a_key_keeps_music_brainz_enabled(_cx: &mut Te
     let budget = writes_once("disabling_discogs_without_a_key_keeps_music_brainz_enabled");
     settings.interaction(budget, |window| window.click("settings-search-discogs"));
     assert_eq!(settings.writes("set_metadata_source_enabled"), ["Discogs, false"]);
+    assert!(!is_on(&mut settings, "Search Discogs"));
     assert!(is_on(&mut settings, "Search MusicBrainz"));
     assert_eq!(settings.window.alert_message(), None);
     settings.finish();
@@ -320,6 +322,7 @@ async fn disabling_automatic_import_disables_the_destination(_cx: &mut TestAppCo
     let budget = writes_once("disabling_automatic_import_disables_the_destination");
     settings.interaction(budget, |window| window.click("settings-import-when-identified"));
     assert_eq!(settings.writes("set_import_when_identified"), ["false"]);
+    assert!(!is_on(&mut settings, "Import automatically when identified"));
     assert!(!enabled(&mut settings.window, "Import to"));
     settings.finish();
 }
@@ -346,7 +349,7 @@ async fn leaving_the_pane_leaves_the_key_saving(_cx: &mut TestAppContext) {
         settings.window.alert_message().as_deref(),
         Some("Could not save the Discogs key: Invalid key")
     );
-    assert_eq!(settings.writes("save_discogs_token").len(), 1);
+    assert_eq!(settings.writes("save_discogs_token"), ["refused-key"]);
     settings.finish();
 }
 

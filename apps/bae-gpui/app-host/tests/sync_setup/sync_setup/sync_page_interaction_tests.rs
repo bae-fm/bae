@@ -156,6 +156,7 @@ impl Page {
 #[gpui::test]
 async fn replace_key_opens_the_key_sheet(_cx: &mut TestAppContext) {
     let mut page = Page::open(fixture::s3()).await;
+    assert!(page.says("a1b2c3d4e5f6"), "the page shows the key's ID");
 
     let calls = page.press(budgets::person_press("replace_key_opens_the_key_sheet"), REPLACE_KEY);
 

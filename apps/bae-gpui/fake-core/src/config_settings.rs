@@ -195,9 +195,9 @@ impl FakeConfigSettings {
 
     pub async fn set_mcp_token(&self, token: String) -> Result<(), BridgeError> {
         self.line
-            .call("set_mcp_token", "", || {
+            .call("set_mcp_token", &token, || {
                 self.edit_result.clone()?;
-                *self.mcp_token.lock().unwrap() = token;
+                *self.mcp_token.lock().unwrap() = token.clone();
                 Ok(())
             })
             .await
@@ -230,7 +230,7 @@ impl FakeConfigSettings {
         token: String,
     ) -> Result<BridgeDiscogsSaveOutcome, BridgeError> {
         self.line
-            .write("save_discogs_token", "", || {
+            .write("save_discogs_token", &token, || {
                 self.edit_result.clone()?;
                 let mut config = self.config.lock().unwrap();
                 let mut discogs = self.discogs.lock().unwrap();
@@ -242,7 +242,7 @@ impl FakeConfigSettings {
                     }
                 };
                 config.change(|config| set_discogs_status(config, status))?;
-                discogs.token = Some(token);
+                discogs.token = Some(token.clone());
                 Ok(discogs.save.clone())
             })
             .await

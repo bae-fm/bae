@@ -245,6 +245,7 @@ async fn the_status_shows_the_server_once_it_starts(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn retry_reads_the_mcp_status_again(_cx: &mut TestAppContext) {
     let mut settings = open_automation(FakeLibrary::new("library-1")).await;
+    assert!(shows(&mut settings, "Disabled"));
     let servers = settings.app.host.libraries[0].servers.clone();
     servers.fail_mcp_status(BridgeError::Diagnostic {
         category: BridgeErrorCategory::DatabaseBusy,
@@ -341,8 +342,9 @@ async fn leaving_the_pane_leaves_the_mcp_save_running(_cx: &mut TestAppContext) 
     settings.app.host.line.hold("set_mcp_server_config");
     settings.window.click("settings-mcp-enabled");
     settings.app.cx.run_until_parked();
-    settings.window.click("settings-pane-0");
-    settings.app.cx.run_until_parked();
+    let budget = WorkBudget::discrete("leaving_the_pane_leaves_the_mcp_save_running");
+    settings.interaction(budget, |window| window.click("settings-pane-0"));
+    assert!(shows(&mut settings, "Theme"));
 
     settings.app.host.line.release("set_mcp_server_config");
     settings.app.settle().expect("the refused save returns");
@@ -361,14 +363,16 @@ async fn turning_the_switch_leaves_the_token_rotating(_cx: &mut TestAppContext) 
 
     settings.window.click("settings-mcp-rotate-token");
     settings.app.cx.run_until_parked();
-    settings.window.click("settings-mcp-enabled");
-    settings.app.cx.run_until_parked();
+    let budget = WorkBudget::discrete("turning_the_switch_leaves_the_token_rotating")
+        .allow_draws(4, "the press, the release, the new config and the write's answer");
+    settings.interaction(budget, |window| window.click("settings-mcp-enabled"));
+    assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
     settings.app.host.line.release("set_mcp_token");
     settings.app.settle().expect("the token is stored and the switch saved");
 
     assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
     assert_eq!(asked(&settings, "generate_mcp_token"), 1);
-    assert_eq!(asked(&settings, "set_mcp_token"), 1);
+    assert_eq!(settings.writes("set_mcp_token"), ["fixture-generated-token"]);
     assert!(shows(&mut settings, "Token rotated and copied"));
     let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
@@ -435,6 +439,25 @@ fn placeholders(settings: &mut Settings) -> Vec<String> {
     painted.filter_map(|(semantics, _)| semantics.placeholder).collect()
 }
 
+/// The window says twice that a value is required: beside the username's field, then beside the
+/// password's.
+fn assert_notes_stand_beside_their_fields(settings: &mut Settings) {
+    let painted = settings.window.painted_texts().into_iter();
+    let mut notes: Vec<_> = painted
+        .filter(|(text, _)| text == "Required to start the server")
+        .map(|(_, bounds)| bounds)
+        .collect();
+    notes.sort_by(|one, other| one.top().partial_cmp(&other.top()).expect("a text has a place"));
+    assert_eq!(notes.len(), 2, "{notes:?}");
+    for (note, id) in
+        notes.into_iter().zip(["settings-subsonic-username", "settings-subsonic-password"])
+    {
+        let field = settings.window.visual.debug_bounds(id).expect("the field shows");
+        let apart = (note.top() - field.top()).abs();
+        assert!(apart < field.size.height + note.size.height, "{id}: {note:?}, {field:?}");
+    }
+}
+
 #[gpui::test]
 async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
@@ -460,7 +483,9 @@ async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppCo
     assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
     assert!(shows(&mut settings, "Not running"));
     assert!(shows(&mut settings, "Offline"));
-    assert_eq!(settings.painted_count("Required to start the server"), 2);
+    // The port's, the username's and the password's fields show no placeholder.
+    assert_eq!(placeholders(&mut settings), ["", "", ""]);
+    assert_notes_stand_beside_their_fields(&mut settings);
     let switch = settings.node("Switch", "Subsonic server");
     assert_eq!(switch["aria"]["toggled"], "True");
     settings.finish();
@@ -470,8 +495,9 @@ async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppCo
 async fn choosing_every_network_shows_the_new_network(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;
     assert!(shows(&mut settings, "This computer only"));
-    settings.window.click("settings-subsonic-network");
-    settings.app.settle().expect("the menu opens");
+    let budget = WorkBudget::discrete("choosing_every_network_shows_the_new_network")
+        .allow_draws(3, "the press, the release and the menu");
+    settings.interaction(budget, |window| window.click("settings-subsonic-network"));
     let every = painted_center(&mut settings, "Every network");
 
     let budget = WorkBudget::discrete("choosing_every_network_shows_the_new_network")
