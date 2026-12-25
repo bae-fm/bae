@@ -265,9 +265,8 @@ extension MacMenuAccessibilityTests {
 
         try OpenMenu.press("More")
 
-        let room = MacMenuMetrics.shadowRoom
-        let parent = try Self.face(listing: "More", inset: room)
-        let submenu = try Self.face(listing: "Inside", inset: room)
+        let parent = try Self.face(listing: "More")
+        let submenu = try Self.face(listing: "Inside")
         #expect(
             submenu.maxX == parent.minX + 4,
             "the submenu is at \(submenu), its parent at \(parent)"
@@ -336,22 +335,12 @@ extension MacMenuAccessibilityTests {
     }
 
     /// The face of the open menu that lists `title`, on the screen, inside
-    /// the `inset` its panel keeps for the shadow.
-    private static func face(
-        listing title: String,
-        inset: CGFloat
-    ) throws -> NSRect {
-        let content = try #require(
-            NSApp.windows.filter(\.isVisible)
-                .compactMap(\.contentView)
-                .first { content in
-                    content.accessibilityRole() == .menu
-                        && (content.accessibilityChildren() ?? [])
-                            .compactMap { $0 as? NSAccessibilityElement }
-                            .contains { $0.accessibilityLabel() == title }
-                }
-        )
-        return try #require(content.window).frame.insetBy(dx: inset, dy: inset)
+    /// the room its panel keeps for the shadow.
+    private static func face(listing title: String) throws -> NSRect {
+        let line = try #require(OpenMenu.line(title))
+        let content = try #require(line.accessibilityParent() as? NSView)
+        let room = MacMenuMetrics.shadowRoom
+        return try #require(content.window).frame.insetBy(dx: room, dy: room)
     }
 
     /// Opens a menu of `entries`, two one-line items unless given, over
