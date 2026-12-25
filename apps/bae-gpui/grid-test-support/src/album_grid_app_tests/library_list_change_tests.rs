@@ -316,10 +316,13 @@ async fn sorting_keeps_the_drawn_rows_while_the_rows_read_fails(_cx: &mut TestAp
     fixture.scroll(f32::from(top) + 10.);
     let drawn = fixture.bounds(ON_TOP).expect("the card on top shows");
 
-    fixture.ask_to_sort(BridgeSortDirection::Ascending);
-    // The saved sort has opened the new list, whose first window is owed before the reads fail.
-    fixture.fail_new_list_reads();
-    fixture.settle();
+    fixture.within(resort_budget(), |fixture| {
+        fixture.ask_to_sort(BridgeSortDirection::Ascending);
+        // The saved sort has opened the new list, whose first window is owed before the reads
+        // fail.
+        fixture.fail_new_list_reads();
+        fixture.settle();
+    });
 
     assert_eq!(fixture.bounds(ON_TOP), Some(drawn));
     // The albums' next change answers the reads again.
