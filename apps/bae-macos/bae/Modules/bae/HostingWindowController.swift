@@ -14,7 +14,8 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
     /// `content` in a titled window of `contentSize`, or of the content's own
     /// size where that is nil, sized within the limits `sizing` names, with
     /// the window parts `bridging` names managed by the view. The content
-    /// carries the stack its alerts and layers sit on. `makeWindow` makes the
+    /// carries the stack its alerts and layers sit on, and reads the direction
+    /// of the window's title bar (`TitleBarDirection`). `makeWindow` makes the
     /// window around the content's controller: a test passes a window of its
     /// own.
     init<Content: View>(
@@ -31,13 +32,17 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
     ) {
         frameAutosave = framePlacement?.autosave
         self.onClose = onClose
+        let titleBarDirection = TitleBarDirection()
+        let directed = content.layerEnvironment {
+            $0.environment(titleBarDirection)
+        }
         #if DEBUG
             let pendingWork = WindowPendingWork()
-            let root = content.layerEnvironment {
+            let root = directed.layerEnvironment {
                 $0.environment(\.windowPendingWork, pendingWork)
             }
         #else
-            let root = content
+            let root = directed
         #endif
         // The sheet modifier presents nothing. Without a sheet modifier on
         // the window's root view, SwiftUI closes the sheet of a view that
@@ -49,6 +54,10 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
         hosting.sizingOptions = sizing
         hosting.sceneBridgingOptions = bridging
         let window = makeWindow(hosting)
+        // Set before the window takes its size, so its first layout has it.
+        titleBarDirection.layoutDirection =
+            window.windowTitlebarLayoutDirection == .rightToLeft
+            ? .rightToLeft : .leftToRight
         #if DEBUG
             window.pendingViewWork = pendingWork
         #endif
@@ -77,26 +86,31 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
             framePlacement.place(window, contentSized: contentSize == nil)
         }
         else {
-            #if DEBUG
-                // A UI test's windows open on the display builds leased to it.
-                if let screen = AppRuntime.screenForUITesting(
-                    environment: ProcessInfo.processInfo.environment,
-                    screens: NSScreen.screens
-                ) {
-                    WindowFrameAutosave.Opening.center(
-                        window,
-                        size: window.frame.size,
-                        on: screen
-                    )
-                }
-                else {
-                    window.center()
-                }
-            #else
-                window.center()
-            #endif
+            Self.center(window)
         }
         window.delegate = self
+    }
+
+    /// Centres a window that keeps no place of its own.
+    private static func center(_ window: NSWindow) {
+        #if DEBUG
+            // A UI test's windows open on the display builds leased to it.
+            if let screen = AppRuntime.screenForUITesting(
+                environment: ProcessInfo.processInfo.environment,
+                screens: NSScreen.screens
+            ) {
+                WindowFrameAutosave.Opening.center(
+                    window,
+                    size: window.frame.size,
+                    on: screen
+                )
+            }
+            else {
+                window.center()
+            }
+        #else
+            window.center()
+        #endif
     }
 
     @available(*, unavailable)

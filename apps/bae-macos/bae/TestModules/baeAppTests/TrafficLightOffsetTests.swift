@@ -4,20 +4,25 @@ import Testing
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 
 /// Where `TrafficLightOffset` puts a window's close, minimize and zoom
-/// buttons: their usual place, moved by the offset, as the window opens and
-/// after it is resized.
+/// buttons: their usual place, moved by the offset away from the window's
+/// edge at their side, as the window opens and after it is resized.
 @MainActor
 @Suite("TrafficLightOffset")
 struct TrafficLightOffsetTests {
-    @Test("the buttons sit the offset away from their usual place")
-    func buttonsMoveByTheOffset() async throws {
-        let usual = Self.window(hosting: Color.clear)
-        let offset = Self.window(
+    @Test(
+        "the buttons sit the offset away from their usual place",
+        arguments: LayoutDirection.allCases
+    )
+    func buttonsMoveByTheOffset(titleBar: LayoutDirection) async throws {
+        let usual = try Self.window(hosting: Color.clear, titleBar: titleBar)
+        let offset = try Self.window(
             hosting: Color.clear.modifier(
                 TrafficLightOffset(xOffset: Self.xOffset, yOffset: Self.yOffset)
-            )
+            ),
+            titleBar: titleBar
         )
         defer {
             usual.close()
@@ -26,17 +31,24 @@ struct TrafficLightOffsetTests {
 
         try await Wait.untilLaidOut(try #require(offset.contentView)) {
             try Self.buttonOrigins(in: offset)
-                == Self.movedOrigins(Self.buttonOrigins(in: usual))
+                == Self.movedOrigins(
+                    Self.buttonOrigins(in: usual),
+                    titleBar: titleBar
+                )
         }
     }
 
-    @Test("a resized window keeps the buttons the offset away")
-    func buttonsStayAfterResize() async throws {
-        let usual = Self.window(hosting: Color.clear)
-        let offset = Self.window(
+    @Test(
+        "a resized window keeps the buttons the offset away",
+        arguments: LayoutDirection.allCases
+    )
+    func buttonsStayAfterResize(titleBar: LayoutDirection) async throws {
+        let usual = try Self.window(hosting: Color.clear, titleBar: titleBar)
+        let offset = try Self.window(
             hosting: Color.clear.modifier(
                 TrafficLightOffset(xOffset: Self.xOffset, yOffset: Self.yOffset)
-            )
+            ),
+            titleBar: titleBar
         )
         defer {
             usual.close()
@@ -44,7 +56,10 @@ struct TrafficLightOffsetTests {
         }
         try await Wait.untilLaidOut(try #require(offset.contentView)) {
             try Self.buttonOrigins(in: offset)
-                == Self.movedOrigins(Self.buttonOrigins(in: usual))
+                == Self.movedOrigins(
+                    Self.buttonOrigins(in: usual),
+                    titleBar: titleBar
+                )
         }
 
         for window in [usual, offset] {
@@ -53,14 +68,17 @@ struct TrafficLightOffsetTests {
         }
         try await Wait.untilLaidOut(try #require(offset.contentView)) {
             try Self.buttonOrigins(in: offset)
-                == Self.movedOrigins(Self.buttonOrigins(in: usual))
+                == Self.movedOrigins(
+                    Self.buttonOrigins(in: usual),
+                    titleBar: titleBar
+                )
         }
     }
 
     @Test("buttons AppKit puts back are moved again, once")
     func buttonsAreMovedAgainAfterAppKitPutsThemBack() async throws {
-        let usual = Self.window(hosting: Color.clear)
-        let offset = Self.window(
+        let usual = try Self.window(hosting: Color.clear)
+        let offset = try Self.window(
             hosting: Color.clear.modifier(
                 TrafficLightOffset(xOffset: Self.xOffset, yOffset: Self.yOffset)
             )
@@ -69,7 +87,10 @@ struct TrafficLightOffsetTests {
             usual.close()
             offset.close()
         }
-        let expected = Self.movedOrigins(try Self.buttonOrigins(in: usual))
+        let expected = Self.movedOrigins(
+            try Self.buttonOrigins(in: usual),
+            titleBar: .leftToRight
+        )
         try await Wait.untilLaidOut(try #require(offset.contentView)) {
             try Self.buttonOrigins(in: offset) == expected
         }
@@ -95,13 +116,19 @@ struct TrafficLightOffsetTests {
         #expect(try Self.buttonOrigins(in: offset) == expected)
     }
 
-    @Test("the buttons return to their usual place when the view leaves")
-    func buttonsReturnWhenTheViewLeaves() async throws {
-        let usual = Self.window(hosting: Color.clear)
-        let offset = Self.window(
+    @Test(
+        "the buttons return to their usual place when the view leaves",
+        arguments: LayoutDirection.allCases
+    )
+    func buttonsReturnWhenTheViewLeaves(
+        titleBar: LayoutDirection
+    ) async throws {
+        let usual = try Self.window(hosting: Color.clear, titleBar: titleBar)
+        let offset = try Self.window(
             hosting: Color.clear.modifier(
                 TrafficLightOffset(xOffset: Self.xOffset, yOffset: Self.yOffset)
-            )
+            ),
+            titleBar: titleBar
         )
         defer {
             usual.close()
@@ -109,7 +136,10 @@ struct TrafficLightOffsetTests {
         }
         try await Wait.untilLaidOut(try #require(offset.contentView)) {
             try Self.buttonOrigins(in: offset)
-                == Self.movedOrigins(Self.buttonOrigins(in: usual))
+                == Self.movedOrigins(
+                    Self.buttonOrigins(in: usual),
+                    titleBar: titleBar
+                )
         }
 
         offset.contentView = NSHostingView(rootView: Color.clear)
@@ -123,20 +153,24 @@ struct TrafficLightOffsetTests {
     private static let yOffset: CGFloat = 7
 
     /// A window with the main window's hidden title bar hosting `view`, laid
-    /// out but never ordered in, so nothing shows on the screen.
-    private static func window<V: View>(hosting view: V) -> NSWindow {
-        let window = NSWindow(
-            contentRect: CGRect(x: 0, y: 0, width: 900, height: 600),
-            styleMask: [
-                .titled, .closable, .miniaturizable, .resizable,
-            ],
-            backing: .buffered,
-            defer: false
+    /// out but never ordered in, so nothing shows on the screen. Its buttons
+    /// are at the side that `titleBar` starts from.
+    private static func window<V: View>(
+        hosting view: V,
+        titleBar: LayoutDirection = .leftToRight
+    ) throws -> NSWindow {
+        let window = NSWindow.offScreen(
+            titleBar: titleBar,
+            styleMask: [.titled, .closable, .miniaturizable, .resizable]
         )
-        window.isReleasedWhenClosed = false
         window.showOnlyWindowButtons()
         window.contentView = NSHostingView(rootView: view)
         layOut(window)
+        let close = try #require(window.standardWindowButton(.closeButton))
+        try #require(
+            (close.frame.midX > window.frame.width / 2)
+                == (titleBar == .rightToLeft)
+        )
         return window
     }
 
@@ -155,7 +189,11 @@ struct TrafficLightOffsetTests {
         }
     }
 
-    private static func movedOrigins(_ origins: [CGPoint]) -> [CGPoint] {
-        origins.map { CGPoint(x: $0.x + xOffset, y: $0.y - yOffset) }
+    private static func movedOrigins(
+        _ origins: [CGPoint],
+        titleBar: LayoutDirection
+    ) -> [CGPoint] {
+        let inward = titleBar == .rightToLeft ? -xOffset : xOffset
+        return origins.map { CGPoint(x: $0.x + inward, y: $0.y - yOffset) }
     }
 }

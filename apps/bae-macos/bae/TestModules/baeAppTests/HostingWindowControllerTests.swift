@@ -6,6 +6,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// A hosted window's lifetime across opens.
@@ -40,6 +41,43 @@ struct HostingWindowControllerTests {
         #expect(owner.controller == nil)
         try await Wait.until { release.value }
         #expect(released == nil)
+    }
+
+    @Test("the window's views read the direction of its title bar")
+    func viewsReadTheTitleBarsDirection() async throws {
+        var read: LayoutDirection?
+        let controller = HostingWindowController(
+            content: TitleBarDirectionReader { read = $0 }
+                .modalWindows(
+                    ModalWindows(bugReporter: BugReports.recording())
+                ),
+            contentSize: CGSize(width: 200, height: 100),
+            sizing: [],
+            bridging: [],
+            window: { RightToLeftTitleBarWindow(contentViewController: $0) },
+            onClose: {}
+        )
+        defer { controller.window?.close() }
+        controller.window?.contentView?.layoutSubtreeIfNeeded()
+
+        try await Wait.until { read == .rightToLeft }
+    }
+}
+
+/// Passes on the direction of the title bar as a view in the window reads it.
+private struct TitleBarDirectionReader: View {
+    @Environment(TitleBarDirection.self)
+    private var titleBar: TitleBarDirection?
+
+    let onRead: (LayoutDirection?) -> Void
+
+    var body: some View {
+        Color.clear
+            .onChange(of: titleBar?.layoutDirection, initial: true) {
+                _,
+                direction in
+                onRead(direction)
+            }
     }
 }
 

@@ -12,6 +12,11 @@ extension View {
     /// the sidebar leaves at its top. The window's title bar is transparent,
     /// which puts the buttons where a title bar's buttons sit, tight against
     /// the window's corner and over the panel's edge.
+    ///
+    /// Where macOS puts the buttons at the window's right, they are inset from
+    /// its top right corner. The sidebar is at the start of bae's language:
+    /// where that is the other side from the buttons', they are over the
+    /// pane's top corner.
     func settingsWindowButtonsInSidebar() -> some View {
         background(SettingsWindowButtonsPlacer())
     }
@@ -43,9 +48,9 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
     }
 
     final class PlacerView: NSView {
-        /// How far the first button's left edge and top edge sit from the
-        /// window's: the sidebar's 8 pt margin and the boards' 12 pt inset
-        /// from the panel's corner.
+        /// How far the first button's top edge, and its edge at the buttons'
+        /// side, sit from the window's: the sidebar's 8 pt margin and the
+        /// boards' 12 pt inset from the panel's corner.
         private static let inset = CGPoint(x: 20, y: 20)
 
         private var updates: NSObjectProtocol?
@@ -121,7 +126,10 @@ private struct SettingsWindowButtonsPlacer: NSViewRepresentable {
                 return
             }
             let frame = first.convert(first.bounds, to: nil)
-            let moveRight = Self.inset.x - frame.minX
+            let moveRight =
+                window.windowTitlebarLayoutDirection == .rightToLeft
+                ? window.frame.width - Self.inset.x - frame.maxX
+                : Self.inset.x - frame.minX
             let moveUp = (window.frame.height - Self.inset.y) - frame.maxY
             guard abs(moveRight) >= 0.5 || abs(moveUp) >= 0.5 else { return }
             let sign: CGFloat = bar.isFlipped ? -1 : 1

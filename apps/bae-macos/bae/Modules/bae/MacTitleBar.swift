@@ -13,8 +13,10 @@ extension EnvironmentValues {
     var searchFocusRequests = PassthroughSubject<Void, Never>()
 }
 
-private let titleBarLeadingPadding: CGFloat = 80
-private let titleBarTrailingPadding = ThemeSpace.edge
+/// The room the bar leaves for the window's buttons, at their side.
+private let titleBarButtonsRoom: CGFloat = 80
+/// The bar's padding at its other side.
+private let titleBarEdgePadding = ThemeSpace.edge
 
 struct MacTitleBar: View {
     @CountsBody(MacTitleBar.self)
@@ -44,13 +46,30 @@ struct MacTitleBar: View {
     private var searchFocusRequests
     @FocusState
     private var searchFocused: Bool
+    /// Absent where no window controller hosts the bar, as in a shot, whose
+    /// title bar runs from left to right.
+    @Environment(TitleBarDirection.self)
+    private var titleBarDirection: TitleBarDirection?
+    @Environment(\.layoutDirection)
+    private var layoutDirection
+    /// Whether macOS puts the window's buttons at the bar's leading end: the
+    /// title bar and bae's language can start from different sides.
+    private var buttonsLead: Bool {
+        (titleBarDirection?.layoutDirection ?? .leftToRight) == layoutDirection
+    }
+    private var leadingPadding: CGFloat {
+        buttonsLead ? titleBarButtonsRoom : titleBarEdgePadding
+    }
+    private var trailingPadding: CGFloat {
+        buttonsLead ? titleBarEdgePadding : titleBarButtonsRoom
+    }
     /// Where the field is: the buttons, the gap and the bar's padding end
     /// the bar after it. Nil until the bar has measured both.
     private var measuredSearchFieldPlace: SearchFieldPlace? {
         guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
         return SearchFieldPlace(
             field: TrailingRegion(
-                trailingInset: titleBarTrailingPadding + trailingWidth
+                trailingInset: trailingPadding + trailingWidth
                     + ThemeSpace.group,
                 top: searchFieldBox.minY,
                 width: searchFieldBox.width,
@@ -61,13 +80,11 @@ struct MacTitleBar: View {
 
     var body: some View {
         ZStack {
+            // Outside the padding below, so the tabs are in the window's
+            // middle whichever side the buttons are at.
             MacSectionTabs(
                 selection: uiStore.activeSection,
                 onSelect: uiStore.switchSection
-            )
-            .padding(
-                .trailing,
-                titleBarLeadingPadding - titleBarTrailingPadding
             )
 
             HStack(spacing: ThemeSpace.group) {
@@ -110,9 +127,9 @@ struct MacTitleBar: View {
                     trailingWidth = $0
                 }
             }
+            .padding(.leading, leadingPadding)
+            .padding(.trailing, trailingPadding)
         }
-        .padding(.leading, titleBarLeadingPadding)
-        .padding(.trailing, titleBarTrailingPadding)
         .frame(height: Self.height)
         .background { WindowDragArea() }
         .background(alignment: .bottom) { MacDivider() }

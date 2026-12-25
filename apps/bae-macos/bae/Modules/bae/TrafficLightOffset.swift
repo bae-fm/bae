@@ -4,8 +4,9 @@ import MacComponents
 import SwiftUI
 
 /// Moves the window's traffic-light buttons (close, minimize, zoom) by an
-/// offset. With `.hiddenTitleBar` the buttons sit at the system's place, which
-/// doesn't line up with our custom title bar content.
+/// offset: `xOffset` away from the window's edge at the side where macOS puts
+/// them, and `yOffset` down. With `.hiddenTitleBar` the buttons sit at the
+/// system's place, which doesn't line up with our custom title bar content.
 struct TrafficLightOffset: ViewModifier {
     let xOffset: CGFloat
     let yOffset: CGFloat
@@ -16,6 +17,13 @@ struct TrafficLightOffset: ViewModifier {
                 TrafficLightPositioner(xOffset: xOffset, yOffset: yOffset)
             )
     }
+}
+
+/// A button's usual place, and the place the positioner moved it to from
+/// there.
+private struct ButtonPlaces {
+    let usual: CGPoint
+    let moved: CGPoint
 }
 
 private struct TrafficLightPositioner: NSViewRepresentable {
@@ -35,9 +43,10 @@ private struct TrafficLightPositioner: NSViewRepresentable {
     final class PositionerView: NSView {
         private let xOffset: CGFloat
         private let yOffset: CGFloat
-        /// Where this view last put each button. A button at another place
-        /// is at its usual place, which AppKit put it back to.
-        private var placed: [NSWindow.ButtonType: CGPoint] = [:]
+        /// Where this view last put each button, and where AppKit had it
+        /// then. A button at another place than this view put it is at its
+        /// usual place, which AppKit put it back to.
+        private var placed: [NSWindow.ButtonType: ButtonPlaces] = [:]
         private var noticeWatch: WindowNoticeWatch?
 
         init(xOffset: CGFloat, yOffset: CGFloat) {
@@ -59,15 +68,13 @@ private struct TrafficLightPositioner: NSViewRepresentable {
             guard newWindow == nil, let window else {
                 return
             }
-            for (buttonType, origin) in placed {
+            for (buttonType, places) in placed {
                 guard let button = window.standardWindowButton(buttonType),
-                    button.frame.origin == origin
+                    button.frame.origin == places.moved
                 else {
                     continue
                 }
-                button.setFrameOrigin(
-                    CGPoint(x: origin.x - xOffset, y: origin.y + yOffset)
-                )
+                button.setFrameOrigin(places.usual)
             }
             placed = [:]
         }
@@ -93,6 +100,9 @@ private struct TrafficLightPositioner: NSViewRepresentable {
         }
 
         private func moveButtons(in window: NSWindow) {
+            let inward =
+                window.windowTitlebarLayoutDirection == .rightToLeft
+                ? -xOffset : xOffset
             for buttonType: NSWindow.ButtonType in [
                 .closeButton, .miniaturizeButton, .zoomButton,
             ] {
@@ -100,14 +110,13 @@ private struct TrafficLightPositioner: NSViewRepresentable {
                 else {
                     continue
                 }
-                guard button.frame.origin != placed[buttonType] else {
+                guard button.frame.origin != placed[buttonType]?.moved else {
                     continue
                 }
-                var origin = button.frame.origin
-                origin.x += xOffset
-                origin.y -= yOffset
-                button.setFrameOrigin(origin)
-                placed[buttonType] = origin
+                let usual = button.frame.origin
+                let moved = CGPoint(x: usual.x + inward, y: usual.y - yOffset)
+                button.setFrameOrigin(moved)
+                placed[buttonType] = ButtonPlaces(usual: usual, moved: moved)
             }
         }
     }

@@ -899,14 +899,16 @@ or *No composers* alone. With a list and no selection,
 the detail pane uses the same layout to show the view's name.
 On macOS, Windows and Linux the main window's title bar has the *Library* and
 *Import* tabs in its middle and, at its end, the search field, the Activity
-button (§6.4) and the person's menu. Choosing a tab shows its section. On
-Windows and Linux, Left and Right also move along the two tabs, and the bar
-ends with the window's Minimize, Maximize and Close buttons where the app draws
-them, faint while the window is not the active one. Where a Linux window manager
-frames the window, its title line is above bae's title bar, and bae's bar has no
-such buttons. On Windows and Linux the search field narrows where the window is
-short of room, and an Activity button that appears or goes leaves its width
-alone.
+button (§6.4) and the person's menu. Choosing a tab shows its section. On a
+Mac, macOS puts the window's buttons at the left or the right by the system's
+language, and the title bar leaves its room for them at that side, whatever
+language bae is in. On Windows and Linux, Left and Right also move along the
+two tabs, and the bar ends with the window's Minimize, Maximize and Close
+buttons where the app draws them, faint while the window is not the active
+one. Where a Linux window manager frames the window, its title line is above
+bae's title bar, and bae's bar has no such buttons. On Windows and Linux the
+search field narrows where the window is short of room, and an Activity button
+that appears or goes leaves its width alone.
 
 On macOS, Windows and Linux the main window opens with no field holding the
 keyboard. The title bar's search field takes it when the person chooses *Search*
@@ -9863,8 +9865,9 @@ If macOS cannot identify the connected display a window is on when bae
 saves its position, bae shows an error in the open window and keeps the
 last position it saved.
 
-If the Settings window lacks any of its three title bar buttons or cannot
-move them together, bae reports a bug and shows an error in Settings.
+On a Mac, Settings insets its three title bar buttons from the side where
+macOS puts them. If the Settings window lacks any of the three buttons or
+cannot move them together, bae reports a bug and shows an error in Settings.
 
 On Windows and X11, Settings reopens at its saved top-left corner and fits
 its current content. Storage Manager starts at 1100 × 660 logical points and

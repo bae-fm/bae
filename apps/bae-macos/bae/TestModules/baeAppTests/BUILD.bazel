@@ -19,6 +19,7 @@ bae_swift_test_library(
         "MacS3FormAccessibilityTests.swift",
         "MacSavePanelFormatAccessibilityTests.swift",
         "MacSettingsPlaybackTests.swift",
+        "MacTitleBarRoomTests.swift",
         "MainWindowChromeTests.swift",
         "MainWindowSizeTests.swift",
         "NowPlayingBarOrderTests.swift",
