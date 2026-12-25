@@ -2,7 +2,7 @@
 //! production and other credits as rows on one grid, each section under its
 //! heading, in the order core gave them.
 
-use bae_gpui_album_tracks::{GpuiCreditSection, GpuiPeopleText, OpenLink, OpenWork};
+use bae_gpui_album_tracks::{name_cell, GpuiCreditSection, GpuiPeopleText, OpenLink, OpenWork};
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, NameSentence},
     strings::Strings,
@@ -203,7 +203,7 @@ impl GpuiDetailsCredits<'_> {
     }
 
     /// A work's title, which opens its page, "by" and its writers, then its
-    /// tracks. A part stands in under the work it belongs to.
+    /// tracks.
     fn work_row(
         &self,
         section: usize,
@@ -223,8 +223,7 @@ impl GpuiDetailsCredits<'_> {
             theme: self.theme,
             open: std::rc::Rc::new(move |window, cx| open(page.clone(), window, cx)),
         };
-        let title =
-            direction.pad(div().flex(), ThemeSpace::EDGE * work.depth as f32, px(0.)).child(title);
+        let title = name_cell(direction, work.depth, title);
         // "by" and the words between writers are grey.
         let writers = work.composers.as_ref().map(|composers| {
             let by = text!(strings, Localizable, "by");

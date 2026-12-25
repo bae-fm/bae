@@ -13,7 +13,7 @@ mod track_row;
 mod track_save_as;
 mod track_save_panel;
 
-pub use credit_section::GpuiCreditSection;
+pub use credit_section::{name_cell, GpuiCreditSection};
 pub use followed_credits::{
     close_then_open, read_failure, receive_followed, CloseCredits, CreditsParts,
 };

@@ -1,5 +1,5 @@
-//! Where a track's Credits put their words in languages that read from right to
-//! left, and in English.
+//! Where a track's Credits and the works of the Details sheet put their words in
+//! languages that read from right to left, and in English.
 
 use std::rc::Rc;
 
@@ -9,13 +9,16 @@ use bae_gpui_bae_kit::{
     BridgePersonLink, BridgeTrackCredits, BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_work_budgets::release_details_open;
 use gpui::{
     div, px, Bounds, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
     Window,
 };
 
+use super::stage::{answering, Album, Stage};
 use crate::{
-    component_window::ComponentWindow, stage, test_strings::strings_in, track_actions::credits,
+    component_window::ComponentWindow, release_details_fixtures::details, stage,
+    test_strings::strings_in, track_actions::credits,
 };
 
 /// The width of the popover's content.
@@ -23,8 +26,8 @@ const WIDTH: Pixels = px(420.);
 /// The width of the column of names and works' titles.
 const NAME_COLUMN: Pixels = px(190.);
 
-/// A work with one part, over one musician.
-fn with_a_part() -> BridgeTrackCredits {
+/// The section of a work with one part, the work by one composer.
+fn works_with_a_part() -> BridgeCreditsSection {
     let work = |depth, composers| BridgeDetailsWork {
         work_id: format!("work-{depth}"),
         title: format!("Work Title {depth}"),
@@ -38,12 +41,16 @@ fn with_a_part() -> BridgeTrackCredits {
         link: BridgePersonLink::Artist { id: "composer".into() },
         picture: None,
     };
-    let works = BridgeCreditsSection::Works {
+    BridgeCreditsSection::Works {
         heading: BridgeWorksHeading::Work,
         works: vec![work(0, Some(BridgePeopleLine { people: vec![composer] })), work(1, None)],
-    };
+    }
+}
+
+/// A work with one part, over one musician.
+fn with_a_part() -> BridgeTrackCredits {
     let mut credits = credits(1, "Juno Vale");
-    credits.sections.insert(0, works);
+    credits.sections.insert(0, works_with_a_part());
     credits
 }
 
@@ -148,4 +155,52 @@ async fn english_credits_start_at_the_left(_cx: &mut TestAppContext) {
     let role_column_left = NAME_COLUMN + ThemeSpace::GROUP;
     assert_eq!(places.role.left(), role_column_left);
     assert_eq!(places.composer.left(), role_column_left);
+}
+
+/// The boxes of the Details sheet's heading over the works, of the work's title
+/// and of its part's. The heading starts where its section's rows do.
+async fn details_places(language: &'static str) -> [Bounds<Pixels>; 3] {
+    let mut release = details("Low Tide Hours", "Juno Vale");
+    release.credit_sections[1] = works_with_a_part();
+    let album = Album { language, ..Album::default() };
+    let answers = answering("release-1", vec![Some(release)]);
+    let mut stage = Stage::open(album, "release-1", answers).await;
+    stage.window.counted(release_details_open("Open Details"), |window| {
+        window.click("album-header-details")
+    });
+    let words = GpuiCreditSection::heading(&works_with_a_part(), &strings_in(language));
+    let texts = stage.window.input.painted_texts();
+    let heading = texts.iter().find(|(text, _)| *text == words.as_ref());
+    let heading = heading.unwrap_or_else(|| panic!("{words} is not in {texts:?}")).1;
+    let [work, part] = ["details-work-1-0", "details-work-1-1"].map(|id| {
+        let bounds = stage.window.input.visual.debug_bounds(id);
+        bounds.unwrap_or_else(|| panic!("the window draws no {id}"))
+    });
+    stage.finish();
+    [heading, work, part]
+}
+
+/// The work's title starts at the right edge of its column, and its part's
+/// stands in from there.
+async fn assert_details_works_start_at_the_right(language: &'static str) {
+    let [heading, work, part] = details_places(language).await;
+    assert_eq!(work.right(), heading.right(), "{language}");
+    assert_eq!(part.right(), heading.right() - ThemeSpace::EDGE, "{language}");
+}
+
+#[gpui::test]
+async fn hebrew_details_start_works_at_the_right(_cx: &mut TestAppContext) {
+    assert_details_works_start_at_the_right("he").await;
+}
+
+#[gpui::test]
+async fn arabic_details_start_works_at_the_right(_cx: &mut TestAppContext) {
+    assert_details_works_start_at_the_right("ar").await;
+}
+
+#[gpui::test]
+async fn english_details_start_works_at_the_left(_cx: &mut TestAppContext) {
+    let [heading, work, part] = details_places("en-US").await;
+    assert_eq!(work.left(), heading.left());
+    assert_eq!(part.left(), heading.left() + ThemeSpace::EDGE);
 }

@@ -9,14 +9,22 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::shot_elements::{observed, shown_text, Role as ShotRole, Semantics};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
-    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, InteractiveElement,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 /// `view` with `content` at the side where the translation's text starts.
 pub(crate) fn at_start(direction: TextDirection, view: Div, content: impl IntoElement) -> Div {
     let words = div().min_w_0().when(direction.is_rtl(), Styled::text_right);
     direction.row(view).child(words.child(content))
+}
+
+/// The cell of a row's name or of a work's title, `depth` parts deep: a part
+/// stands in from the work it belongs to.
+pub fn name_cell(direction: TextDirection, depth: u32, content: impl IntoElement) -> Div {
+    let cell = direction.pad(div(), ThemeSpace::EDGE * depth as f32, px(0.));
+    at_start(direction, cell, content)
 }
 
 /// A section of an album's Details or of a track's Credits, which a screen

@@ -24,8 +24,8 @@ use gpui::{
 };
 
 use crate::{
-    close_then_open, credit_section::at_start, read_failure, receive_followed, CloseCredits,
-    CreditsParts, GpuiCreditSection, GpuiPeopleText, OpenLink,
+    close_then_open, credit_section::at_start, name_cell, read_failure, receive_followed,
+    CloseCredits, CreditsParts, GpuiCreditSection, GpuiPeopleText, OpenLink,
 };
 
 /// Opens the page of the work with this id.
@@ -192,12 +192,6 @@ impl GpuiTrackCreditsFace<'_> {
         direction: TextDirection,
         window: &Window,
     ) -> AnyElement {
-        // A part stands in from the work it belongs to.
-        let name_column = direction.pad(
-            div().flex_none().w(NAME_COLUMN),
-            ThemeSpace::EDGE * depth as f32,
-            px(0.),
-        );
         let role_column =
             div().flex_1().min_w_0().text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY));
         div()
@@ -212,7 +206,7 @@ impl GpuiTrackCreditsFace<'_> {
                     .items_start()
                     .gap(ThemeSpace::GROUP)
                     .py(ThemeSpace::COMPACT)
-                    .child(at_start(direction, name_column, name))
+                    .child(name_cell(direction, depth, name).flex_none().w(NAME_COLUMN))
                     .child(at_start(direction, role_column, role)),
             )
             .into_any_element()
