@@ -4288,9 +4288,11 @@ On the Mac, a change to a CUE sheet's place or to a sheet's audio, *Unlink*,
 *Clear metadata*, *Reset to file metadata* and a pick from Find online (a
 pressing, *Keep my info* or *Not sure*) reach core after the folder's changes
 made before them, and do nothing when core refuses one of those. The pane's
-*Import* waits until core has answered these and a change to the cover, and
-starts nothing when core refuses one, saying why. A pick that a newer pick
-replaced stops neither.
+*Import* and a selection's wait until core has answered each change to what
+they commit, a change to the cover included and those the person makes while
+*Import* waits, and start nothing when core refuses one, saying why. A
+selection's *Import* imports the rows selected when the person pressed it. A
+pick that a newer pick replaced stops neither a command nor an import.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

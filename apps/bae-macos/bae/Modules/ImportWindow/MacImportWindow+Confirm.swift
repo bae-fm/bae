@@ -9,10 +9,9 @@ private let importConfirmLogger = Logger.bae("ImportConfirm")
 // MARK: - Commit
 
 extension MacImportWindow {
-    /// Commit the selected candidate, once core stored the focused field and
-    /// answered each write of the folder made before the press; core holds
-    /// everything it commits. Nothing starts when core refuses the text or one
-    /// of those writes. A press while an import waits does nothing.
+    /// Commit the selected candidate, once core has answered each change to
+    /// what it commits (`commitAndEndEditing(toImport:)`), and not when core
+    /// refused one. A press while an import waits does nothing.
     ///
     /// A failure — a folder that moved, an album title left empty — lands on
     /// the candidate's banner and the fields stay as they were.
@@ -24,16 +23,11 @@ extension MacImportWindow {
         importWaitingForWrites = UnansweredCommand.task(
             counting: importer.unanswered
         ) {
-            let stored = await commitAndEndEditing(of: candidate.key)
-            // Asked in this task, which runs after that of a cover dropped
-            // before the press.
-            let cover = importer.coverWritesEnded(candidate.key)
-            let fields = await stored.value
-            let coverStored = await cover.value
+            let changes = await commitAndEndEditing(toImport: [candidate.key])
             // Whoever cancelled the wait cleared it.
             guard !Task.isCancelled else { return }
             importWaitingForWrites = nil
-            guard fields == .stored, coverStored else { return }
+            guard changes == .stored else { return }
             runCandidateMutation(candidate: candidate) {
                 try await importer.startImport(candidate.key)
             }

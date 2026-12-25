@@ -822,15 +822,32 @@ extension Importer {
         }
     }
 
-    /// Takes its turn after the covers asked for `candidateKey` before this
-    /// call, and answers whether core stored each that it had yet to answer.
+    /// How many changes to the drafts and covers of `candidateKeys` core has
+    /// refused.
     @MainActor
-    public func coverWritesEnded(_ candidateKey: Data) -> Task<Bool, Never> {
-        let writes = coverWrites[candidateKey]
-        let failedBefore = writes.failures
-        return writes.enqueue(counting: unanswered) {
-            writes.failures == failedBefore
-        }
+    public func refusedChanges(to candidateKeys: Set<Data>) -> Int {
+        draftWrites.failures(of: candidateKeys)
+            + coverWrites.failures(of: candidateKeys)
+    }
+
+    /// Returns once no change to a draft or a cover of `candidateKeys` waits
+    /// for core's answer, those the person makes while this waits included.
+    /// Call it from a task.
+    @MainActor
+    public func changesAnswered(for candidateKeys: Set<Data>) async {
+        repeat {
+            // A task made now runs after those made before it, in which the
+            // person's commands take their turns.
+            await Task {}.value
+            await draftWrites.allEnded(
+                of: candidateKeys,
+                counting: unanswered
+            )
+            await coverWrites.allEnded(
+                of: candidateKeys,
+                counting: unanswered
+            )
+        } while draftWrites.hasUnended(of: candidateKeys)
     }
 
     /// Record one album-level metadata field as the user left it.

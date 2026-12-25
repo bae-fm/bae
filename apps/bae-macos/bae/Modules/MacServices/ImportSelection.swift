@@ -351,21 +351,25 @@ public final class ImportSelection {
         return separated
     }
 
-    /// Run `action` over every selected row the list shows that offers it,
-    /// in the order the list shows them, after `before`, and over none when
-    /// `before` answers that core did not store a field's text. Once it ends,
-    /// the app shows one error that lists every row it failed on.
+    /// Run `action` over every row selected now that the list shows and that
+    /// offers it, in the order the list shows them, after `before`, which
+    /// gets the keys of those rows, and over none when `before` answers that
+    /// core did not store a change. Once it ends, the app shows one error
+    /// that lists every row it failed on.
     @discardableResult
     public func start(
         _ action: BridgeCandidateAction,
         uiStore: UiStore,
-        before: @escaping @MainActor () async -> CommitAnswer
+        before: @escaping @MainActor (Set<Data>) async -> CommitAnswer
     ) -> Task<Void, Never>? {
         guard !isRunning else { return nil }
+        // The person may select other rows while `before` waits.
+        let chosen = keys
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer { task = nil }
-            guard await before() == .stored, !Task.isCancelled else { return }
-            await perform(action, uiStore: uiStore)
+            guard await before(chosen) == .stored, !Task.isCancelled
+            else { return }
+            await perform(action, on: chosen, uiStore: uiStore)
         }
         return task
     }
@@ -374,6 +378,7 @@ public final class ImportSelection {
 
     func perform(
         _ action: BridgeCandidateAction,
+        on chosen: Set<Data>,
         uiStore: UiStore
     ) async {
         let progress = operations.progressStream()
@@ -387,7 +392,7 @@ public final class ImportSelection {
             failures = try await operations.run(
                 try shownRequest(),
                 action,
-                keys.inByteOrder,
+                chosen.inByteOrder,
                 progress
             )
         }

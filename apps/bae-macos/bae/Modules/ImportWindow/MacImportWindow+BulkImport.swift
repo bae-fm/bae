@@ -43,14 +43,16 @@ extension MacImportWindow {
                 .run()
             case .revealFolder:
                 revealSelectionSources()
-            case .import, .identify, .cancelIdentification, .cancelImport,
+            case .import:
+                importSelection.start(offer.action, uiStore: uiStore) {
+                    await commitAndEndEditing(toImport: $0)
+                }
+            case .identify, .cancelIdentification, .cancelImport,
                 .retryIdentification, .resetToFileMetadata, .clearMetadata,
                 .separate, .skip, .restore:
-                importSelection.start(
-                    offer.action,
-                    uiStore: uiStore,
-                    before: commitAndEndEditing
-                )
+                importSelection.start(offer.action, uiStore: uiStore) { _ in
+                    await commitAndEndEditing()
+                }
             }
         }
     }

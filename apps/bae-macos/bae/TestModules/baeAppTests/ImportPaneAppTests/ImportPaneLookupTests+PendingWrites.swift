@@ -173,6 +173,307 @@ extension ImportPaneLookupTests {
         }
     }
 
+    /// A change the person makes after pressing *Import*, while it waits.
+    enum LaterChange: CaseIterable {
+        /// A title stored with Return.
+        case typedTitle
+        /// A title still in the field, which core gets when *Import* asks.
+        case unsentTitle
+        case unlink, sheetAudio
+
+        static let title = "Edited Album Title"
+
+        var call: String {
+            switch self {
+            case .typedTitle, .unsentTitle: "import.setCandidateEditField"
+            case .unlink: PendingWrite.unlink.call
+            case .sheetAudio: PendingWrite.sheetAudio.call
+            }
+        }
+
+        /// The work of the answers that end with the import.
+        fileprivate var importBudget: ImportPaneInteraction {
+            switch self {
+            case .typedTitle: .importAfterLaterTitle
+            case .unsentTitle: .importAfterUnsentTitle
+            case .unlink, .sheetAudio: .importAfterLaterCommand
+            }
+        }
+
+        /// The work of the answers that end with core's refusal.
+        fileprivate var refusalBudget: ImportPaneInteraction {
+            switch self {
+            case .typedTitle, .unsentTitle: .refuseImportOverLaterTitle
+            case .unlink: .refuseImportOverLaterUnlink
+            case .sheetAudio: .refuseImportOverLaterSheet
+            }
+        }
+
+        @MainActor
+        fileprivate func make(in run: HarnessWindow) async throws {
+            switch self {
+            case .typedTitle:
+                try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
+                try HostedInput.keyDown(.return, in: run.window)
+            case .unsentTitle:
+                try await ImportPaneFixture.typeAlbumTitle(Self.title, in: run)
+            case .unlink:
+                try await PendingWrite.unlink.press(in: run)
+            case .sheetAudio:
+                try await PendingWrite.sheetAudio.press(in: run)
+            }
+            try await run.settled()
+        }
+    }
+
+    /// Presses *Import* while core holds a sheet's place, makes `change`, and
+    /// hands on the answer to the sheet's place, so that only `change` is
+    /// unanswered. Then runs `body`.
+    private static func withLaterChange(
+        _ change: LaterChange,
+        refusing: Bool = false,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        let first = PendingWrite.sheetPlace
+        try await openInMainWindow(candidate: first.candidate) { fake in
+            answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: refusing ? change : nil
+            )
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: first.call)
+                run.app.line.hold(call: change.call)
+                try await first.press(in: run)
+                try await run.settled("the sheet's place to be sent") {
+                    run.calls(first.call).count == 1
+                }
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                try await change.make(in: run)
+                #expect(run.app.line.handOnHeld(call: first.call))
+                try await run.settled("the later change to be sent") {
+                    run.calls(change.call).count == 1
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                try await body(run)
+            }
+        }
+    }
+
+    @Test(
+        "Import waits for a change the person makes while it waits",
+        arguments: LaterChange.allCases
+    )
+    func anImportWaitsForALaterChange(_ change: LaterChange) async throws {
+        try await Self.withLaterChange(change) { run in
+            let over = try await run.overBudget(
+                .importPane(change.importBudget),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                #expect(run.app.line.handOnHeld(call: change.call))
+            }
+            try await run.settled()
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test(
+        "Import starts nothing when core refuses a change made after the press",
+        arguments: LaterChange.allCases
+    )
+    func anImportAfterARefusedLaterChangeSendsNothing(
+        _ change: LaterChange
+    ) async throws {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        let paneLine = BridgePaneFailure(
+            command: .unlink,
+            error: ImportPaneFixture.titleRefusal
+        )
+        .displayError?
+        .line
+        let stated =
+            change == .unlink ? try #require(paneLine) : refusal.line
+        try await Self.withLaterChange(change, refusing: true) { run in
+            let over = try await run.overBudget(
+                .importPane(change.refusalBudget),
+                settling: "the refusal to show",
+                until: {
+                    change == .unlink
+                        ? (try? run.windowWords())?
+                            .contains { $0.contains(stated) } == true
+                        : run.window.attachedSheet != nil
+                }
+            ) {
+                #expect(run.app.line.handOnHeld(call: change.call))
+            }
+            try await run.settled()
+            #expect(run.calls("import.startImport").isEmpty)
+            if change != .unlink {
+                let alert = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains { $0.contains(stated) }
+                )
+                try await Self.dismissAlert(in: run)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test(
+        "A selection's Import waits for a change made while it waits, over the rows selected at the press"
+    )
+    func aSelectionImportWaitsForALaterChange() async throws {
+        let first = PendingWrite.sheetPlace
+        let later = PendingWrite.sheetAudio
+        let action = "importList.runSelectionAction"
+        let keys = [ImportPaneFixture.key, Self.secondKey]
+        try await Self.openInMainWindow(candidate: first.candidate) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            Self.addSecondFolder(to: fake)
+            fake.list.allKeys.change { $0 = { _ in keys } }
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: first.call)
+                run.app.line.hold(call: later.call)
+                try await first.press(in: run)
+                try await run.settled("the sheet's place to be sent") {
+                    run.calls(first.call).count == 1
+                }
+                let table = try ImportListFixture.table(in: run)
+                try #require(HostedInput.focus(table, in: run.window))
+                try run.key(.a, modifiers: .command)
+                try await run.settled("the two rows to be selected") {
+                    table.selectedRowIndexes == [0, 1]
+                }
+                try HostedInput.click(
+                    try run.control("Import 2"),
+                    in: run.window
+                )
+                try await run.settled()
+                // Back to the first folder's pane, where the person makes
+                // another change while the selection's Import waits.
+                try HostedInput.click(
+                    row: 1,
+                    in: table,
+                    modifiers: .command
+                )
+                try await run.settled("the first folder's pane to show") {
+                    (try? run.control("Audio file", as: .popUpButton)) != nil
+                }
+                try await later.press(in: run)
+                try await run.settled()
+                #expect(run.app.line.handOnHeld(call: first.call))
+                try await run.settled("the later change to be sent") {
+                    run.calls(later.call).count == 1
+                }
+                #expect(run.calls(action).isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.importSelectionAfterLaterChange),
+                    settling: "the selection's import to be asked for",
+                    until: { run.calls(action).count == 1 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: later.call))
+                }
+                let chosen = keys.map { $0.base64EncodedString() }
+                #expect(
+                    run.calls(action).first?.hasSuffix(", import, \(chosen)")
+                        == true,
+                    "\(run.calls(action))"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Import follows a pick made while it waits for one")
+    func anImportFollowsAPickMadeWhileItWaits() async throws {
+        let pick = PendingWrite.pickedPressing
+        try await Self.openInMainWindow(candidate: pick.candidate) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            // A picker with no linked release offers to find one.
+            Self.offerUnlinkedCovers(in: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: pick.call)
+                try await pick.press(in: run)
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                let picker = try await Self.openPicker(in: run)
+                try run.press(
+                    run.listedControl(named: "Find release…", in: picker)
+                )
+                try await run.settled("Find online to open") {
+                    run.window.attachedSheet == nil
+                        && (try? run.control("Artist", as: .textField)) != nil
+                }
+                try HostedInput.click(
+                    try run.control("Artist", as: .textField),
+                    in: run.window
+                )
+                try await run.settled("the artist field to take the keys") {
+                    run.isEditingText
+                }
+                try HostedInput.keyDown(.return, in: run.window)
+                try await run.settled("the search to list its releases") {
+                    (try? Self.pressing("AL-1234", in: run)) != nil
+                }
+                try HostedInput.click(
+                    try Self.pressing("AL-1234", in: run),
+                    in: run.window
+                )
+                try await run.settled()
+                try run.press("Back")
+                try await run.settled()
+                #expect(run.app.line.handOnHeld(call: pick.call))
+                try await run.settled("the second pick to be sent") {
+                    run.calls(pick.call).count == 2
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.importOverPendingPick),
+                    settling: "the import to be asked for",
+                    until: { run.calls("import.startImport").count == 1 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: pick.call))
+                }
+                try await run.settled()
+                #expect(
+                    try run.lists(ImportPaneFixture.importStep.localizedText)
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// A fake whose folder has no release linked and no picture for its
+    /// picker to offer.
+    private nonisolated static func offerUnlinkedCovers(in fake: FakeImport) {
+        fake.candidates.gallery.change {
+            $0 = { _, _ in
+                BridgeCoverGallery(
+                    fetch: .unlinked,
+                    groups: [],
+                    showsStrip: false,
+                    shown: nil
+                )
+            }
+        }
+    }
+
     /// Drops the folder's image `fileId` on `target`, as a drag from the
     /// pane's gallery does.
     private static func drop(
@@ -494,7 +795,24 @@ extension ImportPaneLookupTests {
         }
         fake.list.selectionSummary.change {
             $0 = { keys in
-                .init(count: 1, single: .candidate(key: keys[0]), offers: [])
+                guard keys.count > 1 else {
+                    return .init(
+                        count: 1,
+                        single: .candidate(key: keys[0]),
+                        offers: []
+                    )
+                }
+                return .init(
+                    count: UInt64(keys.count),
+                    single: nil,
+                    offers: [
+                        .fixture(
+                            .import,
+                            count: UInt64(keys.count),
+                            enabled: true
+                        )
+                    ]
+                )
             }
         }
         fake.candidates.candidates.change {
@@ -555,16 +873,24 @@ extension ImportPaneLookupTests {
     /// stores on the candidate why core refused it.
     private static func answerPendingWrites(
         on fake: FakeImport,
-        refusing: Bool
+        refusing: Bool,
+        refusingLater later: LaterChange? = nil
     ) {
         answerSearch(fake)
-        if refusing {
+        if refusing || later == .unlink {
             fake.candidates.paneOutcome.change { $0 = .failed }
         }
         fake.candidates.write.change {
             $0 = { command, candidate in
                 var after = candidate
                 switch command {
+                case .setSheetBinding where later == .sheetAudio:
+                    throw ImportPaneFixture.titleRefusal
+                case .setEditField
+                where later == .typedTitle || later == .unsentTitle:
+                    throw ImportPaneFixture.titleRefusal
+                case .unlinkRelease where later == .unlink:
+                    store(.unlink, on: &after)
                 case .setSheetPlace, .setSheetBinding, .setCover,
                     .clearMetadata, .selectRelease:
                     if refusing { throw ImportPaneFixture.titleRefusal }

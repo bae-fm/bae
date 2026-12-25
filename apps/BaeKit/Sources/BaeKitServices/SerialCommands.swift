@@ -23,6 +23,30 @@ public final class KeyedSerialCommands<Key: Hashable> {
         commands.values.reduce(0) { $0 + $1.failures }
     }
 
+    /// How many of the calls of `perform` have failed, over the keys of
+    /// `keys`.
+    public func failures(of keys: some Sequence<Key>) -> Int {
+        keys.reduce(0) { $0 + (commands[$1]?.failures ?? 0) }
+    }
+
+    /// Whether a command of one of `keys` has not ended.
+    public func hasUnended(of keys: some Sequence<Key>) -> Bool {
+        keys.contains { commands[$0]?.hasUnended == true }
+    }
+
+    /// Returns once no command of `keys` is left that has not ended, those
+    /// asked for while this waits included.
+    public func allEnded(
+        of keys: some Sequence<Key>,
+        counting unanswered: UnansweredCount?
+    ) async {
+        while hasUnended(of: keys) {
+            for key in keys {
+                await commands[key]?.allEnded(counting: unanswered)
+            }
+        }
+    }
+
     /// Returns once the commands asked for before this call have ended, those
     /// of every key.
     public func ended(counting unanswered: UnansweredCount?) async {
@@ -48,8 +72,22 @@ public final class SerialCommands {
     /// have answered it, so that what waits for the commands before it can
     /// tell whether one of them did.
     public private(set) var failures = 0
+    /// How many commands asked for have not ended.
+    private var unended = 0
 
     public nonisolated init() {}
+
+    /// Whether a command asked for has not ended.
+    public var hasUnended: Bool { unended > 0 }
+
+    /// Returns once no command is left that has not ended, those asked for
+    /// while this waits included: it takes a turn again until none is behind
+    /// its own.
+    public func allEnded(counting unanswered: UnansweredCount?) async {
+        while hasUnended {
+            await enqueue(counting: unanswered) {}.value
+        }
+    }
 
     /// `enqueue` of work that may fail: returns once `work` has ended with
     /// what it returned, or throws what it threw.
@@ -128,8 +166,10 @@ public final class SerialCommands {
                 ? nil : UnansweredCommand.current
             asking?.changeWaits(by: 1)
         #endif
+        unended += 1
         return tasks.enqueue {
             let value = await command.run(work)
+            self.unended -= 1
             #if DEBUG
                 asking?.changeWaits(by: -1)
             #endif

@@ -90,6 +90,23 @@ enum ImportPaneInteraction: Hashable {
     /// *Unlink* before core answers a pick from Find online, which core
     /// refuses, so that an alert says why.
     case refuseUnlinkOverPendingPick
+    /// Core's answer to a title stored after *Import* was pressed, and the
+    /// import.
+    case importAfterLaterTitle
+    /// The same, for a title *Import* took from the field.
+    case importAfterUnsentTitle
+    /// The same, for *Unlink* or a sheet's audio.
+    case importAfterLaterCommand
+    /// Core refuses a title made after *Import* was pressed, and an alert
+    /// says why.
+    case refuseImportOverLaterTitle
+    /// The same, for *Unlink*, whose failure the pane states.
+    case refuseImportOverLaterUnlink
+    /// The same, for a sheet's audio, with an alert.
+    case refuseImportOverLaterSheet
+    /// A selection's *Import*, from core's answer to a sheet's audio changed
+    /// while it waited.
+    case importSelectionAfterLaterChange
 }
 
 extension WorkBudgets {
@@ -114,6 +131,7 @@ extension WorkBudgets {
         openDraftFailureDetailsExceptions,
         openFindOnlineFailureDetailsExceptions,
         importOverTypedTitleExceptions,
+        importAfterLaterTitleExceptions,
         importOverPendingResetExceptions,
         importOverPendingPickExceptions,
         refuseImportOverPendingResetExceptions,
@@ -395,6 +413,29 @@ extension WorkBudgets {
             ]
         )
     }
+
+    static let importAfterLaterTitleExceptions =
+        exceptions(
+            of: .importPane(.importAfterLaterTitle),
+            [
+                (
+                    "The title's field runs as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
+                    [
+                        "CommittedTextField": [.body: 2],
+                        "SplitPart": [.body: 2],
+                    ]
+                )
+            ]
+        )
+        + exceptions(
+            of: .importPane(.importAfterUnsentTitle),
+            [
+                (
+                    "The pane's part runs as the title is stored and as the import starts.",
+                    ["SplitPart": [.body: 2]]
+                )
+            ]
+        )
 
     static let importOverPendingResetExceptions = exceptions(
         of: .importPane(.importOverPendingReset),

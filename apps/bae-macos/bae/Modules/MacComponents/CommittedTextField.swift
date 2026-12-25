@@ -19,6 +19,8 @@ final class EditingCommitRequest {
         writes.append(write)
     }
 
+    var hasWrites: Bool { !writes.isEmpty }
+
     func perform() async -> CommitAnswer {
         var answer = CommitAnswer.stored
         for write in writes {
@@ -44,9 +46,13 @@ public final class EditingCommitCommands {
 
     /// Ask for the writes of the active field edits, without waiting for
     /// core's answers. Called from a task, each write is sent by a task made
-    /// before this returns.
-    public func sendActiveEdits() {
-        _ = request()
+    /// before this returns. Returns the wait for those answers, or nil when
+    /// no field had a write to wait for.
+    @discardableResult
+    public func sendActiveEdits() -> Task<CommitAnswer, Never>? {
+        let request = request()
+        guard request.hasWrites else { return nil }
+        return Task { await request.perform() }
     }
 
     private func request() -> EditingCommitRequest {

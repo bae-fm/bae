@@ -29,7 +29,7 @@ struct ImportSelectionTests {
             try await selection.sourceFolders()
         }
         let uiStore = UiStore()
-        await selection.perform(.skip, uiStore: uiStore)
+        await selection.perform(.skip, on: selection.keys, uiStore: uiStore)
         #expect(uiStore.lastError != nil)
     }
 
@@ -93,7 +93,7 @@ struct ImportSelectionTests {
         let started = selection.start(
             .skip,
             uiStore: uiStore,
-            before: { .stored }
+            before: { _ in .stored }
         )
         let task = try #require(started)
         var iterator = entered.stream.makeAsyncIterator()
@@ -101,7 +101,7 @@ struct ImportSelectionTests {
         let second = selection.start(
             .skip,
             uiStore: uiStore,
-            before: { .stored }
+            before: { _ in .stored }
         )
         #expect(second == nil)
         selection.cancel()
@@ -122,7 +122,7 @@ struct ImportSelectionTests {
         let started = selection.start(
             .skip,
             uiStore: UiStore(),
-            before: { .notStored }
+            before: { _ in .notStored }
         )
         await try #require(started).value
         #expect(!selection.isRunning)
@@ -162,7 +162,7 @@ struct ImportSelectionTests {
         )
         selection.select([album, other])
         let uiStore = UiStore()
-        await selection.perform(.import, uiStore: uiStore)
+        await selection.perform(.import, on: selection.keys, uiStore: uiStore)
 
         #expect(requested.all == [.import])
         #expect(sent.all.map(Set.init) == [[album, other]])
@@ -204,7 +204,7 @@ struct ImportSelectionTests {
         let started = selection.start(
             .skip,
             uiStore: UiStore(),
-            before: { .stored }
+            before: { _ in .stored }
         )
         let task = try #require(started)
         try await Wait.until { selection.running != nil }

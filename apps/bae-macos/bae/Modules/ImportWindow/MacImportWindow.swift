@@ -44,9 +44,8 @@ public struct MacImportWindow: View {
     /// and leaves the writes running.
     @State
     var candidateMutationTasks: [ImportTaskKey: Task<Void, Never>] = [:]
-    /// The *Import* or *Retry import* that waits for core to store the focused
-    /// field and to answer the folder's earlier writes, before the import is
-    /// sent.
+    /// The *Import* or *Retry import* that waits for core to answer each
+    /// change to the folder, before the import is sent.
     @State
     var importWaitingForWrites: Task<Void, Never>?
     /// Commits the active field edit before a metadata source replaces the
@@ -120,6 +119,31 @@ public struct MacImportWindow: View {
             }
             .value
         }
+    }
+
+    /// Store the field with the focus and end its editing, before an import
+    /// of `candidateKeys`. Returns once core has answered each change to what
+    /// the import commits: those asked for before this call, and those the
+    /// person makes while it waits, the text they type meanwhile in a field
+    /// included. Answers `notStored` when core refused one of them, or when
+    /// the calling task is cancelled.
+    ///
+    /// Call it from a task, as `commitAndEndEditing(of:)`.
+    func commitAndEndEditing(
+        toImport candidateKeys: Set<Data>
+    ) async -> CommitAnswer {
+        let refusedBefore = importer.refusedChanges(to: candidateKeys)
+        editingCommands.sendActiveEdits()
+        endEditing()
+        repeat {
+            await importer.changesAnswered(for: candidateKeys)
+            guard !Task.isCancelled,
+                importer.refusedChanges(to: candidateKeys) == refusedBefore
+            else { return .notStored }
+            // A field the person went to meanwhile may have text core has
+            // not got.
+        } while editingCommands.sendActiveEdits() != nil
+        return .stored
     }
 
     public var body: some View {
