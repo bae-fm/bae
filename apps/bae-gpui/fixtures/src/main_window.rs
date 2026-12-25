@@ -226,10 +226,10 @@ pub fn publish_position(host: &FakeBridgeHost) {
     match &host.libraries[0].playback {
         BridgePlaybackValueState::Stopped => {}
         BridgePlaybackValueState::Playing { track } => {
-            let playing = [&NORTHBOUND, &people::PLAYING]
+            let playing = [&FOURTH_TRACK, &NORTHBOUND, &people::PLAYING]
                 .into_iter()
                 .find(|playing| playing.track_id == track.track.track_id)
-                .unwrap_or(&FOURTH_TRACK);
+                .expect("the track that plays is one of the boards'");
             publish(host, playing, playing.position_ms);
         }
         _ => publish_position_at(host, FOURTH_TRACK.position_ms),

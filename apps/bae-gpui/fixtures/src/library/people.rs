@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeArtistSummary, BridgeCountLabel, BridgeCreditRole, BridgeLinkSite,
-    BridgeLinkedRecord, BridgeLookupCatalog, BridgeOtherName, BridgePeopleList,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeCountLabel, BridgeCreditRole,
+    BridgeLinkSite, BridgeLinkedRecord, BridgeLookupCatalog, BridgeOtherName, BridgePeopleList,
     BridgePeopleListRows, BridgePersonBio, BridgePersonHead, BridgePersonMember,
     BridgePersonRoleKey, BridgePersonSection, BridgePersonSectionKind, BridgePersonSections,
     BridgePersonShownText, BridgePersonSource, BridgePersonWork, BridgeTermLabel, BridgeWebLink,
@@ -14,7 +14,7 @@ use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 
 use crate::{
     board_picture_bytes,
-    library::{albums, composers, listing, Listing},
+    library::{album, albums, appearance, composers, listing, Listing},
     main_window::{self, answer_library_picture, cover, credit, GridAlbum, Playing},
     stand_in_picture_bytes,
 };
@@ -86,39 +86,35 @@ fn picture(title: &str) -> Option<bae_gpui_bae_kit::BridgeImageRef> {
     (PICTURED.contains(&title) || STOOD_IN.contains(&title)).then(|| cover(title))
 }
 
-/// The tiles of `albums`, each a title, the artist line it names and a year.
-fn tiles(albums: &[(&str, Option<&str>, i32)]) -> BridgePeopleListRows {
+/// The tile of `title` on a person's page, whose card names `artist`.
+fn tile(title: &str, artist: &str, year: i32) -> BridgeAlbumAppearance {
+    appearance(BridgeAlbum { cover: picture(title), ..album(title, artist, year) })
+}
+
+/// The albums by `person` on their page, whose cards name no artist.
+fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
     let rows = albums
         .iter()
-        .map(|&(title, artist, year)| BridgeAlbumAppearance {
-            album: bae_gpui_bae_kit::BridgeAlbum {
-                id: format!("album-{title}"),
-                title: title.into(),
-                year: Some(year),
-                is_compilation: false,
-                artist_line: credit(artist.unwrap_or_default()),
-                primary_release_id: format!("release-{title}"),
-                cover: picture(title),
-            },
-            primary_release_unplayable: false,
-            display_artist_line: artist.map(credit),
+        .map(|&(title, year)| BridgeAlbumAppearance {
+            display_artist_line: None,
+            ..tile(title, person, year)
         })
         .collect();
-    BridgePeopleListRows::Albums { rows }
+    let rows = BridgePeopleListRows::Albums { rows };
+    Section { kind: BridgePersonSectionKind::Albums, count, rows }
 }
 
-fn albums_section(count: u64, albums: &[(&str, Option<&str>, i32)]) -> Section {
-    Section { kind: BridgePersonSectionKind::Albums, count, rows: tiles(albums) }
-}
-
-fn role_section(word: &str, count: u64, albums: &[(&str, Option<&str>, i32)]) -> Section {
+/// The albums of others on which the person has the role `word`, each a title, its artist and
+/// a year.
+fn role_section(word: &str, count: u64, albums: &[(&str, &str, i32)]) -> Section {
     let heading = BridgeCreditRole {
         role: BridgeTermLabel::Verbatim { text: word.into() },
         qualifiers: Vec::new(),
     };
     let role = BridgePersonRoleKey { role: word.to_lowercase(), role_words: None };
     let kind = BridgePersonSectionKind::Role { heading, role };
-    Section { kind, count, rows: tiles(albums) }
+    let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
+    Section { kind, count, rows: BridgePeopleListRows::Albums { rows } }
 }
 
 /// The works of `composer`, each a title, the album whose cover it shows and whether it is a
@@ -200,19 +196,16 @@ fn juno_with(sections: Vec<Section>) -> Person {
 pub fn juno() -> Person {
     juno_with(vec![
         albums_section(
+            "Juno Vale",
             3,
-            &[
-                ("Winter Kitchen", None, 1998),
-                ("Glass Weather", None, 2003),
-                ("Midnight Circuit", None, 2009),
-            ],
+            &[("Winter Kitchen", 1998), ("Glass Weather", 2003), ("Midnight Circuit", 2009)],
         ),
         works_section(
             "Juno Vale",
             2,
             &[("Glass Weather", "Glass Weather", false), ("Weather Song", "Glass Weather", false)],
         ),
-        role_section("Piano", 1, &[("Low Tide Hours", Some("Mara Quill"), 1992)]),
+        role_section("Piano", 1, &[("Low Tide Hours", "Mara Quill", 1992)]),
     ])
 }
 
@@ -240,8 +233,8 @@ and several of their students now play in orchestras and chamber groups of their
                 ("Petter Holm", "Viola"),
                 ("Saga Lind", "Cello"),
             ]),
-            albums_section(1, &[("Bowed Light", None, 2001)]),
-            role_section("Strings", 1, &[("Glass Weather", Some("Juno Vale"), 2003)]),
+            albums_section("Northlight String Quartet", 1, &[("Bowed Light", 2001)]),
+            role_section("Strings", 1, &[("Glass Weather", "Juno Vale", 2003)]),
         ],
     }
 }
@@ -261,12 +254,13 @@ album a year, always on vinyl first.",
         has_picture: true,
         sections: vec![
             albums_section(
+                "Mara Quill",
                 24,
                 &[
-                    ("Driftwood", None, 1972),
-                    ("Northbound", None, 1974),
-                    ("Field Recordings", None, 1979),
-                    ("Tide Table", None, 1983),
+                    ("Driftwood", 1972),
+                    ("Northbound", 1974),
+                    ("Field Recordings", 1979),
+                    ("Tide Table", 1983),
                 ],
             ),
             works_section(
@@ -281,15 +275,15 @@ album a year, always on vinyl first.",
                 "Guitar",
                 15,
                 &[
-                    ("Harbor Bells", Some("Ines Varga Trio"), 1988),
-                    ("Copper Sky", Some("Odile Fen"), 1972),
-                    ("Glass Harbor", Some("Ines Varga Trio"), 1959),
-                    ("Paper Lanterns", Some("The Cold Assassins"), 1971),
-                    ("Late Arrivals", Some("The Cold Assassins"), 1974),
-                    ("Long Weekend", Some("The Cold Assassins"), 1976),
+                    ("Harbor Bells", "Ines Varga Trio", 1988),
+                    ("Copper Sky", "Odile Fen", 1972),
+                    ("Glass Harbor", "Ines Varga Trio", 1959),
+                    ("Paper Lanterns", "The Cold Assassins", 1971),
+                    ("Late Arrivals", "The Cold Assassins", 1974),
+                    ("Long Weekend", "The Cold Assassins", 1976),
                 ],
             ),
-            role_section("Producer", 1, &[("Harbor Bells", Some("Ines Varga Trio"), 1988)]),
+            role_section("Producer", 1, &[("Harbor Bells", "Ines Varga Trio", 1988)]),
         ],
     }
 }
@@ -318,8 +312,8 @@ for strings, and spends part of each year as a guest teacher at a small conserva
                     ("Nocturne for Two Pianos", "Small Hours", false),
                 ],
             ),
-            role_section("Arranger", 1, &[("Paper Lanterns", Some("The Cold Assassins"), 1971)]),
-            role_section("Orchestrator", 1, &[("Late Arrivals", Some("The Cold Assassins"), 1974)]),
+            role_section("Arranger", 1, &[("Paper Lanterns", "The Cold Assassins", 1971)]),
+            role_section("Orchestrator", 1, &[("Late Arrivals", "The Cold Assassins", 1974)]),
         ],
     }
 }
@@ -336,7 +330,8 @@ fn web_link(name: &str) -> BridgeWebLink {
         "Instagram" => BridgeLinkSite::Instagram,
         "SoundCloud" => BridgeLinkSite::SoundCloud,
         "Facebook" => BridgeLinkSite::Facebook,
-        _ => BridgeLinkSite::Website,
+        "Website" => BridgeLinkSite::Website,
+        other => unreachable!("no link site is named {other:?}"),
     };
     let opens_at_once = site != BridgeLinkSite::Website;
     let url = if opens_at_once {
