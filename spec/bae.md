@@ -1073,7 +1073,8 @@ the album on top to its place, the grid stops at the content's end. When the
 width then changes again, the grid goes back to that album, where the list has
 it now, unless the person has scrolled, opened or closed an album, picked
 another order, turned grouping by artist on or off, or gone to another list
-since.
+since. A new order or grouping ends the way back also when the width changed
+while the grid still drew the old one.
 
 On Windows and Linux a change of the column count moves every card, artist
 heading and the open album's detail on screen from where it stood to where the

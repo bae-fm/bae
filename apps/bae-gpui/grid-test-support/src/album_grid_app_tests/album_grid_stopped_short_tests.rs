@@ -17,6 +17,8 @@ const NARROWER: f32 = 470.;
 /// A height at which the end of the list leaves more than half of the row above the last one
 /// scrolled past at the fixture's width.
 const SHORT: f32 = 460.;
+/// A height at which the view is shorter than a card of two columns.
+const SHORTER_THAN_A_CARD: f32 = 200.;
 /// The only card of the last row of 61 albums in three columns and in two.
 const LAST: &str = "album-card-album-61-";
 /// The card on top of those 61 albums once the narrow width has stopped the grid short.
@@ -253,6 +255,27 @@ async fn a_width_change_before_a_new_order_gives_no_place_back(_cx: &mut TestApp
     let top = fixture.top_of(ON_TOP);
     fixture.resize(WIDTH, SHORT);
     assert_eq!(fixture.top_of(ON_TOP), top);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_new_column_count_drawn_with_a_new_order_gives_no_place_back(_cx: &mut TestAppContext) {
+    const LISTED_LAST: &str = "album-card-album-1-";
+    let mut fixture = GridFixture::open(Albums::flat(61)).await;
+    fixture.resize(NARROW, SHORT);
+    // The first card stays on top, and the new order lists it last.
+    fixture.scroll(40.);
+    fixture.ask_to_sort(BridgeSortDirection::Ascending);
+    // The grid starts to wait for the new order's rows, and then takes a width
+    // of three columns, which it first draws with those rows.
+    fixture.resize_to_first_draw(NARROW);
+    fixture.resize_to_first_draw(WIDTH);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    let top = fixture.top_of(LISTED_LAST);
+    // A view shorter than a card has room to scroll past that card's top.
+    fixture.resize(NARROW, SHORTER_THAN_A_CARD);
+    assert_eq!(fixture.top_of(LISTED_LAST), top);
     fixture.finish();
 }
 

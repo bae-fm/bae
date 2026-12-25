@@ -494,15 +494,16 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.anchor = self.top_slot();
         }
         // A list in another order ends the way back to what a change of the
-        // width stopped short of.
+        // width stopped short of, and a change of the width drawn with it
+        // begins none.
         let drawn = self.frame.as_ref().map(|frame| &frame.listed);
-        if next
+        let reordered = next
             .as_ref()
-            .is_some_and(|(listed, _)| listed.change_from(drawn) == BridgeAlbumGridChange::Order)
-        {
+            .is_some_and(|(listed, _)| listed.change_from(drawn) == BridgeAlbumGridChange::Order);
+        if reordered {
             self.forget_stop();
         }
-        self.width_unsettled |= resized;
+        self.width_unsettled |= resized && !reordered;
         if let (true, Some(order), Some(frame)) = (resized, &order, &self.frame) {
             let rows = next.as_ref().map_or(&frame.rows, |(_, rows)| rows).clone();
             self.width_changes(order, &rows, cx);
