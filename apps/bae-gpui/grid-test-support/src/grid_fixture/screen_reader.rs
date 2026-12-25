@@ -112,6 +112,12 @@ impl GridFixture {
         self.window.activate_accessibility();
         self.window.visual.update(|window, cx| window.focus_next(cx));
         self.settle();
+        self.focused(ids)
+    }
+
+    /// Which of `ids` has the keyboard. A screen reader has to be on since before the window's
+    /// last draw.
+    pub(crate) fn focused(&mut self, ids: &[&'static str]) -> &'static str {
         let node = self.window.focused_node();
         let element = &node["element_id"];
         let has = |id: &&'static str| element == &format!("{:?}", gpui::ElementId::from(*id));

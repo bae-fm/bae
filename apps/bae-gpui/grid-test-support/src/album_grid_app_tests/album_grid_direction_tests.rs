@@ -4,10 +4,11 @@
 use bae_gpui_app_host::component_window::ComponentWindow;
 use bae_gpui_bae_kit::{text_direction::TextDirection, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Bounds, Pixels, TestAppContext, TextAlign};
 
 use crate::{
-    grid_fixture::{opening_budget, Albums, GridFixture},
+    grid_fixture::{bounds, opening_budget, Albums, GridFixture},
     library_heading_row_tests::CollapsedHeading,
 };
 
@@ -18,10 +19,6 @@ async fn grid_in(language: &str) -> GridFixture {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.read_in(language);
     fixture
-}
-
-fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixels> {
-    fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
 }
 
 /// The alignment of each line of words painted on the first card.
@@ -65,8 +62,10 @@ async fn the_first_card_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
 async fn tab_goes_from_the_first_card_to_the_next_in_hebrew(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     let order = [FIRST, "album-card-options-album-1-", SECOND];
+    fixture.window.activate_accessibility();
     for id in order {
-        assert_eq!(fixture.focus_next(&order), id);
+        fixture.within(WorkBudget::discrete("Tab to the next control"), GridFixture::tab);
+        assert_eq!(fixture.focused(&order), id);
     }
     fixture.finish();
 }
@@ -91,7 +90,7 @@ async fn a_cards_options_are_at_the_covers_left_in_hebrew(_cx: &mut TestAppConte
 async fn a_click_selects_the_card_under_it_in_hebrew(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     fixture.within(opening_budget("Press a card"), |fixture| fixture.click(FIRST));
-    assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
+    fixture.assert_shows_open(&[FIRST]);
     fixture.finish();
 }
 

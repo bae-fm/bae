@@ -28,10 +28,8 @@ mod sheet_cancel_interaction_tests;
 mod side_pane_direction_tests;
 mod title_bar_interaction_tests;
 
+use crate::grid_fixture::{bounds, Albums, GridFixture};
 use bae_gpui_bae_kit::BridgeAlbumGridFrame;
-use gpui::{Bounds, Pixels};
-
-use crate::grid_fixture::{Albums, GridFixture};
 
 /// The grid of 40 albums in the main window of `size`, with its motions running at `hz`.
 async fn main_window(size: (f32, f32), hz: u32) -> GridFixture {
@@ -53,11 +51,6 @@ async fn still_main_window(albums: Albums, size: (f32, f32)) -> GridFixture {
 fn toggle(fixture: &mut GridFixture, open: bool) {
     fixture.show_parts(|parts| parts.side_pane_open = open);
     fixture.answer_before_any_frame();
-}
-
-/// Where `id` stands, which a window draws.
-fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixels> {
-    fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
 }
 
 /// Each card that paints in `start` stands in `back` where it stood.

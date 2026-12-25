@@ -155,6 +155,7 @@ where
         let layout = layout.clone();
         cx.open_window(Default::default(), move |window, cx| {
             let root = cx.focus_handle();
+            window.focus(&root, cx);
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });

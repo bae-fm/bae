@@ -36,7 +36,7 @@ use bae_gpui_services::ui_store::{TrackFlash, UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 pub(crate) use bae_gpui_work_budgets::{spring_closing_budget, spring_opening_budget};
-use gpui::{px, size, App, Entity, MouseButton, Pixels, WindowHandle};
+use gpui::{px, size, App, Bounds, Entity, MouseButton, Pixels, WindowHandle};
 use tempfile::TempDir;
 
 use crate::{
@@ -211,6 +211,11 @@ pub(crate) fn shaped_cards(work: &HashMap<gpui::WindowId, WindowWork>) -> usize 
     work.values()
         .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
         .sum()
+}
+
+/// Where `id` stands, which a window draws.
+pub(crate) fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixels> {
+    fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
 }
 
 /// The work limit of one press on the grid or a menu of it.
