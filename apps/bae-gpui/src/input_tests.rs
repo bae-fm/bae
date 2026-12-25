@@ -277,7 +277,6 @@ impl Render for ModalSearch {
 
 #[gpui::test]
 fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
-    use bae_gpui_bae_kit::text_direction::TextDirection;
     use bae_gpui_components::{GpuiSearchField, SearchEvent, SearchFieldKind};
     use gpui::AppContext;
 
@@ -299,7 +298,6 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
                 },
                 String::new(),
                 theme,
-                TextDirection::LeftToRight,
                 window,
                 cx,
             )

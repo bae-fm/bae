@@ -2,7 +2,6 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
     capture_warn_logs,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -166,15 +165,7 @@ fn search_field(window: &mut Window, cx: &mut App) -> Entity<GpuiSearchField> {
             placeholder: "Search".into(),
             input: InputKind::Text,
         };
-        GpuiSearchField::new(
-            SearchFieldKind::Search,
-            options,
-            String::new(),
-            theme,
-            TextDirection::LeftToRight,
-            window,
-            cx,
-        )
+        GpuiSearchField::new(SearchFieldKind::Search, options, String::new(), theme, window, cx)
     })
 }
 

@@ -221,7 +221,6 @@ fn search_field(
 ) -> SearchField {
     let strings = look.strings.read(cx);
     let label: SharedString = text!(strings, Localizable, "Filter").into();
-    let direction = TextDirection::translated(strings);
     let options = EditorOptions {
         id: "storage-search".into(),
         label: label.clone(),
@@ -230,15 +229,7 @@ fn search_field(
     };
     let theme = look.theme.clone();
     let field = cx.new(|cx| {
-        GpuiSearchField::new(
-            SearchFieldKind::Filter,
-            options,
-            String::new(),
-            theme,
-            direction,
-            window,
-            cx,
-        )
+        GpuiSearchField::new(SearchFieldKind::Filter, options, String::new(), theme, window, cx)
     });
     let typed = handlers.clone();
     // The window hears the field, so that `search` runs outside the toolbar's own update and can

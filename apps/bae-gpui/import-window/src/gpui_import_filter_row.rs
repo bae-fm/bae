@@ -5,7 +5,6 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
     },
@@ -55,7 +54,6 @@ impl GpuiImportFilterRow {
         cx: &mut Context<Self>,
     ) -> Self {
         let words = Self::words(&strings, cx);
-        let direction = TextDirection::translated(strings.read(cx));
         let field_theme = theme.clone();
         let field = cx.new(|cx| {
             let options = EditorOptions {
@@ -64,15 +62,7 @@ impl GpuiImportFilterRow {
                 placeholder: words,
                 input: InputKind::Text,
             };
-            GpuiSearchField::new(
-                SearchFieldKind::Inline,
-                options,
-                text,
-                field_theme,
-                direction,
-                window,
-                cx,
-            )
+            GpuiSearchField::new(SearchFieldKind::Inline, options, text, field_theme, window, cx)
         });
         cx.subscribe_in(&field, window, |row, _, event, window, cx| {
             if let SearchEvent::Edited(text) = event {
@@ -83,8 +73,7 @@ impl GpuiImportFilterRow {
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&strings, |row, strings, cx| {
             let words = Self::words(&strings, cx);
-            let direction = TextDirection::translated(strings.read(cx));
-            row.field.update(cx, |field, cx| field.set_words(words, direction, cx));
+            row.field.update(cx, |field, cx| field.set_words(words, cx));
             cx.notify();
         })
         .detach();

@@ -5,7 +5,6 @@ use std::{cell::Cell, rc::Rc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::{
@@ -72,8 +71,8 @@ pub struct GpuiTitleBar<I: ImageCore> {
     _search_words: Subscription,
 }
 
-fn search_words(strings: &Strings) -> (SharedString, TextDirection) {
-    (text!(strings, Localizable, "Search").into(), TextDirection::translated(strings))
+fn search_words(strings: &Strings) -> SharedString {
+    text!(strings, Localizable, "Search").into()
 }
 
 impl<I: ImageCore> GpuiTitleBar<I> {
@@ -87,7 +86,7 @@ impl<I: ImageCore> GpuiTitleBar<I> {
         let theme = activity.look.theme.clone();
         let strings = activity.look.strings.clone();
         let stack = activity.stack.clone();
-        let (words, direction) = search_words(strings.read(cx));
+        let words = search_words(strings.read(cx));
         let options = EditorOptions {
             id: "title-bar-search".into(),
             label: words.clone(),
@@ -97,7 +96,7 @@ impl<I: ImageCore> GpuiTitleBar<I> {
         let search = cx.new(|cx| {
             let theme = theme.clone();
             let kind = SearchFieldKind::Search;
-            GpuiSearchField::new(kind, options, String::new(), theme, direction, window, cx)
+            GpuiSearchField::new(kind, options, String::new(), theme, window, cx)
         });
         let typed = projections.clone();
         let cleared = projections.clone();
@@ -112,8 +111,8 @@ impl<I: ImageCore> GpuiTitleBar<I> {
             });
         let field = search.clone();
         let search_words = window.observe(&strings, cx, move |strings, _, cx| {
-            let (words, direction) = search_words(strings.read(cx));
-            field.update(cx, |field, cx| field.set_words(words, direction, cx));
+            let words = search_words(strings.read(cx));
+            field.update(cx, |field, cx| field.set_words(words, cx));
         });
         // A field that goes takes its search with it.
         cx.observe_release(&search, move |_, cx| {

@@ -36,7 +36,7 @@ diff --git a/src/app.rs b/src/app.rs
                  active_drag: None,
                  platform_owned_drag: None,
                  background_executor,
-@@ -2105,6 +2108,20 @@
+@@ -2105,6 +2108,15 @@
      /// Sets the text rendering mode for the application.
      pub fn set_text_rendering_mode(&mut self, mode: TextRenderingMode) {
          self.text_rendering_mode.set(mode);
@@ -49,11 +49,6 @@ diff --git a/src/app.rs b/src/app.rs
 +            self.layout_direction = direction;
 +            self.refresh_windows();
 +        }
-+    }
-+
-+    /// The side that rows, columns and grids start at.
-+    pub fn layout_direction(&self) -> LayoutDirection {
-+        self.layout_direction
      }
  
      /// Returns the current text rendering mode for the application.

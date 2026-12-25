@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{text, text_direction::TextDirection, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{text, theme::GpuiWindowTheme};
 use bae_gpui_components::{GpuiSearchField, SearchFieldKind};
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -53,17 +53,8 @@ fn draw(
         input: InputKind::Text,
     };
     let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let field = cx.new(|cx| {
-        GpuiSearchField::new(
-            kind,
-            options,
-            value.to_owned(),
-            theme,
-            TextDirection::LeftToRight,
-            window,
-            cx,
-        )
-    });
+    let field =
+        cx.new(|cx| GpuiSearchField::new(kind, options, value.to_owned(), theme, window, cx));
     let editor = field.read(cx).editor().clone();
     editor.update(cx, |editor, cx| {
         editor.freeze_caret();

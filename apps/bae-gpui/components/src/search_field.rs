@@ -1,8 +1,5 @@
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{
-        GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity, ThemeRadius, ThemeSpace,
-    },
+use bae_gpui_bae_kit::theme::{
+    GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity, ThemeRadius, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, TextEditor};
@@ -26,7 +23,6 @@ pub struct GpuiSearchField {
     editor: Entity<TextEditor>,
     kind: SearchFieldKind,
     theme: Entity<GpuiWindowTheme>,
-    direction: TextDirection,
     _observe: Subscription,
     _events: Subscription,
 }
@@ -37,7 +33,6 @@ impl GpuiSearchField {
         options: EditorOptions,
         text: String,
         theme: Entity<GpuiWindowTheme>,
-        direction: TextDirection,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -60,24 +55,16 @@ impl GpuiSearchField {
             EditorEvent::Escaped => cx.emit(SearchEvent::Escaped),
             EditorEvent::Submitted | EditorEvent::Blurred => {}
         });
-        Self { editor, kind, theme, direction, _observe: observe, _events: events }
+        Self { editor, kind, theme, _observe: observe, _events: events }
     }
 
     pub fn editor(&self) -> &Entity<TextEditor> {
         &self.editor
     }
 
-    /// Take the field's name, shown while it is empty, and its reading direction, as the
-    /// language changes.
-    pub fn set_words(
-        &mut self,
-        words: SharedString,
-        direction: TextDirection,
-        cx: &mut Context<Self>,
-    ) {
-        self.direction = direction;
+    /// Take the field's name, shown while it is empty, as the language changes.
+    pub fn set_words(&mut self, words: SharedString, cx: &mut Context<Self>) {
         self.editor.update(cx, |editor, cx| editor.set_words(words.clone(), words, cx));
-        cx.notify();
     }
 }
 
