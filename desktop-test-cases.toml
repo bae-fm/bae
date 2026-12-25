@@ -214,6 +214,26 @@ reason = "The Mac's pill draws its chevron inside the text of the field's name, 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::back_points_against_the_reading_direction",
+]
+reason = "The Mac's Back button names the symbol chevron.backward, which macOS turns with the language, and the GPUI app picks one of two chevron files."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::checkbox_changes_once_per_enabled_release",
+]
+reason = "SwiftUI's Button follows a press on the Mac's checkbox, and the GPUI checkbox follows the press and the release itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::return_on_a_section_header_leaves_the_default_button_alone",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::a_screen_reader_opens_and_closes_a_disclosure",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_exposes_expanded_state",
+]
+reason = "On Windows and Linux, Return toggles a focused section or disclosure header, and a screen reader reads whether it is open and opens it. The Mac's header is a SwiftUI button that states no open state."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_that_arrives_shows_in_an_open_menu",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::the_highlight_stays_on_its_line_as_a_folder_arrives",
 ]
@@ -612,6 +632,19 @@ reason = "The GPUI app turns a wheel's movement into the strip's own, mirrored i
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::a_cancelled_sheet_saves_nothing",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::a_failed_dialog_leaves_the_sheet",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::a_name_without_the_extension_is_asked_again",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::a_second_press_leaves_the_sheets_dialog",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::another_formats_extension_gives_way",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::another_sheets_dialog_is_reported",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::continue_asks_again_after_its_library_session_ended",
+    "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs::other_dots_stay_in_the_name",
+]
+reason = "The Mac asks for a track's format, name and folder in one NSSavePanel, which adds the format's extension, and the Windows and Linux app asks for the format in a sheet of its own and then opens the system's dialog."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_edit_the_field_that_has_the_keys",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_a_fields_keys_to_it",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_f10_to_a_sheet",
@@ -637,6 +670,19 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/window_list_tests.rs::the_window_menu_lists_a_companion_window",
 ]
 reason = "AppKit takes a Mac window into full screen and lists the open windows in the Window menu, and the Windows and Linux app does both itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps.rs::refused_address_opens_nothing",
+]
+reason = "The GPUI app checks that an address is http or https before it asks the system to open it, and the Mac app hands its links to SwiftUI with no check of its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::a_panes_buttons_are_inset_from_the_left_in_english",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::a_panes_buttons_are_inset_from_the_right_in_hebrew",
+]
+reason = "SwiftUI's ContentUnavailableView places the buttons of the Mac's empty panes, and the GPUI app's pane adds the inset itself."
 
 [[one_app]]
 tests = [
@@ -675,9 +721,59 @@ reason = "GPUI keeps the pictures it paints in a texture atlas of its own, and A
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::a_burst_of_pictures_draws_the_newest_once",
+]
+reason = "AVFoundation draws the Mac camera's pictures, and the GPUI scanner draws each picture itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::a_refused_code_says_why_and_the_camera_reads_on",
+]
+reason = "The Mac's scanner closes at the first code it reads, and the Windows and Linux scanner stays open on a code that bae refuses and says why."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::closing_the_window_stops_the_camera",
 ]
 reason = "The Mac's scanner is a sheet, and AppKit turns off a window's close button and ignores its Close command while the window shows a sheet, so the person cannot close the window while the camera runs."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::no_media_foundation_names_the_pack_to_add",
+]
+reason = "Some editions of Windows lack Media Foundation, and AVFoundation is part of macOS."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs::a_share_of_a_row_that_starts_between_two_pixels_starts_on_the_far_one",
+    "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs::an_icon_buttons_glyph_with_half_a_pixel_to_spare_starts_on_the_far_one",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes.rs::dividers_snap_themed_thickness_at_fractional_scale",
+]
+reason = "SwiftUI places the Mac's boxes and lines on whole pixels, and a patch to GPUI does this for the GPUI app."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::a_columns_narrow_part_stands_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::a_row_starts_at_the_left_in_english",
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::a_row_starts_at_the_right_in_arabic",
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::a_row_starts_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::a_wide_table_shows_its_right_end_first_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_centered_text_stays_centered_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_latin_name_in_a_hebrew_column_is_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_paragraph_starts_at_the_left_in_english",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_short_paragraph_starts_at_the_right_in_arabic",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_short_paragraph_starts_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::each_line_of_a_wrapped_paragraph_starts_at_the_right_in_hebrew",
+]
+reason = "SwiftUI lays out the Mac's rows, columns, sideways scrolls and texts from the side that the language reads from, and the GPUI app's patches to GPUI do this for its elements."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs::an_open_window_mirrors_when_the_translation_changes",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_field_changes_sides_with_the_language",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_open_window_moves_its_text_when_the_translation_changes",
+]
+reason = "The GPUI app rereads the system's languages while its windows are open, and the Mac app shows the language that macOS gave it at launch."
 
 [[one_app]]
 tests = [
@@ -737,6 +833,137 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::release_save_chooses_a_format_then_a_folder",
 ]
 reason = "The Mac's folder panel contains the menu of formats, and the Windows and Linux app asks for the format in a sheet before it opens a folder dialog."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_field_keeps_a_text_being_composed",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_field_takes_the_focus_with_a_request",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_new_value_is_one_edit_that_undo_takes_back",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_request_for_an_older_text_does_nothing",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_screen_reader_moves_the_caret",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_screen_reader_puts_the_caret_at_a_wrapped_line_s_end",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_screen_reader_selects_a_range",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_field_at_the_right_reads_where_it_shows",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_password_reads_as_its_dots",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_text_being_composed_is_read",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_text_longer_than_one_run_reads_whole",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_text_of_both_directions_reads_where_it_shows",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_wrapped_value_reads_by_word_and_by_line",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::an_empty_field_at_the_right_reads_its_caret_where_it_shows",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::an_empty_field_has_a_caret_to_read",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::an_empty_pin_at_the_right_reads_its_caret_at_the_first_box",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::the_caret_and_the_selection_read_where_the_field_shows_them",
+]
+reason = "AppKit gives VoiceOver the text, the caret and the lines of a Mac field and takes its requests, and the GPUI app builds the text runs that a screen reader reads and answers its requests."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::a_caret_at_a_wrapped_line_s_end_moves_from_that_line",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::ctrl_home_and_ctrl_end_go_to_the_whole_text_s_ends",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::end_among_spaces_past_a_wrapped_line_does_not_scroll_the_field",
+    "apps/bae-gpui/app-host/tests/text/field_reading.rs::home_and_end_stay_on_the_caret_s_line_of_a_wrapped_paragraph",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_click_and_a_selection_follow_a_code_on_two_rows",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_click_and_a_selection_follow_a_hebrew_value",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_click_and_a_selection_follow_a_latin_value",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::the_left_key_moves_to_the_next_chip",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::typing_moves_the_text_away_from_the_right_edge",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_click_in_a_hebrew_line_with_a_latin_word_lands",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_click_in_a_latin_line_with_a_hebrew_word_lands",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_click_on_the_left_of_the_last_letter_goes_before_it",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_hebrew_word_between_chips_has_its_places",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_long_hebrew_code_wraps_between_its_groups",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_pasted_closing_mark_leaves_the_letters_in_their_line",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_selection_covers_the_letters_it_selects",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_selection_of_both_directions_shows_as_two_boxes",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_space_after_a_hebrew_word_is_on_its_left",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_tab_in_a_hebrew_line_reads_as_a_space",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::a_zero_width_space_before_a_hebrew_word_shows_at_the_line_start",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::an_arrow_key_on_a_value_shown_cut_moves_in_its_whole_text",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::arabic_letters_that_share_a_glyph_have_places_of_their_own",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::arrow_keys_follow_text_that_no_frame_has_drawn",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::the_arrow_keys_cross_a_hebrew_word_the_way_they_point",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::the_arrow_keys_move_the_way_they_point_in_a_hebrew_line",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::the_caret_follows_a_hebrew_line_with_a_latin_word",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::the_caret_follows_a_hebrew_word",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs::the_caret_follows_a_latin_line_with_a_hebrew_word",
+]
+reason = "AppKit's text system places the caret, a selection and a click among the letters of a Mac field and moves the caret for its keys, and a GPUI field does this in code of its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_clamped_hebrew_paragraph_ends_with_an_ellipsis",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_hebrew_paragraph_breaks_in_reading_order",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_latin_phrase_that_wraps_in_a_hebrew_paragraph_keeps_its_order",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_arabic_name_stays_in_a_box_100_wide",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_arabic_name_stays_in_a_box_40_wide",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_arabic_name_stays_in_a_box_55_wide",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_arabic_name_stays_in_a_box_70_wide",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_arabic_name_stays_in_a_box_85_wide",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_hebrew_name_is_cut_at_its_end",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_name_that_starts_with_hebrew_is_cut_at_its_end",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_name_that_starts_with_latin_is_cut_at_its_end",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_press_past_a_hebrew_lines_left_edge_goes_to_its_end",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_press_past_a_hebrew_lines_right_edge_goes_to_its_start",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_selection_across_both_directions_shows_two_blocks",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::an_ellipsis_rasters_the_same_after_a_hebrew_letter",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_boxes_of_a_hebrew_word_are_over_its_letters",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_boxes_of_a_range_across_both_directions_are_over_its_letters",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_boxes_of_a_word_on_the_second_line_are_over_its_letters",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_first_box_of_a_range_has_its_first_letter",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_pointer_selects_in_hebrew_text_aligned_to_the_right",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_pointer_selects_in_latin_text_aligned_to_the_right",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::the_pointer_selects_the_hebrew_letters_it_passes",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::the_pointer_selects_in_a_hebrew_paragraph_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_clamped_text_as_wide_as_its_glyphs_is_not_cut",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_clamped_text_is_cut_where_its_board_cuts_it",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_one_line_text_is_cut_by_the_width_of_its_kerned_letters",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_one_line_text_is_cut_where_its_board_cuts_it",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_one_line_text_keeps_the_punctuation_before_its_ellipsis",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::a_text_a_hair_wider_than_its_pixels_keeps_its_last_word_on_the_line",
+    "apps/bae-gpui/app-host/tests/text/text_width.rs::texts_side_by_side_stand_at_the_ends_of_the_glyphs_before_them",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_centred_line_centres_its_words_without_the_space_after_them",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_line_keeps_the_words_that_fit_without_the_space_after_them",
+]
+reason = "SwiftUI and AppKit order, break, cut and select the letters of a Mac text, and the GPUI app does this with its patches to GPUI and its own selectable text."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_marked_text_is_cut_on_the_left",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_marked_text_wraps_in_the_direction_of_its_mark",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_field_reads_the_marks_that_the_person_typed",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_name_and_a_value_are_read_without_the_marks",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_text_is_read_without_the_marks_that_set_its_direction",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::a_hebrew_sentence_that_starts_with_a_latin_name_reads_from_the_right",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::a_hebrew_sentence_that_starts_with_bae_reads_from_the_right",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::an_english_sentence_that_starts_with_a_hebrew_name_reads_from_the_left",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::copying_a_translated_text_leaves_the_marks_out",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::copying_error_details_keeps_the_causes_as_they_are",
+]
+reason = "The GPUI app puts direction marks in its translated texts and takes them out of what a person copies or a screen reader reads, and the Mac app adds no marks to its texts."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_cached_views_text_is_read_after_the_window_redraws",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_mark_and_words_spoken_elsewhere_are_not_read",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_named_button_speaks_for_the_text_inside_it",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::a_named_groups_text_is_read_after_its_name",
+    "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs::equal_texts_from_one_helper_are_each_read_in_the_order_drawn",
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::a_screen_reader_finds_the_bar_after_the_window_redraws",
+]
+reason = "SwiftUI makes the accessibility elements of the Mac's texts, buttons and bars, and the GPUI app makes a node for each and keeps the nodes of a view that it draws again from its cache."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/gpui_section_tabs_tests.rs::the_arrow_keys_choose_the_next_tab",
+]
+reason = "The Mac's section tabs take a click and no arrow keys, and the Windows and Linux app's tabs take both."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::motion_at_120_hz",
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::motion_at_60_hz",
+]
+reason = "Core Animation moves the Mac's bars between two values, and the GPUI app draws each frame of the motion."
 
 [[one_app]]
 tests = [
@@ -1568,6 +1795,16 @@ reason = "These check how the Mac's shots render AppKit windows on a display of 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridDirectionTests.swift::aCardsWordsStartAtTheRight",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_grid_cards_title_starts_at_the_right_in_hebrew",
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_direction_tests.rs::a_cards_words_start_at_the_right",
+]
+reason = "The Mac checks a card's words in the grid, and GPUI also checks the title on a card alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridDirectionTests.swift::aScrollerThatTakesSpaceIsAtTheLeft",
 ]
 gpui = [
@@ -1845,6 +2082,26 @@ reason = "The GPUI test that closes a popover also checks how far it hangs under
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SearchInteractionTests.swift::viewMenuSearchFocusesTheField",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::the_focus_action_puts_the_caret_in_the_field",
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_interaction_tests.rs::view_menu_search_focuses_the_field",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::doneOnAddDeviceEndsThePairing",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::add_device_asks_the_window_to_pair_one",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::done_on_add_device_ends_the_pairing",
+]
+reason = "The Mac opens Add a device from the person's menu and closes it in one test, and GPUI also checks the menu's line on the title bar alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::fullWidthLibraryWidensTheAlbums",
 ]
 gpui = [
@@ -1852,6 +2109,16 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::full_width_library_widens_the_albums",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::playlistsInThePersonsMenuOpensTheList",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::playlists_opens_the_side_pane",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::playlists_in_the_persons_menu_opens_the_list",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
 
 [[pair]]
 mac = [
@@ -1921,6 +2188,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::go_to_album_in_the_menu_opens_the_tracks_album",
 ]
 reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::historyInThePersonsMenuListsThePlays",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::history_in_the_persons_menu_lists_the_plays",
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::history_opens_the_side_pane",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
 
 [[pair]]
 mac = [
@@ -2222,8 +2499,9 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_replaced_write_answers_as_the_one_that_replaced_it",
+    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_replaced_write_sent_before_the_request_answers_as_the_one_that_replaced_it",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -2613,6 +2891,26 @@ reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::cancelClosesScanner",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::a_cancelled_scan_ignores_its_camera",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::cancel_closes_scanner",
+]
+reason = "The Mac checks this in the welcome window, and GPUI also checks it on the scanner alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::scannedCodeStartsRestore",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs::camera_stops_after_accepted_code",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::scanned_code_starts_restore",
+]
+reason = "The Mac checks this in the welcome window, and GPUI also checks it on the scanner alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeInteractionTests.swift::cancellingASignInOnTheResetScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeInteractionTests.swift::cancellingASignInOnTheWelcome",
 ]
@@ -2677,6 +2975,17 @@ gpui = [
     "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_polish_selected_5",
 ]
 reason = "The Mac reads the forms in its catalog, and the GPUI app also checks which form its own code picks for a count."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DirectionNeutralSymbolsTests.swift::arrowMessageTurnsForRightToLeft",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::arrow_message_turns_for_right_to_left",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::a_hebrew_arrow_between_two_latin_file_names_points_to_the_second",
+    "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs::an_arabic_arrow_between_two_latin_file_names_points_to_the_second",
+]
+reason = "The Mac checks the message in the catalog, and GPUI also checks where it paints the two names."
 
 [[pair]]
 mac = [
@@ -2778,6 +3087,17 @@ gpui = [
     "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::activity_line",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/RestoreCodeRevealTests.swift::showAndHide",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs::hide_covers_the_restore_code_again",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs::show_reveals_the_restore_code",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/restore_code_reveal_tests.rs::show_and_hide",
+]
+reason = "The Mac checks Show and Hide in one test, and GPUI also checks each on the drawn code."
 
 [[pair]]
 mac = [
@@ -3061,6 +3381,12 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
     "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
     "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::arrows_keep_choice_focus_after_reordering",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::boxed_icon_button_mixes_primary_text_into_its_fill_on_hover",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::choices_that_do_not_fill_keep_their_width_in_a_column",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::horizontal_arrows_follow_right_to_left_choices",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
+    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::named_choice_groups_expose_one_selected_child",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_filter_that_hides_rows_marks_the_button",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_being_refreshed_cannot_be_refreshed_again",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_network_folders_line_says_both",
@@ -3394,6 +3720,20 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::previous_track_in_the_menu_skips_back",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::restore_on_launch_in_the_menu_marks_and_saves_the_choice",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps.rs::a_notice_choice_opens_its_targets",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps.rs::details_open_in_the_windows_stack",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps.rs::each_way_in_and_out_answers_alone",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs::masked_code_copies_whole_without_being_read_out",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs::print_hands_over_the_whole_restore_code_once",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs::scanned_and_typed_codes_stay_apart",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/rows_links.rs::record_links_wrap_onto_a_second_line",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/side_pause.rs::card_answers_once",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/side_pause.rs::card_draws_once_a_second_and_answers_nothing",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/side_pause.rs::scrim_answers_close_and_the_card_does_not",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::details_line_up_with_a_notices_words_in_english",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::details_line_up_with_a_notices_words_in_hebrew",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::the_copy_button_is_at_the_left_of_an_errors_details_in_hebrew",
+    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs::the_copy_button_is_at_the_right_of_an_errors_details_in_english",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_edit_draft_tests.rs::save_submits_once_and_preserves_the_failed_draft",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::changing_source_picture_cancels_the_previous_request",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::language_and_width_replace_independent_reads",
@@ -3409,6 +3749,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::an_answered_read_leaves_another_reads_failure",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_after_a_retry_leave_the_old_ones_unanswered",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_first_fails_the_first_read",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes.rs::copy_control_writes_plain_text_on_click",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_address_keeps_its_geometry_and_excludes_the_network_label",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_button_has_an_accessible_name_before_hover",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_selection_preserves_the_full_file_name",
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_refused_pause_reaches_the_handler_for_errors",
@@ -3473,6 +3818,33 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_or_search_keeps_the_picked_release",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::select_all_leaves_none_picked_once_core_answers",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::alert_has_its_names_and_starts_on_unpin",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_disabled_field_ignores_requests",
+    "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_new_value_follows_the_fields_kind",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_hebrew_value_starts_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_hebrew_value_stays_at_the_left_in_english",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_hebrew_value_too_long_for_its_field_shows_its_start",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_latin_value_ends_at_the_right_and_reads_from_the_left",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_latin_value_too_long_for_its_field_shows_its_start",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::an_arabic_value_starts_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::an_empty_field_starts_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::chips_wrap_from_the_right",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::the_dots_of_a_password_start_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::the_first_chip_is_at_the_right",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_cut_hebrew_value_shows_its_start_and_an_ellipsis_without_the_focus",
+    "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs::a_long_hebrew_value_shows_its_start_without_the_focus",
+    "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_commit_request_sends_a_pending_edit_once_before_blur",
+    "apps/bae-gpui/app-host/tests/text/text_fields.rs::focused_field_rings_outside_its_own_outline",
+    "apps/bae-gpui/app-host/tests/text/text_fields.rs::stored_update_waits_for_the_editor_to_lose_focus",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_modal_header_in_a_centered_parent_starts_its_title_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_popover_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_sheet_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_alert_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_edit_form_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_narrow_windows_step_leaves_no_word_alone_under_its_headline",
+    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::the_line_under_a_steps_headline_leaves_no_word_alone",
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders.rs::causes_panel_starts_two_points_down",
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders.rs::copies_the_original_causes",
+    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::changing_the_step_key_ignores_a_late_value",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_changed_restore_count_draws_the_bar_once",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_request_that_leaves_no_join_under_way_says_something_went_wrong",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_waiting_restore_says_what_waits_and_why",
@@ -3546,36 +3918,9 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs"
-tests = [
-    "arrows_keep_choice_focus_after_reordering",
-    "back_points_against_the_reading_direction",
-    "boxed_icon_button_mixes_primary_text_into_its_fill_on_hover",
-    "checkbox_changes_once_per_enabled_release",
-    "choices_that_do_not_fill_keep_their_width_in_a_column",
-    "horizontal_arrows_follow_right_to_left_choices",
-    "keyboard_focus_rings_a_round_button_with_an_outline",
-    "named_choice_groups_expose_one_selected_child",
-    "return_on_a_section_header_leaves_the_default_button_alone",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/mac_components_tests/track_save_as_tests.rs"
-tests = [
-    "a_cancelled_sheet_saves_nothing",
-    "a_failed_dialog_leaves_the_sheet",
-    "a_name_without_the_extension_is_asked_again",
-    "a_second_press_leaves_the_sheets_dialog",
-    "another_formats_extension_gives_way",
-    "another_sheets_dialog_is_reported",
-    "continue_asks_again_after_its_library_session_ended",
-    "other_dots_stay_in_the_name",
 ]
 
 [[uncompared]]
@@ -3686,50 +4031,6 @@ tests = [
     "two_presses_before_a_redraw_leave_a_pop_up_button_open",
     "type_to_select_forgets_its_prefix_after_a_pause",
     "type_to_select_reads_past_the_marks_of_a_translated_title",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps.rs"
-tests = [
-    "a_notice_choice_opens_its_targets",
-    "details_open_in_the_windows_stack",
-    "each_way_in_and_out_answers_alone",
-    "refused_address_opens_nothing",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/codes.rs"
-tests = [
-    "hide_covers_the_restore_code_again",
-    "masked_code_copies_whole_without_being_read_out",
-    "print_hands_over_the_whole_restore_code_once",
-    "scanned_and_typed_codes_stay_apart",
-    "show_reveals_the_restore_code",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/rows_links.rs"
-tests = [
-    "record_links_wrap_onto_a_second_line",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/side_pause.rs"
-tests = [
-    "card_answers_once",
-    "card_draws_once_a_second_and_answers_nothing",
-    "scrim_answers_close_and_the_card_does_not",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/sides.rs"
-tests = [
-    "a_panes_buttons_are_inset_from_the_left_in_english",
-    "a_panes_buttons_are_inset_from_the_right_in_hebrew",
-    "details_line_up_with_a_notices_words_in_english",
-    "details_line_up_with_a_notices_words_in_hebrew",
-    "the_copy_button_is_at_the_left_of_an_errors_details_in_hebrew",
-    "the_copy_button_is_at_the_right_of_an_errors_details_in_english",
 ]
 
 [[uncompared]]
@@ -4089,52 +4390,6 @@ file = "apps/bae-gpui/app-host/tests/release_editing_tests/release_editing_tests
 tests = [
     "a_failure_after_the_picker_closed_reaches_the_app",
     "failed_save",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/scan_codes/scan_codes/scanner_sheet.rs"
-tests = [
-    "a_burst_of_pictures_draws_the_newest_once",
-    "a_cancelled_scan_ignores_its_camera",
-    "a_refused_code_says_why_and_the_camera_reads_on",
-    "camera_stops_after_accepted_code",
-    "no_media_foundation_names_the_pack_to_add",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs"
-tests = [
-    "a_share_of_a_row_that_starts_between_two_pixels_starts_on_the_far_one",
-    "an_icon_buttons_glyph_with_half_a_pixel_to_spare_starts_on_the_far_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sections_boxes/layout_direction.rs"
-tests = [
-    "a_columns_narrow_part_stands_at_the_right_in_hebrew",
-    "a_row_starts_at_the_left_in_english",
-    "a_row_starts_at_the_right_in_arabic",
-    "a_row_starts_at_the_right_in_hebrew",
-    "a_wide_table_shows_its_right_end_first_in_hebrew",
-    "an_open_window_mirrors_when_the_translation_changes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes.rs"
-tests = [
-    "copy_control_writes_plain_text_on_click",
-    "dividers_snap_themed_thickness_at_fractional_scale",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs"
-tests = [
-    "a_screen_reader_opens_and_closes_a_disclosure",
-    "copy_address_keeps_its_geometry_and_excludes_the_network_label",
-    "copy_button_has_an_accessible_name_before_hover",
-    "copy_selection_preserves_the_full_file_name",
-    "disclosure_exposes_expanded_state",
-    "disclosure_removes_children_and_restores_focus",
 ]
 
 [[uncompared]]
@@ -4529,218 +4784,9 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/field_edits.rs"
-tests = [
-    "a_disabled_field_ignores_requests",
-    "a_field_keeps_a_text_being_composed",
-    "a_field_takes_the_focus_with_a_request",
-    "a_new_value_follows_the_fields_kind",
-    "a_new_value_is_one_edit_that_undo_takes_back",
-    "a_request_for_an_older_text_does_nothing",
-    "a_screen_reader_moves_the_caret",
-    "a_screen_reader_puts_the_caret_at_a_wrapped_line_s_end",
-    "a_screen_reader_selects_a_range",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/field_reading.rs"
-tests = [
-    "a_caret_at_a_wrapped_line_s_end_moves_from_that_line",
-    "a_field_at_the_right_reads_where_it_shows",
-    "a_password_reads_as_its_dots",
-    "a_text_being_composed_is_read",
-    "a_text_longer_than_one_run_reads_whole",
-    "a_text_of_both_directions_reads_where_it_shows",
-    "a_wrapped_value_reads_by_word_and_by_line",
-    "an_empty_field_at_the_right_reads_its_caret_where_it_shows",
-    "an_empty_field_has_a_caret_to_read",
-    "an_empty_pin_at_the_right_reads_its_caret_at_the_first_box",
-    "ctrl_home_and_ctrl_end_go_to_the_whole_text_s_ends",
-    "end_among_spaces_past_a_wrapped_line_does_not_scroll_the_field",
-    "home_and_end_stay_on_the_caret_s_line_of_a_wrapped_paragraph",
-    "the_caret_and_the_selection_read_where_the_field_shows_them",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs"
-tests = [
-    "a_click_and_a_selection_follow_a_code_on_two_rows",
-    "a_click_and_a_selection_follow_a_hebrew_value",
-    "a_click_and_a_selection_follow_a_latin_value",
-    "a_field_changes_sides_with_the_language",
-    "a_hebrew_value_starts_at_the_right",
-    "a_hebrew_value_stays_at_the_left_in_english",
-    "a_hebrew_value_too_long_for_its_field_shows_its_start",
-    "a_latin_value_ends_at_the_right_and_reads_from_the_left",
-    "a_latin_value_too_long_for_its_field_shows_its_start",
-    "an_arabic_value_starts_at_the_right",
-    "an_empty_field_starts_at_the_right",
-    "chips_wrap_from_the_right",
-    "the_dots_of_a_password_start_at_the_right",
-    "the_first_chip_is_at_the_right",
-    "the_left_key_moves_to_the_next_chip",
-    "typing_moves_the_text_away_from_the_right_edge",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/right_to_left_fields.rs"
-tests = [
-    "a_click_in_a_hebrew_line_with_a_latin_word_lands",
-    "a_click_in_a_latin_line_with_a_hebrew_word_lands",
-    "a_click_on_the_left_of_the_last_letter_goes_before_it",
-    "a_hebrew_word_between_chips_has_its_places",
-    "a_long_hebrew_code_wraps_between_its_groups",
-    "a_pasted_closing_mark_leaves_the_letters_in_their_line",
-    "a_selection_covers_the_letters_it_selects",
-    "a_selection_of_both_directions_shows_as_two_boxes",
-    "a_space_after_a_hebrew_word_is_on_its_left",
-    "a_tab_in_a_hebrew_line_reads_as_a_space",
-    "a_zero_width_space_before_a_hebrew_word_shows_at_the_line_start",
-    "an_arrow_key_on_a_value_shown_cut_moves_in_its_whole_text",
-    "arabic_letters_that_share_a_glyph_have_places_of_their_own",
-    "arrow_keys_follow_text_that_no_frame_has_drawn",
-    "the_arrow_keys_cross_a_hebrew_word_the_way_they_point",
-    "the_arrow_keys_move_the_way_they_point_in_a_hebrew_line",
-    "the_caret_follows_a_hebrew_line_with_a_latin_word",
-    "the_caret_follows_a_hebrew_word",
-    "the_caret_follows_a_latin_line_with_a_hebrew_word",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/right_to_left_texts.rs"
-tests = [
-    "a_clamped_hebrew_paragraph_ends_with_an_ellipsis",
-    "a_cut_hebrew_value_shows_its_start_and_an_ellipsis_without_the_focus",
-    "a_hebrew_paragraph_breaks_in_reading_order",
-    "a_latin_phrase_that_wraps_in_a_hebrew_paragraph_keeps_its_order",
-    "a_long_arabic_name_stays_in_a_box_100_wide",
-    "a_long_arabic_name_stays_in_a_box_40_wide",
-    "a_long_arabic_name_stays_in_a_box_55_wide",
-    "a_long_arabic_name_stays_in_a_box_70_wide",
-    "a_long_arabic_name_stays_in_a_box_85_wide",
-    "a_long_hebrew_name_is_cut_at_its_end",
-    "a_long_hebrew_value_shows_its_start_without_the_focus",
-    "a_long_name_that_starts_with_hebrew_is_cut_at_its_end",
-    "a_long_name_that_starts_with_latin_is_cut_at_its_end",
-    "a_marked_text_is_cut_on_the_left",
-    "a_marked_text_wraps_in_the_direction_of_its_mark",
-    "a_press_past_a_hebrew_lines_left_edge_goes_to_its_end",
-    "a_press_past_a_hebrew_lines_right_edge_goes_to_its_start",
-    "a_selection_across_both_directions_shows_two_blocks",
-    "an_ellipsis_rasters_the_same_after_a_hebrew_letter",
-    "the_boxes_of_a_hebrew_word_are_over_its_letters",
-    "the_boxes_of_a_range_across_both_directions_are_over_its_letters",
-    "the_boxes_of_a_word_on_the_second_line_are_over_its_letters",
-    "the_first_box_of_a_range_has_its_first_letter",
-    "the_pointer_selects_in_hebrew_text_aligned_to_the_right",
-    "the_pointer_selects_in_latin_text_aligned_to_the_right",
-    "the_pointer_selects_the_hebrew_letters_it_passes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/screen_reader_texts.rs"
-tests = [
-    "a_cached_views_text_is_read_after_the_window_redraws",
-    "a_field_reads_the_marks_that_the_person_typed",
-    "a_mark_and_words_spoken_elsewhere_are_not_read",
-    "a_name_and_a_value_are_read_without_the_marks",
-    "a_named_button_speaks_for_the_text_inside_it",
-    "a_named_groups_text_is_read_after_its_name",
-    "a_text_is_read_without_the_marks_that_set_its_direction",
-    "equal_texts_from_one_helper_are_each_read_in_the_order_drawn",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/text/text_fields.rs"
 tests = [
-    "a_commit_request_sends_a_pending_edit_once_before_blur",
-    "a_replaced_write_sent_before_the_request_answers_as_the_one_that_replaced_it",
     "digits_of_a_draft_are_tabular",
-    "focused_field_rings_outside_its_own_outline",
-    "stored_update_waits_for_the_editor_to_lose_focus",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs"
-tests = [
-    "a_centered_text_stays_centered_in_hebrew",
-    "a_grid_cards_title_starts_at_the_right_in_hebrew",
-    "a_latin_name_in_a_hebrew_column_is_at_the_right",
-    "a_modal_header_in_a_centered_parent_starts_its_title_at_the_right_in_hebrew",
-    "a_paragraph_starts_at_the_left_in_english",
-    "a_popover_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "a_sheet_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "a_short_paragraph_starts_at_the_right_in_arabic",
-    "a_short_paragraph_starts_at_the_right_in_hebrew",
-    "an_alert_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "an_edit_form_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "an_open_window_moves_its_text_when_the_translation_changes",
-    "each_line_of_a_wrapped_paragraph_starts_at_the_right_in_hebrew",
-    "the_pointer_selects_in_a_hebrew_paragraph_at_the_right",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/text_width.rs"
-tests = [
-    "a_clamped_text_as_wide_as_its_glyphs_is_not_cut",
-    "a_clamped_text_is_cut_where_its_board_cuts_it",
-    "a_one_line_text_is_cut_by_the_width_of_its_kerned_letters",
-    "a_one_line_text_is_cut_where_its_board_cuts_it",
-    "a_one_line_text_keeps_the_punctuation_before_its_ellipsis",
-    "a_text_a_hair_wider_than_its_pixels_keeps_its_last_word_on_the_line",
-    "texts_side_by_side_stand_at_the_ends_of_the_glyphs_before_them",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/translated_text_direction.rs"
-tests = [
-    "a_hebrew_arrow_between_two_latin_file_names_points_to_the_second",
-    "a_hebrew_sentence_that_starts_with_a_latin_name_reads_from_the_right",
-    "a_hebrew_sentence_that_starts_with_bae_reads_from_the_right",
-    "an_arabic_arrow_between_two_latin_file_names_points_to_the_second",
-    "an_english_sentence_that_starts_with_a_hebrew_name_reads_from_the_left",
-    "copying_a_translated_text_leaves_the_marks_out",
-    "copying_error_details_keeps_the_causes_as_they_are",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/wrapped_text.rs"
-tests = [
-    "a_centred_line_centres_its_words_without_the_space_after_them",
-    "a_line_keeps_the_words_that_fit_without_the_space_after_them",
-    "a_narrow_windows_step_leaves_no_word_alone_under_its_headline",
-    "the_line_under_a_steps_headline_leaves_no_word_alone",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/title_bar/title_bar/gpui_section_tabs_tests.rs"
-tests = [
-    "the_arrow_keys_choose_the_next_tab",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs"
-tests = [
-    "add_device_asks_the_window_to_pair_one",
-    "history_opens_the_side_pane",
-    "playlists_opens_the_side_pane",
-    "the_focus_action_puts_the_caret_in_the_field",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders.rs"
-tests = [
-    "causes_panel_starts_two_points_down",
-    "copies_the_original_causes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs"
-tests = [
-    "a_screen_reader_finds_the_bar_after_the_window_redraws",
-    "changing_the_step_key_ignores_a_late_value",
-    "motion_at_120_hz",
-    "motion_at_60_hz",
 ]
 
 [[uncompared]]
