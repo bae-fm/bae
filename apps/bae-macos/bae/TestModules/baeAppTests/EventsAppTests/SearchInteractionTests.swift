@@ -126,13 +126,7 @@ struct SearchInteractionTests {
                 let (change, over) = try await run.change(
                     counting: .openSearchAlbum,
                     settling: "the picked album to be in view, open, at rest",
-                    until: {
-                        guard let pass = run.recording.passes().last else {
-                            return false
-                        }
-                        return !pass.motion && (pass.detail?.height ?? 0) > 40
-                            && run.recording.card(title) != nil
-                    }
+                    until: { restsOpen(title, in: run) }
                 ) {
                     try run.click(at: result)
                 }
@@ -554,14 +548,15 @@ extension SearchInteractionTests {
                 // does while the person holds the button.
                 let over = try await run.overBudget(
                     .openSearchAlbum,
-                    settling: "the picked album to open",
-                    until: { try run.gridShows("\(title) Track 1") }
+                    settling: "the picked album to be in view, open, at rest",
+                    until: { restsOpen(title, in: run) }
                 ) {
                     try run.take(.leftMouseDown, at: result)
                     try await run.settled("the app to answer the press")
                     try run.take(.leftMouseUp, at: result)
                 }
 
+                #expect(try run.gridShows("\(title) Track 1"))
                 expectSelectedAlbum(title, line: line)
                 expectDismissedSearch(title, in: run, line: line)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -767,6 +762,14 @@ extension SearchInteractionTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
+    }
+
+    /// Whether the last pass of the grid draws `title`'s card with its album
+    /// open and runs no motion.
+    fileprivate func restsOpen(_ title: String, in run: GridWindow) -> Bool {
+        guard let pass = run.recording.passes().last else { return false }
+        return !pass.motion && (pass.detail?.height ?? 0) > 40
+            && run.recording.card(title) != nil
     }
 
     fileprivate func expectSelectedAlbum(_ title: String, line: OwedAnswers) {
