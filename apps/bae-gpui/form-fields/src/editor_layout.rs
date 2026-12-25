@@ -153,8 +153,9 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
     };
     if placeholder {
         let hint = editor.placeholder(window).to_owned();
-        let line = shape(&hint, line_direction(&hint), window);
-        let order = LetterOrder::line("", 0, TextDirection::LeftToRight);
+        let direction = line_direction(&hint);
+        let line = shape(&hint, direction, window);
+        let order = LetterOrder::line("", 0, direction);
         let places = Places { order, edges: vec![px(0.)] };
         let content = RowContent::Placeholder(line.line);
         return vec![Row { start: 0, end: 0, shown: 0, words_end: None, places, content }];
@@ -285,6 +286,11 @@ impl EditorLayout {
             layout.scroll_y = previous
                 .clamp((caret_top + height - bounds.size.height).max(px(0.)), caret_top)
                 .min(max_scroll);
+        } else if let [row] = layout.rows.as_slice() {
+            // A value that reads from right to left rests where it starts, at its right edge.
+            if row.places.order.direction().is_rtl() {
+                layout.scroll_x = (row.width() - bounds.size.width).max(px(0.));
+            }
         }
         layout
     }
