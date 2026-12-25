@@ -6,13 +6,18 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::release_details_open;
-use gpui::TestAppContext;
+use gpui::{Bounds, Pixels, TestAppContext};
 
 use super::stage::{answering, Album, Stage};
 use crate::release_details_fixtures::details;
 
 async fn open_sheet() -> Stage {
-    let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale"))]);
+    open_sheet_naming("Juno Vale").await
+}
+
+/// The open Details sheet of a release with `musician` on the piano.
+async fn open_sheet_naming(musician: &str) -> Stage {
+    let answers = answering("release-1", vec![Some(details("Low Tide Hours", musician))]);
     let mut stage = Stage::open(Album::default(), "release-1", answers).await;
     stage.window.counted(release_details_open("Open Details"), |window| {
         window.click("album-header-details")
@@ -39,6 +44,29 @@ async fn the_sheet_closes_when_its_release_leaves_the_library(_cx: &mut TestAppC
     assert!(!stage.shows("sheet"));
     stage.window.app.host.line.release("subscribe_release_details");
     stage.finish();
+}
+
+/// The boxes of `musician`'s name and of the Details sheet that shows it.
+async fn name_and_sheet(musician: &str) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let mut stage = open_sheet_naming(musician).await;
+    let visual = &mut stage.window.input.visual;
+    let name = visual.debug_bounds("details-tile-0-0-0-name").expect("the name is drawn");
+    let sheet = visual.debug_bounds("sheet").expect("the sheet is drawn");
+    stage.finish();
+    (name, sheet)
+}
+
+/// The musicians are a row that wraps, and a name wider than the row wraps inside it.
+#[gpui::test]
+async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
+    let (one_line, _) = name_and_sheet("Juno Vale").await;
+    let (wrapped, sheet) = name_and_sheet(
+        "Juniper Valentina Marshwellington Harbourside Nightingale Featherstonehaugh \
+         Quillfeather Brightwaterfall Thistledownsby Fernhollowmere Lanternwick Winterbottomley",
+    )
+    .await;
+    assert!(wrapped.right() <= sheet.right(), "{wrapped:?} in {sheet:?}");
+    assert!(wrapped.size.height > one_line.size.height * 2., "{wrapped:?} over {one_line:?}");
 }
 
 #[gpui::test]

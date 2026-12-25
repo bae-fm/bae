@@ -109,6 +109,8 @@ impl GpuiDetailsCredits<'_> {
                 tiles.push(
                     direction
                         .row(div())
+                        // A name longer than the row wraps inside its tile.
+                        .min_w_0()
                         .items_center()
                         .gap(ThemeSpace::RELATED)
                         .child(div().flex_none().size(PICTURE).child(face))
@@ -154,7 +156,15 @@ impl GpuiDetailsCredits<'_> {
             .flex()
             .flex_col()
             .min_w_0()
-            .child(GpuiThemeTextStyle::BODY.styled_div(true).flex().child(name))
+            // The link is as wide as its words, and wraps them at the tile's width.
+            .child(
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .child(name),
+            )
             .child(
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)

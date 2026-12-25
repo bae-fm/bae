@@ -61,7 +61,7 @@ async fn disabled_pressed_row_dims_once(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
+async fn record_links_wrap_onto_a_second_line(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
     for (width, wraps) in [(112., true), (400., false)] {
