@@ -152,17 +152,14 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
             membership.person().clone(),
             membership.waiting_request().clone(),
         );
-        let read_errors = [
-            membership.error().clone(),
-            membership.people_error().clone(),
-            membership.self_is_admin_error().clone(),
-        ];
-        let mut subscriptions = vec![
+        let read_error = membership.error().clone();
+        let subscriptions = vec![
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),
             cx.observe(&people, |_, _, cx| cx.notify()),
             cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
             cx.observe(&invites, |_, _, cx| cx.notify()),
+            cx.observe(&read_error, |_, _, cx| cx.notify()),
             cx.observe_in(&person, window, |page, _, window, cx| page.follow_person(window, cx)),
             cx.observe_in(&waiting, window, |page, _, window, cx| {
                 page.open_waiting_request(window, cx)
@@ -172,7 +169,6 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
                 page.open_waiting_request(window, cx)
             }),
         ];
-        subscriptions.extend(read_errors.map(|error| cx.observe(&error, |_, _, cx| cx.notify())));
         stores
             .membership
             .update(cx, |membership, cx| membership.show_waiting_request(BTreeSet::new(), cx));
@@ -532,13 +528,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         cx: &mut Context<Self>,
     ) -> Option<GpuiSection> {
         let mut rows = Vec::new();
-        // The people and this person's role are read for as long as the library is open, so a
-        // failure of theirs outlasts the screen that first showed it.
-        let membership = self.stores.membership.read(cx);
-        let read =
-            [membership.error(), membership.people_error(), membership.self_is_admin_error()]
-                .into_iter()
-                .find_map(|error| error.read(cx).clone());
+        let read = self.stores.membership.read(cx).error().read(cx).clone();
         if let Some(error) = read.and_then(|error| error.display_error(self.parts.strings.read(cx)))
         {
             let membership = self.stores.membership.clone();
