@@ -46,13 +46,27 @@ public final class KeyedSerialCommands<Key: Hashable> {
             guard !Task.isCancelled else { return [] }
             return await work()
         }
+        #if DEBUG
+            let caller = UnansweredCommand.current
+        #endif
         // Taken before anything else runs, so that no command comes between
         // a key's two turns.
         for key in keys {
-            _ = self[key]
-                .enqueue(counting: unanswered, refusal: true) {
-                    await call.value.contains(key)
-                }
+            // Outside the caller's command, which runs the work that each of
+            // these turns waits for: a turn of another command waits for the
+            // caller's, not the caller's for the turn.
+            UnansweredCommand.apart {
+                _ = self[key]
+                    .enqueue(counting: unanswered, refusal: true) {
+                        #if DEBUG
+                            let turn = UnansweredCommand.current
+                            let waiting = turn === caller ? nil : turn
+                            waiting?.changeWaits(by: 1)
+                            defer { waiting?.changeWaits(by: -1) }
+                        #endif
+                        return await call.value.contains(key)
+                    }
+            }
         }
         await withTaskCancellationHandler {
             _ = await call.value
