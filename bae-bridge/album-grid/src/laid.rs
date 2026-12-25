@@ -111,11 +111,11 @@ impl BridgeAlbumGridLaid {
     /// person has scrolled to `offset`.
     pub fn scrolled(&self, offset: f64) -> BridgeAlbumGridScrolled {
         let anchor = BridgeAlbumGridAnchor::on_top(&self.rows, offset);
-        let anchored = anchor.and_then(|anchor| anchor.offset(&self.rows)).unwrap_or(offset);
+        let anchored = self.area.stand_keeping(anchor, &self.rows, offset);
         BridgeAlbumGridScrolled {
             anchor,
             collapse: self.stand(offset).collapse,
-            built: self.area.built_span(self.stand(anchored), self.reach),
+            built: self.area.built_span(anchored, self.reach),
         }
     }
 

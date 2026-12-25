@@ -1,6 +1,8 @@
 //! The grid's view, with the library's heading over it: where the scroll and the
 //! heading settle, and which rows near the view an app builds.
 
+use crate::{BridgeAlbumGridAnchor, BridgeAlbumGridRows};
+
 /// The grid's area as an app measured it: the heading at its top, as tall as
 /// its collapse makes it, and the view of the rows under it. The heading
 /// collapses as the grid scrolls through its first points, so the height the
@@ -100,6 +102,19 @@ impl BridgeAlbumGridArea {
             collapse,
             heading_height: self.heading_height(collapse),
         }
+    }
+
+    /// Where `rows` stand in this area with `anchor` back where it was on
+    /// screen, as far as the content allows, or at `offset` with no anchor that
+    /// has a place in them.
+    pub fn stand_keeping(
+        &self,
+        anchor: Option<BridgeAlbumGridAnchor>,
+        rows: &BridgeAlbumGridRows,
+        offset: f64,
+    ) -> BridgeAlbumGridStand {
+        let target = anchor.and_then(|anchor| anchor.offset(rows)).unwrap_or(offset);
+        self.settle(target, rows.content_height())
     }
 
     /// The offset at which the rows stand as high on screen as they do at

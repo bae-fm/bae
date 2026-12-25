@@ -75,8 +75,7 @@ impl BridgeAlbumGridList {
         let rows = measures.rows(self);
         let content_height = rows.content_height();
         let laid = BridgeAlbumGridLaid { rows, area: measures.area, reach: measures.reach };
-        let anchored_offset = state.anchor.and_then(|anchor| anchor.offset(&laid.rows));
-        let anchored = laid.stand(anchored_offset.unwrap_or(state.offset));
+        let anchored = laid.area.stand_keeping(state.anchor, &laid.rows, state.offset);
         let built = laid.area.built_span(anchored, laid.reach);
         let mut cells = laid.cells(built);
         let motion = before.and_then(|before| before.motion(&laid, anchored.offset, &mut cells));
