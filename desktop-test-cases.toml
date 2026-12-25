@@ -1125,6 +1125,9 @@ reason = "On Windows and Linux, the notice that a server could not start offers 
 tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::tab_moves_through_the_subsonic_controls_in_order",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::tab_first_reaches_the_pane_list",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_code_names_its_buttons_in_tab_order",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_request_names_its_answers_in_tab_order",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::the_form_names_its_controls_in_tab_order",
 ]
 reason = "SwiftUI sets the order in which Tab reaches the controls of the Mac's Settings window, and the Windows and Linux app sets its own."
 
@@ -1139,6 +1142,43 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::a_frame_of_the_logo_draws_once",
 ]
 reason = "macOS plays the logo's motion on layers without the app, and GPUI draws each frame of it."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_press_during_an_open_starts_no_second_one",
+]
+reason = "The Mac hands a folder's address to macOS at each press, and the Windows and Linux app waits for the system's answer before it opens the page again."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::an_address_that_no_browser_may_open_reports_a_bug",
+]
+reason = "The Windows and Linux app refuses to open an address that is not a web page's, and the Mac hands each address to macOS."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/countdown_tests.rs::wakes_once_per_changed_second_and_stops_at_zero",
+]
+reason = "SwiftUI's timeline runs the Mac's countdown, and the Windows and Linux app's countdown sets a timer of its own for each second."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::two_consumers_share_the_people_read",
+]
+reason = "Each SwiftUI view that reads a store follows it with no code of the app's, and GPUI's views observe a store in the app's code."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sort_language_tests.rs::one_write_is_under_way_at_a_time_and_a_closed_library_makes_no_queued_one",
+]
+reason = "The Mac sends each change of the preferred language to core at once, and the Windows and Linux app sends one at a time and none once its library closes."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::activity_bar_glides_at_120_hz",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::activity_bar_glides_at_60_hz",
+]
+reason = "Core Animation moves the Mac's Activity bars between values, and GPUI draws each frame of them."
 
 [[one_app]]
 tests = [
@@ -2043,7 +2083,6 @@ reason = "The Mac's grid holds its pages and orders its opening itself, and GPUI
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::closedInviteKeepsWhatItShowed",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AddDevicePairingTests.swift::closedKeepsWhatItShowed",
 ]
 reason = "A closing Mac sheet stays on screen while it slides away, and GPUI removes a closed sheet at once."
@@ -3137,14 +3176,16 @@ mac = [
 reason = "The Mac test opens two sheets, and the GPUI app checks the sheet's request and its answer on the page and the two pairings in the store."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_reads_tests.rs::invite_screen_releases_its_read_and_sync_hold",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_sheet_closed_and_opened_again_reads_again",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::an_invite_sheet_holds_frequent_sync_until_it_drops_the_hold",
+]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::doneOnAnInviteEndsItsSync",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::escapeOnAnInviteEndsItsSync",
 ]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_sheet_closed_and_opened_again_reads_again",
-]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "Each app checks in several tests that a closed invite's sheet ends its read and its sync, on the page and, in the GPUI app, in the store too."
 
 [[pair]]
 mac = [
@@ -3165,6 +3206,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs::opens_the_page",
 ]
 reason = "The GPUI test that opens the People page reads the words that the Mac checks in a test of their own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests.rs::cancelling_goes_on_after_done",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_cancel_that_fails_after_the_sheet_closed_shows_in_the_alert",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageLeavingTests.swift::cancellingGoesOnAfterDone",
+]
+reason = "The GPUI app also checks this on the invite's sheet alone."
 
 [[pair]]
 mac = [
@@ -3413,6 +3464,52 @@ mac = [
 reason = "The GPUI app also checks both keys in one test of the field alone."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::rename_renames_the_library",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::adding_a_format_shows_its_editor",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_wav_changes_the_codec_and_name",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::confirming_deletion_updates_formats_and_the_preview",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::disabling_cover_file_clears_its_switch",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::disabling_embedded_cover_clears_its_switch",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::disabling_loudness_tags_clears_its_switch",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::renaming_a_format_shows_the_new_name",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs::editing_filename_updates_its_preview",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs::editing_folder_name_updates_its_preview",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::submitting_mcp_port_shows_the_new_address",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::submitting_password_shows_the_saved_marker",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::add_new_save_preset_emits_the_added_preset",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::automation_config_is_saved",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::cancel_output_reaches_the_queue",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::change_save_preset_format_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::delete_save_preset_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::library_rename_reaches_the_name",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::replace_save_preset_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_filename_pieces_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_folder_pieces_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_save_cover_file_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_save_embed_cover_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_save_loudness_tags_reaches_the_library",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::subsonic_password_reaches_the_status_read",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::failed_export_cancels_from_its_notice",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+Patterns.swift::editingFilenameUpdatesItsPreview",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+Patterns.swift::editingFolderNameUpdatesItsPreview",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::addingAFormatShowsItsEditor",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::choosingWavChangesTheCodecAndName",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::confirmingDeletionUpdatesFormatsAndThePreview",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::disablingCoverFileClearsItsSwitch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::disablingEmbeddedCoverClearsItsSwitch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::disablingLoudnessTagsClearsItsSwitch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::renamingAFormatShowsTheNewName",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/LibrarySettingsInteractionTests.swift::renameRenamesTheLibrary",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/ServerSettingsInteractionTests.swift::submittingMcpPortShowsTheNewAddress",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/ServerSettingsInteractionTests.swift::submittingPasswordShowsTheSavedMarker",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+FailedExport.swift::failedExportCancelsFromItsNotice",
+]
+reason = "Both apps check on the screens that these changes reach core, and the GPUI app also checks its services' calls with no screen."
+
+[[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::aChipReadsAsItsValue",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::showsTheStoredPatternAsItIs",
@@ -3494,6 +3591,16 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsTransfersTests.swift::pausingUploadsShowsTheUploadsBadge",
 ]
 reason = "The GPUI app also checks the badge's words for a screen reader in a test of its own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::replace_key_runs_its_action_once",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::replace_key_opens_the_key_sheet",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::replaceKeyOpensTheKeySheet",
+]
+reason = "One Mac test presses the button on the Sync page, and the GPUI app also checks the button in the cloud home's box alone."
 
 [[pair]]
 gpui = [
@@ -3605,6 +3712,15 @@ gpui = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/queue_addition_tests.rs::an_add_of_no_track_publishes_nothing",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::closed_invite_takes_its_failure_with_it",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::closedInviteKeepsWhatItShowed",
+]
+reason = "Both check that a closed invite leaves no failure. The Mac's sheet also keeps its invite while it slides away, and GPUI removes a closed sheet at once."
 
 [[pair]]
 mac = [
@@ -4628,6 +4744,49 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_names_the_version_and_offers_no_update_check_in_a_development_build",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::an_arrow_key_chooses_the_next_pane",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_dropbox_folder_shows_its_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_failed_open_shows_under_the_button_until_the_next_try",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_onedrive_folder_shows_its_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_refused_key_shows_its_line_and_opens_its_causes",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_saved_key_names_the_old_key_until_dismissed",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::a_saved_key_with_no_old_key_shows_until_dismissed",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::an_address_that_does_not_parse_reports_a_bug",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::dropbox_with_no_known_folder_shows_its_account",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::icloud_shows_its_provider_alone",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::s3_with_an_endpoint_shows_its_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::s3_without_an_endpoint_shows_its_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::the_provider_rows_fit_a_box_with_other_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_cancelled_invitation_closes",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_request_is_told_to_the_caller",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_window_releases_the_hold",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_declined_request_sends_one_answer",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_failed_call_shows_beside_a_failed_read",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_failed_read_shows_in_the_sheet",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_made_invitation_opens_its_code",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_refused_invitation_keeps_its_fields",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_request_after_the_sheet_closed_opens_nothing",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_request_approved_once_sends_one_answer",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::an_expired_invitation_closes",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::an_invitation_asks_for_the_chosen_role_and_lifetime",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::an_offline_computer_says_the_code_waits",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::copy_code_copies_the_invitations_code",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::keeping_an_invitation_cancels_nothing",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::my_key_replaces_the_fields_for_theirs",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::a_covered_page_stops_its_reads_and_keeps_what_they_read",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::a_pairing_that_cannot_be_ended_is_reported",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs::a_person_page_reads_its_person",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_pane_order_tests.rs::steps_stop_at_the_ends",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::enqueue_export_reaches_the_queue",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::enqueue_release_save_reaches_the_queue",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::library_name_is_kept_after_a_failed_read",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::save_choice_read_answers_the_rows",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::save_preset_read_answers_the_preset",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::set_outputs_paused_reaches_the_queue",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs::storage_setup_saves_and_lists_folders",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::a_failed_line_read_shows_until_that_line_is_read_again",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::uploading_line_and_bar_deliver_independently",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs::a_failed_settings_read_is_heard_and_keeps_the_last_value",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs::the_upload_pause_and_download_pause_reach_their_stores",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_refused_pause_reaches_the_handler_for_errors",
@@ -4825,128 +4984,6 @@ tests = [
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs"
-tests = [
-    "a_dropbox_folder_shows_its_rows",
-    "a_failed_open_shows_under_the_button_until_the_next_try",
-    "a_onedrive_folder_shows_its_rows",
-    "a_press_during_an_open_starts_no_second_one",
-    "a_refused_key_shows_its_line_and_opens_its_causes",
-    "a_saved_key_names_the_old_key_until_dismissed",
-    "a_saved_key_with_no_old_key_shows_until_dismissed",
-    "an_address_that_does_not_parse_reports_a_bug",
-    "an_address_that_no_browser_may_open_reports_a_bug",
-    "dropbox_with_no_known_folder_shows_its_account",
-    "icloud_shows_its_provider_alone",
-    "replace_key_runs_its_action_once",
-    "s3_with_an_endpoint_shows_its_rows",
-    "s3_without_an_endpoint_shows_its_rows",
-    "the_provider_rows_fit_a_box_with_other_rows",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/countdown_tests.rs"
-tests = [
-    "wakes_once_per_changed_second_and_stops_at_zero",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_reads_tests.rs"
-tests = [
-    "invite_screen_releases_its_read_and_sync_hold",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs"
-tests = [
-    "a_cancel_that_fails_after_the_sheet_closed_shows_in_the_alert",
-    "a_cancelled_invitation_closes",
-    "a_closed_request_is_told_to_the_caller",
-    "a_closed_window_releases_the_hold",
-    "a_code_names_its_buttons_in_tab_order",
-    "a_declined_request_sends_one_answer",
-    "a_failed_call_shows_beside_a_failed_read",
-    "a_failed_read_shows_in_the_sheet",
-    "a_made_invitation_opens_its_code",
-    "a_refused_invitation_keeps_its_fields",
-    "a_request_after_the_sheet_closed_opens_nothing",
-    "a_request_approved_once_sends_one_answer",
-    "a_request_names_its_answers_in_tab_order",
-    "an_expired_invitation_closes",
-    "an_invitation_asks_for_the_chosen_role_and_lifetime",
-    "an_offline_computer_says_the_code_waits",
-    "copy_code_copies_the_invitations_code",
-    "keeping_an_invitation_cancels_nothing",
-    "my_key_replaces_the_fields_for_theirs",
-    "the_form_names_its_controls_in_tab_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/membership_store_tests.rs"
-tests = [
-    "a_covered_page_stops_its_reads_and_keeps_what_they_read",
-    "a_failed_people_read_shows_until_the_people_are_read_again",
-    "a_pairing_that_cannot_be_ended_is_reported",
-    "a_person_page_reads_its_person",
-    "an_invite_sheet_holds_frequent_sync_until_it_drops_the_hold",
-    "closed_invite_takes_its_failure_with_it",
-    "two_consumers_share_the_people_read",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_pane_order_tests.rs"
-tests = [
-    "steps_stop_at_the_ends",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/settings_service_calls_tests.rs"
-tests = [
-    "add_new_save_preset_emits_the_added_preset",
-    "automation_config_is_saved",
-    "cancel_output_reaches_the_queue",
-    "change_save_preset_format_reaches_the_library",
-    "delete_save_preset_reaches_the_library",
-    "enqueue_export_reaches_the_queue",
-    "enqueue_release_save_reaches_the_queue",
-    "library_name_is_kept_after_a_failed_read",
-    "library_rename_reaches_the_name",
-    "replace_save_preset_reaches_the_library",
-    "save_choice_read_answers_the_rows",
-    "save_preset_read_answers_the_preset",
-    "set_filename_pieces_reaches_the_library",
-    "set_folder_pieces_reaches_the_library",
-    "set_outputs_paused_reaches_the_queue",
-    "set_save_cover_file_reaches_the_library",
-    "set_save_embed_cover_reaches_the_library",
-    "set_save_loudness_tags_reaches_the_library",
-    "storage_setup_saves_and_lists_folders",
-    "subsonic_password_reaches_the_status_read",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sort_language_tests.rs"
-tests = [
-    "one_write_is_under_way_at_a_time_and_a_closed_library_makes_no_queued_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs"
-tests = [
-    "a_failed_line_read_shows_until_that_line_is_read_again",
-    "activity_bar_glides_at_120_hz",
-    "activity_bar_glides_at_60_hz",
-    "uploading_line_and_bar_deliver_independently",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs"
-tests = [
-    "a_failed_settings_read_is_heard_and_keeps_the_last_value",
-    "the_upload_pause_and_download_pause_reach_their_stores",
 ]
 
 [[uncompared]]
