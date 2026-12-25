@@ -110,13 +110,6 @@ async fn open() -> SavedEditor {
 
 impl SavedEditor {
     /// What the pop-up named `name` shows.
-    fn pop_up_reads(&mut self, name: &str) -> String {
-        self.window.input.activate_accessibility();
-        self.window.app.settle().unwrap();
-        let node = self.window.input.accessible_node("ComboBox", name);
-        node["aria"]["value"].as_str().expect("a pop-up has a value").to_owned()
-    }
-
     /// Open the pop-up `id` and pick its line `line`, whose change `answers` draws show.
     fn pick_line(&mut self, id: &'static str, line: &'static str, answers: usize) {
         self.press_answering("Open the pop-up", id, 1);
@@ -158,7 +151,7 @@ async fn side_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_line("sheet-place-disc.cue", "menu-line-1", 2);
     assert_eq!(editor.calls("release_edit.change"), [on_disc(2)]);
-    assert_eq!(editor.pop_up_reads("Side or disc"), "Disc 2");
+    assert_eq!(editor.window.popup_value("Side or disc"), "Disc 2");
     editor.finish();
 }
 
@@ -176,7 +169,7 @@ async fn ignores_cue_sheet(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_line("sheet-place-disc.cue", IGNORED, 2);
     assert_eq!(editor.calls("release_edit.change"), [place(BridgeSheetPlace::Ignored)]);
-    assert_eq!(editor.pop_up_reads("Side or disc"), "Ignored");
+    assert_eq!(editor.window.popup_value("Side or disc"), "Ignored");
     assert!(editor.field_reads("Disc audio"));
     assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
@@ -186,7 +179,7 @@ async fn ignores_cue_sheet(_cx: &mut TestAppContext) {
 async fn file_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
     let mut editor = open().await;
     editor.pick_line("sheet-audio-disc.cue", "menu-line-1", 4);
-    assert_eq!(editor.pop_up_reads("Audio file"), REPLACEMENT.1);
+    assert_eq!(editor.window.popup_value("Audio file"), REPLACEMENT.1);
     assert!(editor.paints("Disc audio.flac"));
 
     // A save that reads the picked audio names it.

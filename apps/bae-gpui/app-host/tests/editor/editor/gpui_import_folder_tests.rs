@@ -50,14 +50,6 @@ fn shown_release(stage: &mut FolderStage) -> (String, BridgeCandidateDraftSummar
     })
 }
 
-/// The value of the pop-up named `name`, as a screen reader reads it.
-fn popup_value(stage: &mut FolderStage, name: &str) -> String {
-    stage.window.input.activate_accessibility();
-    stage.window.app.settle().unwrap();
-    let node = stage.window.input.accessible_node("ComboBox", name);
-    node["aria"]["value"].as_str().expect("a pop-up has a value").to_owned()
-}
-
 #[gpui::test]
 async fn a_failed_pick_leaves_the_pane_as_it_was(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
@@ -223,7 +215,7 @@ async fn binding_a_sheet_is_written(_cx: &mut TestAppContext) {
     answer_tracks(&mut stage, sheet_sides());
     assert!(stage.fills("Track Title 2"));
     assert!(stage.window.shows("sheet-audio-disc.cue"));
-    assert_eq!(popup_value(&mut stage, "Audio file"), "Disc audio.flac");
+    assert_eq!(stage.window.popup_value("Audio file"), "Disc audio.flac");
     stage.finish();
 }
 
@@ -349,7 +341,7 @@ async fn assigning_a_cue_to_a_disc(_cx: &mut TestAppContext) {
     };
     sheet.assigned = Some(disc(2));
     answer_tracks(&mut stage, sides);
-    assert_eq!(popup_value(&mut stage, "Side or disc"), "Disc 2");
+    assert_eq!(stage.window.popup_value("Side or disc"), "Disc 2");
     stage.finish();
 }
 
@@ -377,7 +369,7 @@ async fn ignoring_a_cue(_cx: &mut TestAppContext) {
         let files = BridgeCandidateUnplayedFiles { rows };
         stage.candidates.files.answer(FIRST.to_vec(), Some(files));
     });
-    assert_eq!(popup_value(&mut stage, "Side or disc"), "Ignored");
+    assert_eq!(stage.window.popup_value("Side or disc"), "Ignored");
     stage.finish();
 }
 

@@ -99,18 +99,15 @@ impl HarnessWindow {
     /// Each node of the accessibility tree below its root, in the order a
     /// screen reader reads them.
     pub fn read_in_order(&mut self) -> Vec<Value> {
-        fn walk(tree: &Value, node: &Value, read: &mut Vec<Value>) {
-            for child in node["children"].as_array().into_iter().flatten() {
-                let child = &tree["nodes"][child.as_str().expect("a child has an id")];
-                read.push(child.clone());
-                walk(tree, child, read);
-            }
-        }
         let tree = self.tree();
         let root = tree["root"].as_str().expect("the tree has a root");
-        let mut read = Vec::new();
-        walk(&tree, &tree["nodes"][root], &mut read);
-        read
+        nodes_below(&tree, &tree["nodes"][root])
+    }
+
+    /// Each node of the accessibility tree below `node`, in the order a screen reader
+    /// reads them.
+    pub fn read_below(&mut self, node: &Value) -> Vec<Value> {
+        nodes_below(&self.tree(), node)
     }
 
     /// The `aria` of each node a screen reader reads, in order.
@@ -240,4 +237,15 @@ fn painted_semantics(window: &mut Window, cx: &mut App) -> Vec<(Semantics, Bound
     window.draw(cx).clear(cx);
     cx.remove_global::<ShotPaint>();
     painted.take()
+}
+
+/// Each node of `tree` below `node`, each node before its own children.
+fn nodes_below(tree: &Value, node: &Value) -> Vec<Value> {
+    let mut nodes = Vec::new();
+    for child in node["children"].as_array().into_iter().flatten() {
+        let child = &tree["nodes"][child.as_str().expect("a child has an id")];
+        nodes.push(child.clone());
+        nodes.extend(nodes_below(tree, child));
+    }
+    nodes
 }

@@ -1,18 +1,8 @@
 use bae_gpui_bae_kit::BridgeCoverImageType;
 use bae_gpui_work_budgets::cover_lightbox_open;
 use gpui::TestAppContext;
-use serde_json::Value;
 
 use super::cover_sheet::{discogs, CoverSheet};
-
-/// Add the label of each node under `node` of `tree` that has one to `labels`, in order.
-fn labels_within(tree: &Value, node: &Value, labels: &mut Vec<String>) {
-    for child in node["children"].as_array().into_iter().flatten() {
-        let child = &tree["nodes"][child.as_str().expect("a child has an id")];
-        labels.extend(child["aria"]["label"].as_str().map(str::to_owned));
-        labels_within(tree, child, labels);
-    }
-}
 
 /// Tab stops only at named buttons.
 #[gpui::test]
@@ -66,10 +56,10 @@ async fn lightbox_takes_the_keyboard(_cx: &mut TestAppContext) {
     assert_eq!(sheet.lightbox_shows().as_deref(), Some("Front"));
     let dialog = sheet.opened.window.accessible_node("Dialog", "Front");
     assert_eq!(dialog["aria"]["modal"], true, "{dialog}");
-    let mut read = Vec::new();
-    labels_within(&sheet.opened.window.tree(), &dialog, &mut read);
-    assert!(read.iter().any(|label| label == "Close"), "{read:?}");
-    assert!(!read.iter().any(|label| gallery.contains(&label.as_str())), "{read:?}");
+    let nodes = sheet.opened.window.read_below(&dialog);
+    let read: Vec<&str> = nodes.iter().filter_map(|node| node["aria"]["label"].as_str()).collect();
+    assert!(read.contains(&"Close"), "{read:?}");
+    assert!(!read.iter().any(|label| gallery.contains(label)), "{read:?}");
     for _ in 0..16 {
         sheet.opened.window.shortcut("tab");
         sheet.app.settle().expect("the focus moves");

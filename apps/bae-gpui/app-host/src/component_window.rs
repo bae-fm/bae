@@ -120,6 +120,14 @@ impl<View: Render> ComponentWindow<View> {
         self.counted(WorkBudget::discrete(label), action);
     }
 
+    /// The value of the pop-up named `name`, as a screen reader reads it.
+    pub fn popup_value(&mut self, name: &str) -> String {
+        self.input.activate_accessibility();
+        self.app.settle().unwrap();
+        let node = self.input.accessible_node("ComboBox", name);
+        node["aria"]["value"].as_str().expect("a pop-up has a value").to_owned()
+    }
+
     /// Type `text` a key at a time, each character its own [`Self::input`].
     pub fn type_keys(&mut self, label: &'static str, text: &str) {
         for character in text.chars() {

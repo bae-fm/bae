@@ -50,14 +50,6 @@ fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     set_sheet(form, sheet);
 }
 
-/// What the window's pop-up named `name` shows.
-fn value(fixture: &mut ComponentWindow<EditorHost<Caption>>, name: &str) -> String {
-    fixture.input.activate_accessibility();
-    fixture.app.settle().unwrap();
-    let node = fixture.input.accessible_node("ComboBox", name);
-    node["aria"]["value"].as_str().expect("a pop-up has a value").to_owned()
-}
-
 fn shows(fixture: &mut ComponentWindow<EditorHost<Caption>>, words: &str) -> bool {
     fixture.input.painted_words().iter().any(|word| word == words)
 }
@@ -79,7 +71,7 @@ async fn moves_cue_sheet(_cx: &mut TestAppContext) {
     };
     assert_eq!(changes(&fixture), [format!("{sent:?}")]);
     assert!(shows(&mut fixture, "Disc audio.cue"));
-    assert_eq!(value(&mut fixture, "Side or disc"), "Disc 2");
+    assert_eq!(fixture.popup_value("Side or disc"), "Disc 2");
     fixture.finish();
 }
 
@@ -100,7 +92,7 @@ async fn changes_cue_audio_file(_cx: &mut TestAppContext) {
     assert_eq!(changes(&fixture), [format!("{sent:?}")]);
     assert!(shows(&mut fixture, "Disc audio.cue"));
     assert!(shows(&mut fixture, REPLACEMENT.1));
-    assert_eq!(value(&mut fixture, "Audio file"), REPLACEMENT.1);
+    assert_eq!(fixture.popup_value("Audio file"), REPLACEMENT.1);
     fixture.finish();
 }
 
@@ -120,6 +112,6 @@ async fn refuses_short_cue_audio_file(_cx: &mut TestAppContext) {
     assert!(changes(&fixture).is_empty());
     assert!(shows(&mut fixture, reason));
     assert!(shows(&mut fixture, "Disc audio.flac"));
-    assert_eq!(value(&mut fixture, "Audio file"), "Disc audio.flac");
+    assert_eq!(fixture.popup_value("Audio file"), "Disc audio.flac");
     fixture.finish();
 }
