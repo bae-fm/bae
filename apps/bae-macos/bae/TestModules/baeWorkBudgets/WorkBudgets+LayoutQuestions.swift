@@ -158,8 +158,10 @@ extension WorkBudgets {
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,
         .leaving(.failARoleChangeAfterLeavingThePeoplePane): 0,
-        // The welcome chooser that replaces the closing screen lays out.
-        .leaving(.failARoleChangeAsTheLibraryCloses): 253,
+        // The closing screen lays out, then the welcome chooser that replaces
+        // it. The closing screen and its container each answer seven of these
+        // questions.
+        .leaving(.failARoleChangeAsTheLibraryCloses): 258,
         .leaving(.answerPictureChangesInTurn): 9,
         .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
         .leaving(.removeADeviceAfterLeavingThePeoplePane): 0,
@@ -687,13 +689,16 @@ extension WorkBudgets {
         .renameLibrary: 7,
         .cancelLibraryRename: 0,
         // The other library's shell lays out in place of the loading screen.
-        .openALibraryUnderRenameLibrary: 699,
+        // The loading screen and its container each answer seven of these
+        // questions.
+        .openALibraryUnderRenameLibrary: 704,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it. The stack includes the
         // host of the app's cut-off question, an alert of its own that asks
-        // nine of these questions.
-        .closeLibrary: 229,
+        // nine of these questions. The closing screen and its container each
+        // answer seven.
+        .closeLibrary: 234,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,
