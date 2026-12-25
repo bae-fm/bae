@@ -22,11 +22,6 @@ struct MacSearchCardContainer: View {
     /// Where the search field is, once the title bar reports it.
     let place: SearchFieldPlace?
 
-    /// The card's height, which with its place sets the region the dismiss
-    /// monitor leaves alone, so interactions inside the card don't close it.
-    @State
-    private var cardHeight: CGFloat = 0
-
     var body: some View {
         Group {
             if uiStore.showSearchPopover,
@@ -34,8 +29,8 @@ struct MacSearchCardContainer: View {
                 let place
             {
                 // Hangs under the title bar, 4 points below it, with its
-                // trailing edge on the field's; the monitor below dismisses it
-                // and lets the click through.
+                // trailing edge on the field's; the monitor behind it dismisses
+                // it on an interaction outside and lets the click through.
                 MacSearchCard(
                     results: results,
                     onSelectAlbum: selectAlbum,
@@ -48,29 +43,9 @@ struct MacSearchCardContainer: View {
                 // with results and with none.
                 .accessibilityElement(children: .contain)
                 .accessibilitySortPriority(-1)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    cardHeight = $0
-                }
-                .padding(.trailing, place.field.trailingInset)
-                .padding(.top, place.cardTop)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topTrailing
-                )
                 .background(
                     SearchDismissMonitor(
-                        insideRegions: [
-                            TrailingRegion(
-                                trailingInset: place.field.trailingInset,
-                                top: place.cardTop,
-                                width: MacSearchCard.width,
-                                height: cardHeight
-                            ),
-                            place.field,
-                        ],
+                        searchField: place.fieldFromCard,
                         onClickAway: {
                             uiStore.showSearchPopover = false
                             NSApp.keyWindow?.makeFirstResponder(nil)
@@ -79,6 +54,13 @@ struct MacSearchCardContainer: View {
                             uiStore.showSearchPopover = false
                         }
                     )
+                )
+                .padding(.trailing, place.field.trailingInset)
+                .padding(.top, place.cardTop)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .topTrailing
                 )
             }
         }

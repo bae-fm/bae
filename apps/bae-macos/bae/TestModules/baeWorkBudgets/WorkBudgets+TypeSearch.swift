@@ -11,12 +11,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the card's container reads the live search, so it draws as the card shows, takes the result and reports its measured height",
-                [
-                    "MacSearchCardContainer": [.body: 3]
-                ]
-            ),
-            (
                 "the card draws its rows and headings while it measures and shows the results",
                 [
                     "ContentSizedScrollView": [.body: 3],

@@ -5,19 +5,13 @@ extension WorkBudgets {
     private static let searchCardShownAgain:
         [(reason: String, views: [String: [ViewWork: Int]])] = [
             (
-                "the card's container reads the live search, so it draws as the card shows and reports its measured height",
-                [
-                    "MacSearchCardContainer": [.body: 3]
-                ]
-            ),
-            (
                 "the card draws its rows and headings while it measures and shows the results",
                 [
                     "ContentSizedScrollView": [.body: 3],
                     "MacLibraryRowButton": [.body: 3],
                     "MacSearchCard": [.body: 3],
                 ]
-            ),
+            )
         ]
     static let typeSearchAfterWheelExceptions = exceptions(
         of: .typeSearchAfterWheel,

@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// A region of the window measured from its trailing edge, for events that
-/// land inside it.
+/// A region of a window or a view measured from its trailing edge.
 struct TrailingRegion: Equatable {
     let trailingInset: CGFloat
     let top: CGFloat
     let width: CGFloat
     let height: CGFloat
 
-    /// The region in a window `windowWidth` wide, in its top-left space.
-    func rect(inWidth windowWidth: CGFloat) -> CGRect {
+    /// The region in the top-left space of a window or a view `spaceWidth`
+    /// wide.
+    func rect(inWidth spaceWidth: CGFloat) -> CGRect {
         CGRect(
-            x: windowWidth - trailingInset - width,
+            x: spaceWidth - trailingInset - width,
             y: top,
             width: width,
             height: height

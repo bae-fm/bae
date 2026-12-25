@@ -3,22 +3,19 @@ import SwiftUI
 
 /// Dismisses the search dropdown on any interaction outside it — without
 /// swallowing that interaction. A local event monitor watches mouse-downs and
-/// scrolls in the hosting window: events inside `insideRegions` (the card, the
-/// search field) pass untouched; events outside trigger the dismiss callback
-/// and are still returned to AppKit, so the click also lands on whatever was
-/// clicked. This replaces a transparent full-window scrim, whose swallowed
-/// first click made everything under the dropdown feel dead.
+/// scrolls in the hosting window: events inside the card or the search field
+/// pass untouched; events outside trigger the dismiss callback and are still
+/// returned to AppKit, so the click also lands on whatever was clicked. This
+/// replaces a transparent full-window scrim, whose swallowed first click made
+/// everything under the dropdown feel dead.
 ///
-/// Mount it as a background of the overlay that hosts the dropdown: the view
-/// itself fills that overlay, so event locations convert into the same
-/// top-left coordinate space the regions are measured in. The regions are
-/// measured from the trailing edge, and the view finds each one's rectangle
-/// from its own width when an event comes, so a resize of the window changes
-/// no input of this view.
+/// Mount it as a background of the card: the view fills the card, so an event
+/// inside the view's bounds is inside the card, at the card's size as it is
+/// when the event comes.
 struct SearchDismissMonitor: NSViewRepresentable {
-    /// Regions of the overlay that interactions may land in without
-    /// dismissing.
-    let insideRegions: [TrailingRegion]
+    /// The search field's region in the view's top-left space, outside its
+    /// bounds.
+    let searchField: TrailingRegion
     /// An outside click: the dropdown closes and the field gives up focus.
     let onClickAway: () -> Void
     /// An outside scroll: the dropdown closes; the field keeps focus.
@@ -35,18 +32,18 @@ struct SearchDismissMonitor: NSViewRepresentable {
     }
 
     private func apply(to view: MonitorView) {
-        view.insideRegions = insideRegions
+        view.searchField = searchField
         view.onClickAway = onClickAway
         view.onScrollAway = onScrollAway
     }
 
     final class MonitorView: NSView {
-        var insideRegions: [TrailingRegion] = []
+        var searchField: TrailingRegion?
         var onClickAway: (() -> Void)?
         var onScrollAway: (() -> Void)?
         private var monitor: Any?
 
-        // Top-left origin, matching the SwiftUI overlay space the regions are
+        // Top-left origin, matching the SwiftUI space the field's region is
         // measured in.
         override var isFlipped: Bool { true }
 
@@ -83,9 +80,10 @@ struct SearchDismissMonitor: NSViewRepresentable {
                 return event
             }
             let point = convert(event.locationInWindow, from: nil)
-            if insideRegions.contains(where: {
-                $0.rect(inWidth: bounds.width).contains(point)
-            }) {
+            if bounds.contains(point)
+                || searchField?.rect(inWidth: bounds.width).contains(point)
+                    == true
+            {
                 return event
             }
             if event.type == .scrollWheel {

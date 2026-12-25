@@ -13,4 +13,16 @@ struct SearchFieldPlace: Equatable {
         field.top + field.height / 2 + MacTitleBar.height / 2
             + ThemeSpace.inline
     }
+
+    /// The field's region as the card sees it, from the card's top and
+    /// trailing edge: the card hangs at `cardTop` with its trailing edge on
+    /// the field's, so the field is above it.
+    var fieldFromCard: TrailingRegion {
+        TrailingRegion(
+            trailingInset: 0,
+            top: field.top - cardTop,
+            width: field.width,
+            height: field.height
+        )
+    }
 }

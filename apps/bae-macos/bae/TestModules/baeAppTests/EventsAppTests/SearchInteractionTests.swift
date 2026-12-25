@@ -283,6 +283,59 @@ struct SearchInteractionTests {
 
 extension SearchInteractionTests {
     @Test(
+        "A click in the card or on the field keeps the results, and one beside them hides them"
+    )
+    func onlyAClickOutsideHidesTheResults() async throws {
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: "Album 0",
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let uiStore = run.target.uiStore
+                let heading = run.frame(
+                    of: try #require(
+                        try run.nodes().first { $0.textWords == "Albums" }
+                    )
+                )
+                let field = run.frame(
+                    of: try #require(
+                        try run.elements(of: .textField).first
+                    )
+                )
+
+                // The heading is left of the field, where only the card's own
+                // bounds keep a click.
+                #expect(heading.midX < field.minX)
+                try run.queuedClick(
+                    at: CGPoint(x: heading.midX, y: heading.midY),
+                    modifiers: []
+                )
+                #expect(uiStore.showSearchPopover)
+
+                // The magnifying glass before the field's text is above the
+                // card.
+                try run.queuedClick(
+                    at: CGPoint(x: field.minX - 8, y: field.midY),
+                    modifiers: []
+                )
+                #expect(uiStore.showSearchPopover)
+
+                try run.queuedClick(
+                    at: CGPoint(x: heading.minX - 60, y: heading.midY),
+                    modifiers: []
+                )
+                #expect(!uiStore.showSearchPopover)
+            }
+        }
+    }
+
+    @Test(
         "Typing on after a turn of the wheel hid the results shows them again"
     )
     func typingOnShowsTheHiddenResultsAgain() async throws {
