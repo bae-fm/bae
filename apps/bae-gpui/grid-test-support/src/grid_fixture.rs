@@ -792,6 +792,13 @@ impl GridFixture {
         work
     }
 
+    /// Where the window paints the words `words`.
+    pub(crate) fn painted_box(&mut self, words: &str) -> gpui::Bounds<Pixels> {
+        let painted = self.window.painted_texts();
+        let text = painted.iter().find(|(text, _)| text == words);
+        text.unwrap_or_else(|| panic!("no painted {words:?} in {painted:?}")).1
+    }
+
     /// Scroll `points` down the grid with the wheel.
     pub(crate) fn scroll(&mut self, points: f32) {
         self.scroll_before_answers(points);

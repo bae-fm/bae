@@ -28,12 +28,7 @@ async fn grouped_card_credits(_cx: &mut TestAppContext) {
         names(fixture.card_reads("album-card-album-2-Mara Quill")),
         ["Album 2", "1990", "Album options"]
     );
-    let painted = fixture.window.painted_texts();
-    let painted_box = |words: &str| {
-        let text = painted.iter().find(|(text, _)| text == words);
-        text.unwrap_or_else(|| panic!("no painted {words:?} in {painted:?}")).1
-    };
-    let (title, other_artist) = (painted_box("Album 1"), painted_box("Ivo Tern"));
+    let (title, other_artist) = (fixture.painted_box("Album 1"), fixture.painted_box("Ivo Tern"));
     let card = fixture.bounds("album-card-album-1-Mara Quill").expect("album 1 is in view");
     assert!(card.contains(&other_artist.origin) && card.contains(&other_artist.bottom_right()));
     assert!(other_artist.top() >= title.bottom(), "{other_artist:?} is not under {title:?}");

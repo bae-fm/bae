@@ -73,6 +73,44 @@ async fn column_change_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// A card that widens as a change of columns puts it out of view shows until it arrives, its
+/// title's box as wide as the card less the inset at each side, and its words are shaped for the
+/// width it moves to.
+#[gpui::test]
+async fn a_leaving_cards_words_take_its_width(_cx: &mut TestAppContext) {
+    /// In view in the third row of three columns, and below the view in two.
+    const CARD: &str = "album-card-album-17-";
+    const TITLE: &str = "Album 17";
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.scroll_to_the_middle();
+    // The card starts high enough that its title is still in view two frames into the motion.
+    fixture.scroll(48.);
+    fixture.allow_motion();
+    let before = fixture.shown();
+    let narrow = before.cards[CARD].rect;
+    assert!(before.shows_middle(narrow));
+    let narrow_title = fixture.painted_box(TITLE).size.width;
+    let budget = WorkBudget::discrete("Draw the first frame of a change of columns")
+        .allow_draws(3, "the resize's draws and the list's rows at the positions now in view");
+    let work = fixture.within(budget, |fixture| fixture.resize_to_first_draw(560.));
+    // Each card the grid draws, one that leaves included, takes words for the new width.
+    assert_eq!(shaped_cards(&work), fixture.shown().cards.len());
+    fixture.frame();
+    fixture.frame();
+    let width = fixture.shown().cards[CARD].rect.width;
+    assert!(width > narrow.width + 1., "the card is {width} wide, and was {}", narrow.width);
+    let title = fixture.painted_box(TITLE).size.width;
+    // The inset is 6 points at each side, and each edge stands on a device pixel.
+    let due = px(width as f32 - 12.);
+    assert!((title - due).abs() <= px(1.), "the title is {title} wide, not {due}");
+    assert!(title > narrow_title, "the title is no wider than it was");
+    fixture.settle();
+    let after = fixture.shown();
+    let left = !after.cards.get(CARD).is_some_and(|card| after.shows(card.rect));
+    assert!(left, "the card stays in view");
+    fixture.finish();
+}
+
 /// A card that a scroll brings into view while the cards move stands as far
 /// from the others as it did before the change.
 #[gpui::test]

@@ -213,24 +213,48 @@ async fn an_album_that_moves_leaves_the_rows_where_they_are(_cx: &mut TestAppCon
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
-    const LAST_BY_ARTIST: &str = "album-card-album-62-artist-2";
+/// The card of the last album of [`grouped_at_end`].
+const LAST_BY_ARTIST: &str = "album-card-album-62-artist-2";
+
+/// A grid grouped by artist at its end, and where its last card stands.
+async fn grouped_at_end() -> (GridFixture, Pixels) {
     let mut fixture = GridFixture::open(Albums::grouped(&[1, 61])).await;
     fixture.group_by_artist();
     fixture.resize(WIDTH, SHORT);
     fixture.scroll(FAR);
     let top = fixture.top_of(LAST_BY_ARTIST);
-    fixture.resize(NARROW, SHORT);
-    assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));
-    // The first group gains an album, and the grid has its count and groups but not yet its
-    // rows, so it waits.
+    (fixture, top)
+}
+
+/// The first group of [`grouped_at_end`] gains an album, and the grid has its count and groups
+/// but not yet its rows, so it waits.
+fn gain_an_album_before_the_rows(fixture: &mut GridFixture) {
     let mut more = Albums::grouped(&[1, 61]);
     let arrived = album(63, "artist-1");
     more.flat.insert(1, arrived.clone());
     more.groups[0].1.push(arrived);
     fixture.change_before_the_rows(more);
+}
+
+#[gpui::test]
+async fn a_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
+    let (mut fixture, top) = grouped_at_end().await;
+    fixture.resize(NARROW, SHORT);
+    assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));
+    gain_an_album_before_the_rows(&mut fixture);
     fixture.resize_to_first_draw(NARROWER);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_first_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
+    let (mut fixture, top) = grouped_at_end().await;
+    gain_an_album_before_the_rows(&mut fixture);
+    fixture.resize_to_first_draw(NARROW);
     fixture.answer_before_any_frame();
     fixture.settle();
     fixture.resize(WIDTH, SHORT);

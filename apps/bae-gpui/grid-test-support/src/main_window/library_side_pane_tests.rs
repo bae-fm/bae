@@ -10,7 +10,7 @@ use std::cmp::Ordering;
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
 use gpui::TestAppContext;
 
-use super::{bounds, first_column, main_window, still_main_window, toggle};
+use super::{assert_came_back, bounds, first_column, main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{Albums, GridFixture},
     grid_motion_frame::{
@@ -129,12 +129,7 @@ async fn run(size: (f32, f32), place: Place, open: Opened) {
             );
         }
     }
-    let back = fixture.shown();
-    for (name, card) in start.cards.iter().filter(|(_, card)| card.opacity > 0.) {
-        let now = back.cards.get(name).unwrap_or_else(|| panic!("{name} is not drawn"));
-        let off = now.rect.distance(card.rect);
-        assert!(off <= 1., "{name} came back {off} points from its place");
-    }
+    assert_came_back(&start, &fixture.shown());
     fixture.finish();
 }
 

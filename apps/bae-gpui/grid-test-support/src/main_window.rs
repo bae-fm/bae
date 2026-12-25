@@ -59,6 +59,16 @@ fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixels> {
     fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
 }
 
+/// Each card that paints in `start` stands in `back` where it stood.
+#[track_caller]
+fn assert_came_back(start: &BridgeAlbumGridFrame, back: &BridgeAlbumGridFrame) {
+    for (name, card) in start.cards.iter().filter(|(_, card)| card.opacity > 0.) {
+        let now = back.cards.get(name).unwrap_or_else(|| panic!("{name} is not drawn"));
+        let off = now.rect.distance(card.rect);
+        assert!(off <= 1., "{name} came back {off} points from its place");
+    }
+}
+
 /// The left edge of the cards of the first column in `frame`.
 fn first_column(frame: &BridgeAlbumGridFrame) -> f64 {
     frame.cards.values().map(|card| card.rect.left).fold(f64::MAX, f64::min)
