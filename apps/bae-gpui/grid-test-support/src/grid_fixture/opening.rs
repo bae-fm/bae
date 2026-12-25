@@ -11,6 +11,15 @@ impl GridFixture {
         self.read(|cx| self.ui.read(cx).album_request().map(|request| request.album_id))
     }
 
+    /// The id of the detail that `card` opens, a card of an album in no section.
+    pub(crate) fn detail_of(card: &str) -> &'static str {
+        let album = card
+            .strip_prefix("album-card-")
+            .and_then(|card| card.strip_suffix('-'))
+            .expect("a card of an album in no section is named after its album");
+        format!("test-detail-{album}").leak()
+    }
+
     /// List `tracks` tracks in each detail built from now on.
     pub(crate) fn list_tracks(&self, tracks: usize) {
         self.details.tracks.set(tracks);

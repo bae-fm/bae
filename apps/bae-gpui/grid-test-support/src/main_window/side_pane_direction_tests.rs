@@ -199,15 +199,10 @@ async fn a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew(_cx: &mut Test
     let card = fixture.rows()[0][0];
     toggle(&mut fixture, true);
     assert!(bounds(&mut fixture, card).center().x < SIDE_PANE_WIDTH);
-    let album = card
-        .strip_prefix("album-card-")
-        .and_then(|card| card.strip_suffix('-'))
-        .expect("a card of an album in no section");
-    let detail = format!("test-detail-{album}").leak();
     fixture.within(opening_budget("Press a card the pane has yet to cover"), |fixture| {
         fixture.click_to_first_draw(card);
     });
     fixture.motion();
-    assert!(fixture.bounds(detail).is_some());
+    assert!(fixture.bounds(GridFixture::detail_of(card)).is_some());
     fixture.finish();
 }

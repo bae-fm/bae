@@ -23,11 +23,7 @@ async fn opens_and_closes(size: (f32, f32)) {
     fixture.allow_motion();
     let rest = fixture.shown();
     let card = fixture.rows_of(&rest)[0][0];
-    let album = card
-        .strip_prefix("album-card-")
-        .and_then(|card| card.strip_suffix('-'))
-        .expect("a card of the flat grid is named after its album");
-    let content: &'static str = format!("test-detail-{album}").leak();
+    let content = GridFixture::detail_of(card);
     for budget in [
         spring_opening_budget("Open a detail on the spring"),
         spring_closing_budget("Close a detail on the spring"),
