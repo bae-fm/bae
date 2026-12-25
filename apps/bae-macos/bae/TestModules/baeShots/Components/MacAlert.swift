@@ -4,6 +4,7 @@ import SwiftUI
 
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension ShotScene {
     /// `MacAlert`, one shot for each row of its preview. Every row asks the
@@ -92,6 +93,7 @@ extension ShotScene {
                     .joined(separator: "\n"),
                 removeOrCancel
             )
+            .hidingAlertScrollBar()
         },
         ShotScene(
             id: "mac.component.alert.suppression",
@@ -168,5 +170,22 @@ extension ShotScene {
             )
         )
         .awaitingAlert()
+    }
+}
+
+extension ShotStage {
+    /// This stage, drawn once its alert's scrolling message has no scroll bar.
+    /// The bar flashes as the alert opens, and the board shows the alert at
+    /// rest.
+    fileprivate func hidingAlertScrollBar() -> ShotStage {
+        ShotStage(view, isReady: isReady) { host in
+            guard isDrawn(host),
+                let scroll = host.window?.attachedSheet?.contentView?
+                    .firstDescendant(ofType: NSScrollView.self)
+            else { return false }
+            guard scroll.hasVerticalScroller else { return true }
+            scroll.hasVerticalScroller = false
+            return false
+        }
     }
 }
