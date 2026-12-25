@@ -7110,6 +7110,13 @@ still record the key. The page says *Could not use this key* and gives the
 reason until the person dismisses the message.
 The words for the place are always "S3 storage", never "bucket".
 
+**Uploads after a new key.** Once the library uses the new key, coven sends
+again each upload that S3 storage refused with the old one. When S3 storage
+refuses an upload signed with the old key only after the person saved the new
+one, coven sends that upload again at once: the upload waits neither for another
+change nor for other uploads still on their way to end ([coven
+§17.9](https://github.com/bae-fm/coven/blob/main/spec/coven.md#179-uploads)).
+
 **Choosing where, on macOS, Windows and Linux.** *Set up a cloud home…* opens a
 sheet that lists the providers this build offers, in the order iCloud (on a Mac
 alone), Dropbox, OneDrive and S3-compatible, one row each with a line saying
