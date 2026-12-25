@@ -24,7 +24,6 @@ old_image=$(realpath "$2")
 release=$(realpath "$3")
 tag=$4
 private_key=$(realpath "$5")
-picture=$6
 # The edition's name starts the image's file name, and the tag ends with the
 # next version's number.
 edition=$(basename "$old_image")
@@ -39,22 +38,19 @@ channel=${channel%.json}
 # The updater keeps its downloads under the home of the account, not under HOME.
 updates="$(getent passwd "$(id -u)" | cut -d: -f6)/.$edition-updates"
 
-make_session
+make_session "$6"
 cp /etc/hosts "$home/hosts"
 server=
-log="$home/app.log"
 finish() {
     local status=$?
-    # A failed run keeps what the display and the app last showed.
     if [[ $status != 0 ]]; then
-        import -window root "$picture" || true
-        cat "$log" "$home/server.log" >&2 || true
+        cat "$home/server.log" >&2 || true
     fi
     if [[ -n "$server" ]]; then
         kill "$server" || true
     fi
     cat "$home/hosts" >/etc/hosts
-    rm -rf "$home"
+    end_session "$status"
 }
 trap finish EXIT
 
@@ -111,37 +107,32 @@ refused() {
     grep -qF 'The update feed signature is invalid' "$log"
 }
 
-start_app "$image" "$log"
-await_window "$log"
+# The main window over the empty library: the title bar's tabs, the empty state's
+# button and the playback bar's, under the frame that openbox draws.
+library_shown() {
+    await_shown Library Import 'Import folder…' Play
+}
+
+start_app "$image"
+await_shown 'Create new library…'
 
 if [[ "$mode" == refuse ]]; then
     wait_for 60 "the app to refuse the feed" refused
     import -window root "$picture"
-    close_app "$log"
+    close_app
     [[ -z "$(update_folders | grep '/package-' || true)" ]] || { echo "The app staged a package" >&2; exit 1; }
     [[ "$(checksum "$image")" == "$(checksum "$old_image")" ]] || { echo "The image changed" >&2; exit 1; }
     echo "$edition refused a changed feed and kept its image"
     exit 0
 fi
 
-shopt -s nullglob
-# The keys of the welcome screen: Return on it starts a new library, and Return
-# on the name makes it. A key sent before the screen takes keys is lost, so the
-# keys are sent again until the library's database exists.
-library_created() {
-    local stores=("$HOME"/.bae/stores/*/store.db)
-    if ((${#stores[@]} > 0)); then
-        store=${stores[0]}
-        return 0
-    fi
-    seen="no library under $HOME/.bae/stores"
-    xdotool key Return
-    sleep 2
-    xdotool type --delay 50 'Upgrade test'
-    xdotool key Return
-    return 1
-}
-wait_for 20 "the new library" library_created
+app_window press 'Create new library…'
+await_shown 'Your name'
+xdotool type --delay 50 'Upgrade test'
+app_window press 'Create'
+library_shown
+stores=("$HOME"/.bae/stores/*/store.db)
+store=${stores[0]}
 
 # The package is staged when the updater's storage has its folder and no other.
 staged() {
@@ -152,7 +143,7 @@ staged() {
         cmp -s "${folders[0]}/$package" "$release/$package"
 }
 wait_for 120 "the staged package" staged
-close_app "$log"
+close_app
 
 # The image that the package installs.
 unzip -p "$release/$package" "lib/app/$edition.AppImage" >"$home/next.AppImage"
@@ -169,10 +160,10 @@ grep -qF "<version>$version</version>" "$home/extracted/squashfs-root/usr/bin/sq
 
 # The installed image's program has the older version stamped, so its updater
 # logs a configuration error at launch.
-start_app "$image" "$log"
-await_window "$log"
+start_app "$image"
+library_shown
 import -window root "$picture"
-close_app "$log"
+close_app
 [[ -f "$store" ]] || { echo "The library's database is gone" >&2; exit 1; }
 python3 "$scripts/check-library-integrity.py" "$store"
 
