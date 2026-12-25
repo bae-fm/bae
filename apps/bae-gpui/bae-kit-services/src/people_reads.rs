@@ -32,11 +32,12 @@ use bae_bridge_people::{
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
 use bae_gpui_bae_kit::BugReporter;
-use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{
+    bridge_list_queries::{list_window, unmarked_query, ListWindow},
     list_answers::{self, own_answer},
-    BridgeListQueries, KeyedDetailQuery, LibraryListCount, ListViewDelivery, ListViewQuery,
+    BridgeListQueries, KeyedDetailQuery, LibraryListCount,
 };
 
 pub trait PersonReads: PeopleLists {
@@ -148,10 +149,7 @@ pub trait PeopleLists: Sized + Send + Sync + 'static {
     ) -> Result<Arc<PulledValues<BridgePeopleListCount>>, BridgeError>;
 }
 
-pub struct PeopleWindow {
-    pub set_visible: Box<dyn Fn(u64, u64)>,
-    pub values: Arc<PulledValues<BridgePeopleListView>>,
-}
+pub type PeopleWindow = ListWindow<BridgePeopleListView>;
 
 impl PeopleLists for BridgePeople {
     fn people_window(
@@ -160,12 +158,7 @@ impl PeopleLists for BridgePeople {
         first: u64,
         last: u64,
     ) -> Result<PeopleWindow, BridgeError> {
-        let read = self.subscribe_list_view(list, first, last)?;
-        let visible = read.clone();
-        Ok(PeopleWindow {
-            set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
-            values: pulled!(read),
-        })
+        Ok(list_window!(self.subscribe_list_view(list, first, last)?))
     }
 
     fn people_count(
@@ -207,29 +200,11 @@ pub(crate) fn people_list<Row: 'static>(
     BridgeListQueries {
         view: Box::new(move |first, last| {
             let window = people.people_window(list.clone(), first, last)?;
-            let cancel = window.values.clone();
             let reporter = reporter.clone();
-            let values = PulledValues::new(
-                move || {
-                    let read = window.values.clone();
-                    let reporter = reporter.clone();
-                    async move {
-                        let value = read.next().await?;
-                        Ok(ListViewDelivery {
-                            start: value.start as usize,
-                            rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,
-                            marked: Vec::new(),
-                            groups: Vec::new(),
-                        })
-                    }
-                },
-                move || cancel.clone().cancel(),
-            );
-            Ok(ListViewQuery {
-                set_visible: window.set_visible,
-                set_marks: Box::new(|_| {}),
-                values,
-            })
+            Ok(unmarked_query(window, move |value: BridgePeopleListView| {
+                let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
+                Ok((value.start, rows))
+            }))
         }),
         count: Box::new(move || {
             Ok(PulledValues::map(count_people.people_count(count_list.clone())?, |count| {

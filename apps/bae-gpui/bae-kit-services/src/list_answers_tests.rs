@@ -1,20 +1,33 @@
 use std::sync::{Arc, Mutex};
 
-use bae_bridge::{BridgeListCountExtra, BridgeListRows};
-use bae_bridge_albums::{BridgeAlbumsListCountExtra, BridgeAlbumsListRows};
+use bae_bridge::{
+    BridgeList, BridgeListCount, BridgeListCountExtra, BridgeListRows, BridgeListView,
+};
+use bae_bridge_albums::{
+    BridgeAlbumsList, BridgeAlbumsListCount, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
+    BridgeAlbumsListView, BridgeLibraryBrowseSection,
+};
 use bae_bridge_people::{
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
 };
+use bae_bridge_shared::{BridgeSortCriterion, BridgeSortDirection};
 use bae_bridge_transfers::{
-    BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
+    BridgeStorageFilter, BridgeStorageSort, BridgeStorageSortField, BridgeTransfersList,
+    BridgeTransfersListCount, BridgeTransfersListCountExtra, BridgeTransfersListRows,
+    BridgeTransfersListView,
 };
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BugReporter, PanicDetails};
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use gpui::block_on;
 
 use super::*;
-use crate::people_reads::{merge_candidates as merge_finder, PeopleLists, PeopleWindow};
-use crate::HistoryCountExtra;
+use crate::bridge_list_queries::{
+    AlbumLists, AlbumsWindow, HistoryLists, ListWindow, TransferLists,
+};
+use crate::people_reads::{
+    merge_candidates as merge_finder, people_list, PeopleLists, PeopleWindow,
+};
+use crate::{BridgeListQueries, HistoryCountExtra};
 
 #[derive(Default)]
 struct Reports(Mutex<Vec<String>>);
@@ -49,6 +62,38 @@ fn assert_refused<Row>(rows: Option<Vec<Row>>) {
     assert_eq!(reports.operations(), ["Read a list"]);
 }
 
+/// A read whose every pull answers `value`.
+fn answers<Value: 'static>(value: fn() -> Value) -> Arc<PulledValues<Value>> {
+    PulledValues::new(move || async move { Ok(value()) }, || async { Ok(()) })
+}
+
+fn window_of<View: 'static>(view: fn() -> View) -> ListWindow<View> {
+    ListWindow { set_visible: Box::new(|_, _| {}), values: answers(view) }
+}
+
+/// The list's window is a failed read, reported under `operation`.
+fn assert_window_refused<Row: 'static, Extra, Sections, Mark: 'static>(
+    queries: &BridgeListQueries<Row, Extra, Sections, Mark>,
+    reports: &Reports,
+    operation: &str,
+) {
+    let window = (queries.view)(0, 1).unwrap();
+    assert_bug(block_on(PulledSubscription::next(window.values)));
+    assert_eq!(reports.operations(), [operation]);
+}
+
+/// The list's window and its count are both failed reads, each reported under
+/// `operation`.
+fn assert_both_reads_refused<Row: 'static, Extra: 'static, Sections, Mark: 'static>(
+    queries: &BridgeListQueries<Row, Extra, Sections, Mark>,
+    reports: &Reports,
+    operation: &str,
+) {
+    assert_window_refused(queries, reports, operation);
+    assert_bug(block_on(PulledSubscription::next((queries.count)().unwrap())));
+    assert_eq!(reports.operations(), [operation, operation]);
+}
+
 #[test]
 fn a_list_takes_its_own_rows_without_a_report() {
     let reports = Reports::default();
@@ -58,21 +103,132 @@ fn a_list_takes_its_own_rows_without_a_report() {
     assert!(reports.operations().is_empty());
 }
 
+/// A library whose History answers the album search's rows, and a count of no
+/// person's plays.
+struct OtherHistory;
+
+impl HistoryLists for OtherHistory {
+    fn history_window(
+        &self,
+        _: BridgeList,
+        _: u64,
+        _: u64,
+    ) -> Result<ListWindow<BridgeListView>, BridgeError> {
+        Ok(window_of(|| BridgeListView {
+            start: 0,
+            rows: BridgeListRows::SearchAlbums { rows: Vec::new() },
+        }))
+    }
+
+    fn history_count(
+        &self,
+        _: BridgeList,
+    ) -> Result<Arc<PulledValues<BridgeListCount>>, BridgeError> {
+        Ok(answers(|| BridgeListCount { rows: 0, items: 0, extra: BridgeListCountExtra::None }))
+    }
+}
+
 #[test]
 fn history_refuses_another_lists_rows() {
-    assert_refused(history(BridgeListRows::SearchAlbums { rows: Vec::new() }));
+    let reports = Arc::new(Reports::default());
+    let queries =
+        BridgeListQueries::history(Arc::new(OtherHistory), None, reports.clone(), history);
+
+    assert_both_reads_refused(&queries, &reports, "Read History");
+}
+
+/// A library whose albums lists answer the artists' rows, and a count of a
+/// list that isn't the album grid.
+struct OtherAlbums;
+
+impl AlbumLists for OtherAlbums {
+    fn albums_window(&self, _: BridgeAlbumsList, _: u64, _: u64) -> AlbumsWindow {
+        AlbumsWindow {
+            window: window_of(|| BridgeAlbumsListView {
+                start: 0,
+                rows: BridgeAlbumsListRows::Artists { rows: Vec::new() },
+                groups: Vec::new(),
+                marked_rows: Vec::new(),
+            }),
+            set_marked_cards: Box::new(|_| {}),
+        }
+    }
+
+    fn albums_count(&self, _: BridgeAlbumsList) -> Arc<PulledValues<BridgeAlbumsListCount>> {
+        answers(|| BridgeAlbumsListCount {
+            rows: 0,
+            items: 0,
+            extra: BridgeAlbumsListCountExtra::None,
+        })
+    }
+
+    fn album_sections(
+        &self,
+        _: Vec<BridgeSortCriterion>,
+    ) -> Arc<PulledValues<Vec<BridgeLibraryBrowseSection>>> {
+        panic!("the test reads no sections")
+    }
 }
 
 #[test]
 fn the_albums_lists_refuse_another_lists_rows() {
-    assert_refused(albums(BridgeAlbumsListRows::Artists { rows: Vec::new() }));
+    let reports = Arc::new(Reports::default());
+    let queries = BridgeListQueries::albums(
+        Arc::new(OtherAlbums),
+        BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false },
+        reports.clone(),
+        albums,
+        album_grid_facts,
+    );
+
+    assert_both_reads_refused(&queries, &reports, "Read the album grid");
     assert_refused(artists(BridgeAlbumsListRows::Composers { rows: Vec::new() }));
     assert_refused(composers(BridgeAlbumsListRows::Albums { rows: Vec::new() }));
 }
 
+/// A library whose transfers' lists answer the downloads' rows and count.
+struct OtherTransfers;
+
+impl TransferLists for OtherTransfers {
+    fn transfers_window(
+        &self,
+        _: BridgeTransfersList,
+        _: u64,
+        _: u64,
+    ) -> ListWindow<BridgeTransfersListView> {
+        window_of(|| BridgeTransfersListView {
+            start: 0,
+            rows: BridgeTransfersListRows::Downloads { rows: Vec::new() },
+        })
+    }
+
+    fn transfers_count(
+        &self,
+        _: BridgeTransfersList,
+    ) -> Arc<PulledValues<BridgeTransfersListCount>> {
+        answers(|| BridgeTransfersListCount {
+            rows: 0,
+            items: 0,
+            extra: BridgeTransfersListCountExtra::None,
+        })
+    }
+}
+
 #[test]
 fn the_storage_list_refuses_another_lists_rows() {
-    assert_refused(storage(BridgeTransfersListRows::Downloads { rows: Vec::new() }));
+    let reports = Arc::new(Reports::default());
+    let list = BridgeTransfersList::Storage {
+        sort: BridgeStorageSort {
+            field: BridgeStorageSortField::AlbumTitle,
+            direction: BridgeSortDirection::Ascending,
+        },
+        filter: BridgeStorageFilter::All,
+        search: String::new(),
+    };
+    let queries =
+        BridgeListQueries::transfers(Arc::new(OtherTransfers), list, reports.clone(), storage);
+
+    assert_both_reads_refused(&queries, &reports, "Read the storage list");
 }
 
 #[test]
@@ -83,6 +239,15 @@ fn the_people_lists_refuse_another_lists_rows() {
     assert_refused(person_members(other()));
     assert_refused(person_works(other()));
     assert_refused(merge_candidates(other()));
+
+    let reports = Arc::new(Reports::default());
+    let queries = people_list(
+        Arc::new(PeopleRows(|| BridgePeopleListRows::ComposerPage { rows: Vec::new() })),
+        BridgePeopleList::ArtistSearch { text: String::new() },
+        reports.clone(),
+        artist_search,
+    );
+    assert_window_refused(&queries, &reports, "Read the artist search");
 }
 
 #[test]
@@ -102,25 +267,21 @@ fn another_lists_count_is_not_a_lists_own() {
     assert!(!counts_transfers(&downloads, &storage));
 }
 
-/// A people bridge whose every window holds the artist search's rows.
-struct ArtistSearchRows;
+/// A people bridge whose every window holds the same rows.
+struct PeopleRows(fn() -> BridgePeopleListRows);
 
-impl PeopleLists for ArtistSearchRows {
+impl PeopleLists for PeopleRows {
     fn people_window(
         &self,
         _: BridgePeopleList,
         _: u64,
         _: u64,
     ) -> Result<PeopleWindow, BridgeError> {
+        let rows = self.0;
         Ok(PeopleWindow {
             set_visible: Box::new(|_, _| {}),
             values: PulledValues::new(
-                || async {
-                    Ok(BridgePeopleListView {
-                        start: 0,
-                        rows: BridgePeopleListRows::ArtistSearch { rows: Vec::new() },
-                    })
-                },
+                move || async move { Ok(BridgePeopleListView { start: 0, rows: rows() }) },
                 || async { Ok(()) },
             ),
         })
@@ -137,8 +298,9 @@ impl PeopleLists for ArtistSearchRows {
 #[test]
 fn a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug() {
     let reports = Arc::new(Reports::default());
+    let rows = || BridgePeopleListRows::ArtistSearch { rows: Vec::new() };
     let reads =
-        merge_finder(Arc::new(ArtistSearchRows), "person".into(), "text".into(), reports.clone());
+        merge_finder(Arc::new(PeopleRows(rows)), "person".into(), "text".into(), reports.clone());
 
     let window = (reads.view)(0, 10).unwrap();
     assert_bug(block_on(PulledSubscription::next(window.values)));
