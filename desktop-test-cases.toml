@@ -912,12 +912,6 @@ reason = "The GPUI app's list keeps the place of the row at its top, and a Swift
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::a_line_follower_hears_its_own_tracks_line",
-]
-reason = "The Mac's views read the one line of the playing track from the playback store, and SwiftUI hands the seek bar each new one, so the Mac has no follower of a single track's line."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::held_rows_move_the_window",
 ]
 reason = "The GPUI app reads the upcoming tracks as one window that moves with the rows on screen, and the Mac reads them in pages."

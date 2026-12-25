@@ -251,29 +251,6 @@ impl PlaybackStore {
         track_id.map(|track_id| self.track_buffered.source(track_id))
     }
 
-    /// Follow the line of one track or preview: `receive` hears it when that line changes, and
-    /// `None` once another line has taken its place.
-    pub fn follow_line<T: 'static>(
-        store: &Entity<Self>,
-        subject: PlaybackSubject,
-        mut receive: impl FnMut(&mut T, Option<&PlaybackLine>, &mut Context<T>) + 'static,
-        cx: &mut Context<T>,
-    ) -> (Option<PlaybackLine>, Subscription) {
-        let store = store.read(cx);
-        let line = line_slot(&subject, &store.track_line, &store.preview_line).clone();
-        let followed = move |line: &Option<PlaybackLine>| line_of(line, &subject);
-        let initial = followed(line.read(cx));
-        let mut last = initial.clone();
-        let subscription = cx.observe(&line, move |leaf, line, cx| {
-            let next = followed(line.read(cx));
-            if last != next {
-                last = next;
-                receive(leaf, last.as_ref(), cx);
-            }
-        });
-        (initial, subscription)
-    }
-
     pub fn presented_side_pause_prompt<'a>(
         &self,
         cx: &'a App,

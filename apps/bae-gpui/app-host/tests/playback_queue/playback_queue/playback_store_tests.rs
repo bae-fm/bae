@@ -6,11 +6,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    playback_line::PlaybackSubject, BridgeError, BridgeLoadingTrack, BridgeNowPlayingDisplay,
-    BridgePlaybackContext, BridgePlaybackPauseReason, BridgePlaybackSourceKind,
-    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlaybackValues, BridgeQueueStatus,
-    BridgeRemotePlayback, BridgeRepeatMode, BridgeSideHeading, BridgeSidePausePrompt,
-    BridgeTimelinePoint, BridgeTrackBufferedChange,
+    BridgeError, BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgePlaybackContext,
+    BridgePlaybackPauseReason, BridgePlaybackSourceKind, BridgePlaybackValueState,
+    BridgePlaybackValues, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
+    BridgeSideHeading, BridgeSidePausePrompt, BridgeTrackBufferedChange,
 };
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, NowPlaying,
@@ -532,44 +531,6 @@ fn a_volume_change_notifies_no_observer_of_the_queue(cx: &mut TestAppContext) {
     store.update(cx, |store, cx| store.apply_level(0.6, false, cx));
     cx.run_until_parked();
     assert_eq!((*level.borrow(), *queue.borrow()), (1, 0));
-}
-
-fn timeline(track: &str, position_ms: i64) -> BridgePlaybackTimeline {
-    BridgePlaybackTimeline {
-        library: Some(BridgeTimelinePoint {
-            track_id: track.into(),
-            position_ms,
-            duration_ms: Some(180_000),
-            moving: true,
-            at_ms: 0,
-            seeks: 0,
-        }),
-        preview: None,
-    }
-}
-
-#[gpui::test]
-fn a_line_follower_hears_its_own_tracks_line(cx: &mut TestAppContext) {
-    let store = bare_store(cx);
-    let heard = Rc::new(RefCell::new(Vec::new()));
-    let lines = heard.clone();
-    let _leaf = cx.update(|cx| {
-        cx.new(|cx| {
-            let (initial, subscription) = PlaybackStore::follow_line(
-                &store,
-                PlaybackSubject::Track("a".into()),
-                move |_, line, _| lines.borrow_mut().push(line.map(|line| line.position_ms)),
-                cx,
-            );
-            assert_eq!(initial, None);
-            subscription
-        })
-    });
-    for next in [timeline("a", 1_000), timeline("a", 1_000), timeline("b", 0), timeline("b", 500)] {
-        store.update(cx, |store, cx| store.apply_timeline(next, cx));
-        cx.run_until_parked();
-    }
-    assert_eq!(*heard.borrow(), [Some(1_000), None]);
 }
 
 #[gpui::test]
