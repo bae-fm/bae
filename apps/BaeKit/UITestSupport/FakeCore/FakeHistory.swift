@@ -38,20 +38,7 @@
             on day: BridgeDay,
             at time: (hour: Int, minute: Int)
         ) -> BridgeHistoryPlay {
-            let calendar = Calendar.current
-            guard
-                let date = calendar.date(
-                    from: DateComponents(
-                        year: Int(day.year),
-                        month: Int(day.month),
-                        day: Int(day.day),
-                        hour: time.hour,
-                        minute: time.minute
-                    )
-                )
-            else {
-                preconditionFailure("the device's calendar holds \(day)")
-            }
+            let date = day.date(hour: time.hour, minute: time.minute)
             guard
                 let track = album.page.trackList.trackGroups
                     .flatMap(\.tracks).first(where: { $0.id == trackId })

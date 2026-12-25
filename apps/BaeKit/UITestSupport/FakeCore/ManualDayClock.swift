@@ -16,19 +16,7 @@
         }
 
         public init(noonOf day: BridgeDay) {
-            guard
-                let noon = Calendar.current.date(
-                    from: DateComponents(
-                        year: Int(day.year),
-                        month: Int(day.month),
-                        day: Int(day.day),
-                        hour: 12
-                    )
-                )
-            else {
-                preconditionFailure("the device's calendar holds \(day)")
-            }
-            now = noon
+            now = day.date(hour: 12, minute: 0)
         }
 
         /// Moves the moment to a minute past the next midnight and posts the
