@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "baeWorkBudgets",
     srcs = [
         "CoverSheetInteraction.swift",
+        "IdentifierBandInteraction.swift",
         "LeavingInteraction.swift",
         "LightboxInteraction.swift",
         "RestoreCodeInteraction.swift",
@@ -78,7 +79,6 @@ bae_swift_test_library(
         "WorkBudgets+GroupedAlbumLeaves.swift",
         "WorkBudgets+HeartAlbum.swift",
         "WorkBudgets+HeartTrack.swift",
-        "WorkBudgets+IdentifierBand.swift",
         "WorkBudgets+ImportLayoutQuestions.swift",
         "WorkBudgets+ImportList.swift",
         "WorkBudgets+ImportPane.swift",

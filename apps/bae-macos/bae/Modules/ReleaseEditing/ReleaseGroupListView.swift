@@ -57,21 +57,18 @@ struct ReleaseGroupListContent<Trailing: View>: View {
     let trailing: () -> Trailing
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.group) {
-            // A table of no groups would still take its spacing in the list.
-            if !groups.isEmpty {
-                MacPressingTable(kinds: kinds) {
-                    ForEach(groups) { group in
-                        MacReleaseGroup(
-                            group: group,
-                            showsNarrowedOut: showsNarrowedOut,
-                            isImporting: isImporting,
-                            loadingPick: loadingPick,
-                            releaseSelectionFailure: releaseSelectionFailure,
-                            onRetryUnread: onRetryUnread,
-                            onSelect: onSelect,
-                        )
-                    }
+        ReleaseListStack {
+            MacPressingTable(kinds: kinds) {
+                ForEach(groups) { group in
+                    MacReleaseGroup(
+                        group: group,
+                        showsNarrowedOut: showsNarrowedOut,
+                        isImporting: isImporting,
+                        loadingPick: loadingPick,
+                        releaseSelectionFailure: releaseSelectionFailure,
+                        onRetryUnread: onRetryUnread,
+                        onSelect: onSelect,
+                    )
                 }
             }
             trailing()
@@ -79,6 +76,53 @@ struct ReleaseGroupListContent<Trailing: View>: View {
         .padding(ThemeSpace.group)
         .frame(maxWidth: .infinity, alignment: .leading)
         .countsLayout(countsBody)
+    }
+}
+
+/// The list's parts down its leading edge, a group's gap apart. A part with no
+/// height, such as the table of no releases, takes no gap.
+private struct ReleaseListStack: Layout {
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        arrange(width: proposal.width, subviews: subviews).size
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let tops = arrange(width: bounds.width, subviews: subviews).tops
+        for (subview, top) in zip(subviews, tops) {
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: bounds.minY + top),
+                proposal: ProposedViewSize(width: bounds.width, height: nil)
+            )
+        }
+    }
+
+    /// The list's size, and where each part starts from its top.
+    private func arrange(
+        width: CGFloat?,
+        subviews: Subviews
+    ) -> (size: CGSize, tops: [CGFloat]) {
+        let proposal = ProposedViewSize(width: width, height: nil)
+        var size = CGSize.zero
+        var tops: [CGFloat] = []
+        for subview in subviews {
+            let part = subview.sizeThatFits(proposal)
+            if size.height > 0, part.height > 0 {
+                size.height += ThemeSpace.group
+            }
+            tops.append(size.height)
+            size.height += part.height
+            size.width = max(size.width, part.width)
+        }
+        return (size, tops)
     }
 }
 

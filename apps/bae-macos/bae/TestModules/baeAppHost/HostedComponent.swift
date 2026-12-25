@@ -71,7 +71,7 @@ struct HostedComponent {
     /// How many instances of the views of type `view` ran their body in the
     /// last interaction.
     func bodiesRun(of view: String) -> Int {
-        viewWork.allWork[view]?.instances ?? 0
+        viewWork.work(of: view)?.instances ?? 0
     }
 
     /// Performs `interaction` with `input`, waits until the screen has
