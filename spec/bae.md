@@ -3686,7 +3686,8 @@ decisions below.
   cassette has as many sides as its positions name letters, read as a Discogs
   position's side letter (§3.4), counted from its lowest, and one naming none
   is one side. A track's number is its position's
-  digits (`A3` and `3` are 3).
+  digits (`A3` and `3` are 3). A track's title is the one the MusicBrainz
+  release gives it, and its recording's title where the release gives none.
 - A Discogs release gives the mediums its tracklist splits into, each with its
   carrier (§3.4); a track's number is the digits after its side letter or
   after its last `-`, and a collapsed index takes its first row's.

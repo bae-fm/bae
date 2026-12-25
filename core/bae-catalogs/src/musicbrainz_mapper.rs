@@ -63,15 +63,14 @@ pub(crate) fn pressing(response: &MbReleaseResponse) -> (Pressing, StatedMedia) 
     (pressing, media)
 }
 
-/// A track's title: the recording's, else the track's own override. What a
-/// stored tracklist keeps for the row.
+/// A track's title: the one the release gives the track, else its recording's.
+/// A blank title counts as none. What a stored tracklist keeps for the row.
 fn stated_title(track: &MbTrack) -> Option<String> {
-    track
-        .recording
-        .as_ref()
-        .and_then(|r| r.title.as_deref())
-        .or(track.title.as_deref())
-        .filter(|title| !title.trim().is_empty())
+    let recording = track.recording.as_ref().and_then(|r| r.title.as_deref());
+    [track.title.as_deref(), recording]
+        .into_iter()
+        .flatten()
+        .find(|title| !title.trim().is_empty())
         .map(str::to_string)
 }
 

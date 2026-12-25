@@ -347,7 +347,7 @@ fn medium_with_no_tracks_returns_err() {
 }
 
 #[test]
-fn track_title_is_used_when_recording_title_is_missing() {
+fn track_title_is_used_when_recording_title_is_blank() {
     let response = make_response(vec![MbMedium {
         discs: vec![],
         format: Some("CD".to_string()),
@@ -358,7 +358,7 @@ fn track_title_is_used_when_recording_title_is_missing() {
             length: None,
             recording: Some(MbRecording {
                 id: None,
-                title: None,
+                title: Some(String::new()),
                 artist_credit: vec![],
                 relations: vec![],
             }),

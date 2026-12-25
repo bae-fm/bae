@@ -486,10 +486,10 @@ fn mb_detail_pressing_matches_the_committed_pressing() {
     assert_eq!(detail.facts.status, Some(bae_types::pressing::ReleaseStatus::Promotion));
 }
 
-/// A track's title is the recording's first, the track's own title only as
-/// the fallback.
+/// A track's title is the one the release gives it, and its recording's where
+/// the release gives none or a blank one.
 #[test]
-fn a_track_title_prefers_the_recording_title() {
+fn a_track_title_prefers_the_releases_own_title() {
     let mut track = make_mb_track("1", "Recording Title");
     track.title = Some("Track Title".to_string());
     let fallback = MbTrack {
@@ -505,15 +505,17 @@ fn a_track_title_prefers_the_recording_title() {
         }),
         artist_credit: vec![],
     };
+    let mut blank = make_mb_track("3", "Only A Recording Title");
+    blank.title = Some("  ".to_string());
     let response = response_with_media(vec![MbMedium {
         discs: vec![],
         format: Some("CD".to_string()),
-        tracks: vec![track, fallback],
+        tracks: vec![track, fallback, blank],
     }]);
 
     let parsed = mb_release(&response).every_medium_values().unwrap();
     let titles: Vec<&str> = parsed.tracks.iter().map(|t| t.title.as_str()).collect();
-    assert_eq!(titles, vec!["Recording Title", "Only A Track Title"]);
+    assert_eq!(titles, vec!["Track Title", "Only A Track Title", "Only A Recording Title"]);
 }
 
 /// A track with no title anywhere fails the reading rather than becoming an
