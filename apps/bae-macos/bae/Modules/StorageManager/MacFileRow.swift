@@ -33,8 +33,12 @@ struct MacFileRow: View {
         // The row's own padding is its whole height. Sideways the row puts
         // its names on the edge the transfer rows above keep.
         .padding(.horizontal, ThemeSpace.edge)
+        // One element before the help tag: a help tag on a container of
+        // several reaches each of them, and the row's button then reads it
+        // once for each.
+        .accessibilityElement(children: .combine)
         .help(help)
-        .accessibilityElement(children: .contain)
+        .accessibilityHint(Text(verbatim: hint))
         .accessibilityIdentifier("file:\(row.id)")
         .countsLayout(countsBody)
     }
@@ -100,13 +104,17 @@ struct MacFileRow: View {
     /// What a stopped file's mark says; why a waiting upload waits, as coven
     /// says; otherwise the file's name, which the row may cut short.
     private var help: String {
-        if let problem = row.problem {
-            return problem.words
-        }
-        if let pending = row.upload?.pending {
-            return localizedCoreString(pending.reason.key)
-        }
-        return row.originalFilename
+        row.problem?.words ?? waitingReason ?? row.originalFilename
+    }
+
+    /// What a screen reader reads after the row's name: why a waiting upload
+    /// waits. The name already has the file's name and a stopped file's mark.
+    private var hint: String {
+        row.problem == nil ? waitingReason ?? "" : ""
+    }
+
+    private var waitingReason: String? {
+        row.upload?.pending.map { localizedCoreString($0.reason.key) }
     }
 }
 
