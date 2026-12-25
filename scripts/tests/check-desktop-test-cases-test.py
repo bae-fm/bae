@@ -8,7 +8,6 @@ from pathlib import Path
 checker = runpy.run_path(str(Path(__file__).absolute().parents[1] / "check-desktop-test-cases.py"))
 file_names = checker["file_names"]
 compare = checker["compare"]
-gained = checker["gained"]
 
 MAC = "apps/bae-macos/bae/TestModules/"
 GPUI = "apps/bae-gpui/"
@@ -50,7 +49,7 @@ class Namesakes(unittest.TestCase):
     def test_one_name_in_each_app_passes(self):
         found, passed = run({MAC_FILE: mac("theMarkShows"), GPUI_FILE: gpui("the_mark_shows")})
         self.assertEqual(found, [])
-        self.assertEqual(passed, "desktop test cases: 0 owed and 0 uncompared tests.")
+        self.assertEqual(passed, "desktop test cases: 0 owed tests.")
 
     def test_a_mac_test_without_a_namesake(self):
         found = failures(mac("theMarkShows"), "")
@@ -74,10 +73,6 @@ class Namesakes(unittest.TestCase):
         lists = row("one_app_folder", path=GPUI + "fake", reason="Machinery.")
         self.assert_fails(failures("", "", lists), "there is no test under it")
 
-    def test_a_row_of_a_file_that_does_not_exist(self):
-        lists = row("uncompared", file=GPUI + "gone.rs", tests=["a_test"])
-        self.assert_fails(failures("", "", lists), "there is no such GPUI test")
-
     def test_a_folder_of_machinery_needs_no_namesakes(self):
         machinery = {GPUI + "fake/src/a.rs": gpui("the_fake_counts")}
         lists = row("one_app_folder", path=GPUI + "fake", reason="Machinery.")
@@ -88,11 +83,6 @@ class Namesakes(unittest.TestCase):
         found = failures(mac("theMarkShows"), gpui("the_mark_shows"), lists)
         self.assertEqual(len(found), 1, found)
         self.assert_fails(found, "has a namesake in the GPUI app now")
-
-    def test_an_uncompared_test_that_has_a_namesake_now(self):
-        lists = row("uncompared", file=GPUI_FILE, tests=["the_mark_shows"])
-        found = failures(mac("theMarkShows"), gpui("the_mark_shows"), lists)
-        self.assert_fails(found, "has a namesake in the Mac app now")
 
     def test_a_pair_whose_names_are_the_same(self):
         lists = row(
@@ -138,6 +128,11 @@ class Namesakes(unittest.TestCase):
         lists = row("owed", tests=[f"{MAC_FILE}::b", f"{MAC_FILE}::a"])
         found = failures(mac("a", "b"), "", lists)
         self.assert_fails(found, "`[[owed]]` is out of order", "::a")
+
+    def test_a_table_that_the_file_does_not_have(self):
+        lists = row("uncompared", file=GPUI_FILE, tests=["the_mark_shows"])
+        found = failures(mac("theMarkShows"), gpui("the_mark_shows"), lists)
+        self.assert_fails(found, "there is no table `uncompared`")
 
     def test_a_row_without_its_reason(self):
         lists = row("one_app", tests=[f"{MAC_FILE}::a"])
@@ -331,24 +326,6 @@ class Macros(unittest.TestCase):
     def test_a_macro_of_another_crate_that_takes_tests(self):
         found = failures("", "proptest! { #[test] fn a(x in 0..3) {} }\n")
         self.assertTrue(any("`proptest!`" in line for line in found), found)
-
-
-class Kept(unittest.TestCase):
-    def lists(self, file, *tests):
-        return row("uncompared", file=file, tests=list(tests))
-
-    def test_a_name_that_uncompared_gains(self):
-        before = self.lists("a.rs", "one")
-        self.assertEqual(gained(before, self.lists("a.rs", "one", "two")), ["two"])
-        self.assertEqual(gained(before, before + self.lists("b.rs", "one")), ["one"])
-
-    def test_a_moved_file_and_a_shorter_table_gain_nothing(self):
-        before = self.lists("a.rs", "one", "two")
-        self.assertEqual(gained(before, self.lists("b.rs", "one", "two")), [])
-        self.assertEqual(gained(before, self.lists("a.rs", "one")), [])
-
-    def test_the_first_version_gains_nothing(self):
-        self.assertEqual(gained(None, self.lists("a.rs", "one")), [])
 
 
 if __name__ == "__main__":

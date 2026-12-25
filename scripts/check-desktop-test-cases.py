@@ -6,13 +6,9 @@ A check's step for each package reads the names that its files declare:
 
     check-desktop-test-cases.py --root=. --write-names=<json> <file>...
 
-the check compares the names of every package with the file:
+and the check compares the names of every package with the file:
 
     check-desktop-test-cases.py --root=. --names=<json>...
-
-and the commit hook runs
-
-    check-desktop-test-cases.py kept
 
 A Mac test's name is its function's: one with Swift Testing's `@Test`, or a
 `test…` method of an `XCTestCase` class without its `test`. A GPUI test's
@@ -30,17 +26,15 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 import tomllib
-from collections import Counter, defaultdict
+from collections import defaultdict
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 
 from source_tokens import CLOSING, OPENING, tokenize  # noqa: E402
 
-REPO = Path(__file__).absolute().parent.parent
 LISTS = "desktop-test-cases.toml"
 FOLDERS = {"mac": "apps/bae-macos/bae/TestModules/", "gpui": "apps/bae-gpui/"}
 APPS = {"mac": "Mac", "gpui": "GPUI"}
@@ -51,7 +45,6 @@ TABLES = {
     "one_app_folder": {"path", "reason"},
     "pair": {"mac", "gpui", "reason"},
     "owed": {"tests"},
-    "uncompared": {"file", "tests"},
 }
 
 
@@ -526,9 +519,6 @@ def disorder(tables: dict[str, list[dict]]) -> list[str]:
         lists = []
         if table == "one_app_folder":
             firsts = [(row["path"], "") for row in rows]
-        elif table == "uncompared":
-            firsts = [(row["file"], "") for row in rows]
-            lists = [(row["file"] + "::", row["tests"]) for row in rows]
         elif table == "pair":
             firsts = [position(row["mac"][0]) for row in rows]
             lists = [("", row[app]) for row in rows for app in FOLDERS]
@@ -613,9 +603,6 @@ def compare(names: list[dict], text: str) -> tuple[list[str], str]:
         for row in tables[table]:
             for test in row["tests"]:
                 names_test(table, test)
-    for row in tables["uncompared"]:
-        for name in row["tests"]:
-            names_test("uncompared", f"{row['file']}::{name}", "gpui")
     for row in tables["pair"]:
         for app in FOLDERS:
             for test in row[app]:
@@ -682,59 +669,11 @@ def compare(names: list[dict], text: str) -> tuple[list[str], str]:
             "inline module, the same name in the same commit."
         )
 
-    listed = {
-        table: sum(len(row["tests"]) for row in tables[table]) for table in ("owed", "uncompared")
-    }
-    return failures, (
-        f"desktop test cases: {listed['owed']} owed and {listed['uncompared']} uncompared tests."
-    )
-
-
-# The commit hook
-
-
-def uncompared(text: str) -> Counter:
-    """The names of `[[uncompared]]`, without their files, which may move."""
-    return Counter(
-        name for row in tomllib.loads(text).get("uncompared", []) for name in row["tests"]
-    )
-
-
-def gained(before: str | None, after: str) -> list[str]:
-    """The test names that `[[uncompared]]` of `after` has more often than that
-    of `before`. The file's first version has no `before`."""
-    if before is None:
-        return []
-    return sorted(uncompared(after) - uncompared(before))
-
-
-def committed(revision: str) -> str | None:
-    """The lists at `revision` (`HEAD`, or the empty string for the index)."""
-    listed = subprocess.run(
-        ["git", "show", f"{revision}:{LISTS}"], cwd=REPO, capture_output=True, text=True
-    )
-    return listed.stdout if listed.returncode == 0 else None
-
-
-def check_kept() -> None:
-    staged = committed("")
-    if staged is None:
-        raise SystemExit(f"{LISTS} is missing.")
-    added = gained(committed("HEAD"), staged)
-    for name in added:
-        print(
-            f"desktop test cases: {name}: `[[uncompared]]` in {LISTS} only shrinks. Give the "
-            "test a namesake in the other app, or a row that says why it has none.",
-            file=sys.stderr,
-        )
-    if added:
-        raise SystemExit(1)
+    owed = sum(len(row["tests"]) for row in tables["owed"])
+    return failures, f"desktop test cases: {owed} owed tests."
 
 
 def main() -> None:
-    if sys.argv[1:] == ["kept"]:
-        check_kept()
-        return
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--write-names", type=Path)

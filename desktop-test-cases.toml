@@ -13,8 +13,6 @@
 #   names, and why the names differ.
 # - `[[owed]]`: tests of one app whose counterpart the other app still lacks.
 #   The test to add takes the name of the test in the row.
-# - `[[uncompared]]`: GPUI tests that no one has compared with the Mac's. The
-#   commit hook refuses a name that this table gains.
 #
 # Rows are in order of path and then name, as is each row's list of tests.
 
