@@ -344,11 +344,12 @@ extension ImportPaneLookupTests {
                 #expect(table.selectedRowIndexes == [1])
                 #expect(run.app.line.handOn(read: summary))
                 try await run.settled()
-                #expect(
-                    (try? run.control(
-                        BridgeCandidateAction.separate.rowLabel
-                    )) == nil
-                )
+                let separateButton = try run.enabledControl(
+                    of: .button,
+                    in: run.window,
+                    subject: run.subject
+                ) { $0 == BridgeCandidateAction.separate.rowLabel }
+                #expect(separateButton == nil)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
