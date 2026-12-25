@@ -2,7 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
-import MacComponents
 import SwiftUI
 
 /// `MacWelcomeOpening` over the device reset `reset` follows, which reads
