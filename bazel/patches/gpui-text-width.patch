@@ -4,7 +4,9 @@ GPUI rounded each text's width up to a whole point. Layout still rounds the widt
 device pixel, as it does for each element that measures itself: that is the least that keeps boxes
 on the pixel grid and no text narrower than its glyphs. Two places relied on the wider box. Dividing
 a layout's pixels by a fractional scale could give a text a hair less than the width it asked for,
-and a clamped text was cut by the sum of its letters' widths, which kerning makes too large.
+and a clamped text was cut by the sum of its letters' widths, which kerning makes too large. That sum
+also broke a clamped text's lines at other words than the lines GPUI paints, so this patch cuts a
+clamped text from its shaped lines.
 
 diff --git a/src/elements/text.rs b/src/elements/text.rs
 --- a/src/elements/text.rs
@@ -40,10 +42,27 @@ diff --git a/src/elements/text.rs b/src/elements/text.rs
              {
                  // The truncation decision below sums per-character advances,
                  // which overestimates the shaped width (no kerning), truncating
-@@ -737,6 +730,15 @@
+@@ -737,6 +730,32 @@
                  // comes from the line layout cache when the same text was
                  // already measured untruncated this frame.
                  (text.clone(), Cow::Borrowed(runs.as_slice()))
++            } else if let Some((max_lines, wrap_width)) = clamp
++                && truncate_from == TruncateFrom::End
++            {
++                // A text that fails to shape keeps its words, and fails again below.
++                let wrapped = window
++                    .text_system()
++                    .shape_text(text.clone(), font_size, &runs, Some(wrap_width), None)
++                    .log_err()
++                    .unwrap_or_default();
++                line_wrapper.truncate_clamped_lines(
++                    text.clone(),
++                    &wrapped,
++                    wrap_width,
++                    max_lines,
++                    &truncation_affix,
++                    &runs,
++                )
 +            } else if let Some((max_lines, wrap_width)) = clamp {
 +                line_wrapper.truncate_wrapped_line(
 +                    text.clone(),
@@ -56,7 +75,7 @@ diff --git a/src/elements/text.rs b/src/elements/text.rs
              } else {
                  line_wrapper.truncate_line(
                      text.clone(),
-@@ -769,7 +771,7 @@
+@@ -769,7 +788,7 @@
          for line in &lines {
              let line_size = line.size(line_height);
              size.height += line_size.height;
@@ -110,3 +129,73 @@ diff --git a/src/taffy.rs b/src/taffy.rs
  fn border_widths_to_taffy(
      widths: &Edges<AbsoluteLength>,
      rem_size: Pixels,
+diff --git a/src/text_system/line_wrapper.rs b/src/text_system/line_wrapper.rs
+--- a/src/text_system/line_wrapper.rs
++++ b/src/text_system/line_wrapper.rs
+@@ -1,4 +1,4 @@
+-use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, px};
++use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WrapBoundary, WrappedLine, px};
+ use gpui_util::collections::FxHashMap;
+ use std::{borrow::Cow, iter, ops::Range, sync::Arc};
+ use unicode_segmentation::UnicodeSegmentation;
+@@ -508,6 +508,60 @@
+ 
+         // Text fits within max_lines without truncation.
+         drop(break_indices);
++        (text, Cow::Borrowed(runs))
++    }
++
++    /// Cut `text` to the first `max_lines` of the lines that `wrapped` shapes it into, as a
++    /// browser cuts a `line-clamp`: the lines break as they do uncut, and the last one loses
++    /// graphemes from its end until the affix fits after it.
++    pub fn truncate_clamped_lines<'a>(
++        &mut self,
++        text: SharedString,
++        wrapped: &[WrappedLine],
++        wrap_width: Pixels,
++        max_lines: usize,
++        truncation_affix: &str,
++        runs: &'a [TextRun],
++    ) -> (SharedString, Cow<'a, [TextRun]>) {
++        let affix_width: Pixels = truncation_affix
++            .chars()
++            .map(|c| self.width_for_char(c))
++            .sum();
++        let mut paragraph_start = 0;
++        let mut lines_left = max_lines;
++        for paragraph in wrapped {
++            let boundaries = paragraph.wrap_boundaries();
++            if lines_left > boundaries.len() + 1 {
++                lines_left -= boundaries.len() + 1;
++                paragraph_start += paragraph.text.len() + 1;
++                continue;
++            }
++
++            let layout = &paragraph.unwrapped_layout;
++            let index = |boundary: &WrapBoundary| {
++                layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
++            };
++            // The last line that the clamp keeps.
++            let line = lines_left.saturating_sub(1);
++            let start = line
++                .checked_sub(1)
++                .map_or(0, |previous| index(&boundaries[previous]));
++            let end = boundaries.get(line).map_or(paragraph.text.len(), index);
++            if text[paragraph_start + end..].trim().is_empty() {
++                break;
++            }
++            let room = wrap_width - affix_width + layout.x_for_index(start);
++            let kept = paragraph.text[start..end]
++                .trim_end()
++                .grapheme_indices(true)
++                .map(|(index, grapheme)| index + grapheme.len())
++                .rfind(|&length| layout.x_for_index(start + length) <= room)
++                .unwrap_or(0);
++            let kept = paragraph_start + start + kept;
++            let result = SharedString::from(format!("{}{truncation_affix}", &text[..kept]));
++            let runs = truncate_runs(runs, kept..text.len(), truncation_affix, TruncateFrom::End);
++            return (result, Cow::Owned(runs));
++        }
+         (text, Cow::Borrowed(runs))
+     }
+ 

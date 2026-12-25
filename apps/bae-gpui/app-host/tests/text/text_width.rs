@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{shaped_width, view_work_counter::ViewWorkCounter};
 use gpui::{
-    black, div, font, px, AppContext, Context, Div, IntoElement, ParentElement, Pixels, Render,
-    Styled, Window,
+    black, div, font, px, size, AppContext, Context, Div, IntoElement, ParentElement, Pixels,
+    Render, Styled, Window,
 };
 
 use crate::painted_scene::{Painter, SCALE};
@@ -56,6 +56,37 @@ fn a_clamped_text_as_wide_as_its_glyphs_is_not_cut() {
     const WORDS: &str = "To\nAVAVAVAVAVAV";
     let painted = Painter::new().paint(|_, cx| cx.new(|_| Row { text: clamped, words: &[WORDS] }));
     assert_eq!(painted.sprites.len(), WORDS.replace('\n', "").len());
+}
+
+/// A person's description, which the person page cuts at four lines, up to its cut on the board.
+macro_rules! description_to_the_cut {
+    () => {
+        "Mara Quill is a singer, guitarist and songwriter who has made records for more than \
+forty years, alone, with her quartet and with the Northlight String Quartet. She writes most of \
+her songs on a guitar she bought second-hand as a student, and records them in a few takes. Her \
+live shows mix new songs with old ones, and she is known for rewriting a verse on the night. She \
+has produced"
+    };
+}
+
+#[test]
+fn a_clamped_text_is_cut_where_its_board_cuts_it() {
+    // The letters one at a time are wider than the line they make, so lines broken by their
+    // sum would move the third line's last word to the fourth and cut the text earlier.
+    const DESCRIPTION: &str = concat!(
+        description_to_the_cut!(),
+        " records for younger singers, and she keeps a small label."
+    );
+    const CUT: &str = concat!(description_to_the_cut!(), "…");
+    let paint = |text: fn(&'static str) -> Div, words: &'static [&'static str]| {
+        Painter::new()
+            .paint_sized(size(px(700.), px(200.)), |_, cx| cx.new(|_| Row { text, words }))
+            .sprites
+    };
+    let clamped =
+        paint(|words| body(words).w(px(601.)).line_clamp(4).text_ellipsis(), &[DESCRIPTION]);
+    let cut = paint(|words| body(words).w(px(601.)), &[CUT]);
+    assert_eq!(clamped, cut);
 }
 
 /// The letters' size at which the glyphs of "a b" are 52.800003 points wide. That is 66 pixels at
