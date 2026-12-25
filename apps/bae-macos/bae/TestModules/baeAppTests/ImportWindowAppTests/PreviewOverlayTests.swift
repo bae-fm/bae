@@ -92,10 +92,16 @@ struct PreviewOverlayTests {
             try await run.checkInteraction(
                 .previewOverlay(.play),
                 on: run.app.line,
-                call: RecordedCall("previewSetPaused", "false")
+                call: RecordedCall("previewSetPaused", "false"),
+                answer: {
+                    run.app.handle.deliverPreview(
+                        .playing(target: Self.target, durationMs: 120_000)
+                    )
+                }
             ) {
                 try run.press(try await run.layerControl(named: "Play", "Play"))
             }
+            _ = try await run.layerControl(named: "Pause", "Pause after Play")
         }
     }
 
@@ -103,15 +109,20 @@ struct PreviewOverlayTests {
     func aPressOnTheSeekBarSeeksThePreview() async throws {
         try await Self.withPreview { run, sheet in
             let content = try #require(sheet.contentView)
-            let slider = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? SeekSlider }
-                    .first
-            )
+            let bar = try HostedBar(in: content)
+            let slider = bar.slider
+            #expect(bar.clocks == ["0:30", "2:00"])
             try await run.checkInteraction(
                 .previewOverlay(.seek),
                 on: run.app.line,
-                call: RecordedCall("previewSeekByRatio", "0.5")
+                call: RecordedCall("previewSeekByRatio", "0.5"),
+                // The preview has played on for a second past the seek's
+                // target, so the bar reads core's line, not the press.
+                answer: {
+                    run.app.handle.deliverTimeline(
+                        Self.timeline(positionMs: 61_000, seeks: 1)
+                    )
+                }
             ) {
                 try HostedInput.track(
                     slider,
@@ -121,6 +132,8 @@ struct PreviewOverlayTests {
                     )
                 )
             }
+            #expect(bar.clocks == ["1:01", "2:00"])
+            #expect(slider.value == 61_000.0 / 120_000)
         }
     }
 
@@ -163,17 +176,7 @@ struct PreviewOverlayTests {
         try await GridWindow.openFake(.landscape) { run in
             try await run.withKeyFocus {
                 run.app.handle.deliverTimeline(
-                    BridgePlaybackTimeline(
-                        library: nil,
-                        preview: BridgePreviewTimelinePoint(
-                            target: target,
-                            positionMs: 30_000,
-                            durationMs: 120_000,
-                            moving: false,
-                            atMs: 0,
-                            seeks: 0
-                        )
-                    )
+                    timeline(positionMs: 30_000, seeks: 0)
                 )
                 run.app.handle.deliverPreview(
                     .playing(target: target, durationMs: 120_000)
@@ -184,6 +187,25 @@ struct PreviewOverlayTests {
                 try await body(run, try #require(NSApp.keyWindow))
             }
         }
+    }
+
+    /// Core's timeline of the preview, standing at `positionMs` of its two
+    /// minutes.
+    private static func timeline(
+        positionMs: UInt64,
+        seeks: UInt64
+    ) -> BridgePlaybackTimeline {
+        BridgePlaybackTimeline(
+            library: nil,
+            preview: BridgePreviewTimelinePoint(
+                target: target,
+                positionMs: positionMs,
+                durationMs: 120_000,
+                moving: false,
+                atMs: 0,
+                seeks: seeks
+            )
+        )
     }
 
     /// Closes the sheet with `close`, which stops the preview once, and the

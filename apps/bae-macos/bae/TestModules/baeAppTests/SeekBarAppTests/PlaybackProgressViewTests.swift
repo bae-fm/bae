@@ -78,27 +78,6 @@ struct StoreProgressView: View {
     }
 }
 
-/// The parts of a hosted seek bar a test reads.
-@MainActor
-struct HostedBar {
-    let bar: SeekBarNSView
-    let slider: SeekSlider
-    let labels: [NSTextField]
-
-    init(in host: NSView) throws {
-        let descendants = SnapshotTestSupport.descendants(of: host)
-        bar = try #require(
-            descendants.compactMap { $0 as? SeekBarNSView }.first
-        )
-        slider = try #require(
-            descendants.compactMap { $0 as? SeekSlider }.first
-        )
-        labels = descendants.compactMap { $0 as? NSTextField }
-    }
-
-    var clocks: [String] { labels.map(\.stringValue) }
-}
-
 /// The animations the layers of `view`'s tree run.
 @MainActor
 private func animations(of view: NSView) -> [CABasicAnimation] {

@@ -181,20 +181,19 @@ struct MacImportBulkTests {
             subject: "the bulk pane"
         )
         let button = try #require(
-            buttons.first { element in
-                var value: CFTypeRef?
-                AXUIElementCopyAttributeValue(
-                    element,
-                    kAXDescriptionAttribute as CFString,
-                    &value
-                )
-                return value as? String == name
+            try buttons.first {
+                try AccessibilityTree.Reader.string(
+                    $0,
+                    kAXDescriptionAttribute
+                ) == name
             },
             "no button is named \(name)"
         )
-        // A button that takes no press answers with an error; what the press
-        // did shows in the test's checks.
-        AXUIElementPerformAction(button, kAXPressAction as CFString)
+        #expect(
+            AXUIElementPerformAction(button, kAXPressAction as CFString)
+                == .success,
+            "the press reaches \(name)"
+        )
     }
 
     private static func cardSize(showsStorageChoices: Bool) -> NSSize {

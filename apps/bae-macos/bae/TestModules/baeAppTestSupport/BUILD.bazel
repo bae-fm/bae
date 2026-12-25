@@ -12,6 +12,7 @@ bae_swift_test_library(
         "FakeDrag.swift",
         "ForegroundTest.swift",
         "GridHost.swift",
+        "HostedBar.swift",
         "HostedInApp.swift",
         "HostedInput.swift",
         "HostedInput+LastClick.swift",
