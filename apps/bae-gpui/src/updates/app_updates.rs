@@ -19,6 +19,7 @@ use semver::Version;
 
 use super::{
     notice::{self, NoticeLook, UpdateNotice},
+    release::LINUX_TAGS,
     stage::{self, Check},
     ReleaseCopy, UpdateError, UpdateService,
 };
@@ -47,7 +48,7 @@ impl ReleaseCopy {
     /// The releases of this system.
     pub(super) fn release_page(self) -> Url {
         // Each system's release workflow writes its tags so.
-        let tags = if self.os == "windows" { "gpui-windows-v" } else { "linux-v" };
+        let tags = if self.os == "windows" { "gpui-windows-v" } else { LINUX_TAGS };
         Url::parse(&format!("{RELEASES}?q={tags}"))
             .expect("the address of a system's releases is well formed")
     }

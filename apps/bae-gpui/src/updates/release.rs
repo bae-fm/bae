@@ -13,6 +13,15 @@ pub(super) const MAX_FEED_BYTES: u64 = 2 * 1024 * 1024;
 pub(super) const MAX_PACKAGE_BYTES: u64 = 1024 * 1024 * 1024;
 pub(super) const SIGNATURE_BYTES: u64 = 64;
 
+// A macro, because `concat!` takes no constant.
+macro_rules! linux_tags {
+    () => {
+        "linux-v"
+    };
+}
+/// What a Linux release's tag starts with, before its version.
+pub(super) const LINUX_TAGS: &str = linux_tags!();
+
 #[derive(Clone, Copy)]
 pub(super) enum Target {
     WindowsX64,
@@ -31,7 +40,7 @@ impl Distribution {
     pub(super) fn tag_prefix(self) -> &'static str {
         match self.target {
             Target::WindowsX64 | Target::WindowsArm64 => "windows-v0.",
-            Target::LinuxX64 | Target::LinuxArm64 => "linux-v0.",
+            Target::LinuxX64 | Target::LinuxArm64 => concat!(linux_tags!(), "0."),
         }
     }
 
