@@ -132,6 +132,7 @@ async fn rename_renames_the_library(_cx: &mut TestAppContext) {
     settings.window.type_text("Renamed");
     settings.app.settle().expect("the field shows the name");
     let reads = asked(&settings, "subscribe_library_name");
+    let listed = asked(&settings, "list_libraries");
 
     let budget = WorkBudget::discrete("rename_renames_the_library")
         .allow_draws(5, "the press, the release, the write's answer and the new name");
@@ -139,6 +140,7 @@ async fn rename_renames_the_library(_cx: &mut TestAppContext) {
 
     assert_eq!(settings.writes("rename_library"), ["Renamed"]);
     assert_eq!(asked(&settings, "subscribe_library_name"), reads);
+    assert_eq!(asked(&settings, "list_libraries"), listed + 1);
     let texts = settings.texts();
     assert!(!texts.contains(&"Rename library".to_string()), "{texts:?}");
     assert!(texts.contains(&"Renamed".to_string()), "{texts:?}");
@@ -154,10 +156,13 @@ async fn a_refused_rename_shows_in_the_open_sheet(_cx: &mut TestAppContext) {
     settings.app.settle().expect("the sheet opens");
     settings.window.type_text("Renamed");
     settings.app.settle().expect("the field shows the name");
+    let listed = asked(&settings, "list_libraries");
 
     let budget = WorkBudget::discrete("a_refused_rename_shows_in_the_open_sheet")
         .allow_draws(4, "the press, the release and the refusal");
     settings.interaction(budget, |window| window.click("library-rename-commit"));
+
+    assert_eq!(asked(&settings, "list_libraries"), listed);
 
     assert_eq!(settings.node("TextInput", "New name")["aria"]["value"], "Renamed");
     assert_eq!(settings.window.alert_message(), None);
@@ -451,6 +456,7 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
             cx.new(|_| Empty).into()
         }),
         folders: cx.new(|_| FolderOpener::new(recorded)),
+        reload_libraries: Rc::new(|_| panic!("The pane alone renames nothing")),
     }
 }
 

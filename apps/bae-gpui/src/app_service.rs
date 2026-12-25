@@ -35,7 +35,7 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{
     BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibraryRename,
-    LibrarySettingsStores, ServerPaneStores, SettingsPaneParts, SyncPageApp,
+    LibrarySettingsStores, ReloadLibraries, ServerPaneStores, SettingsPaneParts, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{App, AppContext, BackgroundExecutor, Entity, Task, Window, WindowId};
@@ -547,6 +547,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         presentations: Entity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
+        reload_libraries: ReloadLibraries,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
@@ -560,7 +561,8 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             self.ui_store.clone(),
             Rc::new(report),
         );
-        LibraryRename::new(self.library_name.clone(), self.library.clone(), parts).open(window, cx)
+        let (names, library) = (self.library_name.clone(), self.library.clone());
+        LibraryRename::new(names, library, reload_libraries, parts).open(window, cx)
     }
 
     /// Shows `page` in the Settings window, as another window of the app does.
@@ -586,6 +588,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         build: BuildStamp,
         network_names: ReadNetworkNames,
         choose_picture: ChoosePicture,
+        reload_libraries: ReloadLibraries,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -626,6 +629,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 sync_page,
                 build,
                 servers,
+                reload_libraries,
                 window,
                 cx,
             )

@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeSidePausePrompt,
 };
 use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary};
-use bae_gpui_work_budgets as budgets;
+use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::TestAppContext;
 
 use super::second_library;
@@ -64,6 +64,35 @@ async fn rename_library_stays_closed(_cx: &mut TestAppContext) {
     app.interaction(budgets::companion_key("Move the keys on"), |window| window.shortcut("tab"));
     assert!(!sheet_is_up(&mut app));
     assert_eq!(calls(&app, "rename_library"), 0);
+    app.finish();
+}
+
+#[gpui::test]
+async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    rename_library(&mut app);
+    app.window.type_text("Renamed");
+    app.settle().unwrap();
+    let reads = calls(&app, "list_libraries");
+
+    let budget = WorkBudget::discrete("Save the library's new name");
+    app.interaction(budget, |window| window.shortcut("enter"));
+
+    assert_eq!(calls(&app, "rename_library"), 1);
+    assert_eq!(calls(&app, "list_libraries"), reads + 1);
+    // File ▸ Open Library, in the window that never left the front.
+    app.counted(WorkBudget::discrete("Open a menu of the bar"), |app| {
+        app.window.click("menu-title-1")
+    });
+    app.window.type_text("open");
+    app.settle().unwrap();
+    app.counted(WorkBudget::discrete("Open a submenu"), |app| app.window.shortcut("right"));
+    let painted = app.window.painted_words();
+    assert!(painted.iter().any(|words| words == "Renamed"), "{painted:?}");
+    app.window.shortcut("escape");
+    app.window.shortcut("escape");
+    app.settle().unwrap();
     app.finish();
 }
 

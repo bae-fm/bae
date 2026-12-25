@@ -241,6 +241,7 @@ pub struct FakePersonalSettings {
     name: Mutex<SessionRead<String>>,
     device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
     rename: Result<(), BridgeError>,
+    renamed: Arc<Mutex<Option<String>>>,
     pub ratings: Arc<FakeRatingSystems>,
     pub pairing: Arc<FakeAddDevice>,
     pub restore: Arc<FakeRestoreCode>,
@@ -262,6 +263,7 @@ impl FakePersonalSettings {
                 Ok(()),
             )),
             rename: library.rename.clone(),
+            renamed: library.renamed.clone(),
             pairing: Arc::new(FakeAddDevice::new(line.clone(), library.pairing.clone())),
             restore: Arc::new(FakeRestoreCode::new(
                 line.clone(),
@@ -294,6 +296,7 @@ impl FakePersonalSettings {
             .write("rename_library", &name, || {
                 self.rename.clone()?;
                 self.name.lock().unwrap().publish(name.clone());
+                *self.renamed.lock().unwrap() = Some(name.clone());
                 Ok(())
             })
             .await

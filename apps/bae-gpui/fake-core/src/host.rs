@@ -110,7 +110,7 @@ impl LibraryHost for FakeBridgeHost {
                     .iter()
                     .chain(&created)
                     .filter(|library| !self.removals.is_removed(&library.library.id))
-                    .map(|library| library.library.clone())
+                    .map(|library| library.listed())
                     .collect();
                 let listing = BridgeLibraryListing {
                     has_libraries: !libraries.is_empty(),
@@ -220,6 +220,8 @@ impl PreparedLibrary for FakePreparedLibrary {
 
 pub struct FakeLibrary {
     pub library: BridgeLibrary,
+    /// The name that a rename wrote, which the list of libraries gives in place of `library`'s.
+    pub(super) renamed: Arc<Mutex<Option<String>>>,
     pub standing: Result<BridgeLibraryStanding, BridgeError>,
     /// What the sync status read answers first.
     pub sync_shown: BridgeSyncShown,
@@ -322,6 +324,15 @@ pub struct FakeLibrary {
 }
 
 impl FakeLibrary {
+    /// The library as the list of libraries gives it.
+    fn listed(&self) -> BridgeLibrary {
+        let mut library = self.library.clone();
+        if let Some(name) = self.renamed.lock().unwrap().clone() {
+            library.name = Some(name);
+        }
+        library
+    }
+
     /// Core's answer to the read of the download counts: an empty queue that
     /// is held back by the wait, or why the read failed.
     pub fn answer_download_counts(&self, answer: Result<Option<BridgeQueueWait>, BridgeError>) {
@@ -456,6 +467,7 @@ impl FakeLibrary {
             receiver_owner_decides: false,
             cast_outcome: Ok(()),
             session: Mutex::default(),
+            renamed: Arc::default(),
             members: Arc::new(Mutex::new(MemberView::new(
                 Some(Ok(people)),
                 Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),

@@ -35,7 +35,7 @@ use gpui::{
 
 use crate::{
     admin_changes_section::AdminChangesSection,
-    library_rename::LibraryRename,
+    library_rename::{LibraryRename, ReloadLibraries},
     pane_column::pane_column,
     rating_systems_section::{follow_rating_systems, rating_systems_section},
     settings_pane_parts::SettingsPaneParts,
@@ -90,8 +90,8 @@ impl FolderOpener {
     }
 }
 
-/// What the pane's caller does for it: the pages and the sheet its rows lead to, and opening a
-/// folder.
+/// What the pane's caller does for it: the pages and the sheet its rows lead to, opening a
+/// folder, and reading the list of libraries after a rename.
 #[derive(Clone)]
 pub struct LibraryPaneCaller {
     /// The page behind *Sync*.
@@ -101,6 +101,7 @@ pub struct LibraryPaneCaller {
     /// The page behind *People and devices*.
     pub people_page: MakePeoplePage,
     pub folders: Entity<FolderOpener>,
+    pub reload_libraries: ReloadLibraries,
 }
 
 /// The stores of the open library that the desktop app adds, which the Library pane reads.
@@ -342,6 +343,7 @@ impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
         let rename = LibraryRename::new(
             self.stores.desktop.name.clone(),
             self.library.clone(),
+            self.caller.reload_libraries.clone(),
             self.parts.clone(),
         );
         self.opening_rename = rename.open(window, cx);

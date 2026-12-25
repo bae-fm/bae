@@ -29,10 +29,15 @@ const RENAME_LIBRARY: NameSheetKind = NameSheetKind {
     },
 };
 
-/// What renaming the library takes from the window it opens over.
+/// Reads the list of libraries again, which *Open library* shows.
+pub type ReloadLibraries = Rc<dyn Fn(&mut App)>;
+
+/// What renaming the library takes: the library and its name, the read of the list of libraries,
+/// and the window the sheet opens over.
 pub struct LibraryRename<C: LibraryNameCalls, H: LibrarySessionHandle> {
     names: Entity<LibraryNameStore<C>>,
     library: Rc<Library<H>>,
+    reload_libraries: ReloadLibraries,
     parts: SettingsPaneParts,
 }
 
@@ -41,14 +46,16 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
     pub fn new(
         names: Entity<LibraryNameStore<C>>,
         library: Rc<Library<H>>,
+        reload_libraries: ReloadLibraries,
         parts: SettingsPaneParts,
     ) -> Self {
-        Self { names, library, parts }
+        Self { names, library, reload_libraries, parts }
     }
 
     /// Reads the name core has now and opens Rename library on it. A failed read shows in the
     /// window's alert. The caller keeps the task: dropping it before the name arrives opens
-    /// nothing, so a newer press replaces an older one.
+    /// nothing, so a newer press replaces an older one. A name that core takes from the sheet
+    /// reads the list of libraries again.
     pub fn open(self, window: &mut Window, cx: &mut App) -> Task<()> {
         let current = self.names.read(cx).current();
         let mut read = self.parts.command();
@@ -58,7 +65,17 @@ impl<C: LibraryNameCalls, H: LibrarySessionHandle + LibraryCalls> LibraryRename<
             drop(cx.update(|window, cx| match name {
                 Ok(name) => {
                     let sync = self.library.sync();
-                    let write = move |name| sync.clone().rename_library(name);
+                    let (reload, app) = (self.reload_libraries, cx.to_async());
+                    // The write reads the list, since it runs on after the sheet closes.
+                    let write = move |name| {
+                        let renamed = sync.clone().rename_library(name);
+                        let (reload, app) = (reload.clone(), app.clone());
+                        async move {
+                            renamed.await?;
+                            app.update(|cx| reload(cx));
+                            Ok(())
+                        }
+                    };
                     open_name_sheet(RENAME_LIBRARY, name, write, self.parts, window, cx);
                 }
                 Err(error) => {

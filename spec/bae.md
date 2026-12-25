@@ -458,9 +458,10 @@ focused control takes Space, and an open menu, sheet or alert keeps every key.
 *Open library* lists the computer's libraries as the menu opens, with the open
 one checked, and keeps that order while the menu is open. A choice opens that
 library by its id, so the open of a library that has gone since fails as any
-other open does. bae reads the list again when a library opens and when the
-window comes to the front. In place of the libraries, *Open library* shows that bae
-is reading the list, or why the read failed. A command is off while it cannot be used: each command for
+other open does. bae reads the list again when a library opens, when the person
+renames the open library and when the window comes to the front. In place of the
+libraries, *Open library* shows that bae is reading the list, or why the read
+failed. A command is off while it cannot be used: each command for
 the library and *About bae* with no library open, *New library…*, *Scan code…*
 and *Enter code…* while bae opens or closes a library or a step that adds one
 shows, *New library…* on a welcome view that already shows its choices,

@@ -77,7 +77,7 @@ pub use gpui_settings_sync_setup::{GpuiSettingsSyncSetup, PrintRestoreCode, Sync
 pub use gpui_sync_status::GpuiSyncStatus;
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
 pub use info_tip::GpuiInfoTip;
-pub use library_rename::LibraryRename;
+pub use library_rename::{LibraryRename, ReloadLibraries};
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use picture_row::{ChoosePicture, PictureAnswer};
 pub use setting_toggle_row::SettingToggleRow;

@@ -38,6 +38,7 @@ use crate::{
     cloud_home_setup::{cloud_home_setup, restore_code_printer},
     gpui_settings_sync::{GpuiSettingsSync, SyncPageParts},
     gpui_settings_sync_setup::PrintRestoreCode,
+    library_rename::ReloadLibraries,
     settings_about::{BuildStamp, GpuiSettingsAbout},
     settings_appearance::GpuiSettingsAppearance,
     settings_automation::GpuiSettingsAutomation,
@@ -148,6 +149,7 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
     people_stores: PeoplePageStores<H>,
     playback_stores: PlaybackPaneStores,
     folders: Entity<FolderOpener>,
+    reload_libraries: ReloadLibraries,
     sync_page: MakeSyncPage,
     set_up_cloud_home: SetUpCloudHome,
     outbox: Entity<OutboxStore>,
@@ -166,7 +168,8 @@ fn pane_maker<H: DesktopServices + LibraryCalls + ImageCore>(
         let stores = people_stores.clone();
         cx.new(|cx| GpuiSettingsPeople::new(parts, stores, library, back, window, cx)).into()
     });
-    let caller = LibraryPaneCaller { sync_page, set_up_cloud_home, people_page, folders };
+    let caller =
+        LibraryPaneCaller { sync_page, set_up_cloud_home, people_page, folders, reload_libraries };
     Box::new(move |page, window, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
@@ -339,6 +342,7 @@ impl GpuiSettingsWindow {
         sync_page: SyncPageApp,
         build: BuildStamp,
         servers: ServerPaneStores<H>,
+        reload_libraries: ReloadLibraries,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -423,6 +427,7 @@ impl GpuiSettingsWindow {
             people_stores,
             playback_stores,
             folders,
+            reload_libraries,
             sync_page,
             set_up_cloud_home,
             stores.outbox_store().clone(),
