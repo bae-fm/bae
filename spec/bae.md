@@ -8903,9 +8903,8 @@ error, is reported as a bug, and the log keeps the whole error with its causes.
 bae opens this device's output when a track starts to play. A library opens,
 and a track loads paused, with no output open, so on a computer with no sound
 output bae says so when the person plays. With no sound output, changes to the
-queue, the volume, mute, shuffle and repeat work and show no error. A paused
-track resumes when the person plays it, or when a preview that paused playback
-ends. When the output won't open as it resumes, bae says why, gives the speaker
+queue, the volume, mute, shuffle and repeat work and show no error. When the
+output won't open as a paused track resumes, bae says why, gives the speaker
 back, and leaves the track paused at its position; the next press tries again.
 Picking an AirPlay receiver over a paused track connects to it at the pick.
 
