@@ -75,11 +75,6 @@ impl GpuiFileDetails {
             .px(ThemeSpace::EDGE)
             .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .pb(ThemeSpace::EDGE)
-            .bg(theme.surfaces().elevated)
-            .map(|body| match direction.is_rtl() {
-                true => body.rounded_bl(corners.bottom_left),
-                false => body.rounded_br(corners.bottom_right),
-            })
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(
                 direction
@@ -90,6 +85,15 @@ impl GpuiFileDetails {
                     .child(close),
             )
             .child(GpuiFactsGrid { facts, wide: false }.element(theme, direction, cx));
-        div().w_full().child(GpuiDivider::horizontal().element(theme, window)).child(body)
+        // The fill is under the hairline as well as the body.
+        div()
+            .w_full()
+            .bg(theme.surfaces().elevated)
+            .map(|panel| match direction.is_rtl() {
+                true => panel.rounded_bl(corners.bottom_left),
+                false => panel.rounded_br(corners.bottom_right),
+            })
+            .child(GpuiDivider::horizontal().element(theme, window))
+            .child(body)
     }
 }
