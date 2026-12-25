@@ -129,7 +129,8 @@
                     CountdownLine(
                         countdown,
                         text: .strong,
-                        color: Theme.textPrimary
+                        color: Theme.textPrimary,
+                        alignment: .leading
                     )
                 }
 

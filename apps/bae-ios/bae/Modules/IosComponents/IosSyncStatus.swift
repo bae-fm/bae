@@ -94,7 +94,12 @@ public struct IosSyncStatus: View {
                 cause
                     .themeText(.detail)
                 if let countdown {
-                    CountdownLine(countdown, text: .detail, color: Theme.textSecondary)
+                    CountdownLine(
+                        countdown,
+                        text: .detail,
+                        color: Theme.textSecondary,
+                        alignment: .leading
+                    )
                 }
             }
             .foregroundStyle(Theme.textSecondary)

@@ -44,7 +44,12 @@ public struct IosSidePause: View {
             ]
         ) {
             if let countdown {
-                CountdownLine(countdown, text: .detail, color: Theme.textPrimary)
+                CountdownLine(
+                    countdown,
+                    text: .detail,
+                    color: Theme.textPrimary,
+                    alignment: .center
+                )
             }
             HStack(spacing: ThemeSpace.group) {
                 Text(verbatim: switchLabel)

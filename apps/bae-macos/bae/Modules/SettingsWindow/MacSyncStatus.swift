@@ -89,7 +89,8 @@ struct MacSyncStatus: View {
                                     CountdownLine(
                                         countdown,
                                         text: .detail,
-                                        color: Theme.textSecondary
+                                        color: Theme.textSecondary,
+                                        alignment: .leading
                                     )
                                 }
                             }

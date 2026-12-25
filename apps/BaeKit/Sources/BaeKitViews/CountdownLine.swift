@@ -13,10 +13,9 @@ import SwiftUI
 
 /// A countdown's line in a label that ticks, so that a new second draws the
 /// label again and lays out nothing. The line is in the text role `text` and
-/// the color `color`, aligned as the text around it
-/// (`multilineTextAlignment`). The label's box fits the widest line the
-/// countdown has left to show: on macOS on one line, and on iOS wrapped at the
-/// width offered.
+/// the color `color`, aligned as `alignment` says. The label's box fits the
+/// widest line the countdown has left to show: on macOS on one line, and on iOS
+/// wrapped at the width offered.
 public struct CountdownLine: View {
     @CountsBody(CountdownLine.self)
     private var countsBody
@@ -24,11 +23,18 @@ public struct CountdownLine: View {
     private let countdown: BridgeCountdown
     private let text: ThemeText
     private let color: Color
+    private let alignment: TextAlignment
 
-    public init(_ countdown: BridgeCountdown, text: ThemeText, color: Color) {
+    public init(
+        _ countdown: BridgeCountdown,
+        text: ThemeText,
+        color: Color,
+        alignment: TextAlignment
+    ) {
         self.countdown = countdown
         self.text = text
         self.color = color
+        self.alignment = alignment
     }
 
     public var body: some View {
@@ -37,7 +43,8 @@ public struct CountdownLine: View {
                 countdown: countdown,
                 line: line,
                 text: text,
-                color: color
+                color: color,
+                alignment: alignment
             )
             // The label's box is its countdown's.
             .id(countdown)
@@ -84,9 +91,11 @@ extension BridgeCountdown {
 }
 
 extension EnvironmentValues {
-    /// `multilineTextAlignment` as an AppKit or UIKit label takes it.
-    fileprivate var labelAlignment: NSTextAlignment {
-        switch multilineTextAlignment {
+    /// `alignment` as an AppKit or UIKit label takes it.
+    fileprivate func labelAlignment(
+        _ alignment: TextAlignment
+    ) -> NSTextAlignment {
+        switch alignment {
         case .leading: .natural
         case .center: .center
         case .trailing: layoutDirection == .rightToLeft ? .left : .right
@@ -101,6 +110,7 @@ extension EnvironmentValues {
         let line: String
         let text: ThemeText
         let color: Color
+        let alignment: TextAlignment
 
         func makeNSView(context: Context) -> TickingLabel {
             let font = text.tabularNSFont
@@ -111,7 +121,7 @@ extension EnvironmentValues {
             let label = TickingLabel(
                 font: font,
                 color: NSColor(color),
-                alignment: context.environment.labelAlignment,
+                alignment: context.environment.labelAlignment(alignment),
                 width: .widest(widest),
                 height: .line
             )
@@ -139,24 +149,26 @@ extension EnvironmentValues {
         let line: String
         let text: ThemeText
         let color: Color
+        let alignment: TextAlignment
 
         func makeUIView(context: Context) -> CountdownUILabel {
             CountdownUILabel(
                 widest: countdown.widestLine(
                     at: CurrentMoment.resolve(context.environment.clockNow),
-                    in: font(at: context.environment.dynamicTypeSize)
+                    in: text.tabularUIFont(
+                        at: context.environment.dynamicTypeSize
+                    )
                 )
             )
         }
 
         func updateUIView(_ label: CountdownUILabel, context: Context) {
-            let textSize = context.environment.dynamicTypeSize
             label.show(
                 line,
-                font: font(at: textSize),
-                lineHeight: text.uiLineHeight(at: textSize),
+                role: text,
+                textSize: context.environment.dynamicTypeSize,
                 color: UIColor(color),
-                alignment: context.environment.labelAlignment
+                alignment: context.environment.labelAlignment(alignment)
             )
         }
 
@@ -167,9 +179,12 @@ extension EnvironmentValues {
         ) -> CGSize? {
             label.box(offered: proposal.width)
         }
+    }
 
-        private func font(at textSize: DynamicTypeSize) -> UIFont {
-            text.uiFont(at: textSize).monospacedDigits
+    extension ThemeText {
+        /// `uiFont` with its digits each as wide as the others.
+        fileprivate func tabularUIFont(at size: DynamicTypeSize) -> UIFont {
+            uiFont(at: size).monospacedDigits
         }
     }
 
@@ -178,6 +193,7 @@ extension EnvironmentValues {
         private let widest: String
         private var attributes: [NSAttributedString.Key: Any] = [:]
         private var lineHeight: CGFloat = 0
+        private var lineSpacing: CGFloat = 0
 
         init(widest: String) {
             self.widest = widest
@@ -194,18 +210,20 @@ extension EnvironmentValues {
         /// Show `line`, writing the label only when it shows something else.
         func show(
             _ line: String,
-            font: UIFont,
-            lineHeight: CGFloat,
+            role: ThemeText,
+            textSize: DynamicTypeSize,
             color: UIColor,
             alignment: NSTextAlignment
         ) {
+            let font = role.tabularUIFont(at: textSize)
             if self.font != font {
                 self.font = font
             }
-            self.lineHeight = lineHeight
+            lineHeight = role.uiLineHeight(at: textSize)
+            lineSpacing = role.uiLineSpacing(at: textSize)
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = alignment
-            paragraph.lineSpacing = max(0, lineHeight - font.lineHeight)
+            paragraph.lineSpacing = lineSpacing
             attributes = [
                 .font: font, .foregroundColor: color,
                 .paragraphStyle: paragraph,
@@ -235,9 +253,8 @@ extension EnvironmentValues {
                 context: nil
             )
             // The words' height has the line spacing between lines only.
-            let spacing = max(0, lineHeight - font.lineHeight)
             let lines =
-                ((words.height + spacing) / max(lineHeight, font.lineHeight))
+                ((words.height + lineSpacing) / (font.lineHeight + lineSpacing))
                 .rounded()
             return CGSize(
                 width: lines > 1 ? limit : words.width.rounded(.up),

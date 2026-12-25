@@ -269,6 +269,12 @@ extension Font.Weight {
                 )
         }
 
+        /// The space between two lines of the role at the text size `size`:
+        /// what its line height adds to the font's own line.
+        public func uiLineSpacing(at size: DynamicTypeSize) -> CGFloat {
+            max(0, uiLineHeight(at: size) - uiFont(at: size).lineHeight)
+        }
+
         /// What the role's line height adds to the words at the text size
         /// `size`. SwiftUI puts its spacing between lines only, at the font's
         /// own line height, and rounds the height of all the words up to a
@@ -283,7 +289,7 @@ extension Font.Weight {
             let line = uiLineHeight(at: size)
             let rounded = (fontLine / pixelLength).rounded(.up) * pixelLength
             return (
-                betweenLines: max(0, line - fontLine),
+                betweenLines: uiLineSpacing(at: size),
                 aroundWords: max(0, line - rounded)
             )
         }
