@@ -143,12 +143,10 @@ struct LibrarySidePaneSpringTests {
             .landscape,
             hosting: .reducedMotionMainWindow
         ) { run in
-            let closed = try #require(run.recording.passes().last)
             let opening = try await run.toggleSidePane(opening: true)
-            try opening.expectAtOnce(before: closed)
-            let open = try #require(run.recording.passes().last)
+            try opening.expectAtOnce()
             let closing = try await run.toggleSidePane(opening: false)
-            try closing.expectAtOnce(before: open)
+            try closing.expectAtOnce()
             #expect(run.recorder.paneBegins.isEmpty, "the pane slid")
             #expect(
                 run.recorder.paneSteps == [.contentMounted],

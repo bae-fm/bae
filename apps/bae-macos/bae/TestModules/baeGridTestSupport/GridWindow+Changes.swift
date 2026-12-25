@@ -582,9 +582,10 @@ extension GridWindow {
 
 extension RecordedChange {
     /// Expects the change to show the grid's end at once: no spring ran, and
-    /// every sample shows each card and detail where the pass `before` the
+    /// every sample shows each card and detail where the last pass before the
     /// change drew it or where the change's last pass does.
-    func expectAtOnce(before: MotionRecording.Pass) throws {
+    func expectAtOnce() throws {
+        let before = try #require(before)
         let after = try #require(passes.last)
         let sprung = passes.filter(\.motion)
         #expect(sprung.isEmpty, "a spring ran")

@@ -19,10 +19,9 @@ struct LibraryReducedMotionTests {
     @Test("A detail opens at once")
     func aDetailOpensAtOnce() async throws {
         try await open { run, title in
-            let before = try #require(run.recording.passes().last)
             let opened = try await run.click(card: title, then: .open)
 
-            try opened.expectAtOnce(before: before)
+            try opened.expectAtOnce()
         }
     }
 
@@ -30,10 +29,9 @@ struct LibraryReducedMotionTests {
     func aDetailClosesAtOnce() async throws {
         try await open { run, title in
             _ = try await run.click(card: title, then: .open)
-            let before = try #require(run.recording.passes().last)
             let closed = try await run.click(card: title, then: .closed)
 
-            try closed.expectAtOnce(before: before)
+            try closed.expectAtOnce()
         }
     }
 
@@ -57,7 +55,7 @@ struct LibraryReducedMotionTests {
                 )
             }
 
-            try resized.expectAtOnce(before: before)
+            try resized.expectAtOnce()
         }
     }
 
